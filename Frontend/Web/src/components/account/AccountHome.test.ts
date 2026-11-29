@@ -45,6 +45,16 @@ describe("the account home's name card", () => {
   it("says nothing about a phone before the details are read", () => {
     expect(card({ phone: null, phoneRead: false })).not.toContain("account.addPhone");
   });
+
+  /* The line arrived with the details and pushed the tiles, Quick settings and
+     every row under them 23px down (a layout shift of 0.11 to 0.18 on a page
+     reached by a link). Found by the signed-in browser sweep. */
+  it("keeps the phone's line while the details are read, so nothing moves when they arrive", () => {
+    const html = card({ phone: null, phoneRead: false });
+    const name = html.slice(html.indexOf('<span class="min-w-0 flex-1">'));
+    expect(name.match(/class="mt-0\.5 [^"]*text-\[14px\]/g)).toHaveLength(2);
+    expect(html).toMatch(/aria-hidden="true" class="mt-0\.5 block text-\[14px\] invisible"/);
+  });
 });
 
 function tile(props: Record<string, unknown>) {
@@ -78,5 +88,19 @@ describe("the account home's tiles", () => {
     const html = tile({ loading: true });
     expect(html).toContain("animate-pulse");
     expect(html).not.toContain("orders.emptyTitle");
+  });
+
+  /* The outline and the empty line were 4:1.3 and a row of pictures is taller
+     (29% wide at 3:4, so 29/75 of the tile), so every tile grew as its
+     pictures came and pushed the page down. All four bodies are the pictures'
+     height now. */
+  it("is the same height loading, empty, failed or showing its pictures", () => {
+    const sized = (html: string) => /aspect-\[75\/29\]/.test(html);
+    expect(sized(tile({ loading: true }))).toBe(true);
+    expect(sized(tile({}))).toBe(true);
+    expect(sized(tile({ failed: "account.tileFailed" }))).toBe(true);
+    const pictures = tile({ photos: ["/media/a.webp"] });
+    expect(pictures).toMatch(/w-\[29%\]/);
+    expect(pictures).toMatch(/aspect-\[3\/4\]/);
   });
 });

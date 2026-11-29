@@ -535,7 +535,11 @@ export function ProfileCard({ user, phone, phoneRead }: {
             <span className="mt-0.5 block truncate text-[14px] ink-muted"><bdi dir="ltr">{formatPhone(phone).startsWith("+") ? formatPhone(phone) : `+965 ${formatPhone(phone)}`}</bdi></span>
           ) : phoneRead ? (
             <span className="mt-0.5 inline-block text-[14px] font-semibold text-[#0a285a] underline underline-offset-2">{t("account.addPhone")}</span>
-          ) : null}
+          ) : (
+            /* The line's room while the details are read: it arrived with them
+               and pushed everything under the card down. */
+            <span aria-hidden="true" className="mt-0.5 block text-[14px] invisible">&nbsp;</span>
+          )}
         </span>
         {/* The pencil says what a press does; the card is the link. */}
         <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-[#0a285a]/70 text-[#0a285a]">
@@ -583,11 +587,14 @@ export function PreviewTile({ href, title, photos, loading, failed = null, empty
       </div>
     );
   } else if (loading) {
-    body = <div aria-hidden className="mt-3 aspect-[4/1.3] animate-pulse rounded-xl bg-[#f1f2f6]" />;
+    /* Every body is the pictures' height (each 29% of the tile at 3:4, so
+       29/75 of it): a shorter outline grew the tile, and the page under it,
+       as the pictures came. */
+    body = <div aria-hidden className="mt-3 aspect-[75/29] animate-pulse rounded-xl bg-[#f1f2f6]" />;
   } else if (failed) {
-    body = <p className="mt-3 flex aspect-[4/1.3] items-center rounded-xl bg-[#f4f6f9] px-3 text-[13px] leading-snug ink-muted">{failed}</p>;
+    body = <p className="mt-3 flex aspect-[75/29] items-center rounded-xl bg-[#f4f6f9] px-3 text-[13px] leading-snug ink-muted">{failed}</p>;
   } else {
-    body = <p className="mt-3 flex aspect-[4/1.3] items-center rounded-xl bg-[#f4f6f9] px-3 text-[13px] leading-snug ink-muted">{empty}</p>;
+    body = <p className="mt-3 flex aspect-[75/29] items-center rounded-xl bg-[#f4f6f9] px-3 text-[13px] leading-snug ink-muted">{empty}</p>;
   }
   return (
     // Four tiles in two rows, every one the height of the tallest: a title
