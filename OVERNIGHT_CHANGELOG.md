@@ -78,9 +78,17 @@ and each fix carries a test that fails without it. No migrations.
 ### The app
 
 - **TestFlight**: the build from iOS run 355 (tonight's first round, the
-  Face ID lock test fixed) uploaded at 21:56 UTC. Run 356 carries the app's
-  share of cycles 3 and 4 (the help centre's step into view, the gift list,
-  the payment line, the return and language wording) and uploads when green.
+  Face ID lock test fixed) uploaded at 21:56 UTC, and **build 356 at 23:43
+  UTC**, carrying the app's share of cycle 3: choosing an issue in the help
+  centre glides the orders into view (its new UI test passed in both
+  languages, the step landing just under the search row), a gift list
+  opened from its link has no finder's line, "Visa / Mastercard" stays on
+  one line, and the return and language answers name every press.
+- **Next app batch, ready and tested on the web side**: the "Saved items and
+  wishlists" tile showing the wishlists, lists with the page's comma, the
+  address book's wording and "for the driver", and the help card's note.
+  It waits for the preview run (357) to finish, since an app push would
+  cancel it.
 
 ### Cycle 3 — 21:00 to 22:15 UTC
 
