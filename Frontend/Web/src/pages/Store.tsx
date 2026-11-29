@@ -200,17 +200,19 @@ export default function Store() {
             <StoreMark name={store.name} logoUrl={store.logoUrl} size="lg" />
             <div className="min-w-0 flex-1">
               <h1 id="store-title" dir="auto" className={TITLE}>{store.name}</h1>
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] ink-muted">
+              {/* On a phone the facts stand one under another: in a row that wraps,
+                  a separator ended the first line on its own ("16 products ·"). */}
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] ink-muted max-sm:flex-col max-sm:items-start max-sm:gap-y-0.5">
                 <StoreRating rating={store.rating} />
-                {store.rating ? <span aria-hidden>·</span> : null}
+                {store.rating ? <span aria-hidden className="max-sm:hidden">·</span> : null}
                 <span>{store.products === 1 ? t("home.brandCountOne") : t("home.brandCountMany", { count: store.products })}</span>
                 {zone ? (
                   <>
-                    <span aria-hidden>·</span>
+                    <span aria-hidden className="max-sm:hidden">·</span>
                     <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden />{isArabic ? zone.labelAr : zone.label}</span>
                   </>
                 ) : null}
-                <span aria-hidden>·</span>
+                <span aria-hidden className="max-sm:hidden">·</span>
                 <span>{t("stores.since", { date: since })}</span>
               </p>
               {store.badges.length ? <div className="mt-2.5"><StoreBadges badges={store.badges} /></div> : null}

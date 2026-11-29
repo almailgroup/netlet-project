@@ -5234,7 +5234,9 @@ is the rule, pure; `Backend/src/services/storePayments.ts` the database half;
   web, `PayWithLine` in the app); a store that takes only online ways says it
   cannot be ordered from yet (`storePay.notYet`, amber). `Product.payments`,
   `StoreProfile.payments` and `Cart.payments` carry them, read in the same
-  grouped pass as the badges (`methodsForStores`).
+  grouped pass as the badges (`methodsForStores`). Each way stays on one line
+  (non-breaking spaces round "Visa / Mastercard"'s slash, `PayWith.test.ts`),
+  which broke at the slash on a phone.
 - **The store's owner and managers choose, and NetLet on the store's page**
   (`vendor.payments`, manager rank; the money and stores team areas hold it):
   `/admin/payment-methods` in the vendor portal ("Ways to pay", `storeOnly`,
@@ -9860,6 +9862,10 @@ fee recorded is free delivery, never a number the store did not type); cash on
 delivery is said only when the store takes it. **The reviews shown are the
 newest three, whatever their stars** (`recentReviewsForStore`) — a store page
 that chose its best ones would be an advert — named by `displayName`.
+
+**On a phone the store's facts stand one under another**, with no "·"
+between them (`storeFacts.test.ts`): a row that wraps left "16 products ·"
+ending its first line.
 
 The shelf is narrowed in the address — `?dept=`, `?q=`, `?sort=` — the
 department page's rule, so a narrowed store is something somebody sends; the

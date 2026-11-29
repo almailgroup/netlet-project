@@ -14,7 +14,9 @@ export function PayWith({ methods, className = "" }: { methods: readonly StoreMe
   const { t } = useTranslation();
   if (!methods || methods.length === 0) return null;
   const { now, soon } = payLine(methods);
-  const words = (list: StoreMethod[]) => list.map(method => t(storeMethodKey(method))).join(" · ");
+  /* Each way is kept on one line: "Visa / Mastercard" broke at its slash
+     and left "Visa /" ending a line. */
+  const words = (list: StoreMethod[]) => list.map(method => t(storeMethodKey(method)).replace(/ \/ /g, "\u00a0/\u00a0")).join(" · ");
   if (now.length === 0) {
     return (
       <p className={`flex items-start gap-1.5 text-[13px] leading-5 font-semibold text-[#7a4b0c] ${className}`}>

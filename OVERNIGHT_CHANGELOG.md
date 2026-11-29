@@ -113,6 +113,12 @@ and each fix carries a test that fails without it. No migrations.
     when refused** (the refusal was toasted, but also escaped to the
     console). Caught now, and a test reads every awaited mutation in the web
     app for a catch. Test: `awaitedMutations.test.ts`.
+16. **A store's page on a phone ended a line on a separator** ("16 products
+    ·") and broke "Visa / Mastercard" at its slash. The store's facts stand
+    one under another on a phone, and each way to pay stays on one line.
+    Tests: `storeFacts.test.ts`, `PayWith.test.ts`.
+- Also walked: the product page by keyboard alone, both languages: the skip
+  link, Add to cart, focus kept inside the cart drawer, Escape back. Clean.
 - Also walked: a gift list as a guest and as a signed-in relative choosing
   to show their name, both languages.
 - Also walked: the seller's and NetLet's whole portal at 1024 and a guest's
