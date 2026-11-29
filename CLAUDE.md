@@ -1738,6 +1738,9 @@ saves no option values, so `VariantPicker`, which reads options, drew nothing â€
 and the bag then named "Green" for a choice nobody had been offered.
 `choiceMode` picks options when they tell every variant apart, names
 otherwise, a line for one named variant, and nothing for a lone "Default".
+An option's legend is its name and the value chosen, each a `<bdi>`, the name
+with its colon: a Latin "Colour" and "Black" on the Arabic page ran together as
+"ColourBlack" (`VariantPickerLabel.test.ts`).
 **No shopper's page draws a lone "Default"** (`isDefaultVariantTitle`): the
 bag, the receipt, the invoice, the returns and the subscriptions left it out,
 and the opened order's item rows drew it under every product with one option

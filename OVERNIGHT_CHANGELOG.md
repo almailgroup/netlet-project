@@ -145,6 +145,10 @@ and each fix carries a test that fails without it. No migrations.
     bag's id, which had arrived in between, and their answers came after the
     shelves. They now draw exactly what the page waited for (0 at 320, 390
     and 1440). Test: `homeRailsAsked.test.ts`.
+23. **A product's option read "ColourBlack" on the Arabic page**: a Latin
+    option name and value ran together. They are isolated with a colon now
+    ("Colour: Black", as the app already wrote it). Test:
+    `VariantPickerLabel.test.ts`.
 - Also walked: the cart line's menu (Save for later, Undo, Escape back to
   its button) at 390 and 1440 in both languages. Clean.
 - Also walked: the product page by keyboard alone, both languages: the skip

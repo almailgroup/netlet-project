@@ -134,9 +134,12 @@ export function VariantPicker({ product, selected, onSelect }: {
 
         return (
           <fieldset key={option.name}>
+            {/* Each part isolated: a Latin name and value on the Arabic page
+                ran together as one left-to-right run, "ColourBlack", the
+                margin meant to part them landing on the run's outer edge. */}
             <legend className="text-xs font-extrabold text-[#0a285a]">
-              {option.name}
-              {current ? <span className="ms-1.5 font-semibold ink-muted">{current}</span> : null}
+              <bdi>{option.name}:</bdi>
+              {current ? <bdi className="ms-1.5 font-semibold ink-muted">{current}</bdi> : null}
             </legend>
             <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label={t("product.chooseVariant", { option: option.name })}>
               {option.values.map(value => {
