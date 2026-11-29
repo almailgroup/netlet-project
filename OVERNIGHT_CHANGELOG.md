@@ -222,6 +222,10 @@ and each fix carries a test that fails without it. No migrations.
     whole now and scroll in their box; no portal page, NetLet's 36 or a
     store's 16, scrolls sideways at 320 in either language. Test:
     `portalTables.test.ts`.
+- Also swept 768, a tablet's width, which no earlier sweep had covered: a
+  guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
+  portal, in both languages, for sideways scroll, console errors, failed
+  requests, layout shift, axe and any key drawn as itself. None.
 - Also ran the development build, which keeps React's warnings that
   production strips (duplicate keys, nested links, invalid DOM nesting,
   controlled inputs): a guest's 22 pages, a shopper's 16 account pages, the
