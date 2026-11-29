@@ -95,6 +95,12 @@ export function prefetchRouteData(
     ask(utils.commerce.trending.prefetch({ locale }));
     ask(utils.commerce.bestsellers.prefetch({ locale }));
   }
+  /* The sign-in form's other ways in (Apple, Google, a phone number) arrived a
+     round trip after the form, and on a wide screen the card is centred in
+     the page, so it moved up by half their height as they came (0.10 at
+     1024). Asked with the session, they are usually in before the first
+     paint. A signed-out `/account` is the same form. */
+  if (/^\/(signin|signup|login|register|account)\/?$/.test(path)) ask(utils.auth.providers.prefetch());
   /* The Categories page opens each department onto its subcategories' pictures. */
   if (/^\/categories\/?$/.test(path)) ask(utils.subcategoryPictures.list.prefetch());
   /* The account's home asked for its tiles, its counts and its rows only once

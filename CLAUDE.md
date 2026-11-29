@@ -583,7 +583,15 @@ reaching the screen's edges, the shape a phone's own apps open on, and from
 `sm` the top of a narrower card. The picture is
 `Frontend/Web/src/assets/auth/welcome.webp`, NetLet's own street with the van
 being loaded, picked up at build time by `import.meta.glob`, so replacing it
-is dropping in another file, and with none the card is the form alone. The
+is dropping in another file, and with none the card is the form alone. **On a
+wide screen the card's top is set from the window's height**, centred for a
+card of about 800px and never under the page's 32px — not centred by flex,
+which moved it up by half the height of Apple's, Google's and the phone's
+buttons as they arrived a round trip after the form (0.03 on `/signin`, 0.10
+on `/signup` at 1024): the page's code is preloaded from the HTML and the data
+starts with the app, so the form is always drawn first, and asking
+`auth.providers` with the session (`routeData`) does not win that race. The
+card grows downward (`signInPlacement.test.ts`). The
 signed-out `/account` on a phone is the sheet to the screen's foot, its
 ground white rather than pearl under it (`usePageChrome`'s `sheet`). Measured
 at 320, 390 and 1440 in both languages: axe clean on `/signin`, `/signup`, a

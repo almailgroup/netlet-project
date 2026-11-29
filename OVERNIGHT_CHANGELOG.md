@@ -75,6 +75,27 @@ and each fix carries a test that fails without it. No migrations.
     and pushed it off the screen. The form is drawn at once and the line
     keeps its room (0.002 now). Test: `portalLoading.test.ts`.
 
+### Cycle 3 — 21:00 to 22:00 UTC
+
+#### Walked
+
+- **Address book**: adding an address through the form and "Is this your
+  address?", at 320, 390 and 1440 in both languages. Clean.
+- **A review from My orders**: Rate, Publish with no stars (said, focused),
+  a phone number in the words (refused, focused), then published. Clean.
+- **A password reset by code**: a fresh account, the code, a mismatched
+  second password (said, focused), then signed in. Clean in both languages
+  at every width.
+- **Every shopper page at 1024**, in both languages. One finding, below.
+
+#### Fixed
+
+11. **The sign-in and sign-up card moved up on a wide screen as it loaded**
+    (0.03 and 0.10 at 1024): the other ways in (Apple, Google, a phone)
+    arrive just after the form, and the card was centred, so it moved by
+    half their height. Its top is now set from the window, so it grows
+    downward and stays where it was (0.002). Test: `signInPlacement.test.ts`.
+
 ## Night of 18–19 November 2026
 
 Autonomous work through the night of 18–19 November 2026, until 08:00 in

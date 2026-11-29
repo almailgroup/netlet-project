@@ -122,8 +122,13 @@ export default function SignIn() {
 
       {/* The card in the middle of what the header leaves on a wide screen;
           nothing under it — the footer's three links were somewhere else to
-          go from a page somebody came to sign in on. */}
-      <main id="main" tabIndex={-1} className={`container flex-1 outline-none ${PAGE_SPACE} lg:flex lg:flex-col lg:justify-center`}>
+          go from a page somebody came to sign in on. Its top is set from the
+          window's height (centred for a card of about 800px, never under the
+          page's usual 32px), not by centring it in flex: the other ways in
+          (Apple, Google, a phone) arrive a round trip after the form, and a
+          centred card moved up by half their height as they came — 0.03 to
+          0.10 at 1024. Set this way, the card grows downward. */}
+      <main id="main" tabIndex={-1} className={`container flex-1 outline-none ${PAGE_SPACE} lg:pt-[max(2rem,calc((100svh_-_77px_-_50rem)/2))]`}>
         {DEMO_MODE ? (
           <p role="note" className="mx-auto mb-6 max-w-[1080px] rounded-xl border border-[#e3e1d9] bg-white px-4 py-3 text-[14px] text-[#3d5170]">
             <strong className="text-[#0a285a]">{t("header.signInDisabled")}</strong> {t("header.signInDisabledNote")}
