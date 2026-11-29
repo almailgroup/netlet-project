@@ -1730,6 +1730,12 @@ saves no option values, so `VariantPicker`, which reads options, drew nothing �
 and the bag then named "Green" for a choice nobody had been offered.
 `choiceMode` picks options when they tell every variant apart, names
 otherwise, a line for one named variant, and nothing for a lone "Default".
+**No shopper's page draws a lone "Default"** (`isDefaultVariantTitle`): the
+bag, the receipt, the invoice, the returns and the subscriptions left it out,
+and the opened order's item rows drew it under every product with one option
+— in English on the Arabic page, being the variant's stored name.
+`variantDefault.test.ts` fails on a variant's name drawn on a condition that
+does not ask.
 
 `QuantityStepper` stays the always-visible control for the product page and
 Quick View, where the product is the subject rather than one card in a rail.
@@ -8861,6 +8867,23 @@ cell needs `thEnd`, not `th` plus `text-end`**: the two utilities tie and
 whichever Tailwind wrote later wins, so "Balance" sat at the left of its
 column. **`Field` names its one child**, so a field whose child is a box
 holding an icon labels the box; those write their own `label`.
+
+**A portal page holds still while it loads.** The portal's browser sweep at
+1440 found pages jumping 0.1 to 0.45 as their reads came in, from three
+shapes, each fixed where it was found: a row of counts drawn only once it had
+arrived, above the list it then pushed down (the stock page's four tiles,
+`StatusTiles`, drawn now with a quiet block for each number); a summary line
+in the page header (`PageHeader`'s `meta`) arriving above the description
+(features, people: its line is kept, invisible, while the list is read); and
+a control drawn only once its choices had arrived — the products page's
+store filter, the views page's, the people page's add-to-a-store form —
+which knocked a row onto a second line (drawn now while the choices are
+read, disabled). An outline shorter than what replaces it pushes what follows
+off the screen (the features page's switches: eight outlines now, past the
+screen's foot). `portalLoading.test.ts` holds each. Left as they are: the
+sidebar's 20px as Inter replaces the fallback and "Import from a
+spreadsheet" wraps, and pages whose loading outline is taller than an empty
+answer (fulfilment, finance, payouts with little in them).
 
 **Anything that moves money, rights or stock asks first** — cancelling an order
 line (it hands units back and changes what the driver collects), recording cash

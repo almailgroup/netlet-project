@@ -116,11 +116,16 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
       <PageHeader
         title={t("admin.people")}
         description={t("admin.adminNote")}
-        meta={people.data ? <span className="font-semibold text-[#3d5376]">{t("admin.peopleCount", { count: people.data.total })}</span> : null}
+        /* The count's line is kept while the list is read, or the
+           description under it dropped 26px when it arrived. */
+        meta={people.data
+          ? <span className="font-semibold text-[#3d5376]">{t("admin.peopleCount", { count: people.data.total })}</span>
+          : people.isLoading ? <span aria-hidden className="invisible">&nbsp;</span> : null}
       />
 
       <AddToVendor
         vendors={vendorRows}
+        loading={vendors.isLoading}
         pending={addToVendor.isPending}
         onAdd={(vendorId, email, role) => addToVendor.mutate({ vendorId, email, role })}
       />
@@ -303,8 +308,11 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
  * you. An unknown address is refused rather than creating an account, since
  * an account with no password is one nobody can sign in to.
  */
-function AddToVendor({ vendors, pending, onAdd }: {
+function AddToVendor({ vendors, loading, pending, onAdd }: {
   vendors: { id: number; name: string }[];
+  /** The stores are still being read: the form is drawn, with none to choose
+   *  yet, or it arrived with them and pushed the list of people 245px down. */
+  loading: boolean;
   pending: boolean;
   onAdd: (vendorId: number, email: string, role: VendorRole) => void;
 }) {
@@ -313,7 +321,7 @@ function AddToVendor({ vendors, pending, onAdd }: {
   const [vendorId, setVendorId] = useState("");
   const [role, setRole] = useState<VendorRole>("staff");
 
-  if (!vendors.length) return null;
+  if (!vendors.length && !loading) return null;
 
   return (
     <form onSubmit={event => { event.preventDefault(); if (vendorId && email.trim()) onAdd(Number(vendorId), email.trim(), role); }}>

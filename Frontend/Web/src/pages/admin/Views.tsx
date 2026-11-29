@@ -36,8 +36,10 @@ function Views({ actor }: { actor: Actor }) {
 
   const controls = (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      {admin && (stores.data?.rows.length ?? 0) > 1 ? (
-        <Select value={store} onChange={event => setStore(event.target.value)} aria-label={t("admin.filterStore")} className={`${fieldClass} sm:w-56`}>
+      {/* Drawn while the stores are read, or it arrived with them and the
+          controls dropped onto a line of their own under the title. */}
+      {admin && (stores.isLoading || (stores.data?.rows.length ?? 0) > 1) ? (
+        <Select value={store} onChange={event => setStore(event.target.value)} aria-label={t("admin.filterStore")} disabled={stores.isLoading} className={`${fieldClass} sm:w-56`}>
           <option value="">{t("admin.statusAllStores")}</option>
           {(stores.data?.rows ?? []).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
         </Select>

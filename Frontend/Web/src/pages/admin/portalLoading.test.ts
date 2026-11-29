@@ -1,0 +1,82 @@
+/**
+ * Portal pages hold still while they load (the portal's browser sweep at 1440).
+ *
+ * The stock page's four counts are drawn before they arrive.
+ *
+ * They were drawn only once `stockHealth` answered, so the list of low
+ * shelves under them was pushed 102px down when it did: a layout shift of
+ * 0.38 to 0.45 at 1440 on every visit (the portal's browser sweep).
+ */
+import { describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+
+vi.mock("@/hooks/useTranslation", () => ({
+  useTranslation: () => ({ t: (key: string) => key, locale: "en", isArabic: false }),
+}));
+
+const { StatusTiles } = await import("./Stock");
+
+describe("the stock page's counts", () => {
+  it("draws the four tiles while the counts are read, with no number yet", () => {
+    const html = renderToStaticMarkup(createElement(StatusTiles, { health: undefined }));
+    expect(html.match(/<li\b/g)).toHaveLength(4);
+    expect(html).toContain("animate-pulse");
+  });
+
+  it("draws the numbers once they are in", () => {
+    const html = renderToStaticMarkup(createElement(StatusTiles, { health: { out: 3, preorder: 0, low: 2, healthy: 40 } }));
+    expect(html.match(/<li\b/g)).toHaveLength(4);
+    expect(html).not.toContain("animate-pulse");
+    expect(html).toContain(">40<");
+  });
+
+  it("is drawn by the page before the counts arrive", () => {
+    const source = readFileSync(new URL("./Stock.tsx", import.meta.url), "utf8");
+    expect(source).not.toMatch(/health\.data \? <StatusTiles/);
+  });
+});
+
+describe("the features page's summary", () => {
+  /* The "N of M on" line arrived with the switches and pushed the page's
+     description down 26px: part of a 0.31 layout shift at 1440. */
+  it("keeps its line while the switches are read", () => {
+    const source = readFileSync(new URL("./Features.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/list\.isLoading \? <span aria-hidden className="invisible">&nbsp;<\/span>/);
+  });
+});
+
+describe("the products page's filters", () => {
+  /* The store filter arrived with the stores and pushed the status row onto
+     a second line: a 0.29 layout shift at 1440. */
+  it("draws the store filter while the stores are read", () => {
+    const source = readFileSync(new URL("./Products.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/actor\.kind === "admin" && \(stores\.isLoading \|\| \(stores\.data\?\.rows\.length \?\? 0\) > 1\)/);
+  });
+
+  it("the features page's outline reaches past the screen", () => {
+    const source = readFileSync(new URL("./Features.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/list\.isLoading \? \(\s*(\/\*[\s\S]*?\*\/\s*)?<SkeletonCards count=\{8\}/);
+  });
+});
+
+describe("people and product views", () => {
+  it("keep the people count's line while the list is read", () => {
+    const source = readFileSync(new URL("./People.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/people\.isLoading \? <span aria-hidden className="invisible">&nbsp;<\/span>/);
+  });
+
+  it("draw the views page's store filter while the stores are read", () => {
+    const source = readFileSync(new URL("./Views.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/admin && \(stores\.isLoading \|\| \(stores\.data\?\.rows\.length \?\? 0\) > 1\)/);
+  });
+});
+
+describe("the people page's form", () => {
+  it("is drawn while the stores are read", () => {
+    const source = readFileSync(new URL("./People.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/if \(!vendors\.length && !loading\) return null;/);
+    expect(source).toMatch(/loading=\{vendors\.isLoading\}/);
+  });
+});

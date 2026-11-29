@@ -302,11 +302,14 @@ function ProductTable({ actor }: { actor: Actor }) {
             className={`${fieldClass} ps-10`}
           />
         </div>
-        {actor.kind === "admin" && (stores.data?.rows.length ?? 0) > 1 ? (
+        {/* Drawn while the stores are read too: it arrived with them and
+            pushed the status row onto a second line, and the list down 56px. */}
+        {actor.kind === "admin" && (stores.isLoading || (stores.data?.rows.length ?? 0) > 1) ? (
           <Select
             value={storeFilter}
             onChange={event => chooseStore(event.target.value)}
             aria-label={t("admin.filterStore")}
+            disabled={stores.isLoading}
             className={`${fieldClass} lg:w-56`}
           >
             <option value="">{t("admin.statusAllStores")}</option>

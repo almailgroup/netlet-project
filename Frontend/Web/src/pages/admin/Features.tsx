@@ -155,11 +155,18 @@ function Features() {
       <PageHeader
         title={t("admin.features")}
         description={t("features.note")}
-        meta={list.data ? <span className="font-semibold text-[#3d5376]">{t("features.summary", { on: String(on), total: String(rows.length) })}</span> : null}
+        /* The summary's line is kept while the switches are read, or the
+           description under it dropped 26px when they arrived. */
+        meta={list.data
+          ? <span className="font-semibold text-[#3d5376]">{t("features.summary", { on: String(on), total: String(rows.length) })}</span>
+          : list.isLoading ? <span aria-hidden className="invisible">&nbsp;</span> : null}
       />
 
       {list.isLoading ? (
-        <SkeletonCards label={t("admin.loading")} />
+        /* As tall as the switches roughly are, past the screen's foot: three
+           outlines pushed the settings under them off the screen when the
+           list arrived. */
+        <SkeletonCards count={8} label={t("admin.loading")} />
       ) : (
         <QueryGate queries={[list]}>
           {() => (

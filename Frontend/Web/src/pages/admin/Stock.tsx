@@ -114,7 +114,8 @@ function Stock({ actor }: { actor: Actor }) {
         )}
       />
 
-      {health.data ? <StatusTiles health={health.data} /> : null}
+      {/* Drawn before the counts arrive, so the list under them stays put. */}
+      {health.data || health.isLoading ? <StatusTiles health={health.data} /> : null}
 
       <section aria-labelledby="low-stock" className="mt-8">
         <SectionHeading description={t("admin.lowStockNote")}><span id="low-stock">{t("admin.lowStockTitle")}</span></SectionHeading>
@@ -264,7 +265,12 @@ function Stock({ actor }: { actor: Actor }) {
 }
 
 /** The shelf's four states, counted, each with its icon and word. */
-function StatusTiles({ health }: { health: StockHealth }) {
+/**
+ * The shelf in four counts. Drawn while they are read, each number a quiet
+ * block of its size: drawn only once they had arrived, they pushed the list
+ * of low shelves under them 102px down on every visit.
+ */
+export function StatusTiles({ health }: { health: StockHealth | undefined }) {
   const { t } = useTranslation();
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -274,7 +280,9 @@ function StatusTiles({ health }: { health: StockHealth }) {
           <li key={state} className={`flex items-center gap-3 p-4 ${surfaceClass}`}>
             <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-xl ${look.plate} ${look.ink} [&_svg]:size-5`}>{look.icon}</span>
             <span className="min-w-0">
-              <span className="block text-[22px] leading-7 font-extrabold tabular-nums text-[#0a285a]"><bdi dir="ltr">{health[state]}</bdi></span>
+              {health
+                ? <span className="block text-[22px] leading-7 font-extrabold tabular-nums text-[#0a285a]"><bdi dir="ltr">{health[state]}</bdi></span>
+                : <span aria-hidden className="block h-7 py-1"><span className="block h-5 w-10 animate-pulse rounded-md bg-[#e9edf4]" /></span>}
               <span className="block text-[13px] leading-4 font-semibold ink-muted">{t(look.label)}</span>
             </span>
           </li>
