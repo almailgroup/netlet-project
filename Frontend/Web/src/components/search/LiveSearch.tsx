@@ -25,6 +25,7 @@ import { Select } from "@/components/ui/Select";
 import { StoreMark } from "@/components/store/StoreCard";
 import type { SellingStoreData } from "@/components/store/StoresSellingRow";
 import { canListen } from "@/lib/speech";
+import { refineNoteFor } from "@/lib/refineNote";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 
 /*
@@ -307,8 +308,8 @@ export function LiveSearch({ catalog, value, onChange, onSelectProduct, departme
       const refined = result.query.trim() || typed;
       applySearch(refined);
       openResults(refined);
-    } catch {
-      setRefineMessage(t("header.aiUnavailable"));
+    } catch (error) {
+      setRefineMessage(t(refineNoteFor(error)));
     }
   };
 

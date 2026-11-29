@@ -9758,7 +9758,9 @@ something "See all results" leaves out. Enter used to send the words to the
 model, so the commonest act on a shop's search box depended on a third party
 and failed to "AI search is temporarily unavailable" with no results at all.
 "Refine with NetLet AI" is the quieter button under the results now, lands on
-the same page, and when it fails says so and leaves the standard results.
+the same page, and when it fails says so and leaves the standard results —
+the hourly ceiling as its own sentence (`search.refineTooMany`, `refineNoteFor`),
+since waiting is something the shopper can do, as the app already said.
 
 ## A store has a page
 
@@ -10488,6 +10490,16 @@ saved under a department id that is not one (`assertDepartment`). Run that
 sweep after a round that adds procedures: count the calls that succeed as well
 as the ones that fail, or a sampler whose inputs are all refused by the schema
 passes having checked nothing (this one: 804 calls answered, none a 500).
+**A store's number is checked the same way** (`assertStore`): only an
+administrator's scope reaches a store not their own, so an unknown one got
+past the permission check and reached the foreign key — adding somebody to a
+store, setting a member's rank (whose account is checked too, `NO_SUCH_ACCOUNT`),
+creating a product and importing a spreadsheet each answered a 500 there. The
+night of 29 November's sweep found them (about 11,700 calls, these the only
+500s). **The admin's pass of such a sweep changes who is an administrator**:
+`inventory.people.setAdmin` made every seeded account one, so a store's staff
+then reached an admin-only door; the sweep now leaves the role-changing
+procedures out, and its database is restored before anything else is walked.
 
 ## Browser storage
 
