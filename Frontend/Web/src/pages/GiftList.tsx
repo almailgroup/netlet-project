@@ -73,7 +73,9 @@ export default function GiftList() {
   return (
     <PageBody width="reading">
       <div className="type-body max-w-2xl">
-        <PageHeading title={t("gift.heading")} note={t("gift.intro")} />
+        {/* The intro says how to find a list by a number or a name, which is
+            the finder's; a list opened from its link is already found. */}
+        <PageHeading title={t("gift.heading")} note={token ? undefined : t("gift.intro")} />
         {!on
           ? <p className={`${CARD} px-5 py-6 text-sm ink-muted`}>{t("gift.switchedOff")}</p>
           : token ? <ByToken key={token} token={token} /> : <Lookup />}

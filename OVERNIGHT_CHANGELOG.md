@@ -105,6 +105,12 @@ and each fix carries a test that fails without it. No migrations.
     and pushed it off the screen. Each now waits for the list above it, or
     for the page's first reads together (0.016 at worst). Test:
     `portalLoading.test.ts`.
+14. **A gift list opened from its shared link told the giver to "enter
+    their mobile number"** — the finder's line, over a list already found.
+    It is the finder's alone now (the app's page gets the same change once
+    its build is out). Test: `giftIntro.test.ts`.
+- Also walked: a gift list as a guest and as a signed-in relative choosing
+  to show their name, both languages.
 - Also walked: the seller's and NetLet's whole portal at 1024 and a guest's
   whole shop at 1024, in both languages; the buy
   path at 1024 (the only "failures" were the script's: a product sold out by

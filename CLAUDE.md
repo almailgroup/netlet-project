@@ -7827,7 +7827,10 @@ a link somebody sent used to be. **The finder is also on the Wishlists tab of
 Saved items and wishlists, on the owner's word** (`GiftFinder` in `GiftList.tsx`,
 drawn by `WishlistManager`; the app's `GiftFinder` in `GiftListsView.swift`,
 drawn by `WishlistsView`), so somebody looking for a relative's list looks
-where their own are.
+where their own are. **A list opened from its link has no finder's intro**
+("Enter their mobile number, or the name they show on their list…"): above a
+list the link already found, it read as a step the giver had missed
+(`giftIntro.test.ts`).
 
 **A list can be found by the name it shows, too, on the owner's word** ("by
 either their phone number or their username"; NetLet has no usernames, and
