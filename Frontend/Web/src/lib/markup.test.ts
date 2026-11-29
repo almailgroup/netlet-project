@@ -320,3 +320,60 @@ describe("sideways rows", () => {
     expect(sidewaysClasses("<ul className={`flex overflow-x-auto ${extra}`}>")).toEqual(["flex overflow-x-auto ${extra}"]);
   });
 });
+
+/**
+ * Every opening tag in a file, as `[name, attributes]`, read with the brace
+ * depth so a `>` inside `{…}` does not end it.
+ */
+function openingTags(source: string): [string, string][] {
+  const tags: [string, string][] = [];
+  for (const match of source.matchAll(/<([a-z][\w]*)(?=[\s>])/g)) {
+    let depth = 0;
+    let index = match.index + match[0].length;
+    const start = index;
+    while (index < source.length) {
+      const char = source[index];
+      if (char === "{") depth += 1;
+      else if (char === "}") depth -= 1;
+      else if (char === ">" && depth === 0) break;
+      index += 1;
+    }
+    tags.push([match[1], source.slice(start, index)]);
+  }
+  return tags;
+}
+
+/** An element with a direction of its own that carries logical inline spacing. */
+function spacingAgainstItsOwnDirection(source: string): string[] {
+  const found: string[] = [];
+  for (const [name, attributes] of openingTags(source)) {
+    if (name === "input" || name === "textarea") continue;
+    const ownDirection = name === "bdi" || /\bdir=["{]/.test(attributes);
+    const spacing = /className=[{"][^>]*?(?<![\w:-])(?:ms|me|ps|pe)-(?:\d|\[|px|auto)/.exec(attributes);
+    if (ownDirection && spacing) found.push(`<${name}${attributes.slice(0, 80)}`);
+  }
+  return found;
+}
+
+describe("spacing beside a run with its own direction", () => {
+  /* A logical margin or padding resolves against the element's own direction,
+     so on an isolate (`<bdi>`, `dir="auto"`, `dir="ltr"`) holding Latin text
+     on the Arabic page it landed on the run's far side: a product's option
+     read "40Size:" with no gap, and the margin meant to part them sat at the
+     outer edge. The gap belongs to the parent, in the page's direction. */
+  it("is never on the run itself", () => {
+    const offenders = clientSources().flatMap(([file, source]) =>
+      spacingAgainstItsOwnDirection(source).map((tag) => `${file}: ${tag}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("finds it on an isolate and leaves the page's own spacing alone", () => {
+    expect(spacingAgainstItsOwnDirection(`<bdi className="ms-1.5 font-semibold">x</bdi>`)).toHaveLength(1);
+    expect(spacingAgainstItsOwnDirection(`<span dir="auto" className="ms-2">x</span>`)).toHaveLength(1);
+    expect(spacingAgainstItsOwnDirection(`<span className="ms-2"><bdi>x</bdi></span>`)).toEqual([]);
+    expect(spacingAgainstItsOwnDirection(`<bdi className="px-1.5">x</bdi>`)).toEqual([]);
+    expect(spacingAgainstItsOwnDirection(`<input dir="ltr" className="ps-10" />`)).toEqual([]);
+    expect(spacingAgainstItsOwnDirection(`<span dir="ltr" className="rtl:ps-2">x</span>`)).toEqual([]);
+  });
+});

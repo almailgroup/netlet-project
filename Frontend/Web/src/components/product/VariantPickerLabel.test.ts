@@ -13,6 +13,6 @@ describe("an option's legend", () => {
   it("isolates the name and the value", () => {
     const source = readFileSync(new URL("./VariantPicker.tsx", import.meta.url), "utf8");
     expect(source).toMatch(/<bdi>\{option\.name\}:<\/bdi>/);
-    expect(source).toMatch(/<bdi className="ms-1\.5 font-semibold ink-muted">\{current\}<\/bdi>/);
+    expect(source).toMatch(/<span className="ms-1\.5 font-semibold ink-muted"><bdi>\{current\}<\/bdi><\/span>/);
   });
 });

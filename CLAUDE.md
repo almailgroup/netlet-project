@@ -10496,6 +10496,18 @@ That rule is about values, not prose: on merchant text `dir="auto"` flipping the
 whole block is the intent, which is why the guard polices `ltr` and leaves
 `auto` alone.
 
+**Spacing never sits on a run with its own direction.** A logical margin or
+padding (`ms-`, `me-`, `ps-`, `pe-`) resolves against the element's *own*
+direction, so on a `<bdi>` or a `dir="auto"` element holding Latin text on the
+Arabic page it landed on the run's far side: a product's option read "40Size:"
+with no gap, a variant's name sat flush against "Option:", and a shopper's
+English question in the assistant sat on the answers' side with its tail the
+wrong way round. The spacing goes on an outer element in the page's direction
+and the isolate inside it (`<span className="ms-1.5"><bdi>…</bdi></span>`; a
+block's text in `<span dir="auto" className="block">`). `markup.test.ts`
+fails on an isolate carrying one; a form control's typed direction, and a
+spacing written under `rtl:` or `ltr:`, are deliberate and allowed.
+
 ## Images
 
 **A picture that fails is never a broken icon.** `Thumb` draws every merchant

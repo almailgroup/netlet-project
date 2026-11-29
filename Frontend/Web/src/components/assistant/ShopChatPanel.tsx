@@ -392,8 +392,8 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
             ) : product ? <ProductChip brief={product.brief} image={product.image} /> : null}
 
             {chat.messages.map(message => message.role === "user" ? (
-              <p key={message.id} dir="auto" className={`ms-auto w-fit max-w-[85%] whitespace-pre-line rounded-[20px] rounded-se-md bg-[#0a285a] px-4 py-2.5 text-[14px] leading-6 font-medium text-white shadow-[0_4px_12px_rgba(10,40,90,.2)] ${settled.current?.has(message.id) ? "" : "chat-rise"}`}>
-                <span className="sr-only">{t("shopChat.you")} </span>{message.text}
+              <p key={message.id} className={`ms-auto w-fit max-w-[85%] whitespace-pre-line rounded-[20px] rounded-se-md bg-[#0a285a] px-4 py-2.5 text-[14px] leading-6 font-medium text-white shadow-[0_4px_12px_rgba(10,40,90,.2)] ${settled.current?.has(message.id) ? "" : "chat-rise"}`}>
+                <span className="sr-only">{t("shopChat.you")} </span><span dir="auto" className="block">{message.text}</span>
               </p>
             ) : message.text || message.state === "streaming" || message === failed ? (
               <div key={message.id} className={`flex items-start gap-2 ${settled.current?.has(message.id) ? "" : "chat-rise"}`}>

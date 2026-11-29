@@ -123,7 +123,7 @@ function Trail() {
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <p className="text-[14px] font-bold text-[#0a285a]">
                     {isMessageKey(label) ? t(label as MessageKey) : entry.action}
-                    {entry.subjectLabel ? <span dir="auto" className="ms-2 font-semibold text-[#3d5376]">{entry.subjectLabel}</span> : null}
+                    {entry.subjectLabel ? <span className="ms-2 font-semibold text-[#3d5376]"><bdi>{entry.subjectLabel}</bdi></span> : null}
                   </p>
                   <time dateTime={new Date(entry.createdAt).toISOString()} className="text-[12px] ink-muted">{when(entry.createdAt)}</time>
                 </div>

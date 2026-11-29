@@ -118,8 +118,8 @@ export function ProductAssistant({ product, className = "" }: {
           className="hide-scrollbar -mx-1 mt-3 max-h-[360px] space-y-3 overflow-y-auto rounded-xl px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[#0a285a]/30"
         >
           {chat.messages.map(message => message.role === "user" ? (
-            <p key={message.id} dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl rounded-ee-md bg-[#0a285a] px-3.5 py-2 text-[14px] leading-6 text-white">
-              {message.text}
+            <p key={message.id} className="ms-auto w-fit max-w-[85%] rounded-2xl rounded-ee-md bg-[#0a285a] px-3.5 py-2 text-[14px] leading-6 text-white">
+              <span dir="auto" className="block">{message.text}</span>
             </p>
           ) : message.text ? (
             <ChatAnswer key={message.id} message={message} />

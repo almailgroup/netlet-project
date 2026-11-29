@@ -196,7 +196,7 @@ function Announce({ actor }: { actor: Actor }) {
           <tbody>
             {lines.map((line, index) => (
               <tr key={line.variantId} className="border-t border-[#eef1f6]">
-                <td dir="auto" className="py-2 pe-2">{line.label}</td>
+                <td className="py-2 pe-2"><bdi>{line.label}</bdi></td>
                 <td className="py-2">
                   <input
                     dir="ltr"
@@ -466,7 +466,7 @@ function Receive({ shipment }: { shipment: { id: number; reference: string; line
         <tbody>
           {shipment.lines.map(line => (
             <tr key={line.id} className="border-t border-[#eef1f6]">
-              <td dir="auto" className="py-2 pe-2">{line.productTitle} — {line.variantTitle}</td>
+              <td className="py-2 pe-2"><bdi>{line.productTitle} — {line.variantTitle}</bdi></td>
               <td className="px-2 py-2"><bdi dir="ltr">{line.expected}</bdi></td>
               <td className="py-2">
                 <input

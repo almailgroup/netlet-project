@@ -182,6 +182,17 @@ and each fix carries a test that fails without it. No migrations.
     load when they could not be read. Seen with four pictures at 1440 and
     390. The app's tile has the same fault and is queued for the next app
     batch. Test: `AccountHome.test.ts`.
+26. **Fix 23 did not part "Size" and "40" on the Arabic page**: it read
+    "40Size:". The gap was a margin on the value's own isolate, which
+    follows the value's direction rather than the page's, so it fell on the
+    far side. The same shape put a variant's Latin name flush against
+    "Option:", a shopper's English question in the assistant on the
+    answers' side with its tail turned the wrong way, an application's
+    reason indented on the wrong side, and three portal labels. The gap is
+    on an outer element now, everywhere, and a new rule in
+    `markup.test.ts` fails on any isolate carrying one (it found ten).
+    Measured: the gap back at 390, the English question on the left with
+    the Arabic ones.
 
 ## Night of 18–19 November 2026
 

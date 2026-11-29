@@ -73,7 +73,7 @@ export function VariantPicker({ product, selected, onSelect }: {
   if (mode === "single") {
     return (
       <p className="mt-6 text-xs font-extrabold text-[#0a285a]">
-        {t("product.optionLabel")}<span dir="auto" className="ms-1.5 font-semibold ink-muted">{product.variants[0].title}</span>
+        {t("product.optionLabel")}<span className="ms-1.5 font-semibold ink-muted"><bdi>{product.variants[0].title}</bdi></span>
       </p>
     );
   }
@@ -83,7 +83,7 @@ export function VariantPicker({ product, selected, onSelect }: {
       <fieldset className="mt-6">
         <legend className="text-xs font-extrabold text-[#0a285a]">
           {t("product.optionLabel")}
-          {selected ? <span dir="auto" className="ms-1.5 font-semibold ink-muted">{selected.title}</span> : null}
+          {selected ? <span className="ms-1.5 font-semibold ink-muted"><bdi>{selected.title}</bdi></span> : null}
         </legend>
         <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label={t("product.chooseOption")}>
           {product.variants.map(variant => {
@@ -135,11 +135,13 @@ export function VariantPicker({ product, selected, onSelect }: {
         return (
           <fieldset key={option.name}>
             {/* Each part isolated: a Latin name and value on the Arabic page
-                ran together as one left-to-right run, "ColourBlack", the
-                margin meant to part them landing on the run's outer edge. */}
+                ran together as one left-to-right run, "ColourBlack". The gap
+                is on a span in the page's direction round the value's isolate:
+                on the isolate itself it resolved against the value's own
+                direction and fell on its far side, "40Size:". */}
             <legend className="text-xs font-extrabold text-[#0a285a]">
               <bdi>{option.name}:</bdi>
-              {current ? <bdi className="ms-1.5 font-semibold ink-muted">{current}</bdi> : null}
+              {current ? <span className="ms-1.5 font-semibold ink-muted"><bdi>{current}</bdi></span> : null}
             </legend>
             <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label={t("product.chooseVariant", { option: option.name })}>
               {option.values.map(value => {

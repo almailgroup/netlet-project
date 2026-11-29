@@ -86,7 +86,7 @@ function AffiliateCard({ row }: { row: Row }) {
         <div className="min-w-0">
           <p className="text-[15px] font-bold text-[#0a285a]">
             <bdi>{row.displayName}</bdi>
-            <bdi dir="ltr" className="ms-2 rounded-md bg-[#eef1f5] px-1.5 py-0.5 text-[12px] font-semibold text-[#3d5376]">{row.code}</bdi>
+            <span className="ms-2 rounded-md bg-[#eef1f5] px-1.5 py-0.5 text-[12px] font-semibold text-[#3d5376]"><bdi dir="ltr">{row.code}</bdi></span>
           </p>
           <p className="mt-1 text-[13px] leading-5 ink-muted">
             {row.name ? <><bdi>{row.name}</bdi> · </> : null}<bdi dir="ltr">{row.email}</bdi> · {formatDate(row.createdAt)}
