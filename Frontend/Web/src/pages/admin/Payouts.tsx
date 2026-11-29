@@ -18,7 +18,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { fieldClass, PageHeader, Pill, smallButtonClass } from "@/components/admin/ui";
+import { fieldClass, PageHeader, Pill, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { Pager } from "@/components/ui/Pager";
 import { PayoutsDue } from "@/components/admin/PayoutsDue";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -65,11 +65,20 @@ function Payouts({ actor }: { actor: Actor }) {
   const batches = trpc.finance.payoutBatches.useQuery();
   const [page, setPage] = useState(1);
   const history = trpc.finance.payoutHistory.useQuery({ page }, { placeholderData: previous => previous });
+  /* The sections' first reads, waited for together: each drew an outline and
+     then an answer of another height, and every section under it moved — 0.12
+     for NetLet at 1024. Asked with the sections' own first inputs, the answers
+     are in the cache when the sections are drawn, so the page settles once. */
+  const prepared = trpc.finance.preparedPayouts.useQuery({ page: 1 }, { enabled: admin });
+  const files = trpc.finance.payoutFiles.useQuery({ page: 1 }, { enabled: admin });
+  const due = trpc.finance.payoutsDue.useQuery({});
+  const reading = [batches, history, prepared, files, due].some(query => query.isLoading);
 
   return (
     <>
       <PageHeader title={t("admin.payoutsPage")} description={t(admin ? "admin.payoutsNoteAdmin" : "admin.payoutsNoteStore")} />
 
+      {reading ? <SkeletonCards count={3} label={t("admin.loading")} /> : <>
       <section aria-labelledby="payouts-ready">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="payouts-ready" className="text-[16px] font-bold text-[#0a285a]">{t("admin.payoutsReady")}</h2>
@@ -103,6 +112,7 @@ function Payouts({ actor }: { actor: Actor }) {
           }}
         </QueryGate>
       </section>
+      </>}
     </>
   );
 }

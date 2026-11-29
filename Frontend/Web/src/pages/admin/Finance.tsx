@@ -82,9 +82,14 @@ function Finance() {
           exist without a sale behind it — an adjustment, a goodwill credit —
           and a cash-out somebody is waiting on must not be hidden by an empty
           sales table. */}
-      <div className="mt-10">
-        <CashOuts />
-      </div>
+      {/* Drawn once the report has answered: drawn before, it stood under the
+          report's outline and was pushed off the screen as the report came
+          (0.15 at 1024). */}
+      {report.isLoading ? null : (
+        <div className="mt-10">
+          <CashOuts />
+        </div>
+      )}
     </>
   );
 }

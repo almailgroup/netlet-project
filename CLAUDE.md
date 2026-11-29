@@ -8902,10 +8902,13 @@ list settles in one step when the page waits for their first reads together:
 Fulfilled by NetLet's sections each drew an outline and then a one-line empty
 answer, and every section under them moved up (0.20 for a store at 1024);
 `useFirstReads` asks the sections' own first inputs, so they find their answers
-in the cache and draw at once. `portalLoading.test.ts` holds each. Left as
-they are: the sidebar's 20px as Inter replaces the fallback and "Import from a
-spreadsheet" wraps, and finance and payouts, whose loading outline is taller
-than an empty answer but which the sweeps at 1024 and 1440 did not flag.
+in the cache and draw at once — and payouts the same way. A section under a
+list whose length is not known waits for that list: the stock page's recent
+movements and finance's cash-outs stood under the list's outline and were
+pushed off the screen when a long answer came (0.11 and 0.15 for NetLet at
+1024), so each is drawn once the list above it has answered.
+`portalLoading.test.ts` holds each. Left as it is: the sidebar's 20px as Inter
+replaces the fallback and "Import from a spreadsheet" wraps.
 
 **Anything that moves money, rights or stock asks first** — cancelling an order
 line (it hands units back and changes what the driver collects), recording cash

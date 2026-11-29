@@ -205,61 +205,65 @@ function Stock({ actor }: { actor: Actor }) {
         )}
       </section>
 
-      <section aria-labelledby="movements" className="mt-10">
-        <SectionHeading><span id="movements">{t("admin.recentMovements")}</span></SectionHeading>
-        {history.isLoading ? (
-          <SkeletonRows rows={4} label={t("admin.loading")} />
-        ) : failedToLoad(history) ? (
-          <QueryGate queries={[history]}>{() => null}</QueryGate>
-        ) : moves.length === 0 ? (
-          <EmptyState title={t("admin.noMovements")} />
-        ) : (
-          <>
-            <ol className="space-y-2 md:hidden">
-              {moves.map(row => (
-                <li key={row.id} className="rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] p-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <Link href={`/admin/products/${row.productId}`} dir="auto" className="min-w-0 font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
-                    {change(row.delta)}
-                  </div>
-                  <p className="mt-1 text-[13px] leading-5 ink-muted">
-                    {t(`reason.${row.reason}` as MessageKey)} · {by(row)} · {when(row.createdAt)}
-                  </p>
-                </li>
-              ))}
-            </ol>
-            <div className={`hidden md:block ${tableClass.wrap}`}>
-              <table className={tableClass.table}>
-                <thead className={tableClass.head}>
-                  <tr>
-                    <th scope="col" className={tableClass.th}>{t("admin.columnWhen")}</th>
-                    <th scope="col" className={tableClass.th}>{t("admin.columnProduct")}</th>
-                    <th scope="col" className={tableClass.th}>{t("admin.reason")}</th>
-                    <th scope="col" className={tableClass.thEnd}>{t("admin.columnChange")}</th>
-                    <th scope="col" className={tableClass.thEnd}>{t("admin.columnAfter")}</th>
-                    <th scope="col" className={tableClass.th}>{t("admin.columnBy")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {moves.map(row => (
-                    <tr key={row.id} className={tableClass.row}>
-                      <td className={`${tableClass.td} whitespace-nowrap text-[#536b8c]`}>{when(row.createdAt)}</td>
-                      <td className={tableClass.td}>
-                        <Link href={`/admin/products/${row.productId}`} dir="auto" className="font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
-                        {!isDefaultVariantTitle(row.variantTitle) ? <p dir="auto" className="mt-0.5 text-[13px] ink-muted">{row.variantTitle}</p> : null}
-                      </td>
-                      <td className={`${tableClass.td} text-[#536b8c]`}>{t(`reason.${row.reason}` as MessageKey)}</td>
-                      <td className={`${tableClass.td} text-end`}>{change(row.delta)}</td>
-                      <td className={`${tableClass.td} text-end tabular-nums text-[#0a285a]`}>{row.resulting}</td>
-                      <td className={`${tableClass.td} text-[#536b8c]`}>{row.actorEmail ? <bdi>{row.actorName || row.actorEmail}</bdi> : t("admin.movedBySystem")}</td>
+      {/* Drawn once the low list has answered: drawn under its outline, it was
+          pushed off the screen when a long list came (0.11 at 1024). */}
+      {low.isLoading ? null : (
+        <section aria-labelledby="movements" className="mt-10">
+          <SectionHeading><span id="movements">{t("admin.recentMovements")}</span></SectionHeading>
+          {history.isLoading ? (
+            <SkeletonRows rows={4} label={t("admin.loading")} />
+          ) : failedToLoad(history) ? (
+            <QueryGate queries={[history]}>{() => null}</QueryGate>
+          ) : moves.length === 0 ? (
+            <EmptyState title={t("admin.noMovements")} />
+          ) : (
+            <>
+              <ol className="space-y-2 md:hidden">
+                {moves.map(row => (
+                  <li key={row.id} className="rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] p-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <Link href={`/admin/products/${row.productId}`} dir="auto" className="min-w-0 font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
+                      {change(row.delta)}
+                    </div>
+                    <p className="mt-1 text-[13px] leading-5 ink-muted">
+                      {t(`reason.${row.reason}` as MessageKey)} · {by(row)} · {when(row.createdAt)}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              <div className={`hidden md:block ${tableClass.wrap}`}>
+                <table className={tableClass.table}>
+                  <thead className={tableClass.head}>
+                    <tr>
+                      <th scope="col" className={tableClass.th}>{t("admin.columnWhen")}</th>
+                      <th scope="col" className={tableClass.th}>{t("admin.columnProduct")}</th>
+                      <th scope="col" className={tableClass.th}>{t("admin.reason")}</th>
+                      <th scope="col" className={tableClass.thEnd}>{t("admin.columnChange")}</th>
+                      <th scope="col" className={tableClass.thEnd}>{t("admin.columnAfter")}</th>
+                      <th scope="col" className={tableClass.th}>{t("admin.columnBy")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
+                  </thead>
+                  <tbody>
+                    {moves.map(row => (
+                      <tr key={row.id} className={tableClass.row}>
+                        <td className={`${tableClass.td} whitespace-nowrap text-[#536b8c]`}>{when(row.createdAt)}</td>
+                        <td className={tableClass.td}>
+                          <Link href={`/admin/products/${row.productId}`} dir="auto" className="font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
+                          {!isDefaultVariantTitle(row.variantTitle) ? <p dir="auto" className="mt-0.5 text-[13px] ink-muted">{row.variantTitle}</p> : null}
+                        </td>
+                        <td className={`${tableClass.td} text-[#536b8c]`}>{t(`reason.${row.reason}` as MessageKey)}</td>
+                        <td className={`${tableClass.td} text-end`}>{change(row.delta)}</td>
+                        <td className={`${tableClass.td} text-end tabular-nums text-[#0a285a]`}>{row.resulting}</td>
+                        <td className={`${tableClass.td} text-[#536b8c]`}>{row.actorEmail ? <bdi>{row.actorName || row.actorEmail}</bdi> : t("admin.movedBySystem")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </>
   );
 }

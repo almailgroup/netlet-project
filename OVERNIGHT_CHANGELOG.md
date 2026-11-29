@@ -100,7 +100,13 @@ and each fix carries a test that fails without it. No migrations.
     and everything below moved up. The page now waits for the sections'
     first reads together and draws them at once (0.03). Test:
     `portalLoading.test.ts`.
-- Also walked: the seller's whole portal at 1024 in both languages; the buy
+13. **Three of NetLet's portal pages jumped as they loaded** (stock 0.11,
+    finance 0.15, payouts 0.12 at 1024): a long list arrived above a section
+    and pushed it off the screen. Each now waits for the list above it, or
+    for the page's first reads together (0.016 at worst). Test:
+    `portalLoading.test.ts`.
+- Also walked: the seller's and NetLet's whole portal at 1024 and a guest's
+  whole shop at 1024, in both languages; the buy
   path at 1024 (the only "failures" were the script's: a product sold out by
   earlier walks, and a test account whose saved language is English).
 

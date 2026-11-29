@@ -97,3 +97,21 @@ describe("the fulfilment page", () => {
     expect(source.match(/\{reading \? \(\s*<div className="mt-5"><SkeletonCards/g)?.length).toBe(2);
   });
 });
+
+describe("pages whose lower sections waited under a growing list", () => {
+  it("stock draws recent movements once the low list has answered", () => {
+    const source = readFileSync(new URL("./Stock.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/\{low\.isLoading \? null : \(\s*<section aria-labelledby="movements"/);
+  });
+
+  it("finance draws the cash-outs once the report has answered", () => {
+    const source = readFileSync(new URL("./Finance.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/\{report\.isLoading \? null : \(\s*<div className="mt-10">\s*<CashOuts \/>/);
+  });
+
+  it("payouts waits for its sections' first reads together", () => {
+    const source = readFileSync(new URL("./Payouts.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/const reading = \[batches, history, prepared, files, due\]\.some\(query => query\.isLoading\);/);
+    expect(source).toMatch(/\{reading \? <SkeletonCards count=\{3\}/);
+  });
+});
