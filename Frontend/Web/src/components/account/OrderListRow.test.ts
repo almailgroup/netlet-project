@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Router } from "wouter";
@@ -63,5 +64,23 @@ describe("an order's row on My orders", () => {
   it("has nothing to track on an order cancelled whole, nor while it is open", () => {
     expect(row({ status: "cancelled", summary: { ...ORDER.summary, progress: { kind: "cancelled" } } })).not.toContain("orders.track");
     expect(row({}, true)).not.toContain("orders.track");
+  });
+});
+
+/* A link to an order (a notice, an email, "View your order") opened it where
+   it sat in the list, 2,290px down with seven orders, and left the page at
+   its top: the shopper saw the list and not their order. Found walking a
+   delivered order's link. */
+describe("an order a link names", () => {
+  const source = readFileSync(new URL("./AccountOrders.tsx", import.meta.url), "utf8");
+
+  it("is brought into view with the keyboard on it, once", () => {
+    expect(source).toMatch(/arrived\?: boolean/);
+    expect(source).toMatch(/toggle\.current\?\.focus\(\{ preventScroll: true, focusVisible: false \}/);
+    expect(source).toMatch(/row\.current\?\.scrollIntoView\(\{ block: "start" \}\)/);
+  });
+
+  it("is the order the address names when the page arrives", () => {
+    expect(source).toMatch(/arrived=\{arrivedRef\.current === order\.reference\}/);
   });
 });

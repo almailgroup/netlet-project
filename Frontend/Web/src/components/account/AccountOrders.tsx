@@ -50,7 +50,7 @@ import { rateLabel } from "@shared/commerce/tax";
 import { CalendarDays, ChevronDown, ChevronLeft, FileText, PackageSearch, RotateCcw, Search, Truck, type LucideIcon } from "lucide-react";
 import { cameFrom, goBack } from "@/lib/inAppBack";
 import { Link, useLocation, useSearch } from "wouter";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountReturns } from "@/components/account/AccountReturns";
 import { AccountReviews } from "@/components/account/AccountReviews";
 import { isCalendarDay, isOrderPeriod, isOrderTab, isOrderView, ORDER_SEARCH_MAX, type OrderTab } from "@shared/commerce/orderFilters";
@@ -142,23 +142,44 @@ type OrderRowData = {
  * what it comes to and how it is paid, and Track order — the owner's list of
  * what the row carries, nothing more. The opened order is `children`.
  */
-export function OrderListRow({ order, open, onToggle, onTrack, children }: {
+export function OrderListRow({ order, open, onToggle, onTrack, arrived, onArrived, children }: {
   order: OrderRowData;
   open: boolean;
   onToggle: () => void;
   onTrack: () => void;
+  /** The order a link named as the page arrived (`?order=`): brought into
+   *  view with the keyboard on it, once. It was opened where it sat in the
+   *  list and the page stayed at its top, so a notice about the seventh
+   *  order landed on the first. */
+  arrived?: boolean;
+  onArrived?: () => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const formatDate = useDateFormat();
   const payment = PAYMENT[order.status] ?? PAYMENT.pending_payment;
   const summary = order.summary;
+  const row = useRef<HTMLLIElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!arrived) return;
+    /* No ring for somebody who arrived by a tap; a keyboard shows it. */
+    toggle.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    /* Only when it is not already in the top half of the screen: the newest
+       order is where the page starts anyway. */
+    const top = row.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0 || top > window.innerHeight / 2) row.current?.scrollIntoView({ block: "start" });
+    onArrived?.();
+    // Once, as the row first appears for the address's order.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrived]);
   return (
-    <li className="rounded-[1.35rem] border border-[#d5dfeb] bg-white">
+    <li ref={row} className="scroll-mt-28 rounded-[1.35rem] border border-[#d5dfeb] bg-white sm:scroll-mt-36">
       <h3 className="sr-only">
         {t("orders.orderHeading", { reference: order.reference })}
       </h3>
       <button
+        ref={toggle}
         type="button"
         onClick={onToggle}
         aria-expanded={open}
@@ -299,6 +320,8 @@ export function AccountOrders() {
     navigate(`/account/orders${text ? `?${text}` : ""}`, { replace: true });
   };
   const [openRef, setOpenRef] = useState<string | null>(() => new URLSearchParams(search).get("order"));
+  /* The order the address named as the page arrived, brought into view once. */
+  const arrivedRef = useRef<string | null>(new URLSearchParams(search).get("order"));
   /* `&track=1` opens the order on its tracking — where a link about a parcel
      on its way should land. */
   const [trackRef, setTrackRef] = useState<string | null>(() => (new URLSearchParams(search).get("track") === "1" ? new URLSearchParams(search).get("order") : null));
@@ -383,6 +406,8 @@ export function AccountOrders() {
                     open={open}
                     onToggle={() => { setRefundRef(null); setTrackRef(null); setOpenRef(open ? null : order.reference); }}
                     onTrack={() => { setRefundRef(null); setTrackRef(order.reference); setOpenRef(order.reference); }}
+                    arrived={arrivedRef.current === order.reference}
+                    onArrived={() => { arrivedRef.current = null; }}
                   >
                     <div id={`order-${order.id}-lines`} hidden={!open} className="border-t border-[#e7edf5] px-4 py-4 sm:px-5">
                       {open ? (
