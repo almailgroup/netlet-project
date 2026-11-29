@@ -1,14 +1,73 @@
 # Overnight changelog
 
+## Night of 29–30 November 2026
+
+Autonomous work through the night, until 08:00 in Kuwait (05:00 UTC). Every
+change was checked with `pnpm check`, the whole `pnpm test` and `pnpm build`
+before it was pushed to `main` (`pnpm smoke` too where the server changed),
+and each fix carries a test that fails without it. No migrations.
+
+### Cycle 1 — 18:40 to 20:00 UTC
+
+#### Audits run
+
+- **API sweep**: all 470 tRPC procedures, each called five ways (plain,
+  ids, nulls, hostile text, the largest values) as a guest, a shopper, a
+  store's owner, a store's staff and NetLet's administrator, with inputs
+  built from each procedure's own schema: about 11,700 calls. Three 500s,
+  all an administrator's (below), and no database sentence or leaked field
+  anywhere else.
+- **Website sweep**: 31 shop pages as a guest and 45 signed in, at 320,
+  390 and 1440 in English and Arabic, checking sideways scroll, console
+  errors, failed requests, layout shift, axe and any dictionary key drawn
+  as itself. The guest's ended clean; the rest is below.
+- **Portal sweep**: 50 portal pages as NetLet's administrator at 320, 390
+  and 1440 in both languages, the same checks. No errors and no axe
+  findings; layout shift on eight pages (below).
+- **Walked**: a guest adding to the cart, signing in at checkout, placing
+  the order, the confirmation and the opened order, at 390 and 1440 in both
+  languages. No errors.
+
+#### Fixed
+
+1. **Three portal doors answered a 500 for a store that does not exist**:
+   adding somebody to a store, setting a member's rank and importing a
+   spreadsheet (and creating a product) reached the foreign key with a store
+   number that names no store. They answer "not found" now. Test:
+   `inventory.test.ts`.
+2. **"Refine with NetLet AI" said the AI was unavailable when its hourly
+   limit was reached**; it says the limit now, as the app already did. Test:
+   `refineNote.test.ts`.
+3. **The Arabic site's browser tabs were in English** on thirteen pages
+   ("Your cart — NetLet", "Help — NetLet", "Categories — NetLet"…), and the
+   home page's. Every shop page's tab title is in the page's language now;
+   search engines still get the English. Test: `pageTitles.test.ts`.
+4. **The account home jumped as it loaded** (0.11–0.18 layout shift when
+   reached by a link): the name card's phone line and the tiles' pictures
+   arrived late and pushed everything down. Space is kept for both. Test:
+   `AccountHome.test.ts`.
+5. **The home page jumped for a signed-in shopper on a phone** (0.13):
+   "Deals picked for you" arrived after the shelves and pushed them down
+   inside the first screen. The shelves now wait for the personal rails, at
+   most 1.2 seconds, and a guest never waits. Test: `homeShelvesWait.test.ts`.
+6. **An opened order said "Default" under every item with one option** —
+   in English on the Arabic page. Test: `variantDefault.test.ts`.
+7. **Five portal pages jumped as they loaded** (stock 0.45, features 0.31,
+   products 0.29, people 0.11, product views 0.08): counts, summary lines and
+   store filters arriving late. Each now holds still (0.07 at worst). Test:
+   `portalLoading.test.ts`.
+
+## Night of 18–19 November 2026
+
 Autonomous work through the night of 18–19 November 2026, until 08:00 in
 Kuwait (05:00 UTC). Every change here was checked with `pnpm check`, the
 whole `pnpm test`, `pnpm build` and `pnpm smoke` before it was pushed to
 `main`, and each fix carries a test that fails without it. No migrations:
 those wait for the owner.
 
-## Cycle 1 — 21:20 UTC
+### Cycle 1 — 21:20 UTC
 
-### Audits run
+#### Audits run
 
 - **API sweep** (`.scratch/sweep.mts`, every tRPC procedure with inputs
   built from its own schema): 453 procedures as a guest, a shopper, a
@@ -20,7 +79,7 @@ those wait for the owner.
 - **Build warnings**: one, the main chunk's size, which CLAUDE.md
   already accounts for.
 
-### Fixed
+#### Fixed
 
 1. **Team roles could read every store's bank IBAN.** `stores.view` is
    in five areas, and `inventory.vendors.get` / `.list` sent the whole
@@ -54,9 +113,9 @@ those wait for the owner.
 The app's half of 4 and 5 waits in a stash until iOS run 292 and its
 TestFlight upload finish, since a push to `Frontend/iOS` would cancel it.
 
-## Cycle 2 — 22:00 UTC
+### Cycle 2 — 22:00 UTC
 
-### Visual pass on the website (the owner's ask), desktop and phone
+#### Visual pass on the website (the owner's ask), desktop and phone
 
 Pictures of every shopping page at 320, 390 and 1440 in both languages,
 read one by one. What was wrong, and what it is now:
@@ -91,7 +150,7 @@ processed; it should draw the bag that every other missing photo draws),
 and the home page's app section carries an eyebrow and a slogan as its
 heading, which CLAUDE.md asks against.
 
-### Static audit
+#### Static audit
 
 13. **No guard reads the role where it should read a capability**: every
     `role === "admin"` left in the server decides something other than
@@ -107,7 +166,7 @@ heading, which CLAUDE.md asks against.
     shopper at 390 and 320 in both languages and at 1440 in Arabic: **0
     findings**.
 
-## Morning wrap-up — 08:20 UTC
+### Morning wrap-up — 08:20 UTC
 
 iOS 292 and TestFlight 270 were green, so the app's half could go:
 
@@ -123,7 +182,7 @@ iOS 292 and TestFlight 270 were green, so the app's half could go:
     reason. Rendering a component in a test needed React's own JSX runtime
     in `vitest.config.ts`, which the Vite build already used.
 
-### Left for the owner
+#### Left for the owner
 
 - **The home page's app section** (switched off by default, `appBanner`)
   still has an eyebrow, a slogan for a heading and a button that only
