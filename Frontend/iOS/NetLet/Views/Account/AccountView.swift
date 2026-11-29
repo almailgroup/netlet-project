@@ -207,54 +207,64 @@ struct AccountView: View {
         .padding(.top, 4)
     }
 
+    /// The whole card is one press that opens "Your profile", on the owner's
+    /// word ("when I tap anywhere on this, it should open the your profile
+    /// page"): the photo, the name, the email, the phone and the pencil. Only
+    /// the pencil and "Add a phone number" opened it before, and a press
+    /// anywhere else on the card did nothing. Both went to the same page, so
+    /// they are one button now, not small targets inside a card that is dead
+    /// between them.
     private func profileCard(_ user: User) -> some View {
-        HStack(spacing: 16) {
-            // The photo the shopper chose, or the default avatar (`ProfileAvatar`).
-            ProfileAvatar(size: 64)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(AccountName.name(user, l))
-                    .font(.inter(18, .bold))
-                    .foregroundStyle(Brand.navy)
-                    .fixedSize(horizontal: false, vertical: true)
-                // The email, or for an account made with a phone, the number.
-                Text("\u{2066}\(user.email ?? user.phone.map(AccountView.shownPhone) ?? "")\u{2069}")
-                    .font(.inter(14))
-                    .foregroundStyle(Brand.muted)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                // The phone the driver calls, or a way to add one — the web's card.
-                if let saved = phone {
-                    if let number = saved, !number.isEmpty {
-                        Text("\u{2066}\(Self.shownPhone(number))\u{2069}")
-                            .font(.inter(14))
-                            .foregroundStyle(Brand.muted)
-                            .lineLimit(1)
-                    } else {
-                        Button(l.t("account.addPhone")) { app.push(.profile) }
-                            .font(.inter(14, .semibold))
-                            .foregroundStyle(Brand.navy)
-                            .underline()
-                            .frame(minHeight: 32)
-                            .buttonStyle(.tap)
+        Button {
+            app.push(.profile)
+        } label: {
+            HStack(spacing: 16) {
+                // The photo the shopper chose, or the default avatar (`ProfileAvatar`).
+                ProfileAvatar(size: 64)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(AccountName.name(user, l))
+                        .font(.inter(18, .bold))
+                        .foregroundStyle(Brand.navy)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    // The email, or for an account made with a phone, the number.
+                    Text("\u{2066}\(user.email ?? user.phone.map(AccountView.shownPhone) ?? "")\u{2069}")
+                        .font(.inter(14))
+                        .foregroundStyle(Brand.muted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    // The phone the driver calls, or a line that says to add one
+                    // — the web's card. The card's press is what adds it.
+                    if let saved = phone {
+                        if let number = saved, !number.isEmpty {
+                            Text("\u{2066}\(Self.shownPhone(number))\u{2069}")
+                                .font(.inter(14))
+                                .foregroundStyle(Brand.muted)
+                                .lineLimit(1)
+                        } else {
+                            Text(l.t("account.addPhone"))
+                                .font(.inter(14, .semibold))
+                                .foregroundStyle(Brand.navy)
+                                .underline()
+                        }
                     }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                app.push(.profile)
-            } label: {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The pencil says what a press does; the card is the button.
                 Image(systemName: "pencil")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(Brand.navy)
                     .frame(width: 48, height: 48)
                     .overlay(Circle().strokeBorder(Brand.navy.opacity(0.7), lineWidth: 2))
-                    .contentShape(Circle())
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.tap)
-            .accessibilityLabel(l.t("account.editDetails"))
+            .padding(16)
+            .panel()
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
-        .padding(16)
-        .panel()
+        .buttonStyle(PressFillStyle(cornerRadius: 24))
+        .accessibilityHint(l.t("account.editDetails"))
+        .accessibilityIdentifier("profile-card")
     }
 
     /// `+965 5012 3456`: the stored `+965` and eight digits, read in two fours
