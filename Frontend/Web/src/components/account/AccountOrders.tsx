@@ -31,6 +31,7 @@
  * (`Shared/commerce/orderFilters.ts`), never over one page. The list is
  * newest first, each order saying when it was ordered.
  */
+import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isOnlineMethod } from "@shared/commerce/onlinePayment";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
@@ -507,7 +508,8 @@ function OrderLines({ reference, trackFirst = false, refundFirst = false, dated 
                     {/* What can be done with it is the bar's, once its circle is
                         chosen — the item has no ⋯ of its own (on the owner's word). */}
                     <OrderLineTitle line={line} />
-                    {line.variantTitle ? <p dir="auto" className="truncate text-xs ink-muted">{line.variantTitle}</p> : null}
+                    {/* A lone "Default" names no choice anybody made. */}
+                    {line.variantTitle && !isDefaultVariantTitle(line.variantTitle) ? <p dir="auto" className="truncate text-xs ink-muted">{line.variantTitle}</p> : null}
                     {/* Where this one went (3.2.6), when it did not go where
                         the rest of the order went — read off the line's own
                         frozen copy, so it still says so after the address has
