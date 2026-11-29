@@ -26,6 +26,7 @@ import { Select } from "@/components/ui/Select";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
 import { isolate } from "@/lib/isolate";
 import { PORTAL_DOMAIN } from "@/lib/portalHost";
 import { failedToLoad } from "@/lib/queryState";
@@ -60,8 +61,8 @@ function useRoleTitle() {
 }
 
 function useAreaNames() {
-  const { t } = useTranslation();
-  return (areas: readonly TeamArea[]) => areas.map(area => t(`team.area.${area}` as MessageKey)).join(", ");
+  const { t, locale } = useTranslation();
+  return (areas: readonly TeamArea[]) => listText(areas.map(area => t(`team.area.${area}` as MessageKey)), locale);
 }
 
 function TeamDesk() {

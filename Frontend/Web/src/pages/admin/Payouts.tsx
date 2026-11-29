@@ -26,6 +26,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
 import type { PayoutFormat } from "@shared/commerce/payoutFile";
 import type { Actor } from "@shared/inventory/permissions";
@@ -118,7 +119,7 @@ function Payouts({ actor }: { actor: Actor }) {
 }
 
 function PrepareAll({ batches }: { batches: Batch[] }) {
-  const { t, tError } = useTranslation();
+  const { t, tError, locale } = useTranslation();
   const refresh = useRefresh();
   const [confirming, setConfirming] = useState(false);
   const count = batches.filter(batch => batch.payable).length;
@@ -127,7 +128,7 @@ function PrepareAll({ batches }: { batches: Batch[] }) {
       setConfirming(false);
       toast.success(t("admin.payoutPreparedAll", { count: String(reply.prepared) }));
       /* A store skipped is a store whose money did not go: say which, and leave it on screen. */
-      if (reply.skipped.length) toast.error(t("admin.payoutSkipped", { names: reply.skipped.join("، ") }), { duration: 12_000 });
+      if (reply.skipped.length) toast.error(t("admin.payoutSkipped", { names: listText(reply.skipped, locale) }), { duration: 12_000 });
       refresh();
     },
     onError: error => { setConfirming(false); toast.error(tError(error.message)); },

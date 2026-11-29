@@ -68,6 +68,7 @@ import { useCustomer } from "@/contexts/CustomerContext";
 import { useAccountSignals } from "@/hooks/useAccountSignals";
 import { useProductsByIds } from "@/hooks/useCatalog";
 import { useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
 import { canBuzz, pressHaptic } from "@/lib/haptics";
 import { PageSearchField, PageSearchMissed, useHeaderDrawn, usePageTerm } from "@/components/layout/PageSearch";
 import { accountPlacesMatching, type AccountPlace } from "@shared/commerce/accountSearch";
@@ -254,10 +255,10 @@ export function AccountHome({ user, has, badge, onSignOut }: {
           loading={false}
           empty=""
           waiting={null}
-          label={[
+          label={listText([
             t("account.wallet"),
             ...(rewards.data ? [t("rewards.balance", { points: formatCount(rewards.data.balance, locale) })] : []),
-          ].join(", ")}
+          ], locale)}
           body={
             /* The points alone, the coin on pale orange beside the balance:
                the saved cards left the Wallet, on the owner's word ("remove

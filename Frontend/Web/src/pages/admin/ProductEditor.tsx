@@ -25,6 +25,7 @@ import { AddonsEditor, addonsToSend, editorAddons, firstAddonProblem, type Edito
 import { MAX_AFFILIATE_PERCENT, storeAffiliateRate } from "@shared/commerce/affiliate";
 import { MAX_PROPOSAL_REASON, proposalFigureProblem } from "@shared/inventory/commissionProposals";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
 import { memberPriceProblem } from "@shared/commerce/membership";
 import { isValidMeasure, SELL_UNITS, unitPrice, type SellUnit } from "@shared/commerce/units";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySpeed";
@@ -703,7 +704,7 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                 </div>
                 {extraRows.length ? (
                   <p className="mt-3 text-[12px] ink-muted">
-                    {t("admin.specificationsKept", { rows: extraRows.map(r => r.label).join(", ") })}
+                    {t("admin.specificationsKept", { rows: listText(extraRows.map(r => r.label), locale) })}
                   </p>
                 ) : null}
                 {mayEdit ? (

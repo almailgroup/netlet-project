@@ -89,6 +89,7 @@ import { ItemStatus } from "@/components/account/OrderJourney";
 import { useCart } from "@/contexts/CartContext";
 import { useFeature } from "@/hooks/useFeature";
 import { useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
 import { useShortDayFormat } from "@/hooks/useDateFormat";
 import { pressHaptic } from "@/lib/haptics";
 import { trpc } from "@/lib/trpc";
@@ -162,7 +163,7 @@ export function OrderAfterSales({ reference, detail, trackFirst = false, refundF
   onRate: (lineId: number) => void;
   children: ReactNode;
 }) {
-  const { t, tError } = useTranslation();
+  const { t, tError, locale } = useTranslation();
   const utils = trpc.useUtils();
   const returnsOn = useFeature("returns");
   const ids = useId();
@@ -214,7 +215,7 @@ export function OrderAfterSales({ reference, detail, trackFirst = false, refundF
       if (answer.cartId) await adoptCart(answer.cartId);
       if (answer.added > 0) {
         toast.success(t("orders.buyAgainDone", { count: answer.added }), {
-          description: answer.skipped.length ? t("orders.buyAgainSkipped", { items: answer.skipped.map(skip => skip.title).join(", ") }) : undefined,
+          description: answer.skipped.length ? t("orders.buyAgainSkipped", { items: listText(answer.skipped.map(skip => skip.title), locale) }) : undefined,
           action: { label: t("product.viewCart"), onClick: () => navigate("/cart") },
         });
       } else {

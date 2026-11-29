@@ -4433,7 +4433,10 @@ carries `tabIndex={0}`, `role="region"` and its own heading as the name — a
 region a mouse can drag and a keyboard cannot reach has no way to read the last
 column without a pointer. That audit also turned up the admin header's "Back to
 store" link, icon-only below `sm` with no accessible name at all, on every page
-of the portal.
+of the portal. **A cell never wraps** (`cell` in `FinanceTable.tsx` is
+`whitespace-nowrap`): the cells wrapped instead of the box scrolling, so on the
+Arabic page at 390 an amount broke inside its own currency ("9.900 د." over
+".ك"), a week at its hyphen and a reference in two (`FinanceTable.test.ts`).
 
 Months are bucketed in **UTC and the page says so**. Kuwait is UTC+3, so a sale
 at 2am on the first falls in the previous month by this reckoning; stating it
@@ -10502,6 +10505,13 @@ the typing direction), an inline run, or `pre`.
 That rule is about values, not prose: on merchant text `dir="auto"` flipping the
 whole block is the intent, which is why the guard polices `ltr` and leaves
 `auto` alone.
+
+**A list inside a sentence takes the page's own comma** (`listText`, ", " or
+"، "): the team page listed a role's areas with Latin commas in Arabic, and the
+payout run's skipped stores with Arabic ones in English. Not
+`Intl.ListFormat`'s "and", which in Arabic joins the و to the next word, so a
+Latin store name read "وGadget Hub". `listText.test.ts` fails on a list joined
+by hand where it is drawn.
 
 **Spacing never sits on a run with its own direction.** A logical margin or
 padding (`ms-`, `me-`, `ps-`, `pe-`) resolves against the element's *own*

@@ -203,6 +203,25 @@ and each fix carries a test that fails without it. No migrations.
     digits in a row, where the footer writes "+965 5080 8606"; so did the
     account's help. Both use the footer's format now. Test:
     `phoneShown.test.ts`.
+29. **Lists in a sentence used the wrong comma**: the team page listed a
+    role's areas as "الكتالوج, الطلبات" in Arabic, and the payout run's
+    skipped stores as "Acme، Gadget" in English; four more sentences joined
+    by hand (missing application papers, a set's other stores, a product's
+    kept rows, what Buy again left out, and the wallet tile's spoken name).
+    One helper now takes the page's own comma. Test: `listText.test.ts`.
+    The app's three such sentences are queued for its next batch.
+30. **The finance and payouts tables wrapped instead of scrolling** on a
+    phone: an amount broke inside its own currency ("9.900 د." over ".ك"), a
+    week at its hyphen, a reference in two. A cell stays on one line and the
+    box scrolls, as it was built to (the Arabic finance page at 390 is 380px
+    shorter for it). Test: `FinanceTable.test.ts`.
+- Also ran the development build, which keeps React's warnings that
+  production strips (duplicate keys, nested links, invalid DOM nesting,
+  controlled inputs): a guest's 22 pages, a shopper's 16 account pages, the
+  seller's 19 portal pages, NetLet's 29, and every overlay opened (search,
+  the address book, sign-in, Quick view, the cart drawer and line menu, the
+  removal question, sort and filter sheets, voice and photo, the photo
+  viewer). None.
 - Also walked, by eye, in Arabic at 390: the account's home, wallet,
   notifications, profile, preferences, addresses, Saved and orders; the
   cart and checkout at 320 with two lines; a product page from top to foot;

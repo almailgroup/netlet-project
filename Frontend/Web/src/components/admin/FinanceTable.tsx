@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 
-export const cell = "px-4 py-3 text-[14px] tabular-nums";
+export const cell = "px-4 py-3 text-[14px] tabular-nums whitespace-nowrap";
 /* Sentence case, like every other table in the portal: a tracked uppercase
    header is the mark of generated design, and does nothing in Arabic. */
 export const head = "px-4 py-3 text-[13px] font-semibold whitespace-nowrap text-[#536b8c] bg-[#fafbfd]";

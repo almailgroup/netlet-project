@@ -24,6 +24,7 @@ import { BUNDLE_NOTE_MAX, bundleAnswerProblem } from "@shared/commerce/bundles";
 import { Thumb } from "@/components/product/Thumb";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { can, type Actor } from "@shared/inventory/permissions";
@@ -193,7 +194,7 @@ function Bundles({ actor }: { actor: Actor }) {
         )}
 
         {members.some(member => member.fromShop) ? (
-          <Notice className="mt-3">{t("admin.bundleAskedNote", { stores: [...new Set(members.filter(member => member.fromShop).map(member => member.vendorName).filter(Boolean))].join(", ") })}</Notice>
+          <Notice className="mt-3">{t("admin.bundleAskedNote", { stores: listText([...new Set(members.filter(member => member.fromShop).map(member => member.vendorName).filter((name): name is string => Boolean(name)))], locale) })}</Notice>
         ) : null}
 
         <ProductFinder chosen={members.map(member => member.variantId)} onPick={add} otherStores={actor.kind === "vendor"} />

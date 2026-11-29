@@ -21,6 +21,7 @@ import { buttonClass, EmptyState, fieldClass, Notice, PageHeader, Pill, Skeleton
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
 import { DEFAULT_COMMISSION_PERCENT } from "@shared/inventory/commission";
 import {
@@ -60,7 +61,7 @@ export default function AdminApplications() {
 }
 
 function Applications() {
-  const { t, tError } = useTranslation();
+  const { t, tError, locale } = useTranslation();
   const money = useMoney();
   const formatDate = useDateFormat();
   const [page, setPage] = useState(1);
@@ -239,7 +240,7 @@ function Applications() {
                               runs, so the button cannot offer what the API refuses. */}
                           {missing.length > 0 ? (
                             <Notice tone="danger" className="mt-4">
-                              {t("admin.applicationMissing", { fields: missing.map(item => t(MISSING_LABEL[item])).join(", ") })}
+                              {t("admin.applicationMissing", { fields: listText(missing.map(item => t(MISSING_LABEL[item])), locale) })}
                             </Notice>
                           ) : null}
                           {row.documentsWaiting > 0 ? (
