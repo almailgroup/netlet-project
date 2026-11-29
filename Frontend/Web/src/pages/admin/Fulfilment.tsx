@@ -10,7 +10,7 @@
  * Until a centre is open the seller's desk says the programme has not started,
  * rather than offering a form that can send stock nowhere.
  */
-import { fieldClass, PageHeader, Segmented, smallButtonClass } from "@/components/admin/ui";
+import { fieldClass, PageHeader, Segmented, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Boxes, PackageCheck, PackageOpen, Search, Undo2, Warehouse, X } from "lucide-react";
@@ -58,20 +58,47 @@ function Heading({ note }: { note: MessageKey }) {
 
 /* ---------------------------------------------------------- the seller --- */
 
+/**
+ * The page's first reads, waited for together. Each section drew an outline of
+ * its own and then its answer, which is usually shorter (an empty list is one
+ * line), so every section under it moved up as it came — 0.16 to 0.20 on a
+ * store's page at 1024. Asked here with the sections' own first inputs, the
+ * answers are in the cache when the sections are drawn, so they draw at once
+ * and the page settles in one step.
+ */
+function useFirstReads(operator: boolean) {
+  const opts = { enabled: !operator };
+  const held = trpc.fulfilment.held.useQuery({ page: 1 });
+  const shipments = trpc.fulfilment.shipments.useQuery({ status: operator ? "announced" : undefined, page: 1 });
+  const charges = trpc.fulfilment.charges.useQuery({ page: 1 });
+  const picks = trpc.fulfilment.pickList.useQuery(undefined, { enabled: operator });
+  const centres = trpc.fulfilment.centres.useQuery();
+  const open = trpc.fulfilment.open.useQuery(undefined, opts);
+  const sendable = trpc.fulfilment.sendable.useQuery({ query: "" }, { enabled: !operator && open.data === true });
+  const reading = [held, shipments, charges, picks, centres, open, sendable].some(query => query.isLoading);
+  return { open, reading };
+}
+
 function Send({ actor }: { actor: Actor }) {
   const { t } = useTranslation();
-  const open = trpc.fulfilment.open.useQuery();
+  const { open, reading } = useFirstReads(false);
   return (
     <>
       <Heading note="fulfilment.sellerNote" />
-      <QueryGate queries={[open]}>
-        {() => open.data
-          ? <Announce actor={actor} />
-          : <p className={`${card} mt-5 text-[13px] leading-6`}>{t("fulfilment.notOpen")}</p>}
-      </QueryGate>
-      <Held operator={false} />
-      <Shipments operator={false} />
-      <Charges operator={false} />
+      {reading ? (
+        <div className="mt-5"><SkeletonCards count={3} label={t("admin.loading")} /></div>
+      ) : (
+        <>
+          <QueryGate queries={[open]}>
+            {() => open.data
+              ? <Announce actor={actor} />
+              : <p className={`${card} mt-5 text-[13px] leading-6`}>{t("fulfilment.notOpen")}</p>}
+          </QueryGate>
+          <Held operator={false} />
+          <Shipments operator={false} />
+          <Charges operator={false} />
+        </>
+      )}
     </>
   );
 }
@@ -206,14 +233,22 @@ function Announce({ actor }: { actor: Actor }) {
 /* -------------------------------------------------------------- NetLet --- */
 
 function Operate() {
+  const { t } = useTranslation();
+  const { reading } = useFirstReads(true);
   return (
     <>
       <Heading note="fulfilment.operatorNote" />
-      <PickList />
-      <Shipments operator />
-      <Held operator />
-      <Charges operator />
-      <Centres />
+      {reading ? (
+        <div className="mt-5"><SkeletonCards count={3} label={t("admin.loading")} /></div>
+      ) : (
+        <>
+          <PickList />
+          <Shipments operator />
+          <Held operator />
+          <Charges operator />
+          <Centres />
+        </>
+      )}
     </>
   );
 }

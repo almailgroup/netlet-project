@@ -95,6 +95,14 @@ and each fix carries a test that fails without it. No migrations.
     arrive just after the form, and the card was centred, so it moved by
     half their height. Its top is now set from the window, so it grows
     downward and stays where it was (0.002). Test: `signInPlacement.test.ts`.
+12. **Fulfilled by NetLet jumped as it loaded** (0.16–0.20 for a store at
+    1024): each section drew its own outline, then a one-line empty answer,
+    and everything below moved up. The page now waits for the sections'
+    first reads together and draws them at once (0.03). Test:
+    `portalLoading.test.ts`.
+- Also walked: the seller's whole portal at 1024 in both languages; the buy
+  path at 1024 (the only "failures" were the script's: a product sold out by
+  earlier walks, and a test account whose saved language is English).
 
 ## Night of 18–19 November 2026
 

@@ -88,3 +88,12 @@ describe("the sponsored products page", () => {
     expect(source).toMatch(/store && \(data\?\.ready \|\| list\.isLoading\) \? <RequestForm \/>/);
   });
 });
+
+describe("the fulfilment page", () => {
+  it("waits for its sections' first reads together, so it settles in one step", () => {
+    const source = readFileSync(new URL("./Fulfilment.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/function useFirstReads\(operator: boolean\)/);
+    expect(source.match(/const \{ (open, )?reading \} = useFirstReads\((true|false)\);/g)?.length).toBe(2);
+    expect(source.match(/\{reading \? \(\s*<div className="mt-5"><SkeletonCards/g)?.length).toBe(2);
+  });
+});

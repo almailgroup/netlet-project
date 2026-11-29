@@ -8897,10 +8897,15 @@ screen's foot). Something drawn only once the read answers, *above* what was
 already drawn, pushes it down: Sponsored products' rate line and a store's
 request form arrived over "Your requests" and sent it off the screen (0.16 at
 1440), so the form is drawn from the start and the rate line keeps its room,
-unseen, while the list is read. `portalLoading.test.ts` holds each. Left as they are: the
-sidebar's 20px as Inter replaces the fallback and "Import from a
-spreadsheet" wraps, and pages whose loading outline is taller than an empty
-answer (fulfilment, finance, payouts with little in them).
+unseen, while the list is read. A page of sections that each read their own
+list settles in one step when the page waits for their first reads together:
+Fulfilled by NetLet's sections each drew an outline and then a one-line empty
+answer, and every section under them moved up (0.20 for a store at 1024);
+`useFirstReads` asks the sections' own first inputs, so they find their answers
+in the cache and draw at once. `portalLoading.test.ts` holds each. Left as
+they are: the sidebar's 20px as Inter replaces the fallback and "Import from a
+spreadsheet" wraps, and finance and payouts, whose loading outline is taller
+than an empty answer but which the sweeps at 1024 and 1440 did not flag.
 
 **Anything that moves money, rights or stock asks first** — cancelling an order
 line (it hands units back and changes what the driver collects), recording cash
