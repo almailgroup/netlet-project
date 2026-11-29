@@ -161,9 +161,10 @@ export function AccountHome({ user, has, badge, onSignOut }: {
   const { t, locale } = useTranslation();
   const signals = useAccountSignals();
   const details = trpc.customer.details.get.useQuery(undefined, { staleTime: 60_000 });
-  const { savedIds, savedUnread } = useCustomer();
+  const { heartedIds, savedUnread, wishedUnread, wishedReading } = useCustomer();
+  const savedShown = savedTile({ heartedIds, savedUnread, wishedUnread, wishedReading });
   const orders = trpc.orders.list.useQuery({ pageSize: 4 }, { staleTime: 60_000 });
-  const saved = useProductsByIds(savedIds.slice(0, 4));
+  const saved = useProductsByIds(savedShown.ids);
   const rewards = trpc.rewards.mine.useQuery(undefined, { staleTime: 60_000 });
   /* The Frequently bought page's own query, so opening the tile finds it answered. */
   const frequent = trpc.frequent.list.useQuery({ locale }, { staleTime: 30_000, enabled: has("frequent") });
@@ -230,8 +231,8 @@ export function AccountHome({ user, has, badge, onSignOut }: {
           href="/saved"
           title={t("saved.andWishlists")}
           photos={savedPhotos}
-          loading={saved.waiting}
-          failed={savedUnread || (savedIds.length > 0 && failedToLoad(saved.query)) ? t("account.tileFailed") : null}
+          loading={saved.waiting || savedShown.reading}
+          failed={savedShown.unread || (savedShown.ids.length > 0 && failedToLoad(saved.query)) ? t("account.tileFailed") : null}
           empty={t("saved.emptyTitle")}
           waiting={null}
         />
@@ -501,6 +502,22 @@ function RowLink({ row, waiting, value = null }: { row: Row; waiting: string | n
  * "Edit your details" (the pencil's name before), so a voice that reads the
  * name aloud starts with the words on the card.
  */
+/**
+ * What the "Saved items and wishlists" tile shows: the hearts, Saved first and
+ * then the wishlists (`heartedIds`). It read Saved alone, so a shopper whose
+ * hearts all went to a list was told "Nothing saved yet" under the tile's own
+ * name. While the lists are first read the tile is its outline, and a list
+ * that could not be read is said, never "nothing saved".
+ */
+export function savedTile({ heartedIds, savedUnread, wishedUnread, wishedReading }: {
+  heartedIds: string[];
+  savedUnread: boolean;
+  wishedUnread: boolean;
+  wishedReading: boolean;
+}) {
+  return { ids: heartedIds.slice(0, 4), reading: wishedReading, unread: savedUnread || wishedUnread };
+}
+
 export function ProfileCard({ user, phone, phoneRead }: {
   user: User;
   /** The phone the driver calls, from the profile's own details. */

@@ -104,3 +104,29 @@ describe("the account home's tiles", () => {
     expect(pictures).toMatch(/aspect-\[3\/4\]/);
   });
 });
+
+describe("the Saved items and wishlists tile", () => {
+  /* It read Saved alone, so a shopper whose hearts all went to a wishlist was
+     told "Nothing saved yet" under the tile's own name, "Saved items and
+     wishlists". Found on the signed-in account page: a public list of four
+     and nothing under Saved. */
+  it("shows the hearts on the wishlists as well as Saved", async () => {
+    const { savedTile } = await import("./AccountHome");
+    const shown = savedTile({ heartedIds: ["3", "7", "9"], savedUnread: false, wishedUnread: false, wishedReading: false });
+    expect(shown.ids).toEqual(["3", "7", "9"]);
+    expect(savedTile({ heartedIds: ["1", "2", "3", "4", "5"], savedUnread: false, wishedUnread: false, wishedReading: false }).ids).toHaveLength(4);
+  });
+
+  it("never says nothing is saved while the wishlists are read or could not be", async () => {
+    const { savedTile } = await import("./AccountHome");
+    expect(savedTile({ heartedIds: [], savedUnread: false, wishedUnread: false, wishedReading: true }).reading).toBe(true);
+    expect(savedTile({ heartedIds: [], savedUnread: false, wishedUnread: true, wishedReading: false }).unread).toBe(true);
+  });
+
+  it("is what the account home draws, from the hearts", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("./AccountHome.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/savedTile\(\{ heartedIds, savedUnread, wishedUnread, wishedReading \}\)/);
+    expect(source).toMatch(/useProductsByIds\(savedShown\.ids\)/);
+  });
+});

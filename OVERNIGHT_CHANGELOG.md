@@ -82,7 +82,7 @@ and each fix carries a test that fails without it. No migrations.
   share of cycles 3 and 4 (the help centre's step into view, the gift list,
   the payment line, the return and language wording) and uploads when green.
 
-### Cycle 3 — 21:00 to 22:00 UTC
+### Cycle 3 — 21:00 to 22:15 UTC
 
 #### Walked
 
@@ -172,6 +172,16 @@ and each fix carries a test that fails without it. No migrations.
   whole shop at 1024, in both languages; the buy
   path at 1024 (the only "failures" were the script's: a product sold out by
   earlier walks, and a test account whose saved language is English).
+
+### Cycle 4 — from 22:15 UTC
+
+25. **The account's "Saved items and wishlists" tile said "Nothing saved
+    yet" to a shopper with four things on a wishlist**: it read Saved
+    alone. It shows the hearts now, Saved first and then the wishlists,
+    holds its outline while the lists are first read, and says it could not
+    load when they could not be read. Seen with four pictures at 1440 and
+    390. The app's tile has the same fault and is queued for the next app
+    batch. Test: `AccountHome.test.ts`.
 
 ## Night of 18–19 November 2026
 

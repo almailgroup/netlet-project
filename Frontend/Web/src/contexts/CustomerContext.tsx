@@ -67,6 +67,10 @@ type CustomerContextValue = {
   heartedIds: string[];
   /** What is on the shopper's wishlists, once each; empty for a guest. */
   wishedIds: string[];
+  /** The wishlists are being read for the first time, so `wishedIds` says nothing yet. */
+  wishedReading: boolean;
+  /** The wishlists could not be read, so an empty `wishedIds` is not "none". */
+  wishedUnread: boolean;
   /**
    * The heart. An empty one *asks*, on the owner's word — **Saved items or a
    * wishlist?** (`WishChooser`), and for a wishlist which one — because the
@@ -190,6 +194,9 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     else void refreshSession();
   }, [isAuthenticated, saved, refreshSession]);
   const wishedIds = isAuthenticated ? wished.data : undefined;
+  const wishedAsked = isAuthenticated && wishlistsOn && !PORTAL_SIDE;
+  const wishedReading = wishedAsked && wished.isPending;
+  const wishedUnread = wishedAsked && failedToLoad(wished);
   const heartedIds = useMemo(
     () => (wishedIds?.length ? Array.from(new Set([...savedIds, ...wishedIds])) : savedIds),
     [savedIds, wishedIds],
@@ -379,6 +386,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     readSavedAgain,
     heartedIds,
     wishedIds: wishedIds ?? NONE,
+    wishedReading,
+    wishedUnread,
     toggleSaved,
     saveForLater,
     chooseWishlist,
@@ -387,7 +396,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     deliveryZone,
     setDeliveryZoneId,
     isSignedIn: isAuthenticated,
-  }), [chooseWishlist, deliveryZone, deliveryZoneId, heartedIds, isAuthenticated, locale, saveForLater, savedIds, savedUnread, readSavedAgain, setDeliveryZoneId, setLocale, toggleLocale, toggleSaved, unsave, wishedIds]);
+  }), [chooseWishlist, deliveryZone, deliveryZoneId, heartedIds, isAuthenticated, locale, saveForLater, savedIds, savedUnread, readSavedAgain, setDeliveryZoneId, setLocale, toggleLocale, toggleSaved, unsave, wishedIds, wishedReading, wishedUnread]);
 
   return (
     <CustomerContext.Provider value={value}>

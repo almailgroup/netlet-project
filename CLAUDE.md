@@ -3079,6 +3079,12 @@ Payment methods went, and so did the account menu's: the menu's entry is
 "Saved items and wishlists". `/account/wishlists` — a notice, a bookmark —
 opens the tab (`MOVED` takes a whole path now), and the app reads both
 addresses (`Route.from`; `SavedView(initialTab:)`, `WishlistsTab`).
+**The tile's pictures are the hearts, Saved first and then the wishlists**
+(`savedTile` over `heartedIds`): it read Saved alone, so a shopper whose
+hearts all went to a list was told "Nothing saved yet" under the tile's
+own name. While the lists are first read it is its outline
+(`wishedReading`), and a list that could not be read is said
+(`wishedUnread`), never "nothing saved".
 
 **Browsing history is a row of the account, less prominent than the home's
 shelf, on the owner's word** ("keep management in the account … view, remove
