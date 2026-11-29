@@ -2630,7 +2630,12 @@ failed on the rows before the fix). A breakpoint's `overflow-visible` still
 wins, being later in the stylesheet. **And a product row clips at its padding,
 so it keeps room for a hovered card**: 4px above for the 3px lift, which was
 cut flat across the card's top edge, and 24px below for its shadow, given back
-by a negative margin so nothing moved (`ProductShelf`, `DealShelves`).
+by a negative margin so nothing moved (`ProductShelf`, `DealShelves`). **And
+every card in a row is the row's height**, as the grids and the app's rows
+draw them: a home shelf's cell was a block, so a card's `h-full` had nothing to
+fill, and one card with Notify me or Buy now under its price left a blank band
+under every shorter card beside it. The cell is a flex box, the ranked
+figure `self-end` (`shelfCells.test.ts`).
 
 ## Removing asks first
 

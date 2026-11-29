@@ -121,6 +121,13 @@ and each fix carries a test that fails without it. No migrations.
     phone**: the order list it opened was drawn below the eight choices,
     off the screen. A press now brings the next step into view. Test:
     `IssueCentre.test.ts`.
+18. **A home shelf left a blank band under its cards** when one card in
+    the row was taller (a sold-out one with "Notify me", or one already in
+    the bag with "Buy now"): the others did not stretch. Every card in a row
+    is the row's height now, as on the grid pages and in the app. Test:
+    `shelfCells.test.ts`.
+- Also walked: the cart line's menu (Save for later, Undo, Escape back to
+  its button) at 390 and 1440 in both languages. Clean.
 - Also walked: the product page by keyboard alone, both languages: the skip
   link, Add to cart, focus kept inside the cart drawer, Escape back. Clean.
 - Also walked: a gift list as a guest and as a signed-in relative choosing

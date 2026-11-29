@@ -173,11 +173,16 @@ export function TabbedShelf({ id, title, titleText, products, layout, ranked = f
              the shelf sits where it did. */
           <div ref={scroll.trackRef} className="hide-scrollbar -mb-5 mt-3 flex snap-x gap-3 overflow-x-auto overflow-y-hidden scroll-smooth pb-6 pt-1">
             {visible.map((product, index) => (
-              /* Four to a row from lg up, whatever the container's width, so a shelf fills its row. */
-              <div key={`${id}-${product.id}`} className={`shrink-0 snap-start ${ranked ? "flex w-[200px] items-end sm:w-[235px]" : "w-[164px] sm:w-[195px]"} lg:w-[calc((100%-2.25rem)/4)]`}>
+              /* Four to a row from lg up, whatever the container's width, so a shelf fills its row.
+                 A flex cell, so the card stretches to the row's tallest: in a
+                 block cell its `h-full` had no height to fill, and a card with
+                 Notify me or Buy now under its price left a blank band under
+                 every shorter card beside it — the grids and the app draw
+                 every card the row's height. */
+              <div key={`${id}-${product.id}`} className={`flex shrink-0 snap-start ${ranked ? "w-[200px] sm:w-[235px]" : "w-[164px] sm:w-[195px]"} lg:w-[calc((100%-2.25rem)/4)]`}>
                 {/* Drawn, not said: the list's own order is the ranking for a
                     screen reader, and "1" read before every card is noise. */}
-                {ranked ? <span aria-hidden className="rank-figure" data-digits={String(index + 1).length}>{index + 1}</span> : null}
+                {ranked ? <span aria-hidden className="rank-figure self-end" data-digits={String(index + 1).length}>{index + 1}</span> : null}
                 <div className="relative min-w-0 flex-1">{card(product)}</div>
               </div>
             ))}
