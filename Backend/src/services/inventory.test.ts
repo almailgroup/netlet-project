@@ -747,6 +747,26 @@ describe("who reaches the admin panel", () => {
     const rows = await db.select().from(users).where(eq(users.email, "nobody@nowhere.test"));
     expect(rows).toEqual([]);
   });
+
+  /* The store's number comes from the page; one that names no store reached the
+     foreign key and answered with a 500 and Postgres's sentence. Found by the
+     API sweep, as an administrator. */
+  it("answers a store that does not exist with not found, never a 500", async () => {
+    const missing = 999_999;
+    await expect(inv.addMemberByEmail(adminActor(), missing, "staff@acme.test", "staff")).rejects.toThrow("NOT_FOUND");
+    await expect(inv.setMemberRole(adminActor(), missing, ids.staff, "staff")).rejects.toThrow("NOT_FOUND");
+    await expect(inv.createProduct(adminActor(), { vendorId: missing, title: "Nowhere lamp" })).rejects.toThrow("NOT_FOUND");
+    await expect(inv.bulkCreateProducts(adminActor(), {
+      vendorId: missing,
+      rows: [{ title: "Nowhere lamp", sku: null, price: "1.000", compareAtPrice: null, stock: 1, category: null, description: "", imageUrl: null }],
+    })).rejects.toThrow("NOT_FOUND");
+    const left = await db.select().from(vendorMembers).where(eq(vendorMembers.vendorId, missing));
+    expect(left).toEqual([]);
+  });
+
+  it("answers an account that does not exist with no such account", async () => {
+    await expect(inv.setMemberRole(adminActor(), ids.acme, 999_999, "staff")).rejects.toThrow("NO_SUCH_ACCOUNT");
+  });
 });
 
 describe("the admin portal's reports", () => {

@@ -698,6 +698,20 @@ async function assertDepartment(db: NonNullable<Awaited<ReturnType<typeof getDb>
   const [found] = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, categoryId)).limit(1);
   if (!found) throw new Error("NO_SUCH_DEPARTMENT");
 }
+
+/**
+ * A store named by its number, which must be one.
+ *
+ * The number comes from the page, and only an administrator's scope reaches a
+ * store that is not their own, so an unknown one got past the permission check
+ * and reached the foreign key: a 500 and Postgres's sentence where "not found"
+ * belongs. Found by the API sweep. A store's own people never get this far —
+ * `assertCan` refuses them any store but theirs.
+ */
+async function assertStore(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, vendorId: number) {
+  const [found] = await db.select({ id: vendors.id }).from(vendors).where(eq(vendors.id, vendorId)).limit(1);
+  if (!found) throw new Error("NOT_FOUND");
+}
 /**
  * Runs a write that takes a product handle, and runs it again if another write
  * took that handle first.
@@ -757,6 +771,7 @@ export async function createProduct(actor: Actor, input: {
 
   const sku = input.variant?.sku?.trim() || null;
   const opening = input.variant?.stock ?? 0;
+  await assertStore(db, input.vendorId);
   await assertSkuFree(db, input.vendorId, sku);
   await assertDepartment(db, input.categoryId);
   /* The rows are the department's, so its slug decides which survive. */
@@ -874,6 +889,7 @@ export async function bulkCreateProducts(actor: Actor, input: {
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");
   if (input.rows.length === 0) return { created: 0 };
+  await assertStore(db, input.vendorId);
 
   /* One read for every category the file mentions, rather than one per row.
      A name the catalog does not carry leaves the product uncategorised rather
@@ -1793,6 +1809,9 @@ export async function setMemberRole(actor: Actor, vendorId: number, userId: numb
   assertCan(actor, "vendor.manageMembers", vendorId);
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");
+  await assertStore(db, vendorId);
+  const [account] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!account) throw new Error("NO_SUCH_ACCOUNT");
   const was = await db.transaction(async tx => {
     if (role !== "owner") await assertKeepsAnOwner(tx, vendorId, userId);
     const [before] = await tx
@@ -2271,6 +2290,7 @@ export async function addMemberByEmail(
   assertCan(actor, "stores.manage");
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");
+  await assertStore(db, vendorId);
 
   const target = (await db.select().from(users).where(eq(users.email, email.trim().toLowerCase())).limit(1))[0];
   if (!target) throw new Error("NO_SUCH_ACCOUNT");
