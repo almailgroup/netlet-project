@@ -126,6 +126,20 @@ and each fix carries a test that fails without it. No migrations.
     the bag with "Buy now"): the others did not stretch. Every card in a row
     is the row's height now, as on the grid pages and in the app. Test:
     `shelfCells.test.ts`.
+19. **"How to return" sent shoppers to a circle that is not there**: three
+    sentences (under an opened order, in the help answers, on the returns
+    page) said "tick the item's circle and press Return", but the circles
+    appear only after pressing Edit order. Each now says to press Edit order
+    first, in both languages, on the website and in the app. Test:
+    `returnSteps.test.ts`.
+20. **The app's twins of tonight's website fixes**: the help centre brings
+    the orders into view after choosing an issue (`HelpStepUITests`), a gift
+    list opened from its link has no finder's line, and "Visa / Mastercard"
+    stays on one line.
+21. **"How do I switch to Arabic or English?" pointed at a header button a
+    phone no longer has**; it now says where the language is on a phone
+    (Quick settings in the account) as well as on a computer. Test:
+    `returnSteps.test.ts`.
 - Also walked: the cart line's menu (Save for later, Undo, Escape back to
   its button) at 390 and 1440 in both languages. Clean.
 - Also walked: the product page by keyboard alone, both languages: the skip

@@ -4131,7 +4131,11 @@ them…" come out and the button reads "Done", which puts them away with the
 choice, as the bar's Close does. Edit order is the one way into the editing
 (`editing` in `OrderAfterSales` and `OrderDetailView`; the screenshots'
 `orderChosen:` hook opens it): a press on an item used to open it too, which
-left an order with no way to its products. While anything is chosen a bar of
+left an order with no way to its products. **Every sentence saying how to start
+a return names Edit order first** (`returns.howTo` under the order,
+`help.a.returns`, `returnsPage.startNote`; `returnSteps.test.ts`): they said
+"tick the item's circle", and there is no circle until Edit order is pressed.
+While anything is chosen a bar of
 presses: on a
 phone it floats over the tab bar (`PhoneActionBar` on the web, which puts the
 assistant aside; `ChosenItemsBar` in the app, `floatsAtFoot`, with
@@ -4711,7 +4715,11 @@ drift from the shop: the chat's facts are the help page's answers (`helpBrief`,
 its return window `RETURN_WINDOW_DAYS`) in the shopper's language from the
 dictionary, and the catalogue's departments and rows are the editor's. That
 makes **a change to `helpArticles.ts`, the departments or the attribute schema
-a change to the Worker** — deploy it with NetLet. Everything typed by a person
+a change to the Worker** — deploy it with NetLet. **The guide drafter's system
+prompt carries every help answer within the gateway's 4,000 characters**
+(`MAX_GENERATE_SYSTEM`, `guides.test.ts`), and has almost no room left (3,999
+after the answers on returning and on the language were made right): a longer
+answer is paid for by a shorter one. Everything typed by a person
 is fenced as data, the product assistant's rule; a question carrying a phone
 number, an email or a link is refused before it leaves, by the contact filter,
 on the page (`chatDraftProblem`) and in the Worker alike.
@@ -5240,8 +5248,8 @@ is the rule, pure; `Backend/src/services/storePayments.ts` the database half;
   cannot be ordered from yet (`storePay.notYet`, amber). `Product.payments`,
   `StoreProfile.payments` and `Cart.payments` carry them, read in the same
   grouped pass as the badges (`methodsForStores`). Each way stays on one line
-  (non-breaking spaces round "Visa / Mastercard"'s slash, `PayWith.test.ts`),
-  which broke at the slash on a phone.
+  (non-breaking spaces round "Visa / Mastercard"'s slash, `PayWith.test.ts`;
+  the app's `PayWithLine` the same), which broke at the slash on a phone.
 - **The store's owner and managers choose, and NetLet on the store's page**
   (`vendor.payments`, manager rank; the money and stores team areas hold it):
   `/admin/payment-methods` in the vendor portal ("Ways to pay", `storeOnly`,
@@ -5864,11 +5872,13 @@ accessible". `Shared/commerce/selfService.ts` is the rule, pure:
 It is on the opened order (`OrderHelp`, `OrderHelpSheet`) and at the top of
 `/help` and the app's help centre (`IssueCentre` on both), where an issue then
 an order then an item leads to the same answer; a guest is asked to sign in.
-**A press brings the step it opens into view** on the web: on a phone the
-eight issues fill the screen, so the order list was drawn under them, behind
-the tab bar, and the press looked as though it did nothing. Only after a press,
+**A press brings the step it opens into view**: on a phone the eight issues
+fill the screen, so the order list was drawn under them, behind the tab bar,
+and the press looked as though it did nothing. On the web only after a press,
 only when the step starts below 60% of the screen, a jump under reduced motion
-(`IssueCentre.test.ts`). Measured on a production build against a local Postgres at 320, 390 and 1440 in
+(`IssueCentre.test.ts`); in the app the step sits under a mark with no height
+and a press glides it up under the search row, the Categories page's rule
+(`DepartmentBrowser.revealAnchor`, `HelpStepUITests`). Measured on a production build against a local Postgres at 320, 390 and 1440 in
 both languages: Damaged on a delivered order approved a return at once, Late on
 a pending one offered Cancel the order, a person received the issue and the
 item, axe clean and no sideways scroll.
@@ -7841,7 +7851,7 @@ drawn by `WishlistsView`), so somebody looking for a relative's list looks
 where their own are. **A list opened from its link has no finder's intro**
 ("Enter their mobile number, or the name they show on their list…"): above a
 list the link already found, it read as a step the giver had missed
-(`giftIntro.test.ts`).
+(`giftIntro.test.ts`; the app's `GiftListView` the same).
 
 **A list can be found by the name it shows, too, on the owner's word** ("by
 either their phone number or their username"; NetLet has no usernames, and

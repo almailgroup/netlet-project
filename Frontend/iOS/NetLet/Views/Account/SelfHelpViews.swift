@@ -385,64 +385,101 @@ struct IssueCentre: View {
     @State private var done: [API.Handover.Done] = []
     @State private var sentTo: Int?
     @State private var opening = false
+    /// How tall the page shows, and whether to glide: for bringing the step a
+    /// press opens up under the search row (`reveal`).
+    @Environment(\.pageViewport) private var viewport
+    @Environment(\.accessibilityReduceMotion) private var still
 
     private var issues: [String] { ReferenceData.shared.rules.afterSalesRules.help.issues }
     private var aboutOrder: Bool { issue != nil && issue != "account" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(l.t("help.issuesTitle")).font(.inter(17, .heavy)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
-            Text(l.t("help.issuesIntro")).font(.inter(14)).foregroundStyle(Brand.body).fixedSize(horizontal: false, vertical: true)
-            // Every tile as tall as the tallest, its icon and words at its
-            // top: in a lazy grid a short tile sat in the middle of a row a
-            // two-line one had made taller, so no two rows lined up.
-            TileGrid(spacing: 8) {
-                ForEach(issues, id: \.self) { each in
-                    tile(each)
-                }
-            }
-            if issue != nil && !app.session.isSignedIn {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(l.t("help.signInForOrders")).font(.inter(14)).foregroundStyle(Brand.ink)
-                    Button(l.t("header.signIn")) { app.openAccount(nil) }
-                        .buttonStyle(PrimaryButtonStyle())
-                }
-            } else if aboutOrder && reference == nil {
-                orderPicker
-            }
-            if loading { ProgressView().tint(Brand.navy) }
-            if answer == nil, !loading, let answerFailed {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(l.t(answerFailed.messageKey(knownKey: Phrasebook.shared.has)))
-                        .font(.inter(14)).foregroundStyle(Brand.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button(l.t("home.refreshCatalog")) { Task { await load() } }
-                        .buttonStyle(SecondaryButtonStyle())
-                        .accessibilityIdentifier("help-answer-retry")
-                }
-                person(next: true)
-            }
-            if let answer {
-                if answer.picksItem {
-                    HelpItemPicker(items: answer.items) { picked in
-                        lineId = picked
-                        Task { await load() }
+        ScrollViewReader { proxy in
+            VStack(alignment: .leading, spacing: 12) {
+                Text(l.t("help.issuesTitle")).font(.inter(17, .heavy)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
+                Text(l.t("help.issuesIntro")).font(.inter(14)).foregroundStyle(Brand.body).fixedSize(horizontal: false, vertical: true)
+                // Every tile as tall as the tallest, its icon and words at its
+                // top: in a lazy grid a short tile sat in the middle of a row a
+                // two-line one had made taller, so no two rows lined up.
+                TileGrid(spacing: 8) {
+                    ForEach(issues, id: \.self) { each in
+                        tile(each, proxy: proxy)
                     }
-                } else {
-                    HelpAnswerView(reference: reference, answer: answer, items: answer.items, reload: {}, open: openOrder, record: { done.append($0) })
-                    person(next: answer.person == "next")
+                }
+                // The step a press opens, under a mark with no height at its top,
+                // in the layout itself (`reveal`): on a phone the eight issues
+                // fill the screen, so the orders a press opened were drawn under
+                // them, behind the tab bar, and the press looked as though it had
+                // done nothing. Drawn only when there is a step, so the card is as
+                // it was before one is chosen.
+                if issue != nil {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear
+                            .frame(height: 0)
+                            .id(Self.stepMark)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 12) {
+                            if issue != nil && !app.session.isSignedIn {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(l.t("help.signInForOrders")).font(.inter(14)).foregroundStyle(Brand.ink)
+                                    Button(l.t("header.signIn")) { app.openAccount(nil) }
+                                        .buttonStyle(PrimaryButtonStyle())
+                                }
+                            } else if aboutOrder && reference == nil {
+                                orderPicker(proxy: proxy)
+                            }
+                            if loading { ProgressView().tint(Brand.navy) }
+                            if answer == nil, !loading, let answerFailed {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(l.t(answerFailed.messageKey(knownKey: Phrasebook.shared.has)))
+                                        .font(.inter(14)).foregroundStyle(Brand.muted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Button(l.t("home.refreshCatalog")) { Task { await load() } }
+                                        .buttonStyle(SecondaryButtonStyle())
+                                        .accessibilityIdentifier("help-answer-retry")
+                                }
+                                person(next: true)
+                            }
+                            if let answer {
+                                if answer.picksItem {
+                                    HelpItemPicker(items: answer.items) { picked in
+                                        lineId = picked
+                                        Task { await load() }
+                                    }
+                                } else {
+                                    HelpAnswerView(reference: reference, answer: answer, items: answer.items, reload: {}, open: openOrder, record: { done.append($0) })
+                                    person(next: answer.person == "next")
+                                }
+                            }
+                        }
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
-    private func tile(_ each: String) -> some View {
+    /// The id of the step's mark.
+    private static let stepMark = "help-issue-step"
+
+    /// Brings the step a press opened up under the search row, a turn later,
+    /// once it is in the layout — the Categories page's rule
+    /// (`DepartmentBrowser.revealAnchor`).
+    private func reveal(_ proxy: ScrollViewProxy) {
+        Task { @MainActor in
+            withAnimation(still ? nil : .smooth(duration: 0.45)) {
+                proxy.scrollTo(Self.stepMark, anchor: DepartmentBrowser.revealAnchor(viewport: viewport))
+            }
+        }
+    }
+
+    private func tile(_ each: String, proxy: ScrollViewProxy) -> some View {
         let chosen = issue == each
         return Button {
             Haptics.tap()
             choose(chosen ? nil : each)
+            if !chosen { reveal(proxy) }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: HelpIssues.symbol(each))
@@ -465,7 +502,7 @@ struct IssueCentre: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    private var orderPicker: some View {
+    private func orderPicker(proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(l.t("help.chooseOrder")).font(.inter(14, .heavy)).foregroundStyle(Brand.navy)
             if orders == nil, ordersFailed {
@@ -483,6 +520,7 @@ struct IssueCentre: View {
                     Button {
                         Haptics.tap()
                         reference = order.reference
+                        reveal(proxy)
                         Task { await load() }
                     } label: {
                         HStack(spacing: 12) {

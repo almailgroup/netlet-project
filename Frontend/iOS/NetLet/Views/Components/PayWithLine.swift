@@ -12,7 +12,11 @@ struct PayWithLine: View {
     var body: some View {
         if let methods, !methods.isEmpty {
             let line = StorePay.line(methods)
-            let words = { (list: [String]) in list.map { l.t(StorePay.key($0)) }.joined(separator: " · ") }
+            // Each way kept on one line: "Visa / Mastercard" broke at its
+            // slash, leaving "Visa /" at a line's end — the web's `PayWith`.
+            let words = { (list: [String]) in
+                list.map { l.t(StorePay.key($0)).replacingOccurrences(of: " / ", with: "\u{00A0}/\u{00A0}") }.joined(separator: " · ")
+            }
             if line.now.isEmpty {
                 Label {
                     Text(l.t("storePay.notYet", ["list": words(line.soon)]))

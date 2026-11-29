@@ -108,7 +108,10 @@ struct GiftListView: View {
 
     var body: some View {
         ModelHost(make: { Loader { try await app.services.api.call(API.giftList, .init(token: token)) } }) { list in
-            InfoPage(title: l.t("gift.heading"), note: l.t("gift.intro")) {
+            // No finder's intro ("Enter their mobile number…"): the link has
+            // already found the list, and above it the line read as a step the
+            // giver had missed — the web's `/gifts/<token>`.
+            InfoPage(title: l.t("gift.heading")) {
                 VStack(alignment: .leading, spacing: 14) {
                     if !app.features.isOn("wishlists") {
                         Text(l.t("gift.switchedOff")).font(.inter(14)).foregroundStyle(Brand.muted)
