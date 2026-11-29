@@ -173,7 +173,9 @@ export default function Cart() {
           <div className="flex items-center gap-1 min-[360px]:gap-2">
             <div className="min-w-0 flex-1 px-2.5 text-start">
               <p className="text-[12px] font-semibold leading-4 ink-muted">{t("cart.total")}</p>
-              <p className="truncate text-[16px] font-extrabold leading-6 text-[#0a285a]">{money(cart.total)}</p>
+              {/* Never cut (the product page's bar's rule): short of room it
+                  breaks between the figure and the currency. */}
+              <p className="text-[16px] font-extrabold leading-tight text-[#0a285a]">{money(cart.total).replace(/[\u00a0\u202f]/g, " ")}</p>
             </div>
             <button type="button" onClick={chosenCount ? goToCheckout : undefined} aria-disabled={!chosenCount || undefined} className={`glass glass-accent flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-[14px] font-bold min-[360px]:px-4 ${chosenCount ? "" : "opacity-50"}`}>
               {t("cart.checkoutCount", { count: chosenCount })} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />

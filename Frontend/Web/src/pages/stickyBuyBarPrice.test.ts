@@ -20,3 +20,17 @@ describe("the phone's buy bar", () => {
     expect(price).not.toMatch(/\btruncate\b/);
   });
 });
+
+describe("the cart's and checkout's floating bars", () => {
+  /* The same `truncate` round a total beside one button: a large total at
+     320 ("1,234.500 د.ك.") beside "Checkout (3)" would lose its currency. */
+  for (const page of ["Cart.tsx", "Checkout.tsx"]) {
+    it(`${page} draws its total whole`, () => {
+      const source = readFileSync(new URL(`./${page}`, import.meta.url), "utf8");
+      const start = source.indexOf("<PhoneActionBar");
+      const bar = source.slice(start, source.indexOf("</PhoneActionBar>", start));
+      expect(bar).toMatch(/\.replace\(\/\[\\u00a0\\u202f\]\/g, " "\)/);
+      expect(bar).not.toMatch(/\btruncate\b/);
+    });
+  }
+});

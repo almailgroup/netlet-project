@@ -428,7 +428,9 @@ export default function Checkout() {
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1 px-1.5 min-[360px]:px-2">
               <p className="text-[12px] font-semibold leading-4 ink-muted">{t("cart.total")}</p>
-              <p className={`truncate text-[16px] font-extrabold leading-6 text-[#0a285a] transition-opacity ${syncing ? "opacity-50" : ""}`}>{totalText ?? <span className="inline-block h-4 w-20 animate-pulse rounded bg-[#e7edf5] align-middle" aria-hidden />}</p>
+              {/* Never cut (the product page's bar's rule): short of room it
+                  breaks between the figure and the currency. */}
+              <p className={`text-[16px] font-extrabold leading-tight text-[#0a285a] transition-opacity ${syncing ? "opacity-50" : ""}`}>{totalText?.replace(/[\u00a0\u202f]/g, " ") ?? <span className="inline-block h-4 w-20 animate-pulse rounded bg-[#e7edf5] align-middle" aria-hidden />}</p>
             </div>
             {!isAuthenticated && !sessionLoading ? (
               <button type="button" onClick={() => setAuthOpen(true)} className="glass glass-navy flex h-11 shrink-0 items-center justify-center rounded-xl px-4 text-[14px] font-bold">{t("checkout.signInShort")}</button>

@@ -152,7 +152,8 @@ and each fix carries a test that fails without it. No migrations.
 24. **The phone's floating buy bar cut the price to "39.900 …"** on the
     Arabic page, the currency lost beside the longer button words (and at
     390 in English too). It breaks between the figure and the currency
-    instead, at 320, 360 and 390 in both languages. Test:
+    instead, at 320, 360 and 390 in both languages; the cart's and
+    checkout's floating totals follow the same rule. Test:
     `stickyBuyBarPrice.test.ts`.
 - Also walked: the cart line's menu (Save for later, Undo, Escape back to
   its button) at 390 and 1440 in both languages. Clean.

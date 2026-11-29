@@ -10065,6 +10065,7 @@ are shared now: the bar is `PhoneActionBar` and the observer
 a phone"). **Its price is never cut**: it was `truncate`, and beside the Arabic
 buttons' longer words read "39.900 …"; it breaks between the figure and the
 currency instead, the formatter's non-breaking space opened for the purpose
+— and so do the cart's and checkout's floating totals
 (`stickyBuyBarPrice.test.ts`).
 
 **A press on the photo opens every photo, and a press on one of those opens
