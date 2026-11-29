@@ -199,6 +199,16 @@ and each fix carries a test that fails without it. No migrations.
     reads NetLet's full list now, and a test fails on any portal file
     reaching for the shop's. The app's portal already read the full list.
     Test: `portalDepartments.test.ts`.
+28. **The help centre wrote NetLet's phone as "+96550808606"**, eleven
+    digits in a row, where the footer writes "+965 5080 8606"; so did the
+    account's help. Both use the footer's format now. Test:
+    `phoneShown.test.ts`.
+- Also walked, by eye, in Arabic at 390: the account's home, wallet,
+  notifications, profile, preferences, addresses, Saved and orders; the
+  cart and checkout at 320 with two lines; a product page from top to foot;
+  the seller portal's overview, products, orders, stock, payment methods
+  and new product; and a guest's /sell, /help, /returns and /stores. No
+  sideways scroll and no console errors.
 
 ## Night of 18–19 November 2026
 

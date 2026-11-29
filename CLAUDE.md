@@ -2213,7 +2213,10 @@ Call us, Email support and Visit us (+965 5080 8606, support@netlet.net, Kuwait
 City — `NETLET_CONTACT`, the defaults, so they show on a deployment that has set
 nothing), then WhatsApp when configured, Message NetLet and the help centre.
 Visit us opens the address on a map, and the line names its first part ("visit
-us in Kuwait City"). **Every contact is still a setting**: `support.channels`
+us in Kuwait City"). **A number shoppers call is written the way it is read
+out** (`displayNumber`, "+965 5080 8606") wherever it is drawn: the help
+centre and the account's help wrote it raw, "+96550808606"
+(`phoneShown.test.ts`). **Every contact is still a setting**: `support.channels`
 carries `SUPPORT_WHATSAPP`, `SUPPORT_PHONE`, `SUPPORT_EMAIL`,
 `SUPPORT_ADDRESS`(`_AR`), the `SOCIAL_*` profiles and the company, each through
 `Shared/commerce/contact.ts`; a setting replaces a default, an empty one removes

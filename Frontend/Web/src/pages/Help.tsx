@@ -35,6 +35,7 @@ import { contactFindings, type ContactKind } from "@shared/commerce/contactFilte
 import { HELP_GROUPS, helpParams, MAX_HELP_QUESTION } from "@shared/commerce/helpArticles";
 import { useReturnWindow } from "@/hooks/useReturnWindow";
 import { phoneLink, whatsappLink } from "@shared/commerce/support";
+import { displayNumber } from "@shared/commerce/contact";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
 import { ArrowRight, ChevronDown, LoaderCircle, MessageCircle, Phone, Search, Sparkles } from "lucide-react";
@@ -157,7 +158,7 @@ function Contact() {
         ) : null}
         {phone ? (
           <a href={phoneLink(phone)} className="glass pressable inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-bold">
-            <Phone className="size-4" aria-hidden />{t("support.call")} <bdi dir="ltr">+{phone}</bdi>
+            <Phone className="size-4" aria-hidden />{t("support.call")} <bdi dir="ltr">{displayNumber(phone)}</bdi>
           </a>
         ) : null}
       </div>

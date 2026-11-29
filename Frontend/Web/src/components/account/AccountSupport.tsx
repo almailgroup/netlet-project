@@ -18,6 +18,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { SUPPORT_TOPICS, MAX_SUPPORT_MESSAGE, messageProblem, phoneLink, whatsappLink, type SupportStatus, type SupportTopic } from "@shared/commerce/support";
+import { displayNumber } from "@shared/commerce/contact";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { Select } from "@/components/ui/Select";
 
@@ -207,7 +208,7 @@ function OtherChannels({ reference }: { reference: string }) {
         ) : null}
         {phone ? (
           <a href={phoneLink(phone)} className="glass pressable type-control inline-flex items-center gap-2 rounded-full px-4 py-2">
-            <Phone className="size-4" aria-hidden />{t("support.call")} <bdi dir="ltr">+{phone}</bdi>
+            <Phone className="size-4" aria-hidden />{t("support.call")} <bdi dir="ltr">{displayNumber(phone)}</bdi>
           </a>
         ) : null}
       </div>
