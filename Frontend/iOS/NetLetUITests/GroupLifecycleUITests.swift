@@ -68,7 +68,7 @@ final class GroupLifecycleUITests: XCTestCase {
     func testASizeAddedToTheChartIsKept() {
         let app = launch(open: "portal:/admin/products/10", as: "shopper")
         let section = sectionHeader(app, "Size chart")
-        XCTAssertTrue(section.waitForExistence(timeout: 12), "The editor drew no Size chart section. \(labels(app))")
+        XCTAssertTrue(arrives(section, named: "Size chart"), "The editor drew no Size chart section. \(labels(app))")
         XCTAssertTrue(scroll(app, to: section), "The Size chart section never came into reach.")
         section.tap()
         let sizes = app.textFields.matching(NSPredicate(format: "label == %@", "Size"))
@@ -86,7 +86,7 @@ final class GroupLifecycleUITests: XCTestCase {
     func testOfferingAProductToAffiliatesStaysOn() {
         let app = launch(open: "portal:/admin/products/10", as: "shopper")
         let section = sectionHeader(app, "Affiliates")
-        XCTAssertTrue(section.waitForExistence(timeout: 12), "The editor drew no Affiliates section. \(labels(app))")
+        XCTAssertTrue(arrives(section, named: "Affiliates"), "The editor drew no Affiliates section. \(labels(app))")
         XCTAssertTrue(scroll(app, to: section), "The Affiliates section never came into reach.")
         section.tap()
         let offer = app.switches["Offer this product to affiliates"]
@@ -120,6 +120,19 @@ final class GroupLifecycleUITests: XCTestCase {
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         return element.exists && element.isHittable
+    }
+
+    /// A section of the editor, from launch: the app's whole start (the demo
+    /// session, the account, who is asking) comes first, and the sections an
+    /// editor may change wait on who is asking. Twelve seconds was the
+    /// tightest first wait of any UI test and run 351's slower Mac missed it
+    /// with Affiliates drawn a moment later (its own failure listed the
+    /// button), so the wait is 30 and the time it took is noted.
+    private func arrives(_ section: XCUIElement, named name: String) -> Bool {
+        let start = Date()
+        let found = section.waitForExistence(timeout: 30)
+        print("TEST-NOTE editor section \(name) drawn \(String(format: "%.1f", Date().timeIntervalSince(start)))s after launch returned: \(found)")
+        return found
     }
 
     /// An editor section's header: its title, with the chevron beside it,
