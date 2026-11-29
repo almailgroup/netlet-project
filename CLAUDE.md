@@ -10341,8 +10341,8 @@ tabs read "Your cart — NetLet" and "Categories — NetLet". A page meant to be
 found keeps the search engines' description and address and takes its own
 words for the title; `seo.ts` and the server's head for crawlers stay English.
 `pageTitles.test.ts` fails on a literal title or a bare `seo.ts` builder on a
-shop page. The home page's title is still English: it needs a sentence the
-dictionary does not have.
+shop page. The home page's is its own sentence (`home.pageTitle`, "نت‑لت —
+سوق كويتي لاحتياجاتك اليومية").
 
 **A key keeps the meaning it was written for.** Quick settings was first given
 `quick.title`, the Quick view's heading, by rewording it, which renamed the

@@ -32,7 +32,7 @@ export const laterEn = {
   "checkout.placeBar": "Order total and Place order",
   "checkout.placing": "Placing your order…",
   "checkout.placeFailed": "That order could not be placed. Nothing has been charged.",
-  "checkout.signInToOrder": "Sign in to place your order, so you can find it and return it later.",
+  "checkout.signInToOrder": "Your orders stay on your account, so you can find them and return them later.",
 
   /* Referrals and points (3.1.14, 3.1.15). */
   "rewards.title": "Invite friends",
@@ -2285,7 +2285,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "checkout.placeBar": "إجمالي الطلب وإتمامه",
   "checkout.placing": "جارٍ إتمام طلبك…",
   "checkout.placeFailed": "تعذّر إتمام الطلب. لم يُخصم أي مبلغ.",
-  "checkout.signInToOrder": "سجّل الدخول لإتمام طلبك، لتتمكن من إيجاده وإرجاعه لاحقاً.",
+  "checkout.signInToOrder": "تبقى طلباتك في حسابك، فتجدها وتُرجعها لاحقاً.",
 
   /* الدعوات والنقاط. */
   "rewards.title": "ادعُ أصدقاءك",

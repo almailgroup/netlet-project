@@ -47,6 +47,11 @@ describe("a shop page's title", () => {
     expect(bare).toEqual([]);
   });
 
+  it("on the home page is the dictionary's own sentence", () => {
+    const source = readFileSync(path.join(pagesDir, "Home.tsx"), "utf8");
+    expect(source).toMatch(/usePageMeta\(\{ \.\.\.homeMeta\(SITE_URL\), title: t\("home\.pageTitle"\) \}\)/);
+  });
+
   it("keeps the search engines' description and address and names the shop", () => {
     const meta = { title: "Categories — NetLet", description: "Every department", canonical: "https://netlet.net/categories", type: "website" as const };
     expect(withTitle(meta, "الأقسام")).toEqual({ ...meta, title: "الأقسام — NetLet" });

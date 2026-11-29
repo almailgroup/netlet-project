@@ -56,8 +56,8 @@ export default function Home() {
   const [quickUsed, setQuickUsed] = useState(false);
   if (quickProduct && !quickUsed) setQuickUsed(true);
   const [, navigate] = useLocation();
-  usePageMeta(homeMeta(SITE_URL));
   const { t, locale } = useTranslation();
+  usePageMeta({ ...homeMeta(SITE_URL), title: t("home.pageTitle") });
   const { heartedIds: saved, toggleSaved: togglePersistentSaved } = useCustomer();
   const { data: catalogNow = NO_PRODUCTS, isLoading: catalogFetching, error: catalogError } = useCatalog(HEADER_SHELF);
   /* The shelves are rebuilt from a deferred copy, so thirty cards arriving at
