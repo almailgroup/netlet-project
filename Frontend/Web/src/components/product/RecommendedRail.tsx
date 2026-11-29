@@ -76,19 +76,21 @@ import { failedToLoad } from "@/lib/queryState";
  * know which one is theirs. The account, when there is one, is read from the
  * session — it is deliberately not something a caller can name.
  */
-export function useForMe(deals: boolean) {
+export function useForMe(deals: boolean, enabled = true) {
   const { locale } = useTranslation();
   const { cartId } = useCart();
   const [askedWith] = useState(cartId);
   const [viewed] = useState(() => viewedIds());
   const query = trpc.recommendations.forMe.useQuery(
     { cartId: askedWith, limit: 8, locale, viewed, ...(deals ? { onOffer: true } : {}) },
-    { refetchOnWindowFocus: false, refetchOnReconnect: false },
+    { enabled, refetchOnWindowFocus: false, refetchOnReconnect: false },
   );
   return query;
 }
 
-export function RecommendedRail({ saved, onSave, onQuickView, quiet = false, deals = false }: {
+export type ForMeQuery = ReturnType<typeof useForMe>;
+
+export function RecommendedRail({ saved, onSave, onQuickView, quiet = false, deals = false, asked }: {
   saved: string[];
   onSave: (id: string, title: string) => void;
   onQuickView: (product: Product) => void;
@@ -97,9 +99,19 @@ export function RecommendedRail({ saved, onSave, onQuickView, quiet = false, dea
   quiet?: boolean;
   /** Only what is on offer: "Deals picked for you". */
   deals?: boolean;
+  /**
+   * The page's own read of this rail, when it waited for it. The home page
+   * holds its shelves until the rails have answered; asked again here, once
+   * the shelves were drawn, a signed-in shopper's bag id had arrived in
+   * between, so the rail asked a different question and its answer landed
+   * after the shelves and pushed them down (0.185 on a phone). Handed in, the
+   * rail draws exactly what the page waited for.
+   */
+  asked?: ForMeQuery;
 }) {
   const { t, isArabic } = useTranslation();
-  const query = useForMe(deals);
+  const own = useForMe(deals, !asked);
+  const query = asked ?? own;
 
   if (quiet && !query.data) return null;
   /* An optional rail that could not be read is simply not drawn: an error

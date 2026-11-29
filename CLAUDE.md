@@ -7681,7 +7681,11 @@ phone signed in, where "Deals picked for you" starts inside the first
 screen. The deals shelf's outline now stands until both rails have answered
 or `HOME_RAILS_WAIT_MS` (1.2s) has passed, and a shopper who cannot get one —
 signed out, nothing viewed on this device, no bag — never waits. Measured
-signed in at 320, 390 and 1440 in both languages: 0.002 at worst.
+signed in at 320, 390 and 1440 in both languages: 0.002 at worst. **And the rails draw the reads the page waited for**
+(`RecommendedRail`'s `asked`, `homeRailsAsked.test.ts`): they asked for
+themselves once drawn, and a signed-in shopper's bag id arrives after the first
+render, so they asked a different question from the page's and their answers
+landed after the shelves (0.185 on a phone, signed in).
 
 **Only interest terms leave NetLet.** `tasteTerms` is the entire payload sent to
 the model — "lighting, home, warm", true of thousands of people and identifying

@@ -157,9 +157,9 @@ export default function Home() {
           leaves out what a shelf above shows, and the two personal rails and
           Previously viewed keep their own rule. */}
       {shelf("mega")}
-      {ready ? <RecommendedRail deals quiet {...cards} /> : null}
+      {ready ? <RecommendedRail deals quiet asked={forYouDeals} {...cards} /> : null}
       {shelf("deals")}
-      {ready ? <RecommendedRail quiet {...cards} /> : null}
+      {ready ? <RecommendedRail quiet asked={forYou} {...cards} /> : null}
       {/* The seasons and the occasions whose shopping is on today: NetLet's
           own first, then the calendar's from the products the stores tagged.
           Not before NetLet's answer is in: the calendar's Halloween drawn for

@@ -140,6 +140,11 @@ and each fix carries a test that fails without it. No migrations.
     phone no longer has**; it now says where the language is on a phone
     (Quick settings in the account) as well as on a computer. Test:
     `returnSteps.test.ts`.
+22. **The signed-in home page jumped on a phone again** (0.185): the page
+    waited for the personal rails, but the rails then asked again with the
+    bag's id, which had arrived in between, and their answers came after the
+    shelves. They now draw exactly what the page waited for (0 at 320, 390
+    and 1440). Test: `homeRailsAsked.test.ts`.
 - Also walked: the cart line's menu (Save for later, Undo, Escape back to
   its button) at 390 and 1440 in both languages. Clean.
 - Also walked: the product page by keyboard alone, both languages: the skip
