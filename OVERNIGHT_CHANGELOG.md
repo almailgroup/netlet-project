@@ -237,6 +237,15 @@ and each fix carries a test that fails without it. No migrations.
     card's note says "press Confirm" over a button that reads "Cancel the
     order"; the wording is queued with the app batch, since the app shares
     it.
+34. **Removing something by keyboard left focus on the page's body**: the
+    cart page's bin, Saved's Move to cart and Remove, and deleting an
+    address each took away the button pressed, so the next Tab started from
+    the top of the page. Deleting an address now hands focus to "Add an
+    address", and one page-wide rule catches the rest: focus goes to the
+    same control on the item now in the removed one's place, the one before
+    it when the last went, or what follows an emptied list — never across a
+    page the router swapped. Measured by keyboard at 1440. Tests:
+    `focusRescue.test.ts`, `AddressBookFocus.test.ts`.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed

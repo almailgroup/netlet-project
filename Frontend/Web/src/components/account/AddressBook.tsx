@@ -18,7 +18,7 @@
  * so "Set as default" is the header's own choice, kept on the account; an
  * address with no governorate cannot price a delivery and is not offered it.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { isMessageKey } from "@shared/i18n/dictionary";
@@ -54,6 +54,9 @@ export function AddressBook() {
   /* `null` is closed, `0` is the new-address form, anything else is that row. */
   const [editing, setEditing] = useState<number | null>(null);
   const [removing, setRemoving] = useState<number | null>(null);
+  /* Where the keyboard goes once an address is deleted: its Delete button
+     went with its card, so focus fell to <body> (AddressBookFocus.test.ts). */
+  const addButton = useRef<HTMLButtonElement>(null);
 
   const refresh = async () => {
     await utils.customer.addresses.list.invalidate();
@@ -69,6 +72,7 @@ export function AddressBook() {
       toast.success(t("address.removed"));
       setRemoving(null);
       await refresh();
+      addButton.current?.focus();
     },
     onError: refused,
   });
@@ -161,6 +165,7 @@ export function AddressBook() {
       {editing === null ? (
         <div className="flex flex-wrap items-center gap-3">
           <button
+            ref={addButton}
             type="button"
             onClick={() => open()}
             disabled={rows.length >= MAX_ADDRESSES}

@@ -2548,6 +2548,22 @@ after the button pressed has re-rendered away — the review form My orders
 opens on the first item to rate — recorded `<body>` and handed focus straight
 back to it; it goes where the shopper is instead.
 
+**Nor is `<body>` where the keyboard is left when its control leaves the
+page** (`lib/focusRescue.ts`, started in `main.tsx`). Removing a cart line,
+moving a saved product to the cart or taking it out of Saved removes the very
+button pressed — the removal question hands focus back to it first, and the
+removal then takes it away — so the next Tab started from the top of the page.
+The page remembers where the focused element sat (its index in each parent, a
+few levels up, and its place among its item's tab stops), and when it is gone
+with focus on `<body>` moves focus to the same control on the item now in its
+place, the one before it when the last went, or what follows an emptied list
+(`pickStop`, pure; `focusRescue.test.ts`). It never reaches across a page the
+router swapped: a parent that is `<main>` or above ends the search. Measured
+by keyboard at 1440: the next line's bin, the next card's Move to cart and
+Remove, where each was `<body>`; opening a product and choosing from the
+account menu land where they did. The help centre's acts and the address book
+hand focus on by themselves, somewhere more useful than the rule would pick.
+
 **A page's own way back goes back, on the owner's word** (`lib/inAppBack.ts`).
 The account sections' round arrow was a link to `/account`, so it pushed the
 account home on top of the section and the phone's Back then returned to the
