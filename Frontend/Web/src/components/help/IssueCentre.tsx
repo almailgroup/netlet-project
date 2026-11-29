@@ -12,7 +12,7 @@
  * Signed out there is no order to read, so the issues are drawn and a press
  * asks to sign in, coming back here.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import { Link, useLocation } from "wouter";
@@ -101,7 +101,27 @@ export function IssueCentre({ className }: { className: string }) {
   );
   const pickingItem = answer.data?.say[0]?.key === "help.pickItem" && answer.data.items.length > 0;
 
-  const choose = (next: HelpIssue | null) => { setIssue(next); setReference(null); setLineId(null); setDone([]); };
+  /*
+   * A press brings the step it opens into view. On a phone the eight issues
+   * fill the screen, so choosing one drew the order list below them, off the
+   * screen and behind the tab bar, and the press looked as though it had done
+   * nothing. Only after a press, never on arrival, and only when the step
+   * starts low on the screen; a jump for somebody who asked for less motion.
+   */
+  const step = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    const shown = step.current;
+    if (!shown || shown.childElementCount === 0) return;
+    if (shown.getBoundingClientRect().top < window.innerHeight * 0.6) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    shown.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [issue, reference]);
+
+  const choose = (next: HelpIssue | null) => { pressed.current = next !== null; setIssue(next); setReference(null); setLineId(null); setDone([]); };
+  const chooseOrder = (next: string) => { pressed.current = true; setReference(next); };
   /* A panel opens the order on it, where the words and photos it needs are asked for. */
   const open = (panel: HelpPanel) => {
     if (!reference) return;
@@ -134,6 +154,7 @@ export function IssueCentre({ className }: { className: string }) {
         })}
       </ul>
 
+      <div ref={step} className="scroll-mt-28">
       {issue !== null && !isAuthenticated ? (
         <div className="mt-4 rounded-2xl bg-[#f4f6fa] p-4">
           <p className="text-[13px] leading-6 text-[#1f2a44]">{t("help.signInForOrders")}</p>
@@ -144,7 +165,7 @@ export function IssueCentre({ className }: { className: string }) {
       ) : null}
 
       {isAuthenticated && aboutOrder && !reference ? (
-        <OrderChoices orders={orders} onChoose={setReference} />
+        <OrderChoices orders={orders} onChoose={chooseOrder} />
       ) : null}
 
       {ready ? (
@@ -167,6 +188,7 @@ export function IssueCentre({ className }: { className: string }) {
           ) : null}
         </div>
       ) : null}
+      </div>
     </section>
   );
 }

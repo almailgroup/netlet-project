@@ -5859,7 +5859,11 @@ accessible". `Shared/commerce/selfService.ts` is the rule, pure:
 It is on the opened order (`OrderHelp`, `OrderHelpSheet`) and at the top of
 `/help` and the app's help centre (`IssueCentre` on both), where an issue then
 an order then an item leads to the same answer; a guest is asked to sign in.
-Measured on a production build against a local Postgres at 320, 390 and 1440 in
+**A press brings the step it opens into view** on the web: on a phone the
+eight issues fill the screen, so the order list was drawn under them, behind
+the tab bar, and the press looked as though it did nothing. Only after a press,
+only when the step starts below 60% of the screen, a jump under reduced motion
+(`IssueCentre.test.ts`). Measured on a production build against a local Postgres at 320, 390 and 1440 in
 both languages: Damaged on a delivered order approved a return at once, Late on
 a pending one offered Cancel the order, a person received the issue and the
 item, axe clean and no sideways scroll.

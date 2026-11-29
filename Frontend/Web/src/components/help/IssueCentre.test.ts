@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -40,5 +41,23 @@ describe("help's order picker", () => {
     });
     expect(html).toContain("Brass lamp");
     expect(html).not.toContain("help.ordersFailed");
+  });
+});
+
+describe("a press in the help centre", () => {
+  /* On a phone the eight issues fill the screen, so the order list a press
+     opened was drawn below them, behind the tab bar: the press looked as
+     though it had done nothing. Found by walking /help at 390. */
+  const source = readFileSync(new URL("./IssueCentre.tsx", import.meta.url), "utf8");
+
+  it("brings the step it opens into view, only after a press", () => {
+    expect(source).toMatch(/if \(!pressed\.current\) return;/);
+    expect(source).toMatch(/shown\.scrollIntoView\(\{ block: "start", behavior: still \? "auto" : "smooth" \}\);/);
+    expect(source).toMatch(/\}, \[issue, reference\]\);/);
+  });
+
+  it("marks both presses: an issue and an order", () => {
+    expect(source).toMatch(/const choose = \(next: HelpIssue \| null\) => \{ pressed\.current = next !== null;/);
+    expect(source).toMatch(/onChoose=\{chooseOrder\}/);
   });
 });

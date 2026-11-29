@@ -117,6 +117,10 @@ and each fix carries a test that fails without it. No migrations.
     ·") and broke "Visa / Mastercard" at its slash. The store's facts stand
     one under another on a phone, and each way to pay stays on one line.
     Tests: `storeFacts.test.ts`, `PayWith.test.ts`.
+17. **Choosing what happened in the help centre seemed to do nothing on a
+    phone**: the order list it opened was drawn below the eight choices,
+    off the screen. A press now brings the next step into view. Test:
+    `IssueCentre.test.ts`.
 - Also walked: the product page by keyboard alone, both languages: the skip
   link, Add to cart, focus kept inside the cart drawer, Escape back. Clean.
 - Also walked: a gift list as a guest and as a signed-in relative choosing
