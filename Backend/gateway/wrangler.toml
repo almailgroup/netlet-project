@@ -5,7 +5,7 @@
 #   AI_GATEWAY_SECRET   32+ random characters, the same value as NetLet's
 #                       own AI_GATEWAY_SECRET — it signs the tokens browsers
 #                       present here
-# and a third for ShipLee AI (the parcel-tracking site in ShipLee/), which
+# and a third for ShipLee AI (the parcel-tracking site in almailgroup/shiplee), which
 # opens /api/shiplee/generate and nothing else:
 #   SHIPLEE_GATEWAY_SECRET  32+ random characters, the same value as ShipLee's
 #                           own SHIPLEE_AI_SECRET; never NetLet's secret

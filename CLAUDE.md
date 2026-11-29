@@ -44,16 +44,15 @@ some fifteen hundred imports for names that describe a different framework.
 Everything under `Frontend/Web/src/hooks/` is a hook and everything in
 `Frontend/Web/src/lib/` is not; there is no second answer to where either goes.
 
-**`ShipLee/` is a second project in this repository, not part of NetLet**, on
-the owner's word: ShipLee's parcel-tracking site for shiplee.delivery, in
-NetLet's design language in white and pine green. It has its own
-`package.json`, lockfile, TypeScript, tests, CI (`.github/workflows/shiplee.yml`),
-Vercel project (Root Directory `ShipLee`) and database (its own project, or a
-walled-off `shiplee` schema and login in NetLet's, `ShipLee/shared-database.sql`
-— never NetLet's own login), and imports nothing
-from here — but asks NetLet's Cloudflare Worker for ShipLee AI, through a door
-and a secret of its own; NetLet's `tsconfig.json` and `vitest.config.ts` name their own
-folders, so neither reads it. `ShipLee/CLAUDE.md` is its architecture document.
+**ShipLee is its own repository, `almailgroup/shiplee`, not part of NetLet**,
+on the owner's word. It is ShipLee's parcel-tracking site for
+shiplee.delivery, in NetLet's design language in white and pine green. It was
+built in a `ShipLee/` folder here at first. It moved out with its history,
+and its Vercel project deploys from that repository now. Once it deployed
+green there, the folder and its workflow were deleted from NetLet. What
+NetLet still holds for it is the Cloudflare Worker's ShipLee door (see "The
+AI gateway"), which ShipLee calls for ShipLee AI with a secret of its own.
+Its `CLAUDE.md` in that repository is its architecture document.
 
 ## Design reference
 
@@ -4623,7 +4622,9 @@ secret of ShipLee's own (`SHIPLEE_GATEWAY_SECRET`, never `AI_GATEWAY_SECRET`),
 its own tasks and ceiling, in words only. `readSignedClaims` in
 `Shared/ai/gateway.ts` is the signature check both doors share; each holds its
 own claims to its own shape, and one ShipLee-signed token is checked in both
-projects' tests. `ShipLee/CLAUDE.md` is the rest. **Every model call NetLet makes is Gemini through it, and Mistral is
+projects' tests. ShipLee lives in `almailgroup/shiplee` now, whose `CLAUDE.md`
+is the rest, so a change to this door is a change to keep in step with that
+repository's signer. **Every model call NetLet makes is Gemini through it, and Mistral is
 gone, on the owner's word.** The shop's conversations moved first (see "The
 shop assistant"); then the six features this server called Mistral for —
 search refinement, the Picked for you order, photo search, support drafts, the

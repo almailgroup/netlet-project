@@ -2,9 +2,9 @@
  * ShipLee's door into the gateway, on the owner's word ("implement the AI that
  * we have, Gemini, named ShipLee AI, from the Cloudflare Worker").
  *
- * ShipLee — the parcel-tracking site in `ShipLee/` — is a second project with
- * its own server, and that server asks Gemini through this Worker, so there is
- * still one key and one bill. It is a door of its own rather than a NetLet
+ * ShipLee — the parcel-tracking site in the `almailgroup/shiplee`
+ * repository — is a second project with its own server, and that server asks
+ * Gemini through this Worker, so there is still one key and one bill. It is a door of its own rather than a NetLet
  * task:
  *
  * - **Its own secret** (`SHIPLEE_GATEWAY_SECRET`), never NetLet's, so neither
@@ -22,7 +22,7 @@
  * The token is NetLet's format, `v1.<claims>.<signature>` (HMAC-SHA-256 of
  * `v1.<claims>`, both base64url), with claims of its own:
  * `{ v: 1, app: "shiplee", task, exp }`. ShipLee's server signs one for each
- * call, a minute long (`ShipLee/server/gateway.ts`); the same test vector is
+ * call, a minute long (`server/gateway.ts` in that repository); the same test vector is
  * checked on both sides, so the two cannot drift.
  */
 import { readSignedClaims, TOKEN_SKEW_SECONDS, TOKEN_TTL_SECONDS } from "../../../Shared/ai/gateway.js";

@@ -337,7 +337,7 @@ describe("POST /api/ai/generate", () => {
 describe("POST /api/shiplee/generate", () => {
   const SHIPLEE_SECRET = "s".repeat(48);
   /*
-   * A token ShipLee's own server signed (ShipLee/server/gateway.ts, task
+   * A token ShipLee's own server signed (server/gateway.ts in almailgroup/shiplee, task
    * "assistant", at NOW): its test signs the same claims with the same secret
    * and expects these exact bytes, so the two sides cannot drift apart.
    */
