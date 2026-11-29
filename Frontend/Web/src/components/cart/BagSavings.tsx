@@ -276,6 +276,10 @@ function CodeBox({ kind, bill }: { kind: "discount" | "gift"; bill: ReturnType<t
   const label = t(kind === "discount" ? "cart.discountCode" : "cart.giftCard");
   const amount = (value: string) => money({ amount: value, currencyCode: "KWD" });
 
+  /* A refusal is an alert on an invalid field, as a line's own code box says
+     it (`LineCode`): a status inserted with its words is often not announced,
+     so a wrong code pressed with Enter was heard as nothing. */
+  const saysNo = failure !== null || (note !== null && !note.good);
   return (
     <div>
       <label htmlFor={fieldId} className="sr-only">{label}</label>
@@ -320,6 +324,7 @@ function CodeBox({ kind, bill }: { kind: "discount" | "gift"; bill: ReturnType<t
             onChange={event => { setDraft(event.target.value); setNote(null); setFailure(null); }}
             placeholder={t(kind === "discount" ? "checkout.voucherPlaceholder" : "cart.giftCardPlaceholder")}
             aria-describedby={note || failure !== null ? `${fieldId}-note` : undefined}
+            aria-invalid={saysNo ? true : undefined}
             className="glass-field h-11 min-w-0 flex-1 rounded-xl px-3.5 text-[15px] font-bold uppercase placeholder:normal-case placeholder:font-normal"
           />
           <button
@@ -333,7 +338,7 @@ function CodeBox({ kind, bill }: { kind: "discount" | "gift"; bill: ReturnType<t
         </form>
       )}
       {note || failure !== null ? (
-        <p id={`${fieldId}-note`} role="status" className={`mt-2 text-[13px] font-semibold ${note?.good ? "text-[#2f5d33]" : "text-[#8c2f22]"}`}>
+        <p id={`${fieldId}-note`} role={saysNo ? "alert" : "status"} className={`mt-2 text-[13px] font-semibold ${note?.good ? "text-[#2f5d33]" : "text-[#8c2f22]"}`}>
           {note ? t(note.key) : failure && isMessageKey(failure) ? t(failure) : tError(failure ?? "")}
         </p>
       ) : null}

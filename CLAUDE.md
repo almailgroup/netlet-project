@@ -2414,7 +2414,11 @@ is, since somebody holding one does not always know, so a card typed under
 Discount code is moved to Gift card and said so; one of each per order, and the
 server refuses a discount in the card's box or a second card. A code is asked
 about on the press, never per keystroke, and again when the goods change
-(a percentage and a minimum spend are of the goods). Points are a switch for a
+(a percentage and a minimum spend are of the goods). **A refusal is an alert
+on an invalid field**, as a line's own code box says it (`LineCode`): the box
+drew it as a status inserted with its words, which a screen reader often does
+not announce, so a wrong code pressed with Enter was heard as nothing
+(`BagSavingsRefusal.test.ts`). Points are a switch for a
 balance with some; a guest is offered the sign-in, and an account with none a
 line to how points are earned. The app's is `BagSavingsCard` over
 `SavingsModel`, held by `AppModel` so it outlives a visit to checkout, and is

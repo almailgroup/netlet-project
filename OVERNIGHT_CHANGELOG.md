@@ -222,6 +222,12 @@ and each fix carries a test that fails without it. No migrations.
     whole now and scroll in their box; no portal page, NetLet's 36 or a
     store's 16, scrolls sideways at 320 in either language. Test:
     `portalTables.test.ts`.
+32. **A wrong discount code or gift card at checkout was silent to a screen
+    reader**: the refusal was a status inserted with its words, which is
+    often not announced, and the field was not marked invalid. It is an
+    alert on an invalid field now, as a line's own code box already was.
+    Found walking checkout by keyboard alone. Test:
+    `BagSavingsRefusal.test.ts`.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed
