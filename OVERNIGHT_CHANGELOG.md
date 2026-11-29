@@ -75,6 +75,13 @@ and each fix carries a test that fails without it. No migrations.
     and pushed it off the screen. The form is drawn at once and the line
     keeps its room (0.002 now). Test: `portalLoading.test.ts`.
 
+### The app
+
+- **TestFlight**: the build from iOS run 355 (tonight's first round, the
+  Face ID lock test fixed) uploaded at 21:56 UTC. Run 356 carries the app's
+  share of cycles 3 and 4 (the help centre's step into view, the gift list,
+  the payment line, the return and language wording) and uploads when green.
+
 ### Cycle 3 — 21:00 to 22:00 UTC
 
 #### Walked
