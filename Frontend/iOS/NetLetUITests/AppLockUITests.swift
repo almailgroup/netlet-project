@@ -77,11 +77,16 @@ final class AppLockUITests: XCTestCase {
         }
         XCTAssertEqual(toggle.value as? String, "0", "The lock is on before anybody turned it on.")
         XCTAssertFalse(app.buttons["app-lock-everyTime"].exists, "When to ask again is offered with the lock off.")
+        /* Run 354 failed here once: a tap on a page still gliding from the
+           swipe only stops the glide, and the switch never flips. Pressed
+           once the switch has stopped moving. */
+        let still = untilStill(toggle)
+        print("TEST-NOTE app lock switch: \(swipes) swipe(s), still after \(String(format: "%.1f", still))s at \(toggle.frame)")
 
         // The switch's own knob, at the row's end.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         let hour = app.buttons["app-lock-oneHour"]
-        XCTAssertTrue(hour.waitForExistence(timeout: 10), "Turning the lock on did not offer when to ask again.")
+        XCTAssertTrue(hour.waitForExistence(timeout: 10), "Turning the lock on did not offer when to ask again (the switch reads \(toggle.value as? String ?? "?")).")
         XCTAssertEqual(toggle.value as? String, "1", "The switch did not stay on once the phone said yes.")
         XCTAssertTrue(app.buttons["app-lock-everyTime"].isSelected, "Every time is not the choice to start with.")
         hour.tap()
@@ -115,6 +120,20 @@ final class AppLockUITests: XCTestCase {
     private func selected(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
         let wait = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: element)
         return XCTWaiter().wait(for: [wait], timeout: timeout) == .completed
+    }
+
+    /// Waits until the element's frame reads the same twice, a quarter of a
+    /// second apart — the page under it has stopped gliding — and says how long.
+    private func untilStill(_ element: XCUIElement, timeout: TimeInterval = 5) -> TimeInterval {
+        let start = Date()
+        var last = element.frame
+        while Date().timeIntervalSince(start) < timeout {
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "a quarter second")], timeout: 0.25)
+            let now = element.frame
+            if now == last { break }
+            last = now
+        }
+        return Date().timeIntervalSince(start)
     }
 
     private func gone(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
