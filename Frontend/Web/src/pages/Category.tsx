@@ -30,7 +30,7 @@ import { BUTTON_PRIMARY, Breadcrumbs, EmptyState, PageBody, PageHeading } from "
 import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { trpc } from "@/lib/trpc";
-import { SITE_URL, usePageMeta } from "@/hooks/usePageMeta";
+import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useOverlay } from "@/hooks/useOverlay";
 import {
@@ -321,10 +321,10 @@ export default function Category() {
   usePageMeta(
     refurbished
       ? !typed && !activeFilterCount(filters) && !filters.sub && (slug === "all" || knownDepartment)
-        ? refurbishedMeta(SITE_URL, knownDepartment ? { name: knownDepartment.name, slug: knownDepartment.slug } : undefined)
+        ? withTitle(refurbishedMeta(SITE_URL, knownDepartment ? { name: knownDepartment.name, slug: knownDepartment.slug } : undefined), title)
         : privatePageMeta(title)
       : !onSearchPage && !searched && !activeFilterCount(filters) && !filters.sub && !filters.occasion && knownDepartment
-      ? departmentMeta(knownDepartment.name, knownDepartment.slug, SITE_URL)
+      ? withTitle(departmentMeta(knownDepartment.name, knownDepartment.slug, SITE_URL), title)
       : privatePageMeta(title),
   );
 

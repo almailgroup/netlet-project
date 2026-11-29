@@ -1252,7 +1252,7 @@ export default function ProductDetail() {
   // called conditionally. While the product is in flight the page describes
   // itself as loading rather than inheriting the last product's title.
   usePageMeta(
-    product ? productMeta(product, SITE_URL) : privatePageMeta("Loading"),
+    product ? productMeta(product, SITE_URL) : privatePageMeta(t("admin.loading")),
     product ? [productJsonLd(product, SITE_URL), breadcrumbJsonLd(product, SITE_URL)] : undefined,
   );
 

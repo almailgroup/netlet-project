@@ -91,9 +91,9 @@ import { shortLines } from "@shared/commerce/typedQuantity";
 const fieldClass = "h-11 w-full rounded-xl border border-[#d5dfeb] bg-white px-3 text-[15px] outline-none transition-shadow focus:border-[#0a285a] focus:shadow-[0_0_0_3px_rgba(10,40,90,.12)]";
 
 export default function Checkout() {
-  usePageMeta(privatePageMeta("Checkout"));
   const { cart, refreshCart, settling, unread, syncing, skip, forgetChoice } = useCart();
   const { t, locale, isArabic } = useTranslation();
+  usePageMeta(privatePageMeta(t("checkout.heading")));
   const returnDays = useReturnWindow();
   const money = useMoney();
   const reading = useDisplayCurrency();

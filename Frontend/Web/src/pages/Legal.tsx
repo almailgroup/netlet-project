@@ -22,7 +22,7 @@ import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { LEGAL_UPDATED, PRIVACY, SELLER_TERMS, TERMS, type LegalParagraph } from "@/content/legal";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFeature } from "@/hooks/useFeature";
-import { SITE_URL, usePageMeta } from "@/hooks/usePageMeta";
+import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { nameInSentence } from "@shared/commerce/contact";
@@ -71,7 +71,7 @@ export default function Legal() {
   const formatDate = useDateFormat();
   const [location] = useLocation();
   const page: Document = location.startsWith("/privacy") ? "privacy" : location.startsWith("/seller-agreement") ? "sellers" : "terms";
-  usePageMeta(legalMeta(page, SITE_URL));
+  usePageMeta(withTitle(legalMeta(page, SITE_URL), t(DOCUMENTS[page].title)));
   usePageChrome({ activeDepartment: null });
   const channels = trpc.support.channels.useQuery(undefined, { staleTime: 300_000 });
   const mail = trpc.notifications.channels.useQuery(undefined, { staleTime: 300_000 });

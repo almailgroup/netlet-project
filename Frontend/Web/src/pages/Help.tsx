@@ -55,7 +55,7 @@ const field = "mt-1.5 h-11 w-full rounded-xl border border-[#cfd9e6] bg-white px
 
 export default function Help() {
   const { t } = useTranslation();
-  usePageMeta(privatePageMeta("Help"));
+  usePageMeta(privatePageMeta(t("help.title")));
   return (
     <PageBody width="reading">
       <PageHeading title={t("help.title")} note={t("help.intro")} />

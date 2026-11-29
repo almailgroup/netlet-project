@@ -12,7 +12,7 @@ import { Link } from "wouter";
 import { GuideCard } from "@/components/guides/GuideCard";
 import { BUTTON_PRIMARY, Breadcrumbs, EmptyState, PageBody, PageHeading } from "@/components/layout/Page";
 import { usePageChrome } from "@/components/layout/StorefrontShell";
-import { SITE_URL, usePageMeta } from "@/hooks/usePageMeta";
+import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { failedToLoad } from "@/lib/queryState";
 import { trpc } from "@/lib/trpc";
@@ -20,7 +20,7 @@ import { guidesMeta } from "@shared/seo";
 
 export default function Guides() {
   const { t } = useTranslation();
-  usePageMeta(guidesMeta(SITE_URL));
+  usePageMeta(withTitle(guidesMeta(SITE_URL), t("guides.title")));
   usePageChrome({ activeDepartment: null });
   const guides = trpc.guides.published.useQuery(undefined, { staleTime: 5 * 60 * 1000 });
   const list = guides.data ?? [];

@@ -74,7 +74,7 @@ export default function Cart() {
   const money = useMoney();
   const { cart, settling, unread, proceedToCheckout, forgetChoice } = useCart();
   const { user, isAuthenticated } = useAuth();
-  usePageMeta(privatePageMeta("Your cart"));
+  usePageMeta(privatePageMeta(t("cart.title")));
   const items = cart?.items.length ?? 0;
   /* The bag searches itself while there is something in it. */
   usePageChrome({ pageSearch: items ? { placeholder: "search.inCart" } : null });

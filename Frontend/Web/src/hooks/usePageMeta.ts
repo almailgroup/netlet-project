@@ -10,8 +10,21 @@
  * removed: the next page overwrites them, and removing them first would leave
  * a crawler that snapshots mid-navigation with no metadata at all.
  */
-import type { PageMeta } from "@shared/seo";
+import { privatePageMeta, type PageMeta } from "@shared/seo";
 import { useEffect } from "react";
+
+/**
+ * A page meant to be found, titled in the reader's language.
+ *
+ * `Shared/seo.ts` writes the head a search engine indexes, in English, and the
+ * server writes the same into the first response; once the page is up its tab,
+ * its bookmark and the title a screen reader announces are the shopper's, so
+ * the Arabic site's say "الأقسام — NetLet" rather than "Categories — NetLet".
+ * The description and the address stay the search engine's.
+ */
+export function withTitle(meta: PageMeta, title: string): PageMeta {
+  return { ...meta, title: privatePageMeta(title).title };
+}
 
 const JSON_LD_ID = "netlet-structured-data";
 

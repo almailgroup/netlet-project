@@ -51,7 +51,7 @@ function Rows({ rows }: { rows: typeof DECIDED }) {
 export default function Returns() {
   const { t } = useTranslation();
   const days = useReturnWindow();
-  usePageMeta(privatePageMeta("Returns and exchanges"));
+  usePageMeta(privatePageMeta(t("returnsPage.title")));
   return (
     <PageBody width="reading">
         <PageHeading title={t("returnsPage.title")} note={t("returnsPage.intro", { days })} />

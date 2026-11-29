@@ -14,7 +14,7 @@ import { pickGuideText } from "@/components/guides/GuideCard";
 import { BUTTON_PRIMARY, Breadcrumbs, CARD, EmptyState, PageBody, PageHeading } from "@/components/layout/Page";
 import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { Thumb } from "@/components/product/Thumb";
-import { SITE_URL, usePageMeta } from "@/hooks/usePageMeta";
+import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { failedToLoad } from "@/lib/queryState";
 import { trpc } from "@/lib/trpc";
@@ -35,7 +35,7 @@ export default function Guide() {
   usePageChrome({ activeDepartment: null });
   const guide = trpc.guides.bySlug.useQuery({ slug }, { enabled: slug.length > 0, staleTime: 5 * 60 * 1000 });
   const found = guide.data;
-  usePageMeta(found ? guideMeta(found, SITE_URL) : privatePageMeta("Guide"));
+  usePageMeta(found ? withTitle(guideMeta(found, SITE_URL), pickGuideText(isArabic, found.title, found.titleAr).text) : privatePageMeta(t("guides.title")));
 
   if (guide.isLoading) {
     return (

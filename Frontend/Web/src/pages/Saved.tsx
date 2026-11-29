@@ -203,8 +203,8 @@ export function SavedItems() {
 }
 
 export default function Saved() {
-  usePageMeta(privatePageMeta("Saved items and wishlists"));
   const { t } = useTranslation();
+  usePageMeta(privatePageMeta(t("saved.andWishlists")));
   const { heartedIds, toggleSaved } = useCustomer();
   const [quickProduct, setQuickProduct] = useState<Product | null>(null);
   const search = useSearch();

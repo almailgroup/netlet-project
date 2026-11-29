@@ -134,11 +134,11 @@ function SectionBody({ id, user }: { id: string; user: NonNullable<ReturnType<ty
 }
 
 export default function Account() {
-  usePageMeta(privatePageMeta("Your account"));
   const [guestMode, setGuestMode] = useState<AuthMode>("signin");
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const { t } = useTranslation();
+  usePageMeta(privatePageMeta(t("account.yourWay")));
   const { user, loading, isAuthenticated, unknown, logout, refresh } = useAuth();
   const [, navigate] = useLocation();
   const [onSection, params] = useRoute("/account/:section");

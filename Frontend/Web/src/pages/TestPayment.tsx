@@ -34,8 +34,8 @@ const ICON: Record<OnlineMethod, ReactNode> = {
 };
 
 export default function TestPayment() {
-  usePageMeta(privatePageMeta("Test payment"));
   const { t } = useTranslation();
+  usePageMeta(privatePageMeta(t("pay.testBadge")));
   const { isAuthenticated, loading } = useAuth();
   const [, params] = useRoute("/pay/test/:id");
   const raw = params?.id ?? "";

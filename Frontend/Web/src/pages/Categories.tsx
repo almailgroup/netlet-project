@@ -51,7 +51,7 @@ import { subcategoriesOf, subcategoryName } from "@shared/commerce/subcategories
 import { Breadcrumbs, CARD, PageBody, PageHeading } from "@/components/layout/Page";
 import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { SITE_URL, usePageMeta } from "@/hooks/usePageMeta";
+import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { appPath } from "@/lib/basePath";
 import { glideTileIntoView } from "@/lib/revealScroll";
@@ -68,7 +68,7 @@ type Pictures = Parameters<typeof shownSubcategoryPicture>[0] | undefined;
 
 export default function Categories() {
   const { t } = useTranslation();
-  usePageMeta(categoriesMeta(SITE_URL));
+  usePageMeta(withTitle(categoriesMeta(SITE_URL), t("nav.categories")));
   usePageChrome({ activeDepartment: null, pageSearch: { placeholder: "search.inCategories" } });
   const term = usePageTerm();
   /* A picture kept from the portal stands in place of the subcategory's own file. */

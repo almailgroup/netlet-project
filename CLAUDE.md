@@ -10293,6 +10293,17 @@ brings with it is adopted without one, since nobody pressed anything. Measured
 on a production build at 390: about 0.55s from the press to the end of the fade,
 with the Arabic product names already in place when it lands.
 
+**A page's tab title is in the page's language** (`withTitle` in
+`hooks/usePageMeta.ts`). The title is what the tab, a bookmark, the history
+and a screen reader announcing a new page say, and most shop pages wrote it as
+an English literal or took `Shared/seo.ts`'s as it was, so the Arabic site's
+tabs read "Your cart — NetLet" and "Categories — NetLet". A page meant to be
+found keeps the search engines' description and address and takes its own
+words for the title; `seo.ts` and the server's head for crawlers stay English.
+`pageTitles.test.ts` fails on a literal title or a bare `seo.ts` builder on a
+shop page. The home page's title is still English: it needs a sentence the
+dictionary does not have.
+
 **A key keeps the meaning it was written for.** Quick settings was first given
 `quick.title`, the Quick view's heading, by rewording it, which renamed the
 preview on every product; it has its own key (`quick.settingsTitle`). A new

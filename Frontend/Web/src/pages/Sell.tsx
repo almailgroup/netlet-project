@@ -83,12 +83,12 @@ const EMPTY: Form = {
 };
 
 export default function Sell() {
+  const { t, tError } = useTranslation();
   usePageMeta({
-    title: "Sell on NetLet",
+    title: t("seller.becomeTitle"),
     description: "Open a store on NetLet: tell us about your business, accept the seller agreement, and we will review it.",
     type: "website",
   });
-  const { t, tError } = useTranslation();
   const { isAuthenticated, loading } = useAuth();
   /* Approved, the portal is the vendor one's own address (`usePortalDoor`). */
   const door = usePortalDoor();

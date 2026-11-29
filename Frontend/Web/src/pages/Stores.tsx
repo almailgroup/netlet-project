@@ -12,7 +12,7 @@ import { Link } from "wouter";
 import { BUTTON_PRIMARY, Breadcrumbs, EmptyState, PageBody, PageHeading } from "@/components/layout/Page";
 import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { StoreCardLink } from "@/components/store/StoreCard";
-import { SITE_URL, usePageMeta } from "@/hooks/usePageMeta";
+import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { failedToLoad } from "@/lib/queryState";
 import { trpc } from "@/lib/trpc";
@@ -23,7 +23,7 @@ const INDEX_LIMIT = 200;
 
 export default function Stores() {
   const { t, locale } = useTranslation();
-  usePageMeta(storesMeta(SITE_URL));
+  usePageMeta(withTitle(storesMeta(SITE_URL), t("stores.title")));
   usePageChrome({ activeDepartment: null });
   const stores = trpc.commerce.stores.useQuery({ locale, limit: INDEX_LIMIT }, { staleTime: 5 * 60 * 1000 });
   const list = stores.data ?? [];
