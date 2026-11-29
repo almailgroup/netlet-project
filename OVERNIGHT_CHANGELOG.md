@@ -228,6 +228,15 @@ and each fix carries a test that fails without it. No migrations.
     alert on an invalid field now, as a line's own code box already was.
     Found walking checkout by keyboard alone. Test:
     `BagSavingsRefusal.test.ts`.
+33. **Confirming an act in the help centre dropped the keyboard on the
+    page's body**: "Cancel the order" (or return, or buy again) replaced its
+    whole card with a line saying what happened, so the button the keyboard
+    was on vanished and a screen reader often said nothing. The line takes
+    focus as it arrives, which reads it out. Measured: focus on "Done: the
+    order is cancelled." after the press. Test: `ActOutcome.test.ts`. The
+    card's note says "press Confirm" over a button that reads "Cancel the
+    order"; the wording is queued with the app batch, since the app shares
+    it.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed

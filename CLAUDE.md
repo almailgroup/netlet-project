@@ -5884,7 +5884,10 @@ accessible". `Shared/commerce/selfService.ts` is the rule, pure:
   `orders.change` at the figure shown, `orders.buyAgain` — each of which asks
   its own rule again under a lock. What needs words or photos (a warranty
   claim, another reason, another address) opens its panel on the item instead.
-  The result is said in place.
+  The result is said in place, **and takes the keyboard**: it replaces the
+  card, the pressed button included, so focus fell to `<body>` and a status
+  inserted with its words was often not read out; the line is focused as it
+  arrives (`ActOutcome.test.ts`).
 - **A person is handed everything** (on the owner's word: "all relevant order
   details, issue descriptions, and previous actions should automatically be
   transferred … customers should not have to repeat themselves"):

@@ -8,7 +8,7 @@
  * Drawn on an opened order (`OrderHelp`) and on `/help` (`IssueCentre`); both
  * read the same answer, so the two offer the same.
  */
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import {
@@ -206,6 +206,13 @@ function ActCard({ reference, offer, item, title, onDone }: {
   const [, navigate] = useLocation();
   const [dismissed, setDismissed] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /* What happened replaces the card, Confirm included, so the keyboard would
+     fall to <body>: the line takes focus as it arrives, which also reads it
+     out (a status inserted with its words often is not) — ActOutcome.test.ts. */
+  const said = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (outcome) said.current?.focus();
+  }, [outcome]);
   const [kind, setKind] = useState<ReturnKind>(offer.kind === "return" ? offer.returnKinds[0] : "refund");
   const [reason, setReason] = useState<ReturnReason>(offer.kind === "return" ? offer.reasons[0] : "damaged");
   const lineId = "lineId" in offer ? offer.lineId : null;
@@ -253,7 +260,7 @@ function ActCard({ reference, offer, item, title, onDone }: {
   if (dismissed) return null;
   if (outcome) {
     return (
-      <p role="status" className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-5 ${outcome.tone === "done" ? "bg-[#e9f4ee] text-[#1f5e3a]" : "bg-[#fdecea] text-[#8c2f22]"}`}>
+      <p ref={said} tabIndex={-1} role="status" className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] leading-5 outline-none ${outcome.tone === "done" ? "bg-[#e9f4ee] text-[#1f5e3a]" : "bg-[#fdecea] text-[#8c2f22]"}`}>
         {outcome.tone === "done" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden /> : null}
         <span>{outcome.text}</span>
         {outcome.tone === "done" && offer.kind === "buyAgain" ? (
