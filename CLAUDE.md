@@ -10062,7 +10062,10 @@ never fired, which is exactly what the first test did. And it is a callback
 ref, because the buttons first exist a render or two after the hook does. Both
 are shared now: the bar is `PhoneActionBar` and the observer
 `useBeyondScreen`, which the cart and checkout bars use too (see "Measured on
-a phone").
+a phone"). **Its price is never cut**: it was `truncate`, and beside the Arabic
+buttons' longer words read "39.900 …"; it breaks between the figure and the
+currency instead, the formatter's non-breaking space opened for the purpose
+(`stickyBuyBarPrice.test.ts`).
 
 **A press on the photo opens every photo, and a press on one of those opens
 it full screen to zoom — on the owner's word.** On a phone the photo did

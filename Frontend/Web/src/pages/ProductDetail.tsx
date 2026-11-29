@@ -1763,7 +1763,11 @@ function StickyBuyBar({ shown, name, price, addLabel, buyLabel, disabled, onAdd,
   return (
     <PhoneActionBar shown={shown} label={name}>
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 truncate px-1.5 text-[15px] font-extrabold text-[#0a285a] min-[360px]:px-2 min-[360px]:text-[16px]">{price}</p>
+        {/* Never cut: beside the Arabic buttons' longer words the price was
+            "39.900 …", the currency lost to an ellipsis. Short of room it
+            breaks between the figure and the currency instead (the formatter
+            joins them with a non-breaking space, so that space is opened). */}
+        <p className="min-w-0 flex-1 px-1.5 text-[15px] font-extrabold leading-tight text-[#0a285a] min-[360px]:px-2 min-[360px]:text-[16px]">{price.replace(/[\u00a0\u202f]/g, " ")}</p>
         {reminder ?? (<>
         <button type="button" onClick={onAdd} disabled={disabled} className={`${PREVIEW_TONE.add} flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-50 min-[360px]:px-3 min-[360px]:text-[14px]`}>
           <ShoppingBag className="hidden size-4 min-[380px]:block" aria-hidden />
