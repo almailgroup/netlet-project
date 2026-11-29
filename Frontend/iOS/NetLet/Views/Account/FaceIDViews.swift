@@ -199,6 +199,15 @@ struct FaceIDCard: View {
                 }
                 .padding(.top, 2)
             }
+            // Opening NetLet with Face ID, the phone's own and apart from
+            // signing in with it, so under a line of its own.
+            if enrolled {
+                Rectangle()
+                    .fill(Brand.cardLine)
+                    .frame(height: 1)
+                    .accessibilityHidden(true)
+                AppLockRow(kind: kind)
+            }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -253,5 +262,91 @@ struct FaceIDCard: View {
             if failure != .cancelled { app.toast(l.t(failure.messageKey(knownKey: Phrasebook.shared.has))) }
         }
         await load()
+    }
+}
+
+/// "Open NetLet with Face ID", on the owner's word ("add an option that lets
+/// you choose if you want to open the app using your Face ID"): a switch that
+/// turns on only once the phone has answered yes, and while it is on, when to
+/// ask again on coming back — every time, or after a minute, a quarter of an
+/// hour or an hour away (`AppLock`).
+struct AppLockRow: View {
+    let kind: BiometryKind
+    @Environment(AppModel.self) private var app
+    @Environment(LanguageSettings.self) private var l
+    /// The switch is drawn on while the phone is asked, so it does not snap
+    /// back under the thumb before the answer.
+    @State private var turningOn = false
+
+    var body: some View {
+        let lock = app.lock
+        let name = l.t(kind.nameKey)
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle(isOn: Binding(get: { lock.enabled || turningOn }, set: { on in
+                if on { Task { await turnOn(name: name) } } else { turnOff(name: name) }
+            })) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(l.t("ios.appLock.title", ["kind": name]))
+                        .font(.inter(15, .bold))
+                        .foregroundStyle(Brand.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(l.t("ios.appLock.note", ["kind": name]))
+                        .font(.inter(13))
+                        .foregroundStyle(Brand.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .disabled(turningOn)
+            .accessibilityIdentifier("app-lock-switch")
+            if lock.enabled {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(l.t("ios.appLock.askAgain"))
+                        .font(.inter(13, .semibold))
+                        .foregroundStyle(Brand.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 4) {
+                        ForEach(AppLockDelay.allCases) { option in
+                            let on = lock.delay == option
+                            Button {
+                                lock.setDelay(option)
+                            } label: {
+                                Text(l.t(option.titleKey))
+                                    .font(.inter(13, .semibold))
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.center)
+                                    .minimumScaleFactor(0.8)
+                                    .foregroundStyle(on ? Color.white : Brand.navy)
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                                    .padding(.horizontal, 3)
+                                    .background(Capsule().fill(on ? Brand.navyFill : Color.clear))
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.tap)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            .accessibilityIdentifier("app-lock-\(option.rawValue)")
+                        }
+                    }
+                    .padding(3)
+                    .background(Capsule().fill(Brand.well))
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.2), value: lock.enabled)
+    }
+
+    private func turnOn(name: String) async {
+        turningOn = true
+        let on = await app.lock.turnOn(reason: l.t("ios.appLock.turnOnReason", ["kind": name]))
+        turningOn = false
+        if on {
+            Haptics.succeeded()
+            app.toast(l.t("ios.appLock.turnedOn", ["kind": name]))
+        }
+    }
+
+    private func turnOff(name: String) {
+        app.lock.turnOff()
+        app.toast(l.t("ios.appLock.turnedOff", ["kind": name]))
     }
 }

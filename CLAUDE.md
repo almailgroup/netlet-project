@@ -529,6 +529,41 @@ deploy does not matter. The key's account is read by a join in
 be WebAuthn, a different design. `biometricSignIn.test.ts` holds the server's
 rules with a real P-256 key; `FaceIDTests` and `FaceIDUITests` the app's.
 
+**Face ID can also open the app, if the shopper chooses, on the owner's
+word** ("add an option that lets you choose if you want to open the app
+using your Face ID"; `Services/AppLock.swift`). The Face ID card on "Your
+profile" ends, under a hairline, with a switch "Open NetLet with Face ID"
+(`AppLockRow`), which turns on only once the phone has answered yes. While it
+is on, NetLet opens on its own lock screen (`AppLockScreen`: the launch
+screen's navy, the roof, "NetLet is locked" and "Unlock with Face ID"), asks
+once by itself as it comes in front, and after a prompt is closed asks only
+from the button — or a closed prompt would open again at once. It asks again on
+coming back from the background after the chosen time away: "When to ask
+again" is Every time (the default), 1 minute, 15 minutes or 1 hour
+(`AppLockDelay`, `AppLockRule`, a clock moved backwards counting as long
+enough). **The iPhone's passcode always works too**
+(`.deviceOwnerAuthentication`), so a face the phone misses never shuts
+anybody out, and a phone that can no longer ask at all (its passcode taken
+away) turns the lock off rather than holding the account behind it. **The
+lock screen is a UIKit window of its own** (`AppLockWindow`, above every
+window, the sheets and alerts included, key while locked so the keyboard
+goes down and VoiceOver reads it alone), never a SwiftUI overlay, which an
+open sheet would be drawn above; it is shown in the same pass as NetLet goes
+to the background, so the app switcher's picture is the roof and not the
+account, and the first frames of a locked launch are its navy (the opening
+animation does not play). It is the phone's alone: nothing is sent to
+NetLet, it is apart from signing in with Face ID (a phone can have either),
+and **signing out turns it off**, so the next person to sign in is not held
+behind somebody else's lock. A UI test or a screenshot starts without it unless
+it passes `-NetLetAppLock <delay>`; the phone is stood in for by
+`-NetLetLockAnswers` (`StandInLock`: "cancel,pass,…", one per ask), and
+`-NetLetOpen appLock` photographs the lock screen (`85b-app-lock`).
+`AppLockTests` holds the rule and the model; `AppLockUITests` launches locked,
+unlocks, leaves for the home screen and comes back to the lock, reads the
+Arabic lock screen, and turns the switch on and off. The permission text
+iOS shows the first time (`ios.permission.faceId`) says it opens the app too.
+Not yet seen on a phone from this sandbox.
+
 **The colours ease the eyes, also on the owner's word** ("include some colors
 that ease the eyes … attracting and useful"): the boxes are a soft blue-grey
 (`#f5f8fc`, a `#d6dfeb` rim, 52px, rounded 14) that turn white with a navy

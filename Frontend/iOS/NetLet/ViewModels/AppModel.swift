@@ -190,6 +190,8 @@ final class AppModel {
     /// Face ID's keys on this phone, which account each signs in to, and the
     /// offer after signing in (`FaceIDModel`).
     let faceID: FaceIDModel
+    /// Opening NetLet with Face ID, the switch in the Face ID card (`AppLock`).
+    let lock: AppLock
     /// Orders on their way, followed on the Lock Screen and in the Dynamic
     /// Island (`LiveTracking`).
     let liveTracking: LiveTracking
@@ -404,6 +406,11 @@ final class AppModel {
         // The recorded demo has no Secure Enclave to sign with: a phone that
         // pretends, so the screenshots show the tile and the card.
         faceID = isDemo ? FaceIDModel(keychain: DemoKeychain(), defaults: Self.demoFaceIDDefaults()) : FaceIDModel(keychain: SecureEnclaveKeychain(), defaults: cartDefaults)
+        // The demo and the UI tests have no face to show: a phone that answers
+        // as `-NetLetLockAnswers` says.
+        let lockWords = self.language
+        let lockPhone: AppLockAuthenticating = isDemo || UITestHooks.on ? StandInLock.fromLaunch() : DeviceOwnerLock()
+        lock = AppLock(authenticator: lockPhone, reason: { lockWords.t("ios.appLock.reason") })
         signals = AccountSignals(api: services.api)
         accountHome = AccountHome(api: services.api, account: services.account, warm: AccountHome.warmPhotos(resolve: services.configuration.resolve))
         delivery = DeliveryModel(api: services.api, account: services.account, defaults: cartDefaults)
@@ -1058,6 +1065,8 @@ final class AppModel {
     }
 
     func signOut() async {
+        // The next person to sign in on this phone is not held to this lock.
+        lock.turnOff()
         liveTracking.stopFollowing()
         await liveTracking.endAll()
         widgetFeed.signedOut()

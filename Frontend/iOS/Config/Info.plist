@@ -22,7 +22,7 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Your words are turned into text by Apple's speech recognition and written into the box for you to check before anything is sent.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Sign in to NetLet with Face ID instead of a password or a code. Your face never leaves your iPhone.</string>
+	<string>Sign in to NetLet, and open it if you choose, with Face ID instead of a password or a code. Your face never leaves your iPhone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo of a product to search for it on NetLet (sent only when you press search), or, when you deliver for NetLet, scan a shopper's code at the door.</string>
 	<key>NSAppTransportSecurity</key>

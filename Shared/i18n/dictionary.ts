@@ -1396,7 +1396,7 @@ export const en = {
   "ios.permission.microphone": "NetLet listens only while you hold a search or a question open, so you can say it instead of typing.",
   "ios.permission.speech": "Your words are turned into text by Apple's speech recognition and written into the box for you to check before anything is sent.",
   "ios.permission.camera": "Take a photo of a product to search for it on NetLet (sent only when you press search), or, when you deliver for NetLet, scan a shopper's code at the door.",
-  "ios.permission.faceId": "Sign in to NetLet with Face ID instead of a password or a code. Your face never leaves your iPhone.",
+  "ios.permission.faceId": "Sign in to NetLet, and open it if you choose, with Face ID instead of a password or a code. Your face never leaves your iPhone.",
 
   "help.pickOrder": "Choose the order this is about.",
   "help.pickItem": "Choose the item this is about.",
@@ -2861,7 +2861,7 @@ export const ar: Record<ShopMessageKey, string> = {
   "ios.permission.microphone": "يستمع نت‑لت فقط أثناء فتحك للبحث أو السؤال، لتقوله بدلاً من كتابته.",
   "ios.permission.speech": "يحوّل التعرّف على الكلام من أبل كلماتك إلى نص يُكتب في الخانة لتراجعه قبل إرسال أي شيء.",
   "ios.permission.camera": "التقط صورة لمنتج للبحث عنه في نت‑لت (لا تُرسل إلا عند الضغط على البحث)، أو امسح رمز المتسوّق عند الباب حين توصّل طلبات نت‑لت.",
-  "ios.permission.faceId": "سجّل الدخول إلى نت‑لت ببصمة الوجه بدلاً من كلمة المرور أو الرمز. لا يغادر وجهك آيفونك أبداً.",
+  "ios.permission.faceId": "سجّل الدخول إلى نت‑لت، وافتحه إن شئت، ببصمة الوجه بدلاً من كلمة المرور أو الرمز. لا يغادر وجهك آيفونك أبداً.",
 
   "help.pickOrder": "اختر الطلب الذي تسأل عنه.",
   "help.pickItem": "اختر المنتج الذي تسأل عنه.",

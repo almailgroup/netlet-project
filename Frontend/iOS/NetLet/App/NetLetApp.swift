@@ -23,8 +23,18 @@ struct NetLetApp: App {
     // Made in the initialiser, which is on the main actor, rather than as the
     // property's initial value, which Swift 5 mode evaluates outside it.
     init() {
-        let model = AppModel.live()
         let open = UserDefaults.standard.string(forKey: "NetLetOpen")
+        #if DEBUG
+        // Every UI test and screenshot starts with no Face ID lock whatever an
+        // earlier launch chose; a test of it passes `-NetLetAppLock everyTime`,
+        // and the lock screen's picture `-NetLetOpen appLock`.
+        if UITestHooks.on || open != nil {
+            AppLock.forget()
+            let asked = UserDefaults.standard.string(forKey: "NetLetAppLock") ?? (open == "appLock" ? AppLockDelay.everyTime.rawValue : nil)
+            if let asked, let delay = AppLockDelay(rawValue: asked) { AppLock.store(delay: delay) }
+        }
+        #endif
+        let model = AppModel.live()
         #if DEBUG
         // Every UI test and screenshot starts in the light colours whatever
         // an earlier launch chose, so a test that presses Dark changes only
@@ -36,13 +46,23 @@ struct NetLetApp: App {
         model.tutorialShowing = AppTutorial.showsAtLaunch(open: open)
         model.tutorialPage = AppTutorial.startPage(open: open)
         _app = State(initialValue: model)
-        _opening = State(initialValue: !UITestHooks.on && open == nil)
+        // Locked, NetLet opens on its lock screen, the launch screen's navy,
+        // rather than playing the opening over an account nobody has opened.
+        _opening = State(initialValue: !UITestHooks.on && open == nil && !model.lock.locked)
         // "Hide keyboard" over every field the app has (`KeyboardBar`).
         KeyboardBar.install(language: model.language)
         // What floats over a page's foot steps aside while a keyboard is up.
         KeyboardBar.watch { [weak model] up in model?.keyboardUp = up }
         // Half an hour away is the app opened again, for the Deals burst's count.
         AppAway.watch(left: { [weak model] in model?.appLeft() }, returned: { [weak model] in model?.appReturned() })
+        // Opening NetLet with Face ID: its lock screen in a window of its own,
+        // above every sheet, and the moves in and out of the background.
+        let lockWindow = AppLockWindow(content: { AnyView(AppLockScreen().environment(model).environment(model.language)) })
+        model.lock.onChange = { [weak model] in
+            guard let model else { return }
+            lockWindow.update(model.lock)
+        }
+        AppLock.watch(model.lock)
     }
 
     /// `-NetLetOpen glassProbe`, Debug only: `GlassUITests`' swatches over
@@ -71,6 +91,7 @@ struct NetLetApp: App {
             ZStack {
                 RootView()
                     .scaleEffect(opening && !revealed && !UIAccessibility.isReduceMotionEnabled ? 1.08 : 1)
+                    .accessibilityHidden(app.lock.locked)
                 if app.tutorialShowing {
                     AppTutorial(ready: !opening || revealed, start: app.tutorialPage)
                         .scaleEffect(opening && !revealed && !UIAccessibility.isReduceMotionEnabled ? 1.08 : 1)
@@ -86,7 +107,16 @@ struct NetLetApp: App {
                     }, done: { opening = false })
                         .zIndex(1)
                 }
+                // Locked at launch, the first frames are the lock's navy until
+                // its window is up (`AppLockWindow`), so no account shows.
+                if app.lock.locked {
+                    Brand.deepNavy
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                        .zIndex(3)
+                }
             }
+            .onAppear { model.lock.onChange?() }
             .environment(app)
             .environment(app.language)
             .environment(\.layoutDirection, app.language.layoutDirection)
