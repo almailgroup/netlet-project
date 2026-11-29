@@ -620,7 +620,11 @@ export default function Category() {
 
         {/* Then the stores that sell it, as the owner's picture draws a shop's
             brands: after the filters, over the products. */}
-        <StoresSellingRow stores={sellingStores} hrefFor={storeHref} pending={searching ? answer.isLoading : asksStores && subStores.isLoading} />
+        {/* The row's outline holds its room only while there can be stores:
+            on a page whose shelf has nothing in it, no store sells it, and the
+            outline vanished from above "still being filled", which jumped up
+            209px. */}
+        <StoresSellingRow stores={sellingStores} hrefFor={storeHref} pending={searching ? answer.isLoading : asksStores && subStores.isLoading && (isLoading || inPage.length > 0)} />
 
         <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-7">
           {/* Sticky so the filters stay reachable through a long grid, and

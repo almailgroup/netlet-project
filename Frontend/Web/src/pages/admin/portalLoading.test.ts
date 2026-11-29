@@ -80,3 +80,11 @@ describe("the people page's form", () => {
     expect(source).toMatch(/loading=\{vendors\.isLoading\}/);
   });
 });
+
+describe("the sponsored products page", () => {
+  it("holds the rate line's room and draws the store's form while the list is read", () => {
+    const source = readFileSync(new URL("./Sponsored.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/\) : list\.isLoading \? \(\s*<p aria-hidden="true" className="invisible/);
+    expect(source).toMatch(/store && \(data\?\.ready \|\| list\.isLoading\) \? <RequestForm \/>/);
+  });
+});

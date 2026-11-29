@@ -57,6 +57,24 @@ and each fix carries a test that fails without it. No migrations.
    store filters arriving late. Each now holds still (0.07 at worst). Test:
    `portalLoading.test.ts`.
 
+### Cycle 2 — 20:00 to 21:00 UTC
+
+#### Fixed
+
+8. **A link to an order opened the page at its top** — from a notice, an
+   email or the confirmation, the order named could be screens down the list
+   (the seventh of seven was 2,290px down). It is scrolled into view and its
+   button takes the keyboard. Test: `OrderListRow.test.ts`.
+9. **An empty subcategory jumped up as it loaded** (0.12 at 1024 in both
+   languages): "Shop by store" held an outline over "still being filled",
+   then vanished, since no store sells what the shelf does not hold. The
+   outline is drawn only while there can be stores. Test:
+   `categoryStoresOutline.test.ts`.
+10. **A store's Sponsored products page jumped as it loaded** (0.16 at
+    1440): the rate line and the request form arrived above "Your requests"
+    and pushed it off the screen. The form is drawn at once and the line
+    keeps its room (0.002 now). Test: `portalLoading.test.ts`.
+
 ## Night of 18–19 November 2026
 
 Autonomous work through the night of 18–19 November 2026, until 08:00 in

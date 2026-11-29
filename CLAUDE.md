@@ -8885,7 +8885,11 @@ store filter, the views page's, the people page's add-to-a-store form —
 which knocked a row onto a second line (drawn now while the choices are
 read, disabled). An outline shorter than what replaces it pushes what follows
 off the screen (the features page's switches: eight outlines now, past the
-screen's foot). `portalLoading.test.ts` holds each. Left as they are: the
+screen's foot). Something drawn only once the read answers, *above* what was
+already drawn, pushes it down: Sponsored products' rate line and a store's
+request form arrived over "Your requests" and sent it off the screen (0.16 at
+1440), so the form is drawn from the start and the rate line keeps its room,
+unseen, while the list is read. `portalLoading.test.ts` holds each. Left as they are: the
 sidebar's 20px as Inter replaces the fallback and "Import from a
 spreadsheet" wraps, and pages whose loading outline is taller than an empty
 answer (fulfilment, finance, payouts with little in them).
@@ -10180,7 +10184,10 @@ shift, console errors — found four things no screenshot showed, now fixed:
     page's whole grid 209px down — 0.09. While the stores are asked the row
     is outlines of its own height (`StoresSellingRow`'s `pending`), and a
     store's name keeps room for two lines, so a one-line name and a two-line
-    one make the same row.
+    one make the same row. **And only while there can be stores**: on a
+    subcategory whose shelf is empty no store sells it, so the outline stood
+    over "still being filled" and vanished, and the page jumped up — 0.12 at
+    1024 in both languages (`categoryStoresOutline.test.ts`).
   - A department opened by the address (`/categories?dept=`, a home tile, a
     shared link) unfolded over 300ms and pushed every tile under it down —
     0.05. It is drawn open (`Unfold`'s `instant`); a press still unfolds.

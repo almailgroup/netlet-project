@@ -46,7 +46,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { shopHref } from "@/lib/portalHost";
 import { trpc } from "@/lib/trpc";
-import { MAX_AD_DAYS, MAX_AD_LEAD_DAYS, addDays, kuwaitToday } from "@shared/commerce/adBookings";
+import { AD_RATES, MAX_AD_DAYS, MAX_AD_LEAD_DAYS, addDays, kuwaitToday } from "@shared/commerce/adBookings";
 import {
   SPONSOR_NOTE_MAX,
   SPONSOR_REFERENCE_MAX,
@@ -137,14 +137,23 @@ function Sponsored({ actor }: { actor: Actor }) {
 
       {data && !data.ready ? <Notice tone="warning" className="mb-6 max-w-4xl">{t("sponsor.unavailable")}</Notice> : null}
 
+      {/* While the list is first read, the rate line keeps its room (the rate
+          card's own figures, unseen) and the form is drawn: both arrived above
+          "Your requests" once it answered and pushed the section off the
+          screen (a layout shift of 0.16 on a store's page at 1440). */}
       {data?.ready ? (
         <p className="mb-6 max-w-4xl text-[13px] ink-muted">
           {t("sponsor.rateLine", { rate: kwd(data.rateCard), places: data.capacity })}
           {store && data.room !== null ? <> {t("sponsor.roomLine", { room: kwd(data.room) })}</> : null}
         </p>
+      ) : list.isLoading ? (
+        <p aria-hidden="true" className="invisible mb-6 max-w-4xl text-[13px]">
+          {t("sponsor.rateLine", { rate: kwd(AD_RATES.home), places: 3 })}
+          {store ? <> {t("sponsor.roomLine", { room: kwd("0.000") })}</> : null}
+        </p>
       ) : null}
 
-      {store && data?.ready ? <RequestForm /> : null}
+      {store && (data?.ready || list.isLoading) ? <RequestForm /> : null}
 
       <section className="mt-8" aria-labelledby="sponsor-requests">
         <h2 id="sponsor-requests" className="mb-3 text-[17px] font-bold text-[#0a285a]">{t(store ? "sponsor.yourRequests" : "sponsor.requests")}</h2>
