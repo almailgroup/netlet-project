@@ -109,6 +109,10 @@ and each fix carries a test that fails without it. No migrations.
     their mobile number"** — the finder's line, over a list already found.
     It is the finder's alone now (the app's page gets the same change once
     its build is out). Test: `giftIntro.test.ts`.
+15. **"Send for review" on the seller application threw an uncaught error
+    when refused** (the refusal was toasted, but also escaped to the
+    console). Caught now, and a test reads every awaited mutation in the web
+    app for a catch. Test: `awaitedMutations.test.ts`.
 - Also walked: a gift list as a guest and as a signed-in relative choosing
   to show their name, both languages.
 - Also walked: the seller's and NetLet's whole portal at 1024 and a guest's

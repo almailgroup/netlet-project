@@ -463,6 +463,9 @@ export default function Sell() {
                       try {
                         await save.mutateAsync(payload);
                         await submit.mutateAsync();
+                      } catch {
+                        /* Said by the mutation's own toast; caught here so a
+                           refusal is not also an uncaught rejection. */
                       } finally {
                         setSending(false);
                       }

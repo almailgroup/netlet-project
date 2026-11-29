@@ -10779,7 +10779,11 @@ the page had drawn. Three things said something false:
   view, syncing the language). It counts what it read. It found two with no
   failure handler at all: the notifications' email switch and a gift list's
   "Shown as" name, each a press that changed nothing and said nothing; both
-  toast the refusal now.
+  toast the refusal now. **And an awaited one is caught**
+  (`awaitedMutations.test.ts`): `onError` says the refusal, but
+  `mutateAsync` still rejects, and "Send for review" on `/sell` awaited it in
+  a `try … finally`, so every refusal there was also an "Uncaught (in
+  promise)" in the console.
 
 - **The wishlists' number is the account's own or unread.** A failed
   `wishlists.phone` drew the "add a number" form, and "a number is needed"
