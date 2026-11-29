@@ -1,95 +1,130 @@
 import SwiftUI
 
-/// The account's preferences — the web's `AccountPreferences`: the delivery
-/// area, which notices the shopper hears in the five groups the web draws
-/// (`NoticeCategoriesList`), and the app's own settings: light or dark
-/// (`AppearanceCard`), what it keeps on the
-/// phone with Clear cache (`StorageCard`), haptic feedback on or off
-/// (`HapticsCard`), orders on the Lock Screen (`LiveTrackingCard`) and Rate
-/// our app (`RateAppCard`). The language and the currency
-/// left for the Profile tab's Quick settings, on the owner's word ("clearly
-/// visible and directly accessible from the My Profile page").
+/// The account's preferences — the web's `AccountPreferences`, two compact
+/// cards of rows on the owner's word ("remove the delivery area from the
+/// page, and enhance the UI of the options that are there; make them
+/// compact"): which notices the shopper hears in the five groups the web
+/// draws (`NoticeCategoriesList`), then the app's own settings — light or
+/// dark (`AppearanceCard`), haptic feedback (`HapticsCard`), orders on the
+/// Lock Screen (`LiveTrackingCard`), what it keeps on the phone with Clear
+/// cache (`StorageCard`) and Rate our app (`RateAppCard`). The delivery area
+/// left: where an order goes is the cart's and the header's address book.
+/// The language and the currency are the Profile tab's Quick settings.
 struct PreferencesView: View {
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
-        ModelHost(make: { PreferencesModel(api: app.services.api, account: app.services.account) }) { model in
+        ModelHost(make: { PreferencesModel(api: app.services.api) }) { model in
             ShopPage(header: false, refresh: { await model.load() }, viewSource: "account") {
                 AccountSection(title: l.t("account.sectionPreferences"), hint: l.t("account.hint.preferences")) {
-                    VStack(spacing: 14) {
-                        panel(symbol: "mappin", title: "account.deliveryArea", note: "account.pricingUnconfigured") { area(model) }
-                        panel(symbol: "bell", title: "notify.title", note: "notify.intro") { NoticeCategoriesList(model: model) }
-                        panel(symbol: "circle.lefthalf.filled", title: "ios.appearance.title", note: "ios.appearance.note") { AppearanceCard() }
-                        panel(symbol: "iphone.radiowaves.left.and.right", title: "haptics.title", note: "haptics.note") { HapticsCard() }
-                        panel(symbol: "truck.box", title: "ios.live.cardTitle", note: "ios.live.note") { LiveTrackingCard() }
-                        panel(symbol: "internaldrive", title: "storage.title", note: "storage.note") { StorageCard() }
-                        panel(symbol: "star", title: "ios.rate.title", note: "ios.rate.note") { RateAppCard() }
+                    VStack(alignment: .leading, spacing: 22) {
+                        PreferenceGroup(title: l.t("notify.title"), note: l.t("notify.intro")) {
+                            NoticeCategoriesList(model: model)
+                        }
+                        PreferenceGroup(title: l.t("ios.prefs.app")) {
+                            AppearanceCard()
+                            PreferenceDivider()
+                            HapticsCard()
+                            PreferenceDivider()
+                            LiveTrackingCard()
+                            PreferenceDivider()
+                            StorageCard()
+                            PreferenceDivider()
+                            RateAppCard()
+                        }
                     }
                 }
             }
             .task { await model.load() }
         }
     }
+}
 
-    /// One setting: its icon, name and a line on what it changes, then the control.
-    private func panel<Control: View>(symbol: String, title: String, note: String, @ViewBuilder control: () -> Control) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Brand.navy)
-                    .frame(width: 36, height: 36)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.tint))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(l.t(title)).font(.inter(16, .heavy)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
-                    Text(l.t(note)).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            control()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
-    }
+/// A group of Preferences' rows: its heading, a line under it when it has
+/// one, and one card holding the rows.
+struct PreferenceGroup<Rows: View>: View {
+    let title: String
+    var note: String? = nil
+    @ViewBuilder var rows: () -> Rows
 
-    private func area(_ model: PreferencesModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            let zone = ReferenceData.shared.governorate(id: model.zone)
-            if zone == nil, model.zoneUnread {
-                Text(l.t("account.sectionFailed"))
-                    .font(.inter(14, .semibold))
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(.inter(15, .bold))
+                .foregroundStyle(Brand.navy)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 4)
+            if let note {
+                Text(note)
+                    .font(.inter(12.5))
                     .foregroundStyle(Brand.muted)
-                Button(l.t("home.refreshCatalog")) { Task { await model.load() } }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityIdentifier("preferences-zone-retry")
-            } else {
-                Text(zone.map { l.t("account.zoneSelected", ["name": $0.name(l.current)]) } ?? l.t("account.chooseZone"))
-                    .font(.inter(14, .semibold))
-                    .foregroundStyle(Brand.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 2)
             }
-            Text(l.t("delivery.governorate")).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
-            Menu {
-                ForEach(ReferenceData.shared.governorates) { governorate in
-                    Button(governorate.name(l.current)) {
-                        Task { await app.attempt { try await model.setZone(governorate.id) } }
-                    }
-                }
-            } label: {
-                MenuField(text: zone?.name(l.current), placeholder: l.t("delivery.selectGovernorate"))
-            }
-            .accessibilityLabel(l.t("delivery.governorate"))
+            VStack(spacing: 0) { rows() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.surface))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
+                .padding(.top, 8)
         }
+    }
+}
+
+/// A row's picture, its name and a line under it — the label of a switch, or
+/// the start of a row with something else at its end.
+struct PreferenceLabel: View {
+    let symbol: String
+    let title: String
+    var subtitle: String? = nil
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Brand.navy)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Brand.tint))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.inter(15, .semibold))
+                    .foregroundStyle(Brand.navy)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.inter(12.5))
+                        .foregroundStyle(Brand.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The hairline between two rows, from the words' edge, as Settings draws it.
+struct PreferenceDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(Brand.cardLine)
+            .frame(height: 1)
+            .padding(.leading, 56)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A row's room inside its card.
+extension View {
+    func preferenceRow() -> some View {
+        padding(.horizontal, 14).padding(.vertical, 10)
     }
 }
 
 @Observable
 @MainActor
 final class PreferencesModel {
-    private(set) var zone: String?
-    /// The account's area could not be read: said as such, never "Choose
-    /// your area" over an account that has one.
-    private(set) var zoneUnread = false
     private(set) var stored: [String: Bool] = [:]
     private(set) var switching = false
     /// The shopper's own switches have been read. Until then, and when the
@@ -99,20 +134,12 @@ final class PreferencesModel {
     private(set) var noticesRead = false
     private(set) var noticesError: APIError?
     private let api: APICalling
-    private let account: AccountServicing
 
-    init(api: APICalling, account: AccountServicing) {
+    init(api: APICalling) {
         self.api = api
-        self.account = account
     }
 
     func load() async {
-        do {
-            zone = try await account.profile().deliveryZoneId
-            zoneUnread = false
-        } catch {
-            if APIError.from(error) != .cancelled { zoneUnread = true }
-        }
         do {
             let preferences = try await api.call(API.noticePreferences)
             stored = Dictionary(preferences.map { ($0.kind, $0.enabled) }, uniquingKeysWith: { _, last in last })
@@ -146,10 +173,5 @@ final class PreferencesModel {
             stored[kind] = before
             throw error
         }
-    }
-
-    func setZone(_ id: String) async throws {
-        let profile = try await api.call(API.setDeliveryArea, .init(deliveryZoneId: id))
-        zone = profile.deliveryZoneId ?? id
     }
 }

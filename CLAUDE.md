@@ -2861,7 +2861,8 @@ three rows changed where they are drawn. **Country is Kuwait and the rest of
 the Gulf is named as coming** (`Shared/commerce/country.ts`, exported to the
 app), none of them choosable — a country somebody could pick and be delivered
 nothing in would be a control that lies; each is the browser's or the phone's
-own name for it. Preferences keeps the delivery area and the notices.
+own name for it. Preferences keeps the notices and the device's own
+settings (below).
 
 **Quick settings also hold what every order starts from: the default delivery
 address and the default way to pay, on the owner's word** ("allow customers to
@@ -3024,12 +3025,41 @@ history, and the question says so. That replaced the Clear all button.
 `forgetViewed` takes a list (`withoutViewed`, the app's `without(_:ids:)`).
 The home page keeps Previously viewed, its heading reading "Manage history".
 
+**Preferences is two compact cards of rows, and has no delivery area, on
+the owner's word** ("remove the delivery area from the page, and enhance the
+UI of the options that are there; make them compact"). Where an order goes is
+the cart's first card and the header's address book (`addressInUse`), so the
+governorate box under Preferences was a second answer to one question; it
+went, with its words and its place in the account's search. The page is
+"Notification settings" — the line saying what always reaches the shopper,
+then one card of the five groups, each a row of a small picture (a parcel, a
+percent, sparkles, a shop, a shield), its name, one line and a switch — and
+"On this device" (the app's "App settings"): haptics where the device can
+buzz and storage with Clear cache on the web; appearance, haptics, the Lock
+Screen, storage and Rate our app in the app. **A web switch is a native
+checkbox drawn as a track and a knob** (`.switch` in `index.css`, the knob
+moving by `inset-inline-start`, so the Arabic page needs no rule of its own),
+inside a `<label>` that is the whole row, so a press anywhere on the row flips
+it and the base hover tint answers the pointer; its name is the row's title
+and its description the line (`aria-labelledby`, `aria-describedby`). The app's
+rows are `PreferenceGroup`, `PreferenceLabel` and `PreferenceDivider`
+(`PreferencesView.swift`), each switch a `Toggle` whose label is the row.
+"Always on" sits under its words and Clear cache drops under the storage
+words where the row is too narrow for both (a container query), so a 320px
+phone never squeezes a line to a column of single words. `SettingPanel`,
+`StoragePanel` and `HapticsPanel` became `StorageRow` and `HapticsRow`.
+`AccountPreferences.test.ts` (all four fail on the old page) and
+`PreferencesUITests` hold it; walked at 320, 390 and 1440 in both languages
+(`.scratch/prefs-walk.mjs`): no delivery area, a press on a row's words
+flipping and saving its switch, Clear cache answering, axe clean and no
+sideways scroll.
+
 **Preferences holds the app's own settings too** (on the owner's word:
 "app storage usage display and clear cache where the operating system permits
 … Rate Our App through the official store"): the notification groups (see
 Notifications), **storage on this device** — the browser's own estimate and
 Clear cache, which empties the remembered shelves and the site's Cache Storage
-(`StoragePanel`), and in the app the pictures' disk copy, the remembered
+(`StorageRow`), and in the app the pictures' disk copy, the remembered
 shelves and the URL cache (`StorageCard`, `ImagePipeline.clear`,
 `ShelfMemory.forget`) — never the session, the bag, the language or the
 history, which have their own controls; and **Rate our app, in the app alone**
@@ -5853,7 +5883,9 @@ offers, recommendations, and account and security. **There is no new switch**:
 each group is one of the four the account already keeps, or none, and what no
 switch silences — an order's confirmation, a cancellation, a refund, a
 back-in-stock for something followed, an answer to a price asked for — is said
-beside it as always on. `noticeCategories.test.ts` holds that every notice a
+once, in the line under the groups' heading, and account and security reads
+"Always on" (a group's own always-note under its switch went with the compact
+rows, below). `noticeCategories.test.ts` holds that every notice a
 shopper can be sent is in exactly one group and that a group's switch silences
 exactly what `NOTICE_RULES` says. **A changed password or sign-in email is a
 notice of its own, never silenced** (`account_password_changed`,
@@ -10675,12 +10707,6 @@ the page had drawn. Three things said something false:
   on the old row) and in the app (`waysFailed`, `PasswordRowUITests`, through
   `-NetLetDemoOffline auth.myProviders`).
 
-- **Preferences never says "Choose your area" over an area it could not
-  read**, in the app (`PreferencesModel.zoneUnread`; the account's profile
-  read was a `try?`): it says the section could not be loaded with Try again,
-  and the governorates can still be chosen (`PreferencesModelTests`). The web
-  reads the area from what the device holds, so has no such read.
-
 - **Checkout's points say when the balance could not be read.** The web's
   box pulsed for good (`balanceKnown` waited on `isSuccess`), and the app took
   a failed read as a balance of nought and told an account with points it had
@@ -12507,7 +12533,7 @@ haptic feedback"): a switch in Preferences (`HapticsCard`, `haptics.*`),
 kept on the phone (`Haptics.enabledKey`), which `Haptics.impact` — the one
 place a tap is played — asks first; the product page's bag tap, the one
 `sensoryFeedback`, asks the same `Haptics.enabled`. The website's is the same
-switch (`HapticsPanel`, `netlet:haptics`, read inside `buzz`), drawn only
+switch (`HapticsRow`, `netlet:haptics`, read inside `buzz`), drawn only
 where a buzz can be felt — `navigator.vibrate` and a touch screen, an Android
 phone — since a computer's Chrome has the call and nothing to buzz.
 Measured: the account bell's press buzzed once on, not at all off, once on

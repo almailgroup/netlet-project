@@ -1,7 +1,8 @@
 /**
  * What NetLet keeps on this device, and Clear cache (on the owner's word:
  * "app storage usage display, and clear cache where the operating system
- * permits"). The size is the browser's own estimate (`navigator.storage`),
+ * permits") — a row of Preferences' device card, the size under its name and
+ * the press at its end. The size is the browser's own estimate (`navigator.storage`),
  * said only where the browser gives one; clearing empties the remembered
  * shop shelves (`lib/shelfMemory.ts`) and the site's Cache Storage — never
  * the session, the cart, the language or the browsing history, which are a
@@ -10,7 +11,7 @@
 import { useEffect, useState } from "react";
 import { HardDrive, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
-import { SettingPanel } from "@/components/ui/SettingPanel";
+import { RowIcon } from "@/components/account/profileParts";
 import { useTranslation } from "@/hooks/useTranslation";
 import { forgetShelves } from "@/lib/shelfMemory";
 
@@ -36,7 +37,7 @@ async function estimate(): Promise<number | null> {
   }
 }
 
-export function StoragePanel() {
+export function StorageRow() {
   const { t, locale } = useTranslation();
   const [usage, setUsage] = useState<number | null | undefined>(undefined);
   const [clearing, setClearing] = useState(false);
@@ -61,13 +62,27 @@ export function StoragePanel() {
   };
 
   return (
-    <SettingPanel icon={<HardDrive className="size-5" />} title={t("storage.title")} note={t("storage.note")}>
-      <p role="status" className="text-sm text-[#1f2a44]">
-        {usage === undefined ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : usage === null ? t("storage.unknown") : t("storage.used", { size: storageSize(usage, locale) })}
-      </p>
-      <button type="button" onClick={() => void clear()} disabled={clearing} className="glass type-control pressable mt-3 inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 disabled:opacity-60 pointer-fine:min-h-9">
-        {clearing ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t(clearing ? "storage.clearing" : "storage.clear")}
-      </button>
-    </SettingPanel>
+    <div className="@container px-4 py-3">
+      <div className="flex items-center gap-3">
+        <RowIcon><HardDrive className="size-4" strokeWidth={2} /></RowIcon>
+        {/* The press goes under the words where the row is too narrow for both. */}
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2 @[17.5rem]:flex-row @[17.5rem]:items-center">
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold leading-5 text-[#0a285a]">{t("storage.title")}</p>
+            <p role="status" className="flex min-h-[18px] items-center text-[12px] leading-[18px] ink-muted">
+              {usage === undefined ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : usage === null ? t("storage.unknown") : t("storage.used", { size: storageSize(usage, locale) })}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void clear()}
+            disabled={clearing}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#d5dfeb] bg-white px-3.5 text-[13px] font-semibold text-[#0a285a] hover:bg-[#f0f2f5] disabled:opacity-60 tap-target"
+          >
+            {clearing ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : null}{t(clearing ? "storage.clearing" : "storage.clear")}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

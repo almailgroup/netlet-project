@@ -1698,9 +1698,6 @@ export const laterEn = {
 
   // --- account -------------------------------------------------------
   "account.yourWay": "Your account",
-  "account.zoneSelected": "{name} selected.",
-  "account.chooseZone": "Choose your governorate to see delivery to your area.",
-  "account.pricingUnconfigured": "Used to show delivery to your area. Each seller's fee is shown in your bag.",
   "account.preferenceFailed": "That preference could not be saved right now.",
 
   // --- auth ----------------------------------------------------------
@@ -2206,11 +2203,11 @@ export const laterEn = {
   "notify.alwaysOn": "Always on",
   "storage.used": "NetLet is using {size} on this device.",
   "storage.unknown": "This device does not say how much NetLet is using.",
-  "storage.note": "Saved shop pages and pictures make NetLet open faster. Clearing them keeps you signed in and keeps your cart.",
   "storage.clearing": "Clearing…",
   "storage.cleared": "Cache cleared.",
-  "haptics.note": "The small tap you feel when you press a button, add to your cart or drop a pin. Kept on this device.",
   "haptics.switch": "Vibrate when I press something",
+  "prefs.thisDevice": "On this device",
+  "ios.prefs.app": "App settings",
   "history.intro": "The products you opened on this device, newest first. It is kept here for {days} days, never on NetLet's servers.",
   "history.empty": "Nothing yet. Products you open appear here.",
   "history.remove": "Remove {name} from your history",
@@ -2228,7 +2225,6 @@ export const laterEn = {
   "ios.rate.title": "Rate our app",
   "ios.rate.note": "Tell others what you think on the App Store.",
   "ios.appearance.title": "Appearance",
-  "ios.appearance.note": "Light or dark, or the same as your phone. Kept on this device.",
   "ios.appearance.light": "Light",
   "ios.appearance.dark": "Dark",
   "ios.appearance.system": "Same as the phone",
@@ -2241,7 +2237,6 @@ export const laterEn = {
   "cart.savingsOpen": "Add",
   "cart.savingsNotApplied": "Not applied",
   "ios.live.cardTitle": "Lock Screen tracking",
-  "ios.live.note": "While an order is on its way, see where it is on your Lock Screen and in the Dynamic Island.",
   "ios.live.switch": "Show orders on the Lock Screen",
   "ios.live.systemOff": "Live Activities are turned off for NetLet in your phone's Settings, so nothing can show there.",
   "ios.live.stale": "Open NetLet to see where it is now",
@@ -3936,9 +3931,6 @@ export const laterAr: Record<LaterMessageKey, string> = {
 
   // --- account -------------------------------------------------------
   "account.yourWay": "حسابك",
-  "account.zoneSelected": "تم اختيار {name}.",
-  "account.chooseZone": "اختر محافظتك لرؤية التوصيل إلى منطقتك.",
-  "account.pricingUnconfigured": "تُستخدم لعرض التوصيل إلى منطقتك. تظهر رسوم كل بائع في سلتك.",
   "account.preferenceFailed": "تعذّر حفظ هذا التفضيل الآن.",
 
   // --- auth ----------------------------------------------------------
@@ -4426,11 +4418,11 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "notify.alwaysOn": "مفعّل دائماً",
   "storage.used": "يستخدم نت‑لت {size} على هذا الجهاز.",
   "storage.unknown": "لا يذكر هذا الجهاز المساحة التي يستخدمها نت‑لت.",
-  "storage.note": "صفحات المتجر والصور المحفوظة تجعل نت‑لت يفتح أسرع. مسحها لا يُخرجك من حسابك ولا يفرغ سلتك.",
   "storage.clearing": "جارٍ المسح…",
   "storage.cleared": "تم مسح الذاكرة المؤقتة.",
-  "haptics.note": "النقرة الخفيفة التي تشعر بها عند الضغط على زر أو الإضافة إلى السلة أو تحديد موقع على الخريطة. يُحفظ اختيارك على هذا الجهاز.",
   "haptics.switch": "اهتزاز عند الضغط على أي شيء",
+  "prefs.thisDevice": "على هذا الجهاز",
+  "ios.prefs.app": "إعدادات التطبيق",
   "history.intro": "المنتجات التي فتحتها على هذا الجهاز، الأحدث أولاً. تُحفظ هنا {days} يوماً، ولا تُحفظ أبداً على خوادم نت‑لت.",
   "history.empty": "لا شيء بعد. تظهر هنا المنتجات التي تفتحها.",
   "history.remove": "إزالة {name} من سجلك",
@@ -4448,7 +4440,6 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "ios.rate.title": "قيّم تطبيقنا",
   "ios.rate.note": "أخبر الآخرين برأيك في متجر تطبيقات أبل.",
   "ios.appearance.title": "المظهر",
-  "ios.appearance.note": "فاتح أو داكن، أو مثل هاتفك. يُحفظ اختيارك على هذا الجهاز.",
   "ios.appearance.light": "فاتح",
   "ios.appearance.dark": "داكن",
   "ios.appearance.system": "مثل الهاتف",
@@ -4461,7 +4452,6 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "cart.savingsOpen": "أضف",
   "cart.savingsNotApplied": "غير مُطبّق",
   "ios.live.cardTitle": "التتبّع على شاشة القفل",
-  "ios.live.note": "أثناء توصيل طلبك، تابع مكانه على شاشة القفل وفي الجزيرة الديناميكية.",
   "ios.live.switch": "اعرض الطلبات على شاشة القفل",
   "ios.live.systemOff": "الأنشطة المباشرة متوقفة لتطبيق نت لت في إعدادات هاتفك، فلا يظهر هناك شيء.",
   "ios.live.stale": "افتح نت لت لترى مكانه الآن",

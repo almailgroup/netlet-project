@@ -38,7 +38,6 @@ struct AccountSearchResults: View {
         "subscriptions": (.subscriptions, "repeat"),
         "preferences": (.preferences, "slider.horizontal.3"),
         "noticeSettings": (.preferences, "bell.badge"),
-        "deliveryArea": (.preferences, "mappin"),
         "storage": (.preferences, "internaldrive"),
         "haptics": (.preferences, "iphone.radiowaves.left.and.right"),
         "history": (.history, "clock.arrow.circlepath"),

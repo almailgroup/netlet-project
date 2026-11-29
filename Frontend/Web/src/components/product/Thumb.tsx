@@ -9,10 +9,9 @@
  * rail of those looks like the site is broken rather than like one seller
  * mistyped a URL.
  *
- * One component rather than an `onError` at each call site, for the reason
- * `SettingPanel` is one component: fourteen copies of a fallback is fourteen
- * chances for one of them to be forgotten, and the forgotten one is the one a
- * shopper sees.
+ * One component rather than an `onError` at each call site: fourteen copies
+ * of a fallback is fourteen chances for one of them to be forgotten, and the
+ * forgotten one is the one a shopper sees.
  */
 import { ImageOff } from "lucide-react";
 import { useState, type ReactNode } from "react";

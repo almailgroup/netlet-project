@@ -304,7 +304,6 @@ export function buildResources(): Record<string, string> {
           title: category.title,
           body: category.body,
           preference: category.preference,
-          alwaysNote: category.alwaysNote,
         })),
         /* What the Profile tab's own search finds (`accountSearch.ts`): each place by its dictionary keys. */
         accountPlaces: ACCOUNT_PLACES.map(({ id, label, within, words, needs }) => ({ id, label, within, words, needs })),

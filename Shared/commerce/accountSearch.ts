@@ -58,7 +58,6 @@ export const ACCOUNT_PLACES: readonly AccountPlace[] = [
   place("language", "account.language", QUICK),
   place("preferences", PREFERENCES, null, ["account.hint.preferences"]),
   place("noticeSettings", "notify.title", PREFERENCES),
-  place("deliveryArea", "account.deliveryArea", PREFERENCES),
   place("storage", "storage.title", PREFERENCES, ["storage.clear"]),
   place("haptics", "haptics.title", PREFERENCES, [], "haptics"),
   place("history", "history.title", null, ["account.hint.history"]),

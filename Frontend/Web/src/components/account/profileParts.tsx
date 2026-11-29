@@ -47,6 +47,13 @@ export function FloatingField({ label, required = false, start, end, leftToRight
  */
 export const PANEL = "rounded-3xl bg-white shadow-[0_1px_2px_rgba(10,40,90,.05)]";
 
+/** A settings row's small picture, on the account's pale navy (Preferences' rows). */
+export function RowIcon({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[#eef2f8] text-[#0a285a]">{children}</span>
+  );
+}
+
 /*
  * The account's two buttons, as pills like the home's language switch and
  * points: navy for the one that saves, white with a light rim for the rest

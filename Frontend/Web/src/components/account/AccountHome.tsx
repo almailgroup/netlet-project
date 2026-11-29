@@ -397,7 +397,6 @@ const PLACE_OPENS: Record<string, { href: string; icon: ComponentType<{ classNam
   subscriptions: { href: "/account/subscriptions", icon: Repeat },
   preferences: { href: "/account/preferences", icon: SlidersHorizontal },
   noticeSettings: { href: "/account/preferences", icon: Bell },
-  deliveryArea: { href: "/account/preferences", icon: MapPin },
   storage: { href: "/account/preferences", icon: HardDrive },
   haptics: { href: "/account/preferences", icon: Vibrate },
   history: { href: "/account/history", icon: History },

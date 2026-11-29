@@ -124,36 +124,31 @@
         "id": "orders",
         "title": "notify.cat.orders.title",
         "body": "notify.cat.orders.body",
-        "preference": "delivery_update",
-        "alwaysNote": "notify.cat.orders.always"
+        "preference": "delivery_update"
       },
       {
         "id": "deals",
         "title": "notify.cat.deals.title",
         "body": "notify.cat.deals.body",
-        "preference": "price_drop",
-        "alwaysNote": "notify.cat.deals.always"
+        "preference": "price_drop"
       },
       {
         "id": "personal",
         "title": "notify.cat.personal.title",
         "body": "notify.cat.personal.body",
-        "preference": "bag_reminder",
-        "alwaysNote": "notify.cat.personal.always"
+        "preference": "bag_reminder"
       },
       {
         "id": "recommendations",
         "title": "notify.cat.recommendations.title",
         "body": "notify.cat.recommendations.body",
-        "preference": "new_arrival",
-        "alwaysNote": null
+        "preference": "new_arrival"
       },
       {
         "id": "account",
         "title": "notify.cat.account.title",
         "body": "notify.cat.account.body",
-        "preference": null,
-        "alwaysNote": "notify.cat.account.always"
+        "preference": null
       }
     ],
     "accountPlaces": [
@@ -361,13 +356,6 @@
       {
         "id": "noticeSettings",
         "label": "notify.title",
-        "within": "account.sectionPreferences",
-        "words": [],
-        "needs": null
-      },
-      {
-        "id": "deliveryArea",
-        "label": "account.deliveryArea",
         "within": "account.sectionPreferences",
         "words": [],
         "needs": null

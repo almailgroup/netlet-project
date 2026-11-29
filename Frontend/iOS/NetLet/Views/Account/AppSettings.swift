@@ -5,8 +5,9 @@ import SwiftUI
 
 /// What NetLet tells a shopper, in the five groups the web's Preferences draws
 /// (`Shared/commerce/noticeCategories.ts`, exported in `rules.json`): each one
-/// of the account's four switches, or none when it is always on, with what no
-/// switch silences said beside it. On the owner's word: "notification
+/// of the account's four switches, or none when it is always on — one compact
+/// row each, the group above saying that what keeps orders and the account
+/// safe always reaches the shopper. On the owner's word: "notification
 /// management similar to Amazon … essential security and transactional
 /// notifications should remain available".
 struct NoticeCategoriesList: View {
@@ -26,7 +27,7 @@ struct NoticeCategoriesList: View {
                     .accessibilityIdentifier("notices-retry")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 8)
+            .preferenceRow()
         } else if !model.noticesRead {
             ProgressView().frame(maxWidth: .infinity, minHeight: 96)
         } else {
@@ -34,50 +35,48 @@ struct NoticeCategoriesList: View {
         }
     }
 
-    private var switches: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
-                if index > 0 { Divider() }
-                VStack(alignment: .leading, spacing: 6) {
-                    if let preference = category.preference {
-                        Toggle(isOn: Binding(
-                            get: { model.enabled(preference) },
-                            set: { on in Task { await app.attempt { try await model.set(preference, enabled: on) } } }
-                        )) {
-                            words(category)
-                        }
-                        .tint(Brand.navy)
-                        .disabled(model.switching)
-                    } else {
-                        HStack(alignment: .top, spacing: 12) {
-                            words(category)
-                            Spacer(minLength: 8)
-                            Text(l.t("notify.alwaysOn"))
-                                .font(.inter(12, .bold))
-                                .foregroundStyle(Brand.success)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(Capsule().fill(Brand.successFill))
-                        }
-                    }
-                    if let note = category.alwaysNote {
-                        Label {
-                            Text(l.t(note)).font(.inter(12)).fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "checkmark.shield").font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundStyle(category.preference == nil ? Brand.muted : Brand.success)
-                    }
-                }
-                .padding(.vertical, 12)
-            }
+    /// Each group's picture, so a row is found by its shape before its words.
+    static func symbol(_ id: String) -> String {
+        switch id {
+        case "orders": return "shippingbox"
+        case "deals": return "percent"
+        case "personal": return "sparkles"
+        case "recommendations": return "storefront"
+        default: return "checkmark.shield"
         }
     }
 
-    private func words(_ category: Rules.Account.NoticeCategory) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(l.t(category.title)).font(.inter(15, .bold)).foregroundStyle(Brand.ink)
-            Text(l.t(category.body)).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+    private var switches: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
+                if index > 0 { PreferenceDivider() }
+                if let preference = category.preference {
+                    Toggle(isOn: Binding(
+                        get: { model.enabled(preference) },
+                        set: { on in Task { await app.attempt { try await model.set(preference, enabled: on) } } }
+                    )) {
+                        PreferenceLabel(symbol: Self.symbol(category.id), title: l.t(category.title), subtitle: l.t(category.body))
+                    }
+                    .disabled(model.switching)
+                    .preferenceRow()
+                    .accessibilityIdentifier("notice-\(category.id)")
+                } else {
+                    // The pill under the words, so a narrow phone gives the line the whole width.
+                    VStack(alignment: .leading, spacing: 6) {
+                        PreferenceLabel(symbol: Self.symbol(category.id), title: l.t(category.title), subtitle: l.t(category.body))
+                        Text(l.t("notify.alwaysOn"))
+                            .font(.inter(12, .bold))
+                            .foregroundStyle(Brand.success)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(Brand.successFill))
+                            .fixedSize()
+                            .padding(.leading, 42)
+                    }
+                    .preferenceRow()
+                    .accessibilityElement(children: .combine)
+                }
+            }
         }
     }
 }
@@ -129,14 +128,8 @@ struct StorageCard: View {
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let bytes = model.bytes {
-                Text(l.t("storage.used", ["size": StorageModel.size(bytes)]))
-                    .font(.inter(14, .semibold))
-                    .foregroundStyle(Brand.ink)
-            } else {
-                ProgressView().tint(Brand.navy)
-            }
+        HStack(alignment: .center, spacing: 10) {
+            PreferenceLabel(symbol: "internaldrive", title: l.t("storage.title"), subtitle: model.bytes.map { l.t("storage.used", ["size": StorageModel.size($0)]) })
             Button {
                 Task {
                     await model.clear()
@@ -144,14 +137,25 @@ struct StorageCard: View {
                     app.toast(l.t("storage.cleared"))
                 }
             } label: {
-                HStack(spacing: 8) {
-                    if model.clearing { ProgressView().tint(Brand.navy) }
+                HStack(spacing: 6) {
+                    if model.clearing { ProgressView().controlSize(.mini).tint(Brand.navy) }
                     Text(l.t(model.clearing ? "storage.clearing" : "storage.clear"))
+                        .font(.inter(13, .semibold))
+                        .foregroundStyle(Brand.navy)
+                        .lineLimit(1)
                 }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 34)
+                .background(Capsule().fill(Brand.surface))
+                .overlay(Capsule().strokeBorder(Brand.line, lineWidth: 1))
+                .contentShape(Capsule())
             }
-            .buttonStyle(SecondaryButtonStyle())
+            .buttonStyle(.tap)
             .disabled(model.clearing)
+            .fixedSize()
+            .accessibilityIdentifier("storage-clear")
         }
+        .preferenceRow()
         .task { await model.measure() }
     }
 }
@@ -169,20 +173,26 @@ struct RateAppCard: View {
     @State private var onStore: Bool?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if onStore == false {
-                Text(l.t("ios.rate.testflight"))
-                    .font(.inter(13))
-                    .foregroundStyle(Brand.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        VStack(spacing: 0) {
             if onStore == true {
                 Button {
                     requestReview()
                 } label: {
-                    Label(l.t("ios.rate.title"), systemImage: "star")
+                    HStack(spacing: 10) {
+                        PreferenceLabel(symbol: "star", title: l.t("ios.rate.title"), subtitle: l.t("ios.rate.note"))
+                        Image(systemName: "chevron.forward")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Brand.muted)
+                            .accessibilityHidden(true)
+                    }
+                    .preferenceRow()
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(SecondaryButtonStyle())
+                .buttonStyle(.tap)
+            } else {
+                PreferenceLabel(symbol: "star", title: l.t("ios.rate.title"), subtitle: l.t("ios.rate.testflight"))
+                    .preferenceRow()
+                    .accessibilityElement(children: .combine)
             }
         }
         .onAppear { onStore = Self.fromAppStore() }
@@ -440,9 +450,6 @@ struct SellerEntryCard: View {
     }
 }
 
-/// Haptic feedback on or off for the whole app, on the owner's word — the
-/// switch `Haptics.impact` asks before every tap, kept on this phone. Turned
-/// back on, it taps once, so the shopper feels what they turned on.
 /// "Show orders on the Lock Screen": an order on its way followed on the
 /// Lock Screen and in the Dynamic Island (`LiveTracking`), on until turned
 /// off — turning it off puts away what is up — and a line when the phone's
@@ -454,21 +461,20 @@ struct LiveTrackingCard: View {
     @AppStorage(LiveTracking.switchKey) private var on = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: $on) {
-                Text(l.t("ios.live.switch"))
-                    .font(.inter(14, .semibold))
-                    .foregroundStyle(Brand.navy)
+                PreferenceLabel(symbol: "truck.box", title: l.t("ios.live.cardTitle"), subtitle: l.t("ios.live.switch"))
             }
-            .tint(Brand.navy)
             .accessibilityIdentifier("live-tracking-switch")
             if !app.liveTracking.systemAllows {
                 Text(l.t("ios.live.systemOff"))
-                    .font(.inter(13))
+                    .font(.inter(12))
                     .foregroundStyle(Brand.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 42)
             }
         }
+        .preferenceRow()
         .onChange(of: on) { _, now in
             Haptics.tap()
             Task { await app.liveTracking.setSwitchedOn(now, signedIn: app.session.isSignedIn) }
@@ -476,17 +482,19 @@ struct LiveTrackingCard: View {
     }
 }
 
+/// Haptic feedback on or off for the whole app, on the owner's word — the
+/// switch `Haptics.impact` asks before every tap, kept on this phone. Turned
+/// back on, it taps once, so the shopper feels what they turned on.
 struct HapticsCard: View {
     @Environment(LanguageSettings.self) private var l
     @AppStorage(Haptics.enabledKey) private var on = true
 
     var body: some View {
         Toggle(isOn: $on) {
-            Text(l.t("haptics.switch"))
-                .font(.inter(14, .semibold))
-                .foregroundStyle(Brand.navy)
+            PreferenceLabel(symbol: "iphone.radiowaves.left.and.right", title: l.t("haptics.title"), subtitle: l.t("haptics.switch"))
         }
-        .tint(Brand.navy)
+        .preferenceRow()
+        .accessibilityIdentifier("haptics-switch")
         .onChange(of: on) { _, now in
             if now { Haptics.tap() }
         }

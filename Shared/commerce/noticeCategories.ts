@@ -25,9 +25,8 @@ export type NoticeCategory = {
   preference: NotificationKind | null;
   /** The notices that switch silences. */
   switched: readonly NoticeKind[];
-  /** The notices in the group that always reach the shopper, and the sentence saying so. */
+  /** The notices in the group that always reach the shopper, whatever its switch says. */
   always: readonly NoticeKind[];
-  alwaysNote: MessageKey | null;
 };
 
 export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
@@ -38,7 +37,6 @@ export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
     preference: "delivery_update",
     switched: ["order_on_the_way", "order_delivered", "exchange_sent"],
     always: ["order_placed", "line_cancelled", "return_approved", "return_declined", "refund_done"],
-    alwaysNote: "notify.cat.orders.always",
   },
   {
     id: "deals",
@@ -47,7 +45,6 @@ export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
     preference: "price_drop",
     switched: ["price_drop"],
     always: ["back_in_stock"],
-    alwaysNote: "notify.cat.deals.always",
   },
   {
     id: "personal",
@@ -56,7 +53,6 @@ export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
     preference: "bag_reminder",
     switched: ["bag_reminder", "offer_from_store"],
     always: ["offer_answered"],
-    alwaysNote: "notify.cat.personal.always",
   },
   {
     id: "recommendations",
@@ -65,7 +61,6 @@ export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
     preference: "new_arrival",
     switched: ["new_arrival"],
     always: [],
-    alwaysNote: null,
   },
   {
     id: "account",
@@ -83,6 +78,5 @@ export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
       "application_approved",
       "application_rejected",
     ],
-    alwaysNote: "notify.cat.account.always",
   },
 ];

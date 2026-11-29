@@ -390,7 +390,6 @@ struct Rules: Decodable, Sendable {
             let title: String
             let body: String
             let preference: String?
-            let alwaysNote: String?
         }
 
         /// A place on the account the Profile tab's search finds
@@ -452,11 +451,11 @@ struct Rules: Decodable, Sendable {
                 .init(kind: "delivery_update", label: "notification.deliveryUpdate", enabledByDefault: true),
             ],
             noticeCategories: [
-                .init(id: "orders", title: "notify.cat.orders.title", body: "notify.cat.orders.body", preference: "delivery_update", alwaysNote: "notify.cat.orders.always"),
-                .init(id: "deals", title: "notify.cat.deals.title", body: "notify.cat.deals.body", preference: "price_drop", alwaysNote: "notify.cat.deals.always"),
-                .init(id: "personal", title: "notify.cat.personal.title", body: "notify.cat.personal.body", preference: "bag_reminder", alwaysNote: "notify.cat.personal.always"),
-                .init(id: "recommendations", title: "notify.cat.recommendations.title", body: "notify.cat.recommendations.body", preference: "new_arrival", alwaysNote: nil),
-                .init(id: "account", title: "notify.cat.account.title", body: "notify.cat.account.body", preference: nil, alwaysNote: "notify.cat.account.always"),
+                .init(id: "orders", title: "notify.cat.orders.title", body: "notify.cat.orders.body", preference: "delivery_update"),
+                .init(id: "deals", title: "notify.cat.deals.title", body: "notify.cat.deals.body", preference: "price_drop"),
+                .init(id: "personal", title: "notify.cat.personal.title", body: "notify.cat.personal.body", preference: "bag_reminder"),
+                .init(id: "recommendations", title: "notify.cat.recommendations.title", body: "notify.cat.recommendations.body", preference: "new_arrival"),
+                .init(id: "account", title: "notify.cat.account.title", body: "notify.cat.account.body", preference: nil),
             ],
             moneyParams: ["price", "amount", "total"],
             supportTopics: ["order", "delivery", "return", "payment", "account", "other"],
