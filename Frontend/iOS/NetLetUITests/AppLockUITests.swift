@@ -68,8 +68,10 @@ final class AppLockUITests: XCTestCase {
 
         let toggle = app.switches["app-lock-switch"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 20), "The Face ID card has no switch to open NetLet with Face ID.")
+        // Asked only once on the screen: XCTest raises for a switch wholly below it.
+        let screen = app.windows.firstMatch.frame
         var swipes = 0
-        while !toggle.isHittable && swipes < 5 {
+        while !(screen.intersects(toggle.frame) && toggle.isHittable) && swipes < 5 {
             app.swipeUp(velocity: .slow)
             swipes += 1
         }

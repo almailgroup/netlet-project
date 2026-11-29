@@ -22,8 +22,13 @@ final class DeleteAccountUITests: XCTestCase {
                                "-NetLetDemoAs", "shopper", "-NetLetDemoOffline", "auth.deletionCheck", "-NetLetOpen", "profile"]
         app.launch()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        // Asked whether it can be pressed only once it is on the screen:
+        // XCTest raises rather than answering no for a row wholly below it,
+        // which the Arabic page's delete row became when the Face ID card
+        // above it gained the switch to open NetLet with Face ID (run 352).
+        let screen = app.windows.firstMatch.frame
         var tries = 0
-        while !(row.exists && row.isHittable), tries < 12 {
+        while !(row.exists && screen.intersects(row.frame) && row.isHittable), tries < 12 {
             app.swipeUp()
             tries += 1
         }
