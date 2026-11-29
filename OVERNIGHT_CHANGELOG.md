@@ -193,6 +193,12 @@ and each fix carries a test that fails without it. No migrations.
     `markup.test.ts` fails on any isolate carrying one (it found ten).
     Measured: the gap back at 390, the English question on the left with
     the Arabic ones.
+27. **The portal's products list named Grocery in English on the Arabic
+    page**, beside every other department in Arabic: it borrowed the shop's
+    list of department names, which Grocery left on the owner's word. It
+    reads NetLet's full list now, and a test fails on any portal file
+    reaching for the shop's. The app's portal already read the full list.
+    Test: `portalDepartments.test.ts`.
 
 ## Night of 18–19 November 2026
 

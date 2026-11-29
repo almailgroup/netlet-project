@@ -47,7 +47,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/admin/ui";
-import { categoryMessageKey } from "@/content/homeLayout";
+import { departmentByName } from "@shared/commerce/departments";
 import { isMessageKey } from "@shared/i18n/dictionary";
 import { BRAND_MAX, BULK_TAX_CHOICES, brandProblem, percentProblem, restockProblem, scalePrice, type BulkAction, type BulkTaxChoice } from "@shared/inventory/productBulk";
 import { isOffSite } from "@shared/commerce/media";
@@ -186,10 +186,13 @@ function ProductTable({ actor }: { actor: Actor }) {
     setSelected(new Set(products.data.rows.map(row => row.id)));
     setSquareOpen(true);
   }, [squareOnArrival, linkIds, mayBulk, drawingOn, products.data, products.isPlaceholderData]);
+  /* Every department NetLet keeps, Grocery included: the shop's own list
+     leaves it out, and a grocery row read "Grocery" in English on the
+     Arabic portal (portalDepartments.test.ts). */
   const departmentName = (name: string | null) => {
     if (!name) return "—";
-    const key = categoryMessageKey(name);
-    return key ? t(key) : name;
+    const known = departmentByName(name);
+    return known ? t(known.label) : name;
   };
   const toggle = (id: number) => setSelected(current => {
     const next = new Set(current);

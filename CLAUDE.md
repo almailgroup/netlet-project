@@ -9720,7 +9720,11 @@ department page, the search's department suggestions (`departmentsMatching`),
 the deals shelves, the shelves' tabs, the refurbished chips, the sitemap and a
 department page's head — **while the portal, the importer, a listing's rows,
 the subcategory picture desk and the return rules read `DEPARTMENTS`**, so a
-store still files a product under Grocery, ready for that page. **Its products
+store still files a product under Grocery, ready for that page. **A portal
+page names a department from `DEPARTMENTS` (`departmentByName`), never the
+shop's `categoryRail`**: the products list did, and a grocery row read
+"Grocery" in English on the Arabic portal (`portalDepartments.test.ts`).
+**Its products
 stay on sale under no department, the owner's answer**: the shop's read names
 none for them (`shopDepartmentName` in `toStorefrontProduct`, so `productType`
 and `subcategory` are null and every list built from what products say has no
