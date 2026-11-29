@@ -4437,6 +4437,13 @@ of the portal. **A cell never wraps** (`cell` in `FinanceTable.tsx` is
 `whitespace-nowrap`): the cells wrapped instead of the box scrolling, so on the
 Arabic page at 390 an amount broke inside its own currency ("9.900 د." over
 ".ك"), a week at its hyphen and a reference in two (`FinanceTable.test.ts`).
+**And no portal table breaks a word** (`#admin-main table` in `index.css`):
+the portal's `<main>` lets a word break anywhere, so a long typed email cannot
+push a phone's page sideways, and a table inherited it — every column could
+then shrink to a letter, so the commission table squeezed into the phone
+rather than scrolling, its Save one letter a line and "Gadget Hub" in three
+pieces (`portalTables.test.ts`). Measured after: no portal page scrolls
+sideways at 320 in either language, for NetLet or a store.
 
 Months are bucketed in **UTC and the page says so**. Kuwait is UTC+3, so a sale
 at 2am on the first falls in the previous month by this reckoning; stating it

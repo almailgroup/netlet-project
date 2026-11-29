@@ -215,6 +215,13 @@ and each fix carries a test that fails without it. No migrations.
     week at its hyphen, a reference in two. A cell stays on one line and the
     box scrolls, as it was built to (the Arabic finance page at 390 is 380px
     shorter for it). Test: `FinanceTable.test.ts`.
+31. **The commission table squeezed into a phone instead of scrolling**: its
+    Save read one letter a line ("ح ف ظ") and "Gadget Hub" broke as
+    "Gadg / et / Hub". The portal lets a word break anywhere so a long email
+    cannot push a page sideways, and tables inherited it. Tables keep words
+    whole now and scroll in their box; no portal page, NetLet's 36 or a
+    store's 16, scrolls sideways at 320 in either language. Test:
+    `portalTables.test.ts`.
 - Also ran the development build, which keeps React's warnings that
   production strips (duplicate keys, nested links, invalid DOM nesting,
   controlled inputs): a guest's 22 pages, a shopper's 16 account pages, the

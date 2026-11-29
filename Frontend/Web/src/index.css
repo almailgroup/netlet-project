@@ -2776,3 +2776,14 @@ button.item-status:focus-visible {
     background-position: 28px 0;
   }
 }
+
+/* A portal table keeps its words whole and scrolls in its box. The portal's
+   <main> lets a word break anywhere, so a long typed email cannot push a
+   phone's page sideways; a table inherited it, every column could shrink to a
+   letter, and the commission table squeezed into the phone instead of
+   scrolling — its Save button one letter a line, "Gadget Hub" in three pieces
+   (portalTables.test.ts). Declared on the table, so it beats the inherited
+   value whatever layer it is in. */
+#admin-main table {
+  overflow-wrap: normal;
+}
