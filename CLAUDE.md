@@ -2827,7 +2827,13 @@ of Noon's profile; `AccountHome`): its name, "Your account", with the
 notifications as a bell in its end corner, the unread counted on it
 (`CountBadge`, also on the owner's word — it replaced the Notifications row);
 a card with the photo or the default avatar (below, "A profile photo"),
-the name, the email and a pencil to "Your profile"; **four tiles, two by two,
+the name, the email, the phone and a pencil, **the whole card one press to
+"Your profile", on the owner's word** ("when I tap anywhere on this, it
+should open the your profile page"; `ProfileCard` on the web, one link, the
+app's `profileCard`, one button — the pencil and "Add a phone number" were
+the only presses before, and a link inside a link is not HTML, so both are
+words in the one press now, its name what it says and then "Edit your
+details"; `AccountHome.test.ts` and `ProfileCardUITests`); **four tiles, two by two,
 on the owner's word** ("make Frequently bought and NetLet points … like My
 orders and Saved items, so all should be in four boxes"): "My orders" and
 "Saved items", then "Frequently bought" and "Wallet" — the first three

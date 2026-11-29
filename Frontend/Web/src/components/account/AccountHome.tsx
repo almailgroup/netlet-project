@@ -211,34 +211,7 @@ export function AccountHome({ user, has, badge, onSignOut }: {
       {headerDrawn ? null : <PageSearchField setup={{ placeholder: "search.inAccount" }} />}
 
       {term ? <AccountSearchResults term={term} has={has} onSignOut={onSignOut} /> : <>
-      <section aria-label={t("account.yourWay")} className={`${PANEL} flex items-center gap-4 p-4 sm:p-5`}>
-        {/* The photo the shopper chose, or the default avatar (`ProfileAvatar`). */}
-        <ProfileAvatar size="size-16" />
-        <div className="min-w-0 flex-1">
-          {/* Wraps rather than truncating: cut on an Arabic page, a Latin
-              name lost its first letters, and it is what somebody reads to be
-              sure the account is theirs. */}
-          <p className="text-[18px] font-bold leading-snug text-[#0a285a] [overflow-wrap:anywhere]">
-            <bdi>{user.name?.trim() || t("account.noName")}</bdi>
-          </p>
-          {/* The email, or for an account made with a phone, the number. */}
-          <p className="mt-0.5 truncate text-[14px] ink-muted"><bdi dir="ltr">{user.email ?? (user.phone ? shownPhone(user.phone) : "")}</bdi></p>
-          {/* The phone the driver calls, saved under Your profile — or a way to add one. */}
-          {details.data?.phone ? (
-            <p className="mt-0.5 truncate text-[14px] ink-muted"><bdi dir="ltr">{formatPhone(details.data.phone).startsWith("+") ? formatPhone(details.data.phone) : `+965 ${formatPhone(details.data.phone)}`}</bdi></p>
-          ) : details.isSuccess ? (
-            <Link href="/account/details" className="mt-0.5 inline-block text-[14px] font-semibold text-[#0a285a] underline underline-offset-2">{t("account.addPhone")}</Link>
-          ) : null}
-        </div>
-        <Link
-          href="/account/details"
-          aria-label={t("account.editDetails")}
-          title={t("account.editDetails")}
-          className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-[#0a285a]/70 text-[#0a285a] hover:bg-[#0a285a]/[.06]"
-        >
-          <Pencil className="size-5" aria-hidden />
-        </Link>
-      </section>
+      <ProfileCard user={user} phone={details.data?.phone ?? null} phoneRead={details.isSuccess} />
 
       {/* Four tiles, two by two, on the owner's word: what was ordered, saved
           and bought often, and the points. Each row of the grid is as tall as
@@ -515,6 +488,62 @@ function RowLink({ row, waiting, value = null }: { row: Row; waiting: string | n
       {value ? <span className="shrink-0 text-[14px] ink-muted">{value}</span> : null}
       <ChevronRight className={CHEVRON} aria-hidden />
     </Link>
+  );
+}
+
+/**
+ * Who is signed in, and the whole card one link to "Your profile", on the
+ * owner's word ("when I tap anywhere on this, it should open the your
+ * profile page"): the photo, the name, the email, the phone and the pencil.
+ * The pencil and "Add a phone number" were two links to the same page inside
+ * a card that did nothing between them; a link inside a link is not HTML, so
+ * those two are words in the one link now. Its name is what it says, then
+ * "Edit your details" (the pencil's name before), so a voice that reads the
+ * name aloud starts with the words on the card.
+ */
+export function ProfileCard({ user, phone, phoneRead }: {
+  user: User;
+  /** The phone the driver calls, from the profile's own details. */
+  phone: string | null;
+  /** Whether those details have been read: until they are, "Add a phone
+   *  number" is not said over a number the account may hold. */
+  phoneRead: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section aria-label={t("account.yourWay")}>
+      <Link
+        href="/account/details"
+        onClick={() => pressHaptic()}
+        data-testid="profile-card"
+        className={`${PANEL} flex items-center gap-4 p-4 hover:bg-[#f0f2f5] sm:p-5`}
+      >
+        {/* The photo the shopper chose, or the default avatar (`ProfileAvatar`). */}
+        <ProfileAvatar size="size-16" />
+        <span className="min-w-0 flex-1">
+          {/* Wraps rather than truncating: cut on an Arabic page, a Latin
+              name lost its first letters, and it is what somebody reads to be
+              sure the account is theirs. */}
+          <span className="block text-[18px] font-bold leading-snug text-[#0a285a] [overflow-wrap:anywhere]">
+            <bdi>{user.name?.trim() || t("account.noName")}</bdi>
+          </span>
+          {/* The email, or for an account made with a phone, the number. */}
+          <span className="mt-0.5 block truncate text-[14px] ink-muted"><bdi dir="ltr">{user.email ?? (user.phone ? shownPhone(user.phone) : "")}</bdi></span>
+          {/* The phone the driver calls, or a line saying to add one, which
+              the card's own press does. */}
+          {phone ? (
+            <span className="mt-0.5 block truncate text-[14px] ink-muted"><bdi dir="ltr">{formatPhone(phone).startsWith("+") ? formatPhone(phone) : `+965 ${formatPhone(phone)}`}</bdi></span>
+          ) : phoneRead ? (
+            <span className="mt-0.5 inline-block text-[14px] font-semibold text-[#0a285a] underline underline-offset-2">{t("account.addPhone")}</span>
+          ) : null}
+        </span>
+        {/* The pencil says what a press does; the card is the link. */}
+        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-[#0a285a]/70 text-[#0a285a]">
+          <Pencil className="size-5" />
+        </span>
+        <span className="sr-only">{t("account.editDetails")}</span>
+      </Link>
+    </section>
   );
 }
 
