@@ -2882,7 +2882,13 @@ bottom only"): the cards are the Payment methods row under Addresses alone. **Ev
 tallest** (`auto-rows-fr`; the app's `TileGrid`), with its picture at the
 foot, because "Frequently bought" wraps on a 320px phone and a row of its own
 height read as a broken grid; a figure shrinks with the screen rather than
-being cut ("1,…" at 320). Then Quick settings, the membership card, every
+being cut ("1,…" at 320). **A tile's body is the pictures' height in every state**
+(`aspect-[75/29]` for the outline, the empty line and the failed one: four
+pictures each 29% wide at 3:4), and the name card keeps the phone's line
+while the details are read: both grew as their answers came, and the page
+under them jumped 0.11 to 0.18 when the account home was reached by a link
+(found by the signed-in browser sweep, via `/signin` and a section the
+account does not have, which both land here). Then Quick settings, the membership card, every
 section as a row in white cards — an outline icon, the name, what is waiting,
 a chevron — with dashed lines between; then the seller card and the
 affiliate card, on the owner's word ("move Sell on NetLet and affiliate
@@ -7625,6 +7631,17 @@ arrivals card left it where it was and drew no rail, where the old code drew
 one at once; leaving for Categories and coming back drew the personal rail.
 Chromium's scroll anchoring had hidden the old jump in that probe by scrolling
 the page 537px with it — Safari anchors nothing, so on an iPhone the card moved.
+
+**The home page's shelves wait for the personal rails, briefly**
+(`homeShelvesShown`, `lib/homeShelvesWait.ts`; the rails' one query is
+`useForMe`). Both rails draw nothing until they have answered, and the
+shelves under them were drawn the moment the catalogue was in, so a rail
+arriving pushed them down by its own height — a layout shift of 0.13 on a
+phone signed in, where "Deals picked for you" starts inside the first
+screen. The deals shelf's outline now stands until both rails have answered
+or `HOME_RAILS_WAIT_MS` (1.2s) has passed, and a shopper who cannot get one —
+signed out, nothing viewed on this device, no bag — never waits. Measured
+signed in at 320, 390 and 1440 in both languages: 0.002 at worst.
 
 **Only interest terms leave NetLet.** `tasteTerms` is the entire payload sent to
 the model — "lighting, home, warm", true of thousands of people and identifying

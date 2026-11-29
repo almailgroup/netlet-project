@@ -19,7 +19,7 @@ import { useFeature } from "@/hooks/useFeature";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { trpc } from "@/lib/trpc";
 import type { Product } from "@shared/commerce/types";
-import { Suspense, useDeferredValue, useMemo, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { lazyPage } from "@/lib/lazyPage";
 import { DepartmentCards } from "@/components/home/DepartmentCards";
 import { HomeBanners } from "@/components/home/HomeBanners";
@@ -29,7 +29,11 @@ import { DEALS_PATH, DealsBand, OccasionBand, TabbedShelf } from "@/components/h
 import { RecentlyViewedRail } from "@/components/home/RecentlyViewedRail";
 import { RefurbishedShelf } from "@/components/browse/RefurbishedEntry";
 import { Later } from "@/components/layout/Later";
-import { RecommendedRail } from "@/components/product/RecommendedRail";
+import { RecommendedRail, useForMe } from "@/components/product/RecommendedRail";
+import { HOME_RAILS_WAIT_MS, homeShelvesShown } from "@/lib/homeShelvesWait";
+import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/contexts/CartContext";
+import { viewedIds } from "@/lib/recentlyViewed";
 import { useLocation } from "wouter";
 
 /* Fetched on the first preview, not with the page: most visits open none. */
@@ -64,7 +68,25 @@ export default function Home() {
      outline for that moment rather than vanishing and coming back. */
   const catalogLoading = catalogFetching || catalog !== catalogNow;
   const failed = Boolean(catalogError);
-  const ready = !catalogLoading && !failed;
+  /* The two personal rails, asked once here (the rails' own requests are the
+     same ones): the shelves under them wait for their answer, briefly, so a
+     rail arriving does not push them down (`homeShelvesWait.ts`). */
+  const forYouDeals = useForMe(true);
+  const forYou = useForMe(false);
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { cartId } = useCart();
+  const [hadHistory] = useState(() => viewedIds().length > 0);
+  const [waitedOut, setWaitedOut] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaitedOut(true), HOME_RAILS_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const ready = homeShelvesShown({
+    catalogReady: !catalogLoading && !failed,
+    mayBePersonal: isAuthenticated || authLoading || hadHistory || Boolean(cartId),
+    railsPending: forYouDeals.isPending || forYou.isPending,
+    waitedOut,
+  });
   /* The two shelves the server counts: what sold over ninety days, and what
      was reached for this week. */
   const bestsellers = trpc.commerce.bestsellers.useQuery({ locale }, { staleTime: 5 * 60 * 1000 });
@@ -129,15 +151,15 @@ export default function Home() {
 
       {/* While the catalog loads, one shelf's outline stands where the deals
           will be, so the page does not jump; failed, it is the one line. */}
-      {!ready ? <TabbedShelf id="deals" title="rail.deals.title" products={NO_PRODUCTS} layout="rail" tabs={false} loading={catalogLoading} failed={failed} {...cards} /> : null}
+      {!ready ? <TabbedShelf id="deals" title="rail.deals.title" products={NO_PRODUCTS} layout="rail" tabs={false} loading={!failed} failed={failed} {...cards} /> : null}
 
       {/* The shelves, in the owner's order (`shelvesFor`): each computed one
           leaves out what a shelf above shows, and the two personal rails and
           Previously viewed keep their own rule. */}
       {shelf("mega")}
-      <RecommendedRail deals quiet {...cards} />
+      {ready ? <RecommendedRail deals quiet {...cards} /> : null}
       {shelf("deals")}
-      <RecommendedRail quiet {...cards} />
+      {ready ? <RecommendedRail quiet {...cards} /> : null}
       {/* The seasons and the occasions whose shopping is on today: NetLet's
           own first, then the calendar's from the products the stores tagged.
           Not before NetLet's answer is in: the calendar's Halloween drawn for

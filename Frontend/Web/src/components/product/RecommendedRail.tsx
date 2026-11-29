@@ -65,6 +65,29 @@ import { MIN_SHELF_PRODUCTS } from "@/content/homeLayout";
 import { viewedIds } from "@/lib/recentlyViewed";
 import { failedToLoad } from "@/lib/queryState";
 
+/**
+ * The rail's question: the bag and what this device had looked at as they were
+ * when the page appeared, kept for as long as it is open. The home page asks
+ * the same (`useForMe` from there, one request between them) to know when the
+ * rails have answered before drawing the shelves under them.
+ *
+ * The bag goes in the request because a signed-out shopper's cart is the
+ * strongest signal they have given us, and the server has no other way to
+ * know which one is theirs. The account, when there is one, is read from the
+ * session — it is deliberately not something a caller can name.
+ */
+export function useForMe(deals: boolean) {
+  const { locale } = useTranslation();
+  const { cartId } = useCart();
+  const [askedWith] = useState(cartId);
+  const [viewed] = useState(() => viewedIds());
+  const query = trpc.recommendations.forMe.useQuery(
+    { cartId: askedWith, limit: 8, locale, viewed, ...(deals ? { onOffer: true } : {}) },
+    { refetchOnWindowFocus: false, refetchOnReconnect: false },
+  );
+  return query;
+}
+
 export function RecommendedRail({ saved, onSave, onQuickView, quiet = false, deals = false }: {
   saved: string[];
   onSave: (id: string, title: string) => void;
@@ -75,23 +98,8 @@ export function RecommendedRail({ saved, onSave, onQuickView, quiet = false, dea
   /** Only what is on offer: "Deals picked for you". */
   deals?: boolean;
 }) {
-  const { t, locale, isArabic } = useTranslation();
-  const { cartId } = useCart();
-  /* The bag as it was when the page appeared, kept for as long as it is open. */
-  const [askedWith] = useState(cartId);
-  /* And what this device had looked at by then. */
-  const [viewed] = useState(() => viewedIds());
-
-  /*
-   * The bag goes in the request because a signed-out shopper's cart is the
-   * strongest signal they have given us, and the server has no other way to
-   * know which one is theirs. The account, when there is one, is read from the
-   * session — it is deliberately not something a caller can name.
-   */
-  const query = trpc.recommendations.forMe.useQuery(
-    { cartId: askedWith, limit: 8, locale, viewed, ...(deals ? { onOffer: true } : {}) },
-    { refetchOnWindowFocus: false, refetchOnReconnect: false },
-  );
+  const { t, isArabic } = useTranslation();
+  const query = useForMe(deals);
 
   if (quiet && !query.data) return null;
   /* An optional rail that could not be read is simply not drawn: an error
