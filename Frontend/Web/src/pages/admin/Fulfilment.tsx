@@ -474,6 +474,9 @@ function Receive({ shipment }: { shipment: { id: number; reference: string; line
   const utils = trpc.useUtils();
   const [counts, setCounts] = useState<Record<number, string>>(() => Object.fromEntries(shipment.lines.map(line => [line.id, String(line.expected)])));
   const [asking, setAsking] = useState(false);
+  /* Record pressed with a line's count empty or not a count: said under the
+     table and the line's box focused, where the button greyed out. */
+  const [tried, setTried] = useState(false);
   const receive = trpc.fulfilment.receive.useMutation({
     onSuccess: result => {
       toast.success(t("fulfilment.receivedToast", { count: result.received }));
@@ -483,7 +486,12 @@ function Receive({ shipment }: { shipment: { id: number; reference: string; line
     onError: error => { setAsking(false); toast.error(tError(error.message)); },
   });
   const parsed = shipment.lines.map(line => ({ lineId: line.id, received: Number(counts[line.id]) }));
-  const valid = parsed.every(count => counts[count.lineId] !== "" && Number.isInteger(count.received) && count.received >= 0 && count.received <= MAX_INBOUND_UNITS);
+  const countable = (lineId: number) => {
+    const received = Number(counts[lineId]);
+    return counts[lineId] !== "" && counts[lineId] !== undefined && Number.isInteger(received) && received >= 0 && received <= MAX_INBOUND_UNITS;
+  };
+  const firstUncounted = shipment.lines.find(line => !countable(line.id));
+  const problemId = `count-${shipment.id}-problem`;
 
   return (
     <>
@@ -503,9 +511,12 @@ function Receive({ shipment }: { shipment: { id: number; reference: string; line
               <td className="px-2 py-2"><bdi dir="ltr">{line.expected}</bdi></td>
               <td className="py-2">
                 <input
+                  id={`count-${shipment.id}-${line.id}`}
                   dir="ltr"
                   inputMode="numeric"
                   aria-label={t("fulfilment.countFor", { item: `${line.productTitle} — ${line.variantTitle}` })}
+                  aria-invalid={tried && !countable(line.id) ? true : undefined}
+                  aria-describedby={tried && !countable(line.id) ? problemId : undefined}
                   value={counts[line.id] ?? ""}
                   onChange={event => setCounts({ ...counts, [line.id]: event.target.value.replace(/[^\d]/g, "") })}
                   className={`${field} mt-0`}
@@ -515,7 +526,19 @@ function Receive({ shipment }: { shipment: { id: number; reference: string; line
           ))}
         </tbody>
       </table>
-      <button type="button" disabled={!valid || receive.isPending} onClick={() => setAsking(true)} className={`${smallButtonClass.primary} mt-2`}>{t("fulfilment.recordCount")}</button>
+      {tried && firstUncounted ? <ProblemLine id={problemId} className="mt-2">{t("fulfilment.needCounts", { max: String(MAX_INBOUND_UNITS) })}</ProblemLine> : null}
+      <button
+        type="button"
+        disabled={receive.isPending}
+        onClick={() => {
+          setTried(true);
+          if (firstUncounted) { document.getElementById(`count-${shipment.id}-${firstUncounted.id}`)?.focus(); return; }
+          setAsking(true);
+        }}
+        className={`${smallButtonClass.primary} mt-2`}
+      >
+        {t("fulfilment.recordCount")}
+      </button>
       <ConfirmDialog
         open={asking}
         title={t("fulfilment.recordCountTitle", { reference: shipment.reference })}
@@ -602,12 +625,13 @@ function PackRate({ centreId, rate, name }: { centreId: number; rate: string | n
     onError: error => toast.error(tError(error.message)),
   });
   return (
-    <form className="flex items-center gap-1.5" onSubmit={event => { event.preventDefault(); if (ok) save.mutate({ id: centreId, rate: value.trim() || null }); }}>
+    <form className="flex flex-wrap items-center gap-1.5" onSubmit={event => { event.preventDefault(); if (ok) save.mutate({ id: centreId, rate: value.trim() || null }); }}>
       <label className="text-[13px] font-semibold text-[#0a285a]">
         <span className="sr-only">{t("fulfilment.packRateFor", { centre: name })}</span>
-        <input dir="ltr" inputMode="decimal" value={value} placeholder={t("fulfilment.packRatePlaceholder")} aria-invalid={!ok} onChange={event => setValue(event.target.value)} className={`${fieldClass} h-9 max-w-28`} />
+        <input dir="ltr" inputMode="decimal" value={value} placeholder={t("fulfilment.packRatePlaceholder")} aria-invalid={ok ? undefined : true} aria-describedby={ok ? undefined : `pack-rate-${centreId}-problem`} onChange={event => setValue(event.target.value)} className={`${fieldClass} h-9 max-w-28`} />
       </label>
       <button type="submit" disabled={!ok || save.isPending} className={smallButtonClass.secondary}>{t("fulfilment.setRate")}</button>
+      {ok ? null : <ProblemLine id={`pack-rate-${centreId}-problem`} className="basis-full">{t("fulfilment.badRate")}</ProblemLine>}
     </form>
   );
 }

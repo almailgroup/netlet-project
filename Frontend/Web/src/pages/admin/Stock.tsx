@@ -361,8 +361,8 @@ function ReorderEditor({ row }: { row: LowRow }) {
           {save.isPending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}{t("stock.setReorder")}
         </button>
       </div>
-      <p id={`${id}-hint`} className="mt-1 text-[11px] leading-4 ink-muted">
-        {suggested !== null && suggested !== row.lowStockAt ? (
+      <p id={`${id}-hint`} className={`mt-1 text-[11px] leading-4 ${valid ? "ink-muted" : "font-semibold text-[#8c2f22]"}`}>
+        {!valid ? t("admin.badReorderPoint") : suggested !== null && suggested !== row.lowStockAt ? (
           <button type="button" onClick={() => setValue(String(suggested))} className="text-start font-semibold text-[#3730a3] underline-offset-2 hover:underline">
             {t("stock.suggested", { count: suggested })}
           </button>
@@ -377,19 +377,26 @@ function ReceiveEditor({ row }: { row: LowRow }) {
   const { t, tError } = useTranslation();
   const utils = trpc.useUtils();
   const [value, setValue] = useState("");
+  /* Receive pressed over an empty box or a count that is not one: said
+     under it, where the button greyed out with nothing beside it. */
+  const [tried, setTried] = useState(false);
   const receive = trpc.inventory.variants.adjustStock.useMutation();
   const id = useId();
   const amount = Number(value);
-  const valid = Number.isInteger(amount) && amount > 0 && amount <= 1_000_000;
+  const countable = Number.isInteger(amount) && amount > 0 && amount <= 1_000_000;
+  const shown = tried && !countable;
   return (
     <form
+      noValidate
       onSubmit={async event => {
         event.preventDefault();
-        if (!valid) return;
+        setTried(true);
+        if (!countable) { document.getElementById(id)?.focus(); return; }
         try {
           const now = await receive.mutateAsync({ variantId: row.variantId, delta: amount, reason: "received" });
           toast.success(t("stock.receivedNow", { count: now }));
           setValue("");
+          setTried(false);
           void utils.inventory.lowStock.invalidate();
           void utils.inventory.stockHealth.invalidate();
           void utils.inventory.stockHistory.invalidate();
@@ -407,13 +414,16 @@ function ReceiveEditor({ row }: { row: LowRow }) {
         aria-label={t("stock.receiveFor", { name: nameOf(row) })}
         placeholder="0"
         value={value}
+        aria-invalid={shown ? true : undefined}
+        aria-describedby={shown ? `${id}-problem` : undefined}
         onChange={event => setValue(event.target.value.replace(/[^\d٠-٩]/g, "").replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))))}
         className={narrowField}
       />
-      <button type="submit" disabled={!valid || receive.isPending} className={smallButtonClass.primary}>
+      <button type="submit" disabled={receive.isPending} className={smallButtonClass.primary}>
         {receive.isPending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <PackagePlus className="size-3.5" aria-hidden />}{t("stock.receive")}
       </button>
       </div>
+      {shown ? <p id={`${id}-problem`} className="mt-1 text-[11px] leading-4 font-semibold text-[#8c2f22]">{t("stock.receiveNeedCount")}</p> : null}
     </form>
   );
 }

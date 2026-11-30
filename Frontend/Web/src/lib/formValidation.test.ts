@@ -68,7 +68,9 @@ function greyedOver(source: string): string[] {
      over an empty box, and the guard read only `disabled`. */
   for (const match of source.matchAll(/(?:\bdisabled|confirmDisabled)=\{([^}]*)\}/g)) {
     for (const clause of match[1].split(/\|\||&&/)) {
-      if (!/\.trim\(\)|=== ""/.test(clause)) continue;
+      /* Or a flag that says a box holds something usable: `!valid` greyed
+         the wishlists' number and a stock count with nothing said. */
+      if (!/\.trim\(\)|=== ""|^\s*!(valid|ok)\s*$/.test(clause)) continue;
       found.push((clause.match(/[a-zA-Z][a-zA-Z0-9.]*/)?.[0] ?? clause.trim()).replace(/\.trim$/, ""));
     }
   }
@@ -136,6 +138,11 @@ describe("a portal form", () => {
         "components/admin/PhotoUpload.tsx (productName)",
         /* A device's new name says "Give the device a name." under the box while it is empty. */
         "pages/admin/Devices.tsx (name)",
+        /* Each says why under its box as it is typed, and greys only over what it says:
+           membership's two figures, a centre's packing rate, a shelf's reorder point. */
+        "pages/admin/Membership.tsx (ok)",
+        "pages/admin/Fulfilment.tsx (ok)",
+        "pages/admin/Stock.tsx (valid)",
       ].includes(where));
     expect(greyed).toEqual([]);
   });

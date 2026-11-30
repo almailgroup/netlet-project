@@ -483,6 +483,16 @@ and each fix carries a test that fails without it. No migrations.
     focused. A test renders the web card and fails while Save carries
     `disabled`; the app guard now reads `normalise(…) == nil` too, and
     failed on the app's card before the fix.
+57. **The stock page's Receive and a NetLet shipment's count greyed out
+    over an empty box** through a validity flag: Receive now says "Enter
+    how many arrived." under the row's box, and Record the count says to
+    enter every line's count (0 where none came) and focuses the first line
+    missing one. A centre's packing rate and a shelf's reorder point still
+    grey over a figure that is not one, but now say why beside the box as
+    it is typed, as membership's two figures already did. The form guard
+    reads a `!valid` or `!ok` clause too; it failed on these before the fix.
+    Walked Receive at 1440 and 320 in English and 390 in Arabic: focus on
+    the box, the sentence, axe clean.
 
 ## Night of 18–19 November 2026
 
