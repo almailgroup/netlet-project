@@ -432,7 +432,8 @@ private struct NewListingForm: View {
                          text: Binding(get: { model.descriptionAr }, set: { model.descriptionAr = String($0.prefix(listing.maxDescription)) }),
                          hint: l.t("admin.fieldDescriptionArHint"), axis: .vertical)
                 .environment(\.layoutDirection, .rightToLeft)
-            LabeledField(label: "\(l.t("admin.fieldTags")) (\(l.t("admin.optional")))", text: $model.tags, hint: l.t("admin.tagsHint"))
+            LabeledField(label: "\(l.t("admin.fieldTags")) (\(l.t("admin.optional")))", text: $model.tags, hint: l.t("admin.tagsHint"),
+                         problem: model.submitted ? ListingRules.tagsProblem(model.tags).map { l.t($0.key, ["max": "\($0.max)"]) } : nil)
             if !model.shownSpecs.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(l.t("admin.newSpecs")).font(.subheadline.weight(.semibold))

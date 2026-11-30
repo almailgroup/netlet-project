@@ -318,10 +318,11 @@ private struct DetailsSection: View {
             LabeledField(label: l.t("admin.fieldDescription"), text: $description, axis: .vertical)
             LabeledField(label: l.t("admin.fieldDescriptionAr"), text: $descriptionAr, hint: l.t("admin.fieldDescriptionArHint"), axis: .vertical)
                 .environment(\.layoutDirection, .rightToLeft)
-            LabeledField(label: l.t("admin.fieldTags"), text: $tags, hint: l.t("admin.tagsHint"))
+            LabeledField(label: l.t("admin.fieldTags"), text: $tags, hint: l.t("admin.tagsHint"),
+                         problem: tried ? ListingRules.tagsProblem(tags).map { l.t($0.key, ["max": "\($0.max)"]) } : nil)
             if mayEdit {
                 SectionSave(pending: saving) {
-                    guard !title.trimmingCharacters(in: .whitespaces).isEmpty else {
+                    guard !title.trimmingCharacters(in: .whitespaces).isEmpty, ListingRules.tagsProblem(tags) == nil else {
                         tried = true
                         Haptics.refused()
                         return
@@ -603,6 +604,8 @@ private struct VariantEditor: View {
     @State private var delta = 1
     @State private var reason = "received"
     @State private var saving = false
+    /// Save pressed: each box's problem is said under it (`variantProblems`).
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -611,21 +614,24 @@ private struct VariantEditor: View {
     var body: some View {
         let stepValue = Double(step) ?? .nan
         let measureOk = rules.isValidMeasure(unit: unit, step: stepValue)
-        let allowance = Int(preorder) ?? -1
+        let allowance = Int(PhoneNumber.foldDigits(preorder).trimmingCharacters(in: .whitespaces)) ?? -1
         let held = variant.centreId != nil
-        let preorderOk = allowance >= 0 && !(held && allowance > 0)
-        let memberProblem = memberPriceProblem(list: Money(amount: price), member: memberPrice)
+        let found = ListingRules.variantProblems(title: title, sku: sku, price: PhoneNumber.foldDigits(price), compareAt: PhoneNumber.foldDigits(compareAt),
+                                                 preorder: PhoneNumber.foldDigits(preorder), held: held,
+                                                 maxSku: ReferenceData.shared.rules.listing.maxSku, maxStock: ReferenceData.shared.rules.listing.maxStock)
+        let said: (String) -> String? = { field in tried ? found[field].map { l.t($0) } : nil }
+        let memberProblem = memberPriceProblem(list: Money(amount: PhoneNumber.foldDigits(price)), member: memberPrice)
         let optionProblem = rules.optionProblem(pairs)
         let perUnit = Money(amount: price).flatMap { rules.unitPrice($0, unit: unit, step: stepValue) }
         let perUnitText = perUnit.map { l.t("unit.perUnit", ["price": $0.price.amount, "unit": l.t(UnitWords.unit($0.unit))]) } ?? "—"
         VStack(alignment: .leading, spacing: 10) {
-            LabeledField(label: l.t("admin.variantTitle"), text: $title)
+            LabeledField(label: l.t("admin.variantTitle"), text: $title, problem: said("title"))
             HStack(alignment: .top, spacing: 8) {
-                LabeledField(label: l.t("admin.variantSku"), text: $sku, leftToRight: true)
-                LabeledField(label: l.t("admin.variantPrice"), text: $price, hint: l.t("admin.priceHint"), keyboard: .decimalPad, leftToRight: true)
+                LabeledField(label: l.t("admin.variantSku"), text: $sku, problem: said("sku"), leftToRight: true)
+                LabeledField(label: l.t("admin.variantPrice"), text: $price, hint: l.t("admin.priceHint"), problem: said("price"), keyboard: .decimalPad, leftToRight: true)
             }
             HStack(alignment: .top, spacing: 8) {
-                LabeledField(label: l.t("admin.variantCompareAt"), text: $compareAt, keyboard: .decimalPad, leftToRight: true)
+                LabeledField(label: l.t("admin.variantCompareAt"), text: $compareAt, problem: said("compareAtPrice"), keyboard: .decimalPad, leftToRight: true)
                 LabeledField(label: l.t("membership.memberPriceLabel"), text: $memberPrice,
                              hint: memberProblem == nil ? l.t("membership.memberPriceHint") : nil,
                              problem: memberProblem.map { l.t($0) }, keyboard: .decimalPad, leftToRight: true)
@@ -643,7 +649,7 @@ private struct VariantEditor: View {
                 .font(.inter(13)).foregroundStyle(Brand.body)
             options(optionProblem)
             HStack(alignment: .top, spacing: 8) {
-                LabeledField(label: l.t("admin.preorderStock"), text: $preorder, hint: l.t("admin.preorderStockHint"), keyboard: .numberPad, leftToRight: true)
+                LabeledField(label: l.t("admin.preorderStock"), text: $preorder, hint: l.t("admin.preorderStockHint"), problem: said("preorderStock"), keyboard: .numberPad, leftToRight: true)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(l.t("admin.preorderReleaseAt")).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
                     DatePicker(l.t("admin.preorderReleaseAt"), selection: Binding(get: { releaseOn ?? Date() }, set: { releaseOn = $0 }), displayedComponents: .date)
@@ -660,7 +666,16 @@ private struct VariantEditor: View {
                 if held { StatusPill(label: l.t("fulfilment.heldBadge"), tone: .shipped) }
                 Spacer()
                 if mayEdit {
-                    SectionSave(pending: saving, disabled: !measureOk || !preorderOk || memberProblem != nil || optionProblem != nil) { Task { await save(stepValue, allowance) } }
+                    SectionSave(pending: saving) {
+                        // The measure, the member price and the options say theirs as typed.
+                        guard found.isEmpty, measureOk, memberProblem == nil, optionProblem == nil else {
+                            tried = true
+                            Haptics.refused()
+                            return
+                        }
+                        tried = false
+                        Task { await save(stepValue, allowance) }
+                    }
                 }
             }
             if mayStock { adjuster }
@@ -752,7 +767,7 @@ private struct VariantEditor: View {
         } : nil
         let input = API.VariantInput(
             id: variant.id, productId: productId, title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            sku: .text(sku), price: price.trimmingCharacters(in: .whitespaces), compareAtPrice: .text(compareAt),
+            sku: .text(sku), price: PhoneNumber.foldDigits(price).trimmingCharacters(in: .whitespaces), compareAtPrice: .text(PhoneNumber.foldDigits(compareAt)),
             unit: unit, stepAmount: stepValue, preorderStock: allowance, preorderReleaseAt: OrNull(day),
             memberPrice: .text(memberPrice), options: rules.optionsRecord(pairs)
         )

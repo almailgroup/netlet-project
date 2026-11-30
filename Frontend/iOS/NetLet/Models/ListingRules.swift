@@ -173,6 +173,45 @@ struct ListingRules: Decodable, Sendable {
         )
     }
 
+    // MARK: Tags (`tagsProblem` in `productDraft.ts`)
+
+    static let maxTag = 60
+    static let maxTags = 40
+
+    /// What the tags box would be refused for, with the figure its sentence
+    /// names: one box holds the list, so no length on it holds a tag to its own.
+    static func tagsProblem(_ text: String) -> (key: String, max: Int)? {
+        let tags = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        if tags.count > maxTags { return ("admin.tooManyTags", maxTags) }
+        return tags.contains { $0.count > maxTag } ? ("admin.tagTooLong", maxTag) : nil
+    }
+
+    // MARK: A variant (`variantProblems` in `productDraft.ts`)
+
+    /// What a variant's Save would be refused for, box by box: the server's
+    /// own lines, asked first. Keys: title, sku, price, compareAtPrice,
+    /// preorderStock. Digits are the caller's to fold first, as the server
+    /// reads Latin digits alone.
+    static func variantProblems(title: String, sku: String, price: String, compareAt: String, preorder: String, held: Bool,
+                                maxSku: Int = 120, maxStock: Int = 1_000_000) -> [String: String] {
+        let money = "^[0-9]{1,9}(\\.[0-9]{1,3})?$"
+        func isMoney(_ value: String) -> Bool { value.range(of: money, options: .regularExpression) != nil }
+        var found: [String: String] = [:]
+        if title.trimmingCharacters(in: .whitespaces).isEmpty { found["title"] = "admin.variantNeedName" }
+        if sku.trimmingCharacters(in: .whitespaces).count > maxSku { found["sku"] = "admin.newTooLong" }
+        let typed = price.trimmingCharacters(in: .whitespaces)
+        if typed.isEmpty { found["price"] = "admin.newPriceRequired" } else if !isMoney(typed) { found["price"] = "admin.newPriceShape" }
+        let was = compareAt.trimmingCharacters(in: .whitespaces)
+        if !was.isEmpty && !isMoney(was) { found["compareAtPrice"] = "admin.newPriceShape" }
+        let allowance = preorder.trimmingCharacters(in: .whitespaces)
+        if allowance.range(of: "^[0-9]+$", options: .regularExpression) == nil || (Int(allowance) ?? Int.max) > maxStock {
+            found["preorderStock"] = "admin.newStockShape"
+        } else if held && (Int(allowance) ?? 0) > 0 {
+            found["preorderStock"] = "fulfilment.noPreorder"
+        }
+        return found
+    }
+
     // MARK: Stock (`stockMoves.ts`)
 
     /// Received and returned add, sold and damaged take away, a correction goes

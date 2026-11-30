@@ -1018,6 +1018,28 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(ListingRules.galleryProblems(thirteen, maxPhotos: 12).count, "admin.galleryTooMany")
         XCTAssertNil(ListingRules.galleryProblems(Array(thirteen.prefix(12)) + [(url: "", kind: "image", posterUrl: "")], maxPhotos: 12).count)
 
+        // Tags (`tagsProblem`), on the TypeScript's cases.
+        XCTAssertNil(ListingRules.tagsProblem("lamp, brass"))
+        XCTAssertNil(ListingRules.tagsProblem(String(repeating: "x", count: 60)))
+        XCTAssertEqual(ListingRules.tagsProblem(String(repeating: "x", count: 61))?.key, "admin.tagTooLong")
+        XCTAssertNil(ListingRules.tagsProblem((0..<40).map { "t\($0)" }.joined(separator: ",")))
+        XCTAssertEqual(ListingRules.tagsProblem((0..<41).map { "t\($0)" }.joined(separator: ","))?.key, "admin.tooManyTags")
+
+        // A variant's Save (`variantProblems`), on the TypeScript's cases.
+        func variant(title: String = "Black", sku: String = "LMP-1", price: String = "12.500", was: String = "", preorder: String = "0", held: Bool = false) -> [String: String] {
+            ListingRules.variantProblems(title: title, sku: sku, price: price, compareAt: was, preorder: preorder, held: held)
+        }
+        XCTAssertEqual(variant(), [:])
+        XCTAssertEqual(variant(title: "  ")["title"], "admin.variantNeedName")
+        XCTAssertEqual(variant(sku: String(repeating: "x", count: 121))["sku"], "admin.newTooLong")
+        XCTAssertEqual(variant(price: "")["price"], "admin.newPriceRequired")
+        XCTAssertEqual(variant(price: "12,5")["price"], "admin.newPriceShape")
+        XCTAssertNil(variant(price: "0.000")["price"], "zero is a draft's price; publishing refuses it")
+        XCTAssertEqual(variant(was: "abc")["compareAtPrice"], "admin.newPriceShape")
+        XCTAssertEqual(variant(preorder: "1.5")["preorderStock"], "admin.newStockShape")
+        XCTAssertEqual(variant(preorder: "")["preorderStock"], "admin.newStockShape")
+        XCTAssertEqual(variant(preorder: "3", held: true)["preorderStock"], "fulfilment.noPreorder")
+
         XCTAssertEqual(ListingRules.stockMoveProblem(0, reason: "correction"), "stock.zeroChange")
         XCTAssertEqual(ListingRules.stockMoveProblem(-1, reason: "received"), "stock.wrongDirection")
         XCTAssertNil(ListingRules.stockMoveProblem(-2, reason: "correction"))

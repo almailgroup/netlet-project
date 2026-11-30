@@ -338,7 +338,7 @@ final class NewListingViewModel {
             refusal = "admin.needVendorFirst"
             return nil
         }
-        guard problems.isEmpty, !uploading else { return nil }
+        guard problems.isEmpty, ListingRules.tagsProblem(tags) == nil, !uploading else { return nil }
         guard !addons.hasProblems else {
             refusal = "admin.addonsFix"
             return nil
