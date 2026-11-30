@@ -495,6 +495,15 @@ and each fix carries a test that fails without it. No migrations.
     the box, the sentence, axe clean. **The app had all three**: its
     Receive and its shipment count say the same now, its reorder point
     says why it greys, and the app guard reads `!valid` and `amount <= 0`.
+58. **A message to NetLet's support greyed Send out over an empty box**,
+    on the account's help page (a new question and a reply), on the
+    portal's support desk and in the app, through the rule asked inline
+    (`Boolean(messageProblem(body))`, `trimmed.isEmpty`): only a message
+    too long was ever said. Send stays pressable and says "Write a message
+    first." under the box, focused. Both guards read those shapes now and
+    failed on all five before the fix. Walked the shopper's question and
+    NetLet's reply at 1440 and 320 in English and 390 in Arabic: focus on
+    the box, the sentence, axe clean.
 
 ## Night of 18–19 November 2026
 

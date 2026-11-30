@@ -41,6 +41,9 @@ struct Composer: View {
     let send: (String) async -> Bool
     @State private var text = ""
     @State private var sending = false
+    /// Send pressed over an empty message: said under the box, where Send
+    /// greyed out and only a message too long was ever said.
+    @State private var tried = false
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
@@ -49,6 +52,8 @@ struct Composer: View {
             LabeledField(label: label, text: $text, placeholder: label, axis: .vertical)
             if text.count > limit {
                 FieldProblem(key: "support.tooLong")
+            } else if tried && trimmed.isEmpty {
+                FieldProblem(key: "support.empty")
             }
             HStack(alignment: .center, spacing: 10) {
                 Text(note ?? "")
@@ -57,10 +62,15 @@ struct Composer: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button {
+                    tried = true
+                    guard !trimmed.isEmpty, text.count <= limit else { Haptics.refused(); return }
                     Task {
                         sending = true
                         defer { sending = false }
-                        if await send(trimmed) { text = "" }
+                        if await send(trimmed) {
+                            text = ""
+                            tried = false
+                        }
                     }
                 } label: {
                     if sending {
@@ -70,7 +80,7 @@ struct Composer: View {
                     }
                 }
                 .buttonStyle(CompactPrimaryStyle())
-                .disabled(trimmed.isEmpty || text.count > limit || sending)
+                .disabled(sending)
             }
         }
         .card()
@@ -215,6 +225,8 @@ final class SupportModel {
 
 private struct AskForm: View {
     @Bindable var model: SupportModel
+    /// Send pressed over an empty message: said under the box.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -260,11 +272,18 @@ private struct AskForm: View {
                 .accessibilityLabel(l.t("support.whichOrder"))
             }
             LabeledField(label: l.t("support.message"), text: $model.message, axis: .vertical)
-            if model.message.count > limit { FieldProblem(key: "support.tooLong") }
+            if model.message.count > limit {
+                FieldProblem(key: "support.tooLong")
+            } else if tried && empty {
+                FieldProblem(key: "support.empty")
+            }
             Button {
+                tried = true
+                guard !empty, model.message.count <= limit else { Haptics.refused(); return }
                 Task {
                     var opened: Int?
                     if await app.attempt({ opened = try await model.ask() }), let opened {
+                        tried = false
                         app.push(.supportThread(id: opened))
                     }
                 }
@@ -272,7 +291,7 @@ private struct AskForm: View {
                 if model.asking { ProgressView().tint(.white) } else { Text(l.t("support.send")) }
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(empty || model.message.count > limit || model.asking)
+            .disabled(model.asking)
         }
         .card()
     }
