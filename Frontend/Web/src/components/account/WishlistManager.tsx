@@ -39,6 +39,7 @@ import { useProductsByIds } from "@/hooks/useCatalog";
 import { formatPhone, normalisePhone } from "@shared/commerce/wishlist";
 import { ArrowLeft, Check, Eye, Gift, Heart, Link2, Lock, Plus, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import type { Product } from "@shared/commerce/types";
+import type { MessageKey } from "@shared/i18n/dictionary";
 import { useId, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -150,15 +151,22 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
 }) {
   const { t, tError } = useTranslation();
   const [value, setValue] = useState("");
+  /* Save pressed over an empty box or a number that is not one: said under
+     the box, where Save greyed out with nothing beside it. */
+  const [tried, setTried] = useState(false);
   const save = trpc.wishlists.setPhone.useMutation();
+  const inputId = useId();
 
   const typed = value.trim();
   const valid = normalisePhone(typed) !== null;
+  const problem: MessageKey | null = !typed ? "auth.phoneRequired" : valid ? null : "wishlist.phoneInvalid";
+  const shown = tried ? problem : null;
 
   const submit = (next: string | null) => {
     save.mutate({ phone: next }, {
       onSuccess: () => {
         setValue("");
+        setTried(false);
         onSaved();
         toast.success(t(next === null ? "wish.phoneCleared" : "wish.phoneSaved"));
       },
@@ -197,14 +205,23 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
         </div>
       ) : (
         <form
+          noValidate
           className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={event => { event.preventDefault(); if (valid) submit(typed); }}
+          onSubmit={event => {
+            event.preventDefault();
+            setTried(true);
+            if (problem) { document.getElementById(inputId)?.focus(); return; }
+            submit(typed);
+          }}
         >
-          <label className="min-w-0 flex-1">
+          <label className="min-w-0 flex-1 basis-48">
             <span className="block text-[12px] font-semibold ink-muted">{t("wish.phoneLabel")}</span>
             <input
+              id={inputId}
               value={value}
               onChange={event => setValue(event.target.value)}
+              aria-invalid={shown ? true : undefined}
+              aria-describedby={shown ? `${inputId}-problem` : undefined}
               inputMode="tel"
               autoComplete="tel"
               /* dir on a form control sets the typing direction, which is the
@@ -216,11 +233,12 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
           </label>
           <button
             type="submit"
-            disabled={!valid || save.isPending}
+            disabled={save.isPending}
             className="glass glass-navy pressable rounded-full px-5 py-2.5 text-xs font-extrabold disabled:opacity-60"
           >
             {t("wish.phoneSave")}
           </button>
+          {shown ? <p id={`${inputId}-problem`} className="w-full text-[13px] font-semibold text-[#8c2f22]">{t(shown)}</p> : null}
         </form>
       )}
     </div>

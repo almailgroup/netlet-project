@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
    store name and about twenty more greyed out over their box.
 
    This reads every `.disabled(…)` in the app's views and names each clause
-   that waits on a box's trimmed text. A helper with its sentence beside it
+   that waits on a box's trimmed text, or on a number typed in it reading as
+   one (`PhoneNumber.normalise(typed) == nil` greyed the wishlists' Save). A helper with its sentence beside it
    — a code box's Apply, the AI drafts, a type-the-name-to-delete box — is
    named in the list below with its reason. */
 const IOS = path.resolve(import.meta.dirname, "..");
@@ -45,7 +46,7 @@ function greyedOver(text: string): string[] {
   return disabledArguments(text).flatMap((argument) =>
     argument
       .split(/\|\||&&/)
-      .filter((clause) => /trimmingCharacters\([^)]*\)(\.lowercased\(\))?\.(isEmpty|count\s*<)|==\s*""/.test(clause))
+      .filter((clause) => /trimmingCharacters\([^)]*\)(\.lowercased\(\))?\.(isEmpty|count\s*<)|==\s*""|\.normalise\([^)]*\)\s*==\s*nil/.test(clause))
       .map((clause) => (clause.trim().replace(/^!/, "").match(/[A-Za-z_][A-Za-z0-9_.]*/)?.[0] ?? clause.trim()).replace(/\.trimmingCharacters$/, "")),
   );
 }

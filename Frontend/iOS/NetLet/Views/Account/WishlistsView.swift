@@ -185,8 +185,17 @@ private struct PhoneCard: View {
     let model: WishlistsModel
     @State private var typed = ""
     @State private var saving = false
+    /// Save pressed over an empty box or a number that is not one: said under
+    /// it, where Save greyed out with nothing beside it.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    /// The web's rule: nothing typed, or not a Kuwaiti mobile number.
+    private var problem: String? {
+        if typed.trimmingCharacters(in: .whitespaces).isEmpty { return "auth.phoneRequired" }
+        return PhoneNumber.normalise(typed) == nil ? "wishlist.phoneInvalid" : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -227,13 +236,18 @@ private struct PhoneCard: View {
                     label: l.t("wish.phoneLabel"),
                     text: $typed,
                     placeholder: l.t("wish.phonePlaceholder"),
+                    problem: tried ? problem.map { l.t($0) } : nil,
                     keyboard: .phonePad,
                     content: .telephoneNumber,
                     leftToRight: true
                 )
-                Button(l.t("wish.phoneSave")) { save(typed.trimmingCharacters(in: .whitespaces)) }
+                Button(l.t("wish.phoneSave")) {
+                    tried = true
+                    guard problem == nil else { Haptics.refused(); return }
+                    save(typed.trimmingCharacters(in: .whitespaces))
+                }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(PhoneNumber.normalise(typed) == nil || saving)
+                    .disabled(saving)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -246,6 +260,7 @@ private struct PhoneCard: View {
             defer { saving = false }
             if await app.attempt(done: value == nil ? "wish.phoneCleared" : "wish.phoneSaved", { try await model.setPhone(value) }) {
                 typed = ""
+                tried = false
             }
         }
     }

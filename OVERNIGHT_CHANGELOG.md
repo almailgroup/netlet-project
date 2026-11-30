@@ -476,6 +476,13 @@ and each fix carries a test that fails without it. No migrations.
     languages: **0 findings**. iOS 359 (the account's photo, the stars, the
     sold-out row and the rest of cycle 4's app half) went green at 06:53, and
     TestFlight 338 uploaded it at 07:01.
+56. **The wishlists' phone number greyed Save out** over an empty box or a
+    mistyped number, on the website and in the app, through a validity
+    flag neither guard could see. Save stays pressable and says "Enter your
+    mobile number." or "That is not a Kuwait mobile number." under the box,
+    focused. A test renders the web card and fails while Save carries
+    `disabled`; the app guard now reads `normalise(…) == nil` too, and
+    failed on the app's card before the fix.
 
 ## Night of 18–19 November 2026
 

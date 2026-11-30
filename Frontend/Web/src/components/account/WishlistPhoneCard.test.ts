@@ -47,6 +47,16 @@ describe("the wishlists' phone card", () => {
     expect(draw(null)).toContain("wish.phoneSave");
   });
 
+  /* Save greyed out over an empty box or a mistyped number, with nothing
+     said: it stays pressable, and the press says what is wrong. */
+  it("never greys Save out over the box", () => {
+    const html = draw(null);
+    const save = html.match(/<button[^>]*>wish\.phoneSave<\/button>/)?.[0] ?? "";
+    expect(save).not.toBe("");
+    expect(save).not.toMatch(/\sdisabled=""/);
+    expect(html).toMatch(/<form[^>]*novalidate/i);
+  });
+
   it("shows the number the account holds", () => {
     const html = draw("55001122");
     expect(html).toContain("wish.phoneClear");
