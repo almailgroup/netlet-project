@@ -12,9 +12,11 @@ import {
   filtersFromSearch,
   productsInCategory,
   searchFromFilters,
+  searchTermFrom,
   sortProducts,
   type BrowseFilters,
 } from "./browse.js";
+import { MAX_SEARCH_TERM, cleanSearchTerm } from "./search.js";
 import type { Product, ProductVariant } from "./types.js";
 
 const money = (amount: string) => ({ amount, currencyCode: "KWD" });
@@ -400,5 +402,31 @@ describe("filter groups — the phone's chip row", () => {
     expect(clearFilterGroup(filters, "option:Colour").options).toEqual({ Size: ["M"] });
     expect(clearFilterGroup(filters, "seller").sellers).toEqual([]);
     expect(activeFilterCount(clearFilterGroup(filters, "price"))).toBe(activeFilterCount(filters));
+  });
+});
+
+/* A link pasted into the search box is one word of well over a hundred
+   characters. The address kept two hundred of them and the server took a
+   hundred and twenty, so the results page said it could not be loaded. */
+describe("the term an address carries", () => {
+  const link = "https://www.example.com/dp/B0CXXXXXXX/ref=sr_1_1_sspa?crid=2ABCDEFGHIJKL&keywords=lamp&qid=1700000000&sprefix=lamp%2Caps%2C200";
+
+  it("is cut to what the server takes, from its start", () => {
+    expect(link.length).toBeGreaterThan(MAX_SEARCH_TERM);
+    const term = searchTermFrom(`?q=${encodeURIComponent(link)}`);
+    expect(term).toHaveLength(MAX_SEARCH_TERM);
+    expect(link.startsWith(term)).toBe(true);
+    expect(searchTermFrom("?q=desk%20lamp")).toBe("desk lamp");
+  });
+
+  it("carries no control character, which the API refuses whole", () => {
+    expect(searchTermFrom("?q=%00")).toBe("");
+    expect(searchTermFrom("?q=desk%00lamp%0A")).toBe("desk lamp");
+  });
+
+  it("never cuts a character in half", () => {
+    const term = cleanSearchTerm("😀".repeat(100));
+    expect(term.length).toBeLessThanOrEqual(MAX_SEARCH_TERM);
+    expect([...term].every(character => character === "😀")).toBe(true);
   });
 });

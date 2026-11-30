@@ -18,7 +18,7 @@ import { isOccasionProduct, occasionFromSlug } from "./occasions.js";
 import type { Product } from "./types.js";
 import { withPlacement } from "./placement.js";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "./deliverySpeed.js";
-import { brandOf } from "./search.js";
+import { brandOf, cleanSearchTerm } from "./search.js";
 
 /* The search itself lives in `search.ts`; re-exported for the callers that
    have always taken it from here. */
@@ -132,10 +132,10 @@ export function searchPath(term: string): string {
   return trimmed ? `/search?${SEARCH_PARAM}=${encodeURIComponent(trimmed)}` : "/search";
 }
 
-/** The term in a query string, trimmed, or "". */
+/** The term in a query string, as the search takes it (`cleanSearchTerm`), or "". */
 export function searchTermFrom(search: string): string {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  return (params.get(SEARCH_PARAM) ?? "").trim().slice(0, 200);
+  return cleanSearchTerm(params.get(SEARCH_PARAM) ?? "");
 }
 
 /** The query string for these filters with a search term kept beside them. */

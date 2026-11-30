@@ -155,7 +155,7 @@ export default function Cart() {
                 accountPhone={details.data?.phone ? formatPhone(details.data.phone) : null}
               />
               {found !== null ? (
-                <p role="status" className="px-1 text-[14px] font-semibold text-[#0a285a]">{t("cart.searchShown", { term: isolate(term), count: found })}</p>
+                <p role="status" className="px-1 text-[14px] font-semibold text-[#0a285a] [overflow-wrap:anywhere]">{t("cart.searchShown", { term: isolate(term), count: found })}</p>
               ) : null}
               {found === 0 ? <PageSearchMissed term={term} shopWide={false} /> : <BagLines layout="page" matches={matches} />}
             </div>

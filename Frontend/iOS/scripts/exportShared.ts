@@ -64,7 +64,7 @@ import { CLAIM_HOLD_DAYS, GIVER_NAME_MAX, MAX_ITEMS_PER_LIST, MAX_LISTS_PER_SHOP
 import { ONLINE_CHECKOUT_LIVE, STORE_METHODS } from "../../../Shared/commerce/storePayments.js";
 import { ASK_WINDOW_DAYS, CART_INTEREST_DAYS, MAX_NOTE as MAX_OFFER_NOTE, OFFER_WINDOW_DAYS } from "../../../Shared/commerce/priceOffers.js";
 import { SUBSCRIPTION_INTERVALS } from "../../../Shared/commerce/subscriptions.js";
-import { FOLD_FROM, FOLD_MARKS, FOLD_TO, MAX_QUERY_WORDS } from "../../../Shared/commerce/search.js";
+import { FOLD_FROM, FOLD_MARKS, FOLD_TO, MAX_QUERY_WORDS, MAX_SEARCH_TERM } from "../../../Shared/commerce/search.js";
 import { SYNONYM_GROUPS } from "../../../Shared/commerce/searchSynonyms.js";
 import { HELP_GROUPS, MAX_HELP_QUESTION } from "../../../Shared/commerce/helpArticles.js";
 import { LEGAL_UPDATED, PRIVACY, SELLER_TERMS, TERMS } from "../../Web/src/content/legal.js";
@@ -379,7 +379,7 @@ export function buildResources(): Record<string, string> {
     }),
     /* `rankBySearch`'s folding and synonyms, for a search the app answers
        from what it holds — a store's own shelf — by the shop's one rule. */
-    "search.json": json({ foldFrom: FOLD_FROM, foldTo: FOLD_TO, foldMarks: FOLD_MARKS, maxQueryWords: MAX_QUERY_WORDS, synonymGroups: SYNONYM_GROUPS }),
+    "search.json": json({ foldFrom: FOLD_FROM, foldTo: FOLD_TO, foldMarks: FOLD_MARKS, maxQueryWords: MAX_QUERY_WORDS, maxTerm: MAX_SEARCH_TERM, synonymGroups: SYNONYM_GROUPS }),
     // The display currencies and the reference rates (`Shared/commerce/currency.ts`).
     "currency.json": json({ currencies: DISPLAY_CURRENCIES, rates: REFERENCE_RATES, asOf: RATES_AS_OF, minorDigits: Object.fromEntries(DISPLAY_CURRENCIES.map(code => [code, minorDigits(code)])) }),
     "assets.json": json(buildAssets().manifest),

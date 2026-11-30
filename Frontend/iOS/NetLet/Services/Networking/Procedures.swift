@@ -28,6 +28,17 @@ enum API {
         var stores: Bool?
         /// "refurbished" searches the refurbished section; absent is the new shop.
         var condition: String?
+
+        /// The words as the server takes them (`SearchRank.clean`), whoever
+        /// asks: the server refuses a term over its length whole.
+        init(q: String, department: String? = nil, locale: String, limit: Int? = nil, stores: Bool? = nil, condition: String? = nil) {
+            self.q = SearchRank.clean(q)
+            self.department = department
+            self.locale = locale
+            self.limit = limit
+            self.stores = stores
+            self.condition = condition
+        }
     }
 
     /// A department, and one of its subcategories when there is one.

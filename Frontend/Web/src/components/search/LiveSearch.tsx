@@ -9,7 +9,7 @@ import { lazyPage } from "@/lib/lazyPage";
 import { Link, useLocation } from "wouter";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { EMPTY_FILTERS, productsInCategory, searchPath, searchWithTerm } from "@shared/commerce/browse";
-import { brandsMatching, departmentsMatching, highlightParts, rankBySearch } from "@shared/commerce/search";
+import { MAX_SEARCH_TERM, brandsMatching, departmentsMatching, highlightParts, rankBySearch } from "@shared/commerce/search";
 import { useQueryClient } from "@tanstack/react-query";
 import { shelvedProducts } from "@/hooks/useCatalog";
 import { ALL_DEPARTMENTS, SHOP_DEPARTMENTS, type Department } from "@shared/commerce/departments";
@@ -560,6 +560,7 @@ export function LiveSearch({ catalog, value, onChange, onSelectProduct, departme
         <input
           ref={field}
           value={value}
+          maxLength={MAX_SEARCH_TERM}
           onChange={(event) => applySearch(event.target.value)}
           onFocus={() => { setFocused(true); setOpen(true); setRecent(readRecentSearches()); }}
           onClick={() => setOpen(true)}

@@ -683,7 +683,7 @@ export default function Category() {
             ) : results.length ? (
               <>
                 {correctedTo ? (
-                  <p className="mt-4 rounded-xl border border-[#e1e7ef] bg-white px-4 py-3 text-[14px] text-[#0a285a]" role="status">
+                  <p className="mt-4 rounded-xl border border-[#e1e7ef] bg-white px-4 py-3 text-[14px] text-[#0a285a] [overflow-wrap:anywhere]" role="status">
                     {t("browse.showingFor", { term: correctedTo })}{" "}
                     <span className="ink-muted">{t("browse.noneFor", { term: typed })}</span>
                   </p>

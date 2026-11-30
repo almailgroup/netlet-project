@@ -3,6 +3,7 @@
   "foldTo": "اااايهوي01234567890123456789",
   "foldMarks": "[ً-ٰٟ]",
   "maxQueryWords": 6,
+  "maxTerm": 120,
   "synonymGroups": [
     [
       "phone",

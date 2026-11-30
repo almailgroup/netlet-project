@@ -60,7 +60,9 @@ export function PageHeading({ title, note, actions, id }: {
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-8">
-      <div className="min-w-0">
+      {/* A long word breaks: a link pasted into the search is one word of a
+          hundred characters, and as the heading it widened a phone's page. */}
+      <div className="min-w-0 max-w-full [overflow-wrap:anywhere]">
         <h1 id={id} className={TITLE}>{title}</h1>
         {note ? <div className="mt-2 max-w-prose text-[15px] leading-7 text-[#404553]">{note}</div> : null}
       </div>
@@ -107,7 +109,7 @@ export function EmptyState({ icon, title, note, children, heading = "h2" }: {
 }) {
   const Heading = heading;
   return (
-    <div className={`${CARD} flex flex-col items-center px-6 py-12 text-center sm:py-16`}>
+    <div className={`${CARD} flex flex-col items-center px-6 py-12 text-center [overflow-wrap:anywhere] sm:py-16`}>
       <span className="grid size-14 place-items-center rounded-full bg-[#eef2f8] text-[#0a285a]" aria-hidden>{icon}</span>
       <Heading className="mt-5 text-lg font-extrabold text-[#0a285a]">{title}</Heading>
       {note ? <p className="mx-auto mt-2 max-w-md text-[15px] leading-7 text-[#404553]">{note}</p> : null}

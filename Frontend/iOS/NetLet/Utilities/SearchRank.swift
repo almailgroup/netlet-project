@@ -15,11 +15,13 @@ enum SearchRank {
         let foldTo: String
         let foldMarks: String
         let maxQueryWords: Int
+        /// The longest term the server takes (`MAX_SEARCH_TERM`), in UTF-16 units as it counts them.
+        let maxTerm: Int
         let synonymGroups: [[String]]
     }
 
     private static let rules: Rules = (try? JSONDecoder().decode(Rules.self, from: Bundle.main.resource("search", "json")))
-        ?? Rules(foldFrom: "", foldTo: "", foldMarks: "[\u{064B}-\u{0670}]", maxQueryWords: 6, synonymGroups: [])
+        ?? Rules(foldFrom: "", foldTo: "", foldMarks: "[\u{064B}-\u{0670}]", maxQueryWords: 6, maxTerm: 120, synonymGroups: [])
 
     /// Each folded character to what it reads as; the tatweel to nothing.
     private static let foldMap: [Unicode.Scalar: String] = {
@@ -34,6 +36,31 @@ enum SearchRank {
 
     private static let marks = try? NSRegularExpression(pattern: rules.foldMarks)
     private static let wordPattern = try? NSRegularExpression(pattern: "[\\p{L}\\p{N}]+")
+
+    // MARK: The term
+
+    /// The term as the server takes it — the web's `cleanSearchTerm`: control
+    /// characters read as spaces, trimmed, and cut to the server's length from
+    /// its start, never through a character. A pasted link over that length
+    /// was refused whole, and the page said its products could not be loaded.
+    static func clean(_ term: String) -> String {
+        let space: Unicode.Scalar = " "
+        var scalars = String.UnicodeScalarView()
+        for scalar in term.unicodeScalars {
+            scalars.append(scalar.value < 0x20 || scalar.value == 0x7F ? space : scalar)
+        }
+        let plain = String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard plain.utf16.count > rules.maxTerm else { return plain }
+        var kept = ""
+        var length = 0
+        for character in plain {
+            let next = String(character).utf16.count
+            if length + next > rules.maxTerm { break }
+            kept.append(character)
+            length += next
+        }
+        return kept.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     // MARK: Words
 

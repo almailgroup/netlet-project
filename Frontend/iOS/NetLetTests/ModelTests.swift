@@ -542,6 +542,28 @@ final class GalleryRulesTests: XCTestCase {
 /// The shop's search rule, ported from `Shared/commerce/search.ts` and held
 /// to the same cases its own tests use.
 final class SearchRankTests: XCTestCase {
+    /// The term as the server takes it, on `browse.test.ts`'s cases
+    /// (`cleanSearchTerm`): a pasted link over the server's 120 characters was
+    /// refused whole, and the results page said it could not be loaded.
+    func testATermIsCutToWhatTheServerTakes() {
+        let link = "https://www.example.com/dp/B0CXXXXXXX/ref=sr_1_1_sspa?crid=2ABCDEFGHIJKL&keywords=lamp&qid=1700000000&sprefix=lamp%2Caps%2C200"
+        XCTAssertGreaterThan(link.utf16.count, 120)
+        let term = SearchRank.clean(link)
+        XCTAssertEqual(term.utf16.count, 120)
+        XCTAssertTrue(link.hasPrefix(term))
+        XCTAssertEqual(SearchRank.clean("  desk lamp "), "desk lamp")
+        // A control character reads as a space; the API refuses one whole.
+        XCTAssertEqual(SearchRank.clean("\u{0}"), "")
+        XCTAssertEqual(SearchRank.clean("desk\u{0}lamp\n"), "desk lamp")
+        // Never through a character.
+        let faces = SearchRank.clean(String(repeating: "😀", count: 100))
+        XCTAssertLessThanOrEqual(faces.utf16.count, 120)
+        XCTAssertFalse(faces.isEmpty)
+        XCTAssertTrue(faces.allSatisfy { $0 == "😀" })
+        // The request carries the cleaned term, whoever builds it.
+        XCTAssertEqual(API.Search(q: link, locale: "en").q, term)
+    }
+
     /// A page's own search, on `search.test.ts`'s cases (`textsMatch`).
     func testAPagesOwnSearchMatchesAsTheShopsSearchDoes() {
         XCTAssertTrue(SearchRank.textsMatch(["Mobile phones", "الهواتف"], "phone"))

@@ -143,6 +143,30 @@ export type QueryWord = { stem: string; synonyms: string[]; patterns: string[] }
 /** The most words a search reads; anything after is dropped rather than slowing every query. */
 export const MAX_QUERY_WORDS = 6;
 
+/**
+ * The most a search holds, on every side: the field, the term an address
+ * carries and what the server takes. The address kept 200 characters where
+ * the server took 120, so a link pasted into the search box — longer than
+ * most searches and with no space in it — came back as "could not be loaded".
+ */
+export const MAX_SEARCH_TERM = 120;
+
+/**
+ * A term as the search asks it: no control characters (a NUL from a mangled
+ * link is refused by the API whole), trimmed, and cut to what the server
+ * takes without splitting a character.
+ */
+export function cleanSearchTerm(term: string): string {
+  const plain = term.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  if (plain.length <= MAX_SEARCH_TERM) return plain;
+  let kept = "";
+  for (const character of plain) {
+    if (kept.length + character.length > MAX_SEARCH_TERM) break;
+    kept += character;
+  }
+  return kept.trim();
+}
+
 export function queryWords(term: string): QueryWord[] {
   return [...new Set(searchWords(term))].slice(0, MAX_QUERY_WORDS).map(stem => {
     const synonyms = synonymsOf(stem);

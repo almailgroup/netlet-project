@@ -7,9 +7,10 @@ import { describePhoto, photoSearchAvailable, similarTo } from "../services/phot
 import { rowIdText } from "../core/schemas.js";
 import { checkPhotoSearchAllowed, checkSearchRefineAllowed, recordPhotoSearch, recordSearchRefine } from "../services/rateLimit.js";
 import { MAX_RESULTS, searchCatalogue } from "../services/productSearch.js";
+import { MAX_SEARCH_TERM } from "../../../Shared/commerce/search.js";
 
 const refinementSchema = z.object({
-  query: z.string().trim().min(2).max(120),
+  query: z.string().trim().min(2).max(MAX_SEARCH_TERM),
   catalogTitles: z.array(z.string().trim().min(1).max(160)).min(1).max(24),
 });
 
@@ -33,7 +34,7 @@ export const searchRouter = router({
    */
   products: publicProcedure
     .input(z.object({
-      q: z.string().trim().min(1).max(120),
+      q: z.string().trim().min(1).max(MAX_SEARCH_TERM),
       department: z.string().trim().max(120).nullish(),
       locale: z.enum(["en", "ar"]).optional(),
       limit: z.number().int().min(1).max(MAX_RESULTS).optional(),

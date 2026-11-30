@@ -24,6 +24,7 @@ import { Search, X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { searchPath, searchTermFrom } from "@shared/commerce/browse";
+import { MAX_SEARCH_TERM } from "@shared/commerce/search";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { CARD } from "@/components/layout/Page";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -81,6 +82,7 @@ export function PageSearchField({ setup, className = "" }: { setup: PageSearchSe
           type="search"
           data-page-search=""
           value={value}
+          maxLength={MAX_SEARCH_TERM}
           onChange={event => change(event.target.value)}
           onKeyDown={event => { if (event.key === "Escape" && value) { event.preventDefault(); change(""); } }}
           aria-label={t(setup.placeholder)}
@@ -106,12 +108,12 @@ export function PageSearchField({ setup, className = "" }: { setup: PageSearchSe
 export function PageSearchMissed({ term, shopWide = true }: { term: string; shopWide?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div role="status" className={`${CARD} px-5 py-8 text-center`}>
+    <div role="status" className={`${CARD} px-5 py-8 text-center [overflow-wrap:anywhere]`}>
       <p className="text-[16px] font-bold text-[#0a285a]">{t("search.pageNoMatch", { term: isolate(term) })}</p>
       {shopWide ? (
-        <Link href={searchPath(term)} className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#d5dfeb] bg-white px-5 text-[14px] font-bold text-[#0a285a] hover:bg-[#f0f2f5]">
-          <Search className="size-4" aria-hidden />
-          {t("search.wholeShop", { term: isolate(term) })}
+        <Link href={searchPath(term)} className="mt-3 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-3xl border border-[#d5dfeb] bg-white px-5 py-2 text-[14px] font-bold text-[#0a285a] hover:bg-[#f0f2f5]">
+          <Search className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0">{t("search.wholeShop", { term: isolate(term) })}</span>
         </Link>
       ) : null}
     </div>
