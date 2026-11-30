@@ -163,7 +163,7 @@ struct LabeledField: View {
                     if secure && !revealed {
                         SecureField(placeholder, text: $text)
                     } else {
-                        TextField(placeholder, text: $text, axis: axis)
+                        TextField(placeholder, text: NumberPad.typed($text, keyboard), axis: axis)
                             .lineLimit(axis == .vertical ? 4...10 : 1...1)
                     }
                 }
@@ -203,6 +203,24 @@ struct LabeledField: View {
     private var fill: Color {
         if fromPin { return Brand.fromPin }
         return soft && problem == nil ? Calm.field : Color.white
+    }
+}
+
+/// A number pad's box takes the digits an Arabic keyboard types: ٠–٩ (and
+/// ۰–۹) as Latin digits and the Arabic decimal mark ٫ as a full stop, as the
+/// keys are typed — the web's `typedDigits`. Many boxes folded only when
+/// they were read, and a seller typing "١٢٫٥٠٠" for a price in one that did
+/// not was told to "enter an amount like 12.500".
+enum NumberPad {
+    static let keyboards: Set<UIKeyboardType> = [.decimalPad, .numberPad, .phonePad, .asciiCapableNumberPad]
+
+    static func latin(_ text: String) -> String {
+        PhoneNumber.foldDigits(text).replacingOccurrences(of: "\u{066B}", with: ".")
+    }
+
+    static func typed(_ text: Binding<String>, _ keyboard: UIKeyboardType) -> Binding<String> {
+        guard keyboards.contains(keyboard) else { return text }
+        return Binding(get: { text.wrappedValue }, set: { text.wrappedValue = latin($0) })
     }
 }
 
@@ -248,7 +266,7 @@ struct FloatingField: View {
                             if secure && !revealed {
                                 SecureField(placeholder, text: $text)
                             } else {
-                                TextField(placeholder, text: $text)
+                                TextField(placeholder, text: NumberPad.typed($text, keyboard))
                             }
                         }
                         .font(.inter(16, .medium))

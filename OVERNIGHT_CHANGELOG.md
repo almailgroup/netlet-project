@@ -650,7 +650,10 @@ were widened each time one got past them, on the website and in the app.
     the browser's own insertion, so the caret, undo and every `onChange`
     see Latin digits; a text box keeps what was typed. Walked in Chromium
     at 390 in Arabic: "١٢٫٥" became "12.5", the code's own box kept "ع١",
-    and undo took back one typed digit.
+    and undo took back one typed digit. The app does the same in its
+    `LabeledField` and `FloatingField` for any number pad (`NumberPad`),
+    where thirteen screens' number boxes folded only when read, or not at
+    all.
 
 ## Night of 18–19 November 2026
 

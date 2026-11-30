@@ -1018,6 +1018,11 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(ListingRules.galleryProblems(thirteen, maxPhotos: 12).count, "admin.galleryTooMany")
         XCTAssertNil(ListingRules.galleryProblems(Array(thirteen.prefix(12)) + [(url: "", kind: "image", posterUrl: "")], maxPhotos: 12).count)
 
+        // A number pad's box takes an Arabic keyboard's digits (`typedDigits` on the web).
+        XCTAssertEqual(NumberPad.latin("١٢٫٥٠٠"), "12.500")
+        XCTAssertEqual(NumberPad.latin("۴۵"), "45")
+        XCTAssertEqual(NumberPad.latin("12.5"), "12.5")
+
         // Tags (`tagsProblem`), on the TypeScript's cases.
         XCTAssertNil(ListingRules.tagsProblem("lamp, brass"))
         XCTAssertNil(ListingRules.tagsProblem(String(repeating: "x", count: 60)))
