@@ -326,7 +326,7 @@ private struct ReceiveForm: View {
                 }
             }
             if tried && !valid {
-                Text(l.t("fulfilment.needCounts", ["max": "\(max)"])).font(.inter(13, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
+                Text(l.t("fulfilment.needCounts", ["max": PointsFormat.count(max, l.current)])).font(.inter(13, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
             }
             Button(l.t("fulfilment.recordCount")) {
                 tried = true

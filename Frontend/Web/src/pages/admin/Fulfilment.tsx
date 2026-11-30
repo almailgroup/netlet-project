@@ -11,6 +11,7 @@
  * rather than offering a form that can send stock nowhere.
  */
 import { fieldClass, PageHeader, ProblemLine, Segmented, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
+import { formatCount } from "@/lib/format";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Boxes, PackageCheck, PackageOpen, Search, Undo2, Warehouse, X } from "lucide-react";
@@ -526,7 +527,7 @@ function Receive({ shipment }: { shipment: { id: number; reference: string; line
           ))}
         </tbody>
       </table>
-      {tried && firstUncounted ? <ProblemLine id={problemId} className="mt-2">{t("fulfilment.needCounts", { max: String(MAX_INBOUND_UNITS) })}</ProblemLine> : null}
+      {tried && firstUncounted ? <ProblemLine id={problemId} className="mt-2">{t("fulfilment.needCounts", { max: formatCount(MAX_INBOUND_UNITS) })}</ProblemLine> : null}
       <button
         type="button"
         disabled={receive.isPending}
