@@ -156,21 +156,24 @@ struct ListingRules: Decodable, Sendable {
     static func photoUrlProblem(_ url: String) -> String? {
         let value = url.trimmingCharacters(in: .whitespaces)
         if value.isEmpty { return nil }
-        let web = value.range(of: "^https?://\\S+$", options: [.regularExpression, .caseInsensitive]) != nil
-        let uploaded = value.range(of: "^/media/[A-Za-z0-9_-]{16,64}\\.(?:webp|jpg)$", options: .regularExpression) != nil
-        return web || uploaded ? nil : "admin.newPhotoUrl"
+        let web: Bool = value.range(of: "^https?://\\S+$", options: [.regularExpression, .caseInsensitive]) != nil
+        let uploaded: Bool = value.range(of: "^/media/[A-Za-z0-9_-]{16,64}\\.(?:webp|jpg)$", options: .regularExpression) != nil
+        if web || uploaded { return nil }
+        return "admin.newPhotoUrl"
     }
 
     /// What the editor's gallery Save would be refused for, row by row: an
     /// address, a video's poster, and more than `maxPhotos` items. A blank row
     /// is left out by the save, so it is neither judged nor counted.
     static func galleryProblems(_ rows: [(url: String, kind: String, posterUrl: String)], maxPhotos: Int) -> (url: [String?], poster: [String?], count: String?) {
-        let filled = rows.filter { !$0.url.trimmingCharacters(in: .whitespaces).isEmpty }.count
-        return (
-            rows.map { photoUrlProblem($0.url) },
-            rows.map { $0.kind == "video" && !$0.url.trimmingCharacters(in: .whitespaces).isEmpty ? photoUrlProblem($0.posterUrl) : nil },
-            filled > maxPhotos ? "admin.galleryTooMany" : nil
-        )
+        let filled: Int = rows.filter { !$0.url.trimmingCharacters(in: .whitespaces).isEmpty }.count
+        let url: [String?] = rows.map { row in photoUrlProblem(row.url) }
+        let poster: [String?] = rows.map { row in
+            guard row.kind == "video", !row.url.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+            return photoUrlProblem(row.posterUrl)
+        }
+        let count: String? = filled > maxPhotos ? "admin.galleryTooMany" : nil
+        return (url: url, poster: poster, count: count)
     }
 
     // MARK: Tags (`tagsProblem` in `productDraft.ts`)
@@ -181,9 +184,10 @@ struct ListingRules: Decodable, Sendable {
     /// What the tags box would be refused for, with the figure its sentence
     /// names: one box holds the list, so no length on it holds a tag to its own.
     static func tagsProblem(_ text: String) -> (key: String, max: Int)? {
-        let tags = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        if tags.count > maxTags { return ("admin.tooManyTags", maxTags) }
-        return tags.contains { $0.count > maxTag } ? ("admin.tagTooLong", maxTag) : nil
+        let tags: [String] = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        if tags.count > maxTags { return (key: "admin.tooManyTags", max: maxTags) }
+        if tags.contains(where: { $0.count > maxTag }) { return (key: "admin.tagTooLong", max: maxTag) }
+        return nil
     }
 
     // MARK: A variant (`variantProblems` in `productDraft.ts`)

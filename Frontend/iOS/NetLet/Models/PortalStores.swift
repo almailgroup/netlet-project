@@ -17,7 +17,8 @@ enum StoreRules {
     /// an absolute http(s) address or one of NetLet's uploads, the gallery's
     /// rule. Blank is no logo.
     static func logoUrlProblem(_ value: String) -> String? {
-        value.trimmingCharacters(in: .whitespaces).isEmpty || ListingRules.photoUrlProblem(value) == nil ? nil : "admin.logoUrlShape"
+        if value.trimmingCharacters(in: .whitespaces).isEmpty || ListingRules.photoUrlProblem(value) == nil { return nil }
+        return "admin.logoUrlShape"
     }
 
     /// An IBAN as it is checked and saved (`normaliseIban`): no spaces or

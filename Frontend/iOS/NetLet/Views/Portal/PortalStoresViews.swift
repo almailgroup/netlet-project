@@ -535,12 +535,11 @@ struct PortalStoreView: View {
             save("profile", .init(vendorId: vendorId, name: draft.name.trimmingCharacters(in: .whitespaces), nameAr: .text(draft.nameAr),
                                   logoUrl: .text(draft.logoUrl), description: .text(draft.description), descriptionAr: .text(draft.descriptionAr)))
         }) {
-            LabeledField(label: l.t("admin.storeName"), text: $draft.name, problem: tried.contains("profile") ? nameProblem.map { l.t($0) } : nil, limit: 255)
+            LabeledField(label: l.t("admin.storeName"), text: $draft.name, problem: said("profile", nameProblem), limit: 255)
             LabeledField(label: l.t("admin.storeNameAr"), text: $draft.nameAr, limit: 255)
             HStack(alignment: .bottom, spacing: 10) {
                 LabeledField(label: l.t("admin.logoUrl"), text: $draft.logoUrl, placeholder: "https://",
-                             problem: tried.contains("profile") ? StoreRules.logoUrlProblem(draft.logoUrl).map { l.t($0) } : nil,
-                             keyboard: .URL, leftToRight: true)
+                             problem: said("profile", StoreRules.logoUrlProblem(draft.logoUrl)), keyboard: .URL, leftToRight: true)
                 StoreAvatar(name: draft.name.isEmpty ? store.name : draft.name, logoUrl: draft.logoUrl.trimmingCharacters(in: .whitespaces))
                     .padding(.bottom, 2)
                     .accessibilityElement()
@@ -557,6 +556,12 @@ struct PortalStoreView: View {
 
     private var nameProblem: String? {
         draft.name.trimmingCharacters(in: .whitespaces).isEmpty ? "admin.storeNeedName" : nil
+    }
+
+    /// A section's problem, said once its Save has been pressed.
+    private func said(_ section: String, _ problem: String?) -> String? {
+        guard tried.contains(section), let problem else { return nil }
+        return l.t(problem)
     }
 
     /// Only an editor is checked: anybody else reads the account masked,
@@ -583,7 +588,7 @@ struct PortalStoreView: View {
                                   governorate: OrNull(draft.governorate), addressLine: .text(draft.addressLine)))
         }) {
             LabeledField(label: l.t("admin.contactEmail"), text: $draft.contactEmail,
-                         problem: tried.contains("contact") ? Validation.optionalEmailProblem(draft.contactEmail).map { l.t($0) } : nil,
+                         problem: said("contact", Validation.optionalEmailProblem(draft.contactEmail)),
                          keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
             LabeledField(label: l.t("admin.contactPhone"), text: $draft.contactPhone, problem: phoneProblem, keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
             ChoiceField(label: l.t("admin.governorate"), current: draft.governorate ?? "", placeholder: l.t("admin.notSet"),

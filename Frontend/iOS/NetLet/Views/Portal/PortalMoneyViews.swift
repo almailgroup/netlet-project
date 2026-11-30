@@ -343,6 +343,11 @@ struct PortalPromotionsView: View {
         guard let number = Int(text), number >= 1, number <= max else { return "admin.codeLimitRange" }
         return nil
     }
+    /// A limit's problem with its ceiling, once Save has been pressed.
+    private func limitSaid(_ problem: String?, max ceiling: Int) -> String? {
+        guard codeTried, let problem else { return nil }
+        return l.t(problem, ["max": PointsFormat.count(ceiling, l.current)])
+    }
     private var maxRedemptionsProblem: String? { limitProblem(maxRedemptions, max: Self.maxRedemptionsCeiling, optional: true) }
     private var perShopperProblem: String? { limitProblem(perShopper, max: Self.perShopperCeiling, optional: false) }
     private var minSpendProblem: String? {
@@ -416,10 +421,10 @@ struct PortalPromotionsView: View {
             DayField(label: l.t("admin.codeEndsAt"), hint: l.t("admin.codeEndsHint"), day: $endsAt)
             LabeledField(label: l.t("admin.codeMaxRedemptions"), text: Binding(get: { maxRedemptions }, set: { maxRedemptions = PhoneNumber.foldDigits($0).filter(\.isNumber) }),
                          hint: l.t("admin.codeLimitHint"),
-                         problem: codeTried ? maxRedemptionsProblem.map { l.t($0, ["max": PointsFormat.count(Self.maxRedemptionsCeiling, l.current)]) } : nil,
+                         problem: limitSaid(maxRedemptionsProblem, max: Self.maxRedemptionsCeiling),
                          keyboard: .numberPad, leftToRight: true)
             LabeledField(label: l.t("admin.codePerShopper"), text: Binding(get: { perShopper }, set: { perShopper = PhoneNumber.foldDigits($0).filter(\.isNumber) }),
-                         problem: codeTried ? perShopperProblem.map { l.t($0, ["max": "\(Self.perShopperCeiling)"]) } : nil,
+                         problem: limitSaid(perShopperProblem, max: Self.perShopperCeiling),
                          keyboard: .numberPad, leftToRight: true)
             // What it takes money off (0074): NetLet's whole order, a store,
             // or chosen products — a store's own codes are only the last two.

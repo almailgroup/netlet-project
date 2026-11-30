@@ -233,7 +233,7 @@ enum TextLimit {
 /// they were read, and a seller typing "١٢٫٥٠٠" for a price in one that did
 /// not was told to "enter an amount like 12.500".
 enum NumberPad {
-    static let keyboards: Set<UIKeyboardType> = [.decimalPad, .numberPad, .phonePad, .asciiCapableNumberPad]
+    static let keyboards: [UIKeyboardType] = [.decimalPad, .numberPad, .phonePad, .asciiCapableNumberPad]
 
     static func latin(_ text: String) -> String {
         PhoneNumber.foldDigits(text).replacingOccurrences(of: "\u{066B}", with: ".")

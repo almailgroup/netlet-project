@@ -262,6 +262,10 @@ private struct ApplicationForm: View {
     /// in the shape we expected". Said with the press, as the name is.
     private var emailProblem: String? { Validation.optionalEmailProblem(model.contactEmail) }
     private var ready: Bool { named && emailProblem == nil }
+    private var emailSaid: String? {
+        guard nameUnsaid, let problem = emailProblem else { return nil }
+        return l.t(problem)
+    }
 
     var body: some View {
         LoadStateView(state: model.application, retry: { await model.load() }) { _ in
@@ -272,8 +276,7 @@ private struct ApplicationForm: View {
                         LabeledField(label: l.t("sell.fieldStoreName"), text: $model.storeName,
                                      problem: nameUnsaid && !named ? l.t("sell.needStoreName") : nil)
                         LabeledField(label: l.t("sell.fieldStoreNameAr"), text: $model.storeNameAr)
-                        LabeledField(label: l.t("sell.fieldEmail"), text: $model.contactEmail,
-                                     problem: nameUnsaid ? emailProblem.map { l.t($0) } : nil,
+                        LabeledField(label: l.t("sell.fieldEmail"), text: $model.contactEmail, problem: emailSaid,
                                      keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
                         LabeledField(label: l.t("sell.fieldPhone"), text: $model.contactPhone, placeholder: "+965", keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
                         VStack(alignment: .leading, spacing: 6) {

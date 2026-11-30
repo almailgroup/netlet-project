@@ -422,6 +422,12 @@ private struct NewListingForm: View {
 
     // MARK: 5. Description
 
+    /// What is said under the tags once Create has been pressed (`tagsProblem`).
+    private var tagsSaid: String? {
+        guard model.submitted, let problem = ListingRules.tagsProblem(model.tags) else { return nil }
+        return l.t(problem.key, ["max": "\(problem.max)"])
+    }
+
     private var description: some View {
         VStack(alignment: .leading, spacing: 14) {
             stepHeading(5, "admin.newStepDescription", show: "description")
@@ -432,8 +438,7 @@ private struct NewListingForm: View {
                          text: Binding(get: { model.descriptionAr }, set: { model.descriptionAr = String($0.prefix(listing.maxDescription)) }),
                          hint: l.t("admin.fieldDescriptionArHint"), axis: .vertical)
                 .environment(\.layoutDirection, .rightToLeft)
-            LabeledField(label: "\(l.t("admin.fieldTags")) (\(l.t("admin.optional")))", text: $model.tags, hint: l.t("admin.tagsHint"),
-                         problem: model.submitted ? ListingRules.tagsProblem(model.tags).map { l.t($0.key, ["max": "\($0.max)"]) } : nil)
+            LabeledField(label: "\(l.t("admin.fieldTags")) (\(l.t("admin.optional")))", text: $model.tags, hint: l.t("admin.tagsHint"), problem: tagsSaid)
             if !model.shownSpecs.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(l.t("admin.newSpecs")).font(.subheadline.weight(.semibold))

@@ -13351,7 +13351,16 @@ first build asked `PDFDocument.isUnlocked`, which does not exist (it is
 `isLocked`), and lost that push's TestFlight build. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
 `XCUIElementQuery` is handed `app.buttons.matching(NSPredicate(format: "label == %@", name))`,
 and `.firstMatch` is asked of a query — the Categories glide's first push
-lost its build to the first. None of these shows anywhere but on macOS, so a push is not done until its iOS run is
+lost its build to the first. And **a modifier never follows an `if`**: a
+line added between a row and the sheets that hang off it left `.sheet`
+chained onto `if full { … }`, and Swift reported the whole body as "unable
+to type-check this expression in reasonable time" on the line of `var body`
+(iOS run 362, which cost that push its build) — an error that names neither
+the line nor the cause. `swiftDangling.test.ts` reads every Swift file for a
+modifier straight after the `}` of an `if`, `else`, `for`, `switch`, `guard`
+or `while`, which is the one of these a Linux check can see; and what a box
+says once its button is pressed is a small typed function (`urlSaid(index)`),
+never a ternary of optionals inside a body. None of these shows anywhere but on macOS, so a push is not done until its iOS run is
 green. After the tests the same job installs the app and photographs
 every screen the workflow names, the portal's desks included, in both languages (`-NetLetOpen`, `-NetLetDemoAs shopper`,
 Debug only) as the `ios-previews` artifact. Run by hand with `share`, it also

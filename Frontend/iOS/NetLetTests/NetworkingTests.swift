@@ -1016,7 +1016,9 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertNil(gallery.count)
         let thirteen: [(url: String, kind: String, posterUrl: String)] = (0...12).map { (url: "https://example.test/\($0).jpg", kind: "image", posterUrl: "") }
         XCTAssertEqual(ListingRules.galleryProblems(thirteen, maxPhotos: 12).count, "admin.galleryTooMany")
-        XCTAssertNil(ListingRules.galleryProblems(Array(thirteen.prefix(12)) + [(url: "", kind: "image", posterUrl: "")], maxPhotos: 12).count)
+        var twelveAndABlank: [(url: String, kind: String, posterUrl: String)] = Array(thirteen.prefix(12))
+        twelveAndABlank.append((url: "", kind: "image", posterUrl: ""))
+        XCTAssertNil(ListingRules.galleryProblems(twelveAndABlank, maxPhotos: 12).count)
 
         // A box holds what the server takes, counted as the server counts it.
         XCTAssertEqual(TextLimit.held("lamp", to: 10), "lamp")

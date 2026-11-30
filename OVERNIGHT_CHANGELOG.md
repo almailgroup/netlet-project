@@ -668,6 +668,19 @@ were widened each time one got past them, on the website and in the app.
     claims, wishlists) were read against the server's lengths: all held
     but a damage claim's evidence link, which stops at 2,000 now. Pushed
     at 10:03 UTC as `3e3b29c0` once TestFlight had taken run 361's build.
+69. **That push's app build failed on the Mac, and never reached a phone**
+    (iOS run 362). Build 361 stayed the one on TestFlight. The cause was
+    mine: in the product editor's gallery I put the "gallery is full" line
+    between the row of buttons and the two sheets that hang off it, which
+    left `.sheet` chained onto an `if`. Swift does not say that; it reported
+    the whole body as "unable to type-check this expression in reasonable
+    time". The line is after the sheets now, and each "what is said under
+    this box" expression added this morning is a small typed function
+    rather than a ternary inside the body. A new guard,
+    `Frontend/iOS/scripts/swiftDangling.test.ts`, reads every Swift file
+    for a modifier that starts straight after the `}` of an `if`, `else`,
+    `for`, `switch`, `guard` or `while`; it fails on the pushed file and
+    finds nothing else in the app (over a thousand chained modifiers read).
 
 ## Night of 18–19 November 2026
 

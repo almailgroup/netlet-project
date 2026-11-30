@@ -307,8 +307,7 @@ private struct DetailsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LabeledField(label: l.t("admin.fieldTitle"), text: $title,
-                         problem: tried && title.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.newTitleRequired") : nil, limit: 255)
+            LabeledField(label: l.t("admin.fieldTitle"), text: $title, problem: titleSaid, limit: 255)
             LabeledField(label: l.t("admin.fieldTitleAr"), text: $titleAr, limit: 255)
                 .environment(\.layoutDirection, .rightToLeft)
             ChoiceField(label: l.t("admin.fieldCategory"), current: categoryId.map(String.init), placeholder: l.t("admin.fieldNoCategory"),
@@ -318,23 +317,36 @@ private struct DetailsSection: View {
             LabeledField(label: l.t("admin.fieldDescription"), text: $description, axis: .vertical, limit: 20_000)
             LabeledField(label: l.t("admin.fieldDescriptionAr"), text: $descriptionAr, hint: l.t("admin.fieldDescriptionArHint"), axis: .vertical, limit: 20_000)
                 .environment(\.layoutDirection, .rightToLeft)
-            LabeledField(label: l.t("admin.fieldTags"), text: $tags, hint: l.t("admin.tagsHint"),
-                         problem: tried ? ListingRules.tagsProblem(tags).map { l.t($0.key, ["max": "\($0.max)"]) } : nil)
+            LabeledField(label: l.t("admin.fieldTags"), text: $tags, hint: l.t("admin.tagsHint"), problem: tagsSaid)
             if mayEdit {
-                SectionSave(pending: saving) {
-                    guard !title.trimmingCharacters(in: .whitespaces).isEmpty, ListingRules.tagsProblem(tags) == nil else {
-                        tried = true
-                        Haptics.refused()
-                        return
-                    }
-                    tried = false
-                    Task { await save() }
-                }
+                SectionSave(pending: saving) { pressSave() }
             }
         }
         .disabled(!mayEdit)
         .onAppear(perform: fill)
         .onChange(of: product.id) { fill() }
+    }
+
+    /// What is said under the name and the tags once Save has been pressed.
+    private var titleSaid: String? {
+        guard tried, title.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return l.t("admin.newTitleRequired")
+    }
+
+    private var tagsSaid: String? {
+        guard tried, let problem = ListingRules.tagsProblem(tags) else { return nil }
+        return l.t(problem.key, ["max": "\(problem.max)"])
+    }
+
+    private func pressSave() {
+        let named: Bool = !title.trimmingCharacters(in: .whitespaces).isEmpty
+        guard named, ListingRules.tagsProblem(tags) == nil else {
+            tried = true
+            Haptics.refused()
+            return
+        }
+        tried = false
+        Task { await save() }
     }
 
     private func fill() {
@@ -395,7 +407,6 @@ private struct GallerySection: View {
             if items.isEmpty {
                 Text(l.t("admin.noImages")).font(.inter(14)).foregroundStyle(Brand.muted)
             }
-            let found = problems
             ForEach(Array(items.enumerated()), id: \.element.id) { index, entry in
                 let item = edit(entry.id)
                 HStack(alignment: .top, spacing: 10) {
@@ -404,17 +415,14 @@ private struct GallerySection: View {
                         .overlay { if entry.kind == "video" { Image(systemName: "play.fill").foregroundStyle(.white).shadow(radius: 2) } }
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     VStack(alignment: .leading, spacing: 8) {
-                        LabeledField(label: l.t("admin.imageUrl"), text: item.url,
-                                     problem: tried ? (found.url[index].map { l.t($0, ["scheme": "https://"]) } ?? (pastCeiling.contains(index) && found.count != nil ? l.t("admin.galleryTooMany", ["max": "\(maxPhotos)", "extra": "\(filled - maxPhotos)"]) : nil)) : nil,
-                                     keyboard: .URL, content: .URL, leftToRight: true)
+                        LabeledField(label: l.t("admin.imageUrl"), text: item.url, problem: urlSaid(index), keyboard: .URL, content: .URL, leftToRight: true)
                         LabeledField(label: l.t("admin.imageAlt"), text: item.altText, limit: 255)
                         ChoiceField(label: l.t("admin.mediaKind"), current: entry.kind, placeholder: l.t("admin.mediaImage"),
                                     options: [("image", l.t("admin.mediaImage")), ("video", l.t("admin.mediaVideo"))], enabled: mayEdit) {
                             item.wrappedValue.kind = $0 ?? "image"
                         }
                         if entry.kind == "video" {
-                            LabeledField(label: l.t("admin.mediaPoster"), text: item.posterUrl, hint: l.t("admin.mediaPosterHint"),
-                                         problem: tried ? found.poster[index].map { l.t($0, ["scheme": "https://"]) } : nil,
+                            LabeledField(label: l.t("admin.mediaPoster"), text: item.posterUrl, hint: l.t("admin.mediaPosterHint"), problem: posterSaid(index),
                                          keyboard: .URL, leftToRight: true)
                         }
                     }
@@ -445,13 +453,6 @@ private struct GallerySection: View {
                         .buttonStyle(PortalSmallButtonStyle())
                     SectionSave(pending: saving) { Task { await save() } }
                 }
-                // Said beside the greyed Upload, rather than a button that
-                // only greys out at the ceiling.
-                if full && !(tried && problems.count != nil) {
-                    Text(l.t("admin.galleryFull", ["max": "\(maxPhotos)"]))
-                        .font(.inter(12)).foregroundStyle(Brand.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
                 // The sheets hang off this one row: a modifier on the group
                 // would be applied to every child, and present a sheet for each.
                 .sheet(item: $intake) { entering in
@@ -470,6 +471,13 @@ private struct GallerySection: View {
                 }) {
                     MakerImagesSheet(productName: product.title) { fromMaker = $0 }
                         .buttonStyle(HapticDefaultStyle())
+                }
+                // Said beside the greyed Upload, rather than a button that
+                // only greys out at the ceiling.
+                if fullSaid {
+                    Text(l.t("admin.galleryFull", ["max": "\(maxPhotos)"]))
+                        .font(.inter(12)).foregroundStyle(Brand.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -495,7 +503,36 @@ private struct GallerySection: View {
     }
     /// The filled rows past the ceiling, which the count's sentence is said under.
     private var pastCeiling: Set<Int> {
-        Set(items.indices.filter { !items[$0].url.trimmingCharacters(in: .whitespaces).isEmpty }.dropFirst(maxPhotos))
+        let filledRows: [Int] = items.indices.filter { !items[$0].url.trimmingCharacters(in: .whitespaces).isEmpty }
+        return Set(filledRows.dropFirst(maxPhotos))
+    }
+
+    /// What is said under a row's address once Save has been pressed. Each
+    /// in a function of its own: written inline, the section's body was more
+    /// than the compiler would type-check.
+    private func urlSaid(_ index: Int) -> String? {
+        guard tried else { return nil }
+        let found = problems
+        if index < found.url.count, let key = found.url[index] {
+            return l.t(key, ["scheme": "https://"])
+        }
+        guard found.count != nil, pastCeiling.contains(index) else { return nil }
+        let extra: Int = filled - maxPhotos
+        return l.t("admin.galleryTooMany", ["max": "\(maxPhotos)", "extra": "\(extra)"])
+    }
+
+    private func posterSaid(_ index: Int) -> String? {
+        guard tried else { return nil }
+        let found = problems
+        guard index < found.poster.count, let key = found.poster[index] else { return nil }
+        return l.t(key, ["scheme": "https://"])
+    }
+
+    /// At the ceiling, said beside the greyed Upload — unless Save has just
+    /// said there are too many.
+    private var fullSaid: Bool {
+        guard full else { return false }
+        return !(tried && problems.count != nil)
     }
 
     /// The photo picked from the library goes to the before and after, which
@@ -616,10 +653,6 @@ private struct VariantEditor: View {
         let measureOk = rules.isValidMeasure(unit: unit, step: stepValue)
         let allowance = Int(PhoneNumber.foldDigits(preorder).trimmingCharacters(in: .whitespaces)) ?? -1
         let held = variant.centreId != nil
-        let found = ListingRules.variantProblems(title: title, sku: sku, price: PhoneNumber.foldDigits(price), compareAt: PhoneNumber.foldDigits(compareAt),
-                                                 preorder: PhoneNumber.foldDigits(preorder), held: held,
-                                                 maxSku: ReferenceData.shared.rules.listing.maxSku, maxStock: ReferenceData.shared.rules.listing.maxStock)
-        let said: (String) -> String? = { field in tried ? found[field].map { l.t($0) } : nil }
         let memberProblem = memberPriceProblem(list: Money(amount: PhoneNumber.foldDigits(price)), member: memberPrice)
         let optionProblem = rules.optionProblem(pairs)
         let perUnit = Money(amount: price).flatMap { rules.unitPrice($0, unit: unit, step: stepValue) }
@@ -668,13 +701,8 @@ private struct VariantEditor: View {
                 if mayEdit {
                     SectionSave(pending: saving) {
                         // The measure, the member price and the options say theirs as typed.
-                        guard found.isEmpty, measureOk, memberProblem == nil, optionProblem == nil else {
-                            tried = true
-                            Haptics.refused()
-                            return
-                        }
-                        tried = false
-                        Task { await save(stepValue, allowance) }
+                        let sound: Bool = measureOk && memberProblem == nil && optionProblem == nil
+                        pressSave(sound: sound, stepValue: stepValue, allowance: allowance)
                     }
                 }
             }
@@ -752,6 +780,32 @@ private struct VariantEditor: View {
         preorder = "\(variant.preorderStock ?? 0)"
         releaseOn = variant.preorderReleaseAt
         pairs = (variant.options ?? [:]).sorted { $0.key < $1.key }.map { .init(name: $0.key, value: $0.value) }
+    }
+
+    /// What Save would be refused for, box by box (`variantProblems`).
+    private var found: [String: String] {
+        let listing = ReferenceData.shared.rules.listing
+        return ListingRules.variantProblems(
+            title: title, sku: sku, price: PhoneNumber.foldDigits(price), compareAt: PhoneNumber.foldDigits(compareAt),
+            preorder: PhoneNumber.foldDigits(preorder), held: variant.centreId != nil,
+            maxSku: listing.maxSku, maxStock: listing.maxStock
+        )
+    }
+
+    /// What is said under a box once Save has been pressed.
+    private func said(_ field: String) -> String? {
+        guard tried, let key = found[field] else { return nil }
+        return l.t(key)
+    }
+
+    private func pressSave(sound: Bool, stepValue: Double, allowance: Int) {
+        guard found.isEmpty, sound else {
+            tried = true
+            Haptics.refused()
+            return
+        }
+        tried = false
+        Task { await save(stepValue, allowance) }
     }
 
     private func save(_ stepValue: Double, _ allowance: Int) async {
