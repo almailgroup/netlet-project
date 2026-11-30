@@ -321,10 +321,18 @@ private struct TransitDamageForm: View {
     @State private var description = ""
     @State private var evidence = ""
     @State private var sending = false
+    /// Report was pressed: what is missing is said under its box, the
+    /// website's rule — Report greyed out over an empty one, saying nothing.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
     private var ceiling: Money { Money(fils: lines.filter { chosen.contains($0.id) }.reduce(0) { $0 + $1.lineTotal.fils }) }
+    private var described: Bool { !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var evidenceOK: Bool {
+        let link = evidence.trimmingCharacters(in: .whitespaces)
+        return link.isEmpty || link.lowercased().hasPrefix("https://")
+    }
 
     var body: some View {
         if !open {
@@ -351,17 +359,25 @@ private struct TransitDamageForm: View {
                     .buttonStyle(.tap)
                     .accessibilityAddTraits(chosen.contains(line.id) ? .isSelected : [])
                 }
+                if tried && chosen.isEmpty {
+                    Text(l.t("claims.noLines")).font(.inter(12, .semibold)).foregroundStyle(Brand.danger)
+                }
                 LabeledField(label: l.t("claims.amountLabel"), text: $amount, placeholder: ceiling.amount,
                              hint: l.t("claims.amountHint", ["amount": ceiling.formatted(l.current)]), keyboard: .decimalPad, leftToRight: true)
-                LabeledField(label: l.t("claims.evidenceLabel"), text: $evidence, placeholder: "https://", keyboard: .URL, content: .URL, leftToRight: true)
-                LabeledField(label: l.t("claims.descriptionLabel"), text: $description, axis: .vertical)
+                LabeledField(label: l.t("claims.evidenceLabel"), text: $evidence, placeholder: "https://",
+                             problem: tried && !evidenceOK ? l.t("claims.badEvidence") : nil, keyboard: .URL, content: .URL, leftToRight: true)
+                LabeledField(label: l.t("claims.descriptionLabel"), text: $description,
+                             problem: tried && !described ? l.t("claims.needsDescription") : nil, axis: .vertical)
                 HStack(spacing: 8) {
                     Spacer()
-                    Button(l.t("claims.cancel")) { open = false }.buttonStyle(PortalSmallButtonStyle())
-                    Button(l.t("claims.submit")) { Task { await file() } }
+                    Button(l.t("claims.cancel")) { open = false; tried = false }.buttonStyle(PortalSmallButtonStyle())
+                    Button(l.t("claims.submit")) {
+                        tried = true
+                        guard !chosen.isEmpty, described, evidenceOK else { return }
+                        Task { await file() }
+                    }
                         .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                        .disabled(sending || chosen.isEmpty || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                  || description.count > ReferenceData.shared.rules.orderRules.maxClaimDescription)
+                        .disabled(sending || description.count > ReferenceData.shared.rules.orderRules.maxClaimDescription)
                 }
             }
             .padding(14)
@@ -380,6 +396,7 @@ private struct TransitDamageForm: View {
         let days = ["days": "\(ReferenceData.shared.rules.orderRules.claimWindowDays)"]
         if await app.attempt(done: "claims.filed", fallback: "admin.saveFailed", params: days, { _ = try await app.services.api.call(API.fileTransitClaim, input) }) {
             open = false
+            tried = false
             chosen = []
             amount = ""
             description = ""

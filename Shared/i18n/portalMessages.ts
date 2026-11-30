@@ -2460,6 +2460,8 @@ export const portalEn = {
   "admin.bundleNeedPrice": "Enter the set's price, as an amount such as 19.900.",
   "admin.storeNeedName": "Give the store a name.",
   "documents.needReason": "Say why, so the applicant knows what to send instead.",
+  "admin.reviewNeedNote": "Say why before you send it back. The seller reads it.",
+  "catalogue.needNote": "Say why before you decline it. The store reads it.",
 } as const;
 
 export type PortalMessageKey = keyof typeof portalEn;
@@ -4901,6 +4903,8 @@ export const portalAr: Record<PortalMessageKey, string> = {
   "admin.bundleNeedPrice": "أدخل سعر المجموعة مبلغاً، مثل 19.900.",
   "admin.storeNeedName": "سمِّ المتجر.",
   "documents.needReason": "اذكر السبب ليعرف مقدم الطلب ما يرسله بدلاً منه.",
+  "admin.reviewNeedNote": "اذكر السبب قبل إعادته. يقرؤه البائع.",
+  "catalogue.needNote": "اذكر السبب قبل الرفض. يقرؤه المتجر.",
 };
 
 addMessages({ en: portalEn, ar: portalAr });

@@ -2273,6 +2273,8 @@ export const laterEn = {
   "ios.widget.signInNote": "Your newest order shows here once you're signed in.",
   "ios.widget.nothingTitle": "No order to follow",
   "ios.widget.nothingNote": "Your next order will show here.",
+  "sell.needStoreName": "Give your store a name.",
+  "help.askNeedQuestion": "Type your question first.",
 } as const;
 
 export type LaterMessageKey = keyof typeof laterEn;
@@ -4506,6 +4508,8 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "ios.widget.signInNote": "يظهر طلبك الأحدث هنا بعد تسجيل الدخول.",
   "ios.widget.nothingTitle": "لا يوجد طلب لمتابعته",
   "ios.widget.nothingNote": "سيظهر طلبك القادم هنا.",
+  "sell.needStoreName": "اكتب اسم متجرك.",
+  "help.askNeedQuestion": "اكتب سؤالك أولاً.",
 };
 
 addMessages({ en: laterEn, ar: laterAr });

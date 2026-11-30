@@ -25,6 +25,7 @@ import { FULFILMENT, PAYMENT, Pill } from "@/components/account/AccountOrders";
 import { useAuth } from "@/hooks/useAuth";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { CARD, PageBody, PageHeading } from "@/components/layout/Page";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
@@ -257,6 +258,9 @@ function Ask() {
   const [question, setQuestion] = useState("");
   /* The gateway's own filter, asked as somebody types, so Ask never sends what it would refuse. */
   const found = contactFindings(question)[0];
+  /* An empty question is said with the press; Ask greyed out over it. */
+  const check = useFormProblems({ question: question.trim().length >= 2 ? null : "help.askNeedQuestion" }, { question: "help-ask" });
+  const short = check.shown("question");
   if (!chat.available) return null;
   const busy = chat.status !== "idle";
   const answer = chat.messages.find(message => message.role === "assistant");
@@ -264,17 +268,18 @@ function Ask() {
     <section aria-labelledby="ask-title" className={`${card} mt-8`}>
       <h2 id="ask-title" className="flex items-center gap-2 text-lg font-extrabold"><Sparkles className="size-5 ink-accent" aria-hidden />{t("help.askTitle")}</h2>
       <p className="mt-1 text-[13px] leading-6 ink-muted">{t("help.askNote")}</p>
-      <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={event => { event.preventDefault(); if (!found && !busy) void chat.send(question); }}>
+      <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={event => { event.preventDefault(); if (check.passes() && !found && !busy) void chat.send(question); }}>
         <label className="min-w-0 flex-1">
           <span className="sr-only">{t("help.askLabel")}</span>
-          <input dir="auto" value={question} onChange={event => setQuestion(event.target.value)} maxLength={MAX_HELP_QUESTION} placeholder={t("help.askLabel")} aria-invalid={Boolean(found)} aria-describedby={found ? "ask-problem" : undefined} className={`${field} mt-0`} />
+          <input id="help-ask" dir="auto" value={question} onChange={event => setQuestion(event.target.value)} maxLength={MAX_HELP_QUESTION} placeholder={t("help.askLabel")} aria-invalid={Boolean(found || short)} aria-describedby={found ? "ask-problem" : short ? "ask-short" : undefined} className={`${field} mt-0`} />
         </label>
-        <button type="submit" disabled={busy || question.trim().length < 2 || Boolean(found)} className="glass glass-navy pressable inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold disabled:opacity-60">
+        <button type="submit" disabled={busy || Boolean(found)} className="glass glass-navy pressable inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold disabled:opacity-60">
           {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t("help.askButton")}
         </button>
       </form>
       <div aria-live="polite" aria-busy={busy}>
         {found ? <p id="ask-problem" className="mt-2 text-[13px] font-semibold text-[#8c2f22]">{t("help.askContact", { kind: t(KIND_LABEL[found]) })}</p> : null}
+        {!found && short ? <p id="ask-short" className="mt-2 text-[13px] font-semibold text-[#8c2f22]">{t(short)}</p> : null}
         {chat.error && !found ? <p className="mt-3 text-[13px] font-semibold text-[#8c2f22]">{t(gatewayErrorMessage(chat.error))}</p> : null}
         {answer?.text ? <div className="mt-4"><ChatAnswer message={answer} note="help.askAnswerNote" /></div> : null}
       </div>

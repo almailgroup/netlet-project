@@ -67,6 +67,8 @@ private struct ReviewCard: View {
     let decided: () async -> Void
     @State private var note = ""
     @State private var busy = false
+    /// Reject pressed over an empty note: said under it, where Reject greyed out.
+    @State private var unsaid = false
     @State private var extra: ReviewFlag?
     @State private var asked = false
     @State private var asking = false
@@ -94,13 +96,14 @@ private struct ReviewCard: View {
             findings
             Divider()
             LabeledField(label: l.t("admin.reviewNote"), text: Binding(get: { note }, set: { note = String($0.prefix(2000)) }),
-                         hint: l.t("admin.reviewNoteHint"), axis: .vertical)
+                         hint: l.t("admin.reviewNoteHint"), problem: unsaid && trimmedNote.isEmpty ? l.t("admin.reviewNeedNote") : nil, axis: .vertical)
             HStack(spacing: 8) {
                 Button {
+                    if trimmedNote.isEmpty { unsaid = true; return }
                     Task { await decide(approve: false) }
                 } label: { Label(l.t("admin.reject"), systemImage: "arrow.uturn.backward") }
                     .buttonStyle(PortalSmallButtonStyle())
-                    .disabled(busy || trimmedNote.isEmpty)
+                    .disabled(busy)
                 Spacer()
                 Button {
                     Task { await decide(approve: true) }

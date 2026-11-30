@@ -412,6 +412,21 @@ and each fix carries a test that fails without it. No migrations.
     ("2026-11", "Week 2026-09-27"): a month by its name and year now
     (`OrderWording.month`, UTC), a week as the day it starts. Test:
     `testAFinanceMonthIsSaidByItsName`. Held for the build after 359.
+50. **The greyed-button guard read one way of writing it and missed three
+    buttons**: it matched `!x.trim()` but not a dotted name
+    (`!form.storeName.trim()`), `x === ""` or `x.trim().length < n`. So
+    **/sell's Save and Send greyed out over an empty store name with nothing
+    said** — the store name is the one box its "still needed" list does not
+    name — and so did the review queue's Reject, the catalogues' Decline and
+    the help page's Ask. Each says what is missing with the press now, the
+    box focused ("Give your store a name.", "اكتب اسم متجرك."), and the
+    guard reads all three shapes on the shop and the portal. Walked /sell at
+    1440 in English and 390 in Arabic, axe clean.
+51. **The app's portal had three of the same**: a payout's bank reference,
+    the review queue's Reject and a store's damage report greyed their
+    button out over an empty box. Each says what is missing under the box
+    with the press now, in the website's words. Held for the build after
+    359, with 49.
 
 ## Night of 18–19 November 2026
 

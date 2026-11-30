@@ -22,6 +22,7 @@ import AuthDialog from "@/components/auth/AuthDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePortalDoor } from "@/hooks/usePortalDoor";
 import { trpc } from "@/lib/trpc";
@@ -178,6 +179,11 @@ export default function Sell() {
      beside the box, rather than as a refused save. */
   const badLink = (value: string) => value.trim() !== "" && !/^https?:\/\/\S+$/i.test(value.trim());
   const linksOk = !badLink(form.licenceDocUrl) && !badLink(form.identityDocUrl);
+  /* The store's name is the one thing the "still needed" list does not
+     name, so Save and Send greyed out over its empty box with no sentence;
+     said under the box with the press now, and the box focused. */
+  const nameCheck = useFormProblems({ storeName: form.storeName.trim() ? null : "sell.needStoreName" }, { storeName: "sell-store-name" });
+  const nameProblem = nameCheck.shown("storeName");
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(current => ({ ...current, [key]: value }));
   /* What the IBAN will be saved as, when that is not what was typed (`ibanReadAs`). */
@@ -242,9 +248,20 @@ export default function Sell() {
               <section className={`${CARD} p-5 sm:p-6`}>
                 <h2 className="text-sm font-extrabold">{t("sell.aboutStore")}</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <Labelled label={t("sell.fieldStoreName")}>
-                    <input dir="auto" value={form.storeName} onChange={e => set("storeName", e.target.value)} className={field} />
-                  </Labelled>
+                  <div>
+                    <Labelled label={t("sell.fieldStoreName")}>
+                      <input
+                        id="sell-store-name"
+                        dir="auto"
+                        value={form.storeName}
+                        onChange={e => set("storeName", e.target.value)}
+                        aria-invalid={nameProblem ? true : undefined}
+                        aria-describedby={nameProblem ? "sell-store-name-problem" : undefined}
+                        className={field}
+                      />
+                    </Labelled>
+                    {nameProblem ? <p id="sell-store-name-problem" className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t(nameProblem)}</p> : null}
+                  </div>
                   <Labelled label={t("sell.fieldStoreNameAr")}>
                     <input dir="auto" value={form.storeNameAr} onChange={e => set("storeNameAr", e.target.value)} className={field} />
                   </Labelled>
@@ -452,8 +469,8 @@ export default function Sell() {
 
                 <div className="mt-4 flex flex-wrap gap-3">
                   <button
-                    onClick={() => save.mutate(payload)}
-                    disabled={!form.storeName.trim() || !linksOk || save.isPending}
+                    onClick={() => { if (nameCheck.passes()) save.mutate(payload); }}
+                    disabled={!linksOk || save.isPending}
                     className="glass type-control pressable inline-flex items-center gap-2 rounded-full border border-[#0a285a]/15 px-5 py-3 disabled:opacity-60"
                   >
                     {save.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
@@ -461,6 +478,7 @@ export default function Sell() {
                   </button>
                   <button
                     onClick={async () => {
+                      if (!nameCheck.passes()) return;
                       setSending(true);
                       try {
                         await save.mutateAsync(payload);
@@ -472,7 +490,7 @@ export default function Sell() {
                         setSending(false);
                       }
                     }}
-                    disabled={missing.length > 0 || !form.storeName.trim() || !linksOk || submit.isPending}
+                    disabled={missing.length > 0 || !linksOk || submit.isPending}
                     className="glass-navy type-control pressable inline-flex items-center gap-2 rounded-full px-5 py-3 disabled:opacity-60"
                   >
                     {submit.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}

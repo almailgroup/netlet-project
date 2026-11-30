@@ -8977,7 +8977,10 @@ pressed, the first focused) and draws them with `Field`'s `error` or
 `ProblemLine` beside a box outside a `Field`. Thirteen left them to the
 browser — "Please fill out this field" in the browser's English over an
 Arabic seller's page — and most greyed their button out over an empty box;
-`formValidation.test.ts` reads the portal's forms now as well as the shop's.
+`formValidation.test.ts` reads the portal's forms now as well as the shop's,
+and a greyed button in any of the three shapes it was written in (`!x.trim()`
+with a dotted name too, `x === ""`, `x.trim().length < n`) — reading the
+first alone, it missed /sell's Save over an empty store name.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
 Tailwind writes `w-full` after every numbered width and `w-auto`, so

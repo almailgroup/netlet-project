@@ -9,7 +9,7 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
-import { buttonClass, EmptyState, PageHeader, Pill, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { Thumb } from "@/components/product/Thumb";
 import { trpc } from "@/lib/trpc";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
@@ -38,6 +38,9 @@ function Queue() {
   const formatDate = useDateFormat();
   const utils = trpc.useUtils();
   const [notes, setNotes] = useState<Record<number, string>>({});
+  /* The row whose Reject was pressed over an empty note: said under the note
+     and the note focused, where Reject used to grey out over it. */
+  const [unsaid, setUnsaid] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   /*
    * The queue asks the server for what is waiting, rather than fetching a page
@@ -130,15 +133,20 @@ function Queue() {
                       maxLength={2000}
                       value={notes[row.id] ?? ""}
                       onChange={event => setNotes({ ...notes, [row.id]: event.target.value })}
-                      aria-describedby={`${noteId}-hint`}
+                      aria-invalid={unsaid === row.id && note === "" ? true : undefined}
+                      aria-describedby={unsaid === row.id && note === "" ? `${noteId}-problem ${noteId}-hint` : `${noteId}-hint`}
                       className={`${textareaClass} mt-1.5 min-h-16`}
                     />
+                    {unsaid === row.id && note === "" ? <ProblemLine id={`${noteId}-problem`} className="mt-1">{t("admin.reviewNeedNote")}</ProblemLine> : null}
                     <p id={`${noteId}-hint`} className="mt-1 text-[12px] ink-muted">{t("admin.reviewNoteHint")}</p>
                     <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                       <button
                         type="button"
-                        onClick={() => review.mutate({ id: row.id, approve: false, note })}
-                        disabled={review.isPending || note === ""}
+                        onClick={() => {
+                          if (note === "") { setUnsaid(row.id); document.getElementById(noteId)?.focus(); return; }
+                          review.mutate({ id: row.id, approve: false, note });
+                        }}
+                        disabled={review.isPending}
                         className={buttonClass.secondary}
                       >
                         <Undo2 className="size-4 rtl:-scale-x-100" aria-hidden />{t("admin.reject")}
@@ -179,6 +187,7 @@ function CataloguesWaiting() {
   const size = useFileSize();
   const utils = trpc.useUtils();
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const [unsaid, setUnsaid] = useState<number | null>(null);
   const waiting = trpc.catalogues.waiting.useQuery(undefined, { staleTime: 15_000 });
   const decide = trpc.catalogues.decide.useMutation({
     onSuccess: answer => {
@@ -227,15 +236,20 @@ function CataloguesWaiting() {
                   maxLength={CATALOGUE_NOTE_MAX}
                   value={notes[row.id] ?? ""}
                   onChange={event => setNotes({ ...notes, [row.id]: event.target.value })}
-                  aria-describedby={`${noteId}-hint`}
+                  aria-invalid={unsaid === row.id && note === "" ? true : undefined}
+                  aria-describedby={unsaid === row.id && note === "" ? `${noteId}-problem ${noteId}-hint` : `${noteId}-hint`}
                   className={`${textareaClass} mt-1.5 min-h-16`}
                 />
+                {unsaid === row.id && note === "" ? <ProblemLine id={`${noteId}-problem`} className="mt-1">{t("catalogue.needNote")}</ProblemLine> : null}
                 <p id={`${noteId}-hint`} className="mt-1 text-[12px] ink-muted">{t("catalogue.declineBody")}</p>
                 <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => decide.mutate({ id: row.id, approve: false, note })}
-                    disabled={decide.isPending || note === ""}
+                    onClick={() => {
+                      if (note === "") { setUnsaid(row.id); document.getElementById(noteId)?.focus(); return; }
+                      decide.mutate({ id: row.id, approve: false, note });
+                    }}
+                    disabled={decide.isPending}
                     className={buttonClass.secondary}
                   >
                     <Undo2 className="size-4 rtl:-scale-x-100" aria-hidden />{t("catalogue.decline")}

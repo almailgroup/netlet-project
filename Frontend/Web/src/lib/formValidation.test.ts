@@ -54,6 +54,13 @@ function forms(source: string): { open: string; body: string; line: number }[] {
   return found;
 }
 
+/**
+ * A button greyed out over a box's words, in the three shapes it was written:
+ * `!x.trim()`, `x === ""` and `x.trim().length < n`. The guard read only the
+ * first, and the review queue's Reject and the help page's Ask got past it.
+ */
+const GREYED = /disabled=\{[^}]*(?:!\s*([a-zA-Z.]+)\.trim\(\)|\b([a-zA-Z.]+) === ""|\b([a-zA-Z.]+)\.trim\(\)\.length\s*<)/g;
+
 /** What makes the browser step in: a required box, an email's shape, a number's or a date's bounds. */
 const BROWSER_CHECKS = /\srequired[\s/>={]|type="(email|url)"|\smin=\{|\smax=\{|\spattern=/;
 
@@ -71,8 +78,8 @@ describe("a shop form", () => {
      in the box it applies and does nothing else. */
   it("greys no button out over an empty box", () => {
     const greyed = files(path.join(SRC, "pages")).concat(files(path.join(SRC, "components")))
-      .flatMap(file => [...readFileSync(file, "utf8").matchAll(/disabled=\{[^}]*!\s*([a-zA-Z]+)\.trim\(\)/g)]
-        .map(match => `${path.relative(SRC, file)} (${match[1]})`))
+      .flatMap(file => [...readFileSync(file, "utf8").matchAll(GREYED)]
+        .map(match => `${path.relative(SRC, file)} (${match[1] ?? match[2] ?? match[3]})`))
       .filter(where => where !== "components/cart/BagSavings.tsx (draft)");
     expect(greyed).toEqual([]);
   });
@@ -108,9 +115,14 @@ describe("a portal form", () => {
   it("greys no button out over an empty box", () => {
     const greyed = [path.join(SRC, "pages", "admin"), path.join(SRC, "components", "admin")]
       .flatMap(dir => files(dir, true))
-      .flatMap(file => [...readFileSync(file, "utf8").matchAll(/disabled=\{[^}]*!\s*([a-zA-Z.]+)\.trim\(\)/g)]
-        .map(match => `${path.relative(SRC, file)} (${match[1]})`))
-      .filter(where => !["pages/admin/NewProduct.tsx (draft.title)", "pages/admin/GuideEditor.tsx (topic)"].includes(where));
+      .flatMap(file => [...readFileSync(file, "utf8").matchAll(GREYED)]
+        .map(match => `${path.relative(SRC, file)} (${match[1] ?? match[2] ?? match[3]})`))
+      .filter(where => ![
+        "pages/admin/NewProduct.tsx (draft.title)",
+        "pages/admin/GuideEditor.tsx (topic)",
+        /* Finding a maker's page by name says "type the product's name first" beside it. */
+        "components/admin/PhotoUpload.tsx (productName)",
+      ].includes(where));
     expect(greyed).toEqual([]);
   });
 });

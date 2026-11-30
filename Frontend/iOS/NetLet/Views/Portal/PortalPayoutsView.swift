@@ -341,19 +341,29 @@ private struct SentForm: View {
     let fileTarget: Bool
     let submit: (String) -> Void
     @State private var reference = ""
+    /// Pressed over an empty box: said under it, where the button greyed out.
+    @State private var unsaid = false
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
         let trimmed = reference.trimmingCharacters(in: .whitespaces)
-        HStack(alignment: .bottom, spacing: 8) {
-            LabeledField(label: l.t("admin.payoutReference"), text: Binding(get: { reference }, set: { reference = String($0.prefix(PortalRules.shared.maxBankReference ?? 80)) }), leftToRight: true)
-            Button(l.t(fileTarget ? "admin.payoutMarkFileSent" : "admin.payoutMarkSent")) {
-                submit(trimmed)
-                reference = ""
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .bottom, spacing: 8) {
+                LabeledField(label: l.t("admin.payoutReference"), text: Binding(get: { reference }, set: { reference = String($0.prefix(PortalRules.shared.maxBankReference ?? 80)) }), leftToRight: true)
+                Button(l.t(fileTarget ? "admin.payoutMarkFileSent" : "admin.payoutMarkSent")) {
+                    guard !trimmed.isEmpty else { unsaid = true; return }
+                    submit(trimmed)
+                    reference = ""
+                    unsaid = false
+                }
+                .buttonStyle(PortalSmallButtonStyle(kind: .primary))
+                .padding(.bottom, 4)
             }
-            .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-            .disabled(trimmed.isEmpty)
-            .padding(.bottom, 4)
+            // Under the row rather than in the field, so the button keeps its
+            // place beside the box when the sentence appears.
+            if unsaid && trimmed.isEmpty {
+                Text(l.t("admin.payoutNeedReference")).font(.inter(12, .semibold)).foregroundStyle(Brand.danger)
+            }
         }
     }
 }
