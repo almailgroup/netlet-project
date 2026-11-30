@@ -2665,7 +2665,11 @@ smallest width alone, so no column can shrink to a letter — the portal's
 drawer or a dialog portalled to `<body>` has it too. **A flex or grid item
 still needs `min-w-0`** to be narrower than its longest word: the product
 page's seller link in its wrapping row, the address book's card (a grid item)
-and its label (a flex item) each have it now (`longNames.test.ts`). Found by
+and its label (a flex item) each have it now, and so does the portal's `Field`
+(`ui.tsx`), a grid item nearly everywhere: with a store's 63-letter name
+chosen, its dropdown made the new-product form 259px wider than a phone, where
+the dropdown's own "…" cuts the name once its box may shrink
+(`longNames.test.ts`). Found by
 lengthening names in a scratch database — a product, a store, a shopper, an
 address, an order's frozen lines — and reading every text run past the
 screen's edge that nothing clips, on every page and overlay at 320 in both

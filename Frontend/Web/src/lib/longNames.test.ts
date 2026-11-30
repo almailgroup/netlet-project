@@ -30,4 +30,14 @@ describe("a name longer than its line", () => {
     expect(book).toMatch(/<li key=\{row\.id\} className=\{`min-w-0 /);
     expect(book).toContain('<span dir="auto" className="min-w-0">{row.label}</span>');
   });
+
+  it("is cut by the portal's dropdown rather than widening the form", () => {
+    // A field is a grid item: with a store's 63-letter name chosen, the new-product
+    // form was 259px wider than a phone until the field could shrink to its column.
+    const kit = read("components/admin/ui.tsx");
+    const field = kit.slice(kit.indexOf("export function Field("));
+    expect(field.slice(0, field.indexOf("<label"))).toMatch(/<div className=\{`min-w-0 \$\{className\}`\}>/);
+    // And the dropdown's own words end in "…" once its box may shrink.
+    expect(read("components/ui/Select.tsx")).toMatch(/<span className=\{`min-w-0 truncate /);
+  });
 });

@@ -381,7 +381,12 @@ export function Field({ label, hint, error, optional, className = "", children }
       })
     : children;
   return (
-    <div className={className}>
+    /* `min-w-0`: a field is a grid or flex item nearly everywhere, and an item
+       is never narrower than its content unless told it may be. A dropdown
+       showing a store's 63-letter name made its column — and with it the new
+       product form — 259px wider than a phone, where the dropdown's own
+       "…" would have cut the name had its box been allowed to shrink. */
+    <div className={`min-w-0 ${className}`}>
       <label htmlFor={id} className="flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5 font-semibold text-[#0a285a]">
         {label}
         {optional ? <span className="text-[12px] font-normal ink-muted">{t("admin.optional")}</span> : null}

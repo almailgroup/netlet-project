@@ -738,6 +738,10 @@ were widened each time one got past them, on the website and in the app.
     zooms out to fit, so it only saw an overflow past four times the screen.
     Fixed and re-run with ordinary names: the shop (guest and shopper) and
     both portals are clean at 320 and 390 in both languages.
+    The portals took the same long names: one overflow, the new-product
+    form, where a dropdown showing a store's long name widened the form by
+    259px. A portal field can shrink to its column now, so the dropdown
+    cuts the name with "…".
 
 ## Night of 18–19 November 2026
 
