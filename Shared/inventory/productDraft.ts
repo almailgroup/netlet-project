@@ -87,6 +87,25 @@ export function photoUrlProblem(url: string): MessageKey | null {
   return acceptableImageUrl(value) ? null : "admin.newPhotoUrl";
 }
 
+/** One row of the product editor's gallery, as the page holds it. */
+export type GalleryRow = { url: string; kind: "image" | "video"; posterUrl?: string };
+
+/**
+ * What the editor's gallery Save would be refused for, row by row: an
+ * address the gallery cannot take, a video's poster likewise, and more than
+ * `MAX_PHOTOS` items. A blank row is an abandoned edit, left out by the save,
+ * so it is neither judged nor counted. The server holds the same lines
+ * (`setImages`), and refused them as one "not in the shape we expected" with
+ * no word on which row.
+ */
+export function galleryProblems(rows: readonly GalleryRow[]): { url: (MessageKey | null)[]; poster: (MessageKey | null)[]; count: MessageKey | null } {
+  return {
+    url: rows.map(row => photoUrlProblem(row.url)),
+    poster: rows.map(row => (row.kind === "video" && row.url.trim() ? photoUrlProblem(row.posterUrl ?? "") : null)),
+    count: rows.filter(row => row.url.trim()).length > MAX_PHOTOS ? "admin.galleryTooMany" : null,
+  };
+}
+
 /**
  * The readable part of a product's address: the title, lower-cased,
  * hyphenated, ASCII. The server makes the real handle from this and adds a

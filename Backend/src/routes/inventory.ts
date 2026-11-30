@@ -22,6 +22,7 @@ import { z } from "zod";
 import { lastDay, percentSchema, rowId } from "../core/schemas.js";
 import { MAX_SUBSCRIPTION_PERCENT } from "../../../Shared/commerce/subscriptions.js";
 import { acceptableImageUrl } from "../../../Shared/commerce/media.js";
+import { MAX_PHOTOS } from "../../../Shared/inventory/productDraft.js";
 import { SELL_UNITS } from "../../../Shared/commerce/units.js";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 import { BUNDLE_NOTE_MAX } from "../../../Shared/commerce/bundles.js";
@@ -564,7 +565,7 @@ export const inventoryRouter = router({
           url: z.string().trim().max(2000).refine(acceptableImageUrl, "Image URLs must start with http:// or https://"),
           kind: z.enum(["image", "video"]).optional(),
           altText: z.string().trim().max(255).nullable().optional(),
-        })).max(12).optional(),
+        })).max(MAX_PHOTOS).optional(),
         addons: z.array(addonInput).max(MAX_ADDONS).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
@@ -795,7 +796,7 @@ export const inventoryRouter = router({
           /* Held to the same http(s) rule as the media URL beside it: a
              poster is fetched by the browser exactly as an image is. */
           posterUrl: z.string().trim().max(2000).refine(acceptableImageUrl, "Poster URLs must start with http:// or https://").nullable().optional(),
-        })).max(12),
+        })).max(MAX_PHOTOS),
       }))
       .mutation(async ({ ctx, input }) => {
         const actor = await resolveActor(ctx.user);

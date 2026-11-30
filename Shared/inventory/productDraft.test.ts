@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftProblems, handleBase, openingSpecs, photoUrlProblem, type ProductDraft } from "./productDraft.js";
+import { MAX_PHOTOS, draftProblems, galleryProblems, handleBase, openingSpecs, photoUrlProblem, type ProductDraft } from "./productDraft.js";
 import { valueOf } from "../commerce/attributeSchema.js";
 import { merchantWarranty } from "../commerce/productDetail.js";
 
@@ -52,6 +52,26 @@ describe("the add-a-product form's rules", () => {
     expect(photoUrlProblem("/media/abcdefghijklmnop.webp")).toBeNull();
     expect(photoUrlProblem("javascript:alert(1)")).toBe("admin.newPhotoUrl");
     expect(photoUrlProblem("ftp://example.test/a.jpg")).toBe("admin.newPhotoUrl");
+  });
+
+  /* The editor's photo Save answered a 13th photo, or an address the
+     gallery cannot take, with "not in the shape we expected" and no word on
+     which row. */
+  it("says which of the editor's rows the gallery would refuse, and when there are too many", () => {
+    const rows = [
+      { url: "https://example.test/a.jpg", kind: "image" as const },
+      { url: "ftp://example.test/b.jpg", kind: "image" as const },
+      { url: "  ", kind: "image" as const },
+      { url: "/media/abcdefghijklmnop.webp", kind: "video" as const, posterUrl: "javascript:alert(1)" },
+    ];
+    const found = galleryProblems(rows);
+    expect(found.url).toEqual([null, "admin.newPhotoUrl", null, null]);
+    expect(found.poster).toEqual([null, null, null, "admin.newPhotoUrl"]);
+    expect(found.count).toBeNull();
+    const many = Array.from({ length: MAX_PHOTOS + 1 }, (_, i) => ({ url: `https://example.test/${i}.jpg`, kind: "image" as const }));
+    expect(galleryProblems(many).count).toBe("admin.galleryTooMany");
+    /* A blank row is left out by the save, so it does not count. */
+    expect(galleryProblems([...many.slice(0, MAX_PHOTOS), { url: "", kind: "image" }]).count).toBeNull();
   });
 
   it("previews the address the server makes", () => {

@@ -558,6 +558,26 @@ were widened each time one got past them, on the website and in the app.
     the press landed as the page jumped. It now waits past that scroll and
     wants the switch still for half a second. No app change: a press made
     by a person cannot meet a scroll the app only makes for a screenshot.
+62. **A product's photos said which one was wrong only after Save, and then
+    not which.** The editor's gallery let a 13th photo or an address the
+    gallery cannot take (an `ftp://` link, a typo) be added, and Save came
+    back as "not in the shape we expected", the server's answer to any
+    refused input, with nothing saying which row. `galleryProblems`
+    (`Shared/inventory/productDraft.ts`, the app's `ListingRules`, tested on
+    the same cases) is the server's own rule, asked first: the address under
+    its box, a video's poster under its own, and past twelve, "A product
+    holds up to 12 photos and videos. Remove 1 to save." under the list,
+    with focus on the first row at fault; at twelve a line says the gallery
+    is full before another is added, beside the app's greyed Upload. The
+    router's ceiling is the same `MAX_PHOTOS` constant now, where it was a
+    12 written twice. Walked at 1440 in English, 390 in Arabic and 320 in
+    English: the bad address said and focused, the 13th row said and
+    focused, removing one saving, axe clean, no sideways scroll. Before
+    that: the shop as a shopper and both portals at 768 and 1024 in both
+    languages, **0 findings**; the admin portal as each of the seven
+    ready-made team roles at 1440 in English and three of them at 390 in
+    Arabic, **0 findings**, and every link in each role's own menu opening
+    without a refusal or a refused read.
 
 ## Night of 18–19 November 2026
 

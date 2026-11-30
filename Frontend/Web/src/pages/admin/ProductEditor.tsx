@@ -51,7 +51,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { OPTION_NAME_MAX, OPTION_VALUE_MAX, optionPairs, optionPairsProblem, optionsDistinguish, optionsRecord, varyingOptionNames, type OptionPair } from "@shared/inventory/variantOptions";
 import { shopHref } from "@/lib/portalHost";
-import { warrantyRequired } from "@shared/inventory/productDraft";
+import { MAX_PHOTOS, galleryProblems, warrantyRequired } from "@shared/inventory/productDraft";
 import { merchantWarranty } from "@shared/commerce/productDetail";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 
@@ -86,6 +86,11 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
   const [specs, setSpecs] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState({ title: "", titleAr: "", description: "", descriptionAr: "", categoryId: "", tags: "" });
   const [images, setImages] = useState<{ url: string; altText: string; kind: "image" | "video"; posterUrl: string }[]>([]);
+  /* Save pressed on the gallery: each row's problem is said under its box. */
+  const [imagesTried, setImagesTried] = useState(false);
+  const gallery = galleryProblems(images);
+  /* The rows past the ceiling, which the count's sentence is about. */
+  const pastCeiling = new Set(images.map((image, i) => (image.url.trim() ? i : -1)).filter(i => i >= 0).slice(MAX_PHOTOS));
   /* The optional extras this product offers (3.1.2), edited as a whole list
      for the reason the images are: they are read as a set. */
   const [addons, setAddons] = useState<EditorAddon[]>([]);
@@ -179,7 +184,7 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
     onError: fail,
   });
   const saveImages = trpc.inventory.products.setImages.useMutation({
-    onSuccess: () => { refresh(); toast.success(t("admin.saved")); },
+    onSuccess: () => { setImagesTried(false); refresh(); toast.success(t("admin.saved")); },
     onError: fail,
   });
   const saveAddons = trpc.inventory.products.setAddons.useMutation({
@@ -458,7 +463,19 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                 >
                   <Plus className="size-4" aria-hidden />{t("admin.addImage")}
                 </button>
-                {saveButton(saveImages.isPending, () => saveImages.mutate({
+                {saveButton(saveImages.isPending, () => {
+                  /* Asked before sending: the server holds the same lines
+                     and refused them as one "not in the shape we expected". */
+                  const found = galleryProblems(images);
+                  const wrong = images.findIndex((_, i) => found.url[i] || found.poster[i]);
+                  const extra = images.map((image, i) => (image.url.trim() ? i : -1)).filter(i => i >= 0)[MAX_PHOTOS];
+                  if (wrong >= 0 || found.count) {
+                    setImagesTried(true);
+                    const id = wrong >= 0 ? (found.url[wrong] ? `editor-image-${wrong}` : `editor-poster-${wrong}`) : `editor-image-${extra}`;
+                    document.getElementById(id)?.focus();
+                    return;
+                  }
+                  saveImages.mutate({
                   id: row.id,
                   /* A row left blank is an abandoned edit, not an image. The
                      kind and the poster travel too: without them every save
@@ -471,7 +488,8 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                       kind: image.kind,
                       posterUrl: image.kind === "video" ? image.posterUrl.trim() || null : null,
                     })),
-                }))}
+                  });
+                })}
               </>
             ) : null}
           >
@@ -479,7 +497,11 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
               <p className="rounded-xl border border-dashed border-[#cfd9e6] bg-[#fafbfd] px-4 py-6 text-center text-[13px] ink-muted">{t("admin.noImages")}</p>
             ) : (
               <ul className="space-y-3">
-                {images.map((image, index) => (
+                {images.map((image, index) => {
+                  const urlProblem = imagesTried ? gallery.url[index] : null;
+                  const posterProblem = imagesTried ? gallery.poster[index] : null;
+                  const tooMany = imagesTried && gallery.count !== null && pastCeiling.has(index);
+                  return (
                   <li key={index} className="flex items-start gap-3 rounded-xl border border-[#e1e7ef] p-3">
                     {/* A live preview is the only way to tell a good URL from a
                         typo before the product is on the shelf. A video previews
@@ -495,14 +517,18 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                     </div>
                     <div className="grid min-w-0 flex-1 gap-2">
                       <input
+                        id={`editor-image-${index}`}
                         dir="ltr"
                         value={image.url}
                         disabled={!mayEdit}
                         placeholder={t("admin.imageUrl")}
                         aria-label={t("admin.imageUrl")}
+                        aria-invalid={urlProblem || tooMany ? true : undefined}
+                        aria-describedby={urlProblem ? `editor-image-${index}-problem` : tooMany ? "editor-gallery-count" : undefined}
                         onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, url: e.target.value } : entry))}
                         className={inputClass}
                       />
+                      {urlProblem ? <ProblemLine id={`editor-image-${index}-problem`}>{t(urlProblem, { scheme: "https://" })}</ProblemLine> : null}
                       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">
                         <input
                           dir="auto"
@@ -527,15 +553,18 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                       {image.kind === "video" ? (
                         <>
                           <input
+                            id={`editor-poster-${index}`}
                             dir="ltr"
                             value={image.posterUrl}
                             disabled={!mayEdit}
                             placeholder={t("admin.mediaPoster")}
                             aria-label={t("admin.mediaPoster")}
-                            aria-describedby={`poster-hint-${index}`}
+                            aria-invalid={posterProblem ? true : undefined}
+                            aria-describedby={posterProblem ? `editor-poster-${index}-problem poster-hint-${index}` : `poster-hint-${index}`}
                             onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, posterUrl: e.target.value } : entry))}
                             className={inputClass}
                           />
+                          {posterProblem ? <ProblemLine id={`editor-poster-${index}-problem`}>{t(posterProblem, { scheme: "https://" })}</ProblemLine> : null}
                           <p id={`poster-hint-${index}`} className="text-[12px] ink-muted">{t("admin.mediaPosterHint")}</p>
                         </>
                       ) : null}
@@ -552,15 +581,25 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                       </button>
                     ) : null}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
+            {imagesTried && gallery.count ? (
+              <ProblemLine id="editor-gallery-count" className="mt-3">
+                {t(gallery.count, { max: MAX_PHOTOS, extra: images.filter(image => image.url.trim()).length - MAX_PHOTOS })}
+              </ProblemLine>
+            ) : null}
             {/* A photo from the seller's own device, fixed on the way in (3.3.4).
                 It joins the list like a pasted URL and is saved with the rest. */}
             {mayEdit ? (
               <div className="mt-4 flex flex-wrap gap-2">
                 <PhotoUpload productName={draft.title} onUploaded={url => setImages(current => [...current, { url, altText: "", kind: "image" as const, posterUrl: "" }])} />
               </div>
+            ) : null}
+            {/* Said before another is added, rather than after its Save. */}
+            {mayEdit && !(imagesTried && gallery.count) && images.filter(image => image.url.trim()).length >= MAX_PHOTOS ? (
+              <p className="mt-2 text-[12px] leading-5 ink-muted">{t("admin.galleryFull", { max: MAX_PHOTOS })}</p>
             ) : null}
           </Card>
 
