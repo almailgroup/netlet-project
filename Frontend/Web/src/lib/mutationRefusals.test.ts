@@ -1,10 +1,13 @@
 /**
- * A shop's press the server refuses is said, never swallowed. The gift list's
- * "shown as" name and the notifications' email switch were each a mutation
- * with no failure handler at all: a refused save changed nothing and said
- * nothing, which reads as a press that did not take.
+ * A press the server refuses is said, never swallowed, in the shop and in the
+ * portal. The gift list's "shown as" name and the notifications' email switch
+ * were each a mutation with no failure handler at all: a refused save changed
+ * nothing and said nothing, which reads as a press that did not take. So were
+ * the portal's two the guard did not read at first: the audit's "Mark as
+ * read", and a driver's "Stop sharing", whose refusal left their position
+ * shown to shoppers with nothing said.
  *
- * It reads the source: every mutation the shop's pages, components, hooks and
+ * It reads the source: every mutation the pages, components, hooks and
  * contexts make (`const x = trpc.….useMutation(…)`), and passes one whose
  * refusal is heard — an `onError` in its own options (or in an options object
  * it is handed by name), an `onError` on every send, a `mutateAsync` that is
@@ -34,7 +37,7 @@ const BACKGROUND: Record<string, string> = {
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return name === "admin" ? [] : files(full);
+    if (statSync(full).isDirectory()) return files(full);
     return /\.tsx?$/.test(name) && !/\.test\./.test(name) ? [full] : [];
   });
 }
@@ -91,11 +94,12 @@ function mutations(): Mutation[] {
   return found;
 }
 
-describe("a shop's press the server refuses is said", () => {
+describe("a press the server refuses is said", () => {
   const all = mutations();
 
-  it("reads the shop's mutations", () => {
+  it("reads the shop's mutations and the portal's", () => {
     expect(all.length).toBeGreaterThan(60);
+    expect(all.filter(mutation => mutation.file.includes("admin")).length).toBeGreaterThan(100);
   });
 
   it("hears every refusal, or names the write as one nobody pressed for", () => {

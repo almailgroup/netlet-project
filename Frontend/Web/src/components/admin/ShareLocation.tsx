@@ -26,12 +26,17 @@ export function ShareLocation() {
   const { t, tError, isArabic } = useTranslation();
   const utils = trpc.useUtils();
   const server = trpc.dispatch.mySharing.useQuery();
+  const [problem, alertProblem] = useState<string | null>(null);
   const share = trpc.dispatch.sharePosition.useMutation();
-  const stop = trpc.dispatch.stopSharing.useMutation({ onSuccess: () => void utils.dispatch.mySharing.invalidate() });
+  /* A refused stop is said: the last position is still shown to shoppers, and
+     the line under the buttons and "Remove my last position" say so too. */
+  const stop = trpc.dispatch.stopSharing.useMutation({
+    onSuccess: () => void utils.dispatch.mySharing.invalidate(),
+    onError: error => { alertProblem(tError(error.message)); void utils.dispatch.mySharing.invalidate(); },
+  });
   const [on, setOn] = useState(false);
   const [status, setStatus] = useState<{ key: MessageKey; tone: "ok" | "problem" } | null>(null);
   const [lastSent, setLastSent] = useState<Date | null>(null);
-  const [problem, alertProblem] = useState<string | null>(null);
   const watch = useRef<number | null>(null);
   const sentAt = useRef(0);
   const supported = typeof navigator !== "undefined" && "geolocation" in navigator;
@@ -75,12 +80,12 @@ export function ShareLocation() {
       <p className="mt-1 leading-5 ink-muted">{t("tracking.shareNote")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {on ? (
-          <button type="button" onClick={() => { setOn(false); stop.mutate(); setStatus(null); }} className={smallButtonClass.secondary}>{t("tracking.stop")}</button>
+          <button type="button" onClick={() => { setOn(false); alertProblem(null); stop.mutate(); setStatus(null); }} className={smallButtonClass.secondary}>{t("tracking.stop")}</button>
         ) : (
           <button type="button" onClick={() => { alertProblem(null); setOn(true); }} className={smallButtonClass.primary}>{t("tracking.start")}</button>
         )}
         {!on && server.data?.sharing ? (
-          <button type="button" onClick={() => stop.mutate()} className={smallButtonClass.secondary}>{t("tracking.clear")}</button>
+          <button type="button" onClick={() => { alertProblem(null); stop.mutate(); }} className={smallButtonClass.secondary}>{t("tracking.clear")}</button>
         ) : null}
       </div>
       <p role="status" className={`mt-2 ${status?.tone === "problem" ? "font-bold text-[#8c2f22]" : "ink-muted"}`}>

@@ -277,6 +277,13 @@ and each fix carries a test that fails without it. No migrations.
     number. The Find button drops under the field when the row is short;
     the example fits at 320, 390 and 1440 in both languages. Test:
     `giftFinderWidth.test.ts`.
+39. **Two portal presses said nothing when refused**: the audit's "Mark as
+    read", and a driver's "Stop sharing" on the dispatch board — a refused
+    stop left the driver's last position shown to shoppers with nothing on
+    the page saying so. Both say the refusal now. The guard that reads every
+    shop mutation for a failure handler (`mutationRefusals.test.ts`) skipped
+    the portal's folders; it reads them now (over a hundred mutations) and
+    failed on exactly these two.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed

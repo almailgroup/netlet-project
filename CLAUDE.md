@@ -10889,7 +10889,7 @@ the page had drawn. Three things said something false:
   `LineMenuSaveForLater.test.ts`, which failed on the old run), and the heart
   question's "Saved items" says it only once it is.
 
-- **A shop's press the server refuses is always said, and a test reads for
+- **A press the server refuses is always said, and a test reads for
   it** (`mutationRefusals.test.ts`): every mutation the shop's pages,
   components, hooks and contexts make must have an `onError` in its options
   (or in an options object handed over by name), on every send, a caught
@@ -10898,7 +10898,11 @@ the page had drawn. Three things said something false:
   view, syncing the language). It counts what it read. It found two with no
   failure handler at all: the notifications' email switch and a gift list's
   "Shown as" name, each a press that changed nothing and said nothing; both
-  toast the refusal now. **And an awaited one is caught**
+  toast the refusal now. **The portal is read too**, and it found two more:
+  the audit's "Mark as read" and a driver's "Stop sharing" on the dispatch
+  board, whose refusal left the driver's last position shown to shoppers
+  while the page said nothing; both say the refusal now, and Stop's under
+  the buttons beside "Remove my last position". **And an awaited one is caught**
   (`awaitedMutations.test.ts`): `onError` says the refusal, but
   `mutateAsync` still rejects, and "Send for review" on `/sell` awaited it in
   a `try … finally`, so every refusal there was also an "Uncaught (in

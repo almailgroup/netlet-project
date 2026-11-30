@@ -19,6 +19,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { useState } from "react";
+import { toast } from "sonner";
 import { failedToLoad } from "@/lib/queryState";
 
 /** The rank names the portal already uses, so one word is not spelled twice. */
@@ -53,7 +54,7 @@ function summarise(before: unknown, after: unknown): { field: string; from: stri
 }
 
 function Trail() {
-  const { t } = useTranslation();
+  const { t, tError } = useTranslation();
   const when = useDateTimeFormat();
   const utils = trpc.useUtils();
   /*
@@ -69,6 +70,7 @@ function Trail() {
 
   const markSeen = trpc.inventory.markAuditSeen.useMutation({
     onSuccess: () => { void utils.inventory.sellerChanges.invalidate(); },
+    onError: error => toast.error(tError(error.message)),
   });
 
   const active = view === "all" ? entries : seller;
