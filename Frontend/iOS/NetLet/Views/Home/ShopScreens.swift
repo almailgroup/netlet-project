@@ -127,7 +127,9 @@ struct SavedView: View {
             guard tab == .saved else { return }
             if app.saved.unread { await app.saved.adoptAccount() }
             await load()
-        }, viewSource: "account") {
+        // On the Wishlists tab the assistant is its mark alone: at rest the
+        // whole pill sat over "Find lists", the one button of the finder.
+        }, assistantFolded: tab == .wishlists, viewSource: "account") {
             VStack(alignment: .leading, spacing: 0) {
                 Text(l.t("saved.andWishlists")).pageTitle()
                 TextTabs(tabs: [TextTab(id: Showing.saved, label: l.t("footer.savedItems")), TextTab(id: Showing.wishlists, label: l.t("saved.tabWishlists"))], selection: tab) { tab = $0 }

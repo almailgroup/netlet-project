@@ -12,132 +12,6 @@
           "preorderStock": 0
         },
         {
-          "variantId": 69,
-          "productTitle": "Bluetooth speaker",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 30,
-          "productTitle": "-0",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 76,
-          "productTitle": "-0",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 29,
-          "productTitle": "-1.000",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 74,
-          "productTitle": "-1.000",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 19,
-          "productTitle": "1",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 65,
-          "productTitle": "1",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 26,
-          "productTitle": "1e999",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 72,
-          "productTitle": "1e999",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 27,
-          "productTitle": "9999999999999999999999999999999999999999",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 73,
-          "productTitle": "9999999999999999999999999999999999999999",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 21,
-          "productTitle": "<img src=x onerror=alert(1)>",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 67,
-          "productTitle": "<img src=x onerror=alert(1)>",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 135,
-          "productTitle": "Bluetooth speaker",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 39,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
           "variantId": 4,
           "productTitle": "Gaming console (pre-order)",
           "variantTitle": "Default",
@@ -145,24 +19,6 @@
           "stock": 50,
           "centreId": null,
           "preorderStock": 25
-        },
-        {
-          "variantId": 23,
-          "productTitle": "Infinity",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 70,
-          "productTitle": "Infinity",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 50,
-          "centreId": null,
-          "preorderStock": 0
         },
         {
           "variantId": 10,
@@ -251,24 +107,6 @@
           "variantTitle": "Default",
           "sku": null,
           "stock": 37,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 1,
-          "productTitle": "Bluetooth speaker",
-          "variantTitle": "Default",
-          "sku": null,
-          "stock": 84,
-          "centreId": null,
-          "preorderStock": 0
-        },
-        {
-          "variantId": 14,
-          "productTitle": "Bluetooth speaker",
-          "variantTitle": "Default",
-          "sku": "Bluetooth speaker",
-          "stock": 50,
           "centreId": null,
           "preorderStock": 0
         }

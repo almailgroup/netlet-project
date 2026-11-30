@@ -756,6 +756,15 @@ were widened each time one got past them, on the website and in the app.
     word is part of the press there too, on the website and in the app, and
     the circle's name starts with it. Walked on Browsing history at 320, 390
     and 1440: a press on the word chooses every row, axe clean.
+76. **The app's "All" seen on the simulator, and two things its pictures
+    showed.** A Mac run's screenshots can be downloaded here after all, so
+    the new build was looked at directly: the order's edit row reads
+    "✓ All  Done" in English and "الكل" in Arabic, as asked. The same
+    pictures showed "Need help?" sitting over "Find lists" on the Wishlists
+    tab (it is the small mark there now), and that the demo's fulfilment
+    page was full of leftovers from an old input test — centres and items
+    named "-0", "NaN" and `<img src=x onerror=alert(1)>`. Those were in the
+    app's demo recordings only, never the live shop; they are cleaned out.
 
 ## Night of 18–19 November 2026
 

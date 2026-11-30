@@ -13305,6 +13305,11 @@ each now fixed**:
   price, which the app draws lower on the first screen than the web does
   (measured on the web at 390: the seller's line is under that corner, the
   name 100px above it), and the page has its own assistant panel besides.
+  **The Wishlists tab of Saved items has the mark alone too**: at rest the
+  whole pill sat over "Find lists", the gift finder's one button — read off
+  the CI's own picture (`87-saved-wishlists`), which a session can download
+  now (`gh api repos/…/actions/artifacts/<id>/zip`), so a push run's pictures
+  can be looked at without a `share` run.
 - **The cart's own Checkout fades out while the floating bar stands in for
   it**, on the web and in the app: it was behind the glass tab bar, and its
   orange tinted the whole bar orange. Hidden, it is `inert` on the web and
@@ -13388,6 +13393,14 @@ own name. A long example is drawn a little smaller rather than cut
 every call from `NetLet/Resources/Demo/demo.<procedure>.json`, captured off a
 real server with the development seed, and `FixtureDecodingTests` decodes each
 one — the contract test that fails when the API changes shape under the app.
+**A recording is captured off a server nobody has fuzzed**: five of them
+(the fulfilment centres, what can be sent, the shipments, the stock history
+and the portal's products) were taken after an input sweep had run, so the
+demo's fulfilment page listed forty-seven centres named "-0", "NaN" and
+`<img src=x onerror=alert(1)>` and items named the same, in the CI's
+pictures. The junk rows are gone (the one real centre, twelve real items),
+a fuzzed note is no note, and the draft lamps' Arabic titles are Arabic;
+every row the tests read is as it was.
 **What the app sends is held to the server too** (`iosRequests.test.ts`, in
 `pnpm test`): it reads every `Procedure<In, Out>(query|mutation: "…")` and the
 Swift type it sends — its stored properties, or what its own `encode(to:)`
