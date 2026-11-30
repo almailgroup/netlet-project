@@ -326,6 +326,9 @@ and each fix carries a test that fails without it. No migrations.
     The app's address form greyed Save out on an empty form with nothing
     saying why; pressed now, it says what the address needs
     (`testAnEmptyAddressFormSaysWhatItNeedsOncePressed`).
+    And the app's damage claim says "Choose at least one damaged item" and
+    a link's https with the press, where Report was greyed out with nothing
+    chosen, as the website's now does.
 43. Swept the shop as a shopper, and both portals as NetLet and as a store,
     at 1024 in both languages, the width between a phone and a laptop:
     **0 findings** each.

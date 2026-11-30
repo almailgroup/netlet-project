@@ -547,7 +547,7 @@ private struct ReportDamage: View {
             HStack(spacing: 10) {
                 Button(l.t("claims.submit")) { Task { await submit(ceiling) } }
                     .buttonStyle(CompactPrimaryStyle())
-                    .disabled(sending || chosen.isEmpty || description.count > rules.maxClaimDescription)
+                    .disabled(sending || description.count > rules.maxClaimDescription)
                 Button(l.t("claims.cancel"), action: done)
                     .buttonStyle(SecondaryButtonStyle())
             }
@@ -557,17 +557,23 @@ private struct ReportDamage: View {
         .onAppear { if parcel.lines.count == 1, let only = parcel.lines.first { chosen = [only.lineId] } }
     }
 
+    /// Each problem the server would refuse is said with the press, the web's
+    /// rule: Report was greyed out with no item chosen and nothing saying why.
     private func submit(_ ceiling: Money) async {
         let words = description.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty else {
+        let link = evidence.trimmingCharacters(in: .whitespaces)
+        let problem = chosen.isEmpty ? "claims.noLines"
+            : words.isEmpty ? "claims.needsDescription"
+            : !link.isEmpty && !link.lowercased().hasPrefix("https://") ? "claims.badEvidence"
+            : nil
+        if let problem {
             Haptics.refused()
-            app.toast(l.t("claims.needsDescription"))
+            app.toast(l.t(problem))
             return
         }
         sending = true
         defer { sending = false }
         let typed = amount.trimmingCharacters(in: .whitespaces)
-        let link = evidence.trimmingCharacters(in: .whitespaces)
         let days = ["days": "\(ReferenceData.shared.rules.orderRules.claimWindowDays)"]
         if await app.attempt(done: "claims.filed", params: days, {
             _ = try await app.services.api.call(API.claimDamage, .init(
