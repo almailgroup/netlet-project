@@ -23,7 +23,7 @@ import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProb
 import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
-import { ibanReadAs, isValidIban, isValidKuwaitPhone, storeSlug } from "@shared/inventory/storeProfile";
+import { MAX_STORE_DESCRIPTION, ibanReadAs, isValidIban, isValidKuwaitPhone, logoUrlProblem, storeSlug } from "@shared/inventory/storeProfile";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
 import { DEFAULT_COMMISSION_PERCENT } from "@shared/inventory/commission";
 import { kuwaitDeliveryZones } from "@shared/customer";
@@ -114,16 +114,17 @@ function NewStore() {
   const check = useFormProblems({
     name: draft.name.trim() ? null : "admin.storeNeedName",
     slug: slug ? null : "admin.slugRequired",
+    logoUrl: logoUrlProblem(draft.logoUrl),
     contactEmail: optionalEmailProblem(draft.contactEmail),
     contactPhone: problems.contactPhone ?? null,
     payoutIban: problems.payoutIban ?? null,
     ownerEmail: wantsOwner ? emailProblem(draft.ownerEmail) : null,
     ownerPassword: wantsOwner && !checkPassword(draft.ownerPassword).acceptable ? "admin.formNeedPassword" : null,
   }, {
-    name: "store-new-name", slug: "store-new-slug", contactEmail: "store-new-contact-email", contactPhone: "store-new-phone",
+    name: "store-new-name", slug: "store-new-slug", logoUrl: "store-new-logo", contactEmail: "store-new-contact-email", contactPhone: "store-new-phone",
     payoutIban: "store-new-iban", ownerEmail: "store-new-owner-email", ownerPassword: "store-new-owner-password",
   });
-  const said = (key: "name" | "slug" | "contactEmail" | "ownerEmail") => (check.shown(key) ? t(check.shown(key)!) : undefined);
+  const said = (key: "name" | "slug" | "logoUrl" | "contactEmail" | "ownerEmail") => (check.shown(key) ? t(check.shown(key)!) : undefined);
 
   const submit = () => {
     const blank = (value: string) => (value.trim() === "" ? null : value.trim());
@@ -187,8 +188,8 @@ function NewStore() {
                 className={fieldClass}
               />
             </Field>
-            <Field label={t("admin.logoUrl")} optional>
-              <input dir="ltr" type="url" inputMode="url" placeholder="https://" value={draft.logoUrl} onChange={e => set("logoUrl", e.target.value)} className={fieldClass} />
+            <Field label={t("admin.logoUrl")} optional error={said("logoUrl")}>
+              <input id="store-new-logo" dir="ltr" type="url" inputMode="url" placeholder="https://" value={draft.logoUrl} onChange={e => set("logoUrl", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.contactEmail")} error={said("contactEmail")}>
               <input id="store-new-contact-email" dir="ltr" type="email" value={draft.contactEmail} onChange={e => set("contactEmail", e.target.value)} className={fieldClass} />
@@ -216,10 +217,10 @@ function NewStore() {
               <input id="store-new-iban" dir="ltr" autoComplete="off" spellCheck={false} value={draft.payoutIban} onChange={e => set("payoutIban", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.storeDescription")} optional className="sm:col-span-2">
-              <textarea dir="auto" value={draft.description} onChange={e => set("description", e.target.value)} rows={4} className={textarea} />
+              <textarea dir="auto" value={draft.description} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("description", e.target.value)} rows={4} className={textarea} />
             </Field>
             <Field label={t("admin.storeDescriptionAr")} optional className="sm:col-span-2">
-              <textarea dir="rtl" lang="ar" value={draft.descriptionAr} onChange={e => set("descriptionAr", e.target.value)} rows={4} className={textarea} />
+              <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("descriptionAr", e.target.value)} rows={4} className={textarea} />
             </Field>
           </div>
         </Card>

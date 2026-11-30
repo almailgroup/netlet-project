@@ -9000,7 +9000,17 @@ once pressed (`LabeledField`'s `problem`, a `tried` flag reset after a save);
 twenty-two portal and account forms had it, and it reads the app's shapes of
 the web's flags too (`normalise(…) == nil`, `!valid`, `amount <= 0`, a trim
 taken first). `Validation.portalEmailProblem` is the web's `emailProblem`. An alert's own button may still grey out, since
-an alert cannot draw a line under its box.
+an alert cannot draw a line under its box. **Nor through a helper's
+flag**: the web's `saveButton(…, disabled)` on the product editor and a
+store's page, and the app's `SectionSave(disabled:)` and a store page's
+`section(…, disabled:)`, greyed a product's and a store's empty name out of
+the scans' reach. Both guards read those now — the web fails on any button
+helper that takes a `disabled` parameter, and the app's reads every
+`disabled:` argument and `!ready` — and a store's logo, contact email and
+subscription percent are said under their boxes on Save. **A store's logo is
+the gallery's rule** (`logoUrlProblem`, `Shared/inventory/storeProfile.ts`;
+`StoreRules` in the app): the schema took anything `new URL` parses, and
+`javascript:alert(1)` was saved and drawn on every store card.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
 Tailwind writes `w-full` after every numbered width and `w-auto`, so

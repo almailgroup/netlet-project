@@ -16,7 +16,7 @@ import { salesSummary } from "../services/salesSummary.js";
 import { BRAND_MAX, BULK_ACTIONS, BULK_LIMIT, BULK_TAX_CHOICES, MAX_PERCENT, MAX_RESTOCK, MIN_PERCENT, brandProblem, percentProblem, restockProblem } from "../../../Shared/inventory/productBulk.js";
 import { STOCK_REASONS } from "../../../Shared/inventory/stockMoves.js";
 import { TRPCError } from "@trpc/server";
-import { isGovernorate, isValidIban, isValidKuwaitPhone } from "../../../Shared/inventory/storeProfile.js";
+import { MAX_STORE_DESCRIPTION, isGovernorate, isValidIban, isValidKuwaitPhone, logoUrlProblem } from "../../../Shared/inventory/storeProfile.js";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "../../../Shared/auth/passwordStrength.js";
 import { z } from "zod";
 import { lastDay, percentSchema, rowId } from "../core/schemas.js";
@@ -248,9 +248,11 @@ export const storeDetails = {
   nameAr: z.string().trim().max(255).nullish(),
   contactEmail: blankOr(z.string().trim().email().max(320)),
   contactPhone: blankOr(z.string().trim().refine(isValidKuwaitPhone, "admin.invalidPhone")),
-  description: z.string().trim().max(4000).nullish(),
-  descriptionAr: z.string().trim().max(4000).nullish(),
-  logoUrl: blankOr(z.string().trim().url().max(2000)),
+  description: z.string().trim().max(MAX_STORE_DESCRIPTION).nullish(),
+  descriptionAr: z.string().trim().max(MAX_STORE_DESCRIPTION).nullish(),
+  /* Drawn as a picture on every store card: the gallery's rule, not any
+     string `new URL` parses ("javascript:alert(1)" was saved). */
+  logoUrl: blankOr(z.string().trim().max(2000).refine(value => logoUrlProblem(value) === null, "admin.logoUrlShape")),
   governorate: blankOr(z.string().trim().refine(isGovernorate, "admin.invalidGovernorate")),
   addressLine: z.string().trim().max(500).nullish(),
   licenceNumber: z.string().trim().max(60).nullish(),

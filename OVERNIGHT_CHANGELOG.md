@@ -578,6 +578,28 @@ were widened each time one got past them, on the website and in the app.
     ready-made team roles at 1440 in English and three of them at 390 in
     Arabic, **0 findings**, and every link in each role's own menu opening
     without a refusal or a refused read.
+63. **A store's page and the product editor greyed Save out through a
+    helper the guards could not see, and a store's logo took anything.**
+    The guards read `disabled={…}` and `.disabled(…)`; the product editor's
+    details and a store's profile passed their flag through a save helper
+    (`saveButton(…, !draft.title.trim())`, `section(…, disabled:)`,
+    `SectionSave(disabled:)`), so an empty product name and an empty store
+    name greyed Save out with nothing said, and the app's new-store form
+    did the same over `!ready`. A store's contact email, logo and a
+    description over 4,000 characters came back as "not in the shape we
+    expected"; and a logo of `javascript:alert(1)` was saved, the schema
+    taking anything `new URL` parses. The logo is the gallery's rule now
+    (`logoUrlProblem`, refused with its own sentence), every one of these
+    is said under its box on Save with focus on the first, the
+    descriptions and titles stop at the server's lengths, and both save
+    helpers lost their flag. The web's guard fails on a button helper that
+    takes one (proven on the old two), and the app's reads every
+    `disabled:` argument and `!ready` (proven on the old three; the order
+    help's flag was dead, and four more say why beside them and are named).
+    A test drives the router with the logo first; it failed before.
+    Walked at 1440 and 320 in English and 390 in Arabic: each problem
+    said and focused, axe clean, no sideways scroll. The whole suite:
+    350 files, 3,598 tests.
 
 ## Night of 18–19 November 2026
 

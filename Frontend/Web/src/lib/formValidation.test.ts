@@ -150,4 +150,29 @@ describe("a portal form", () => {
       ].includes(where));
     expect(greyed).toEqual([]);
   });
+
+  /* A section's Save drawn by a helper that took a flag to grey it out by:
+     the product editor's details over an empty name, and a store's profile
+     over an empty name, its contact over a phone and its payments over an
+     IBAN, none read by the `disabled={…}` scan above. */
+  it("draws no button through a helper that takes a flag to grey it out by", () => {
+    const helpers = [path.join(SRC, "pages"), path.join(SRC, "components")]
+      .flatMap(dir => files(dir, true))
+      .flatMap(file => {
+        const source = readFileSync(file, "utf8");
+        return [...source.matchAll(/const (\w*[Bb]utton) = \(/g)].map(match => {
+          /* The parameters run to the bracket that closes this one, past any
+             `() => void` inside them. */
+          let depth = 0;
+          let at = match.index! + match[0].length - 1;
+          for (; at < source.length; at++) {
+            if (source[at] === "(") depth++;
+            else if (source[at] === ")" && --depth === 0) break;
+          }
+          return { where: `${path.relative(SRC, file)} (${match[1]})`, params: source.slice(match.index! + match[0].length, at) };
+        });
+      });
+    expect(helpers.length).toBeGreaterThan(1);
+    expect(helpers.filter(helper => /\bdisabled\b/.test(helper.params)).map(helper => helper.where)).toEqual([]);
+  });
 });

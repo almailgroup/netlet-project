@@ -5,6 +5,7 @@ import {
   isGovernorate,
   isValidIban,
   isValidKuwaitPhone,
+  logoUrlProblem,
   missingStoreDetails,
   normaliseIban,
   storeSlug,
@@ -129,5 +130,15 @@ describe("governorates", () => {
   it("recognises one of them and nothing else", () => {
     expect(isGovernorate("hawalli")).toBe(true);
     expect(isGovernorate("london")).toBe(false);
+  });
+});
+
+describe("a store's logo", () => {
+  it("is a web address or an upload, the gallery's rule", () => {
+    expect(logoUrlProblem("")).toBeNull();
+    expect(logoUrlProblem("https://example.test/logo.png")).toBeNull();
+    expect(logoUrlProblem("/media/abcdefghijklmnop.webp")).toBeNull();
+    expect(logoUrlProblem("javascript:alert(1)")).toBe("admin.logoUrlShape");
+    expect(logoUrlProblem("not a url")).toBe("admin.logoUrlShape");
   });
 });

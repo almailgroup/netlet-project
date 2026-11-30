@@ -28,15 +28,16 @@ import { Card, Field, PageHeader, PasswordBox, Stat, Toggle, buttonClass, fieldC
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { useFormProblems } from "@/hooks/useFormProblems";
+import { MAX_SUBSCRIPTION_PERCENT } from "@shared/commerce/subscriptions";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { emailProblem } from "@/components/admin/emailProblem";
+import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { trpc } from "@/lib/trpc";
 import { kuwaitDeliveryZones } from "@shared/customer";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySpeed";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { discountAllowed } from "@shared/inventory/discountLicence";
 import { can, VENDOR_ROLES, type Actor, type VendorRole } from "@shared/inventory/permissions";
-import { ibanReadAs, isValidIban, isValidKuwaitPhone, missingStoreDetails } from "@shared/inventory/storeProfile";
+import { MAX_STORE_DESCRIPTION, ibanReadAs, isValidIban, isValidKuwaitPhone, logoUrlProblem, missingStoreDetails } from "@shared/inventory/storeProfile";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
 import {
   AWARDED_BADGES,
@@ -152,6 +153,25 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
     setTerms({ commissionPercent: row.commissionPercent, commissionFixed: row.commissionFixed ?? "" });
   }, [row]);
 
+  /* Each section's problems, said under their boxes with its Save and the
+     first focused: the profile's Save greyed out over an empty name with no
+     sentence, and a bad logo or contact email came back as the server's
+     "not in the shape we expected". Asked before any return, being hooks. */
+  const profileCheck = useFormProblems({
+    name: draft && !draft.name.trim() ? "admin.storeNeedName" : null,
+    logoUrl: draft ? logoUrlProblem(draft.logoUrl) : null,
+  }, { name: `store-${vendorId}-name`, logoUrl: `store-${vendorId}-logo` });
+  const paymentsCheck = useFormProblems({
+    subscriptionPercent: draft?.subscriptionPercent.trim()
+      && !(/^\d{1,2}(\.\d{1,2})?$/.test(draft.subscriptionPercent.trim()) && Number(draft.subscriptionPercent.trim()) <= MAX_SUBSCRIPTION_PERCENT)
+      ? "admin.invalidPercent" : null,
+    payoutIban: draft && can(actor, "stores.manage") && draft.payoutIban.trim() && !isValidIban(draft.payoutIban) ? "admin.invalidIban" : null,
+  }, { subscriptionPercent: `store-${vendorId}-subscription`, payoutIban: `store-${vendorId}-iban` });
+  const contactCheck = useFormProblems({
+    contactEmail: draft ? optionalEmailProblem(draft.contactEmail) : null,
+    contactPhone: draft?.contactPhone.trim() && !isValidKuwaitPhone(draft.contactPhone) ? "admin.invalidPhone" : null,
+  }, { contactEmail: `store-${vendorId}-contact-email`, contactPhone: `store-${vendorId}-contact-phone` });
+
   if (vendor.isLoading || vendor.isError) return <QueryGate queries={[vendor]}>{() => null}</QueryGate>;
   /* It said "No vendors yet." over a store that does not exist. A store
      that exists waits the one frame its form takes to fill. */
@@ -179,8 +199,10 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
     setSaving(section);
     saveProfile.mutate({ vendorId, ...patch }, { onSettled: () => setSaving(null) });
   };
-  const saveButton = (section: string, onClick: () => void, disabled = false) => (
-    <button type="button" onClick={onClick} disabled={disabled || saving !== null} className={buttonClass.primary}>
+  /* No flag to grey it out by: a section says its problems under their boxes
+     when Save is pressed (`useFormProblems`), never a dead button. */
+  const saveButton = (section: string, onClick: () => void) => (
+    <button type="button" onClick={onClick} disabled={saving !== null} className={buttonClass.primary}>
       {saving === section ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
       {t(saving === section ? "admin.saving" : "admin.save")}
     </button>
@@ -285,35 +307,35 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
             id="profile"
             title={t("admin.sectionProfile")}
             description={t("admin.sectionProfileNote")}
-            footer={may.edit && saveButton("profile", () => save("profile", {
+            footer={may.edit && saveButton("profile", () => profileCheck.passes() && save("profile", {
               name: draft.name.trim(),
               nameAr: blank(draft.nameAr),
               logoUrl: blank(draft.logoUrl),
               description: blank(draft.description),
               descriptionAr: blank(draft.descriptionAr),
-            }), draft.name.trim() === "")}
+            }))}
           >
             <fieldset disabled={!may.edit} className="min-w-0">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("admin.storeName")}>
-                  <input dir="auto" value={draft.name} onChange={e => set("name", e.target.value)} aria-invalid={draft.name.trim() === ""} className={fieldClass} />
+                <Field label={t("admin.storeName")} error={profileCheck.shown("name") ? t(profileCheck.shown("name")!) : undefined}>
+                  <input id={`store-${vendorId}-name`} dir="auto" value={draft.name} onChange={e => set("name", e.target.value)} className={fieldClass} />
                 </Field>
                 <Field label={t("admin.storeNameAr")} optional>
                   <input dir="rtl" lang="ar" value={draft.nameAr} onChange={e => set("nameAr", e.target.value)} className={fieldClass} />
                 </Field>
                 <div className="flex items-end gap-3 sm:col-span-2">
-                  <Field label={t("admin.logoUrl")} optional className="min-w-0 flex-1">
-                    <input dir="ltr" type="url" inputMode="url" placeholder="https://" value={draft.logoUrl} onChange={e => set("logoUrl", e.target.value)} className={fieldClass} />
+                  <Field label={t("admin.logoUrl")} optional className="min-w-0 flex-1" error={profileCheck.shown("logoUrl") ? t(profileCheck.shown("logoUrl")!) : undefined}>
+                    <input id={`store-${vendorId}-logo`} dir="ltr" type="url" inputMode="url" placeholder="https://" value={draft.logoUrl} onChange={e => set("logoUrl", e.target.value)} className={fieldClass} />
                   </Field>
                   <div aria-label={t("admin.logoPreview")} role="img">
                     <StoreAvatar name={draft.name || row.name} logoUrl={blank(draft.logoUrl)} />
                   </div>
                 </div>
                 <Field label={t("admin.storeDescription")} optional className="sm:col-span-2">
-                  <textarea dir="auto" value={draft.description} onChange={e => set("description", e.target.value)} rows={4} className={textarea} />
+                  <textarea dir="auto" value={draft.description} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("description", e.target.value)} rows={4} className={textarea} />
                 </Field>
                 <Field label={t("admin.storeDescriptionAr")} optional className="sm:col-span-2">
-                  <textarea dir="rtl" lang="ar" value={draft.descriptionAr} onChange={e => set("descriptionAr", e.target.value)} rows={4} className={textarea} />
+                  <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("descriptionAr", e.target.value)} rows={4} className={textarea} />
                 </Field>
               </div>
             </fieldset>
@@ -323,20 +345,20 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
             id="contact"
             title={t("admin.sectionContact")}
             description={t("admin.sectionContactNote")}
-            footer={may.edit && saveButton("contact", () => save("contact", {
+            footer={may.edit && saveButton("contact", () => contactCheck.passes() && save("contact", {
               contactEmail: blank(draft.contactEmail),
               contactPhone: blank(draft.contactPhone),
               governorate: blank(draft.governorate),
               addressLine: blank(draft.addressLine),
-            }), Boolean(phoneProblem))}
+            }))}
           >
             <fieldset disabled={!may.edit} className="min-w-0">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("admin.contactEmail")}>
-                  <input dir="ltr" type="email" value={draft.contactEmail} onChange={e => set("contactEmail", e.target.value)} className={fieldClass} />
+                <Field label={t("admin.contactEmail")} error={contactCheck.shown("contactEmail") ? t(contactCheck.shown("contactEmail")!) : undefined}>
+                  <input id={`store-${vendorId}-contact-email`} dir="ltr" type="email" value={draft.contactEmail} onChange={e => set("contactEmail", e.target.value)} className={fieldClass} />
                 </Field>
                 <Field label={t("admin.contactPhone")} error={phoneProblem}>
-                  <input dir="ltr" inputMode="tel" value={draft.contactPhone} onChange={e => set("contactPhone", e.target.value)} className={fieldClass} />
+                  <input id={`store-${vendorId}-contact-phone`} dir="ltr" inputMode="tel" value={draft.contactPhone} onChange={e => set("contactPhone", e.target.value)} className={fieldClass} />
                 </Field>
                 <Field label={t("admin.governorate")}>
                   <Select value={draft.governorate} onChange={e => set("governorate", e.target.value)} className={fieldClass}>
@@ -485,15 +507,16 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
             id="payments"
             title={t("admin.sectionPayouts")}
             description={t("admin.sectionPayoutsNote")}
-            footer={may.edit && saveButton("payments", () => save("payments", {
+            footer={may.edit && saveButton("payments", () => paymentsCheck.passes() && save("payments", {
               subscriptionPercent: blank(draft.subscriptionPercent),
               payoutIban: blank(draft.payoutIban),
-            }), Boolean(ibanProblem))}
+            }))}
           >
             <fieldset disabled={!may.edit} className="min-w-0">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("admin.subscriptionPercent")} hint={t("admin.subscriptionPercentHint")}>
-                  <input dir="ltr" inputMode="decimal" value={draft.subscriptionPercent} onChange={e => set("subscriptionPercent", e.target.value)} className={fieldClass} />
+                <Field label={t("admin.subscriptionPercent")} hint={t("admin.subscriptionPercentHint")}
+                  error={paymentsCheck.shown("subscriptionPercent") ? t(paymentsCheck.shown("subscriptionPercent")!) : undefined}>
+                  <input id={`store-${vendorId}-subscription`} dir="ltr" inputMode="decimal" value={draft.subscriptionPercent} onChange={e => set("subscriptionPercent", e.target.value)} className={fieldClass} />
                 </Field>
                 <Field
                   label={t("admin.payoutIban")}
@@ -501,7 +524,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                   hint={ibanRead ? t("admin.ibanReadAs", { iban: ibanRead }) : undefined}
                   className="sm:col-span-2"
                 >
-                  <input dir="ltr" autoComplete="off" spellCheck={false} value={draft.payoutIban} onChange={e => set("payoutIban", e.target.value)} className={fieldClass} />
+                  <input id={`store-${vendorId}-iban`} dir="ltr" autoComplete="off" spellCheck={false} value={draft.payoutIban} onChange={e => set("payoutIban", e.target.value)} className={fieldClass} />
                 </Field>
               </div>
             </fieldset>

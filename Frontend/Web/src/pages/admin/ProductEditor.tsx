@@ -51,7 +51,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { OPTION_NAME_MAX, OPTION_VALUE_MAX, optionPairs, optionPairsProblem, optionsDistinguish, optionsRecord, varyingOptionNames, type OptionPair } from "@shared/inventory/variantOptions";
 import { shopHref } from "@/lib/portalHost";
-import { MAX_PHOTOS, galleryProblems, warrantyRequired } from "@shared/inventory/productDraft";
+import { MAX_DESCRIPTION, MAX_PHOTOS, MAX_TITLE, galleryProblems, warrantyRequired } from "@shared/inventory/productDraft";
 import { merchantWarranty } from "@shared/commerce/productDetail";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 
@@ -85,6 +85,9 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
 
   const [specs, setSpecs] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState({ title: "", titleAr: "", description: "", descriptionAr: "", categoryId: "", tags: "" });
+  /* Save pressed on the details with no name: said under the box, where the
+     button greyed out with no sentence beside it. */
+  const [detailsTried, setDetailsTried] = useState(false);
   const [images, setImages] = useState<{ url: string; altText: string; kind: "image" | "video"; posterUrl: string }[]>([]);
   /* Save pressed on the gallery: each row's problem is said under its box. */
   const [imagesTried, setImagesTried] = useState(false);
@@ -303,8 +306,10 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
     ...(mayMove ? [{ id: "store", label: "admin.sectionStore" as MessageKey }] : []),
     ...(mayDelete ? [{ id: "delete", label: "admin.deleteProduct" as MessageKey }] : []),
   ];
-  const saveButton = (pending: boolean, onClick: () => void, disabled = false) => (
-    <button type="button" onClick={onClick} disabled={pending || disabled} className={buttonClass.primary}>
+  /* No flag to grey it out by: a section says its problems under their boxes
+     when Save is pressed, never a dead button. */
+  const saveButton = (pending: boolean, onClick: () => void) => (
+    <button type="button" onClick={onClick} disabled={pending} className={buttonClass.primary}>
       {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
       {t(pending ? "admin.saving" : "admin.save")}
     </button>
@@ -396,22 +401,41 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
           <Card
             id="details"
             title={t("admin.sectionDetails")}
-            footer={mayEdit ? saveButton(save.isPending, () => save.mutate({
-              id: row.id,
-              title: draft.title,
-              titleAr: draft.titleAr || null,
-              description: draft.description || null,
-              descriptionAr: draft.descriptionAr || null,
-              categoryId: draft.categoryId ? Number(draft.categoryId) : null,
-              tags: draft.tags.split(",").map(tag => tag.trim()).filter(Boolean),
-            }), !draft.title.trim()) : null}
+            footer={mayEdit ? saveButton(save.isPending, () => {
+              if (!draft.title.trim()) {
+                setDetailsTried(true);
+                document.getElementById("editor-title")?.focus();
+                return;
+              }
+              setDetailsTried(false);
+              save.mutate({
+                id: row.id,
+                title: draft.title,
+                titleAr: draft.titleAr || null,
+                description: draft.description || null,
+                descriptionAr: draft.descriptionAr || null,
+                categoryId: draft.categoryId ? Number(draft.categoryId) : null,
+                tags: draft.tags.split(",").map(tag => tag.trim()).filter(Boolean),
+              });
+            }) : null}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <Labelled label={t("admin.fieldTitle")}>
-                <input dir="auto" value={draft.title} disabled={!mayEdit} onChange={e => setDraft({ ...draft, title: e.target.value })} aria-invalid={!draft.title.trim()} className={inputClass} />
+                <input
+                  id="editor-title"
+                  dir="auto"
+                  value={draft.title}
+                  maxLength={MAX_TITLE}
+                  disabled={!mayEdit}
+                  onChange={e => setDraft({ ...draft, title: e.target.value })}
+                  aria-invalid={detailsTried && !draft.title.trim() ? true : undefined}
+                  aria-describedby={detailsTried && !draft.title.trim() ? "editor-title-problem" : undefined}
+                  className={inputClass}
+                />
+                {detailsTried && !draft.title.trim() ? <ProblemLine id="editor-title-problem" className="mt-1.5">{t("admin.newTitleRequired")}</ProblemLine> : null}
               </Labelled>
               <Labelled label={t("admin.fieldTitleAr")}>
-                <input dir="rtl" lang="ar" value={draft.titleAr} disabled={!mayEdit} onChange={e => setDraft({ ...draft, titleAr: e.target.value })} className={inputClass} />
+                <input dir="rtl" lang="ar" value={draft.titleAr} maxLength={MAX_TITLE} disabled={!mayEdit} onChange={e => setDraft({ ...draft, titleAr: e.target.value })} className={inputClass} />
               </Labelled>
               <Labelled label={t("admin.fieldCategory")} className="sm:col-span-2">
                 <Select value={draft.categoryId} disabled={!mayEdit} onChange={e => setDraft({ ...draft, categoryId: e.target.value })} className={inputClass}>
@@ -422,10 +446,10 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                 </Select>
               </Labelled>
               <Labelled label={t("admin.fieldDescription")} className="sm:col-span-2">
-                <textarea dir="auto" value={draft.description} disabled={!mayEdit} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={6} className={`${inputClass} h-auto min-h-36 py-2.5 leading-6`} />
+                <textarea dir="auto" value={draft.description} maxLength={MAX_DESCRIPTION} disabled={!mayEdit} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={6} className={`${inputClass} h-auto min-h-36 py-2.5 leading-6`} />
               </Labelled>
               <Labelled label={t("admin.fieldDescriptionAr")} hint={t("admin.fieldDescriptionArHint")} className="sm:col-span-2">
-                <textarea dir="rtl" lang="ar" value={draft.descriptionAr} disabled={!mayEdit} onChange={e => setDraft({ ...draft, descriptionAr: e.target.value })} rows={4} className={`${inputClass} h-auto min-h-28 py-2.5 leading-6`} />
+                <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_DESCRIPTION} disabled={!mayEdit} onChange={e => setDraft({ ...draft, descriptionAr: e.target.value })} rows={4} className={`${inputClass} h-auto min-h-28 py-2.5 leading-6`} />
               </Labelled>
               <Labelled label={t("admin.fieldTags")} hint={t("admin.tagsHint")} className="sm:col-span-2">
                 <input dir="auto" value={draft.tags} disabled={!mayEdit} onChange={e => setDraft({ ...draft, tags: e.target.value })} className={inputClass} />

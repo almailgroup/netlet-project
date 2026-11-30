@@ -254,6 +254,20 @@ describe("a product's journey from the admin portal to the shop", () => {
     })).rejects.toThrow();
   });
 
+  /* A logo is drawn as a picture on every store card, and the schema took any
+     string `new URL` parses: "javascript:alert(1)" was saved. It is the
+     gallery's rule now, refused with a sentence the store's page can say. */
+  it("refuses a logo that is not a web address or an upload, saying so", async () => {
+    const [admin] = await db.select().from(users).where(eq(users.id, ids.admin));
+    const adminCaller = appRouter.createCaller(contextFor(admin as User));
+    await expect(adminCaller.inventory.vendors.updateProfile({ vendorId: ids.vendor, logoUrl: "javascript:alert(1)" }))
+      .rejects.toThrow(/admin\.logoUrlShape/);
+    await expect(adminCaller.inventory.vendors.updateProfile({ vendorId: ids.vendor, logoUrl: "not a url" }))
+      .rejects.toThrow(/admin\.logoUrlShape/);
+    const saved = await adminCaller.inventory.vendors.updateProfile({ vendorId: ids.vendor, logoUrl: "https://example.test/logo.png" });
+    expect(saved.logoUrl).toBe("https://example.test/logo.png");
+  });
+
   /* Registration refuses a password of a common shape at any length, and the
      comment on these two schemas said an administrator could set nothing
      weaker than the person could set themselves — yet both took "password1".

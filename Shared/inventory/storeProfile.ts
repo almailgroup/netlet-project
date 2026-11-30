@@ -12,6 +12,21 @@
  * one, because it looks done.
  */
 
+import { acceptableImageUrl } from "../commerce/media.js";
+
+/** The longest description a store may write, in either language. */
+export const MAX_STORE_DESCRIPTION = 4000;
+
+/**
+ * A logo is drawn as a picture on every store card: an absolute http(s)
+ * address or one of NetLet's own uploads, the gallery's rule. The schema
+ * once took anything `new URL` parses, so "javascript:alert(1)" was saved.
+ */
+export function logoUrlProblem(value: string): "admin.logoUrlShape" | null {
+  const trimmed = value.trim();
+  return !trimmed || acceptableImageUrl(trimmed) ? null : "admin.logoUrlShape";
+}
+
 /** The six governorates, matching the delivery zones in `Shared/customer.ts`. */
 export const GOVERNORATES = [
   "capital",
