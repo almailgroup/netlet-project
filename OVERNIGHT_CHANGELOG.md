@@ -815,6 +815,24 @@ were widened each time one got past them, on the website and in the app.
     second press would have bought the months again. After any failure the
     website and the app now read the membership and the points again first.
 
+
+#### Left for the owner (found tonight, not changed)
+
+- **One account can hold two carts on two devices.** Signed in on a laptop
+  with earbuds in the cart, then on a phone as a guest adding a speaker and
+  signing in: the phone keeps the speaker, the laptop keeps the earbuds, and
+  neither shows both. Nothing is lost, but it is not one cart. Shops like
+  Amazon and noon merge the two at sign-in. That is a change to how the cart
+  works on the website and in the app together, so it was left as a question
+  rather than done overnight: **should a guest's cart be merged into the
+  account's cart at sign-in?**
+- **English product names on the Arabic shop sit on the left of their
+  cards**, each taking its own writing direction, while the price under them
+  sits on the right. It has been that way since the cards were made. On the
+  invoice the same thing was plainly wrong and is fixed (79); on the cards it
+  is a matter of taste: the names could sit on the right, under each other
+  with the prices, if preferred.
+
 ## Night of 18–19 November 2026
 
 Autonomous work through the night of 18–19 November 2026, until 08:00 in
