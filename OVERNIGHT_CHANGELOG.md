@@ -800,6 +800,15 @@ were widened each time one got past them, on the website and in the app.
     And on the Arabic invoice an English store or product name stood at the
     far left edge, away from its heading; it sits under its heading now.
     Checked at 320 and 390 in both languages: no sideways scroll, axe clean.
+80. **An order whose answer is lost no longer reads as "not placed".** If
+    the connection drops just after the server has placed the order, checkout
+    used to say "That order could not be placed" and then show an empty cart,
+    which invites adding everything again and ordering twice. It now says "We
+    could not confirm that your order was placed. Check My orders before
+    trying again." and the emptied page leads to My orders, on the website
+    and in the app. Walked with the answer cut on its way back, in both
+    languages. A session that has expired is still said as not placed, with
+    the sign-in offered and the cart kept.
 
 ## Night of 18–19 November 2026
 

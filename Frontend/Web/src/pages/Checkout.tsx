@@ -45,6 +45,7 @@ import { privatePageMeta } from "@shared/seo";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { BareHeader } from "@/components/layout/BareHeader";
 import { BUTTON_PLAIN, BUTTON_PRIMARY, CARD, EmptyState, PAGE_SPACE, PageHeading } from "@/components/layout/Page";
+import { emptiedNoteKey, placeFailure } from "@/lib/placeOutcome";
 import { PhoneActionBar } from "@/components/layout/PhoneActionBar";
 import { DeliveryZoneDialog, useDeliveryAddress } from "@/components/cart/DeliveryAddressCard";
 import { useBeyondScreen } from "@/hooks/useBeyondScreen";
@@ -171,7 +172,13 @@ export default function Checkout() {
       /* Back to the page, whose own line says what stands in the way now. */
       setConfirming(null);
       refusedHaptic();
-      toast.error(isMessageKey(error.message) ? t(error.message) : t("checkout.placeFailed"));
+      /* The server's own refusal says the order was not placed. No answer at
+         all — a dropped connection, the client's deadline, a fault — may be
+         an order placed and its answer lost, so it is never said as "could
+         not be placed" (`lib/placeOutcome.ts`). */
+      toast.error(isMessageKey(error.message)
+        ? t(error.message)
+        : t(placeFailure(error) === "refused" ? "checkout.placeFailed" : "checkout.unconfirmed"));
       /* A refusal is nearly always the bag having moved under the page — sold
          out, a code that stopped, the same bag ordered in another tab
          (`order.cartChanged`) — so the bag is read again, and the orders with
@@ -309,10 +316,12 @@ export default function Checkout() {
   /* The bag could not be read: not empty, and nothing to check out until it is. */
   const unreadBag = unread && !items.length && !placed;
   const empty = !settling && !unreadBag && !items.length && !placed && !place.isPending;
-  /* What the last press was refused for, while nothing has been pressed since. */
-  const refusedKey = place.error && isMessageKey(place.error.message) ? place.error.message : null;
-  const refusedNote = refusedKey ? t(refusedKey) : null;
-  const orderedElsewhere = refusedKey === "order.cartChanged";
+  /* After a press that failed, an emptied checkout says why it is empty: the
+     cart changed under the press, or the order may have gone through and its
+     answer been lost. Either way the orders are where to look. */
+  const emptiedKey = emptiedNoteKey(place.error?.message ?? null, place.isError);
+  const refusedNote = emptiedKey ? t(emptiedKey) : null;
+  const orderedElsewhere = emptiedKey !== null;
   const placeLabel = t(place.isPending ? "checkout.placing" : "checkout.placeOrder");
   const totalText = settling ? null : money(payable);
 
@@ -327,11 +336,11 @@ export default function Checkout() {
           {unreadBag ? (
             <BagUnread heading="h2" />
           ) : empty ? (
-            /* A refusal that left the page empty — the same bag ordered in
-               another tab a moment ago (`order.cartChanged`) — is said here
-               as well as in its toast, which is gone in a few seconds; its
-               sentence sends the shopper to their orders, so the way there
-               leads. */
+            /* A press that failed and left the page empty — the same bag
+               ordered in another tab a moment ago (`order.cartChanged`), or
+               an order placed whose answer was lost — is said here as well
+               as in its toast, which is gone in a few seconds; the sentence
+               sends the shopper to their orders, so the way there leads. */
             <EmptyState icon={<ShoppingBag className="size-6" />} title={t("cart.empty")} note={refusedNote ?? t("checkout.emptyNote")}>
               {orderedElsewhere ? <Link href="/account/orders" className={BUTTON_PRIMARY}>{t("account.myOrders")}</Link> : null}
               <Link href="/" className={orderedElsewhere ? BUTTON_PLAIN : BUTTON_PRIMARY}>{t("header.continueShopping")}</Link>

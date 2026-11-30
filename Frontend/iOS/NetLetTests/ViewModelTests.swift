@@ -701,6 +701,27 @@ final class CheckoutViewModelTests: XCTestCase {
         XCTAssertEqual(defaults.object(forKey: CheckoutViewModel.lastAddressKey) as? Int, 8, "the next order starts from it")
     }
 
+    /// No answer may be an order placed and its answer lost; the server's own
+    /// refusal is not. And an emptied checkout after either leads to My orders.
+    func testAPressThatGotNoAnswerIsNotSaidAsNotPlaced() {
+        XCTAssertTrue(CheckoutViewModel.unanswered(.timedOut))
+        XCTAssertTrue(CheckoutViewModel.unanswered(.transport("The network connection was lost.")))
+        XCTAssertTrue(CheckoutViewModel.unanswered(.decoding("not JSON")))
+        XCTAssertTrue(CheckoutViewModel.unanswered(.unexpected(status: 504)))
+        XCTAssertTrue(CheckoutViewModel.unanswered(.server(code: "INTERNAL_SERVER_ERROR", message: "", status: 500)))
+        XCTAssertFalse(CheckoutViewModel.unanswered(.server(code: "BAD_REQUEST", message: "order.outOfStock", status: 400)))
+        XCTAssertFalse(CheckoutViewModel.unanswered(.offline), "a phone that was offline never sent it")
+        XCTAssertFalse(CheckoutViewModel.unanswered(.cancelled))
+
+        XCTAssertEqual(CheckoutViewModel.emptiedNoteKey(refusalKey: "order.cartChanged"), "order.cartChanged")
+        XCTAssertEqual(CheckoutViewModel.emptiedNoteKey(refusalKey: "checkout.unconfirmed"), "checkout.maybePlaced")
+        XCTAssertEqual(CheckoutViewModel.emptiedNoteKey(refusalKey: "order.empty"), "checkout.maybePlaced")
+        XCTAssertNil(CheckoutViewModel.emptiedNoteKey(refusalKey: nil))
+        for key in ["checkout.unconfirmed", "checkout.maybePlaced", "order.cartChanged"] {
+            XCTAssertTrue(Phrasebook.shared.has(key), "\(key) is not in the app's dictionary")
+        }
+    }
+
     func testAnAddressKeptAsALineIsSentAsItsLine() async throws {
         let orders = FakeOrderService()
         let model = CheckoutViewModel(orders: orders, account: FakeAccountService(), defaults: isolatedDefaults())

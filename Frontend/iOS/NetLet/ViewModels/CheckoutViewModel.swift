@@ -56,6 +56,30 @@ final class CheckoutViewModel {
         book.first { $0.id == lastUsed } ?? book.first
     }
 
+    /// A press on Confirm that got no answer — a dropped connection, a timeout,
+    /// a fault, an answer that could not be read — rather than the server's
+    /// own refusal. The server commits the order first and answers second, so
+    /// the order may have been placed and its answer lost: it is never said as
+    /// "could not be placed", which over an order that exists invites a second
+    /// one by hand (the web's `placeFailure`). A phone that was offline never
+    /// sent it.
+    nonisolated static func unanswered(_ error: APIError) -> Bool {
+        switch error {
+        case .server(_, _, let status): return status >= 500
+        case .timedOut, .transport, .decoding, .unexpected: return true
+        case .offline, .cancelled: return false
+        }
+    }
+
+    /// What an emptied checkout says after a press that failed (the web's
+    /// `emptiedNoteKey`): the cart having changed under it when that is what
+    /// the server said, else that the order may have gone through; nothing
+    /// when no press failed.
+    nonisolated static func emptiedNoteKey(refusalKey: String?) -> String? {
+        guard let refusalKey else { return nil }
+        return refusalKey == "order.cartChanged" ? "order.cartChanged" : "checkout.maybePlaced"
+    }
+
     /// The driver's number: the address's, else the account's, else typed here.
     func phone(for address: SavedAddress?) -> String {
         address?.contactPhone?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty

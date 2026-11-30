@@ -94,15 +94,16 @@ private struct CheckoutForm: View {
                 EmptyStateView(
                     systemImage: "bag",
                     title: l.t("cart.empty"),
-                    // A refusal that emptied the page (the same bag ordered a
-                    // moment ago) is said here: the line above Place order
-                    // that says one is not drawn over an empty bag. Its
-                    // sentence sends the shopper to their orders, so that is
-                    // where the button goes.
-                    note: model.refusal.map { l.t(refusalKey($0)) } ?? l.t("checkout.emptyNote"),
-                    actionTitle: l.t(orderedElsewhere ? "account.myOrders" : "header.continueShopping")
+                    // A press that failed and left the page empty — the same
+                    // bag ordered a moment ago, or an order placed whose
+                    // answer was lost — is said here: the line above Place
+                    // order that says a refusal is not drawn over an empty
+                    // bag. The sentence sends the shopper to their orders, so
+                    // that is where the button goes.
+                    note: l.t(emptiedNoteKey ?? "checkout.emptyNote"),
+                    actionTitle: l.t(emptiedNoteKey != nil ? "account.myOrders" : "header.continueShopping")
                 ) {
-                    let toOrders = orderedElsewhere
+                    let toOrders = emptiedNoteKey != nil
                     path?.wrappedValue = NavigationPath()
                     if toOrders {
                         app.accountPath = NavigationPath([Route.orders])
@@ -296,14 +297,14 @@ private struct CheckoutForm: View {
         if elsewhere { app.selectedTab = .cart }
     }
 
-    /// The order was refused because the bag was ordered, or changed, somewhere
-    /// else while it was going through (`order.cartChanged`).
-    private var orderedElsewhere: Bool {
-        guard let refusal = model.refusal else { return false }
-        return refusalKey(refusal) == "order.cartChanged"
+    /// What the empty page says after a press that failed, if one did.
+    private var emptiedNoteKey: String? {
+        CheckoutViewModel.emptiedNoteKey(refusalKey: model.refusal.map { refusalKey($0) })
     }
 
     private func refusalKey(_ error: APIError) -> String {
+        // No answer at all may be an order placed and its answer lost.
+        if CheckoutViewModel.unanswered(error) { return "checkout.unconfirmed" }
         let key = error.messageKey(knownKey: l.phrasebook.has)
         return key == "error.serverProblem" ? "checkout.placeFailed" : key
     }
@@ -329,7 +330,8 @@ private struct CheckoutForm: View {
             // sold out, a code that stopped, the same bag ordered a moment
             // ago (`order.cartChanged`) — so the bag is read again, the web's
             // rule, and the Orders tile with it. Once the bag reads empty the
-            // page is "Your cart is empty", which says the refusal as its note.
+            // page is "Your cart is empty", which says why and leads to My
+            // orders (`emptiedNoteKey`).
             app.accountHome.markStale()
             await app.cart.refresh()
             return

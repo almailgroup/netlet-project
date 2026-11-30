@@ -32,6 +32,8 @@ export const laterEn = {
   "checkout.placeBar": "Order total and Place order",
   "checkout.placing": "Placing your order…",
   "checkout.placeFailed": "That order could not be placed. Nothing has been charged.",
+  "checkout.unconfirmed": "We could not confirm that your order was placed. Check My orders before trying again.",
+  "checkout.maybePlaced": "There is nothing left to order here. If your order went through, you will find it under My orders.",
   "checkout.signInToOrder": "Your orders stay on your account, so you can find them and return them later.",
 
   /* Referrals and points (3.1.14, 3.1.15). */
@@ -2291,6 +2293,8 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "checkout.placeBar": "إجمالي الطلب وإتمامه",
   "checkout.placing": "جارٍ إتمام طلبك…",
   "checkout.placeFailed": "تعذّر إتمام الطلب. لم يُخصم أي مبلغ.",
+  "checkout.unconfirmed": "تعذّر التأكد من تسجيل طلبك. راجع «طلباتي» قبل المحاولة من جديد.",
+  "checkout.maybePlaced": "لم يبقَ هنا ما تطلبه. إن كان طلبك قد سُجّل فستجده في «طلباتي».",
   "checkout.signInToOrder": "تبقى طلباتك في حسابك، فتجدها وتُرجعها لاحقاً.",
 
   /* الدعوات والنقاط. */

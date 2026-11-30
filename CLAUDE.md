@@ -3629,6 +3629,30 @@ before the fix). Points, a membership bought with them, a standing order, a
 return and a payout run each had their own lock or index already; the order
 was the one without.
 
+**A press on Confirm that got no answer is never said as "not placed".** The
+server commits the order and then answers, so a connection that drops in
+between, the client's own deadline or a fault after the commit leaves an order
+that exists and a page that heard nothing. Checkout said "That order could not
+be placed. Nothing has been charged." for that as for a refusal, and once the
+bag was read again showed a plain empty cart — an invitation to add everything
+again and order twice by hand. `lib/placeOutcome.ts` is the rule, pure:
+`placeFailure` reads a failure as `refused` only when the server said so (a
+4xx) and `unanswered` otherwise, which is said as `checkout.unconfirmed` ("We
+could not confirm that your order was placed. Check My orders before trying
+again."); and `emptiedNoteKey` is what an emptied checkout says after any
+press that failed — `order.cartChanged` when that is what the server said,
+else `checkout.maybePlaced` ("If your order went through, you will find it
+under My orders") — with My orders leading. The app's twins are
+`CheckoutViewModel.unanswered` (a phone that was offline never sent it, so
+that is not one; an answer that could not be decoded is) and
+`emptiedNoteKey`, tested on the same cases. A second try after a lost answer
+is refused by the emptied bag, so the server places nothing twice either way.
+Walked with the answer cut on its way back (Playwright's `route.fetch()` then
+`abort`): one order, the unconfirmed toast, the empty page leading to My
+orders, at 320, 390 and 1440 in both languages, axe clean. A session that
+ended (a 401) is a refusal and still says "could not be placed" over the
+sign-in card, the bag kept.
+
 **The order reference is not the serial id.** `NL-20260915-QRTVW` carries the
 date so support can find it without a lookup, and a random tail so a shopper who
 orders twice cannot tell how many orders NetLet took in between. The alphabet
