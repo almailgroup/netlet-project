@@ -36,10 +36,10 @@ import { HELP_GROUPS, helpParams, MAX_HELP_QUESTION } from "@shared/commerce/hel
 import { useReturnWindow } from "@/hooks/useReturnWindow";
 import { phoneLink, whatsappLink } from "@shared/commerce/support";
 import { displayNumber } from "@shared/commerce/contact";
-import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
+import type { MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
 import { ArrowRight, ChevronDown, LoaderCircle, MessageCircle, Phone, Search, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { GuideCard } from "@/components/guides/GuideCard";
 import { IssueCentre } from "@/components/help/IssueCentre";
@@ -72,14 +72,34 @@ export default function Help() {
   );
 }
 
-function OrderLookup() {
-  const { t } = useTranslation();
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/**
+ * An order found by its number and the email it was placed with.
+ *
+ * Its problems are the shop's, said under the box with the press, and the
+ * first takes focus: it left them to the browser, whose "Please fill out this
+ * field" is in the browser's language rather than the page's. And a request
+ * that failed says so (`tError`, which names one that never reached NetLet):
+ * every failure read as "No order matches that number and email", which is a
+ * claim about an order nobody had asked about.
+ */
+export function OrderLookup() {
+  const { t, tError } = useTranslation();
   const { isAuthenticated } = useAuth();
   const formatDate = useDateFormat();
   const [reference, setReference] = useState("");
   const [email, setEmail] = useState("");
+  const [tried, setTried] = useState(false);
+  const referenceBox = useRef<HTMLInputElement>(null);
+  const emailBox = useRef<HTMLInputElement>(null);
   const lookup = trpc.help.lookupOrder.useMutation();
   const error = lookup.error?.message;
+  const referenceIssue: MessageKey | null = reference.trim() ? null : "help.lookupReferenceRequired";
+  const shownEmail = email.trim();
+  const emailIssue: MessageKey | null = !shownEmail ? "auth.emailRequired" : !EMAIL_SHAPE.test(shownEmail) ? "auth.emailInvalid" : null;
+  const referenceError = tried ? referenceIssue : null;
+  const emailError = tried ? emailIssue : null;
 
   return (
     <section aria-labelledby="lookup-title" className={card}>
@@ -94,22 +114,31 @@ function OrderLookup() {
       ) : (
         <form
           className="mt-3"
-          onSubmit={event => { event.preventDefault(); lookup.mutate({ reference, email }); }}
+          noValidate
+          onSubmit={event => {
+            event.preventDefault();
+            setTried(true);
+            if (referenceIssue) { referenceBox.current?.focus(); return; }
+            if (emailIssue) { emailBox.current?.focus(); return; }
+            lookup.mutate({ reference: reference.trim(), email: shownEmail });
+          }}
         >
           <label className="block text-[13px] font-semibold">
             {t("help.lookupReference")}
-            <input dir="ltr" value={reference} onChange={event => setReference(event.target.value)} autoComplete="off" required maxLength={40} aria-describedby="lookup-note" className={field} />
+            <input ref={referenceBox} dir="ltr" value={reference} onChange={event => setReference(event.target.value)} autoComplete="off" maxLength={40} aria-invalid={referenceError ? true : undefined} aria-describedby={referenceError ? "lookup-reference-error lookup-note" : "lookup-note"} className={field} />
           </label>
+          {referenceError ? <p id="lookup-reference-error" className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t(referenceError)}</p> : null}
           <p id="lookup-note" className="mt-1 text-[12px] leading-5 ink-muted">{t("help.lookupNote")}</p>
           <label className="mt-3 block text-[13px] font-semibold">
             {t("help.lookupEmail")}
-            <input dir="ltr" type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required maxLength={320} className={field} />
+            <input ref={emailBox} dir="ltr" type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" maxLength={320} aria-invalid={emailError ? true : undefined} aria-describedby={emailError ? "lookup-email-error" : undefined} className={field} />
           </label>
+          {emailError ? <p id="lookup-email-error" className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t(emailError)}</p> : null}
           <button type="submit" disabled={lookup.isPending} className="glass glass-navy pressable mt-4 inline-flex items-center gap-2 rounded-full px-5 py-3 text-[14px] font-bold disabled:opacity-60">
             {lookup.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t("help.lookupButton")}
           </button>
           <div aria-live="polite">
-            {error ? <p className="mt-3 text-[13px] font-semibold text-[#8c2f22]">{isMessageKey(error) ? t(error) : t("help.lookupNone")}</p> : null}
+            {error ? <p className="mt-3 text-[13px] font-semibold text-[#8c2f22]">{tError(error)}</p> : null}
             {lookup.isSuccess && !lookup.data ? <p className="mt-3 text-[13px] font-semibold text-[#8c2f22]">{t("help.lookupNone")}</p> : null}
             {lookup.data ? (
               <div className="mt-4 rounded-xl border border-[#e6e9ef] p-4">

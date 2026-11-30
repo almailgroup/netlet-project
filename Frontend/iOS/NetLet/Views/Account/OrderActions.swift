@@ -264,7 +264,7 @@ struct OrderActionsBar: View {
             Haptics.succeeded()
             var said = l.t("orders.buyAgainDone", ["count": "\(answer.added)"])
             if !answer.skipped.isEmpty {
-                said += "\n" + l.t("orders.buyAgainSkipped", ["items": answer.skipped.map(\.title).joined(separator: ", ")])
+                said += "\n" + l.t("orders.buyAgainSkipped", ["items": l.list(answer.skipped.map(\.title))])
             }
             app.toast(said)
         } catch {

@@ -71,7 +71,7 @@ struct PortalBundlesView: View {
                 ForEach(members) { member in memberRow(member) }
                 let fromShops = Array(Set(members.filter(\.fromShop).compactMap(\.vendorName))).sorted()
                 if !fromShops.isEmpty {
-                    PortalNotice(text: l.t("admin.bundleAskedNote", ["stores": fromShops.joined(separator: ", ")]))
+                    PortalNotice(text: l.t("admin.bundleAskedNote", ["stores": l.list(fromShops)]))
                 }
                 finder
                 Button { Task { await save() } } label: {

@@ -509,7 +509,7 @@ private struct VariantsSection: View {
             // variant apart, by name otherwise (`choiceMode`).
             if product.variants.count > 1 {
                 Label(ListingRules.optionsDistinguish(records)
-                      ? l.t("admin.variantsByOptions", ["names": ListingRules.varyingOptionNames(records).joined(separator: l.current == .ar ? "، " : ", ")])
+                      ? l.t("admin.variantsByOptions", ["names": l.list(ListingRules.varyingOptionNames(records))])
                       : l.t("admin.variantsByName"), systemImage: "info.circle")
                     .font(.inter(13)).foregroundStyle(Brand.body).fixedSize(horizontal: false, vertical: true)
             }
@@ -828,7 +828,7 @@ private struct ShippingSection: View {
                 }
                 // Anything the schema does not know is kept, listed and untouched.
                 if !kept.isEmpty {
-                    Text(l.t("admin.specificationsKept", ["rows": kept.map(\.label).joined(separator: ", ")])).font(.footnote).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+                    Text(l.t("admin.specificationsKept", ["rows": l.list(kept.map(\.label))])).font(.footnote).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 if mayEdit {
                     SectionSave(pending: saving) {

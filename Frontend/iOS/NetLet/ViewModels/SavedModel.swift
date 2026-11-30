@@ -20,6 +20,10 @@ final class SavedModel {
     private(set) var ids: [String]
     /// What is on the shopper's wishlists, once each; empty signed out.
     private(set) var wished: [String] = []
+    /// Signed in and the lists could not be read, so an empty `wished` is not
+    /// "none" — the account's Saved items and wishlists tile says it could not
+    /// load rather than "Nothing saved yet", the web's `wishedUnread`.
+    private(set) var wishedUnread = false
     private var signedIn = false
     /// Signed in and the account's list could not be read: the Saved page
     /// says so with Try again rather than "nothing saved yet", the web's
@@ -40,6 +44,12 @@ final class SavedModel {
 
     /// Whether the heart is filled: in Saved, or on a wishlist.
     func isHearted(_ productId: String) -> Bool { ids.contains(productId) || wished.contains(productId) }
+
+    /// Every heart, Saved first and then the wishlists, once each — the web's
+    /// `heartedIds`, which the account's "Saved items and wishlists" tile
+    /// draws. It drew Saved alone, so a shopper whose hearts all went to a
+    /// list was told "Nothing saved yet" under the tile's own name.
+    var hearted: [String] { ids + wished.filter { !ids.contains($0) } }
 
     /// The account's list, with this device's added to it — and then this
     /// device's emptied, the web's rule: kept, it was merged in again at every
@@ -73,14 +83,20 @@ final class SavedModel {
     /// The lists read again — after an item is added to or taken off one
     /// somewhere other than the heart.
     func refreshWished() async {
-        guard signedIn, let stored = try? await account.wishedProducts() else { return }
+        guard signedIn else { return }
+        guard let stored = try? await account.wishedProducts() else {
+            wishedUnread = true
+            return
+        }
         wished = stored
+        wishedUnread = false
     }
 
     /// Back to the hearts kept on this device.
     func signedOut() {
         signedIn = false
         unread = false
+        wishedUnread = false
         ids = deviceIds
         wished = []
     }

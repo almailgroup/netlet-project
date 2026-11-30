@@ -2267,7 +2267,7 @@ day the text changed, so an application records which text was accepted —
 **and it is said as that day** wherever a page shows it (`/sell`'s tick box,
 the agreement's own page, the applications desk): written raw, "version
 2026-10-26" broke at its hyphen inside the Arabic sentence
-(`agreementVersion.test.ts`). It says nothing about who keeps delivery fees, because nobody has decided; same
+(`agreementVersion.test.ts`); the app's tick box says the day too. It says nothing about who keeps delivery fees, because nobody has decided; same
 caveat as the other two about a lawyer.
 
 **The bag has a page.** `/cart` answered 404 because the bag was only a
@@ -3112,7 +3112,9 @@ addresses (`Route.from`; `SavedView(initialTab:)`, `WishlistsTab`).
 hearts all went to a list was told "Nothing saved yet" under the tile's
 own name. While the lists are first read it is its outline
 (`wishedReading`), and a list that could not be read is said
-(`wishedUnread`), never "nothing saved".
+(`wishedUnread`), never "nothing saved". The app's tile is the same
+(`AccountHome`'s saved ids are `SavedModel`'s hearts, its own and the
+wishlists', `testTheSavedTileHoldsTheWishlistsToo`).
 
 **Browsing history is a row of the account, less prominent than the home's
 shelf, on the owner's word** ("keep management in the account … view, remove
@@ -10559,7 +10561,8 @@ whole block is the intent, which is why the guard polices `ltr` and leaves
 payout run's skipped stores with Arabic ones in English. Not
 `Intl.ListFormat`'s "and", which in Arabic joins the و to the next word, so a
 Latin store name read "وGadget Hub". `listText.test.ts` fails on a list joined
-by hand where it is drawn.
+by hand where it is drawn; the app's sentences join through `l.list`
+(`testAListTakesThePagesComma`).
 
 **Spacing never sits on a run with its own direction.** A logical margin or
 padding (`ms-`, `me-`, `ps-`, `pe-`) resolves against the element's *own*
@@ -10947,6 +10950,20 @@ the page had drawn. Three things said something false:
   refresh that fails keeps the reviews drawn (`ReviewsSection.readReviews`,
   `ReviewsFailedUITests`, through `-NetLetDemoOffline reviews.forProduct`).
   The web's is behind `QueryGate`.
+
+- **"Find an order" says a failed request as one, never as no order.** The
+  help page's lookup, signed out, read every failure as "No order matches that
+  number and email" — offline included, on the web and in the app, a claim
+  about an order nobody had asked about. It is `tError` on the web
+  (`error.network` for a request that never reached NetLet) and the failure's
+  own key in the app; only the server's null is "no order", and in the app a
+  number too long for the shape. **Its problems are the shop's**: the web left
+  an empty box to the browser's "Please fill out this field", in the browser's
+  language rather than the page's, and the app greyed Look it up out with no
+  sentence. Both now say under the box with the press — "Enter the order
+  number" (`help.lookupReferenceRequired`), the sign-in form's two email
+  sentences — and the web focuses the first (`OrderLookup.test.ts`, which
+  failed on the old form).
 
 - **The help centre's answer that could not be read still leads somewhere.**
   An issue chosen, an order picked and `support.selfHelp` failing left the

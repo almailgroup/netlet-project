@@ -293,10 +293,12 @@ private struct ShareLocationCard: View {
         }
     }
 
+    /// A refused stop is said, and the last position is still drawn as shown:
+    /// shoppers can still see it, and "Remove my last position" asks again.
     private func stop() async {
         sharer.stop()
-        _ = try? await app.services.api.call(API.stopSharing)
-        stillVisible = false
+        let stopped = await app.attempt(fallback: "admin.saveFailed") { _ = try await app.services.api.call(API.stopSharing) }
+        stillVisible = !stopped
     }
 }
 

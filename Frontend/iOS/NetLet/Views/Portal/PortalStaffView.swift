@@ -129,7 +129,7 @@ struct PortalStaffView: View {
     private func opens(_ areas: [String]?) -> String {
         guard let areas else { return l.t("team.fullAdminNote") }
         let order = PortalRules.shared.team?.areas ?? areas
-        return order.filter { areas.contains($0) }.map { l.t("team.area.\($0)") }.joined(separator: l.current == .ar ? "، " : ", ")
+        return l.list(order.filter { areas.contains($0) }.map { l.t("team.area.\($0)") })
     }
 
     private func dates(_ member: TeamMemberRow) -> String {
@@ -321,8 +321,7 @@ private struct AddToTeamCard: View {
     private var chosenOpens: String {
         if roleId == Self.fullChoice { return l.t("team.fullAdminNote") }
         let areas = chosenRole?.areas ?? []
-        return (PortalRules.shared.team?.areas ?? areas).filter { areas.contains($0) }.map { l.t("team.area.\($0)") }
-            .joined(separator: l.current == .ar ? "، " : ", ")
+        return l.list((PortalRules.shared.team?.areas ?? areas).filter { areas.contains($0) }.map { l.t("team.area.\($0)") })
     }
 
     private func add() async {

@@ -5,6 +5,32 @@ import XCTest
 /// owner's word: drawn by store, it printed the sum as it was, and a whole
 /// dinar loses its decimals, so free delivery read "KWD 0".
 final class CartSummaryTests: XCTestCase {
+    /// "Picked for you" says what it learned from by each department's or
+    /// occasion's own name, the web's `shownTerm`, on its cases.
+    func testATasteTermIsSaidByItsOwnName() {
+        let departments = ReferenceData.shared.departments
+        let occasions = ReferenceData.shared.occasions
+        XCTAssertEqual(TasteWords.key(for: "home & kitchen", departments: departments, occasions: occasions), "category.homeKitchen")
+        XCTAssertEqual(TasteWords.key(for: "Electronics", departments: departments, occasions: occasions), "category.electronics")
+        XCTAssertEqual(TasteWords.key(for: "back to school", departments: departments, occasions: occasions), "occasion.backToSchool")
+        XCTAssertEqual(TasteWords.key(for: "العودة إلى المدارس", departments: departments, occasions: occasions), "occasion.backToSchool")
+        XCTAssertNil(TasteWords.key(for: "eid", departments: departments, occasions: occasions), "two occasions share it")
+        XCTAssertNil(TasteWords.key(for: "handmade", departments: departments, occasions: occasions))
+    }
+
+    /// A list in a sentence takes the page's own comma, the web's
+    /// `listText`: three sentences joined with ", " on the Arabic page.
+    @MainActor
+    func testAListTakesThePagesComma() {
+        let english = LanguageSettings(defaults: UserDefaults(suiteName: "CartSummaryTests-list-en")!)
+        english.set(.en)
+        XCTAssertEqual(english.list(["Catalogue", "Orders"]), "Catalogue, Orders")
+        let arabic = LanguageSettings(defaults: UserDefaults(suiteName: "CartSummaryTests-list-ar")!)
+        arabic.set(.ar)
+        XCTAssertEqual(arabic.list(["الكتالوج", "الطلبات"]), "الكتالوج، الطلبات")
+        XCTAssertEqual(arabic.list(["Acme Home"]), "Acme Home")
+    }
+
     @MainActor
     func testNothingToPayForDeliveryReadsFree() {
         let english = LanguageSettings(defaults: UserDefaults(suiteName: "CartSummaryTests-en")!)

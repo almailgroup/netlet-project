@@ -112,7 +112,7 @@ struct AccountView: View {
                         empty: l.t("orders.emptyTitle"),
                         waiting: app.signals.onTheWay > 0 ? l.t("header.onTheWay", ["count": "\(app.signals.onTheWay)"]) : nil
                     ) { app.push(.orders) }
-                    previewTile(title: l.t("saved.andWishlists"), photos: savedPhotos, failed: app.accountHome.failedTiles.contains(.saved), empty: l.t("saved.emptyTitle"), waiting: nil) {
+                    previewTile(title: l.t("saved.andWishlists"), photos: savedPhotos, failed: app.accountHome.failedTiles.contains(.saved) || (app.saved.wishedUnread && (savedPhotos ?? []).isEmpty), empty: l.t("saved.emptyTitle"), waiting: nil) {
                         app.push(.saved)
                     }
                     previewTile(title: l.t("frequent.section"), photos: frequentPhotos, failed: app.accountHome.failedTiles.contains(.frequent), empty: l.t("frequent.emptyTitle"), waiting: nil) {
@@ -162,7 +162,7 @@ struct AccountView: View {
         // Drawn from what the app already holds, and asked again behind it
         // when that is more than `AccountHome.freshFor` old.
         .task { await app.warmAccount() }
-        .onChange(of: app.saved.ids) { Task { await app.accountHome.reloadSaved(ids: app.saved.ids, language: l.current) } }
+        .onChange(of: app.saved.hearted) { Task { await app.accountHome.reloadSaved(ids: app.saved.hearted, language: l.current) } }
         // Signing out asks first; the confirm button carries the verb and Cancel is the safe answer.
         .confirmationDialog(l.t("account.signOutTitle"), isPresented: $confirmingSignOut, titleVisibility: .visible) {
             Button(l.t("header.signOut"), role: .destructive) {

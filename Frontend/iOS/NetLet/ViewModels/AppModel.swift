@@ -1107,7 +1107,7 @@ final class AppModel {
     /// and the Profile tab waited behind them. Only the bag waits for the
     /// account's language, which its titles are read in.
     private func linkAccount() async {
-        let heartsBefore = saved.ids
+        let heartsBefore = saved.hearted
         let bag = Task {
             if let stored = try? await self.services.account.profile(), let locale = stored.locale.flatMap(Language.init(rawValue:)) {
                 self.language.set(locale)
@@ -1125,7 +1125,7 @@ final class AppModel {
         await account.value
         // The device's hearts joined the account's while the tiles were
         // asked for: the Saved tile shows the account's.
-        if saved.ids != heartsBefore { await accountHome.reloadSaved(ids: saved.ids, language: language.current) }
+        if saved.hearted != heartsBefore { await accountHome.reloadSaved(ids: saved.hearted, language: language.current) }
         await followOrdersOnTheirWay()
     }
 
@@ -1139,7 +1139,7 @@ final class AppModel {
         let photo = Task { await self.profilePhoto.load() }
         let member = Task { await self.refreshMemberCode() }
         let home = Task {
-            await self.accountHome.load(userId: user.id, savedIds: self.saved.ids, language: self.language.current, affiliatesOn: self.features.isOn("affiliates"))
+            await self.accountHome.load(userId: user.id, savedIds: self.saved.hearted, language: self.language.current, affiliatesOn: self.features.isOn("affiliates"))
         }
         await waiting.value
         await photo.value

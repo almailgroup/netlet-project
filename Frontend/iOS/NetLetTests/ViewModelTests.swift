@@ -566,6 +566,27 @@ final class SavedModelTests: XCTestCase {
         XCTAssertFalse(saved.unread, "signed out, the device's list is the list")
     }
 
+    /// The account's "Saved items and wishlists" tile draws every heart,
+    /// Saved first: it drew Saved alone, so a shopper whose hearts all went to
+    /// a list was told "Nothing saved yet". A list that could not be read is
+    /// said, never taken for none.
+    func testTheSavedTileHoldsTheWishlistsToo() async {
+        let account = FakeAccountService()
+        account.saved = ["7"]
+        account.wished = ["3", "7", "9"]
+        let saved = SavedModel(account: account, defaults: isolatedDefaults())
+        await saved.adoptAccount()
+        XCTAssertEqual(saved.hearted, ["7", "3", "9"], "Saved first, then the lists, once each")
+        XCTAssertFalse(saved.wishedUnread)
+
+        account.wishedError = .offline
+        await saved.refreshWished()
+        XCTAssertTrue(saved.wishedUnread, "a list that could not be read is unread")
+        XCTAssertEqual(saved.hearted, ["7", "3", "9"], "a later failure never empties what was read")
+        saved.signedOut()
+        XCTAssertFalse(saved.wishedUnread)
+    }
+
     func testAWishlistIsNotSaved() async throws {
         let account = FakeAccountService()
         let saved = SavedModel(account: account, defaults: isolatedDefaults())

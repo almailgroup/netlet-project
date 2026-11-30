@@ -175,6 +175,13 @@ final class LanguageSettings {
         phrasebook.text(key, language: current, params: params)
     }
 
+    /// A list inside a sentence, joined by the page's own comma — the web's
+    /// `listText`: ", " in English and "، " in Arabic. Three sentences joined
+    /// with ", " on the Arabic page.
+    func list(_ items: [String]) -> String {
+        items.joined(separator: current == .ar ? "، " : ", ")
+    }
+
     func set(_ language: Language) {
         current = language
         defaults.set(language.rawValue, forKey: Self.key)

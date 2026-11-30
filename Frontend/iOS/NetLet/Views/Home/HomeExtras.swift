@@ -277,7 +277,7 @@ struct RecommendedRail: View {
                     HStack(alignment: .top, spacing: 10) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(l.t(deals ? "rail.personalDeals.title" : "taste.railPersonal")).shelfTitle()
-                            Text(l.t(deals ? "rail.personalDeals.note" : "taste.railNotePersonal", ["terms": answer.terms.prefix(4).joined(separator: l.current == .ar ? "، " : ", ")]))
+                            Text(l.t(deals ? "rail.personalDeals.note" : "taste.railNotePersonal", ["terms": l.list(answer.terms.prefix(4).map { term in TasteWords.key(for: term, departments: ReferenceData.shared.departments, occasions: ReferenceData.shared.occasions).map { l.t($0) } ?? term })]))
                                 .font(.inter(13))
                                 .foregroundStyle(Brand.muted)
                                 .fixedSize(horizontal: false, vertical: true)

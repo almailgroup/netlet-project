@@ -148,10 +148,14 @@ private struct HelpAnswer: View {
 }
 
 /// Where an order is, for somebody who has its number and email but no
-/// session — or, signed in, the way to the orders themselves.
+/// session — or, signed in, the way to the orders themselves. Its problems
+/// are said under the boxes with the press (the button was greyed out with
+/// nothing beside it), and a request that failed says so: every failure read
+/// as "No order matches that number and email", the web's fault too.
 private struct OrderLookupCard: View {
     @State private var reference = ""
     @State private var email = ""
+    @State private var tried = false
     @State private var finding = false
     @State private var found: LookedUpOrder?
     @State private var missed: String?
@@ -166,21 +170,27 @@ private struct OrderLookupCard: View {
                 Button(l.t("help.lookupOpenOrders")) { app.open(.orders) }
                     .buttonStyle(PrimaryButtonStyle())
             } else {
-                LabeledField(label: l.t("help.lookupReference"), text: $reference, hint: l.t("help.lookupNote"), leftToRight: true)
-                LabeledField(label: l.t("help.lookupEmail"), text: $email, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+                LabeledField(label: l.t("help.lookupReference"), text: $reference, hint: l.t("help.lookupNote"), problem: tried ? referenceProblem.map { l.t($0) } : nil, leftToRight: true)
+                LabeledField(label: l.t("help.lookupEmail"), text: $email, problem: tried ? Validation.emailProblem(email).map { l.t($0) } : nil, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
                 Button {
+                    tried = true
+                    guard referenceProblem == nil, Validation.emailProblem(email) == nil else { Haptics.refused(); return }
                     Task { await lookUp() }
                 } label: {
                     if finding { ProgressView().tint(.white) } else { Text(l.t("help.lookupButton")) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(finding || reference.trimmingCharacters(in: .whitespaces).isEmpty || email.trimmingCharacters(in: .whitespaces).count < 3)
+                .disabled(finding)
                 if let missed { Text(l.t(missed)).font(.inter(13)).foregroundStyle(Brand.danger) }
                 if let found { result(found) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    private var referenceProblem: String? {
+        reference.trimmingCharacters(in: .whitespaces).isEmpty ? "help.lookupReferenceRequired" : nil
     }
 
     private func result(_ order: LookedUpOrder) -> some View {
@@ -222,7 +232,8 @@ private struct OrderLookupCard: View {
         } catch {
             Haptics.refused()
             let key = APIError.from(error).messageKey(knownKey: l.phrasebook.has)
-            missed = key.hasPrefix("help.") ? key : "help.lookupNone"
+            /* A number too long for the shape is no order; anything else is what happened. */
+            missed = key == "error.invalidInput" ? "help.lookupNone" : key
         }
     }
 }
@@ -347,7 +358,7 @@ struct LegalView: View {
         let legal = SiteContent.shared?.legal
         let doc = legal?.documents[document.rawValue]
         // The return window is the administrator's setting, read live — the web's `useReturnWindow`.
-        let figures = (legal?.figures ?? [:]).merging(["days": "\(app.returnWindowDays)"]) { _, live in live }
+        let figures = shownFigures((legal?.figures ?? [:]).merging(["days": "\(app.returnWindowDays)"]) { _, live in live })
         InfoPage(title: doc.map { l.t($0.title) } ?? "", note: doc.map { intro($0, figures: figures) }) {
             VStack(alignment: .leading, spacing: 20) {
                 if let updated = legal?.updated {
@@ -392,6 +403,15 @@ struct LegalView: View {
 
     /// Who runs the shop, when it is recorded — the introduction names the
     /// operator, without the name's own full stop (`nameInSentence`).
+    /// The agreement's version is the day its text changed, said as that
+    /// day — the web's rule: raw, "2026-10-26" broke at its hyphen inside the
+    /// Arabic sentence.
+    private func shownFigures(_ figures: [String: String]) -> [String: String] {
+        var shown = figures
+        if let version = figures["version"] { shown["version"] = OrderWording.day(version, language: l.current) }
+        return shown
+    }
+
     private func intro(_ doc: SiteContent.Legal.Document, figures: [String: String]) -> String {
         guard let company else { return l.t(doc.plain, figures) }
         let name = (l.current == .ar ? company.nameAr ?? company.name : company.name)

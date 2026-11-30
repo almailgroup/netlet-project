@@ -339,7 +339,12 @@ final class FakeAccountService: AccountServicing, @unchecked Sendable {
         wished = wished.filter { $0 != productId }
     }
 
-    func wishedProducts() async throws -> [String] { wished }
+    /// Reading the lists, refused when set.
+    var wishedError: APIError?
+    func wishedProducts() async throws -> [String] {
+        if let wishedError { throw wishedError }
+        return wished
+    }
 }
 
 /// Orders that remember what was placed.

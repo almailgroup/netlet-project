@@ -83,7 +83,7 @@ private struct ApplicationCard: View {
             links
             DocumentReviewSection(applicationId: row.id, documents: $documents) { await changed() }
             if let version = row.agreementVersion {
-                Text(l.t("admin.applicationAgreed", ["version": version]) + (version != Self.agreement ? " ⚠" : ""))
+                Text(l.t("admin.applicationAgreed", ["version": OrderWording.day(version, language: l.current)]) + (version != Self.agreement ? " ⚠" : ""))
                     .font(.inter(12)).foregroundStyle(version != Self.agreement ? Brand.accentInk : Brand.muted)
             }
             commission

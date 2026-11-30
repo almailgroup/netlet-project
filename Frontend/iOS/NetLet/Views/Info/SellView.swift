@@ -350,7 +350,7 @@ private struct ApplicationForm: View {
                         Text(l.t("sell.agreementNote")).font(.inter(13)).foregroundStyle(Brand.body).fixedSize(horizontal: false, vertical: true)
                         OnwardLink(symbol: "doc.text", title: l.t("sell.readAgreement")) { app.open(.legal(.sellers)) }
                         Toggle(isOn: $model.agreed) {
-                            Text(l.t("sell.agreementAccept", ["version": model.agreementVersion])).font(.inter(14)).fixedSize(horizontal: false, vertical: true)
+                            Text(l.t("sell.agreementAccept", ["version": OrderWording.day(model.agreementVersion, language: l.current)])).font(.inter(14)).fixedSize(horizontal: false, vertical: true)
                         }
                         .tint(Brand.navy)
                     }

@@ -85,10 +85,12 @@ and each fix carries a test that fails without it. No migrations.
   opened from its link has no finder's line, "Visa / Mastercard" stays on
   one line, and the return and language answers name every press.
 - **Next app batch, ready and tested on the web side**: the "Saved items and
-  wishlists" tile showing the wishlists, lists with the page's comma, the
-  address book's wording and "for the driver", and the help card's note.
-  It waits for the preview run (357) to finish, since an app push would
-  cancel it.
+  wishlists" tile showing the wishlists (25), lists with the page's comma
+  (29), the address book's wording and "for the driver", the help card's
+  note (33: "until you press a card's button"), "Picked for you" naming a
+  department or an occasion in Arabic (35), the agreement's version said as
+  a date (37), "Find an order" (40) and "Stop sharing" (41). It waits for
+  the preview run (357) to finish, since an app push would cancel it.
 
 ### Cycle 3 — 21:00 to 22:15 UTC
 
@@ -284,6 +286,26 @@ and each fix carries a test that fails without it. No migrations.
     shop mutation for a failure handler (`mutationRefusals.test.ts`) skipped
     the portal's folders; it reads them now (over a hundred mutations) and
     failed on exactly these two.
+40. **"Find an order" on the help page said "No order matches that number
+    and email" for every failure**, a request that never reached NetLet
+    included — on the website and in the app. It says what happened now
+    ("NetLet could not be reached…"), and only the server's own answer is
+    "no order". Its empty boxes were left to the browser's "Please fill out
+    this field", in the browser's language; the app greyed the button out
+    with nothing beside it. Both say the shop's own sentence under the box
+    with the press, and the web focuses it. Walked at 320, 390 and 1440 in
+    both languages: empty, a half email, offline and no match, axe clean.
+    Test: `OrderLookup.test.ts`, which failed on the old form.
+41. **The app's "Stop sharing" told a driver their position was gone when
+    the server had refused**: the call was `try?` and the card then said
+    nothing was shown. It says the refusal and keeps "Remove my last
+    position" up. A new test reads every app mutation sent with `try?`
+    (`swiftRefusals.test.ts`); it failed on this one, and the four others it
+    found run by themselves (marking alerts read, a model's guess for an
+    import, a device asking as the portal opens), each named with its reason.
+42. Swept the shop as a shopper, and both portals as NetLet and as a store,
+    at 1024 in both languages, the width between a phone and a laptop:
+    **0 findings** each.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed
