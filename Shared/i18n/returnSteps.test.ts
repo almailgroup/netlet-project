@@ -11,7 +11,7 @@ import { en, ar } from "./dictionary";
 import { laterEn, laterAr } from "./laterMessages";
 import { PLURAL_FORMS } from "./plurals";
 
-const KEYS = ["returns.howTo", "help.a.returns", "returnsPage.startNote", "returns.mineEmptyNote"] as const;
+const KEYS = ["returns.howTo", "help.a.returns", "returnsPage.startNote", "returns.mineEmptyNote", "support.answerReturnOpen"] as const;
 
 function sentence(locale: "en" | "ar", key: string): string {
   const first = (locale === "en" ? en : ar)[key as keyof typeof en];
@@ -42,5 +42,16 @@ describe("how to change the language", () => {
   it("says where it is on a phone as well as on a computer", () => {
     expect(en["help.a.language"]).toContain("Quick settings");
     expect(ar["help.a.language"]).toContain("«إعدادات سريعة»");
+  });
+});
+
+describe("what the account answer says can be changed", () => {
+  /* It said the email could be changed under Your profile, which no page
+     offers any more (the owner took the sign-in email's card away), and that
+     a forgotten password brings a link, where the mail carries a code. */
+  it("names only what Your profile changes, and the code", () => {
+    expect(en["support.answerAccount"]).not.toMatch(/email and password can be changed/);
+    expect(en["support.answerAccount"]).toContain("code");
+    expect(ar["support.answerAccount"]).not.toContain("وبريدك");
   });
 });

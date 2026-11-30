@@ -335,7 +335,15 @@ and each fix carries a test that fails without it. No migrations.
     and the Arabic short weekday lost its article ("خميس" for "الخميس").
     Found reading the notes the iOS run posted. Both follow the website now
     (`testDatesReadAsTheWebsitesDo`).
-44. Swept the shop as a shopper, and both portals as NetLet and as a store,
+44. **Two automatic answers from NetLet's support said what is no longer
+    so**: an order with something still returnable said to "press Return or
+    exchange on the item", a button the order no longer has (it names Edit
+    order, the item and Return now), and the account answer said the email
+    can be changed under Your profile, which no page offers, and that a
+    forgotten password brings a link (it says a 6-digit code). Both
+    languages; they are stored as message keys, so answers given before read
+    the new words. Test: `returnSteps.test.ts`.
+45. Swept the shop as a shopper, and both portals as NetLet and as a store,
     at 1024 in both languages, the width between a phone and a laptop:
     **0 findings** each.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
