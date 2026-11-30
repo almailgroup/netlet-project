@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, Card, EmptyState, fieldClass, isolate, PageHeader, Pill, Segmented, SkeletonRows, smallButtonClass, tableClass } from "@/components/admin/ui";
+import { buttonClass, Card, EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, tableClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -64,6 +64,9 @@ function Proposals({ waiting }: { waiting: boolean }) {
   const list = trpc.commission.list.useQuery({ status: waiting ? "pending" : undefined, page }, { placeholderData: previous => previous });
   const [declining, setDeclining] = useState<number | null>(null);
   const [note, setNote] = useState("");
+  /* Decline pressed over an empty reason: said under the box, where the
+     dialog's button greyed out with no sentence beside it. */
+  const [unsaid, setUnsaid] = useState(false);
   const decide = trpc.commission.decide.useMutation({
     onSuccess: row => {
       toast.success(t(row.status === "accepted" ? "commission.acceptedDone" : "commission.declinedDone"));
@@ -113,7 +116,7 @@ function Proposals({ waiting }: { waiting: boolean }) {
                         {decide.isPending && decide.variables?.proposalId === row.id && decide.variables.accept ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}
                         {t("commission.accept")}
                       </button>
-                      <button type="button" disabled={decide.isPending} onClick={() => { setDeclining(row.id); setNote(""); }} className={smallButtonClass.quietDanger}>
+                      <button type="button" disabled={decide.isPending} onClick={() => { setDeclining(row.id); setNote(""); setUnsaid(false); }} className={smallButtonClass.quietDanger}>
                         <X className="size-4" aria-hidden />{t("commission.decline")}
                       </button>
                     </div>
@@ -129,14 +132,31 @@ function Proposals({ waiting }: { waiting: boolean }) {
               confirmLabel={t("commission.decline")}
               tone="danger"
               pending={decide.isPending}
-              confirmDisabled={!note.trim()}
               onClose={() => { setDeclining(null); setNote(""); }}
-              onConfirm={() => declining !== null && decide.mutate({ proposalId: declining, accept: false, note: note.trim() })}
+              onConfirm={() => {
+                if (declining === null) return;
+                if (!note.trim()) {
+                  setUnsaid(true);
+                  document.getElementById("commission-decline-note")?.focus();
+                  return;
+                }
+                decide.mutate({ proposalId: declining, accept: false, note: note.trim() });
+              }}
             >
               <label className="mt-3 block text-[13px] font-semibold text-[#0a285a]">
                 {t("commission.declineNote")}
-                <input dir="auto" value={note} maxLength={MAX_DECISION_NOTE} onChange={event => setNote(event.target.value)} className={`${fieldClass} mt-1.5`} />
+                <input
+                  id="commission-decline-note"
+                  dir="auto"
+                  value={note}
+                  maxLength={MAX_DECISION_NOTE}
+                  onChange={event => setNote(event.target.value)}
+                  aria-invalid={unsaid && !note.trim() ? true : undefined}
+                  aria-describedby={unsaid && !note.trim() ? "commission-decline-problem" : undefined}
+                  className={`${fieldClass} mt-1.5`}
+                />
               </label>
+              {unsaid && !note.trim() ? <ProblemLine id="commission-decline-problem" className="mt-1.5">{t("commission.needNote")}</ProblemLine> : null}
             </ConfirmDialog>
           </>
         );

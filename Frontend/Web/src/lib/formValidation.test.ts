@@ -63,7 +63,10 @@ function forms(source: string): { open: string; body: string; line: number }[] {
  */
 function greyedOver(source: string): string[] {
   const found: string[] = [];
-  for (const match of source.matchAll(/disabled=\{([^}]*)\}/g)) {
+  /* A dialog's confirm too: `ConfirmDialog`'s `confirmDisabled` greyed the
+     commission desk's Decline, a banner's Reject and the account's Delete
+     over an empty box, and the guard read only `disabled`. */
+  for (const match of source.matchAll(/(?:\bdisabled|confirmDisabled)=\{([^}]*)\}/g)) {
     for (const clause of match[1].split(/\|\||&&/)) {
       if (!/\.trim\(\)|=== ""/.test(clause)) continue;
       found.push((clause.match(/[a-zA-Z][a-zA-Z0-9.]*/)?.[0] ?? clause.trim()).replace(/\.trim$/, ""));
@@ -131,6 +134,8 @@ describe("a portal form", () => {
         "pages/admin/GuideEditor.tsx (topic)",
         /* Finding a maker's page by name says "type the product's name first" beside it. */
         "components/admin/PhotoUpload.tsx (productName)",
+        /* A device's new name says "Give the device a name." under the box while it is empty. */
+        "pages/admin/Devices.tsx (name)",
       ].includes(where));
     expect(greyed).toEqual([]);
   });

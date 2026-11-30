@@ -314,6 +314,9 @@ function AskedOfYou({ actor }: { actor: Extract<Actor, { kind: "vendor" }> }) {
   const mayAnswer = can(actor, "product.edit", actor.vendorId);
   const [declining, setDeclining] = useState<{ id: number; name: string } | null>(null);
   const [note, setNote] = useState("");
+  /* Decline pressed without its words: said under the box, where the
+     dialog's button greyed out over the hint alone. */
+  const [unsaid, setUnsaid] = useState(false);
   const answer = trpc.inventory.bundles.answer.useMutation({
     onSuccess: (_, input) => {
       toast.success(t(input.state === "agreed" ? "admin.bundleYouAgreed" : "admin.bundleYouDeclined"));
@@ -374,7 +377,7 @@ function AskedOfYou({ actor }: { actor: Extract<Actor, { kind: "vendor" }> }) {
                           </button>
                         ) : null}
                         {bundle.myState !== "declined" ? (
-                          <button type="button" disabled={answer.isPending} onClick={() => { setNote(""); setDeclining({ id: bundle.id, name: inLanguage(locale, bundle.name, bundle.nameAr) }); }} className={smallButtonClass.quietDanger}>
+                          <button type="button" disabled={answer.isPending} onClick={() => { setNote(""); setUnsaid(false); setDeclining({ id: bundle.id, name: inLanguage(locale, bundle.name, bundle.nameAr) }); }} className={smallButtonClass.quietDanger}>
                             {t("admin.bundleDecline")}
                           </button>
                         ) : null}
@@ -394,12 +397,19 @@ function AskedOfYou({ actor }: { actor: Extract<Actor, { kind: "vendor" }> }) {
         confirmLabel={t("admin.bundleDecline")}
         tone="danger"
         pending={answer.isPending}
-        confirmDisabled={noteProblem !== null}
-        onConfirm={() => declining && answer.mutate({ bundleId: declining.id, state: "declined", note: note.trim() })}
+        onConfirm={() => {
+          if (!declining) return;
+          if (noteProblem) {
+            setUnsaid(true);
+            document.getElementById("bundle-decline-note")?.focus();
+            return;
+          }
+          answer.mutate({ bundleId: declining.id, state: "declined", note: note.trim() });
+        }}
         onClose={() => setDeclining(null)}
       >
-        <Field label={t("admin.bundleDeclineNote")} hint={t("admin.bundleDeclineNoteHint")}>
-          <textarea dir="auto" rows={3} maxLength={BUNDLE_NOTE_MAX} value={note} onChange={event => setNote(event.target.value)} className={textareaClass} />
+        <Field label={t("admin.bundleDeclineNote")} hint={t("admin.bundleDeclineNoteHint")} error={unsaid && noteProblem ? tError(noteProblem) : undefined}>
+          <textarea id="bundle-decline-note" dir="auto" rows={3} maxLength={BUNDLE_NOTE_MAX} value={note} onChange={event => setNote(event.target.value)} className={textareaClass} />
         </Field>
       </ConfirmDialog>
     </section>

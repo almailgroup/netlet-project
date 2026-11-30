@@ -36,6 +36,8 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 
+const PROBLEM_LINE = "mt-1.5 text-start text-[13px] font-semibold text-[#8c2f22]";
+
 /* Each reason the server gives, in its own sentence — written out so every
    key is one the dictionary can see being used. */
 const BLOCKER_SENTENCE: Record<string, MessageKey> = {
@@ -67,6 +69,9 @@ export function DeleteAccount() {
   const phoneAccount = !hasPassword && !appleAccount && !googleAccount && Boolean(user?.phone);
   const [phoneCode, setPhoneCode] = useState("");
   const [texted, setTexted] = useState(false);
+  /* Delete pressed over an empty password or a code not yet whole: said
+     under the box, where the button greyed out with no sentence beside it. */
+  const [tried, setTried] = useState(false);
   const text = trpc.auth.phoneStart.useMutation({
     onSuccess: () => setTexted(true),
     onError: error => toast.error(isMessageKey(error.message) ? t(error.message) : t("account.deleteFailed")),
@@ -99,12 +104,18 @@ export function DeleteAccount() {
      password's confirmation over an Apple account whose way in it had not
      read, and over blockers it had not heard. */
   const unread = failedToLoad(check) || failedToLoad(ways);
+  const passwordId = `${ownId}-password`;
+  const confirmProblem: MessageKey | null = phoneAccount
+    ? isCodeShaped(phoneCode) ? null : "account.deleteNeedCode"
+    : password === "" ? "auth.passwordRequired" : null;
+  const shownProblem = tried ? confirmProblem : null;
   const close = () => {
     if (remove.isPending) return;
     setAsking(false);
     setPassword("");
     setPhoneCode("");
     setTexted(false);
+    setTried(false);
   };
 
   /* Folded to one row until pressed, on the owner's word ("make it very
@@ -176,23 +187,33 @@ export function DeleteAccount() {
           confirmLabel={t("account.deleteStart")}
           tone="danger"
           pending={remove.isPending}
-          confirmDisabled={phoneAccount ? !isCodeShaped(phoneCode) : password === ""}
           confirmHidden={!hasPassword && !(phoneAccount && texted)}
           icon={<Trash2 className="size-5" />}
-          onConfirm={() => remove.mutate(phoneAccount ? { phoneCode } : { currentPassword: password })}
+          onConfirm={() => {
+            setTried(true);
+            if (confirmProblem) {
+              document.getElementById(phoneAccount ? "delete-phone-code" : passwordId)?.focus();
+              return;
+            }
+            remove.mutate(phoneAccount ? { phoneCode } : { currentPassword: password });
+          }}
           onClose={close}
         >
           <div className="space-y-3">
             {hasPassword ? (
               <div className="space-y-2">
                 <FloatingField
+                  id={passwordId}
                   label={t("account.currentPassword")}
                   leftToRight
                   type="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={event => setPassword(event.target.value)}
+                  aria-invalid={shownProblem ? true : undefined}
+                  aria-describedby={shownProblem ? `${passwordId}-problem` : undefined}
                 />
+                {shownProblem && !phoneAccount ? <p id={`${passwordId}-problem`} className={PROBLEM_LINE}>{t(shownProblem)}</p> : null}
                 <p className="text-[12px] leading-4 ink-muted">{t("account.deletePasswordNote")}</p>
               </div>
             ) : null}
@@ -226,7 +247,8 @@ export function DeleteAccount() {
                 {texted ? (
                   <div>
                     <label htmlFor="delete-phone-code" className="text-[13px] font-semibold text-[#0a285a]">{t("account.deletePhoneCode")}</label>
-                    <CodeBoxes id="delete-phone-code" value={phoneCode} onChange={raw => setPhoneCode(normaliseCode(raw))} invalid={false} />
+                    <CodeBoxes id="delete-phone-code" value={phoneCode} onChange={raw => setPhoneCode(normaliseCode(raw))} invalid={shownProblem !== null} />
+                    {shownProblem ? <p className={PROBLEM_LINE}>{t(shownProblem)}</p> : null}
                   </div>
                 ) : (
                   <button

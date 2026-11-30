@@ -455,6 +455,9 @@ function BannerReview({ booking }: { booking: Booking }) {
   const today = kuwaitToday(new Date());
   const [asking, setAsking] = useState<"approve" | "reject" | null>(null);
   const [note, setNote] = useState("");
+  /* Reject pressed over an empty reason: said under the box, where the
+     dialog's button greyed out with no sentence beside it. */
+  const [unsaid, setUnsaid] = useState(false);
   const review = trpc.ads.reviewBanner.useMutation({
     onSuccess: reply => {
       setAsking(null);
@@ -480,7 +483,7 @@ function BannerReview({ booking }: { booking: Booking }) {
       <p className={`mt-2 ${banner.permit === "valid" ? "ink-muted" : "font-semibold text-[#8c2f22]"}`}>{t(PERMIT_LABEL[banner.permit])}</p>
       <div className="mt-3 flex flex-wrap gap-2 border-t border-[#eef1f5] pt-3">
         <button type="button" onClick={() => setAsking("approve")} className={smallButtonClass.primary}>{t("ads.bannerApprove")}</button>
-        <button type="button" onClick={() => setAsking("reject")} className={smallButtonClass.quietDanger}>{t("ads.bannerReject")}</button>
+        <button type="button" onClick={() => { setUnsaid(false); setAsking("reject"); }} className={smallButtonClass.quietDanger}>{t("ads.bannerReject")}</button>
       </div>
       <ConfirmDialog
         open={asking === "approve"}
@@ -497,13 +500,19 @@ function BannerReview({ booking }: { booking: Booking }) {
         title={t("ads.bannerRejectTitle")}
         body={t("ads.bannerRejectBody")}
         confirmLabel={t("ads.bannerReject")}
-        confirmDisabled={!note.trim()}
         pending={review.isPending}
         onClose={() => setAsking(null)}
-        onConfirm={() => review.mutate({ id: booking.id, decision: "reject", note })}
+        onConfirm={() => {
+          if (!note.trim()) {
+            setUnsaid(true);
+            document.getElementById(`banner-${booking.id}-reject-note`)?.focus();
+            return;
+          }
+          review.mutate({ id: booking.id, decision: "reject", note });
+        }}
       >
-        <Field label={t("ads.bannerRejectReason")} className="mt-3">
-          <textarea dir="auto" value={note} maxLength={BANNER_NOTE_MAX} onChange={event => setNote(event.target.value)} rows={3} className={textareaClass} />
+        <Field label={t("ads.bannerRejectReason")} className="mt-3" error={unsaid && !note.trim() ? t("ads.bannerNeedsNote") : undefined}>
+          <textarea id={`banner-${booking.id}-reject-note`} dir="auto" value={note} maxLength={BANNER_NOTE_MAX} onChange={event => setNote(event.target.value)} rows={3} className={textareaClass} />
         </Field>
       </ConfirmDialog>
     </li>
