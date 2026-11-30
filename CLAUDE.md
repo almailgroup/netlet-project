@@ -8987,13 +8987,19 @@ named in the test's list. **A dialog's confirm counts too**: it reads
 `ConfirmDialog`'s `confirmDisabled` as well, which greyed the commission
 desk's Decline, a banner's Turn down, a bundle's Decline and deleting an
 account over an empty box; each checks in `onConfirm` now, says why under the
-box and focuses it, and the dialog stays open. **The app is held to the same**
+box and focuses it, and the dialog stays open. **So does a flag or a rule
+asked inline**: `!valid` or `!ok` (the wishlists' number, a shelf's Receive, a
+shipment's count) and `Boolean(messageProblem(body))` (the support forms'
+Send) greyed out the same way, and the guard reads them; a figure greyed only
+over the problem it says beside its box (membership's, a packing rate, a
+reorder point) is in its list. **The app is held to the same**
 (`Frontend/iOS/scripts/swiftGreyed.test.ts`): it reads every `.disabled(…)` in
 the app's views and fails on a clause that waits on a box's trimmed text, so
 an app form keeps its button pressable and says the problem under the box
 once pressed (`LabeledField`'s `problem`, a `tried` flag reset after a save);
-twenty-two portal and account forms had it. `Validation.portalEmailProblem`
-is the web's `emailProblem`. An alert's own button may still grey out, since
+twenty-two portal and account forms had it, and it reads the app's shapes of
+the web's flags too (`normalise(…) == nil`, `!valid`, `amount <= 0`, a trim
+taken first). `Validation.portalEmailProblem` is the web's `emailProblem`. An alert's own button may still grey out, since
 an alert cannot draw a line under its box.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
