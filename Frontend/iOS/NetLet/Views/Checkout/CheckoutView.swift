@@ -321,7 +321,11 @@ private struct CheckoutForm: View {
     /// placed is said once it has. A refusal puts the sheet down too, and the
     /// page says what stands in the way (`model.refusal`).
     private func place(address: SavedAddress?) async {
-        guard !app.cart.syncing else { return }
+        // One press at a time: the sheet's button is off while an order is
+        // being placed, and a second press that slipped in before it was
+        // drawn off must not send a second order (the server refuses an
+        // overlapping one, and its refusal would then be said over the first).
+        guard !app.cart.syncing, !model.placing else { return }
         let total = app.cart.cart.map { model.bill(for: $0).payable }
         guard let order = await model.place(cart: app.cart.cart?.forCheckout, address: address, accountName: app.session.user?.name, skip: app.cart.skip) else {
             Haptics.refused()
