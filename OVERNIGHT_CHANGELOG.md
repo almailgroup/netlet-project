@@ -539,7 +539,14 @@ were widened each time one got past them, on the website and in the app.
     a shopper at 320, 390 and 1440 in both languages: **0 findings**; the
     admin portal's at 390 and 1440 in both languages: **0 findings** (its
     one match was the sweep's own: it read a test account's email,
-    `fresh.delete@…`, as a key drawn as itself, and skips an email now).
+    `fresh.delete@…`, as a key drawn as itself, and skips an email now);
+    the store portal's at 390 and 1440 in both languages and the shop's as
+    a guest at 320, 390 and 1440 in both: **0 findings**. No English on the
+    Arabic portal pages changed tonight but merchants' own names. The API
+    sweep, every procedure as every role (about 11,500 calls): **no 500s**;
+    its two flags were an applicant's own IBAN handed back to them and
+    `search.refine`'s English refusal, which both clients say in their own
+    words ("header.aiUnavailable").
 
 ## Night of 18–19 November 2026
 
