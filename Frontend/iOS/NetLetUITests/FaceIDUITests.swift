@@ -29,12 +29,22 @@ final class FaceIDUITests: XCTestCase {
         print("TEST-NOTE faceid tap: field focused \(focused), keyboards \(app.keyboards.count)")
         let typed = (email.value as? String) ?? ""
         email.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + "someone@shop.test")
-        XCTAssertTrue(gone(app.buttons["Face ID"]), "The tile stayed for an address this phone has no key for.")
+        // A second time (run 46474316548) the field was focused and the
+        // keyboard up, and the tile was still read as drawn: with the
+        // keyboard up every read of the screen took 4 to 6 seconds on that
+        // Mac, so a wait of 5 held one read. The wait is the first one's 20
+        // now, and a tile that stays says what the box holds — the old
+        // address means the typing never arrived, the new one that the tile
+        // stayed over it.
+        if !gone(app.buttons["Face ID"]) {
+            let holds = (email.value as? String) ?? "nothing readable"
+            XCTFail("The tile stayed for an address this phone has no key for. The box holds \"\(holds)\", keyboards \(app.keyboards.count).")
+        }
         XCTAssertFalse(signIn.exists)
-        XCTAssertTrue(app.secureTextFields.firstMatch.exists, "The password box is back.")
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 10), "The password box is back.")
     }
 
-    private func gone(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+    private func gone(_ element: XCUIElement, timeout: TimeInterval = 20) -> Bool {
         let wait = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
         return XCTWaiter().wait(for: [wait], timeout: timeout) == .completed
     }

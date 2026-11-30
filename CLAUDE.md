@@ -12773,6 +12773,17 @@ it again: it folds 2.5 seconds after the last press (`settleSeconds`), and the
 first run of `GroupLifecycleUITests` read that fold, a second after a glass
 tap returned, as the old bug folding it at once; it waits 8 seconds under a UI
 test now, and the test notes how long the tap took.
+**And a short wait after typing is the same fault the other way round**: the
+Face ID test's tile "stayed" once (run 46474316548) on a commit that had not
+touched that screen. A failed run keeps `ios-test-results` (the
+`xcodebuild.log` and the `.xcresult`), which a session can download as it
+does the previews, and the log has every test's steps with their times: with
+the keyboard up, each read of the screen took 4 to 6 seconds on that Mac
+where it takes a fifth of one, so the test's 5-second wait held one read.
+Tests' times wander by twenty seconds between two runs of the same tree, a
+different test each time. A wait for something to go is 20 seconds, as the
+waits for something to come are, and a failure there says what the box held.
+**Read the step log before deciding a red test is the commit's.**
 **`NetLetUITests` is the proof, and the first UI test target the app has**:
 it opens the home page in both languages, all products, Categories, a product
 and the account from the recordings and moves each the ways a thumb does —

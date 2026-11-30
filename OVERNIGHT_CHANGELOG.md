@@ -765,6 +765,18 @@ were widened each time one got past them, on the website and in the app.
     page was full of leftovers from an old input test — centres and items
     named "-0", "NaN" and `<img src=x onerror=alert(1)>`. Those were in the
     app's demo recordings only, never the live shop; they are cleaned out.
+77. **The Mac run for 75 failed on one test, and it was the test's wait.**
+    The Face ID sign-in test said its tile stayed after another address was
+    typed. That screen was not touched by 75, and the same test had passed
+    ninety minutes earlier. A failed run keeps its results, and they can be
+    downloaded here, so the test's own step log was read: once the keyboard
+    was up, every read of the screen took 4 to 6 seconds on that Mac (they
+    take a fifth of a second), so the test's 5-second wait held exactly one
+    read. The wait is 20 seconds now, the first wait's own, and if the tile
+    ever stays again the failure says what the box held, which tells typing
+    that never arrived from a tile that stayed over a new address. **No
+    build was uploaded for 75 because of it**; 75, 76 and this go up
+    together on the next green run.
 
 ## Night of 18–19 November 2026
 
