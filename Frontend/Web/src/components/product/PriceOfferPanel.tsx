@@ -31,7 +31,7 @@
  * saving, which Kuwaiti law requires a Ministry of Commerce permit for. This
  * is a private answer to one shopper who asked, and it is shown as what it is.
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Handshake, LoaderCircle } from "lucide-react";
 import { ASK_WINDOW_DAYS, daysLeft, MAX_NOTE } from "@shared/commerce/priceOffers";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -39,7 +39,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { lazyPage } from "@/lib/lazyPage";
 import { toast } from "sonner";
+
+/* Fetched on the press: most visitors never sign in from here. */
+const AuthDialog = lazyPage(() => import("@/components/auth/AuthDialog"));
 
 const STATE_HEADING: Record<string, MessageKey> = {
   pending: "offers.statusPending",
@@ -63,6 +67,11 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
   const { isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
   const numericId = Number(variantId);
+  /* The page may hand the panel its own way to sign in (the bag's line does);
+     otherwise it opens the dialog itself, so "Sign in to ask" always comes
+     with a press (PriceOfferSignIn.test.ts). */
+  const [signingIn, setSigningIn] = useState(false);
+  const signIn = onSignIn ?? (() => setSigningIn(true));
 
   const open = trpc.offers.openOn.useQuery(
     { variantIds: [numericId] },
@@ -136,18 +145,14 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
           <strong className="font-extrabold text-[#0a285a]">{t("offers.signInFirst")}</strong>
           <br />
           {t("offers.signInWhy")}
-          {onSignIn ? (
-            <>
-              <br />
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="glass glass-navy pressable mt-3 inline-flex min-h-11 items-center rounded-full px-5 text-xs font-extrabold"
-              >
-                {t("header.signIn")}
-              </button>
-            </>
-          ) : null}
+          <br />
+          <button
+            type="button"
+            onClick={signIn}
+            className="glass glass-navy pressable mt-3 inline-flex min-h-11 items-center rounded-full px-5 text-xs font-extrabold"
+          >
+            {t("header.signIn")}
+          </button>
         </p>
       ) : held && !settled ? (
         <Standing offer={held} onWithdraw={() => withdraw.mutate({ offerId: held.id })} pending={withdraw.isPending} />
@@ -227,6 +232,7 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
           </form>
         </>
       )}
+      {signingIn ? <Suspense fallback={null}><AuthDialog open onClose={() => setSigningIn(false)} /></Suspense> : null}
     </>
   );
   if (embedded) return body;

@@ -262,6 +262,11 @@ and each fix carries a test that fails without it. No migrations.
     17 and a shopper's 15, for English words inside Arabic sentences; this
     was the only one. Test: `tasteWords.test.ts`. The app's twin is in the
     queued batch.
+36. **A guest opening "Ask for a better price" on a product met a dead
+    end**: "Sign in to ask for a price" with no button, since only the
+    bag's line handed the panel a way to sign in. The panel opens the
+    sign-in itself now; signed in, the guest stays on the product with the
+    form open. Walked at 390. Test: `PriceOfferSignIn.test.ts`.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed

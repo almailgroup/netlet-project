@@ -5348,6 +5348,13 @@ is not this**, and needs the schema to say so — a product on
 `discount_codes`, the code on the bag's line, what it took frozen on the order
 line so a refund stays exact — which waits on an approved migration.
 
+**A guest asked to sign in is given the way to**: the panel drew its Sign in
+only when the page handed it `onSignIn`, which the bag's line did and the
+product page did not, so a guest there read "Sign in to ask for a price" over
+no control. It opens the sign-in dialog itself when nobody hands it one, and
+the form follows once the session exists (`PriceOfferSignIn.test.ts`); the
+app's panel already fell back to its own sign-in.
+
 **An agreed price is a ceiling, never a floor.** If the catalog falls below what
 the seller agreed, the shopper pays the catalog price. Charging somebody more
 than the shelf says because they once asked for a discount is the single worst
