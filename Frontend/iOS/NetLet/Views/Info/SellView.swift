@@ -251,8 +251,13 @@ final class ApplicationModel {
 
 private struct ApplicationForm: View {
     @Bindable var model: ApplicationModel
+    /// Save or Send pressed over an empty store name — the one box the
+    /// "still needed" list does not name, so both greyed out saying nothing.
+    @State private var nameUnsaid = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    private var named: Bool { !model.storeName.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         LoadStateView(state: model.application, retry: { await model.load() }) { _ in
@@ -260,7 +265,8 @@ private struct ApplicationForm: View {
                 status
                 Group {
                     section("sell.aboutStore") {
-                        LabeledField(label: l.t("sell.fieldStoreName"), text: $model.storeName)
+                        LabeledField(label: l.t("sell.fieldStoreName"), text: $model.storeName,
+                                     problem: nameUnsaid && !named ? l.t("sell.needStoreName") : nil)
                         LabeledField(label: l.t("sell.fieldStoreNameAr"), text: $model.storeNameAr)
                         LabeledField(label: l.t("sell.fieldEmail"), text: $model.contactEmail, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
                         LabeledField(label: l.t("sell.fieldPhone"), text: $model.contactPhone, placeholder: "+965", keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
@@ -407,21 +413,22 @@ private struct ApplicationForm: View {
                     }
                 }
             }
-            let named = !model.storeName.trimmingCharacters(in: .whitespaces).isEmpty
             Button {
+                guard named else { nameUnsaid = true; return }
                 Task { await app.attempt(done: "sell.saved") { try await model.save() } }
             } label: {
                 if model.saving { ProgressView().tint(Brand.navy) } else { Text(l.t("sell.save")) }
             }
             .buttonStyle(SecondaryButtonStyle())
-            .disabled(!named || !model.linksOk || model.saving)
+            .disabled(!model.linksOk || model.saving)
             Button {
+                guard named else { nameUnsaid = true; return }
                 Task { await app.attempt(done: "sell.submitted") { try await model.submit() } }
             } label: {
                 Text(l.t("sell.submit"))
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(!model.missing.isEmpty || !named || !model.linksOk || model.saving || model.proposalProblem != nil)
+            .disabled(!model.missing.isEmpty || !model.linksOk || model.saving || model.proposalProblem != nil)
         }
     }
 

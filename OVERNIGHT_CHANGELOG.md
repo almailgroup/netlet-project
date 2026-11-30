@@ -425,7 +425,9 @@ and each fix carries a test that fails without it. No migrations.
 51. **The app's portal had three of the same**: a payout's bank reference,
     the review queue's Reject and a store's damage report greyed their
     button out over an empty box. Each says what is missing under the box
-    with the press now, in the website's words. Held for the build after
+    with the press now, in the website's words. **So did the app's own
+    /sell**, over an empty store name, as the website's had: it says
+    "Give your store a name." under the box now. Held for the build after
     359, with 49.
 
 ## Night of 18–19 November 2026
