@@ -562,7 +562,7 @@ private struct ReportDamage: View {
     private func submit(_ ceiling: Money) async {
         let words = description.trimmingCharacters(in: .whitespacesAndNewlines)
         let link = evidence.trimmingCharacters(in: .whitespaces)
-        let problem = chosen.isEmpty ? "claims.noLines"
+        let problem: String? = chosen.isEmpty ? "claims.noLines"
             : words.isEmpty ? "claims.needsDescription"
             : !link.isEmpty && !link.lowercased().hasPrefix("https://") ? "claims.badEvidence"
             : nil
