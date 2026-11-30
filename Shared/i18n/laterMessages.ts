@@ -2932,7 +2932,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "orderHelp.personAlways": "ما زلت تحتاج إلى مساعدة؟ يقرأ موظف من نت‑لت كل رسالة.",
   "orderHelp.toPerson": "تحدّث إلى موظف",
   "orderHelp.sentToPerson": "أُرسلت إلى نت‑لت.",
-  "orderHelp.personWill": "سيرد موظف من نت‑لت — ستراه في «مساعدة من نت‑لت» وعند الجرس.",
+  "orderHelp.personWill": "سيرد موظف من نت‑لت — ستراه في «المساعدة من نت‑لت» وعند الجرس.",
   "orderHelp.followThere": "افتح المحادثة",
   "orderHelp.tooMany": "هذا أقصى عدد من الإجابات لذكاء نت‑لت في الساعة. يمكن لموظف المتابعة من هنا.",
   "orders.lineCode": "الرمز {code}: خصم {amount}",
