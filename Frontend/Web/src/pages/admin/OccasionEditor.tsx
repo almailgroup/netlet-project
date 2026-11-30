@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation, useRoute } from "wouter";
+import { rowIdFromAddress } from "@shared/rowId";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { BackLink, buttonClass, Card, Field, fieldClass, Notice, PageHeader, Pill, smallButtonClass, Toggle } from "@/components/admin/ui";
@@ -60,7 +61,8 @@ export default function AdminOccasionEditor() {
   usePageMeta(privatePageMeta("Occasion"));
   const [, params] = useRoute("/admin/occasions/:id");
   const raw = params?.id ?? "new";
-  const id = raw === "new" ? null : Number(raw);
+  /* An address that cannot name a row names none: 0, which `Existing` reads as "not found" without asking. */
+  const id = raw === "new" ? null : rowIdFromAddress(raw) ?? 0;
   return <AdminShell need="content.manage">{() => (id === null ? <Fresh /> : <Existing key={id} id={id} />)}</AdminShell>;
 }
 

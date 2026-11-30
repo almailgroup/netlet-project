@@ -58,7 +58,7 @@ import { AlertTriangle, Check, EyeOff, Gift, Lock, RotateCw, Search, ShoppingBag
 import { useId, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { toast } from "sonner";
-import { failedToLoad } from "@/lib/queryState";
+import { failedToLoad, failedToLoadNamed } from "@/lib/queryState";
 
 export default function GiftList() {
   const { t } = useTranslation();
@@ -92,7 +92,7 @@ function ByToken({ token }: { token: string }) {
   return (
     <>
       {list.isLoading ? <ListSkeleton />
-        : failedToLoad(list) ? <LoadFailed onRetry={() => void list.refetch()} />
+        : failedToLoadNamed(list) ? <LoadFailed onRetry={() => void list.refetch()} />
         : list.data ? <ListCard list={list.data} onChanged={() => void list.refetch()} />
         : <NotFound byLink />}
       <Link

@@ -53,7 +53,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountReturns } from "@/components/account/AccountReturns";
 import { AccountReviews } from "@/components/account/AccountReviews";
-import { isCalendarDay, isOrderPeriod, isOrderTab, isOrderView, ORDER_SEARCH_MAX, type OrderTab } from "@shared/commerce/orderFilters";
+import { isCalendarDay, isOrderPeriod, isOrderTab, isOrderView, ORDER_SEARCH_MAX, orderFromAddress, type OrderTab } from "@shared/commerce/orderFilters";
 import { OrderSearchAndFilter, filtersOn, type OrderFacets, type OrderFilterChange, type OrderFilterState } from "@/components/account/OrderFilters";
 import { ReviewDialog, type MyReview, type ReviewTarget } from "@/components/reviews/ReviewDialog";
 import { ReviewStatePill } from "@/components/reviews/ReviewStatePill";
@@ -319,15 +319,18 @@ export function AccountOrders() {
     setOpenRef(null);
     navigate(`/account/orders${text ? `?${text}` : ""}`, { replace: true });
   };
-  const [openRef, setOpenRef] = useState<string | null>(() => new URLSearchParams(search).get("order"));
+  /* The order the address names, or none when what it carries cannot be a
+     reference (`orderFromAddress`): the page never draws or asks about that. */
+  const named = () => orderFromAddress(new URLSearchParams(search).get("order"));
+  const [openRef, setOpenRef] = useState<string | null>(named);
   /* The order the address named as the page arrived, brought into view once. */
-  const arrivedRef = useRef<string | null>(new URLSearchParams(search).get("order"));
+  const arrivedRef = useRef<string | null>(named());
   /* `&track=1` opens the order on its tracking — where a link about a parcel
      on its way should land. */
-  const [trackRef, setTrackRef] = useState<string | null>(() => (new URLSearchParams(search).get("track") === "1" ? new URLSearchParams(search).get("order") : null));
+  const [trackRef, setTrackRef] = useState<string | null>(() => (new URLSearchParams(search).get("track") === "1" ? named() : null));
 
   /* `&refund=1` (a notice, the help centre): the order opens on its refund form. */
-  const [refundRef, setRefundRef] = useState<string | null>(() => (new URLSearchParams(search).get("refund") === "1" ? new URLSearchParams(search).get("order") : null));
+  const [refundRef, setRefundRef] = useState<string | null>(() => (new URLSearchParams(search).get("refund") === "1" ? named() : null));
 
   const viewing = isOrderView(tab);
   const list = trpc.orders.list.useQuery(
@@ -369,7 +372,7 @@ export function AccountOrders() {
            opening on nothing. */
         const linked = openRef && !data?.rows.some(order => order.reference === openRef) ? (
           <section aria-labelledby="linked-order" className="mb-3 rounded-[1.35rem] border border-[#d5dfeb] bg-white p-5">
-            <h3 id="linked-order" className="mb-3 text-[15px] font-bold text-[#0a285a]">
+            <h3 id="linked-order" className="mb-3 text-[15px] font-bold text-[#0a285a] [overflow-wrap:anywhere]">
               {t("orders.orderHeading", { reference: openRef })}
             </h3>
             <OrderLines reference={openRef} trackFirst={trackRef === openRef} refundFirst={refundRef === openRef} dated />

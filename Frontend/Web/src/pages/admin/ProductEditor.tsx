@@ -39,6 +39,7 @@ import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { ArrowLeft, ArrowLeftRight, ExternalLink, Info, LoaderCircle, Minus, Play, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
+import { rowIdFromAddress } from "@shared/rowId";
 import { toast } from "sonner";
 import { CatalogueEditor } from "@/components/admin/CatalogueEditor";
 import { PhotoUpload } from "@/components/admin/PhotoUpload";
@@ -60,7 +61,8 @@ const REASONS = STOCK_REASONS;
 export default function AdminProductEditor() {
   usePageMeta(privatePageMeta("Product"));
   const [, params] = useRoute("/admin/products/:id");
-  const id = Number(params?.id ?? 0);
+  /* An address that cannot name a row names none: 0, which the editor reads as "not found" without asking. */
+  const id = rowIdFromAddress(params?.id) ?? 0;
   return <AdminShell need="product.view">{actor => <Editor actor={actor} productId={id} />}</AdminShell>;
 }
 

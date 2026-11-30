@@ -116,6 +116,27 @@ export function isOrderTotal(value: unknown): value is OrderTotal {
   return typeof value === "string" && (ORDER_TOTALS as readonly string[]).includes(value);
 }
 
+
+/** The longest order reference the API takes (`orders.get`'s input). */
+export const MAX_ORDER_REFERENCE = 64;
+
+/**
+ * The order an address names (`?order=`), or null when what it carries cannot
+ * be a reference: empty, longer than the API takes, or holding anything but
+ * letters, digits, a hyphen, an underscore or a full stop.
+ *
+ * The orders page drew whatever the address carried as a heading and asked
+ * the server about it, so `?order=` followed by three thousand letters — an
+ * address cut and pasted badly, or made by hand — pushed the page 25,000
+ * pixels sideways and was refused as "not in the shape we expected". A value
+ * that cannot be a reference names no order, and the page is the list.
+ */
+export function orderFromAddress(value: string | null | undefined): string | null {
+  const reference = (value ?? "").trim();
+  if (!reference || reference.length > MAX_ORDER_REFERENCE) return null;
+  return /^[\p{L}\p{N}._-]+$/u.test(reference) ? reference : null;
+}
+
 /** A calendar day as a date box sends it, and one the calendar has: "2026-02-30" is not. */
 export function isCalendarDay(value: unknown): value is string {
   if (typeof value !== "string" || !DAY_ONLY.test(value)) return false;

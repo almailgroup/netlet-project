@@ -10740,6 +10740,29 @@ A row id that travels as text gets `rowIdText`. A cart line's id is a string in
 `Number("oops")` is `NaN` — which reaches Postgres as `NaN` and comes back the
 same way.
 
+**A name in an address that cannot name anything is "not found", never a
+failed read.** The schemas above refuse such a name as a bad request, and the
+pages drew that refusal as "could not be loaded just now" over a Try again
+that was refused the same way: a gift link of three letters or four hundred, a
+store's or a guide's address too long to be one, and in the portal
+`/admin/products/2147483648` — one past the largest id there is — on the
+product, store, guide and occasion editors. Three rules, each the one copy:
+`rowIdFromAddress` (`Shared/rowId.ts`: digits alone, 1 to `MAX_ROW_ID`, which
+the server's `MAX_INT4` now is) reads an id from an address on every page
+whose address carries one, the products list's `?vendor=` and `?ids=` and the
+test payment page included, which had its own copy of the bound
+(`addressIds.test.ts` fails on a page that reads one any other way);
+`orderFromAddress` (`Shared/commerce/orderFilters.ts`: 1 to
+`MAX_ORDER_REFERENCE` characters of letters, digits, `-`, `_` and `.`) reads
+`?order=` on the orders page, where three thousand letters were drawn as a
+heading 25,000 pixels wide and asked of the server; and `failedToLoadNamed`
+(`lib/queryState.ts`, with `nameRefused`) is `failedToLoad` for a read by a
+name in the address, which a store's, a guide's and a gift list's page use, so
+a refused name falls through to the page's own "not found". Found by opening
+made-up addresses (`.scratch/params.mjs`, `odd-names.mjs`, `odd-portal.mjs`);
+walked after as a shopper, an administrator and a store's owner with none
+left saying "could not load".
+
 **A percentage is not an amount.** The per-product commission rate was validated
 with the money pattern, which allows nine integer digits: a rate of 50123456
 overflowed `numeric(5, 2)`, and 500 was simply accepted. `commissionFor` clamps

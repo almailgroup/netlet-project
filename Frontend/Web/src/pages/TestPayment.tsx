@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 import { Banknote, CircleCheck, CircleX, CreditCard, FlaskConical, Smartphone } from "lucide-react";
 import { Link, Redirect, useLocation, useRoute } from "wouter";
+import { rowIdFromAddress } from "@shared/rowId";
 import { toast } from "sonner";
 import { BareHeader } from "@/components/layout/BareHeader";
 import { BUTTON_PLAIN, BUTTON_PRIMARY, CARD, PAGE_SPACE } from "@/components/layout/Page";
@@ -39,8 +40,8 @@ export default function TestPayment() {
   const { isAuthenticated, loading } = useAuth();
   const [, params] = useRoute("/pay/test/:id");
   const raw = params?.id ?? "";
-  const id = Number(raw);
-  const valid = Number.isSafeInteger(id) && id > 0 && id <= 2_147_483_647;
+  /* The payment the address names, or none (`rowIdFromAddress`, the one rule for an id read from an address). */
+  const id = rowIdFromAddress(raw);
 
   if (!loading && !isAuthenticated) return <Redirect to={`/signin?next=${encodeURIComponent(`/pay/test/${raw}`)}`} replace />;
 
@@ -50,7 +51,7 @@ export default function TestPayment() {
       <main id="main" tabIndex={-1} className={`container flex-1 outline-none ${PAGE_SPACE}`}>
         <div className="mx-auto w-full max-w-md">
           <h1 className="text-[24px] font-extrabold leading-8 sm:text-[30px] sm:leading-9">{t("pay.title")}</h1>
-          {valid && isAuthenticated ? <PaymentCard id={id} /> : loading ? <CardSkeleton /> : <Missing />}
+          {id !== null && isAuthenticated ? <PaymentCard id={id} /> : loading ? <CardSkeleton /> : <Missing />}
         </div>
       </main>
     </div>

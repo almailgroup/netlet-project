@@ -16,7 +16,7 @@ import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { Thumb } from "@/components/product/Thumb";
 import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
-import { failedToLoad } from "@/lib/queryState";
+import { failedToLoadNamed } from "@/lib/queryState";
 import { trpc } from "@/lib/trpc";
 import { guideMeta, privatePageMeta } from "@shared/seo";
 
@@ -48,8 +48,8 @@ export default function Guide() {
   if (!found) {
     return (
       <PageBody width="reading">
-        <EmptyState icon={<BookOpen className="size-6" />} title={t(failedToLoad(guide) ? "guides.oneLoadFailed" : "guides.notFound")} note={t(failedToLoad(guide) ? "common.loadFailedNote" : "guides.notFoundNote")} heading="h1">
-          {failedToLoad(guide)
+        <EmptyState icon={<BookOpen className="size-6" />} title={t(failedToLoadNamed(guide) ? "guides.oneLoadFailed" : "guides.notFound")} note={t(failedToLoadNamed(guide) ? "common.loadFailedNote" : "guides.notFoundNote")} heading="h1">
+          {failedToLoadNamed(guide)
             ? <button type="button" onClick={() => void guide.refetch()} className={BUTTON_PRIMARY}>{t("home.refreshCatalog")}</button>
             : <Link href="/guides" className={BUTTON_PRIMARY}>{t("guides.all")}</Link>}
         </EmptyState>

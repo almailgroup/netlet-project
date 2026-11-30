@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  dayBounds, filterOrders, inTotalBand, inView, isCalendarDay, isOrderTab, narrowingCount, ORDER_DATE_CHOICES, ORDER_LISTS, ORDER_STATUSES,
+  dayBounds, filterOrders, inTotalBand, inView, isCalendarDay, isOrderTab, MAX_ORDER_REFERENCE, narrowingCount, ORDER_DATE_CHOICES, ORDER_LISTS, ORDER_STATUSES,
   ORDER_TABS, ORDER_VIEWS, matchesOrderSearch, orderYears, paymentOf, periodStart, sortOrders, statusOfProgress, storesOf, viewOfProgress,
-  yearOfRange, yearRange, type FilterableOrder,
+  orderFromAddress, yearOfRange, yearRange, type FilterableOrder,
 } from "./orderFilters";
 
 /* The server filters; the app sends one of each and draws the answer. */
@@ -206,5 +206,27 @@ describe("order filters", () => {
       expect(narrowingCount({ from: "2026-01-01", store: 2, payment: "online", total: "under10", sort: "oldest" })).toBe(4);
       expect(narrowingCount({ period: "all", payment: "all", total: "all", sort: "highest" })).toBe(0);
     });
+  });
+});
+
+/* `?order=` followed by three thousand letters pushed the orders page 25,000
+   pixels sideways and was refused by the server as "not in the shape we
+   expected". What cannot be a reference names no order. */
+describe("the order an address names", () => {
+  it("is the reference as written", () => {
+    expect(orderFromAddress("NL-20260915-QRTVW")).toBe("NL-20260915-QRTVW");
+    expect(orderFromAddress("  NL-20260915-QRTVW ")).toBe("NL-20260915-QRTVW");
+    expect(orderFromAddress("x".repeat(MAX_ORDER_REFERENCE))).toHaveLength(MAX_ORDER_REFERENCE);
+  });
+
+  it("is none when it cannot be a reference", () => {
+    expect(orderFromAddress(null)).toBeNull();
+    expect(orderFromAddress("")).toBeNull();
+    expect(orderFromAddress("   ")).toBeNull();
+    expect(orderFromAddress("y".repeat(3000))).toBeNull();
+    expect(orderFromAddress("x".repeat(MAX_ORDER_REFERENCE + 1))).toBeNull();
+    expect(orderFromAddress("NL 2026")).toBeNull();
+    expect(orderFromAddress("NL-1\u0000")).toBeNull();
+    expect(orderFromAddress("<img src=x>")).toBeNull();
   });
 });

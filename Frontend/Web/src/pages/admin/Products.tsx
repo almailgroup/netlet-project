@@ -54,6 +54,7 @@ import { isOffSite } from "@shared/commerce/media";
 import { copyPhotosToNetlet, type CopyRun } from "@/lib/copyPhotos";
 import { squarePhotos, type SquareRun, type SquareTarget } from "@/lib/squarePhotos";
 import { Link, useLocation, useSearch } from "wouter";
+import { rowIdFromAddress } from "@shared/rowId";
 import { Select } from "@/components/ui/Select";
 import { failedToLoad } from "@/lib/queryState";
 
@@ -65,7 +66,7 @@ export default function AdminProducts() {
 /** The product ids a link names (`?ids=12,40`), whole positive numbers, at most the list's page. */
 function idsFrom(value: string | null): number[] {
   if (!value) return [];
-  const ids = value.split(",").map(part => Number(part.trim())).filter(id => Number.isSafeInteger(id) && id > 0 && id <= 2_147_483_647);
+  const ids = value.split(",").map(part => rowIdFromAddress(part)).filter((id): id is number => id !== null);
   return Array.from(new Set(ids)).slice(0, 200);
 }
 
@@ -129,7 +130,8 @@ function ProductTable({ actor }: { actor: Actor }) {
   const address = useSearch();
   const storeFilter = actor.kind === "admin" ? new URLSearchParams(address).get("vendor") ?? "" : "";
   const stores = trpc.inventory.vendors.list.useQuery({ pageSize: 200 }, { enabled: actor.kind === "admin" });
-  const storeId = Number(storeFilter) || undefined;
+  /* A store the address names, or every store when what it carries cannot be an id. */
+  const storeId = rowIdFromAddress(storeFilter) ?? undefined;
   /*
    * A link that names its products (`?ids=12,40,51`) opens those alone, on one
    * page, and with `&square=1` arrives with them chosen and "Make photos

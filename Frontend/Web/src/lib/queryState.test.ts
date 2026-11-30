@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { failedToLoad } from "./queryState";
+import { failedToLoad, failedToLoadNamed, nameRefused } from "./queryState";
 
 describe("failedToLoad", () => {
   it("is false while nothing has failed", () => {
@@ -22,6 +22,43 @@ describe("failedToLoad", () => {
   it("does not pass another page's placeholder off as this one's answer", () => {
     expect(failedToLoad({ isError: true, data: [1, 2], isPlaceholderData: true })).toBe(true);
     expect(failedToLoad({ isError: false, data: [1, 2], isPlaceholderData: true })).toBe(false);
+  });
+});
+
+/* A store's, a guide's or a gift list's page asks about the name in its
+   address. A name the server refuses outright (a 400-letter store address, a
+   three-letter gift token) drew "could not be loaded just now" over a Try
+   again that was refused the same way; it names nothing, so it is "not found". */
+describe("a name the server refuses", () => {
+  const refused = { isError: true, error: { data: { code: "BAD_REQUEST" } } };
+  const dropped = { isError: true, error: { data: { code: "INTERNAL_SERVER_ERROR" } } };
+  const offline = { isError: true, error: new Error("Failed to fetch") };
+
+  it("is told apart from a read that failed", () => {
+    expect(nameRefused(refused)).toBe(true);
+    expect(nameRefused(dropped)).toBe(false);
+    expect(nameRefused(offline)).toBe(false);
+    expect(nameRefused({})).toBe(false);
+    expect(nameRefused({ error: null })).toBe(false);
+  });
+
+  it("is not found, and a failed read still offers Try again", () => {
+    expect(failedToLoadNamed(refused)).toBe(false);
+    expect(failedToLoadNamed(dropped)).toBe(true);
+    expect(failedToLoadNamed(offline)).toBe(true);
+    // What is drawn stays when a refresh fails, as for any read.
+    expect(failedToLoadNamed({ ...dropped, data: { name: "Acme" } })).toBe(false);
+  });
+
+  it("is the rule every page that reads a name from its address follows", () => {
+    const pages = join(__dirname, "..", "pages");
+    for (const page of ["Store.tsx", "Guide.tsx", "GiftList.tsx"]) {
+      expect(readFileSync(join(pages, page), "utf8"), page).toContain("failedToLoadNamed(");
+    }
+    // A store and a guide read nothing but the named one: no plain failedToLoad left.
+    for (const page of ["Store.tsx", "Guide.tsx"]) {
+      expect(readFileSync(join(pages, page), "utf8"), page).not.toMatch(/\bfailedToLoad\(/);
+    }
   });
 });
 

@@ -710,6 +710,20 @@ were widened each time one got past them, on the website and in the app.
     Walked at 320, 390 and 1440 in both languages: a press on the word
     chooses all four circles, axe clean, no sideways scroll. The app's
     `OrderSelectionUITests` checks the press is wider than a bare circle.
+72. **A made-up address says "not found", not "try again".** The same
+    fuzz found pages that drew the server's refusal of a name as a failed
+    read: a gift link too short or too long, a store's or a guide's address
+    too long to be one, and in the portal an id past the largest there is
+    (`/admin/products/2147483648`) on the product, store, guide and occasion
+    editors, each over a Try again that was refused the same way. And
+    `/account/orders?order=` followed by three thousand letters drew them as
+    a heading 25,000 pixels wide. Three shared rules now: `rowIdFromAddress`
+    for an id in an address (the test payment page had its own copy of the
+    bound, the products list's `?vendor=` and `?ids=` another),
+    `orderFromAddress` for `?order=`, and `failedToLoadNamed` for a read by a
+    name. Tests for each, the page guards proven to fail on the old pages.
+    Walked after as a shopper, an administrator and a store's owner: every
+    such address says "not found" or shows its list.
 
 ## Night of 18–19 November 2026
 

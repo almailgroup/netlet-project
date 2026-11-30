@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ImageOff, LoaderCircle, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useLocation, useRoute } from "wouter";
+import { rowIdFromAddress } from "@shared/rowId";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PhotoUpload } from "@/components/admin/PhotoUpload";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -47,7 +48,8 @@ export default function AdminGuideEditor() {
   usePageMeta(privatePageMeta("Guide"));
   const [, params] = useRoute("/admin/guides/:id");
   const raw = params?.id ?? "new";
-  const id = raw === "new" ? null : Number(raw);
+  /* An address that cannot name a row names none: 0, which `Existing` reads as "not found" without asking. */
+  const id = raw === "new" ? null : rowIdFromAddress(raw) ?? 0;
   return (
     <AdminShell need="content.manage">
       {() => (id === null ? <Editor key="new" id={null} initial={EMPTY} status="draft" slug={null} /> : <Existing key={id} id={id} />)}

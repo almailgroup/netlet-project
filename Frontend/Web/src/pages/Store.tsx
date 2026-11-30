@@ -22,7 +22,7 @@
  * store page that picked its best ones would be an advert.
  */
 import { isRefurbished } from "@shared/commerce/condition";
-import { failedToLoad } from "@/lib/queryState";
+import { failedToLoadNamed } from "@/lib/queryState";
 import { toastHeart } from "@/lib/heartToast";
 import { MapPin, PackageOpen, Recycle, Search, SlidersHorizontal, Store as StoreIcon, Truck, Wallet, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -75,7 +75,7 @@ export default function Store() {
   const store = page.data?.store ?? null;
   const shelf = useMemo(() => page.data?.products ?? [], [page.data]);
 
-  usePageMeta(store ? storeMeta(store, SITE_URL) : privatePageMeta(page.isLoading || failedToLoad(page) ? t("stores.title") : t("stores.notFound")));
+  usePageMeta(store ? storeMeta(store, SITE_URL) : privatePageMeta(page.isLoading || failedToLoadNamed(page) ? t("stores.title") : t("stores.notFound")));
 
   /* The view lives in the address, so it survives Back and can be sent. */
   const view = useMemo(() => {
@@ -153,7 +153,9 @@ export default function Store() {
   }
 
   if (!store) {
-    const failed = failedToLoad(page);
+    /* A name the server refuses (too long to be a store's address) names no
+       store: "not found", never Try again over a request refused the same way. */
+    const failed = failedToLoadNamed(page);
     return (
       <PageBody>
         <Breadcrumbs trail={[{ label: t("stores.title"), href: "/stores" }]} />

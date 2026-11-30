@@ -56,13 +56,15 @@ import { ArrowLeft, CircleAlert, KeyRound, LayoutGrid, LoaderCircle, PackagePlus
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
+import { rowIdFromAddress } from "@shared/rowId";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/Select";
 
 export default function AdminVendorDetail() {
   usePageMeta(privatePageMeta("Store"));
   const [, params] = useRoute("/admin/vendors/:id");
-  const id = Number(params?.id ?? 0);
+  /* An address that cannot name a row names none: 0, which the page reads as "not found" without asking. */
+  const id = rowIdFromAddress(params?.id) ?? 0;
   return <AdminShell need={"stores.view"}>{actor => <VendorDetail vendorId={id} actor={actor} />}</AdminShell>;
 }
 

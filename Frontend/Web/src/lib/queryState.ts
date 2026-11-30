@@ -21,3 +21,24 @@ export type ReadState = {
 export function failedToLoad(query: ReadState): boolean {
   return query.isError && (query.data === undefined || query.isPlaceholderData === true);
 }
+
+/**
+ * Whether the server refused the name a page's address carries.
+ *
+ * A store's, a guide's or a gift list's page asks the server about the name
+ * in its address, and the server refuses a name that cannot be one — too
+ * long, too short, the wrong shape — as a bad request. The pages drew that as
+ * "could not be loaded just now" over a Try again that asks the same thing
+ * and is refused the same way. A name the server will not even look up names
+ * nothing: the page says "not found", as it does for a name that is merely
+ * unknown.
+ */
+export function nameRefused(query: { error?: unknown }): boolean {
+  const data = (query.error as { data?: { code?: unknown } | null } | null | undefined)?.data;
+  return data?.code === "BAD_REQUEST";
+}
+
+/** A read by a name in the address that failed for a reason asking again could mend. */
+export function failedToLoadNamed(query: ReadState & { error?: unknown }): boolean {
+  return failedToLoad(query) && !nameRefused(query);
+}

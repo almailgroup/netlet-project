@@ -15,6 +15,7 @@
  */
 import { z } from "zod";
 import { DAY_ONLY, endOfKuwaitDay } from "../../../Shared/kuwaitDay.js";
+import { MAX_ROW_ID } from "../../../Shared/rowId.js";
 import { MAX_SKIPPED_LINES } from "../../../Shared/commerce/cartChoice.js";
 
 /**
@@ -25,7 +26,7 @@ import { MAX_SKIPPED_LINES } from "../../../Shared/commerce/cartChoice.js";
  * 2147483648 is positive, passes every check a router made, and fails inside
  * the database with "value is out of range for type integer".
  */
-export const MAX_INT4 = 2_147_483_647;
+export const MAX_INT4 = MAX_ROW_ID;
 
 /**
  * A row id: a whole number that a `serial` column could have issued.
