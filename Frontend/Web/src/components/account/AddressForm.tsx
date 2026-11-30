@@ -29,7 +29,8 @@
  * without it would answer nothing. The book still allows the gap, the way the
  * server does.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
@@ -118,6 +119,10 @@ export function AddressForm({
     onError: refused,
   });
 
+  /* Save pressed on a form with something missing: every problem is said,
+     the empty form's included, where Save greyed out over nothing typed. */
+  const [tried, setTried] = useState(false);
+  const problemsId = useId();
   const problems: MessageKey[] = [
     ...addressProblems(draft),
     ...(requireGovernorate && !draft.governorate?.trim() ? (["address.needsGovernorate"] as const) : []),
@@ -167,7 +172,15 @@ export function AddressForm({
 
   /* A new address, or one moved, is shown back before it is kept. */
   const submit = () => {
-    if (problems.length > 0 || saving) return;
+    if (saving) return;
+    if (problems.length > 0) {
+      /* The list is drawn by this press on an empty form, so it has to be
+         on the page before it can take focus. */
+      flushSync(() => setTried(true));
+      document.getElementById(problemsId)?.focus();
+      return;
+    }
+    setTried(true);
     if (!address || whereChanged(address, draft)) setConfirming(true);
     else save();
   };
@@ -305,8 +318,8 @@ export function AddressForm({
 
       {/* What is wrong, named. A form that only greys the button leaves
           somebody guessing which field it meant. */}
-      {problems.length > 0 && (draft.label || draft.addressLine || hasParts(draft.parts)) ? (
-        <ul className="mt-3 space-y-1 text-[12px] text-[#8c2f22]">
+      {problems.length > 0 && (tried || draft.label || draft.addressLine || hasParts(draft.parts)) ? (
+        <ul id={problemsId} tabIndex={-1} className="mt-3 space-y-1 text-[12px] text-[#8c2f22] outline-none">
           {problems.map(key => (
             <li key={key}>{t(key)}</li>
           ))}
@@ -316,7 +329,8 @@ export function AddressForm({
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="submit"
-          disabled={problems.length > 0 || saving}
+          disabled={saving}
+          aria-describedby={problems.length > 0 && tried ? problemsId : undefined}
           className="glass glass-navy pressable rounded-full px-5 py-2.5 text-[13px] font-bold disabled:opacity-50"
         >
           {t("address.save")}

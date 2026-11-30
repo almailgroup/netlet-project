@@ -72,7 +72,7 @@ function greyedOver(source: string): string[] {
          the wishlists' number and a stock count with nothing said. */
       /* Or a rule asked inline, `Boolean(messageProblem(body))`: the support
          forms' Send greyed out over an empty message that way. */
-      if (!/\.trim\(\)|=== ""|^\s*!(valid|ok)\s*$|Boolean\(\w*[Pp]roblem\(|^\s*\w*[Pp]roblem\([^)]*\)\s*!==?\s*null\s*$/.test(clause)) continue;
+      if (!/\.trim\(\)|=== ""|^\s*!(valid|ok)\s*$|Boolean\(\w*[Pp]roblem\(|^\s*\w*[Pp]roblem\([^)]*\)\s*!==?\s*null\s*$|^\s*\w*[Pp]roblems\.length\s*>\s*0\s*$/.test(clause)) continue;
       found.push((clause.replace(/Boolean\(/, "").match(/[a-zA-Z][a-zA-Z0-9.]*/)?.[0] ?? clause.trim()).replace(/\.trim$/, ""));
     }
   }
@@ -145,6 +145,8 @@ describe("a portal form", () => {
         "pages/admin/Membership.tsx (ok)",
         "pages/admin/Fulfilment.tsx (ok)",
         "pages/admin/Stock.tsx (valid)",
+        /* A guide's Publish lists what is still missing just above it. */
+        "pages/admin/GuideEditor.tsx (problems.length)",
       ].includes(where));
     expect(greyed).toEqual([]);
   });

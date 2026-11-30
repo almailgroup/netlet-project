@@ -515,6 +515,22 @@ and each fix carries a test that fails without it. No migrations.
     NetLet, membership bought with points) or are a chat's Send over an
     empty draft, the convention every messaging app keeps, and are named in
     its list. The full suite on everything held: 350 files, 3,594 tests.
+60. **A new address greyed Save out on an empty form**, on the account's
+    address book, the header's address book and checkout's: its list of
+    what is missing showed only once something was typed, under a comment
+    saying a form that only greys its button leaves somebody guessing.
+    Save stays pressable and a press shows every problem, the empty
+    form's included, with focus on the list. (The app's form did this
+    already.) The form guard reads `problems.length > 0` too; the guide
+    editor's Publish, which lists what is missing just above it, is named
+    in its list. The first version focused the list in the same press that
+    draws it, which found nothing on an empty form; it is drawn first now
+    (`flushSync`). Walked at 1440 and 320 in English and 390 in Arabic:
+    focus on the list, both problems said, axe clean. The shop's sweep as
+    a shopper at 320, 390 and 1440 in both languages: **0 findings**; the
+    admin portal's at 390 and 1440 in both languages: **0 findings** (its
+    one match was the sweep's own: it read a test account's email,
+    `fresh.delete@…`, as a key drawn as itself, and skips an email now).
 
 ## Night of 18–19 November 2026
 
