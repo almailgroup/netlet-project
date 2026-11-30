@@ -326,7 +326,25 @@ struct PortalPromotionsView: View {
 
     /// What each box of the code holds wrong, or nil — the web's own rules.
     private var codeProblem: String? { code.trimmingCharacters(in: .whitespaces).count >= 3 ? nil : "admin.codeNeedCode" }
-    private var valueProblem: String? { UploadPlan.isAmount(PhoneNumber.foldDigits(value).trimmingCharacters(in: .whitespaces)) ? nil : "admin.codeNeedValue" }
+    /// Something off, and a percentage at most a hundred (`codeValueProblem`):
+    /// "150" was saved.
+    private var valueProblem: String? {
+        let typed = PhoneNumber.foldDigits(value).trimmingCharacters(in: .whitespaces)
+        guard UploadPlan.isAmount(typed), (Double(typed) ?? 0) > 0 else { return "admin.codeNeedValue" }
+        return kind == "percent" && (Double(typed) ?? 0) > 100 ? "admin.codePercentTooHigh" : nil
+    }
+    /// A whole number from one to the ceiling, or none where none means no
+    /// limit (`codeLimitProblem`): zero, or past it, came back as "not in the
+    /// shape we expected".
+    private static let maxRedemptionsCeiling = 1_000_000
+    private static let perShopperCeiling = 100
+    private func limitProblem(_ text: String, max: Int, optional: Bool) -> String? {
+        guard !text.isEmpty else { return optional ? nil : "admin.codeLimitRange" }
+        guard let number = Int(text), number >= 1, number <= max else { return "admin.codeLimitRange" }
+        return nil
+    }
+    private var maxRedemptionsProblem: String? { limitProblem(maxRedemptions, max: Self.maxRedemptionsCeiling, optional: true) }
+    private var perShopperProblem: String? { limitProblem(perShopper, max: Self.perShopperCeiling, optional: false) }
     private var minSpendProblem: String? {
         let spend = PhoneNumber.foldDigits(minSpend).trimmingCharacters(in: .whitespaces)
         return spend.isEmpty || UploadPlan.isAmount(spend) ? nil : "admin.codeNeedMinSpend"
@@ -397,8 +415,11 @@ struct PortalPromotionsView: View {
                          problem: codeTried ? minSpendProblem.map { l.t($0) } : nil, keyboard: .decimalPad, leftToRight: true)
             DayField(label: l.t("admin.codeEndsAt"), hint: l.t("admin.codeEndsHint"), day: $endsAt)
             LabeledField(label: l.t("admin.codeMaxRedemptions"), text: Binding(get: { maxRedemptions }, set: { maxRedemptions = PhoneNumber.foldDigits($0).filter(\.isNumber) }),
-                         hint: l.t("admin.codeLimitHint"), keyboard: .numberPad, leftToRight: true)
+                         hint: l.t("admin.codeLimitHint"),
+                         problem: codeTried ? maxRedemptionsProblem.map { l.t($0, ["max": PointsFormat.count(Self.maxRedemptionsCeiling, l.current)]) } : nil,
+                         keyboard: .numberPad, leftToRight: true)
             LabeledField(label: l.t("admin.codePerShopper"), text: Binding(get: { perShopper }, set: { perShopper = PhoneNumber.foldDigits($0).filter(\.isNumber) }),
+                         problem: codeTried ? perShopperProblem.map { l.t($0, ["max": "\(Self.perShopperCeiling)"]) } : nil,
                          keyboard: .numberPad, leftToRight: true)
             // What it takes money off (0074): NetLet's whole order, a store,
             // or chosen products — a store's own codes are only the last two.
@@ -432,7 +453,8 @@ struct PortalPromotionsView: View {
                 Spacer()
                 Button(l.t("admin.codeSave")) {
                     codeTried = true
-                    guard codeProblem == nil, valueProblem == nil, minSpendProblem == nil, shapeProblem == nil else { return }
+                    guard codeProblem == nil, valueProblem == nil, minSpendProblem == nil, maxRedemptionsProblem == nil, perShopperProblem == nil,
+                          shapeProblem == nil else { return }
                     Task { await saveCode() }
                 }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
