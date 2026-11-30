@@ -258,6 +258,10 @@ private struct ApplicationForm: View {
     @Environment(LanguageSettings.self) private var l
 
     private var named: Bool { !model.storeName.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// A mistyped contact email: the server's `.email()` refused it as "not
+    /// in the shape we expected". Said with the press, as the name is.
+    private var emailProblem: String? { Validation.optionalEmailProblem(model.contactEmail) }
+    private var ready: Bool { named && emailProblem == nil }
 
     var body: some View {
         LoadStateView(state: model.application, retry: { await model.load() }) { _ in
@@ -268,7 +272,9 @@ private struct ApplicationForm: View {
                         LabeledField(label: l.t("sell.fieldStoreName"), text: $model.storeName,
                                      problem: nameUnsaid && !named ? l.t("sell.needStoreName") : nil)
                         LabeledField(label: l.t("sell.fieldStoreNameAr"), text: $model.storeNameAr)
-                        LabeledField(label: l.t("sell.fieldEmail"), text: $model.contactEmail, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+                        LabeledField(label: l.t("sell.fieldEmail"), text: $model.contactEmail,
+                                     problem: nameUnsaid ? emailProblem.map { l.t($0) } : nil,
+                                     keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
                         LabeledField(label: l.t("sell.fieldPhone"), text: $model.contactPhone, placeholder: "+965", keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
                         VStack(alignment: .leading, spacing: 6) {
                             Text(l.t("sell.fieldGovernorate")).font(.subheadline.weight(.semibold))
@@ -414,7 +420,7 @@ private struct ApplicationForm: View {
                 }
             }
             Button {
-                guard named else { nameUnsaid = true; return }
+                guard ready else { nameUnsaid = true; Haptics.refused(); return }
                 Task { await app.attempt(done: "sell.saved") { try await model.save() } }
             } label: {
                 if model.saving { ProgressView().tint(Brand.navy) } else { Text(l.t("sell.save")) }
@@ -422,7 +428,7 @@ private struct ApplicationForm: View {
             .buttonStyle(SecondaryButtonStyle())
             .disabled(!model.linksOk || model.saving)
             Button {
-                guard named else { nameUnsaid = true; return }
+                guard ready else { nameUnsaid = true; Haptics.refused(); return }
                 Task { await app.attempt(done: "sell.submitted") { try await model.submit() } }
             } label: {
                 Text(l.t("sell.submit"))
