@@ -13,6 +13,13 @@ enum StoreRules {
         return text.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
 
+    /// A logo is drawn as a picture on every store card (`logoUrlProblem`):
+    /// an absolute http(s) address or one of NetLet's uploads, the gallery's
+    /// rule. Blank is no logo.
+    static func logoUrlProblem(_ value: String) -> String? {
+        value.trimmingCharacters(in: .whitespaces).isEmpty || ListingRules.photoUrlProblem(value) == nil ? nil : "admin.logoUrlShape"
+    }
+
     /// An IBAN as it is checked and saved (`normaliseIban`): no spaces or
     /// hyphens, upper case, and in a Kuwaiti one the four-letter bank code read
     /// as letters, so "NB0K" typed for the National Bank is NBOK. Nowhere

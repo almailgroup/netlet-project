@@ -300,12 +300,15 @@ private struct DetailsSection: View {
     @State private var categoryId: Int?
     @State private var tags = ""
     @State private var saving = false
+    /// Save pressed with no name: said under the box, where Save greyed out.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LabeledField(label: l.t("admin.fieldTitle"), text: $title)
+            LabeledField(label: l.t("admin.fieldTitle"), text: $title,
+                         problem: tried && title.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.newTitleRequired") : nil)
             LabeledField(label: l.t("admin.fieldTitleAr"), text: $titleAr)
                 .environment(\.layoutDirection, .rightToLeft)
             ChoiceField(label: l.t("admin.fieldCategory"), current: categoryId.map(String.init), placeholder: l.t("admin.fieldNoCategory"),
@@ -317,7 +320,15 @@ private struct DetailsSection: View {
                 .environment(\.layoutDirection, .rightToLeft)
             LabeledField(label: l.t("admin.fieldTags"), text: $tags, hint: l.t("admin.tagsHint"))
             if mayEdit {
-                SectionSave(pending: saving, disabled: title.trimmingCharacters(in: .whitespaces).isEmpty) { Task { await save() } }
+                SectionSave(pending: saving) {
+                    guard !title.trimmingCharacters(in: .whitespaces).isEmpty else {
+                        tried = true
+                        Haptics.refused()
+                        return
+                    }
+                    tried = false
+                    Task { await save() }
+                }
             }
         }
         .disabled(!mayEdit)

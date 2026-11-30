@@ -901,7 +901,7 @@ struct OrderHelpSheet: View {
                 }
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(opening || !ready)
+            .disabled(opening)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

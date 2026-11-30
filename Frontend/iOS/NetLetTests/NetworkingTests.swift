@@ -1275,6 +1275,12 @@ final class FixtureDecodingTests: XCTestCase {
     func testTheStoresRulesAreTheWebs() {
         XCTAssertEqual(StoreRules.slug("Fahad's Lighting & Co."), "fahad-s-lighting-and-co")
         XCTAssertEqual(StoreRules.slug("متجر"), "", "a name with nothing to spell an address with gives none")
+        // A logo is the gallery's rule (`logoUrlProblem`): "javascript:alert(1)" was saved.
+        XCTAssertNil(StoreRules.logoUrlProblem(""))
+        XCTAssertNil(StoreRules.logoUrlProblem("https://example.test/logo.png"))
+        XCTAssertNil(StoreRules.logoUrlProblem("/media/abcdefghijklmnop.webp"))
+        XCTAssertEqual(StoreRules.logoUrlProblem("javascript:alert(1)"), "admin.logoUrlShape")
+        XCTAssertEqual(StoreRules.logoUrlProblem("not a url"), "admin.logoUrlShape")
         XCTAssertTrue(StoreRules.isValidIban("KW81 CBKU 0000 0000 0000 1234 5601 01"))
         XCTAssertFalse(StoreRules.isValidIban("KW81CBKU0000000000001234560110"), "a transposed pair is caught")
         XCTAssertTrue(StoreRules.isValidIban("KW09 NB0K 0000 0000 0000 1234 5678 90"), "a 0 in the bank code is its O")

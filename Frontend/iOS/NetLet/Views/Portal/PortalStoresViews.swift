@@ -181,6 +181,8 @@ struct PortalNewStoreView: View {
     @State private var commissionFixed = ""
     @State private var autoPublish = false
     @State private var busy = false
+    /// Create pressed: each box's problem is said under it.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -202,20 +204,37 @@ struct PortalNewStoreView: View {
         return l.t("admin.ibanReadAs", ["iban": read])
     }
     private var wantsOwner: Bool { !ownerEmail.trimmingCharacters(in: .whitespaces).isEmpty || !ownerPassword.isEmpty }
-    private var ready: Bool {
-        let ownerReady = !wantsOwner || (!ownerEmail.trimmingCharacters(in: .whitespaces).isEmpty && ownerPassword.count >= ReferenceData.shared.rules.passwordFloor)
-        return !name.trimmingCharacters(in: .whitespaces).isEmpty && !shownSlug.isEmpty && ownerReady && phoneProblem == nil && ibanProblem == nil
+
+    /// Each box's problem, in the order the boxes are drawn — the web's
+    /// `useFormProblems`. Create greyed out over an empty name or a short
+    /// password with no sentence, and a bad logo or email reached the server.
+    private var problems: [String: String] {
+        var found: [String: String] = [:]
+        if name.trimmingCharacters(in: .whitespaces).isEmpty { found["name"] = "admin.storeNeedName" }
+        if shownSlug.isEmpty { found["slug"] = "admin.slugRequired" }
+        if let logo = StoreRules.logoUrlProblem(logoUrl) { found["logo"] = logo }
+        if let email = Validation.optionalEmailProblem(contactEmail) { found["contactEmail"] = email }
+        if wantsOwner {
+            if let email = Validation.portalEmailProblem(ownerEmail) { found["ownerEmail"] = email }
+            if !Validation.checkPassword(ownerPassword).acceptable { found["ownerPassword"] = "admin.formNeedPassword" }
+        }
+        return found
+    }
+
+    private func said(_ key: String) -> String? {
+        guard tried, let problem = problems[key] else { return nil }
+        return l.t(problem, ["min": "\(ReferenceData.shared.rules.passwordFloor)"])
     }
 
     var body: some View {
         PortalScreen(title: l.t("admin.openStoreButton"), intro: l.t("admin.newStoreIntro")) {
             step(1, "admin.storeDetails") {
-                LabeledField(label: l.t("admin.storeName"), text: $name)
+                LabeledField(label: l.t("admin.storeName"), text: $name, problem: said("name"))
                 LabeledField(label: l.t("admin.storeNameAr"), text: $nameAr)
                 LabeledField(label: l.t("admin.storeSlug"), text: Binding(get: { shownSlug }, set: { slugTouched = true; slug = $0 }),
-                             hint: l.t("admin.storeSlugHint"), keyboard: .asciiCapable, leftToRight: true)
-                LabeledField(label: l.t("admin.logoUrl"), text: $logoUrl, placeholder: "https://", keyboard: .URL, leftToRight: true)
-                LabeledField(label: l.t("admin.contactEmail"), text: $contactEmail, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+                             hint: l.t("admin.storeSlugHint"), problem: said("slug"), keyboard: .asciiCapable, leftToRight: true)
+                LabeledField(label: l.t("admin.logoUrl"), text: $logoUrl, placeholder: "https://", problem: said("logo"), keyboard: .URL, leftToRight: true)
+                LabeledField(label: l.t("admin.contactEmail"), text: $contactEmail, problem: said("contactEmail"), keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
                 LabeledField(label: l.t("admin.contactPhone"), text: $contactPhone, problem: phoneProblem, keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
                 ChoiceField(label: l.t("admin.governorate"), current: governorate ?? "", placeholder: l.t("admin.notSet"), options: governorates) { governorate = $0 }
                 LabeledField(label: l.t("admin.addressLine"), text: $addressLine)
@@ -227,8 +246,9 @@ struct PortalNewStoreView: View {
             step(2, "admin.ownerAccount", note: "admin.ownerAccountNote") {
                 LabeledField(label: l.t("admin.ownerName"), text: $ownerName, content: .name)
                 ChoiceField(label: l.t("admin.ownerRole"), current: ownerRole, placeholder: l.t("admin.ownerRole"), options: roles) { ownerRole = $0 ?? "owner" }
-                LabeledField(label: l.t("admin.ownerEmail"), text: $ownerEmail, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
-                LabeledField(label: l.t("admin.ownerPassword"), text: $ownerPassword, hint: l.t("admin.ownerPasswordHint"), content: .newPassword, secure: true, leftToRight: true)
+                LabeledField(label: l.t("admin.ownerEmail"), text: $ownerEmail, problem: said("ownerEmail"), keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+                LabeledField(label: l.t("admin.ownerPassword"), text: $ownerPassword, hint: l.t("admin.ownerPasswordHint"), problem: said("ownerPassword"),
+                             content: .newPassword, secure: true, leftToRight: true)
             }
             step(3, "admin.commercialTerms") {
                 ChoiceField(label: l.t("admin.vendorStatus"), hint: l.t("admin.statusHint"), current: status, placeholder: l.t("admin.vendorStatus"),
@@ -244,6 +264,12 @@ struct PortalNewStoreView: View {
                 LabeledField(label: l.t("admin.commissionFixed"), text: $commissionFixed, placeholder: "0.000", keyboard: .decimalPad, leftToRight: true)
             }
             Button {
+                // The phone and the IBAN say theirs under their boxes as typed.
+                guard problems.isEmpty, phoneProblem == nil, ibanProblem == nil else {
+                    tried = true
+                    Haptics.refused()
+                    return
+                }
                 Task { await create() }
             } label: {
                 HStack(spacing: 8) {
@@ -252,7 +278,7 @@ struct PortalNewStoreView: View {
                 }
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(!ready || busy)
+            .disabled(busy)
         }
     }
 
@@ -385,6 +411,8 @@ struct PortalStoreView: View {
     @State private var failed: APIError?
     @State private var draft = StoreDraft()
     @State private var saving: String?
+    /// Which sections' Save has been pressed, so their problems are said.
+    @State private var tried: Set<String> = []
     /// The delivery companies on NetLet, for a store that uses its own (3.3.13).
     @State private var companies: [DeliveryCompany] = []
     /// The store's warnings, for somebody who reads them and does not issue
@@ -497,15 +525,22 @@ struct PortalStoreView: View {
     }
 
     private func profile(_ store: StoreDetail) -> some View {
-        section("admin.sectionProfile", note: "admin.sectionProfileNote", key: "profile", editable: may("stores.manage"),
-                disabled: draft.name.trimmingCharacters(in: .whitespaces).isEmpty, save: {
+        section("admin.sectionProfile", note: "admin.sectionProfileNote", key: "profile", editable: may("stores.manage"), save: {
+            guard nameProblem == nil, StoreRules.logoUrlProblem(draft.logoUrl) == nil else {
+                tried.insert("profile")
+                Haptics.refused()
+                return
+            }
+            tried.remove("profile")
             save("profile", .init(vendorId: vendorId, name: draft.name.trimmingCharacters(in: .whitespaces), nameAr: .text(draft.nameAr),
                                   logoUrl: .text(draft.logoUrl), description: .text(draft.description), descriptionAr: .text(draft.descriptionAr)))
         }) {
-            LabeledField(label: l.t("admin.storeName"), text: $draft.name)
+            LabeledField(label: l.t("admin.storeName"), text: $draft.name, problem: tried.contains("profile") ? nameProblem.map { l.t($0) } : nil)
             LabeledField(label: l.t("admin.storeNameAr"), text: $draft.nameAr)
             HStack(alignment: .bottom, spacing: 10) {
-                LabeledField(label: l.t("admin.logoUrl"), text: $draft.logoUrl, placeholder: "https://", keyboard: .URL, leftToRight: true)
+                LabeledField(label: l.t("admin.logoUrl"), text: $draft.logoUrl, placeholder: "https://",
+                             problem: tried.contains("profile") ? StoreRules.logoUrlProblem(draft.logoUrl).map { l.t($0) } : nil,
+                             keyboard: .URL, leftToRight: true)
                 StoreAvatar(name: draft.name.isEmpty ? store.name : draft.name, logoUrl: draft.logoUrl.trimmingCharacters(in: .whitespaces))
                     .padding(.bottom, 2)
                     .accessibilityElement()
@@ -518,6 +553,10 @@ struct PortalStoreView: View {
 
     private var phoneProblem: String? {
         draft.contactPhone.trimmingCharacters(in: .whitespaces).isEmpty || StoreRules.isValidKuwaitPhone(draft.contactPhone) ? nil : l.t("admin.invalidPhone")
+    }
+
+    private var nameProblem: String? {
+        draft.name.trimmingCharacters(in: .whitespaces).isEmpty ? "admin.storeNeedName" : nil
     }
 
     /// Only an editor is checked: anybody else reads the account masked,
@@ -533,11 +572,19 @@ struct PortalStoreView: View {
     }
 
     private var contact: some View {
-        section("admin.sectionContact", note: "admin.sectionContactNote", key: "contact", editable: may("stores.manage"), disabled: phoneProblem != nil, save: {
+        section("admin.sectionContact", note: "admin.sectionContactNote", key: "contact", editable: may("stores.manage"), save: {
+            guard phoneProblem == nil, Validation.optionalEmailProblem(draft.contactEmail) == nil else {
+                tried.insert("contact")
+                Haptics.refused()
+                return
+            }
+            tried.remove("contact")
             save("contact", .init(vendorId: vendorId, contactEmail: .text(draft.contactEmail), contactPhone: .text(draft.contactPhone),
                                   governorate: OrNull(draft.governorate), addressLine: .text(draft.addressLine)))
         }) {
-            LabeledField(label: l.t("admin.contactEmail"), text: $draft.contactEmail, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            LabeledField(label: l.t("admin.contactEmail"), text: $draft.contactEmail,
+                         problem: tried.contains("contact") ? Validation.optionalEmailProblem(draft.contactEmail).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
             LabeledField(label: l.t("admin.contactPhone"), text: $draft.contactPhone, problem: phoneProblem, keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
             ChoiceField(label: l.t("admin.governorate"), current: draft.governorate ?? "", placeholder: l.t("admin.notSet"),
                         options: [("", l.t("admin.notSet"))] + ReferenceData.shared.governorates.map { ($0.id, $0.name(l.current)) }) { draft.governorate = $0 }
@@ -635,7 +682,9 @@ struct PortalStoreView: View {
     }
 
     private var payments: some View {
-        section("admin.sectionPayouts", note: "admin.sectionPayoutsNote", key: "payments", editable: may("stores.manage"), disabled: ibanProblem != nil, save: {
+        section("admin.sectionPayouts", note: "admin.sectionPayoutsNote", key: "payments", editable: may("stores.manage"), save: {
+            // Said under its box as typed; the press is felt, never a dead button.
+            guard ibanProblem == nil else { Haptics.refused(); return }
             save("payments", .init(vendorId: vendorId, subscriptionPercent: .text(PhoneNumber.foldDigits(draft.subscriptionPercent)), payoutIban: .text(draft.payoutIban)))
         }) {
             LabeledField(label: l.t("admin.subscriptionPercent"), text: $draft.subscriptionPercent, hint: l.t("admin.subscriptionPercentHint"), keyboard: .decimalPad, leftToRight: true)
