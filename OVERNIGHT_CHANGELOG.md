@@ -329,7 +329,13 @@ and each fix carries a test that fails without it. No migrations.
     And the app's damage claim says "Choose at least one damaged item" and
     a link's https with the press, where Report was greyed out with nothing
     chosen, as the website's now does.
-43. Swept the shop as a shopper, and both portals as NetLet and as a store,
+43. **The app wrote English dates month first** — "Ordered on Nov 5, 2026",
+    "Expected Thu, Nov 5 to Mon, Nov 9" — where the website writes "5
+    November 2026" and the app's own date and time was already day first;
+    and the Arabic short weekday lost its article ("خميس" for "الخميس").
+    Found reading the notes the iOS run posted. Both follow the website now
+    (`testDatesReadAsTheWebsitesDo`).
+44. Swept the shop as a shopper, and both portals as NetLet and as a store,
     at 1024 in both languages, the width between a phone and a laptop:
     **0 findings** each.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a

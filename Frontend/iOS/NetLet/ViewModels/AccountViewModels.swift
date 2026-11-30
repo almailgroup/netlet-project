@@ -493,7 +493,7 @@ enum OrderWording {
     static func dateTime(_ date: Date, language: Language) -> String {
         isolated(KeptFormatters.date(date, key: "dateTime|\(language.rawValue)") {
             let formatter = DateFormatter()
-            formatter.locale = language == .ar ? Locale(identifier: "ar_KW@numbers=latn") : Locale(identifier: "en_GB")
+            formatter.locale = language.dateLocale
             formatter.timeZone = TimeZone(identifier: "Asia/Kuwait")
             formatter.dateStyle = .medium
             formatter.timeStyle = .short
@@ -520,7 +520,7 @@ enum OrderWording {
     static func date(_ date: Date, language: Language) -> String {
         isolated(KeptFormatters.date(date, key: "date|\(language.rawValue)") {
             let formatter = DateFormatter()
-            formatter.locale = language.locale
+            formatter.locale = language.dateLocale
             formatter.timeZone = TimeZone(identifier: "Asia/Kuwait")
             formatter.dateStyle = .medium
             formatter.timeStyle = .none

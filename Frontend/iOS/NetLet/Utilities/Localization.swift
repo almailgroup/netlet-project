@@ -12,6 +12,13 @@ enum Language: String, CaseIterable, Sendable {
     /// Latin digits in both, as the web writes prices and counts.
     var locale: Locale { Locale(identifier: self == .ar ? "ar_KW@numbers=latn" : "en_US") }
 
+    /// The locale a date is written in: the day before the month in English,
+    /// as the website writes it ("5 Nov 2026", "Thu 5 Nov") and as Kuwait
+    /// reads it. `locale`'s en_US wrote "Nov 5, 2026" and "Thu, Nov 5" beside
+    /// the website's "5 November 2026", and beside the app's own date and
+    /// time, which was already British.
+    var dateLocale: Locale { Locale(identifier: self == .ar ? "ar_KW@numbers=latn" : "en_GB") }
+
     var other: Language { self == .ar ? .en : .ar }
 
     /// The device's first choice, if it is Arabic; English otherwise.

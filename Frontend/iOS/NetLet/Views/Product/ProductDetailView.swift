@@ -881,13 +881,16 @@ struct DeliveryLine: View {
 
     private func day(_ date: Date) -> String { Self.shortDay(date, l.current) }
 
-    /// "Tue 13 Oct", on Kuwait's calendar, in the page's language.
+    /// "Tue 13 Oct", on Kuwait's calendar, in the page's language — the
+    /// web's `shortDay`. It read "Tue, Oct 13" in English, the month first,
+    /// and "ثلاثاء، 13 أكتوبر" in Arabic, the short weekday without its
+    /// article; the Arabic weekday is the whole word, as the web's is.
     static func shortDay(_ date: Date, _ language: Language) -> String {
         KeptFormatters.date(date, key: "shortDay|\(language.rawValue)") {
             let formatter = DateFormatter()
-            formatter.locale = language.locale
+            formatter.locale = language.dateLocale
             formatter.timeZone = kuwait
-            formatter.setLocalizedDateFormatFromTemplate("EEEdMMM")
+            formatter.setLocalizedDateFormatFromTemplate(language == .ar ? "EEEEdMMM" : "EEEdMMM")
             return formatter
         }
     }

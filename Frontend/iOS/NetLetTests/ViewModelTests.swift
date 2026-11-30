@@ -1061,3 +1061,19 @@ final class AddressFormTests: XCTestCase {
         XCTAssertTrue(model.problems.contains("address.needsLabel"))
     }
 }
+
+@MainActor
+final class DateWordingTests: XCTestCase {
+    /// English dates read the day before the month, as the website writes
+    /// them: they read "Nov 5, 2026" and "Thu, Nov 5". The Arabic weekday is
+    /// the whole word, "الخميس", where the short form dropped its article.
+    func testDatesReadAsTheWebsitesDo() {
+        let thursday = Date(timeIntervalSince1970: 1_793_869_200) // 5 November 2026, noon in Kuwait
+        let english = OrderWording.date(thursday, language: .en)
+        XCTAssertTrue(english.contains("5 Nov"), english)
+        let short = DeliveryLine.shortDay(thursday, .en)
+        XCTAssertTrue(short.hasPrefix("Thu"), short)
+        XCTAssertTrue(short.contains("5 Nov"), short)
+        XCTAssertTrue(DeliveryLine.shortDay(thursday, .ar).contains("الخميس"), DeliveryLine.shortDay(thursday, .ar))
+    }
+}
