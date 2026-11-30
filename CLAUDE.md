@@ -10980,7 +10980,11 @@ the page had drawn. Three things said something false:
   empty box**, the same test's second rule: a new wishlist's Create and a
   price ask's Send were, and say "Give the list a name" and "Type the price
   you would pay for one" with the press now, on the web and in the app; the
-  one left is a code box's Apply, which sits in the box it applies.
+  one left is a code box's Apply, which sits in the box it applies. The app
+  had two more of its own: the address form's Save on an empty form
+  (`AddressFormModel.tried`, `testAnEmptyAddressFormSaysWhatItNeedsOncePressed`)
+  and the damage claim's Report with no item chosen; both say what is missing
+  with the press.
 
 - **The help centre's answer that could not be read still leads somewhere.**
   An issue chosen, an order picked and `support.selfHelp` failing left the
