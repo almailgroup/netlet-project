@@ -16,6 +16,7 @@ import { randomBytes } from "node:crypto";
 import { discountCodeProducts, discountCodes, discountRedemptions, giftCardUses, giftCards, vendors } from "../../database/schema.js";
 import { ownedBy } from "./lineCodes.js";
 import {
+  codeValueProblem,
   discountOf,
   giftCardRefusal,
   normaliseCode,
@@ -302,6 +303,8 @@ export async function saveDiscountCode(
   const productIds = scope === "products" ? [...new Set(input.productIds ?? [])] : [];
   const shape = codeShapeProblem({ scope, vendorId: scope === "order" ? null : vendorId, fundedBy, productIds });
   if (shape) throw new PromotionRefused(shape);
+  const valueProblem = codeValueProblem(input.kind, input.value);
+  if (valueProblem) throw new PromotionRefused(valueProblem);
 
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");

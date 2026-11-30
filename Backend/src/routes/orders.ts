@@ -38,7 +38,7 @@ import { MAX_RETURN_NOTE, RETURN_KINDS, RETURN_REASONS } from "../../../Shared/c
 import { fraudUnseen, markFraudSeen, referralWatch, reviewWatch, riskForOrders } from "../services/fraud.js";
 import { createGiftCard, listVouchers, PromotionRefused, saveDiscountCode } from "../services/vouchers.js";
 import { CODE_FUNDERS, CODE_SCOPES } from "../../../Shared/commerce/lineCodes.js";
-import { VOUCHER_KINDS } from "../../../Shared/commerce/vouchers.js";
+import { MAX_CODE_REDEMPTIONS, MAX_PER_SHOPPER, VOUCHER_KINDS } from "../../../Shared/commerce/vouchers.js";
 import { PAYMENT_METHODS } from "../../../Shared/commerce/payment.js";
 import { MAX_HELD_CLAIMS } from "../../../Shared/commerce/wishlist.js";
 import { MAX_PRODUCT_REFERRALS } from "../../../Shared/commerce/referral.js";
@@ -452,8 +452,8 @@ export const ordersRouter = router({
       minSpend: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/).nullable().optional(),
       startsAt: z.coerce.date().nullable().optional(),
       endsAt: lastDay.nullable().optional(),
-      maxRedemptions: z.number().int().min(1).max(1_000_000).nullable().optional(),
-      perShopper: z.number().int().min(1).max(100).optional(),
+      maxRedemptions: z.number().int().min(1).max(MAX_CODE_REDEMPTIONS).nullable().optional(),
+      perShopper: z.number().int().min(1).max(MAX_PER_SHOPPER).optional(),
       /* What it covers and who pays (0074). A store's own are always its own. */
       scope: z.enum(CODE_SCOPES).optional(),
       vendorId: rowId.nullable().optional(),

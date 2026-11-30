@@ -619,6 +619,18 @@ were widened each time one got past them, on the website and in the app.
     clean; the fuzz again on the admin portal, a store's portal and the
     shopper's account: **0 findings**. The whole suite: 350 files, 3,600
     tests.
+65. **A discount code of 150% was saved, and its limits failed generically.**
+    The server took any percentage — capped at the goods, so free, but a
+    "150% off" no shopper can understand — and a value of nothing; a
+    redemption limit of 0 or over a million, or more than 100 uses per
+    shopper, came back as "not in the shape we expected". `codeValueProblem`
+    and `codeLimitProblem` (`Shared/commerce/vouchers.ts`) are the rule, the
+    service refuses the first with its own sentence (a store's own code
+    and NetLet's alike), and the code form on the web and in the app says
+    each under its box with focus on the first; the router's ceilings are
+    the same constants. The service test saves 150% and 0.000 (it saved
+    both before). Walked at 1440 and 320 in English and 390 in Arabic, axe
+    clean.
 
 ## Night of 18–19 November 2026
 

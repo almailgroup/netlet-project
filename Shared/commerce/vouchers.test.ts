@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_CODE_REDEMPTIONS, MAX_PER_SHOPPER, codeLimitProblem, codeValueProblem,
   discountOf, giftCardPayment, giftCardRefusal, normaliseCode, settle, voucherRefusal,
   type DiscountCode,
 } from "./vouchers.js";
@@ -106,5 +107,26 @@ describe("the whole till", () => {
 
   it("is the plain total when nothing was applied", () => {
     expect(settle({ goods: "24.500", delivery: "1.500" }).payable).toBe("26.000");
+  });
+});
+
+describe("a code's figures, as the forms say them", () => {
+  it("takes off something, and a percentage at most a hundred", () => {
+    expect(codeValueProblem("percent", "10")).toBeNull();
+    expect(codeValueProblem("percent", "100")).toBeNull();
+    expect(codeValueProblem("percent", "12.5")).toBeNull();
+    expect(codeValueProblem("percent", "150")).toBe("admin.codePercentTooHigh");
+    expect(codeValueProblem("fixed", "150")).toBeNull();
+    expect(codeValueProblem("fixed", "0.000")).toBe("admin.codeNeedValue");
+    expect(codeValueProblem("fixed", "abc")).toBe("admin.codeNeedValue");
+  });
+
+  it("holds a limit to a whole number in its range, or none where none is allowed", () => {
+    expect(codeLimitProblem("", MAX_CODE_REDEMPTIONS, true)).toBeNull();
+    expect(codeLimitProblem("", MAX_PER_SHOPPER, false)).toBe("admin.codeLimitRange");
+    expect(codeLimitProblem("0", MAX_CODE_REDEMPTIONS, true)).toBe("admin.codeLimitRange");
+    expect(codeLimitProblem(String(MAX_CODE_REDEMPTIONS + 1), MAX_CODE_REDEMPTIONS, true)).toBe("admin.codeLimitRange");
+    expect(codeLimitProblem("500", MAX_PER_SHOPPER, false)).toBe("admin.codeLimitRange");
+    expect(codeLimitProblem("5", MAX_PER_SHOPPER, false)).toBeNull();
   });
 });

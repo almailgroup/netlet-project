@@ -27,7 +27,8 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
-import { VOUCHER_KINDS, type VoucherKind } from "@shared/commerce/vouchers";
+import { MAX_CODE_REDEMPTIONS, MAX_PER_SHOPPER, VOUCHER_KINDS, codeLimitProblem, codeValueProblem, type VoucherKind } from "@shared/commerce/vouchers";
+import { formatCount } from "@/lib/format";
 import { codeShapeProblem, type CodeFunder, type CodeScope } from "@shared/commerce/lineCodes";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { kuwaitDay } from "@shared/kuwaitDay";
@@ -87,10 +88,18 @@ function Promotions({ actor }: { actor: Actor }) {
   const AMOUNT = /^\d{1,9}(\.\d{1,3})?$/;
   const codeCheck = useFormProblems({
     code: code.code.trim().length >= 3 ? null : "admin.codeNeedCode",
-    value: AMOUNT.test(code.value.trim()) ? null : "admin.codeNeedValue",
+    /* Something off, and a percentage at most a hundred: "150" was saved. */
+    value: codeValueProblem(code.kind, code.value),
     minSpend: !code.minSpend.trim() || AMOUNT.test(code.minSpend.trim()) ? null : "admin.codeNeedMinSpend",
+    /* Zero, or past the ceiling, came back as "not in the shape we expected". */
+    maxRedemptions: codeLimitProblem(code.maxRedemptions, MAX_CODE_REDEMPTIONS, true),
+    perShopper: codeLimitProblem(code.perShopper, MAX_PER_SHOPPER, false),
     shape,
-  }, { code: "code-code", value: "code-value", minSpend: "code-min-spend", shape: "code-scope" });
+  }, { code: "code-code", value: "code-value", minSpend: "code-min-spend", maxRedemptions: "code-max-redemptions", perShopper: "code-per-shopper", shape: "code-scope" });
+  const limitSaid = (field: "maxRedemptions" | "perShopper") => {
+    const problem = codeCheck.shown(field);
+    return problem ? t(problem, { max: formatCount(field === "maxRedemptions" ? MAX_CODE_REDEMPTIONS : MAX_PER_SHOPPER, isArabic ? "ar" : "en") }) : undefined;
+  };
   const cardCheck = useFormProblems({ amount: AMOUNT.test(card.amount.trim()) ? null : "admin.cardNeedAmount" }, { amount: "card-amount" });
   const said = (problem: MessageKey | null) => (problem ? t(problem) : undefined);
 
@@ -124,7 +133,7 @@ function Promotions({ actor }: { actor: Actor }) {
             minSpend: code.minSpend.trim() || null,
             endsAt: code.endsAt || null,
             maxRedemptions: code.maxRedemptions.trim() ? Number(code.maxRedemptions) : null,
-            perShopper: Number(code.perShopper) || 1,
+            perShopper: Number(code.perShopper),
             scope: code.scope,
             vendorId: code.scope === "order" || !code.vendorId ? null : Number(code.vendorId),
             fundedBy: code.scope === "order" ? "netlet" : code.fundedBy,
@@ -164,11 +173,11 @@ function Promotions({ actor }: { actor: Actor }) {
               <Field label={t("admin.codeEndsAt")} hint={t("admin.codeEndsHint")} optional>
                 <input dir="ltr" type="date" value={code.endsAt} onChange={e => set({ endsAt: e.target.value })} className={fieldClass} />
               </Field>
-              <Field label={t("admin.codeMaxRedemptions")} hint={t("admin.codeLimitHint")} optional>
-                <input dir="ltr" inputMode="numeric" value={code.maxRedemptions} onChange={e => set({ maxRedemptions: e.target.value.replace(/\D/g, "") })} className={fieldClass} />
+              <Field label={t("admin.codeMaxRedemptions")} hint={t("admin.codeLimitHint")} optional error={limitSaid("maxRedemptions")}>
+                <input id="code-max-redemptions" dir="ltr" inputMode="numeric" value={code.maxRedemptions} onChange={e => set({ maxRedemptions: e.target.value.replace(/\D/g, "") })} className={fieldClass} />
               </Field>
-              <Field label={t("admin.codePerShopper")}>
-                <input dir="ltr" inputMode="numeric" value={code.perShopper} onChange={e => set({ perShopper: e.target.value.replace(/\D/g, "") })} className={fieldClass} />
+              <Field label={t("admin.codePerShopper")} error={limitSaid("perShopper")}>
+                <input id="code-per-shopper" dir="ltr" inputMode="numeric" value={code.perShopper} onChange={e => set({ perShopper: e.target.value.replace(/\D/g, "") })} className={fieldClass} />
               </Field>
               {/* What it takes money off (0074): NetLet's whole order, a store,
                   or chosen products — a store's own codes are only the last two. */}

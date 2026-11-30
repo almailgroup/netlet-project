@@ -33,6 +33,32 @@ import { addMoney, compareMoney, fromFils, subtractMoney, toFils } from "../mone
 export const VOUCHER_KINDS = ["percent", "fixed"] as const;
 export type VoucherKind = (typeof VOUCHER_KINDS)[number];
 
+/** The most uses a code may have across everybody, and per shopper. */
+export const MAX_CODE_REDEMPTIONS = 1_000_000;
+export const MAX_PER_SHOPPER = 100;
+
+/**
+ * What a code's value would be refused for: it takes off something, and a
+ * percentage at most a hundred. "150" was saved — capped at the goods, so
+ * free, but a "150% off" no shopper can understand.
+ */
+export function codeValueProblem(kind: VoucherKind, value: string): "admin.codeNeedValue" | "admin.codePercentTooHigh" | null {
+  const typed = value.trim();
+  if (!/^\d{1,9}(\.\d{1,3})?$/.test(typed) || Number(typed) <= 0) return "admin.codeNeedValue";
+  return kind === "percent" && Number(typed) > 100 ? "admin.codePercentTooHigh" : null;
+}
+
+/**
+ * What a limit box would be refused for: a whole number from one to `max`,
+ * or nothing where nothing means no limit. Zero, or over the ceiling, came
+ * back as "not in the shape we expected".
+ */
+export function codeLimitProblem(text: string, max: number, optional: boolean): "admin.codeLimitRange" | null {
+  const typed = text.trim();
+  if (!typed) return optional ? null : "admin.codeLimitRange";
+  return /^\d+$/.test(typed) && Number(typed) >= 1 && Number(typed) <= max ? null : "admin.codeLimitRange";
+}
+
 export type DiscountCode = {
   code: string;
   kind: VoucherKind;

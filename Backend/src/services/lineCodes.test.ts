@@ -226,6 +226,15 @@ describe("who makes a product code", () => {
     expect(listed.cards).toEqual([]);
   });
 
+  /* A percentage over a hundred was saved — capped at the line, so free, but
+     a "150% off" no shopper can understand — and a value of nothing too. */
+  it("refuses a percentage over a hundred, and a code that takes off nothing", async () => {
+    await expect(vouchers.saveDiscountCode(manager(), { code: "TOOMUCH", kind: "percent", value: "150", scope: "products", productIds: [ids.mug] }))
+      .rejects.toThrow("admin.codePercentTooHigh");
+    await expect(vouchers.saveDiscountCode(manager(), { code: "NOTHING", kind: "fixed", value: "0.000", scope: "products", productIds: [ids.mug] }))
+      .rejects.toThrow("admin.codeNeedValue");
+  });
+
   it("refuses another store's products, an order code, NetLet's words and a staff member", async () => {
     await expect(vouchers.saveDiscountCode(manager(), { code: "STEAL", kind: "fixed", value: "1.000", scope: "products", productIds: [ids.rival] })).rejects.toThrow("promotion.notYourProducts");
     await expect(vouchers.saveDiscountCode(manager(), { code: "ALLOFIT", kind: "fixed", value: "1.000", scope: "order" })).rejects.toThrow("FORBIDDEN");
