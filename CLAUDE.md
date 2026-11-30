@@ -9010,7 +9010,11 @@ helper that takes a `disabled` parameter, and the app's reads every
 subscription percent are said under their boxes on Save. **A store's logo is
 the gallery's rule** (`logoUrlProblem`, `Shared/inventory/storeProfile.ts`;
 `StoreRules` in the app): the schema took anything `new URL` parses, and
-`javascript:alert(1)` was saved and drawn on every store card.
+`javascript:alert(1)` was saved and drawn on every store card. **A number
+box takes an Arabic keyboard's digits** (`lib/typedDigits.ts`, started in
+`main.tsx`): ٠–٩ and ٫ typed into a box marked `inputmode` decimal, numeric
+or tel are inserted as Latin digits and a full stop, by the browser's own
+insertion, so a new number box needs only its `inputMode` to take them.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
 Tailwind writes `w-full` after every numbered width and `w-auto`, so

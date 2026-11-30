@@ -639,6 +639,18 @@ were widened each time one got past them, on the website and in the app.
     characters where the server takes 160, so a name between the two failed
     the same way; they stop at 160. Walked at 1440 and 320 in English and
     390 in Arabic: the email said and focused, nothing sent, axe clean.
+67. **A number box takes the digits an Arabic keyboard types.** A phone's
+    Arabic keyboard can type ٠–٩ and the Arabic decimal mark ٫. The shop's
+    quantity, phone and address boxes folded them when read, but some
+    fifty money and count boxes in the portal did not, so a seller typing
+    "١٢٫٥٠٠" for a price was told to "enter an amount like 12.500", or met
+    the generic refusal where a box had no check. `startTypedDigits`
+    (`lib/typedDigits.ts`, started in `main.tsx`) folds them as they are
+    typed in any box marked `inputmode` decimal, numeric or tel, through
+    the browser's own insertion, so the caret, undo and every `onChange`
+    see Latin digits; a text box keeps what was typed. Walked in Chromium
+    at 390 in Arabic: "١٢٫٥" became "12.5", the code's own box kept "ع١",
+    and undo took back one typed digit.
 
 ## Night of 18–19 November 2026
 

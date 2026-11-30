@@ -8,6 +8,7 @@ import { observable } from "@trpc/server/observable";
 import type { AppRouter } from "../../../Backend/src/routes";
 import { createRoot } from "react-dom/client";
 import { startFocusRescue } from "@/lib/focusRescue";
+import { startTypedDigits } from "@/lib/typedDigits";
 import superjson from "superjson";
 import App, { preloadFirstPage } from "./App";
 import { storedLocale } from "@/contexts/CustomerContext";
@@ -197,6 +198,7 @@ const FIRST_PAGE_WAIT_MS = 400;
 /* The keyboard is never left on <body> because its control left the page:
    a removed cart line or saved product hands it to what took its place. */
 startFocusRescue();
+startTypedDigits();
 const draw = () => createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
