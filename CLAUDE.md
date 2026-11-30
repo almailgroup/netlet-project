@@ -4132,7 +4132,16 @@ items get every act they allow, on the owner's word** ("when you select a
 specific order, it should let you choose the product, just like in the cart
 page, and it should give you all the options"). A circle beside each item —
 the cart's own `ChoiceCircle` — and All beside Edit order (the minus
-when some are chosen). **While the order is being edited, a press anywhere on
+when some are chosen). **The All circle says "All", on the owner's word** (a
+picture of the app's order being edited, an arrow at the bare circle beside
+Done and the word "all": "to be clear for the user that once he clicks this
+one [it is] the order in general"): the word is drawn after the circle and is
+part of the press (`ChoiceCircle`'s `word` on both platforms, `OrderChooseAll`
+on the web), the circle keeping its own square so it still lines up with the
+items' circles, and its name starts with the word ("All: choose every item in
+this order"), so somebody driving the page by voice says what they see.
+`OrderLinePress.test.ts` holds the web's, and `OrderSelectionUITests` that the
+app's press is wider than a bare circle. **While the order is being edited, a press anywhere on
 the item chooses it or puts it back, on the owner's word** ("when you tap on
 its name or anywhere near that specific product, it should automatically
 choose it"): its photo, name, price and lines are one target (`OrderLineRow`
@@ -9472,6 +9481,23 @@ it hit it. The results page searches the term in the address, not each
 keystroke in the field, so a results link is the same page for whoever opens
 it; its facets are what the search found. A search of symbols alone answers
 nothing: `%` and `_` never reach `LIKE`, because a word is letters and digits.
+
+**A search term is one length everywhere** (`MAX_SEARCH_TERM`, 120, and
+`cleanSearchTerm` in `Shared/commerce/search.ts`). The address kept 200
+characters of `q` and the server took 120, so a pasted link as the term made
+the results page say its products could not be loaded; and with no space in
+it, it pushed the heading, "nothing here matches" and the cart's and a
+department's lines sideways on a phone. `searchTermFrom` cuts the address's
+term to the limit from its start, never through a character, and reads control
+characters as spaces (`?q=%00` was an error); both search boxes stop at it and
+the server's schemas read the same constant (`searchTerm.test.ts` asks the
+router's own input schema). The app cuts its term the same way
+(`SearchRank.clean`, in every `API.Search` as it is made, the length in
+`search.json`; `testATermIsCutToWhatTheServerTakes`). **A word with no space breaks where it must** in
+a page's heading, an empty state and the "search all of NetLet" link
+(`[overflow-wrap:anywhere]`, `longWords.test.ts`). Found by opening ninety
+odd addresses with odd query strings (`.scratch/params.mjs`): a link a
+shopper pastes or edits is an input like any other.
 
 **Words are compared as people mean them.** `foldText` reads Arabic-Indic
 digits as digits and folds the forms keyboards and spellers disagree on — أ إ آ

@@ -10,6 +10,11 @@ import SwiftUI
 struct ChoiceCircle: View {
     let state: CartChoice.State
     let label: String
+    /// A word drawn after the circle and pressed with it ("All"), where a
+    /// bare circle would not say what it stands for: the one that chooses a
+    /// whole order. The circle keeps its own 44-point square, so it still
+    /// lines up with the circles under it.
+    var word: String? = nil
     let toggle: (Bool) -> Void
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -20,23 +25,42 @@ struct ChoiceCircle: View {
         Button {
             toggle(state != .all)
         } label: {
-            ZStack {
-                Circle().fill(state == .none ? Brand.surface : Brand.navyFill)
-                Circle().strokeBorder(state == .none ? Self.ring : Brand.navy, lineWidth: 2)
-                if state == .all {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
-                } else if state == .some {
-                    Image(systemName: "minus").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
-                }
+            HStack(spacing: 0) {
+                disc
+                wordView
             }
-            .frame(width: 22, height: 22)
-            .animation(still ? nil : .snappy(duration: 0.15), value: state)
-            .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.tap)
         .accessibilityLabel(label)
         .accessibilityAddTraits(state == .all ? [.isToggle, .isSelected] : .isToggle)
+    }
+
+    private var disc: some View {
+        ZStack {
+            Circle().fill(state == .none ? Brand.surface : Brand.navyFill)
+            Circle().strokeBorder(state == .none ? Self.ring : Brand.navy, lineWidth: 2)
+            if state == .all {
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+            } else if state == .some {
+                Image(systemName: "minus").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .animation(still ? nil : .snappy(duration: 0.15), value: state)
+        .frame(width: 44, height: 44)
+    }
+
+    /// The word, where one is given: the eye's, the circle's name saying it whole.
+    @ViewBuilder private var wordView: some View {
+        if let word {
+            Text(word)
+                .font(.inter(14, .bold))
+                .foregroundStyle(Brand.navy)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.trailing, 6)
+        }
     }
 }
 

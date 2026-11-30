@@ -681,6 +681,35 @@ were widened each time one got past them, on the website and in the app.
     for a modifier that starts straight after the `}` of an `if`, `else`,
     `for`, `switch`, `guard` or `while`; it fails on the pushed file and
     finds nothing else in the app (over a thousand chained modifiers read).
+    The fix (`5e9894ac`) passed the Mac's tests (iOS run 363) and its build
+    is on TestFlight.
+70. **A pasted link as a search term broke the results page.** Found by
+    opening ninety odd addresses (`.scratch/params.mjs`): a term of 121 to
+    200 characters was kept whole by the address and refused by the server,
+    which takes 120, so the page said its products could not be loaded; a
+    term with no spaces also pushed six kinds of page sideways on a phone
+    (the heading, "nothing here matches", the cart's and a department's
+    lines), and `?q=%00` was an error. One length now
+    (`MAX_SEARCH_TERM`, `cleanSearchTerm` in `Shared/commerce/search.ts`):
+    the address is cut to it from its start, never through a character,
+    control characters read as spaces, both search boxes stop at it, and
+    the server's schema reads the same constant. A long word breaks inside
+    a page's heading, an empty state and the "search all of NetLet" link.
+    Three tests, each failing on the old code. Walked after: eleven
+    self-searching pages at 320, 390 and 1440 in both languages, none wide.
+    The app cuts its term the same way (`SearchRank.clean`, in every
+    `API.Search` as it is made; the length travels in `search.json`).
+71. **The order's select-all circle says "All", on the owner's word** (a
+    picture of the app's order being edited, an arrow at the bare circle
+    beside Done and the word "all": "to be clear for the user that once he
+    clicks this one [it is] the order in general"). On the website and in
+    the app the circle that chooses every item is drawn with the word
+    beside it, the word is part of the press, and its name starts with the
+    word ("All: choose every item in this order", "الكل: اختيار كل منتجات
+    هذا الطلب"), so somebody driving the page by voice says what they see.
+    Walked at 320, 390 and 1440 in both languages: a press on the word
+    chooses all four circles, axe clean, no sideways scroll. The app's
+    `OrderSelectionUITests` checks the press is wider than a bare circle.
 
 ## Night of 18–19 November 2026
 

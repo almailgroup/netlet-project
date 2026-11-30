@@ -73,7 +73,7 @@ import { Link, useLocation } from "wouter";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { Thumb } from "@/components/product/Thumb";
-import { ChoiceCircle } from "@/components/cart/ChoiceCircle";
+import { ChoiceCircle, type ChoiceState } from "@/components/cart/ChoiceCircle";
 import { GlassLayers, PhoneActionBar } from "@/components/layout/PhoneActionBar";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { TrackParcels } from "@/components/account/TrackParcels";
@@ -145,6 +145,27 @@ function useControls(): Controls {
   const controls = useContext(OrderControls);
   if (!controls) throw new Error("An order's menus are drawn inside OrderAfterSales.");
   return controls;
+}
+
+/**
+ * Every item of the order at once: the circle and the word "All", one press,
+ * on the owner's word ("once you click edit … should show next [to] the main
+ * one the (all) word, to be clear … once he clicks this one [it is] the order
+ * in general"). It was a bare circle beside Done, which did not say it stood
+ * for the whole order. The word is part of the press, and the circle's name
+ * starts with it.
+ */
+export function OrderChooseAll({ state, onToggle }: { state: ChoiceState; onToggle: (chosen: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <ChoiceCircle
+      state={state}
+      label={t("orders.chooseAllItems")}
+      word={t("cart.chooseAll")}
+      onToggle={onToggle}
+      className="-ms-2.5 pointer-fine:-ms-1.5"
+    />
+  );
 }
 
 /**
@@ -316,11 +337,9 @@ export function OrderAfterSales({ reference, detail, trackFirst = false, refundF
             <h4 className="sr-only">{t("orders.inThisOrder")}</h4>
             {editing ? (
               <span className="panel-in">
-                <ChoiceCircle
+                <OrderChooseAll
                   state={chosenState(detail.lines.map(line => line.id), chosen)}
-                  label={t("orders.chooseAllItems")}
                   onToggle={on => choose(detail.lines.map(line => line.id), on)}
-                  className="-ms-2.5 pointer-fine:-ms-1.5"
                 />
               </span>
             ) : null}

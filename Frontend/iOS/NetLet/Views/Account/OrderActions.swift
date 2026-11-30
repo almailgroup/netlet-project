@@ -75,13 +75,20 @@ struct OrderActionsBar: View {
             HStack(spacing: 8) {
                 // Every item at once, the cart's All; its circle lines up with
                 // the items' own — out only while the order is being edited.
+                // It says "All" beside it, on the owner's word (a picture of
+                // the bare circle beside Done with an arrow and "all": "to be
+                // clear for the user that once he clicks this one [it is] the
+                // order in general"), and the word is part of the press.
                 if let chosen, isEditing {
                     let all = detail.lines.map(\.id)
-                    ChoiceCircle(state: OrderSelection.state(all: all, chosen: chosen.wrappedValue), label: l.t("orders.chooseAllItems")) { on in
+                    ChoiceCircle(
+                        state: OrderSelection.state(all: all, chosen: chosen.wrappedValue),
+                        label: l.t("orders.chooseAllItems"),
+                        word: l.t("cart.chooseAll")
+                    ) { on in
                         chosen.wrappedValue = on ? Set(all) : []
                     }
                     .padding(.leading, -12)
-                    .padding(.trailing, -4)
                     .transition(still ? .identity : .scale(scale: 0.6).combined(with: .opacity))
                 }
                 if let editing, chosen != nil {

@@ -38,11 +38,16 @@ final class OrderSelectionUITests: XCTestCase {
         // toggle rather than a button, so it is found by its name alone.
         let circle = named(app, "Choose USB-C charger 65W")
         XCTAssertFalse(circle.exists, "The item's circle is out before Edit order: \(labels(app))")
-        XCTAssertFalse(named(app, "Choose every item in this order").exists, "The All circle is out before Edit order.")
+        let all = named(app, "All: choose every item in this order")
+        XCTAssertFalse(all.exists, "The All circle is out before Edit order.")
         XCTAssertFalse(app.staticTexts["Choose items, or all of them, to see what you can do."].exists, "The line about the circles is out before Edit order.")
         edit.tap()
         XCTAssertTrue(circle.waitForExistence(timeout: 6), "Edit order brought no circle: \(labels(app))")
-        XCTAssertTrue(named(app, "Choose every item in this order").exists, "The order has no All circle: \(labels(app))")
+        XCTAssertTrue(all.exists, "The order has no All circle: \(labels(app))")
+        // It says "All" beside it, pressed with it (on the owner's word: "to
+        // be clear for the user that once he clicks this one [it is] the order
+        // in general"): the press is wider than a bare 44-point circle.
+        XCTAssertGreaterThan(all.frame.width, 56, "The All circle has no word beside it: \(all.frame)")
         XCTAssertEqual(edit.label, "Done", "Editing, the button does not say Done.")
         // Neither the item nor the order has a ⋯ any more: the bar is the one
         // way in (on the owner's word).

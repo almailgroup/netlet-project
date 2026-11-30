@@ -14,15 +14,28 @@ import { Check, Minus } from "lucide-react";
 
 export type ChoiceState = "all" | "none" | "some";
 
-export function ChoiceCircle({ state, label, onToggle, className = "" }: {
+export function ChoiceCircle({ state, label, onToggle, className = "", word }: {
   state: ChoiceState;
   /** What choosing it does, said whole: "Include Smart watch in this checkout". */
   label: string;
   /** Pressed: true to choose, false to leave out. Some chosen chooses all. */
   onToggle: (chosen: boolean) => void;
   className?: string;
+  /** A word drawn after the disc and pressed with it ("All"). The name starts
+      with it, so somebody driving the page by voice can say what they see. */
+  word?: string;
 }) {
   const checked = state === "all" ? true : state === "some" ? "mixed" : false;
+  const disc = (
+    <span
+      aria-hidden
+      className={`grid size-[22px] place-items-center rounded-full border-2 transition-colors duration-150 ${
+        state === "none" ? "border-[#6f7f99] bg-white" : "border-[#0a285a] bg-[#0a285a] text-white"
+      }`}
+    >
+      {state === "all" ? <Check className="size-3.5" strokeWidth={3.2} /> : state === "some" ? <Minus className="size-3.5" strokeWidth={3.2} /> : null}
+    </span>
+  );
   return (
     <button
       type="button"
@@ -30,16 +43,17 @@ export function ChoiceCircle({ state, label, onToggle, className = "" }: {
       aria-checked={checked}
       aria-label={label}
       onClick={() => onToggle(state !== "all")}
-      className={`choice-circle grid size-11 shrink-0 place-items-center rounded-full pointer-fine:size-8 ${className}`}
+      className={`choice-circle shrink-0 rounded-full ${
+        word ? "inline-flex min-h-11 items-center pe-3 pointer-fine:min-h-8" : "grid size-11 place-items-center pointer-fine:size-8"
+      } ${className}`}
     >
-      <span
-        aria-hidden
-        className={`grid size-[22px] place-items-center rounded-full border-2 transition-colors duration-150 ${
-          state === "none" ? "border-[#6f7f99] bg-white" : "border-[#0a285a] bg-[#0a285a] text-white"
-        }`}
-      >
-        {state === "all" ? <Check className="size-3.5" strokeWidth={3.2} /> : state === "some" ? <Minus className="size-3.5" strokeWidth={3.2} /> : null}
-      </span>
+      {word ? (
+        <>
+          {/* The disc keeps its own square, so it lines up with the items' circles under it. */}
+          <span className="grid size-11 shrink-0 place-items-center pointer-fine:size-8">{disc}</span>
+          <span aria-hidden className="text-[14px] font-bold text-[#0a285a]">{word}</span>
+        </>
+      ) : disc}
     </button>
   );
 }

@@ -55,7 +55,8 @@ vi.mock("@/components/account/OrderJourney", async () => {
 });
 vi.mock("@/components/account/LineReturn", () => ({ LineReturnForm: none, mayRequestReturn: () => false, REASON_LABEL: {} }));
 
-const { LineStatus, OrderAfterSales, OrderLinePhoto, OrderLineTitle } = await import("./OrderActions");
+const { LineStatus, OrderAfterSales, OrderChooseAll, OrderLinePhoto, OrderLineTitle } = await import("./OrderActions");
+const { laterEn, laterAr } = await import("@shared/i18n/laterMessages");
 
 type Detail = Parameters<typeof OrderAfterSales>[0]["detail"];
 type Line = Detail["lines"][number];
@@ -130,5 +131,23 @@ describe("an opened order's item", () => {
     const html = drawn(item, orderWith([item], [1]));
     expect(html).toMatch(/data-track="[^"]+-line-1"/);
     expect(html).not.toContain("<a ");
+  });
+});
+
+/* On the owner's word, over a picture of the app's order being edited with an
+   arrow at the bare circle beside Done and the word "all": the circle that
+   chooses the whole order says so. */
+describe("the circle that chooses every item of an order", () => {
+  it("is drawn with the word All, inside the one press", () => {
+    const html = renderToStaticMarkup(createElement(OrderChooseAll, { state: "none", onToggle: () => {} }));
+    // One checkbox, named for what it does, the word inside it and for the eye.
+    expect(html).toMatch(/^<button (?=[^>]*role="checkbox")(?=[^>]*aria-checked="false")(?=[^>]*aria-label="orders\.chooseAllItems")[^>]*>.*<span aria-hidden="true" class="[^"]*">cart\.chooseAll<\/span><\/button>$/);
+    expect(renderToStaticMarkup(createElement(OrderChooseAll, { state: "some", onToggle: () => {} }))).toContain('aria-checked="mixed"');
+  });
+
+  it("is named starting with the word it draws, in both languages", () => {
+    // WCAG 2.5.3: somebody driving the page by voice says the word they see.
+    expect(laterEn["orders.chooseAllItems"].startsWith(`${laterEn["cart.chooseAll"]}:`)).toBe(true);
+    expect(laterAr["orders.chooseAllItems"].startsWith(`${laterAr["cart.chooseAll"]}:`)).toBe(true);
   });
 });
