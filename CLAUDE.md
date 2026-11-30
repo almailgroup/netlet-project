@@ -2654,6 +2654,28 @@ both languages, and any other width asked for — `en@1024`) is what finds
 these; the widths between a phone and a laptop (768, 1024) are where a layout
 built for both ends breaks.
 
+**A word longer than its line breaks, everywhere** (`body { overflow-wrap:
+break-word }` in the stylesheet's base layer). A seller's 120-letter product
+title with no space in it pushed the product page 1,277px sideways on a phone,
+a store's name written as one word the "Sold by" line beside it, and a street
+typed without spaces the address book's cards. `break-word`, not `anywhere`:
+it breaks only a word that would otherwise overflow and leaves every box's own
+smallest width alone, so no column can shrink to a letter — the portal's
+`<main>` uses `anywhere`, and its tables had to opt back out. Inherited, so a
+drawer or a dialog portalled to `<body>` has it too. **A flex or grid item
+still needs `min-w-0`** to be narrower than its longest word: the product
+page's seller link in its wrapping row, the address book's card (a grid item)
+and its label (a flex item) each have it now (`longNames.test.ts`). Found by
+lengthening names in a scratch database — a product, a store, a shopper, an
+address, an order's frozen lines — and reading every text run past the
+screen's edge that nothing clips, on every page and overlay at 320 in both
+languages and at 1440 (`.scratch/long-overlays.mjs`). **A sweep under phone
+emulation measures against the width it asked for**: two of this session's
+sweeps subtracted `window.innerWidth`, which grows as Chromium zooms out to
+fit a too-wide page, so they saw only an overflow past four times the screen;
+re-run with the asked width, the shop and both portals were clean at 320 and
+390 in both languages with ordinary names.
+
 **A row that scrolls sideways never scrolls up and down, on the owner's
 word** ("remove the vertical scroll from here"). `overflow-x: auto` alone
 makes `overflow-y` auto too, so a row that anything sticks out of by a pixel

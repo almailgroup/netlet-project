@@ -98,11 +98,11 @@ export function AddressBook() {
             const gaps = missingFromAddress(row);
             const isDefault = row.id === inUse?.id;
             return (
-              <li key={row.id} className={`rounded-2xl border bg-white p-4 transition-[border-color,box-shadow] duration-200 ${isDefault ? "border-[#0a285a] shadow-[inset_0_0_0_1px_#0a285a]" : "border-[#e6e9ef]"}`}>
+              <li key={row.id} className={`min-w-0 rounded-2xl border bg-white p-4 transition-[border-color,box-shadow] duration-200 ${isDefault ? "border-[#0a285a] shadow-[inset_0_0_0_1px_#0a285a]" : "border-[#e6e9ef]"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] font-extrabold text-[#0a285a]">
                     <MapPin className="size-3.5 ink-accent" aria-hidden />
-                    <span dir="auto">{row.label}</span>
+                    <span dir="auto" className="min-w-0">{row.label}</span>
                     {isDefault ? (
                       <span className="rounded-full bg-[#0a285a] px-2 py-0.5 text-[11px] font-bold text-white">{t("address.default")}</span>
                     ) : null}

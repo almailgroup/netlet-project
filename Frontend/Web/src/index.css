@@ -94,6 +94,16 @@
     }
   }
   body {
+    /* A word longer than its line breaks rather than running off the screen.
+       A seller's 120-letter product title with no space in it pushed the
+       product page 1,277px sideways on a phone, and a store's name the "Sold
+       by" line beside it. `break-word`, not `anywhere`: it breaks only a word
+       that would otherwise overflow and leaves every box's own smallest width
+       alone, so no column can shrink to a letter (the portal's <main> uses
+       `anywhere`, and its tables had to opt back out). Inherited, so a
+       drawer or a dialog portalled to <body> has it too. A flex item still
+       needs `min-w-0` to be narrower than its longest word. */
+    overflow-wrap: break-word;
     /* Clipped here rather than on <main>. `overflow-x: hidden` on an ancestor
        makes that element the scroll container for anything sticky inside it,
        which is why the header stuck to <main>'s box and scrolled away with the

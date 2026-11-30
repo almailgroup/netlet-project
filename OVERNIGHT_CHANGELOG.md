@@ -724,6 +724,20 @@ were widened each time one got past them, on the website and in the app.
     name. Tests for each, the page guards proven to fail on the old pages.
     Walked after as a shopper, an administrator and a store's owner: every
     such address says "not found" or shows its list.
+73. **A long unbroken name no longer pushes a page sideways.** With names
+    lengthened in a scratch database (a 120-letter product title, a store's
+    name as one word, a street typed without spaces), the product page
+    scrolled 1,277px sideways on a 320px phone, its "Sold by" line ran off
+    the card, and the address book's cards were wider than the screen. A
+    word longer than its line now breaks everywhere (`overflow-wrap:
+    break-word` on `body`, which changes nothing that fitted before), and
+    the three flex and grid items that could not shrink can. Checked on
+    every page and overlay at 320 in both languages and at 1440.
+    **My own sweep had a blind spot**: under phone emulation it measured
+    sideways scroll against the window's width, which grows as the browser
+    zooms out to fit, so it only saw an overflow past four times the screen.
+    Fixed and re-run with ordinary names: the shop (guest and shopper) and
+    both portals are clean at 320 and 390 in both languages.
 
 ## Night of 18–19 November 2026
 

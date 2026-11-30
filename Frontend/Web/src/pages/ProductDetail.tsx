@@ -1476,11 +1476,11 @@ export default function ProductDetail() {
                 {/* The store's own page, where its other products, its delivery
                     terms and its reviews are. */}
                 {product.vendorSlug ? (
-                  <Link href={`/stores/${encodeURIComponent(product.vendorSlug)}`} className="text-xs font-bold ink-accent hover:underline">
+                  <Link href={`/stores/${encodeURIComponent(product.vendorSlug)}`} className="min-w-0 text-xs font-bold ink-accent hover:underline">
                     <bdi>{t("browse.soldBy", { name: product.vendor })}</bdi>
                   </Link>
                 ) : (
-                  <p dir="auto" className="text-xs font-bold ink-muted">{product.vendor}</p>
+                  <p dir="auto" className="min-w-0 text-xs font-bold ink-muted">{product.vendor}</p>
                 )}
                 <VendorBadges badges={product.vendorBadges} />
               </div>
