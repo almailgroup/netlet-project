@@ -787,6 +787,9 @@ private struct StoreTeamSection: View {
     @State private var newRole = "manager"
     @State private var existingEmail = ""
     @State private var existingRole = "manager"
+    /// Which form's button was pressed: what it is missing is said under the box.
+    @State private var newTried = false
+    @State private var existingTried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -806,19 +809,35 @@ private struct StoreTeamSection: View {
             Divider()
             Text(l.t("admin.createLogin")).font(.inter(14, .bold)).foregroundStyle(Brand.ink)
             LabeledField(label: l.t("admin.ownerName"), text: $newName, content: .name)
-            LabeledField(label: l.t("admin.emailAddress"), text: $newEmail, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
-            LabeledField(label: l.t("admin.ownerPassword"), text: $newPassword, hint: l.t("admin.ownerPasswordHint"), content: .newPassword, secure: true, leftToRight: true)
+            LabeledField(label: l.t("admin.emailAddress"), text: $newEmail,
+                         problem: newTried ? Validation.portalEmailProblem(newEmail).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            // Held to sign-up's floor, as the server holds a password an
+            // administrator sets: long enough and not easy to guess.
+            LabeledField(label: l.t("admin.ownerPassword"), text: $newPassword, hint: l.t("admin.ownerPasswordHint"),
+                         problem: newTried && !passwordOK ? l.t("admin.formNeedPassword", ["min": "\(ReferenceData.shared.rules.passwordFloor)"]) : nil,
+                         content: .newPassword, secure: true, leftToRight: true)
             ChoiceField(label: l.t("admin.memberRole"), current: newRole, placeholder: l.t("admin.memberRole"), options: roleOptions) { newRole = $0 ?? "manager" }
-            Button { Task { await createLogin() } } label: { Label(l.t("admin.createLogin"), systemImage: "person.badge.plus") }
+            Button {
+                newTried = true
+                guard Validation.portalEmailProblem(newEmail) == nil, passwordOK else { return }
+                Task { await createLogin() }
+            } label: { Label(l.t("admin.createLogin"), systemImage: "person.badge.plus") }
                 .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                .disabled(busy || newEmail.trimmingCharacters(in: .whitespaces).isEmpty || newPassword.count < ReferenceData.shared.rules.passwordFloor)
+                .disabled(busy)
             Divider()
             Text(l.t("admin.addExisting")).font(.inter(14, .bold)).foregroundStyle(Brand.ink)
-            LabeledField(label: l.t("admin.emailAddress"), text: $existingEmail, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            LabeledField(label: l.t("admin.emailAddress"), text: $existingEmail,
+                         problem: existingTried ? Validation.portalEmailProblem(existingEmail).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
             ChoiceField(label: l.t("admin.memberRole"), current: existingRole, placeholder: l.t("admin.memberRole"), options: roleOptions) { existingRole = $0 ?? "manager" }
-            Button { Task { await addExisting() } } label: { Label(l.t("admin.addMember"), systemImage: "person.badge.plus") }
+            Button {
+                existingTried = true
+                guard Validation.portalEmailProblem(existingEmail) == nil else { return }
+                Task { await addExisting() }
+            } label: { Label(l.t("admin.addMember"), systemImage: "person.badge.plus") }
                 .buttonStyle(PortalSmallButtonStyle())
-                .disabled(busy || existingEmail.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(busy)
         }
         .task { await load() }
         .confirmationDialog(removing.map { l.t("admin.removeMemberTitle", ["name": $0.email ?? ""]) } ?? "",
@@ -831,6 +850,8 @@ private struct StoreTeamSection: View {
             Text(l.t("admin.removeMemberBody"))
         }
     }
+
+    private var passwordOK: Bool { Validation.checkPassword(newPassword).acceptable }
 
     private var roleOptions: [(String, String)] {
         ["staff", "manager", "owner"].map { ($0, "\(l.t(TeamWords.role($0))) — \(l.t(StoreRules.roleWhat($0)))") }
@@ -887,6 +908,7 @@ private struct StoreTeamSection: View {
             newEmail = ""
             newPassword = ""
             newRole = "manager"
+            newTried = false
         }
     }
 
@@ -895,6 +917,7 @@ private struct StoreTeamSection: View {
         if await act(done: "admin.memberAdded", { try await $0.call(API.addToVendor, request) }) {
             existingEmail = ""
             existingRole = "manager"
+            existingTried = false
         }
     }
 

@@ -550,6 +550,8 @@ private struct JoinAffiliates: View {
     @State private var name = ""
     @State private var agreed = false
     @State private var refused = false
+    /// Join pressed over an empty name: said under it, where Join greyed out.
+    @State private var nameUnsaid = false
     @State private var sending = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
@@ -579,7 +581,8 @@ private struct JoinAffiliates: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    LabeledField(label: l.t("affiliate.displayName"), text: $name)
+                    LabeledField(label: l.t("affiliate.displayName"), text: $name,
+                                 problem: nameUnsaid && name.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("affiliate.badName") : nil)
                     Text(l.t("affiliate.displayNameHint")).font(.inter(12)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 Toggle(isOn: $agreed) {
@@ -591,6 +594,7 @@ private struct JoinAffiliates: View {
                     Text(l.t("affiliate.disclosureRequired")).font(.inter(13, .semibold)).foregroundStyle(Brand.danger)
                 }
                 Button(sending ? l.t("affiliate.joining") : l.t("affiliate.joinNow")) {
+                    guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { nameUnsaid = true; Haptics.refused(); return }
                     guard agreed else { refused = true; Haptics.refused(); return }
                     Task {
                         sending = true
@@ -606,7 +610,7 @@ private struct JoinAffiliates: View {
                     }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || sending)
+                .disabled(sending)
             }
             .card()
         }

@@ -318,8 +318,20 @@ struct PortalPromotionsView: View {
     @State private var cardNote = ""
     @State private var cardExpires: Date?
     @State private var busy = false
+    /// Save or Create was pressed: what is wrong is said under its box.
+    @State private var codeTried = false
+    @State private var cardTried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    /// What each box of the code holds wrong, or nil — the web's own rules.
+    private var codeProblem: String? { code.trimmingCharacters(in: .whitespaces).count >= 3 ? nil : "admin.codeNeedCode" }
+    private var valueProblem: String? { UploadPlan.isAmount(PhoneNumber.foldDigits(value).trimmingCharacters(in: .whitespaces)) ? nil : "admin.codeNeedValue" }
+    private var minSpendProblem: String? {
+        let spend = PhoneNumber.foldDigits(minSpend).trimmingCharacters(in: .whitespaces)
+        return spend.isEmpty || UploadPlan.isAmount(spend) ? nil : "admin.codeNeedMinSpend"
+    }
+    private var cardAmountProblem: String? { UploadPlan.isAmount(PhoneNumber.foldDigits(cardAmount).trimmingCharacters(in: .whitespaces)) ? nil : "admin.cardNeedAmount" }
 
     /// NetLet's whole page, or a store's own codes.
     private var netlet: Bool { app.session.seller?.can("promotion.netlet") == true }
@@ -374,12 +386,15 @@ struct PortalPromotionsView: View {
         PortalCard {
             Label(editing ?? l.t("admin.codeNew"), systemImage: "ticket").font(.inter(16, .bold)).foregroundStyle(Brand.navy)
             if let editing { PortalNotice(text: l.t("admin.codeEditing", ["code": editing]), tone: .info) }
-            LabeledField(label: l.t("admin.codeCode"), text: Binding(get: { code }, set: { code = String($0.uppercased().prefix(40)) }), keyboard: .asciiCapable, leftToRight: true)
+            LabeledField(label: l.t("admin.codeCode"), text: Binding(get: { code }, set: { code = String($0.uppercased().prefix(40)) }),
+                         problem: codeTried ? codeProblem.map { l.t($0) } : nil, keyboard: .asciiCapable, leftToRight: true)
                 .disabled(editing != nil)
             ChoiceField(label: l.t("admin.codeKind"), current: kind, placeholder: l.t("admin.codeKind"),
                         options: (PortalRules.shared.money?.voucherKinds ?? ["percent", "fixed"]).map { ($0, l.t($0 == "percent" ? "admin.codePercent" : "admin.codeFixed")) }) { kind = $0 ?? "percent" }
-            LabeledField(label: l.t("admin.codeValue"), text: $value, placeholder: kind == "percent" ? "10" : "0.000", keyboard: .decimalPad, leftToRight: true)
-            LabeledField(label: l.t("admin.codeMinSpend"), text: $minSpend, placeholder: "0.000", hint: l.t("admin.codeMinSpendHint"), keyboard: .decimalPad, leftToRight: true)
+            LabeledField(label: l.t("admin.codeValue"), text: $value, placeholder: kind == "percent" ? "10" : "0.000",
+                         problem: codeTried ? valueProblem.map { l.t($0) } : nil, keyboard: .decimalPad, leftToRight: true)
+            LabeledField(label: l.t("admin.codeMinSpend"), text: $minSpend, placeholder: "0.000", hint: l.t("admin.codeMinSpendHint"),
+                         problem: codeTried ? minSpendProblem.map { l.t($0) } : nil, keyboard: .decimalPad, leftToRight: true)
             DayField(label: l.t("admin.codeEndsAt"), hint: l.t("admin.codeEndsHint"), day: $endsAt)
             LabeledField(label: l.t("admin.codeMaxRedemptions"), text: Binding(get: { maxRedemptions }, set: { maxRedemptions = PhoneNumber.foldDigits($0).filter(\.isNumber) }),
                          hint: l.t("admin.codeLimitHint"), keyboard: .numberPad, leftToRight: true)
@@ -415,9 +430,13 @@ struct PortalPromotionsView: View {
                     Button(l.t("admin.codeStartNew")) { clearCode() }.buttonStyle(PortalSmallButtonStyle())
                 }
                 Spacer()
-                Button(l.t("admin.codeSave")) { Task { await saveCode() } }
+                Button(l.t("admin.codeSave")) {
+                    codeTried = true
+                    guard codeProblem == nil, valueProblem == nil, minSpendProblem == nil, shapeProblem == nil else { return }
+                    Task { await saveCode() }
+                }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                    .disabled(busy || code.trimmingCharacters(in: .whitespaces).count < 3 || value.trimmingCharacters(in: .whitespaces).isEmpty || shapeProblem != nil)
+                    .disabled(busy)
             }
         }
     }
@@ -425,14 +444,19 @@ struct PortalPromotionsView: View {
     private var cardForm: some View {
         PortalCard {
             Label(l.t("admin.cardNew"), systemImage: "giftcard").font(.inter(16, .bold)).foregroundStyle(Brand.navy)
-            LabeledField(label: l.t("admin.cardAmount"), text: $cardAmount, placeholder: "0.000", keyboard: .decimalPad, leftToRight: true)
+            LabeledField(label: l.t("admin.cardAmount"), text: $cardAmount, placeholder: "0.000",
+                         problem: cardTried ? cardAmountProblem.map { l.t($0) } : nil, keyboard: .decimalPad, leftToRight: true)
             DayField(label: l.t("admin.cardExpires"), hint: l.t("admin.cardExpiresHint"), day: $cardExpires)
             LabeledField(label: l.t("admin.cardNote"), text: Binding(get: { cardNote }, set: { cardNote = String($0.prefix(200)) }))
             HStack {
                 Spacer()
-                Button(l.t("admin.cardCreate")) { Task { await makeCard() } }
+                Button(l.t("admin.cardCreate")) {
+                    cardTried = true
+                    guard cardAmountProblem == nil else { return }
+                    Task { await makeCard() }
+                }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                    .disabled(busy || cardAmount.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(busy)
             }
         }
     }
@@ -507,6 +531,7 @@ struct PortalPromotionsView: View {
 
     private func clearCode() {
         editing = nil
+        codeTried = false
         code = ""
         kind = "percent"
         value = ""
@@ -570,6 +595,7 @@ struct PortalPromotionsView: View {
         cardAmount = ""
         cardNote = ""
         cardExpires = nil
+        cardTried = false
         await load()
     }
 }
@@ -734,6 +760,8 @@ struct PortalMembershipView: View {
     @State private var note = ""
     @State private var ending: MembershipGrant?
     @State private var busy = false
+    /// Grant was pressed: what is wrong with the address is said under it.
+    @State private var grantTried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -779,15 +807,21 @@ struct PortalMembershipView: View {
         PortalCard {
             Text(l.t("membership.grantTitle")).font(.inter(16, .bold)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
             Text(l.t("membership.grantNote")).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
-            LabeledField(label: l.t("membership.email"), text: $email, keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            LabeledField(label: l.t("membership.email"), text: $email,
+                         problem: grantTried ? Validation.portalEmailProblem(email).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
             ChoiceField(label: l.t("membership.months"), current: "\(months)", placeholder: l.t("membership.months"),
                         options: (1...(PortalRules.shared.money?.maxGrantMonths ?? 12)).map { ("\($0)", "\($0)") }) { months = Int($0 ?? "3") ?? 3 }
             LabeledField(label: l.t("membership.why"), text: Binding(get: { note }, set: { note = String($0.prefix(PortalRules.shared.money?.maxGrantNote ?? 300)) }))
             HStack {
                 Spacer()
-                Button(l.t("membership.grant")) { Task { await grant() } }
+                Button(l.t("membership.grant")) {
+                    grantTried = true
+                    guard Validation.portalEmailProblem(email) == nil else { return }
+                    Task { await grant() }
+                }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                    .disabled(busy || email.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(busy)
             }
         }
     }
@@ -902,6 +936,7 @@ struct PortalMembershipView: View {
         app.toast(l.t("membership.granted", ["until": OrderWording.date(granted.endsAt, language: l.current)]))
         email = ""
         note = ""
+        grantTried = false
         await load()
     }
 

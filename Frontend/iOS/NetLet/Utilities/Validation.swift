@@ -14,6 +14,26 @@ enum Validation {
         return nil
     }
 
+    /// What is wrong with an address a portal form needs, or nil — the web
+    /// portal's `emailProblem`: nothing typed says so in the portal's words.
+    static func portalEmailProblem(_ email: String) -> String? {
+        let value = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty { return "admin.formNeedEmail" }
+        return looksLikeEmail(value) ? nil : "auth.emailInvalid"
+    }
+
+    /// What is wrong with an address a portal form may leave out, or nil.
+    static func optionalEmailProblem(_ email: String) -> String? {
+        let value = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty || looksLikeEmail(value) ? nil : "auth.emailInvalid"
+    }
+
+    /// The web's `EMAIL_SHAPE`: something, an @, a domain with a dot and at
+    /// least two characters after it, no spaces.
+    private static func looksLikeEmail(_ value: String) -> Bool {
+        value.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"#, options: .regularExpression) != nil
+    }
+
     /// Why a new password cannot be saved, or nil: the two rules the meter
     /// ticks (`checkPassword`), the form's and the server's own.
     static func newPasswordProblem(_ password: String) -> String? {

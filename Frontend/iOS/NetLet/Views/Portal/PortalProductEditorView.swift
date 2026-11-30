@@ -1236,6 +1236,8 @@ private struct ProposeCommissionSection: View {
     @State private var value = ""
     @State private var reason = ""
     @State private var busy = false
+    /// Send was pressed: an empty figure is said under its box too.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -1243,8 +1245,10 @@ private struct ProposeCommissionSection: View {
         proposals.filter { storeWide ? $0.productId == nil : $0.productId == product.id }
     }
 
+    /// The figure's own rule; an empty box is said once Send has been pressed.
+    private var figureProblem: String? { ProposalRules.problem(percent: fixedAmount ? nil : value, fixed: fixedAmount ? value : nil) }
     private var problem: String? {
-        value.trimmingCharacters(in: .whitespaces).isEmpty ? nil : ProposalRules.problem(percent: fixedAmount ? nil : value, fixed: fixedAmount ? value : nil)
+        value.trimmingCharacters(in: .whitespaces).isEmpty && !tried ? nil : figureProblem
     }
 
     var body: some View {
@@ -1285,9 +1289,13 @@ private struct ProposeCommissionSection: View {
                 LabeledField(label: l.t(fixedAmount ? "sell.commissionFixed" : "sell.commissionRate"), text: $value,
                              problem: problem.map { l.t($0) }, keyboard: .decimalPad, leftToRight: true)
                 LabeledField(label: l.t("sell.commissionWhy"), text: Binding(get: { reason }, set: { reason = String($0.prefix(ProposalRules.maxReason)) }))
-                Button(l.t("commission.send")) { Task { await send() } }
+                Button(l.t("commission.send")) {
+                    tried = true
+                    guard figureProblem == nil else { return }
+                    Task { await send() }
+                }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                    .disabled(busy || value.trimmingCharacters(in: .whitespaces).isEmpty || problem != nil)
+                    .disabled(busy)
             }
         }
         .task { await load() }
@@ -1312,6 +1320,7 @@ private struct ProposeCommissionSection: View {
         }) else { return }
         value = ""
         reason = ""
+        tried = false
         await load()
     }
 

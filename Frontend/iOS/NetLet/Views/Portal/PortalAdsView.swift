@@ -457,6 +457,8 @@ private struct BannerReviewCard: View {
     let changed: () -> Void
     @State private var asking: String?
     @State private var note = ""
+    /// Reject pressed over an empty reason: said under it, where Reject greyed out.
+    @State private var noteUnsaid = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -471,14 +473,17 @@ private struct BannerReviewCard: View {
                 Text(l.t(AdWords.permit(banner.permit))).font(.inter(13, banner.permit == "valid" ? .regular : .semibold)).foregroundStyle(banner.permit == "valid" ? Brand.muted : Brand.danger)
             }
             if asking == "reject" {
-                LabeledField(label: l.t("ads.bannerRejectReason"), text: Binding(get: { note }, set: { note = String($0.prefix(WarehouseRules.shared.ads.noteMax)) }), axis: .vertical)
+                LabeledField(label: l.t("ads.bannerRejectReason"), text: Binding(get: { note }, set: { note = String($0.prefix(WarehouseRules.shared.ads.noteMax)) }),
+                             problem: noteUnsaid && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? l.t("ads.bannerNeedsNote") : nil, axis: .vertical)
             }
             HStack(spacing: 8) {
                 Button(l.t("ads.bannerApprove")) { asking = "approve" }.buttonStyle(PortalSmallButtonStyle(kind: .primary))
                 if asking == "reject" {
-                    Button(l.t("ads.bannerReject")) { Task { await review("reject") } }
+                    Button(l.t("ads.bannerReject")) {
+                        guard !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { noteUnsaid = true; return }
+                        Task { await review("reject") }
+                    }
                         .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                        .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 } else {
                     Button(l.t("ads.bannerReject")) { asking = "reject" }.buttonStyle(PortalSmallButtonStyle(kind: .danger))
                 }

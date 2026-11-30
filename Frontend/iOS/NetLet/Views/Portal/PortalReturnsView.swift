@@ -46,6 +46,8 @@ private struct ReturnCaseCard: View {
     let changed: () -> Void
     @State private var declining = false
     @State private var reason = ""
+    /// Decline pressed over an empty reason: said under it, where it greyed out.
+    @State private var reasonUnsaid = false
     @State private var receiving = false
     @State private var restock = true
     @State private var busy = false
@@ -177,14 +179,16 @@ private struct ReturnCaseCard: View {
             }
             .disabled(busy)
             if declining {
-                LabeledField(label: l.t(row.actions.contains("dispute") ? "admin.returnsDisputeWhy" : "admin.returnsDeclineWhy"), text: Binding(get: { reason }, set: { reason = String($0.prefix(400)) }))
+                LabeledField(label: l.t(row.actions.contains("dispute") ? "admin.returnsDisputeWhy" : "admin.returnsDeclineWhy"), text: Binding(get: { reason }, set: { reason = String($0.prefix(400)) }),
+                             problem: reasonUnsaid && reason.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.returnsNeedReason") : nil)
                 HStack {
                     Spacer()
                     Button(l.t(declineLabel)) {
+                        guard !reason.trimmingCharacters(in: .whitespaces).isEmpty else { reasonUnsaid = true; return }
                         Task { await act(done: decidedKey) { try await $0.call(API.decideReturn, .init(requestId: row.id, approve: false, reason: reason)) } }
                     }
                     .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                    .disabled(busy || reason.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(busy)
                 }
             }
         }

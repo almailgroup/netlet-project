@@ -425,6 +425,13 @@ and each fix carries a test that fails without it. No migrations.
     any `disabled` that trims a box or compares it with "", on the shop and
     the portal, naming each by the box it reads. The app's applications
     desk and price answer had the same two and say it too.
+51. **The app's portal had three of the same**: a payout's bank reference,
+    the review queue's Reject and a store's damage report greyed their
+    button out over an empty box. Each says what is missing under the box
+    with the press now, in the website's words. **So did the app's own
+    /sell**, over an empty store name, as the website's had: it says
+    "Give your store a name." under the box now. Held for the build after
+    359, with 49.
 52. **Two portal pages still jumped as they loaded**, every time at 1440
     with the CPU slowed fourfold: the membership desk (0.065), whose
     figures were drawn as the gate's three tall outlines — twice the
@@ -435,13 +442,40 @@ and each fix carries a test that fails without it. No migrations.
     answer: 0.01 and 0 now. The admin portal's sweep at 390 and 1440 in
     both languages: 0 findings. Walked /sell at
     1440 in English and 390 in Arabic, axe clean.
-51. **The app's portal had three of the same**: a payout's bank reference,
-    the review queue's Reject and a store's damage report greyed their
-    button out over an empty box. Each says what is missing under the box
-    with the press now, in the website's words. **So did the app's own
-    /sell**, over an empty store name, as the website's had: it says
-    "Give your store a name." under the box now. Held for the build after
-    359, with 49.
+53. **Nineteen more of the app's portal buttons greyed out over an empty
+    box**, found by a guard written for the app
+    (`Frontend/iOS/scripts/swiftGreyed.test.ts`, which reads every
+    `.disabled(…)` in the app's views and fails on a clause that waits on a
+    box's trimmed text): the catalogues' and a commission proposal's
+    Decline, a banner's and a document's Reject, a return's Decline, a
+    damage claim's answer, a fulfilment centre, a delivery company and its
+    members, a bundle, a discount code and a gift card, a membership grant,
+    adding somebody to a store, a store's new login and its existing
+    account, a commission proposal's figure, an affiliate's name, a maker's
+    page and a new listing's photo link. Each says what is missing under
+    its box with the press now, in the website's words, and an email is
+    checked for its shape (`Validation.portalEmailProblem`, the web's
+    `emailProblem`). **A store's new login is held to sign-up's floor**, as
+    the server holds it (48): the app checked its length alone, so
+    "password1" was sent and refused. The three left are a code box's Apply
+    and the two AI drafts, each beside its sentence, as on the web. Not yet
+    built on a Mac; held for the build after 359.
+54. **Four of the website's dialogs greyed their confirm out over an empty
+    box**, through `ConfirmDialog`'s `confirmDisabled`, which the guard did
+    not read: the commission desk's Decline, a banner's Turn down, a
+    bundle's Decline (under a hint that never said it was needed) and
+    **deleting an account**, whose Delete my account greyed out over an
+    empty password or a texted code not yet whole. Each says why under its
+    box and focuses it now ("Say why before you decline it.", "Enter your
+    password.", "أدخل كلمة المرور."), and the guard reads `confirmDisabled`
+    too — it failed on all four, and on the device rename, which already
+    says "Give the device a name." under its box and is allowed for that.
+    Walked at 1440 and 320 in English and 390 in Arabic: the dialog stays
+    open, focus on the box, `aria-invalid` with the sentence, axe clean.
+55. The store portal's sweep, as a store's owner at 390 and 1440 in both
+    languages: **0 findings**. iOS 359 (the account's photo, the stars, the
+    sold-out row and the rest of cycle 4's app half) went green at 06:53, and
+    TestFlight 338 uploaded it at 07:01.
 
 ## Night of 18–19 November 2026
 

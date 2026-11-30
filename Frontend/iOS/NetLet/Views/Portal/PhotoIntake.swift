@@ -313,6 +313,8 @@ struct MakerImagesSheet: View {
     let chosen: (PhotoIntake) -> Void
 
     @State private var address = ""
+    /// Find pressed over an empty box: said under it, where Find greyed out.
+    @State private var addressUnsaid = false
     @State private var scanning = false
     @State private var searching = false
     @State private var scan: API.MakerScan?
@@ -330,8 +332,11 @@ struct MakerImagesSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(l.t("manufacturer.hint")).font(.inter(14)).foregroundStyle(Brand.body).fixedSize(horizontal: false, vertical: true)
-                    LabeledField(label: l.t("manufacturer.urlLabel"), text: $address, placeholder: "https://", keyboard: .URL, content: .URL, leftToRight: true)
+                    LabeledField(label: l.t("manufacturer.urlLabel"), text: $address, placeholder: "https://",
+                                 problem: addressUnsaid && address.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("manufacturer.needUrl") : nil,
+                                 keyboard: .URL, content: .URL, leftToRight: true)
                     Button {
+                        guard !address.trimmingCharacters(in: .whitespaces).isEmpty else { addressUnsaid = true; return }
                         Task { await read(address) }
                     } label: {
                         if scanning {
@@ -341,7 +346,7 @@ struct MakerImagesSheet: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(scanning || address.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(scanning)
                     if aiOn { search }
                     if let problem {
                         Text(l.t(problem)).font(.inter(13)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)

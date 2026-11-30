@@ -39,6 +39,8 @@ struct PortalBundlesView: View {
     @State private var declining: BundleRow?
     @State private var declineNote = ""
     @State private var saving = false
+    /// Save was pressed: what the set still needs is said under its box.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -52,6 +54,7 @@ struct PortalBundlesView: View {
         return seller.can("bundles.netlet")
     }
     private var mayMake: Bool { mayChange(app.session.seller?.kind == "vendor" ? app.session.seller?.ownVendor : nil) }
+    private var nameMissing: Bool { name.trimmingCharacters(in: .whitespaces).isEmpty }
     private var priced: Money? { UploadPlan.isAmount(price.trimmingCharacters(in: .whitespaces)) ? Money(amount: price.trimmingCharacters(in: .whitespaces)) : nil }
 
     var body: some View {
@@ -60,25 +63,34 @@ struct PortalBundlesView: View {
         PortalScreen(title: l.t("admin.bundles"), intro: l.t("admin.bundlesNote"), refresh: { await load() }) {
             if mayMake { PortalCard {
                 Text(l.t("admin.bundleNew")).font(.inter(15, .bold)).foregroundStyle(Brand.navy)
-                LabeledField(label: l.t("admin.bundleName"), text: Binding(get: { name }, set: { name = String($0.prefix(200)) }))
+                LabeledField(label: l.t("admin.bundleName"), text: Binding(get: { name }, set: { name = String($0.prefix(200)) }),
+                             problem: tried && nameMissing ? l.t("admin.bundleNeedName") : nil)
                 LabeledField(label: l.t("admin.bundlePrice"), text: Binding(get: { price }, set: { price = $0.filter { ("0"..."9").contains($0) || $0 == "." } }),
                              placeholder: "0.000", hint: priceHint(saving),
-                             problem: noSaving ? l.t("bundle.noSaving") : nil, keyboard: .decimalPad, leftToRight: true)
+                             problem: noSaving ? l.t("bundle.noSaving") : tried && priced == nil ? l.t("admin.bundleNeedPrice") : nil,
+                             keyboard: .decimalPad, leftToRight: true)
                 Text(l.t("admin.bundleMembers")).font(.inter(14, .bold)).foregroundStyle(Brand.navy)
                 if members.isEmpty {
                     Text(l.t("admin.bundleNoItems")).font(.inter(13)).foregroundStyle(Brand.muted)
                 }
                 ForEach(members) { member in memberRow(member) }
+                if tried && members.count < 2 {
+                    Text(l.t("bundle.tooFew")).font(.inter(13, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
+                }
                 let fromShops = Array(Set(members.filter(\.fromShop).compactMap(\.vendorName))).sorted()
                 if !fromShops.isEmpty {
                     PortalNotice(text: l.t("admin.bundleAskedNote", ["stores": l.list(fromShops)]))
                 }
                 finder
-                Button { Task { await save() } } label: {
+                Button {
+                    tried = true
+                    guard !nameMissing, priced != nil, members.count >= 2, !noSaving else { return }
+                    Task { await save() }
+                } label: {
                     if self.saving { ProgressView().tint(.white) } else { Text(l.t("admin.bundleSave")) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(self.saving || name.trimmingCharacters(in: .whitespaces).isEmpty || priced == nil || members.count < 2 || noSaving)
+                .disabled(self.saving)
             } }
             if !asked.isEmpty {
                 PortalSectionHeading(title: l.t("admin.bundleAskedTitle"))
@@ -389,6 +401,7 @@ struct PortalBundlesView: View {
             name = ""
             price = ""
             members = []
+            tried = false
             await load()
         }
     }

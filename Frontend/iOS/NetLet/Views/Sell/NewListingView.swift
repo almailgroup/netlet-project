@@ -307,10 +307,10 @@ private struct NewListingForm: View {
                 HStack(alignment: .bottom, spacing: 8) {
                     LabeledField(label: l.t("admin.newPhotoLink"), text: Binding(get: { model.photoLink }, set: { model.photoLink = $0; model.clearLinkProblem() }),
                                  placeholder: "https://", keyboard: .URL, content: .URL, leftToRight: true)
+                    // An empty link is said under the box (`addLink`), never a greyed button.
                     Button(l.t("admin.newPhotoAdd")) { model.addLink() }
                         .buttonStyle(SecondaryButtonStyle())
                         .fixedSize()
-                        .disabled(model.photoLink.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 if let problem = model.photoLinkProblem {
                     Text(l.t(problem, ["scheme": "https://"])).font(.footnote).foregroundStyle(Brand.danger)

@@ -15,6 +15,8 @@ struct PortalCommissionView: View {
     @State private var failed: APIError?
     @State private var declining: CommissionProposal?
     @State private var note = ""
+    /// Decline pressed over an empty reason: said in the sheet, where it greyed out.
+    @State private var noteUnsaid = false
     @State private var busy = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
@@ -51,6 +53,9 @@ struct PortalCommissionView: View {
                         Text(l.t("commission.declineBody")).font(.inter(13)).foregroundStyle(Brand.body)
                         TextField(l.t("commission.declineNote"), text: Binding(get: { note }, set: { note = String($0.prefix(ProposalRules.maxDecisionNote)) }), axis: .vertical)
                             .lineLimit(2...5)
+                        if noteUnsaid && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text(l.t("commission.needNote")).font(.inter(13, .semibold)).foregroundStyle(Brand.danger)
+                        }
                     }
                 }
                 .navigationTitle(l.t("commission.declineTitle"))
@@ -58,8 +63,11 @@ struct PortalCommissionView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { BarButton(l.t("common.cancel")) { declining = nil } }
                     ToolbarItem(placement: .confirmationAction) {
-                        BarButton(l.t("commission.decline")) { Task { await decide(row, accept: false) } }
-                            .disabled(busy || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        BarButton(l.t("commission.decline")) {
+                            guard !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { noteUnsaid = true; return }
+                            Task { await decide(row, accept: false) }
+                        }
+                            .disabled(busy)
                     }
                 }
             }
@@ -91,7 +99,7 @@ struct PortalCommissionView: View {
                 HStack(spacing: 8) {
                     Button { Task { await decide(row, accept: true) } } label: { Label(l.t("commission.accept"), systemImage: "checkmark") }
                         .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                    Button { note = ""; declining = row } label: { Label(l.t("commission.decline"), systemImage: "xmark") }
+                    Button { note = ""; noteUnsaid = false; declining = row } label: { Label(l.t("commission.decline"), systemImage: "xmark") }
                         .buttonStyle(PortalSmallButtonStyle(kind: .danger))
                 }
                 .disabled(busy)

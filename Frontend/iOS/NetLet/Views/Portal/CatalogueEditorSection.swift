@@ -284,6 +284,8 @@ struct CataloguesWaitingSection: View {
     @State private var rows: [WaitingCatalogue] = []
     @State private var notes: [Int: String] = [:]
     @State private var deciding: Int?
+    /// The rows whose Decline was pressed with no reason: said under the box.
+    @State private var unsaid: Set<Int> = []
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -313,15 +315,18 @@ struct CataloguesWaitingSection: View {
             CatalogueActions(card: row.card)
             LabeledField(label: l.t("catalogue.noteLabel"),
                          text: Binding(get: { notes[row.id] ?? "" }, set: { notes[row.id] = String($0.prefix(CatalogueRules.shared.noteMax)) }),
-                         hint: l.t("catalogue.declineBody"), axis: .vertical)
+                         hint: l.t("catalogue.declineBody"),
+                         problem: unsaid.contains(row.id) && noteEmpty(row) ? l.t("catalogue.needNote") : nil,
+                         axis: .vertical)
             HStack(spacing: 8) {
                 Button {
+                    guard !noteEmpty(row) else { unsaid.insert(row.id); return }
                     Task { await decide(row, approve: false) }
                 } label: {
                     Label(l.t("catalogue.decline"), systemImage: "arrow.uturn.backward")
                 }
                 .buttonStyle(PortalSmallButtonStyle())
-                .disabled(deciding != nil || (notes[row.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(deciding != nil)
                 Button {
                     Task { await decide(row, approve: true) }
                 } label: {
@@ -334,6 +339,10 @@ struct CataloguesWaitingSection: View {
                 .disabled(deciding != nil)
             }
         }
+    }
+
+    private func noteEmpty(_ row: WaitingCatalogue) -> Bool {
+        (notes[row.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func load() async {

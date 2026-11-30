@@ -259,6 +259,8 @@ private struct DocumentReviewSection: View {
     let changed: () async -> Void
     @State private var rejecting: Int?
     @State private var note = ""
+    /// Reject pressed over an empty reason: said under it, where Reject greyed out.
+    @State private var noteUnsaid = false
     @State private var busy = false
     @State private var opening: Int?
     @State private var preview: URL?
@@ -353,11 +355,15 @@ private struct DocumentReviewSection: View {
             }
             if latest.status == "pending" {
                 if rejecting == latest.id {
-                    LabeledField(label: l.t("documents.rejectReason"), text: Binding(get: { note }, set: { note = String($0.prefix(400)) }))
+                    LabeledField(label: l.t("documents.rejectReason"), text: Binding(get: { note }, set: { note = String($0.prefix(400)) }),
+                                 problem: noteUnsaid && note.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("documents.needReason") : nil)
                     HStack(spacing: 8) {
-                        Button(l.t("documents.reject")) { Task { await decide(latest, "reject") } }
+                        Button(l.t("documents.reject")) {
+                            guard !note.trimmingCharacters(in: .whitespaces).isEmpty else { noteUnsaid = true; return }
+                            Task { await decide(latest, "reject") }
+                        }
                             .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                            .disabled(busy || note.trimmingCharacters(in: .whitespaces).isEmpty)
+                            .disabled(busy)
                         Button(l.t("documents.keep")) {
                             rejecting = nil
                             note = ""
@@ -372,6 +378,7 @@ private struct DocumentReviewSection: View {
                         Button {
                             rejecting = latest.id
                             note = ""
+                            noteUnsaid = false
                         } label: { Label(l.t("documents.reject"), systemImage: "xmark") }
                             .buttonStyle(PortalSmallButtonStyle(kind: .danger))
                             .accessibilityLabel("\(l.t("documents.reject")): \(l.t(DocumentWords.label(kind)))")

@@ -783,6 +783,8 @@ struct PortalCouriersView: View {
     @State private var nameAr = ""
     @State private var phone = ""
     @State private var email = ""
+    /// Create was pressed: what is wrong is said under its box.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -860,16 +862,25 @@ struct PortalCouriersView: View {
     private var newCompany: some View {
         PortalCard {
             Text(l.t("dispatch.newCourier")).font(.inter(16, .bold)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
-            LabeledField(label: l.t("dispatch.companyName"), text: capped($name, 160))
+            LabeledField(label: l.t("dispatch.companyName"), text: capped($name, 160),
+                         problem: tried && nameMissing ? l.t("admin.formNeedCompanyName") : nil)
             LabeledField(label: "\(l.t("dispatch.companyNameAr")) (\(l.t("admin.optional")))", text: capped($nameAr, 160))
                 .environment(\.layoutDirection, .rightToLeft)
             LabeledField(label: "\(l.t("dispatch.companyPhone")) (\(l.t("admin.optional")))", text: capped($phone, 40), keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
-            LabeledField(label: "\(l.t("dispatch.companyEmail")) (\(l.t("admin.optional")))", text: capped($email, 320), keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
-            Button { Task { await create() } } label: { Label(l.t("dispatch.create"), systemImage: "plus") }
+            LabeledField(label: "\(l.t("dispatch.companyEmail")) (\(l.t("admin.optional")))", text: capped($email, 320),
+                         problem: tried ? Validation.optionalEmailProblem(email).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            Button {
+                tried = true
+                guard !nameMissing, Validation.optionalEmailProblem(email) == nil else { return }
+                Task { await create() }
+            } label: { Label(l.t("dispatch.create"), systemImage: "plus") }
                 .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+                .disabled(busy)
         }
     }
+
+    private var nameMissing: Bool { name.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private func capped(_ binding: Binding<String>, _ max: Int) -> Binding<String> {
         Binding(get: { binding.wrappedValue }, set: { binding.wrappedValue = String($0.prefix(max)) })
@@ -905,6 +916,7 @@ struct PortalCouriersView: View {
             nameAr = ""
             phone = ""
             email = ""
+            tried = false
             await load()
         }
     }
@@ -919,6 +931,8 @@ private struct CourierMembersSection: View {
     @State private var email = ""
     @State private var removing: CourierMember?
     @State private var busy = false
+    /// Add was pressed: what is wrong with the address is said under it.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -948,10 +962,16 @@ private struct CourierMembersSection: View {
             } else {
                 ProgressView().tint(Brand.navy)
             }
-            LabeledField(label: l.t("dispatch.memberId"), text: $email, hint: l.t("dispatch.addMemberNote"), keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
-            Button { Task { await add() } } label: { Label(l.t("dispatch.addMember"), systemImage: "person.badge.plus") }
+            LabeledField(label: l.t("dispatch.memberId"), text: $email, hint: l.t("dispatch.addMemberNote"),
+                         problem: tried ? Validation.portalEmailProblem(email).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            Button {
+                tried = true
+                guard Validation.portalEmailProblem(email) == nil else { return }
+                Task { await add() }
+            } label: { Label(l.t("dispatch.addMember"), systemImage: "person.badge.plus") }
                 .buttonStyle(PortalSmallButtonStyle())
-                .disabled(email.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+                .disabled(busy)
         }
         .task { await load() }
         .confirmationDialog(removing.map { l.t("dispatch.removeMemberTitle", ["name": $0.name?.isEmpty == false ? $0.name! : $0.email ?? ""]) } ?? "",
@@ -977,6 +997,7 @@ private struct CourierMembersSection: View {
             _ = try await app.services.api.call(API.addCourierMember, .init(courierId: courierId, email: address))
         }) {
             email = ""
+            tried = false
             await load()
         }
     }

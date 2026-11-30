@@ -8983,7 +8983,18 @@ and any `disabled` that trims a box or compares it with "" — written
 `x === ""` and `x.trim().length < n`, it read the first alone and missed
 /sell's Save over an empty store name and the applications desk's Reject. A
 helper with its sentence beside it (a code box's Apply, the AI drafts) is
-named in the test's list.
+named in the test's list. **A dialog's confirm counts too**: it reads
+`ConfirmDialog`'s `confirmDisabled` as well, which greyed the commission
+desk's Decline, a banner's Turn down, a bundle's Decline and deleting an
+account over an empty box; each checks in `onConfirm` now, says why under the
+box and focuses it, and the dialog stays open. **The app is held to the same**
+(`Frontend/iOS/scripts/swiftGreyed.test.ts`): it reads every `.disabled(…)` in
+the app's views and fails on a clause that waits on a box's trimmed text, so
+an app form keeps its button pressable and says the problem under the box
+once pressed (`LabeledField`'s `problem`, a `tried` flag reset after a save);
+twenty-two portal and account forms had it. `Validation.portalEmailProblem`
+is the web's `emailProblem`. An alert's own button may still grey out, since
+an alert cannot draw a line under its box.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
 Tailwind writes `w-full` after every numbered width and `w-auto`, so

@@ -1042,13 +1042,17 @@ private struct AddToStoreForm: View {
     @State private var vendorId: Int?
     @State private var role = "staff"
     @State private var busy = false
+    /// Add was pressed: what is missing is said under its box.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
         PortalCard {
             Text(l.t("admin.addToVendor")).font(.inter(16, .bold)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
-            LabeledField(label: l.t("admin.emailAddress"), text: $email, placeholder: l.t("admin.emailPlaceholder"), keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            LabeledField(label: l.t("admin.emailAddress"), text: $email, placeholder: l.t("admin.emailPlaceholder"),
+                         problem: tried ? Validation.portalEmailProblem(email).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(l.t("admin.newStore")).font(.subheadline.weight(.semibold))
                 Menu {
@@ -1060,6 +1064,9 @@ private struct AddToStoreForm: View {
                     }
                 } label: {
                     MenuField(text: stores.first { $0.id == vendorId }?.name, placeholder: l.t("admin.chooseStore"))
+                }
+                if tried && vendorId == nil {
+                    Text(l.t("admin.formNeedStore")).font(.inter(13, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
@@ -1076,6 +1083,8 @@ private struct AddToStoreForm: View {
                 }
             }
             Button {
+                tried = true
+                guard Validation.portalEmailProblem(email) == nil, vendorId != nil else { return }
                 Task { await add() }
             } label: {
                 HStack(spacing: 8) {
@@ -1084,7 +1093,7 @@ private struct AddToStoreForm: View {
                 }
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(busy || vendorId == nil || email.trimmingCharacters(in: .whitespaces).isEmpty)
+            .disabled(busy)
         }
     }
 
@@ -1097,6 +1106,7 @@ private struct AddToStoreForm: View {
             _ = try await app.services.api.call(API.addToVendor, .init(vendorId: vendorId, email: address, role: role))
         }) {
             email = ""
+            tried = false
             await added()
         }
     }

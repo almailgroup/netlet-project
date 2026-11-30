@@ -448,6 +448,8 @@ private struct ClaimCard: View {
     let claim: DamageClaim
     let changed: () -> Void
     @State private var response = ""
+    /// Send pressed over an empty answer: said under it, where Send greyed out.
+    @State private var responseUnsaid = false
     @State private var award = ""
     @State private var note = ""
     @State private var confirming: String?
@@ -525,12 +527,16 @@ private struct ClaimCard: View {
     private var respond: some View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
-            LabeledField(label: l.t("admin.claimsRespondLabel"), text: Binding(get: { response }, set: { response = String($0.prefix(WarehouseRules.shared.maxClaimResponse)) }), axis: .vertical)
+            LabeledField(label: l.t("admin.claimsRespondLabel"), text: Binding(get: { response }, set: { response = String($0.prefix(WarehouseRules.shared.maxClaimResponse)) }),
+                         problem: responseUnsaid && response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? l.t("admin.claimsNeedResponse") : nil, axis: .vertical)
             HStack {
                 Spacer()
-                Button(l.t("admin.claimsRespond")) { Task { await sendResponse() } }
+                Button(l.t("admin.claimsRespond")) {
+                    guard !response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { responseUnsaid = true; return }
+                    Task { await sendResponse() }
+                }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                    .disabled(busy || response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(busy)
             }
         }
     }

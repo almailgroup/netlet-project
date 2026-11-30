@@ -458,6 +458,8 @@ private struct CentresSection: View {
     @State private var governorate = ReferenceData.shared.governorates.first?.id ?? "capital"
     @State private var addressLine = ""
     @State private var rates: [Int: String] = [:]
+    /// Open a centre was pressed: what is still missing is said under its box.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -484,23 +486,27 @@ private struct CentresSection: View {
                 }
             }
             PortalCard {
-                LabeledField(label: l.t("fulfilment.centreName"), text: Binding(get: { name }, set: { name = String($0.prefix(120)) }))
+                LabeledField(label: l.t("fulfilment.centreName"), text: Binding(get: { name }, set: { name = String($0.prefix(120)) }),
+                             problem: tried && blank(name) ? l.t("fulfilment.needCentreName") : nil)
                 Menu {
                     ForEach(ReferenceData.shared.governorates) { zone in Button(zone.name(l.current)) { governorate = zone.id } }
                 } label: {
                     MenuField(text: zone(governorate), placeholder: l.t("admin.governorate"))
                 }
                 .accessibilityLabel(l.t("admin.governorate"))
-                LabeledField(label: l.t("admin.addressLine"), text: Binding(get: { addressLine }, set: { addressLine = String($0.prefix(300)) }))
+                LabeledField(label: l.t("admin.addressLine"), text: Binding(get: { addressLine }, set: { addressLine = String($0.prefix(300)) }),
+                             problem: tried && blank(addressLine) ? l.t("fulfilment.needCentreAddress") : nil)
                 Button(l.t("fulfilment.openCentre")) {
+                    tried = true
+                    guard !blank(name), !blank(addressLine) else { return }
                     Task {
                         await run { try await $0.call(API.createCentre, .init(name: name.trimmingCharacters(in: .whitespaces), governorate: governorate, addressLine: addressLine.trimmingCharacters(in: .whitespaces))) }
                         name = ""
                         addressLine = ""
+                        tried = false
                     }
                 }
                 .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || addressLine.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
         .task { await load() }
@@ -509,6 +515,8 @@ private struct CentresSection: View {
     private func zone(_ id: String) -> String {
         ReferenceData.shared.governorates.first { $0.id == id }?.name(l.current) ?? id
     }
+
+    private func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private func load() async { centres = (try? await app.services.api.call(API.centres)) ?? centres }
 
