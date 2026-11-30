@@ -28,6 +28,7 @@ import { Card, Field, PageHeader, PasswordBox, Stat, Toggle, buttonClass, fieldC
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { useFormProblems } from "@/hooks/useFormProblems";
+import { formatCount } from "@/lib/format";
 import { MAX_SUBSCRIPTION_PERCENT } from "@shared/commerce/subscriptions";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
@@ -89,7 +90,7 @@ type Draft = {
 const textarea = `${fieldClass} h-auto min-h-24 py-2.5 leading-6`;
 
 function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
-  const { t, isArabic } = useTranslation();
+  const { t, isArabic, locale } = useTranslation();
   /* What this person may change, each section by the capability its save
      asks for. A store's page is open to most of NetLet's team roles
      (`stores.view`), and only the Stores area edits a store: anybody else
@@ -331,10 +332,10 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                     <StoreAvatar name={draft.name || row.name} logoUrl={blank(draft.logoUrl)} />
                   </div>
                 </div>
-                <Field label={t("admin.storeDescription")} optional className="sm:col-span-2">
+                <Field label={t("admin.storeDescription")} optional hint={t("admin.charactersOf", { count: formatCount(draft.description.length, locale), max: formatCount(MAX_STORE_DESCRIPTION, locale) })} className="sm:col-span-2">
                   <textarea dir="auto" value={draft.description} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("description", e.target.value)} rows={4} className={textarea} />
                 </Field>
-                <Field label={t("admin.storeDescriptionAr")} optional className="sm:col-span-2">
+                <Field label={t("admin.storeDescriptionAr")} optional hint={t("admin.charactersOf", { count: formatCount(draft.descriptionAr.length, locale), max: formatCount(MAX_STORE_DESCRIPTION, locale) })} className="sm:col-span-2">
                   <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("descriptionAr", e.target.value)} rows={4} className={textarea} />
                 </Field>
               </div>

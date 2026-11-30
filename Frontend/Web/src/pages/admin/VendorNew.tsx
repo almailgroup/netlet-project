@@ -19,6 +19,7 @@ import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useFormProblems } from "@/hooks/useFormProblems";
+import { formatCount } from "@/lib/format";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
@@ -71,7 +72,7 @@ const EMPTY: Draft = {
 };
 
 function NewStore() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -216,10 +217,10 @@ function NewStore() {
             >
               <input id="store-new-iban" dir="ltr" autoComplete="off" spellCheck={false} value={draft.payoutIban} onChange={e => set("payoutIban", e.target.value)} className={fieldClass} />
             </Field>
-            <Field label={t("admin.storeDescription")} optional className="sm:col-span-2">
+            <Field label={t("admin.storeDescription")} optional hint={t("admin.charactersOf", { count: formatCount(draft.description.length, locale), max: formatCount(MAX_STORE_DESCRIPTION, locale) })} className="sm:col-span-2">
               <textarea dir="auto" value={draft.description} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("description", e.target.value)} rows={4} className={textarea} />
             </Field>
-            <Field label={t("admin.storeDescriptionAr")} optional className="sm:col-span-2">
+            <Field label={t("admin.storeDescriptionAr")} optional hint={t("admin.charactersOf", { count: formatCount(draft.descriptionAr.length, locale), max: formatCount(MAX_STORE_DESCRIPTION, locale) })} className="sm:col-span-2">
               <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_STORE_DESCRIPTION} onChange={e => set("descriptionAr", e.target.value)} rows={4} className={textarea} />
             </Field>
           </div>
