@@ -504,6 +504,17 @@ and each fix carries a test that fails without it. No migrations.
     failed on all five before the fix. Walked the shopper's question and
     NetLet's reply at 1440 and 320 in English and 390 in Arabic: focus on
     the box, the sentence, axe clean.
+59. **NetLet's own reply in the app's support desk greyed Send out** over
+    an empty box (`problem != nil`), and **a guide step's Draw a picture
+    greyed out until the step had a title**, on the website and in the app,
+    with nothing saying the picture is drawn from it. Each says why now
+    ("Write a message first.", "Write the step's title first. The picture
+    is drawn from it.") and the website focuses the step's title. The app
+    guard reads `problem != nil` too; the four other buttons it found
+    already say their problem beside them (a stock move, a shipment to
+    NetLet, membership bought with points) or are a chat's Send over an
+    empty draft, the convention every messaging app keeps, and are named in
+    its list. The full suite on everything held: 350 files, 3,594 tests.
 
 ## Night of 18–19 November 2026
 

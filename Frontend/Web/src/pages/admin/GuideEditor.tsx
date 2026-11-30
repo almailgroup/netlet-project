@@ -17,7 +17,7 @@ import { Link, useLocation, useRoute } from "wouter";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PhotoUpload } from "@/components/admin/PhotoUpload";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { BackLink, buttonClass, Card, Field, fieldClass, Notice, PageHeader, Pill, Segmented, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { BackLink, buttonClass, Card, Field, fieldClass, Notice, PageHeader, Pill, ProblemLine, Segmented, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -300,6 +300,10 @@ function StepCard({ index, count, step, drawable, onChange, onMove, onRemove }: 
   const { t, tError } = useTranslation();
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [uploading, setUploading] = useState(false);
+  /* Draw pressed on a step with no title: said beside it, and the English
+     title focused — the picture is drawn from the step's words. */
+  const [drawUnsaid, setDrawUnsaid] = useState(false);
+  const titleId = `guide-step-${index}-title`;
   useEffect(() => () => { if (drawn) URL.revokeObjectURL(drawn.url); }, [drawn]);
 
   /* What the model drew is prepared like any photo — its own bytes checked,
@@ -344,7 +348,7 @@ function StepCard({ index, count, step, drawable, onChange, onMove, onRemove }: 
     >
       <div className="grid gap-4 md:grid-cols-2">
         <Field label={t("guides.stepTitleEn")}>
-          <input dir="ltr" lang="en" value={step.title} maxLength={STEP_TITLE_MAX} onChange={event => onChange({ title: event.target.value })} className={fieldClass} />
+          <input id={titleId} dir="ltr" lang="en" value={step.title} maxLength={STEP_TITLE_MAX} onChange={event => onChange({ title: event.target.value })} className={fieldClass} />
         </Field>
         <Field label={t("guides.stepTitleAr")}>
           <input dir="rtl" lang="ar" value={step.titleAr} maxLength={STEP_TITLE_MAX} onChange={event => onChange({ titleAr: event.target.value })} className={fieldClass} />
@@ -387,8 +391,12 @@ function StepCard({ index, count, step, drawable, onChange, onMove, onRemove }: 
                 {drawable ? (
                   <button
                     type="button"
-                    onClick={() => picture.mutate({ title: step.title || step.titleAr, body: step.body || step.bodyAr })}
-                    disabled={!(step.title || step.titleAr) || picture.isPending}
+                    onClick={() => {
+                      if (!(step.title || step.titleAr).trim()) { setDrawUnsaid(true); document.getElementById(titleId)?.focus(); return; }
+                      setDrawUnsaid(false);
+                      picture.mutate({ title: step.title || step.titleAr, body: step.body || step.bodyAr });
+                    }}
+                    disabled={picture.isPending}
                     className={smallButtonClass.secondary}
                   >
                     {picture.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
@@ -396,6 +404,7 @@ function StepCard({ index, count, step, drawable, onChange, onMove, onRemove }: 
                   </button>
                 ) : null}
                 <PhotoUpload fromMaker={false} addedNote="guides.pictureAdded" onUploaded={url => onChange({ imageUrl: url })} />
+                {drawUnsaid && !(step.title || step.titleAr).trim() ? <ProblemLine id={`${titleId}-draw`} className="basis-full">{t("guides.drawNeedsTitle")}</ProblemLine> : null}
                 {step.imageUrl ? (
                   <button type="button" onClick={() => onChange({ imageUrl: null })} className={smallButtonClass.quietDanger}>{t("guides.removePicture")}</button>
                 ) : null}

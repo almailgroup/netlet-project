@@ -50,7 +50,7 @@ function greyedOver(text: string): string[] {
   return disabledArguments(text).flatMap((argument) =>
     argument
       .split(/\|\||&&/)
-      .filter((clause) => /trimmingCharacters\([^)]*\)(\.lowercased\(\))?\.(isEmpty|count\s*<)|==\s*""|\.normalise\([^)]*\)\s*==\s*nil|^\s*!valid\s*$|amount\s*<=\s*0|^\s*(empty|trimmed\.isEmpty)\s*$/.test(clause))
+      .filter((clause) => /trimmingCharacters\([^)]*\)(\.lowercased\(\))?\.(isEmpty|count\s*<)|==\s*""|\.normalise\([^)]*\)\s*==\s*nil|^\s*!valid\s*$|amount\s*<=\s*0|^\s*(empty|trimmed\.isEmpty)\s*$|^\s*problem\s*!=\s*nil\s*$/.test(clause))
       .map((clause) => (clause.trim().replace(/^!/, "").match(/[A-Za-z_][A-Za-z0-9_.]*/)?.[0] ?? clause.trim()).replace(/\.trimmingCharacters$/, "")),
   );
 }
@@ -63,6 +63,14 @@ const ALLOWED = new Set([
   "NetLet/Views/Portal/PortalHelpDeskViews.swift (topic)",
   /* A shelf's reorder point says "A reorder point is a whole number…" under it. */
   "NetLet/Views/Portal/PortalDeskViews.swift (valid)",
+  /* Each says its problem beside the button as it is typed or chosen: a
+     stock move (its stepper at zero is nothing to apply), a shipment to
+     NetLet, membership bought with points (the cost line), and the chat's
+     Send over an empty draft, the convention every messaging app keeps. */
+  "NetLet/Views/Portal/PortalProductEditorView.swift (problem)",
+  "NetLet/Views/Portal/PortalFulfilmentView.swift (problem)",
+  "NetLet/Views/Account/AccountView.swift (problem)",
+  "NetLet/Views/Assistant/ChatParts.swift (problem)",
 ]);
 
 describe("an app button", () => {

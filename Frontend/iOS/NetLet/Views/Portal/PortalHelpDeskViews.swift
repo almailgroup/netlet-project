@@ -96,6 +96,8 @@ struct PortalSupportThreadView: View {
     @State private var drafted = false
     @State private var canDraft = false
     @State private var busy = false
+    /// Send pressed over an empty reply: said under the box, where Send greyed out.
+    @State private var replyTried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -150,7 +152,11 @@ struct PortalSupportThreadView: View {
                 reply = text
                 if text.isEmpty { drafted = false }
             }), axis: .vertical)
-            if reply.count > limit { FieldProblem(key: "support.tooLong") }
+            if reply.count > limit {
+                FieldProblem(key: "support.tooLong")
+            } else if replyTried, let problem {
+                FieldProblem(key: problem)
+            }
             if drafted {
                 Label(l.t("support.draftNote"), systemImage: "sparkles")
                     .font(.inter(12))
@@ -158,11 +164,15 @@ struct PortalSupportThreadView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             FlowLayout(spacing: 8) {
-                Button { Task { await send() } } label: {
+                Button {
+                    replyTried = true
+                    guard problem == nil else { Haptics.refused(); return }
+                    Task { await send() }
+                } label: {
                     if busy { ProgressView().tint(.white) } else { Label(l.t("support.send"), systemImage: "paperplane.fill") }
                 }
                 .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                .disabled(problem != nil || busy)
+                .disabled(busy)
                 if canDraft && reply.isEmpty {
                     Button { Task { await draft() } } label: {
                         Label(l.t(busy ? "support.drafting" : "support.draft"), systemImage: "sparkles")
@@ -198,6 +208,7 @@ struct PortalSupportThreadView: View {
         }) {
             reply = ""
             drafted = false
+            replyTried = false
             await load()
         }
     }
@@ -611,6 +622,8 @@ private struct GuideStepCard: View {
     @State private var drawn: (jpeg: Data, image: UIImage)?
     @State private var drawing = false
     @State private var uploading = false
+    /// Draw pressed on a step with no title: said beside it.
+    @State private var drawUnsaid = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -655,11 +668,15 @@ private struct GuideStepCard: View {
                     } else {
                         FlowLayout(spacing: 8) {
                             if drawable {
-                                Button { Task { await draw() } } label: {
+                                Button {
+                                    guard !(step.title + step.titleAr).trimmingCharacters(in: .whitespaces).isEmpty else { drawUnsaid = true; return }
+                                    drawUnsaid = false
+                                    Task { await draw() }
+                                } label: {
                                     Label(l.t(drawing ? "guides.drawing" : "guides.draw"), systemImage: "sparkles")
                                 }
                                 .buttonStyle(PortalSmallButtonStyle())
-                                .disabled((step.title + step.titleAr).isEmpty || drawing)
+                                .disabled(drawing)
                             }
                             PhotosPicker(selection: $picked, matching: .images) {
                                 if uploading { ProgressView() } else { Label(l.t("media.upload"), systemImage: "photo.on.rectangle") }
@@ -670,6 +687,9 @@ private struct GuideStepCard: View {
                                 Button { step.imageUrl = nil } label: { Text(l.t("guides.removePicture")) }
                                     .buttonStyle(PortalSmallButtonStyle(kind: .danger))
                             }
+                        }
+                        if drawUnsaid && (step.title + step.titleAr).trimmingCharacters(in: .whitespaces).isEmpty {
+                            Text(l.t("guides.drawNeedsTitle")).font(.inter(13, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
