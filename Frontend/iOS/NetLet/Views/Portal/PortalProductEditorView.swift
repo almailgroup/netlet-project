@@ -308,15 +308,15 @@ private struct DetailsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             LabeledField(label: l.t("admin.fieldTitle"), text: $title,
-                         problem: tried && title.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.newTitleRequired") : nil)
-            LabeledField(label: l.t("admin.fieldTitleAr"), text: $titleAr)
+                         problem: tried && title.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.newTitleRequired") : nil, limit: 255)
+            LabeledField(label: l.t("admin.fieldTitleAr"), text: $titleAr, limit: 255)
                 .environment(\.layoutDirection, .rightToLeft)
             ChoiceField(label: l.t("admin.fieldCategory"), current: categoryId.map(String.init), placeholder: l.t("admin.fieldNoCategory"),
                         options: [("", l.t("admin.fieldNoCategory"))] + categories.map { (String($0.id), $0.displayName(l.current)) }, enabled: mayEdit) {
                 categoryId = $0.flatMap(Int.init)
             }
-            LabeledField(label: l.t("admin.fieldDescription"), text: $description, axis: .vertical)
-            LabeledField(label: l.t("admin.fieldDescriptionAr"), text: $descriptionAr, hint: l.t("admin.fieldDescriptionArHint"), axis: .vertical)
+            LabeledField(label: l.t("admin.fieldDescription"), text: $description, axis: .vertical, limit: 20_000)
+            LabeledField(label: l.t("admin.fieldDescriptionAr"), text: $descriptionAr, hint: l.t("admin.fieldDescriptionArHint"), axis: .vertical, limit: 20_000)
                 .environment(\.layoutDirection, .rightToLeft)
             LabeledField(label: l.t("admin.fieldTags"), text: $tags, hint: l.t("admin.tagsHint"),
                          problem: tried ? ListingRules.tagsProblem(tags).map { l.t($0.key, ["max": "\($0.max)"]) } : nil)
@@ -407,7 +407,7 @@ private struct GallerySection: View {
                         LabeledField(label: l.t("admin.imageUrl"), text: item.url,
                                      problem: tried ? (found.url[index].map { l.t($0, ["scheme": "https://"]) } ?? (pastCeiling.contains(index) && found.count != nil ? l.t("admin.galleryTooMany", ["max": "\(maxPhotos)", "extra": "\(filled - maxPhotos)"]) : nil)) : nil,
                                      keyboard: .URL, content: .URL, leftToRight: true)
-                        LabeledField(label: l.t("admin.imageAlt"), text: item.altText)
+                        LabeledField(label: l.t("admin.imageAlt"), text: item.altText, limit: 255)
                         ChoiceField(label: l.t("admin.mediaKind"), current: entry.kind, placeholder: l.t("admin.mediaImage"),
                                     options: [("image", l.t("admin.mediaImage")), ("video", l.t("admin.mediaVideo"))], enabled: mayEdit) {
                             item.wrappedValue.kind = $0 ?? "image"
@@ -625,7 +625,7 @@ private struct VariantEditor: View {
         let perUnit = Money(amount: price).flatMap { rules.unitPrice($0, unit: unit, step: stepValue) }
         let perUnitText = perUnit.map { l.t("unit.perUnit", ["price": $0.price.amount, "unit": l.t(UnitWords.unit($0.unit))]) } ?? "—"
         VStack(alignment: .leading, spacing: 10) {
-            LabeledField(label: l.t("admin.variantTitle"), text: $title, problem: said("title"))
+            LabeledField(label: l.t("admin.variantTitle"), text: $title, problem: said("title"), limit: 255)
             HStack(alignment: .top, spacing: 8) {
                 LabeledField(label: l.t("admin.variantSku"), text: $sku, problem: said("sku"), leftToRight: true)
                 LabeledField(label: l.t("admin.variantPrice"), text: $price, hint: l.t("admin.priceHint"), problem: said("price"), keyboard: .decimalPad, leftToRight: true)

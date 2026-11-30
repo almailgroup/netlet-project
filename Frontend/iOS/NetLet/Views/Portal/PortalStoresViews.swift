@@ -229,19 +229,19 @@ struct PortalNewStoreView: View {
     var body: some View {
         PortalScreen(title: l.t("admin.openStoreButton"), intro: l.t("admin.newStoreIntro")) {
             step(1, "admin.storeDetails") {
-                LabeledField(label: l.t("admin.storeName"), text: $name, problem: said("name"))
-                LabeledField(label: l.t("admin.storeNameAr"), text: $nameAr)
+                LabeledField(label: l.t("admin.storeName"), text: $name, problem: said("name"), limit: 255)
+                LabeledField(label: l.t("admin.storeNameAr"), text: $nameAr, limit: 255)
                 LabeledField(label: l.t("admin.storeSlug"), text: Binding(get: { shownSlug }, set: { slugTouched = true; slug = $0 }),
                              hint: l.t("admin.storeSlugHint"), problem: said("slug"), keyboard: .asciiCapable, leftToRight: true)
                 LabeledField(label: l.t("admin.logoUrl"), text: $logoUrl, placeholder: "https://", problem: said("logo"), keyboard: .URL, leftToRight: true)
                 LabeledField(label: l.t("admin.contactEmail"), text: $contactEmail, problem: said("contactEmail"), keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
                 LabeledField(label: l.t("admin.contactPhone"), text: $contactPhone, problem: phoneProblem, keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
                 ChoiceField(label: l.t("admin.governorate"), current: governorate ?? "", placeholder: l.t("admin.notSet"), options: governorates) { governorate = $0 }
-                LabeledField(label: l.t("admin.addressLine"), text: $addressLine)
-                LabeledField(label: l.t("admin.licenceNumber"), text: $licenceNumber, leftToRight: true)
+                LabeledField(label: l.t("admin.addressLine"), text: $addressLine, limit: 500)
+                LabeledField(label: l.t("admin.licenceNumber"), text: $licenceNumber, leftToRight: true, limit: 60)
                 LabeledField(label: l.t("admin.payoutIban"), text: $payoutIban, hint: ibanRead(payoutIban), problem: ibanProblem, keyboard: .asciiCapable, leftToRight: true)
-                LabeledField(label: l.t("admin.storeDescription"), text: $description, axis: .vertical)
-                LabeledField(label: l.t("admin.storeDescriptionAr"), text: $descriptionAr, axis: .vertical)
+                LabeledField(label: l.t("admin.storeDescription"), text: $description, axis: .vertical, limit: 4000)
+                LabeledField(label: l.t("admin.storeDescriptionAr"), text: $descriptionAr, axis: .vertical, limit: 4000)
             }
             step(2, "admin.ownerAccount", note: "admin.ownerAccountNote") {
                 LabeledField(label: l.t("admin.ownerName"), text: $ownerName, content: .name)
@@ -535,8 +535,8 @@ struct PortalStoreView: View {
             save("profile", .init(vendorId: vendorId, name: draft.name.trimmingCharacters(in: .whitespaces), nameAr: .text(draft.nameAr),
                                   logoUrl: .text(draft.logoUrl), description: .text(draft.description), descriptionAr: .text(draft.descriptionAr)))
         }) {
-            LabeledField(label: l.t("admin.storeName"), text: $draft.name, problem: tried.contains("profile") ? nameProblem.map { l.t($0) } : nil)
-            LabeledField(label: l.t("admin.storeNameAr"), text: $draft.nameAr)
+            LabeledField(label: l.t("admin.storeName"), text: $draft.name, problem: tried.contains("profile") ? nameProblem.map { l.t($0) } : nil, limit: 255)
+            LabeledField(label: l.t("admin.storeNameAr"), text: $draft.nameAr, limit: 255)
             HStack(alignment: .bottom, spacing: 10) {
                 LabeledField(label: l.t("admin.logoUrl"), text: $draft.logoUrl, placeholder: "https://",
                              problem: tried.contains("profile") ? StoreRules.logoUrlProblem(draft.logoUrl).map { l.t($0) } : nil,
@@ -546,8 +546,8 @@ struct PortalStoreView: View {
                     .accessibilityElement()
                     .accessibilityLabel(l.t("admin.logoPreview"))
             }
-            LabeledField(label: l.t("admin.storeDescription"), text: $draft.description, axis: .vertical)
-            LabeledField(label: l.t("admin.storeDescriptionAr"), text: $draft.descriptionAr, axis: .vertical)
+            LabeledField(label: l.t("admin.storeDescription"), text: $draft.description, axis: .vertical, limit: 4000)
+            LabeledField(label: l.t("admin.storeDescriptionAr"), text: $draft.descriptionAr, axis: .vertical, limit: 4000)
         }
     }
 
@@ -588,7 +588,7 @@ struct PortalStoreView: View {
             LabeledField(label: l.t("admin.contactPhone"), text: $draft.contactPhone, problem: phoneProblem, keyboard: .phonePad, content: .telephoneNumber, leftToRight: true)
             ChoiceField(label: l.t("admin.governorate"), current: draft.governorate ?? "", placeholder: l.t("admin.notSet"),
                         options: [("", l.t("admin.notSet"))] + ReferenceData.shared.governorates.map { ($0.id, $0.name(l.current)) }) { draft.governorate = $0 }
-            LabeledField(label: l.t("admin.addressLine"), text: $draft.addressLine)
+            LabeledField(label: l.t("admin.addressLine"), text: $draft.addressLine, limit: 500)
         }
     }
 
@@ -599,9 +599,9 @@ struct PortalStoreView: View {
                                    discountLicenceExpiresAt: OrNull(draft.expires.map(StoreRules.kuwaitDay))))
         }) {
             permitLine(store)
-            LabeledField(label: l.t("admin.licenceNumber"), text: $draft.licenceNumber, leftToRight: true)
+            LabeledField(label: l.t("admin.licenceNumber"), text: $draft.licenceNumber, leftToRight: true, limit: 60)
             toggle("admin.underPlatformLicence", hint: "admin.underPlatformLicenceHint", isOn: $draft.underPlatformLicence)
-            LabeledField(label: l.t("admin.discountLicence"), text: $draft.discountLicenceNumber, leftToRight: true)
+            LabeledField(label: l.t("admin.discountLicence"), text: $draft.discountLicenceNumber, leftToRight: true, limit: 120)
             Toggle(l.t("admin.discountLicenceExpires"), isOn: Binding(get: { draft.expires != nil }, set: { draft.expires = $0 ? (draft.expires ?? Date()) : nil }))
                 .font(.inter(14, .semibold))
                 .tint(Brand.navy)

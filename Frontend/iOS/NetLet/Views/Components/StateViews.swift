@@ -143,9 +143,19 @@ struct LabeledField: View {
     var soft = false
     /// An SF Symbol at the box's start, the sign-in form's.
     var icon: String?
+    /// The most the box holds, as the server counts it (`TextLimit`) — the
+    /// web's `maxLength`. A longer paste was refused whole as "not in the
+    /// shape we expected", with no word on which box.
+    var limit: Int?
 
     @State private var revealed = false
     @Environment(LanguageSettings.self) private var l
+
+    private var held: Binding<String> {
+        guard let limit else { return $text }
+        let source = $text
+        return Binding(get: { source.wrappedValue }, set: { source.wrappedValue = TextLimit.held($0, to: limit) })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -163,7 +173,7 @@ struct LabeledField: View {
                     if secure && !revealed {
                         SecureField(placeholder, text: $text)
                     } else {
-                        TextField(placeholder, text: NumberPad.typed($text, keyboard), axis: axis)
+                        TextField(placeholder, text: NumberPad.typed(held, keyboard), axis: axis)
                             .lineLimit(axis == .vertical ? 4...10 : 1...1)
                     }
                 }
@@ -203,6 +213,17 @@ struct LabeledField: View {
     private var fill: Color {
         if fromPin { return Brand.fromPin }
         return soft && problem == nil ? Calm.field : Color.white
+    }
+}
+
+/// What was typed, cut to what the server takes. Its lengths count UTF-16
+/// units, as JavaScript's `length` does, and a cut never splits a character.
+enum TextLimit {
+    static func held(_ text: String, to limit: Int) -> String {
+        guard text.utf16.count > limit else { return text }
+        var kept = String(text.prefix(limit))
+        while kept.utf16.count > limit { kept.removeLast() }
+        return kept
     }
 }
 

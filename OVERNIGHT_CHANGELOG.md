@@ -620,7 +620,10 @@ were widened each time one got past them, on the website and in the app.
     320 in English and 390 in Arabic: each problem said and focused, axe
     clean; the fuzz again on the admin portal, a store's portal and the
     shopper's account: **0 findings**. The whole suite: 350 files, 3,600
-    tests.
+    tests. The app's boxes for a store's and a product's names,
+    descriptions, address and licence numbers stop at the same lengths
+    (`LabeledField`'s `limit`, counted in UTF-16 units as the server
+    counts, never cutting a character in half).
 65. **A discount code of 150% was saved, and its limits failed generically.**
     The server took any percentage — capped at the goods, so free, but a
     "150% off" no shopper can understand — and a value of nothing; a

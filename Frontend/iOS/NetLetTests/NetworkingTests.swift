@@ -1018,6 +1018,12 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(ListingRules.galleryProblems(thirteen, maxPhotos: 12).count, "admin.galleryTooMany")
         XCTAssertNil(ListingRules.galleryProblems(Array(thirteen.prefix(12)) + [(url: "", kind: "image", posterUrl: "")], maxPhotos: 12).count)
 
+        // A box holds what the server takes, counted as the server counts it.
+        XCTAssertEqual(TextLimit.held("lamp", to: 10), "lamp")
+        XCTAssertEqual(TextLimit.held(String(repeating: "x", count: 300), to: 255).count, 255)
+        XCTAssertEqual(TextLimit.held("ab😀", to: 3), "ab", "an emoji is two units, and is never cut in half")
+        XCTAssertEqual(TextLimit.held("ab😀", to: 4), "ab😀")
+
         // A number pad's box takes an Arabic keyboard's digits (`typedDigits` on the web).
         XCTAssertEqual(NumberPad.latin("١٢٫٥٠٠"), "12.500")
         XCTAssertEqual(NumberPad.latin("۴۵"), "45")
