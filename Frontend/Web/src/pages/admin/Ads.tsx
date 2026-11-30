@@ -88,6 +88,11 @@ function Ads({ actor }: { actor: Actor }) {
   const money = useMoney();
   const [page, setPage] = useState(1);
   const list = trpc.ads.list.useQuery({ page }, { placeholderData: previous => previous });
+  /* The banners waiting for a look, read before Bookings is drawn: the queue
+     drew its outline while it was read and then nothing — the usual answer —
+     and Bookings jumped up 216px (0.053 at 1440). Its own read is this one. */
+  const reviewer = can(actor, "ads.review");
+  const waitingFirst = trpc.ads.list.useQuery({ page: 1, waiting: true }, { enabled: reviewer });
 
   return (
     <>
@@ -107,11 +112,11 @@ function Ads({ actor }: { actor: Actor }) {
       </Notice>
 
       {actor.kind === "vendor" ? <BookForm /> : null}
-      {can(actor, "ads.review") ? <BannerQueue /> : null}
+      {reviewer ? <BannerQueue /> : null}
 
       <section className="mt-8" aria-labelledby="ads-bookings">
         <SectionHeading><span id="ads-bookings">{t("ads.bookings")}</span></SectionHeading>
-        {list.isLoading ? (
+        {list.isLoading || (reviewer && waitingFirst.isLoading) ? (
           <SkeletonRows rows={3} label={t("admin.loading")} />
         ) : (
           <QueryGate queries={[list]}>
@@ -420,11 +425,13 @@ function BannerQueue() {
   const [page, setPage] = useState(1);
   const waiting = trpc.ads.list.useQuery({ page, waiting: true }, { placeholderData: previous => previous });
   const rows = waiting.data?.rows ?? [];
-  if (!waiting.isLoading && rows.length === 0 && page === 1) return null;
+  /* Nothing while it is first read — the page holds Bookings' outline until it
+     has answered — and nothing when nothing waits. */
+  if (waiting.isLoading || (rows.length === 0 && page === 1)) return null;
   return (
     <section className="mt-8" aria-labelledby="ads-banners-waiting">
       <SectionHeading><span id="ads-banners-waiting">{t("ads.bannersWaiting")}</span></SectionHeading>
-      {waiting.isLoading ? (
+      {waiting.isFetching && !waiting.data ? (
         <SkeletonRows rows={2} label={t("admin.loading")} />
       ) : (
         <QueryGate queries={[waiting]}>

@@ -52,6 +52,22 @@ function Report() {
   const { t } = useTranslation();
   const money = useMoney();
   const report = trpc.membership.report.useQuery();
+  /* The row's own shape while it is read, a quiet block for each figure — the
+     gate's three tall outlines were twice the row's height, and the forms
+     under them jumped up as the figures came (0.065 at 1440). */
+  if (report.isLoading) {
+    const quiet = <span aria-hidden className="block h-8 py-1.5"><span className="block h-5 w-12 animate-pulse rounded-md bg-[#e9edf4]" /></span>;
+    return (
+      <div role="status">
+        <span className="sr-only">{t("admin.loading")}</span>
+        <StatGrid className="sm:grid-cols-3 lg:grid-cols-3">
+          <Stat label={t("membership.reportMembers")} value={quiet} />
+          <Stat label={t("membership.reportOrders")} value={quiet} />
+          <Stat label={t("membership.reportWaived")} value={quiet} />
+        </StatGrid>
+      </div>
+    );
+  }
   return (
     <QueryGate queries={[report]}>
       {() => (

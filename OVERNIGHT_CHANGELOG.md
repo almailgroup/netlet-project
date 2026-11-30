@@ -424,7 +424,16 @@ and each fix carries a test that fails without it. No migrations.
     ("Give your store a name.", "اكتب اسم متجرك."), and the guard now reads
     any `disabled` that trims a box or compares it with "", on the shop and
     the portal, naming each by the box it reads. The app's applications
-    desk and price answer had the same two and say it too. Walked /sell at
+    desk and price answer had the same two and say it too.
+52. **Two portal pages still jumped as they loaded**, every time at 1440
+    with the CPU slowed fourfold: the membership desk (0.065), whose
+    figures were drawn as the gate's three tall outlines — twice the
+    row's height — before one row of numbers; and the placements desk
+    (0.053), whose "banners waiting" section drew an outline and then
+    nothing, the usual answer, pulling Bookings up 216px. The figures hold
+    their row's shape while read, and Bookings waits for the queue's first
+    answer: 0.01 and 0 now. The admin portal's sweep at 390 and 1440 in
+    both languages: 0 findings. Walked /sell at
     1440 in English and 390 in Arabic, axe clean.
 51. **The app's portal had three of the same**: a payout's bank reference,
     the review queue's Reject and a store's damage report greyed their
