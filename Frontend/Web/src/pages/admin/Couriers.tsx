@@ -155,16 +155,16 @@ function Couriers({ actor }: { actor: Actor }) {
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("dispatch.companyName")} error={check.shown("name") ? t(check.shown("name")!) : undefined}>
-              <input id="courier-name" dir="auto" value={draft.name} maxLength={200} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} className={fieldClass} />
+              <input id="courier-name" dir="auto" value={draft.name} maxLength={160} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} className={fieldClass} />
             </Field>
             <Field label={t("dispatch.companyNameAr")} optional>
-              <input dir="rtl" lang="ar" value={draft.nameAr} maxLength={200} onChange={e => setDraft(d => ({ ...d, nameAr: e.target.value }))} className={fieldClass} />
+              <input dir="rtl" lang="ar" value={draft.nameAr} maxLength={160} onChange={e => setDraft(d => ({ ...d, nameAr: e.target.value }))} className={fieldClass} />
             </Field>
             <Field label={t("dispatch.companyPhone")} optional>
-              <input value={draft.contactPhone} dir="ltr" inputMode="tel" onChange={e => setDraft(d => ({ ...d, contactPhone: e.target.value }))} className={fieldClass} />
+              <input value={draft.contactPhone} maxLength={40} dir="ltr" inputMode="tel" onChange={e => setDraft(d => ({ ...d, contactPhone: e.target.value }))} className={fieldClass} />
             </Field>
             <Field label={t("dispatch.companyEmail")} optional error={check.shown("email") ? t(check.shown("email")!) : undefined}>
-              <input id="courier-email" value={draft.contactEmail} dir="ltr" type="email" onChange={e => setDraft(d => ({ ...d, contactEmail: e.target.value }))} className={fieldClass} />
+              <input id="courier-email" value={draft.contactEmail} maxLength={320} dir="ltr" type="email" onChange={e => setDraft(d => ({ ...d, contactEmail: e.target.value }))} className={fieldClass} />
             </Field>
           </div>
         </Card>

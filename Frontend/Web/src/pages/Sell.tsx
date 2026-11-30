@@ -23,6 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
+import { EMAIL_SHAPE } from "@/lib/emailShape";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePortalDoor } from "@/hooks/usePortalDoor";
 import { trpc } from "@/lib/trpc";
@@ -182,8 +183,14 @@ export default function Sell() {
   /* The store's name is the one thing the "still needed" list does not
      name, so Save and Send greyed out over its empty box with no sentence;
      said under the box with the press now, and the box focused. */
-  const nameCheck = useFormProblems({ storeName: form.storeName.trim() ? null : "sell.needStoreName" }, { storeName: "sell-store-name" });
+  /* The contact email too: the server's `.email()` refused a mistyped one as
+     "not in the shape we expected". */
+  const nameCheck = useFormProblems({
+    storeName: form.storeName.trim() ? null : "sell.needStoreName",
+    contactEmail: !form.contactEmail.trim() || EMAIL_SHAPE.test(form.contactEmail.trim()) ? null : "auth.emailInvalid",
+  }, { storeName: "sell-store-name", contactEmail: "sell-contact-email" });
   const nameProblem = nameCheck.shown("storeName");
+  const emailProblem = nameCheck.shown("contactEmail");
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(current => ({ ...current, [key]: value }));
   /* What the IBAN will be saved as, when that is not what was typed (`ibanReadAs`). */
@@ -254,6 +261,7 @@ export default function Sell() {
                         id="sell-store-name"
                         dir="auto"
                         value={form.storeName}
+                        maxLength={160}
                         onChange={e => set("storeName", e.target.value)}
                         aria-invalid={nameProblem ? true : undefined}
                         aria-describedby={nameProblem ? "sell-store-name-problem" : undefined}
@@ -263,13 +271,26 @@ export default function Sell() {
                     {nameProblem ? <p id="sell-store-name-problem" className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t(nameProblem)}</p> : null}
                   </div>
                   <Labelled label={t("sell.fieldStoreNameAr")}>
-                    <input dir="auto" value={form.storeNameAr} onChange={e => set("storeNameAr", e.target.value)} className={field} />
+                    <input dir="auto" value={form.storeNameAr} maxLength={160} onChange={e => set("storeNameAr", e.target.value)} className={field} />
                   </Labelled>
-                  <Labelled label={t("sell.fieldEmail")}>
-                    <input dir="ltr" type="email" value={form.contactEmail} onChange={e => set("contactEmail", e.target.value)} className={field} />
-                  </Labelled>
+                  <div>
+                    <Labelled label={t("sell.fieldEmail")}>
+                      <input
+                        id="sell-contact-email"
+                        dir="ltr"
+                        type="email"
+                        value={form.contactEmail}
+                        maxLength={320}
+                        onChange={e => set("contactEmail", e.target.value)}
+                        aria-invalid={emailProblem ? true : undefined}
+                        aria-describedby={emailProblem ? "sell-contact-email-problem" : undefined}
+                        className={field}
+                      />
+                    </Labelled>
+                    {emailProblem ? <p id="sell-contact-email-problem" className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t(emailProblem)}</p> : null}
+                  </div>
                   <Labelled label={t("sell.fieldPhone")}>
-                    <input dir="ltr" inputMode="tel" placeholder="+965" value={form.contactPhone} onChange={e => set("contactPhone", e.target.value)} className={field} />
+                    <input dir="ltr" inputMode="tel" placeholder="+965" value={form.contactPhone} maxLength={32} onChange={e => set("contactPhone", e.target.value)} className={field} />
                   </Labelled>
                   <Labelled label={t("sell.fieldGovernorate")}>
                     <Select
@@ -283,7 +304,7 @@ export default function Sell() {
                     </Select>
                   </Labelled>
                   <Labelled label={t("sell.fieldAddress")}>
-                    <input dir="auto" value={form.addressLine} onChange={e => set("addressLine", e.target.value)} className={field} />
+                    <input dir="auto" value={form.addressLine} maxLength={300} onChange={e => set("addressLine", e.target.value)} className={field} />
                   </Labelled>
                 </div>
               </section>
@@ -307,11 +328,11 @@ export default function Sell() {
                       fill is a field they will try to. */}
                   {!form.underPlatformLicence ? (
                     <Labelled label={t("sell.fieldLicence")}>
-                      <input dir="ltr" value={form.licenceNumber} onChange={e => set("licenceNumber", e.target.value)} className={field} />
+                      <input dir="ltr" value={form.licenceNumber} maxLength={64} onChange={e => set("licenceNumber", e.target.value)} className={field} />
                     </Labelled>
                   ) : null}
                   <Labelled label={t("sell.fieldIban")}>
-                    <input dir="ltr" autoComplete="off" spellCheck={false} value={form.payoutIban} aria-describedby={ibanRead ? "iban-read" : undefined} onChange={e => set("payoutIban", e.target.value)} className={field} />
+                    <input dir="ltr" autoComplete="off" spellCheck={false} maxLength={42} value={form.payoutIban} aria-describedby={ibanRead ? "iban-read" : undefined} onChange={e => set("payoutIban", e.target.value)} className={field} />
                     {ibanRead ? <span id="iban-read" className="mt-1 block text-[12px] leading-5 ink-muted">{t("admin.ibanReadAs", { iban: ibanRead })}</span> : null}
                   </Labelled>
                   {/* Links were how documents arrived before uploads existed.

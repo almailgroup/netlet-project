@@ -631,6 +631,14 @@ were widened each time one got past them, on the website and in the app.
     the same constants. The service test saves 150% and 0.000 (it saved
     both before). Walked at 1440 and 320 in English and 390 in Arabic, axe
     clean.
+66. **The seller application said only an empty store name.** A mistyped
+    contact email on `/sell` came back as "not in the shape we expected"
+    (the server's `.email()`); it is said under its box with Save and Send
+    for review now, on the web and in the app, and the application's boxes
+    stop at the server's lengths. A delivery company's names stopped at 200
+    characters where the server takes 160, so a name between the two failed
+    the same way; they stop at 160. Walked at 1440 and 320 in English and
+    390 in Arabic: the email said and focused, nothing sent, axe clean.
 
 ## Night of 18–19 November 2026
 
