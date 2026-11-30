@@ -659,6 +659,15 @@ were widened each time one got past them, on the website and in the app.
     `LabeledField` and `FloatingField` for any number pad (`NumberPad`),
     where thirteen screens' number boxes folded only when read, or not at
     all.
+68. **Every internal link, followed once.** A crawl that opens each page
+    and follows every link on it (`.scratch/links.mjs`, `links-portal.mjs`):
+    102 pages as a guest in English and 112 signed in, in Arabic; 61 in
+    the admin portal and 25 in a store's, in Arabic. None landed on "Page
+    not found", an error screen, a failed read or a refused request. The
+    shop's dialogs (reviews, returns, warranty, price requests, damage
+    claims, wishlists) were read against the server's lengths: all held
+    but a damage claim's evidence link, which stops at 2,000 now. Pushed
+    at 10:03 UTC as `3e3b29c0` once TestFlight had taken run 361's build.
 
 ## Night of 18–19 November 2026
 
