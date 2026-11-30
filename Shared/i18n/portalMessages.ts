@@ -2462,6 +2462,8 @@ export const portalEn = {
   "documents.needReason": "Say why, so the applicant knows what to send instead.",
   "admin.reviewNeedNote": "Say why before you send it back. The seller reads it.",
   "catalogue.needNote": "Say why before you decline it. The store reads it.",
+  "admin.applicationNeedReason": "Write the reason first. The applicant reads it.",
+  "admin.offersNeedPrice": "Enter the price you offer.",
 } as const;
 
 export type PortalMessageKey = keyof typeof portalEn;
@@ -4905,6 +4907,8 @@ export const portalAr: Record<PortalMessageKey, string> = {
   "documents.needReason": "اذكر السبب ليعرف مقدم الطلب ما يرسله بدلاً منه.",
   "admin.reviewNeedNote": "اذكر السبب قبل إعادته. يقرؤه البائع.",
   "catalogue.needNote": "اذكر السبب قبل الرفض. يقرؤه المتجر.",
+  "admin.applicationNeedReason": "اكتب السبب أولاً. يقرؤه مقدم الطلب.",
+  "admin.offersNeedPrice": "أدخل السعر الذي تعرضه.",
 };
 
 addMessages({ en: portalEn, ar: portalAr });

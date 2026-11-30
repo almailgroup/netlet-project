@@ -364,6 +364,8 @@ struct PortalOffersView: View {
     @State private var takes: Bool?
     @State private var prices: [Int: String] = [:]
     @State private var notes: [Int: String] = [:]
+    /// The request whose Send was pressed over an empty price: said under it.
+    @State private var unpriced: Int?
     @State private var busy: Int?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
@@ -443,17 +445,21 @@ struct PortalOffersView: View {
                 Text(offered.formatted(l.current)).font(.inter(14, .bold)).foregroundStyle(Brand.success)
             }
             if row.state == "pending" {
-                LabeledField(label: l.t("admin.offersAnswerPrice"), text: price(row.id), placeholder: row.askedPrice.amount, keyboard: .decimalPad, leftToRight: true)
+                LabeledField(label: l.t("admin.offersAnswerPrice"), text: price(row.id), placeholder: row.askedPrice.amount,
+                             problem: unpriced == row.id && (prices[row.id] ?? "").trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.offersNeedPrice") : nil,
+                             keyboard: .decimalPad, leftToRight: true)
                 LabeledField(label: "\(l.t("admin.offersAnswerNote")) (\(l.t("admin.optional")))", text: noteBox(row.id))
                 HStack(spacing: 8) {
                     Spacer()
                     Button { Task { await decline(row) } } label: { Label(l.t("admin.offersDecline"), systemImage: "xmark") }
                         .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                    Button { Task { await answer(row) } } label: {
+                    Button {
+                        guard !(prices[row.id] ?? "").trimmingCharacters(in: .whitespaces).isEmpty else { unpriced = row.id; return }
+                        Task { await answer(row) }
+                    } label: {
                         if busy == row.id { ProgressView().tint(.white) } else { Label(l.t("admin.offersSend"), systemImage: "checkmark") }
                     }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                    .disabled((prices[row.id] ?? "").trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .disabled(busy != nil)
             }

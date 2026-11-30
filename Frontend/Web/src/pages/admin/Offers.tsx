@@ -26,7 +26,7 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
-import { EmptyState, fieldClass, Notice, PageHeader, Pill, Segmented, SkeletonRows, smallButtonClass, Toggle } from "@/components/admin/ui";
+import { EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, Toggle } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -98,6 +98,8 @@ function Inbox({ actor }: { actor: Actor }) {
   const [openOnly, setOpenOnly] = useState<"open" | "all">("open");
   const [prices, setPrices] = useState<Record<number, string>>({});
   const [notes, setNotes] = useState<Record<number, string>>({});
+  /* The request whose Send was pressed over an empty price: said under it. */
+  const [unpriced, setUnpriced] = useState<number | null>(null);
 
   const vendorId = actor.kind === "vendor" ? actor.vendorId : undefined;
   const inbox = trpc.offers.inbox.useQuery({ page, open: openOnly === "open" }, { placeholderData: previous => previous });
@@ -197,8 +199,13 @@ function Inbox({ actor }: { actor: Actor }) {
                                 value={prices[row.id] ?? ""}
                                 placeholder={row.askedPrice}
                                 onChange={event => setPrices(map => ({ ...map, [row.id]: event.target.value }))}
+                                aria-invalid={unpriced === row.id && !(prices[row.id] ?? "").trim() ? true : undefined}
+                                aria-describedby={unpriced === row.id && !(prices[row.id] ?? "").trim() ? `${priceId}-problem` : undefined}
                                 className={`${fieldClass} mt-1.5`}
                               />
+                              {unpriced === row.id && !(prices[row.id] ?? "").trim()
+                                ? <ProblemLine id={`${priceId}-problem`} className="mt-1.5">{t("admin.offersNeedPrice")}</ProblemLine>
+                                : null}
                             </div>
                             <div>
                               <label htmlFor={noteId} className="block text-[13px] font-semibold text-[#0a285a]">
@@ -224,13 +231,16 @@ function Inbox({ actor }: { actor: Actor }) {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => answer.mutate({
-                                  offerId: row.id,
-                                  offeredPrice: (prices[row.id] ?? "").trim(),
-                                  note: (notes[row.id] ?? "").trim() || null,
-                                  vendorId,
-                                })}
-                                disabled={!(prices[row.id] ?? "").trim() || answer.isPending || decline.isPending}
+                                onClick={() => {
+                                  if (!(prices[row.id] ?? "").trim()) { setUnpriced(row.id); document.getElementById(priceId)?.focus(); return; }
+                                  answer.mutate({
+                                    offerId: row.id,
+                                    offeredPrice: (prices[row.id] ?? "").trim(),
+                                    note: (notes[row.id] ?? "").trim() || null,
+                                    vendorId,
+                                  });
+                                }}
+                                disabled={answer.isPending || decline.isPending}
                                 className={smallButtonClass.primary}
                               >
                                 {answering === row.id ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}

@@ -53,6 +53,9 @@ private struct ApplicationCard: View {
     @State private var rate: String
     @State private var fixed = ""
     @State private var reason = ""
+    /// Reject or Ask for more pressed over an empty reason: said under the
+    /// box, where both greyed out (the website's applications desk too).
+    @State private var unsaid = false
     @State private var deciding = false
     @State private var documents: [ApplicationDocument]?
     @Environment(AppModel.self) private var app
@@ -94,21 +97,24 @@ private struct ApplicationCard: View {
                 PortalNotice(text: l.t("admin.applicationDocsWaiting", ["count": "\(row.documentsWaiting)"]), tone: .warning)
             }
             Divider()
-            LabeledField(label: l.t("admin.applicationReason"), text: Binding(get: { reason }, set: { reason = String($0.prefix(400)) }))
+            LabeledField(label: l.t("admin.applicationReason"), text: Binding(get: { reason }, set: { reason = String($0.prefix(400)) }),
+                         problem: unsaid && reason.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.applicationNeedReason") : nil)
             // Hands it back for more papers, with the same note: an
             // application short of one document is not a refusal (3.3.1). A
             // row of its own, because three buttons do not fit a phone's.
             Button {
+                guard !reason.trimmingCharacters(in: .whitespaces).isEmpty else { unsaid = true; return }
                 Task { await askForMore() }
             } label: { Label(l.t("admin.applicationAskMore"), systemImage: "doc.badge.plus") }
                 .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
-                .disabled(deciding || reason.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(deciding)
             HStack(spacing: 8) {
                 Button {
+                    guard !reason.trimmingCharacters(in: .whitespaces).isEmpty else { unsaid = true; return }
                     Task { await reject() }
                 } label: { Label(l.t("admin.applicationReject"), systemImage: "xmark") }
                     .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                    .disabled(deciding || reason.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(deciding)
                 Spacer()
                 Button {
                     Task { await approve() }

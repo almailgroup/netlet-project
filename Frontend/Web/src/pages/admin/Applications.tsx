@@ -67,6 +67,9 @@ function Applications() {
   const formatDate = useDateFormat();
   const [page, setPage] = useState(1);
   const [reasons, setReasons] = useState<Record<number, string>>({});
+  /* The row whose Reject or Ask for more was pressed over an empty reason:
+     said under the box and the box focused, where both greyed out. */
+  const [unsaid, setUnsaid] = useState<number | null>(null);
   /* The rate each store will be charged, per row: the standard one until the
      administrator changes it (3.3.2). */
   const [rates, setRates] = useState<Record<number, string>>({});
@@ -256,13 +259,21 @@ function Applications() {
                             dir="auto"
                             value={reasons[row.id] ?? ""}
                             onChange={event => setReasons({ ...reasons, [row.id]: event.target.value })}
+                            aria-invalid={unsaid === row.id && !(reasons[row.id] ?? "").trim() ? true : undefined}
+                            aria-describedby={unsaid === row.id && !(reasons[row.id] ?? "").trim() ? `${reasonId}-problem` : undefined}
                             className={`${fieldClass} mt-1.5`}
                           />
+                          {unsaid === row.id && !(reasons[row.id] ?? "").trim()
+                            ? <ProblemLine id={`${reasonId}-problem`} className="mt-1.5">{t("admin.applicationNeedReason")}</ProblemLine>
+                            : null}
                           <div className="mt-3 flex flex-wrap justify-end gap-2">
                             <button
                               type="button"
-                              onClick={() => askMore.mutate({ id: row.id, note: reasons[row.id] ?? "" })}
-                              disabled={!(reasons[row.id] ?? "").trim() || deciding !== undefined}
+                              onClick={() => {
+                                if (!(reasons[row.id] ?? "").trim()) { setUnsaid(row.id); document.getElementById(reasonId)?.focus(); return; }
+                                askMore.mutate({ id: row.id, note: reasons[row.id] ?? "" });
+                              }}
+                              disabled={deciding !== undefined}
                               className={buttonClass.secondary}
                             >
                               {deciding === row.id && askMore.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <FilePlus2 className="size-4" aria-hidden />}
@@ -270,8 +281,11 @@ function Applications() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => reject.mutate({ id: row.id, reason: reasons[row.id] ?? "" })}
-                              disabled={!(reasons[row.id] ?? "").trim() || deciding !== undefined}
+                              onClick={() => {
+                                if (!(reasons[row.id] ?? "").trim()) { setUnsaid(row.id); document.getElementById(reasonId)?.focus(); return; }
+                                reject.mutate({ id: row.id, reason: reasons[row.id] ?? "" });
+                              }}
+                              disabled={deciding !== undefined}
                               className={buttonClass.quietDanger}
                             >
                               {deciding === row.id && reject.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <X className="size-4" aria-hidden />}
