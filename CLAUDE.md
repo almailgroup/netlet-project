@@ -10976,7 +10976,11 @@ the page had drawn. Three things said something false:
   Save's first day, which now asks `subscriptionProblem`, the server's rule.
   Each is `noValidate`, says the server's own sentence under the box with the
   press and focuses it. The guard reads every shop form; the portal's are
-  its staff's and left as they are.
+  its staff's and left as they are. **Nor is a button greyed out over an
+  empty box**, the same test's second rule: a new wishlist's Create and a
+  price ask's Send were, and say "Give the list a name" and "Type the price
+  you would pay for one" with the press now, on the web and in the app; the
+  one left is a code box's Apply, which sits in the box it applies.
 
 - **The help centre's answer that could not be read still leads somewhere.**
   An issue chosen, an order picked and `support.selfHelp` failing left the

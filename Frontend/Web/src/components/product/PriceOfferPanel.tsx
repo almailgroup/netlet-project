@@ -83,6 +83,8 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
   );
 
   const [price, setPrice] = useState("");
+  /* An empty price is said under its box with the press: Send was greyed out with nothing beside it. */
+  const [priceMissing, setPriceMissing] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState("");
   const [expanded, setExpanded] = useState(embedded);
@@ -127,7 +129,8 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!price.trim() || request.isPending) return;
+    if (request.isPending) return;
+    if (!price.trim()) { setPriceMissing(true); priceRef.current?.focus(); return; }
     request.mutate({ variantId: numericId, askedPrice: price.trim(), quantity, note: note.trim() || null });
   };
 
@@ -185,10 +188,13 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
                 dir="ltr"
                 inputMode="decimal"
                 value={price}
-                onChange={event => setPrice(event.target.value)}
+                onChange={event => { setPrice(event.target.value); setPriceMissing(false); }}
                 placeholder={listPrice}
+                aria-invalid={priceMissing ? true : undefined}
+                aria-describedby={priceMissing ? `${fieldId}-price-problem` : undefined}
                 className="glass-field mt-1 w-full rounded-xl px-3.5 py-2.5 text-[15px] font-bold"
               />
+              {priceMissing ? <p id={`${fieldId}-price-problem`} className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t("offers.priceNeeded")}</p> : null}
               <p className="mt-1 text-[12px] ink-muted">{t("offers.listPrice", { price: amount(listPrice) })}</p>
             </div>
             <div>
@@ -223,7 +229,7 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
 
             <button
               type="submit"
-              disabled={!price.trim() || request.isPending}
+              disabled={request.isPending}
               className="glass glass-navy pressable inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-2 sm:w-fit"
             >
               {request.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}

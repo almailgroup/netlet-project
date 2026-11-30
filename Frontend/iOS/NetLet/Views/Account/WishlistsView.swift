@@ -353,13 +353,19 @@ private struct NewListForm: View {
     let model: WishlistsModel
     @State private var title = ""
     @State private var creating = false
+    /// An empty name is said under its box with the press, the web's rule:
+    /// Create was greyed out with nothing beside it.
+    @State private var titleMissing = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LabeledField(label: l.t("wish.newListName"), text: $title, placeholder: l.t("wish.newListPlaceholder"))
+            LabeledField(label: l.t("wish.newListName"), text: $title, placeholder: l.t("wish.newListPlaceholder"),
+                         problem: titleMissing ? l.t("wish.newListNameNeeded") : nil)
+                .onChange(of: title) { titleMissing = false }
             Button {
+                guard !title.trimmingCharacters(in: .whitespaces).isEmpty else { titleMissing = true; Haptics.refused(); return }
                 Task {
                     creating = true
                     defer { creating = false }
@@ -370,7 +376,7 @@ private struct NewListForm: View {
                 Label(l.t("wish.create"), systemImage: "plus")
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || creating)
+            .disabled(creating)
         }
         .card()
     }

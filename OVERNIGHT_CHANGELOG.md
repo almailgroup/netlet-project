@@ -316,6 +316,10 @@ and each fix carries a test that fails without it. No migrations.
     the empty Returns list told shoppers to "press Request a refund", a
     button the order no longer has; it names Edit order, the item and
     Return now, with the other three such sentences (`returnSteps.test.ts`).
+    Two more forms were greyed out over an empty box with nothing beside
+    them, a new wishlist's Create and a price ask's Send; both say what is
+    missing under the box with the press now, on the website and in the
+    app, walked at 320, 390 and 1440 in both languages.
 43. Swept the shop as a shopper, and both portals as NetLet and as a store,
     at 1024 in both languages, the width between a phone and a laptop:
     **0 findings** each.

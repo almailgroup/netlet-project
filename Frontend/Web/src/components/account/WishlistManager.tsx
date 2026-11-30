@@ -39,7 +39,7 @@ import { useProductsByIds } from "@/hooks/useCatalog";
 import { formatPhone, normalisePhone } from "@shared/commerce/wishlist";
 import { ArrowLeft, Check, Eye, Gift, Heart, Link2, Lock, Plus, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import type { Product } from "@shared/commerce/types";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { DiscButton } from "@/components/ui/DiscButton";
@@ -397,6 +397,9 @@ function ListRow({ list, hasPhone, onOpen, onChanged }: {
 function NewList({ onCreated }: { onCreated: () => void }) {
   const { t, tError } = useTranslation();
   const [title, setTitle] = useState("");
+  /* An empty name is said under its box with the press: Create was greyed out with nothing beside it. */
+  const [titleMissing, setTitleMissing] = useState(false);
+  const titleId = useId();
   const create = trpc.wishlists.create.useMutation();
 
   return (
@@ -404,7 +407,7 @@ function NewList({ onCreated }: { onCreated: () => void }) {
       className="flex flex-wrap items-end gap-2 rounded-[1.35rem] border border-dashed border-[#c3ccda] p-5"
       onSubmit={event => {
         event.preventDefault();
-        if (!title.trim()) return;
+        if (!title.trim()) { setTitleMissing(true); document.getElementById(titleId)?.focus(); return; }
         create.mutate({ title: title.trim() }, {
           onSuccess: () => { setTitle(""); onCreated(); },
           onError: error => toast.error(tError(error.message)),
@@ -414,16 +417,20 @@ function NewList({ onCreated }: { onCreated: () => void }) {
       <label className="min-w-0 flex-1">
         <span className="block text-[12px] font-semibold ink-muted">{t("wish.newListName")}</span>
         <input
+          id={titleId}
           value={title}
-          onChange={event => setTitle(event.target.value)}
+          onChange={event => { setTitle(event.target.value); setTitleMissing(false); }}
           maxLength={120}
           placeholder={t("wish.newListPlaceholder")}
+          aria-invalid={titleMissing ? true : undefined}
+          aria-describedby={titleMissing ? `${titleId}-problem` : undefined}
           className="glass-field mt-1 w-full rounded-full px-4 py-2.5 text-sm"
         />
+        {titleMissing ? <span id={`${titleId}-problem`} className="mt-1 block text-[12px] font-semibold text-[#8c2f22]">{t("wish.newListNameNeeded")}</span> : null}
       </label>
       <button
         type="submit"
-        disabled={!title.trim() || create.isPending}
+        disabled={create.isPending}
         className="glass glass-navy pressable inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-extrabold disabled:opacity-60"
       >
         <Plus className="size-3.5" aria-hidden />{t("wish.create")}

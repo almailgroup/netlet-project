@@ -60,6 +60,18 @@ describe("a shop form", () => {
     expect(all.length).toBeGreaterThan(15);
   });
 
+  /* Greyed out with no sentence beside it is the other way a form keeps its
+     problem to itself: a new wishlist's Create and a price ask's Send were,
+     while their box was empty. The one left is a code box's Apply, which sits
+     in the box it applies and does nothing else. */
+  it("greys no button out over an empty box", () => {
+    const greyed = files(path.join(SRC, "pages")).concat(files(path.join(SRC, "components")))
+      .flatMap(file => [...readFileSync(file, "utf8").matchAll(/disabled=\{[^}]*!\s*([a-zA-Z]+)\.trim\(\)/g)]
+        .map(match => `${path.relative(SRC, file)} (${match[1]})`))
+      .filter(where => where !== "components/cart/BagSavings.tsx (draft)");
+    expect(greyed).toEqual([]);
+  });
+
   it("leaves no problem to the browser", () => {
     const left = all
       .filter(form => BROWSER_CHECKS.test(form.body) && !/\bnoValidate\b/.test(form.open))

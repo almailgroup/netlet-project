@@ -337,6 +337,9 @@ struct PriceRequestPanel: View {
     @State private var held: HeldPriceRequest?
     @State private var expanded = false
     @State private var price = ""
+    /// An empty price is said under its box with the press, the web's rule:
+    /// Send was greyed out with nothing beside it.
+    @State private var priceMissing = false
     @State private var quantity = 1
     @State private var note = ""
     @State private var sending = false
@@ -419,7 +422,9 @@ struct PriceRequestPanel: View {
                     Text(l.t(PriceRequestPanel.stateKey(held.state))).font(.inter(13, .semibold)).foregroundStyle(Brand.muted)
                 }
                 LabeledField(label: l.t("offers.yourPrice"), text: $price, placeholder: listPrice.amount,
-                             hint: l.t("offers.listPrice", ["price": listPrice.formatted(l.current)]), keyboard: .decimalPad, leftToRight: true)
+                             hint: l.t("offers.listPrice", ["price": listPrice.formatted(l.current)]),
+                             problem: priceMissing ? l.t("offers.priceNeeded") : nil, keyboard: .decimalPad, leftToRight: true)
+                    .onChange(of: price) { priceMissing = false }
                 HStack {
                     Text(l.t("offers.quantity")).font(.subheadline.weight(.semibold))
                     Spacer()
@@ -427,12 +432,13 @@ struct PriceRequestPanel: View {
                 }
                 LabeledField(label: l.t("offers.messageLabel"), text: $note, placeholder: l.t("offers.messagePlaceholder"), axis: .vertical)
                 Button {
+                    guard !price.trimmingCharacters(in: .whitespaces).isEmpty else { priceMissing = true; Haptics.refused(); return }
                     Task { await ask() }
                 } label: {
                     Text(l.t(sending ? "offers.sending" : "offers.send"))
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(price.trimmingCharacters(in: .whitespaces).isEmpty || sending)
+                .disabled(sending)
             }
         }
     }

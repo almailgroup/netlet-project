@@ -1359,6 +1359,7 @@ export const laterEn = {
   "offers.lineNote": "Listed at {price}. Say what you would pay; if the seller agrees, the price is lowered on this line only.",
   "offers.note": "This seller takes price requests. Say what you would pay and they will answer.",
   "offers.yourPrice": "Your price per item",
+  "offers.priceNeeded": "Type the price you would pay for one.",
   "offers.quantity": "How many",
   "offers.messageLabel": "Anything the seller should know (optional)",
   "offers.messagePlaceholder": "Buying for an office, happy to collect…",
@@ -1722,6 +1723,7 @@ export const laterEn = {
      wrong one. */
   "wish.intro": "Press the heart on any product, choose Wishlist, then a private or a public one. A private one only you can see. A public one family and friends can see with your phone number or a link you share, and buy you something from it.",
   "wish.newListName": "List name",
+  "wish.newListNameNeeded": "Give the list a name.",
   "wish.newListPlaceholder": "Birthday, Eid, new flat…",
   "wish.create": "Create list",
   "wish.itemCountOne": "1 item",
@@ -3608,6 +3610,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "offers.lineNote": "سعره {price}، فاذكر السعر الذي تدفعه، وإن وافق البائع يُخفَّض السعر لهذا المنتج وحده.",
   "offers.note": "يستقبل هذا البائع طلبات الأسعار. اذكر السعر الذي تدفعه وسيردّ عليك.",
   "offers.yourPrice": "سعرك للقطعة",
+  "offers.priceNeeded": "اكتب السعر الذي تدفعه للقطعة الواحدة.",
   "offers.quantity": "الكمية",
   "offers.messageLabel": "ما يحتاج البائع معرفته (اختياري)",
   "offers.messagePlaceholder": "الشراء لمكتب، ويمكنني الاستلام بنفسي…",
@@ -3963,6 +3966,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
 
   "wish.intro": "اضغط القلب على أي منتج واختر قائمة أمنيات، ثم خاصة أو عامة. القائمة الخاصة لا يراها أحد غيرك. والعامة يستطيع الأهل والأصدقاء رؤيتها برقم هاتفك أو برابط تشاركه، وشراء شيء منها لك.",
   "wish.newListName": "اسم القائمة",
+  "wish.newListNameNeeded": "أعطِ القائمة اسماً.",
   "wish.newListPlaceholder": "عيد ميلاد، العيد، بيت جديد…",
   "wish.create": "إنشاء القائمة",
   "wish.itemCountOne": "منتج واحد",
