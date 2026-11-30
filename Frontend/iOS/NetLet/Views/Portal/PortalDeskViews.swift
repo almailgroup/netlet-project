@@ -22,6 +22,8 @@ struct PortalStockView: View {
     @State private var refreshing = false
     @State private var reorderTexts: [Int: String] = [:]
     @State private var arrivedTexts: [Int: String] = [:]
+    /// The shelves whose Receive was pressed over no count: said under the box.
+    @State private var receiveTried: Set<Int> = []
     @State private var busy: Int?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
@@ -219,6 +221,10 @@ struct PortalStockView: View {
             } else {
                 Text(l.t("stock.reorderHint")).font(.inter(11)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
             }
+            // The figure is greyed over only what this says.
+            if !valid {
+                Text(l.t("admin.badReorderPoint")).font(.inter(11, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -232,6 +238,7 @@ struct PortalStockView: View {
             HStack(spacing: 6) {
                 numberBox(Binding(get: { text }, set: { arrivedTexts[row.variantId] = digits($0) }), label: l.t("stock.receiveFor", ["name": name]), placeholder: "0")
                 Button {
+                    guard amount > 0, amount <= 1_000_000 else { receiveTried.insert(row.variantId); return }
                     Task { await receive(row, amount) }
                 } label: {
                     // The word alone: beside the number box in half a card, an
@@ -239,7 +246,10 @@ struct PortalStockView: View {
                     Text(l.t("stock.receive")).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                .disabled(amount <= 0 || amount > 1_000_000 || busy == row.variantId)
+                .disabled(busy == row.variantId)
+            }
+            if receiveTried.contains(row.variantId) && !(amount > 0 && amount <= 1_000_000) {
+                Text(l.t("stock.receiveNeedCount")).font(.inter(11, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -282,6 +292,7 @@ struct PortalStockView: View {
         }) {
             app.toast(l.t("stock.receivedNow", ["count": "\(now)"]))
             arrivedTexts[row.variantId] = nil
+            receiveTried.remove(row.variantId)
             await load()
         }
     }

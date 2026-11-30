@@ -492,7 +492,9 @@ and each fix carries a test that fails without it. No migrations.
     it is typed, as membership's two figures already did. The form guard
     reads a `!valid` or `!ok` clause too; it failed on these before the fix.
     Walked Receive at 1440 and 320 in English and 390 in Arabic: focus on
-    the box, the sentence, axe clean.
+    the box, the sentence, axe clean. **The app had all three**: its
+    Receive and its shipment count say the same now, its reorder point
+    says why it greys, and the app guard reads `!valid` and `amount <= 0`.
 
 ## Night of 18–19 November 2026
 

@@ -302,6 +302,8 @@ private struct ReceiveForm: View {
     @State private var counts: [Int: String] = [:]
     @State private var asking = false
     @State private var busy = false
+    /// Record pressed with a line's count missing: said under the lines.
+    @State private var tried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -323,9 +325,16 @@ private struct ReceiveForm: View {
                         .accessibilityLabel(l.t("fulfilment.countFor", ["item": "\(line.productTitle) — \(line.variantTitle)"]))
                 }
             }
-            Button(l.t("fulfilment.recordCount")) { asking = true }
+            if tried && !valid {
+                Text(l.t("fulfilment.needCounts", ["max": "\(max)"])).font(.inter(13, .semibold)).foregroundStyle(Brand.danger).fixedSize(horizontal: false, vertical: true)
+            }
+            Button(l.t("fulfilment.recordCount")) {
+                tried = true
+                guard valid else { return }
+                asking = true
+            }
                 .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                .disabled(!valid || busy)
+                .disabled(busy)
         }
         .onAppear { counts = Dictionary(uniqueKeysWithValues: shipment.lines.map { ($0.id, "\($0.expected)") }) }
         .alert(l.t("fulfilment.recordCountTitle", ["reference": shipment.reference]), isPresented: $asking) {

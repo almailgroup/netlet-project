@@ -11,7 +11,10 @@ import { describe, expect, it } from "vitest";
 
    This reads every `.disabled(…)` in the app's views and names each clause
    that waits on a box's trimmed text, or on a number typed in it reading as
-   one (`PhoneNumber.normalise(typed) == nil` greyed the wishlists' Save). A helper with its sentence beside it
+   one (`PhoneNumber.normalise(typed) == nil` greyed the wishlists' Save,
+   `!valid` a shipment's count, `amount <= 0` a shelf's Receive). A figure
+   greyed over a problem it says beside the box — a reorder point, a
+   packing rate — is in the list below. A helper with its sentence beside it
    — a code box's Apply, the AI drafts, a type-the-name-to-delete box — is
    named in the list below with its reason. */
 const IOS = path.resolve(import.meta.dirname, "..");
@@ -46,7 +49,7 @@ function greyedOver(text: string): string[] {
   return disabledArguments(text).flatMap((argument) =>
     argument
       .split(/\|\||&&/)
-      .filter((clause) => /trimmingCharacters\([^)]*\)(\.lowercased\(\))?\.(isEmpty|count\s*<)|==\s*""|\.normalise\([^)]*\)\s*==\s*nil/.test(clause))
+      .filter((clause) => /trimmingCharacters\([^)]*\)(\.lowercased\(\))?\.(isEmpty|count\s*<)|==\s*""|\.normalise\([^)]*\)\s*==\s*nil|^\s*!valid\s*$|amount\s*<=\s*0/.test(clause))
       .map((clause) => (clause.trim().replace(/^!/, "").match(/[A-Za-z_][A-Za-z0-9_.]*/)?.[0] ?? clause.trim()).replace(/\.trimmingCharacters$/, "")),
   );
 }
@@ -57,6 +60,8 @@ const ALLOWED = new Set([
   /* The AI drafts work from a box beside them and say what they draft from. */
   "NetLet/Views/Sell/NewListingView.swift (model.draft.title)",
   "NetLet/Views/Portal/PortalHelpDeskViews.swift (topic)",
+  /* A shelf's reorder point says "A reorder point is a whole number…" under it. */
+  "NetLet/Views/Portal/PortalDeskViews.swift (valid)",
 ]);
 
 describe("an app button", () => {
