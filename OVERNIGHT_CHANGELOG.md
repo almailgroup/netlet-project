@@ -296,7 +296,10 @@ and each fix carries a test that fails without it. No migrations.
     with nothing beside it. Both say the shop's own sentence under the box
     with the press, and the web focuses it. Walked at 320, 390 and 1440 in
     both languages: empty, a half email, offline and no match, axe clean.
-    Test: `OrderLookup.test.ts`, which failed on the old form.
+    Test: `OrderLookup.test.ts`, which failed on the old form. The app's
+    card follows the same rules and has no test of its own: a UI test whose
+    element names cannot be checked off a Mac would put the TestFlight
+    upload at risk.
 41. **The app's "Stop sharing" told a driver their position was gone when
     the server had refused**: the call was `try?` and the card then said
     nothing was shown. It says the refusal and keeps "Remove my last
