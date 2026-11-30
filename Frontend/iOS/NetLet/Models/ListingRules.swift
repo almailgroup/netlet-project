@@ -149,6 +149,30 @@ struct ListingRules: Decodable, Sendable {
         return combos.count == variants.count
     }
 
+    // MARK: The gallery (`galleryProblems` in `productDraft.ts`)
+
+    /// An address a product's gallery can take: an absolute http(s) address,
+    /// or one of NetLet's own uploaded photos, stored as its path.
+    static func photoUrlProblem(_ url: String) -> String? {
+        let value = url.trimmingCharacters(in: .whitespaces)
+        if value.isEmpty { return nil }
+        let web = value.range(of: "^https?://\\S+$", options: [.regularExpression, .caseInsensitive]) != nil
+        let uploaded = value.range(of: "^/media/[A-Za-z0-9_-]{16,64}\\.(?:webp|jpg)$", options: .regularExpression) != nil
+        return web || uploaded ? nil : "admin.newPhotoUrl"
+    }
+
+    /// What the editor's gallery Save would be refused for, row by row: an
+    /// address, a video's poster, and more than `maxPhotos` items. A blank row
+    /// is left out by the save, so it is neither judged nor counted.
+    static func galleryProblems(_ rows: [(url: String, kind: String, posterUrl: String)], maxPhotos: Int) -> (url: [String?], poster: [String?], count: String?) {
+        let filled = rows.filter { !$0.url.trimmingCharacters(in: .whitespaces).isEmpty }.count
+        return (
+            rows.map { photoUrlProblem($0.url) },
+            rows.map { $0.kind == "video" && !$0.url.trimmingCharacters(in: .whitespaces).isEmpty ? photoUrlProblem($0.posterUrl) : nil },
+            filled > maxPhotos ? "admin.galleryTooMany" : nil
+        )
+    }
+
     // MARK: Stock (`stockMoves.ts`)
 
     /// Received and returned add, sold and damaged take away, a correction goes

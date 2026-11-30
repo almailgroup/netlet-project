@@ -367,6 +367,8 @@ private struct GallerySection: View {
     @State private var picked: PhotosPickerItem?
     @State private var uploading = false
     @State private var saving = false
+    /// Save pressed: each row's problem is said under its box (`galleryProblems`).
+    @State private var tried = false
     /// A picture on its way in: which version goes on the product (`PhotoChoiceSheet`).
     @State private var intake: PhotoIntake?
     /// "From the manufacturer's page" is open, and what it handed back.
@@ -381,7 +383,8 @@ private struct GallerySection: View {
             if items.isEmpty {
                 Text(l.t("admin.noImages")).font(.inter(14)).foregroundStyle(Brand.muted)
             }
-            ForEach(items) { entry in
+            let found = problems
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, entry in
                 let item = edit(entry.id)
                 HStack(alignment: .top, spacing: 10) {
                     Color.clear.frame(width: 64, height: 64)
@@ -389,14 +392,18 @@ private struct GallerySection: View {
                         .overlay { if entry.kind == "video" { Image(systemName: "play.fill").foregroundStyle(.white).shadow(radius: 2) } }
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     VStack(alignment: .leading, spacing: 8) {
-                        LabeledField(label: l.t("admin.imageUrl"), text: item.url, keyboard: .URL, content: .URL, leftToRight: true)
+                        LabeledField(label: l.t("admin.imageUrl"), text: item.url,
+                                     problem: tried ? (found.url[index].map { l.t($0, ["scheme": "https://"]) } ?? (pastCeiling.contains(index) && found.count != nil ? l.t("admin.galleryTooMany", ["max": "\(maxPhotos)", "extra": "\(filled - maxPhotos)"]) : nil)) : nil,
+                                     keyboard: .URL, content: .URL, leftToRight: true)
                         LabeledField(label: l.t("admin.imageAlt"), text: item.altText)
                         ChoiceField(label: l.t("admin.mediaKind"), current: entry.kind, placeholder: l.t("admin.mediaImage"),
                                     options: [("image", l.t("admin.mediaImage")), ("video", l.t("admin.mediaVideo"))], enabled: mayEdit) {
                             item.wrappedValue.kind = $0 ?? "image"
                         }
                         if entry.kind == "video" {
-                            LabeledField(label: l.t("admin.mediaPoster"), text: item.posterUrl, hint: l.t("admin.mediaPosterHint"), keyboard: .URL, leftToRight: true)
+                            LabeledField(label: l.t("admin.mediaPoster"), text: item.posterUrl, hint: l.t("admin.mediaPosterHint"),
+                                         problem: tried ? found.poster[index].map { l.t($0, ["scheme": "https://"]) } : nil,
+                                         keyboard: .URL, leftToRight: true)
                         }
                     }
                     if mayEdit {
@@ -425,6 +432,13 @@ private struct GallerySection: View {
                     Button { items.append(Item(url: "", altText: "", kind: "image", posterUrl: "")) } label: { Label(l.t("admin.addImage"), systemImage: "plus") }
                         .buttonStyle(PortalSmallButtonStyle())
                     SectionSave(pending: saving) { Task { await save() } }
+                }
+                // Said beside the greyed Upload, rather than a button that
+                // only greys out at the ceiling.
+                if full && !(tried && problems.count != nil) {
+                    Text(l.t("admin.galleryFull", ["max": "\(maxPhotos)"]))
+                        .font(.inter(12)).foregroundStyle(Brand.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 // The sheets hang off this one row: a modifier on the group
                 // would be applied to every child, and present a sheet for each.
@@ -461,7 +475,16 @@ private struct GallerySection: View {
         items = product.images.map { Item(url: $0.url, altText: $0.altText ?? "", kind: $0.kind, posterUrl: $0.posterUrl ?? "") }
     }
 
-    private var full: Bool { items.count >= ReferenceData.shared.rules.listing.maxPhotos }
+    private var maxPhotos: Int { ReferenceData.shared.rules.listing.maxPhotos }
+    private var full: Bool { items.count >= maxPhotos }
+    private var filled: Int { items.filter { !$0.url.trimmingCharacters(in: .whitespaces).isEmpty }.count }
+    private var problems: (url: [String?], poster: [String?], count: String?) {
+        ListingRules.galleryProblems(items.map { (url: $0.url, kind: $0.kind, posterUrl: $0.posterUrl) }, maxPhotos: maxPhotos)
+    }
+    /// The filled rows past the ceiling, which the count's sentence is said under.
+    private var pastCeiling: Set<Int> {
+        Set(items.indices.filter { !items[$0].url.trimmingCharacters(in: .whitespaces).isEmpty }.dropFirst(maxPhotos))
+    }
 
     /// The photo picked from the library goes to the before and after, which
     /// uploads the version chosen.
@@ -480,6 +503,15 @@ private struct GallerySection: View {
     }
 
     private func save() async {
+        /* Asked before sending: the server holds the same lines and refused
+           them as one "not in the shape we expected", with no word on which row. */
+        let found = problems
+        guard !found.url.contains(where: { $0 != nil }), !found.poster.contains(where: { $0 != nil }), found.count == nil else {
+            tried = true
+            Haptics.refused()
+            return
+        }
+        tried = false
         saving = true
         defer { saving = false }
         let images = items.filter { !$0.url.trimmingCharacters(in: .whitespaces).isEmpty }.map { item in

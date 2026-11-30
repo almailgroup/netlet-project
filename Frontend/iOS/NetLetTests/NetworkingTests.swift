@@ -1002,6 +1002,22 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertTrue(ListingRules.optionsDistinguish([["Size": "S"], ["Size": "M"]]))
         XCTAssertFalse(ListingRules.optionsDistinguish([["Size": "S"], ["Size": "S"]]))
 
+        // The gallery's own rule (`galleryProblems`), on the TypeScript's cases.
+        XCTAssertNil(ListingRules.photoUrlProblem("https://example.test/a.jpg"))
+        XCTAssertNil(ListingRules.photoUrlProblem("/media/abcdefghijklmnop.webp"))
+        XCTAssertEqual(ListingRules.photoUrlProblem("javascript:alert(1)"), "admin.newPhotoUrl")
+        XCTAssertEqual(ListingRules.photoUrlProblem("ftp://example.test/a.jpg"), "admin.newPhotoUrl")
+        let gallery = ListingRules.galleryProblems([
+            (url: "https://example.test/a.jpg", kind: "image", posterUrl: ""), (url: "ftp://example.test/b.jpg", kind: "image", posterUrl: ""),
+            (url: "  ", kind: "image", posterUrl: ""), (url: "/media/abcdefghijklmnop.webp", kind: "video", posterUrl: "javascript:alert(1)"),
+        ], maxPhotos: 12)
+        XCTAssertEqual(gallery.url, [nil, "admin.newPhotoUrl", nil, nil])
+        XCTAssertEqual(gallery.poster, [nil, nil, nil, "admin.newPhotoUrl"])
+        XCTAssertNil(gallery.count)
+        let thirteen: [(url: String, kind: String, posterUrl: String)] = (0...12).map { (url: "https://example.test/\($0).jpg", kind: "image", posterUrl: "") }
+        XCTAssertEqual(ListingRules.galleryProblems(thirteen, maxPhotos: 12).count, "admin.galleryTooMany")
+        XCTAssertNil(ListingRules.galleryProblems(Array(thirteen.prefix(12)) + [(url: "", kind: "image", posterUrl: "")], maxPhotos: 12).count)
+
         XCTAssertEqual(ListingRules.stockMoveProblem(0, reason: "correction"), "stock.zeroChange")
         XCTAssertEqual(ListingRules.stockMoveProblem(-1, reason: "received"), "stock.wrongDirection")
         XCTAssertNil(ListingRules.stockMoveProblem(-2, reason: "correction"))
