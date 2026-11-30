@@ -547,6 +547,17 @@ were widened each time one got past them, on the website and in the app.
     its two flags were an applicant's own IBAN handed back to them and
     `search.refine`'s English refusal, which both clients say in their own
     words ("header.aiUnavailable").
+61. **iOS run 360 went red on one test, and the test's own timing was the
+    cause.** `AppLockUITests` pressed the Face ID card's "Open NetLet with
+    Face ID" switch and the switch never flipped — the same frame and
+    stillness as run 359, which passed, and nothing between the two
+    touched the card or the lock. What moves the switch is the screenshot
+    hook the test opens on: `-NetLetOpen faceIdCard` scrolls "Your
+    profile" to the card by itself 700ms after the page appears, and the
+    test's quarter second of stillness could fall inside those 700ms, so
+    the press landed as the page jumped. It now waits past that scroll and
+    wants the switch still for half a second. No app change: a press made
+    by a person cannot meet a scroll the app only makes for a screenshot.
 
 ## Night of 18–19 November 2026
 

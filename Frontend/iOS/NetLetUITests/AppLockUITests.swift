@@ -79,8 +79,14 @@ final class AppLockUITests: XCTestCase {
         XCTAssertFalse(app.buttons["app-lock-everyTime"].exists, "When to ask again is offered with the lock off.")
         /* Run 354 failed here once: a tap on a page still gliding from the
            swipe only stops the glide, and the switch never flips. Pressed
-           once the switch has stopped moving. */
-        let still = untilStill(toggle)
+           once the switch has stopped moving. Run 360 failed the same way
+           with no swipe: `-NetLetOpen faceIdCard` scrolls the page to the
+           card by itself 700ms after "Your profile" appears, and a quarter
+           second of stillness could fall inside those 700ms, so the press
+           landed as the page jumped. Past that scroll, and still for half a
+           second. */
+        settle()
+        let still = untilStill(toggle, steady: 2)
         print("TEST-NOTE app lock switch: \(swipes) swipe(s), still after \(String(format: "%.1f", still))s at \(toggle.frame)")
 
         // The switch's own knob, at the row's end.
@@ -124,13 +130,17 @@ final class AppLockUITests: XCTestCase {
 
     /// Waits until the element's frame reads the same twice, a quarter of a
     /// second apart — the page under it has stopped gliding — and says how long.
-    private func untilStill(_ element: XCUIElement, timeout: TimeInterval = 5) -> TimeInterval {
+    /// Waits until the element's frame has held for `steady` quarter
+    /// seconds in a row.
+    private func untilStill(_ element: XCUIElement, steady: Int = 1, timeout: TimeInterval = 5) -> TimeInterval {
         let start = Date()
         var last = element.frame
+        var held = 0
         while Date().timeIntervalSince(start) < timeout {
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "a quarter second")], timeout: 0.25)
             let now = element.frame
-            if now == last { break }
+            if now == last { held += 1 } else { held = 0 }
+            if held >= steady { break }
             last = now
         }
         return Date().timeIntervalSince(start)
