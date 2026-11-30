@@ -558,6 +558,8 @@ were widened each time one got past them, on the website and in the app.
     the press landed as the page jumped. It now waits past that scroll and
     wants the switch still for half a second. No app change: a press made
     by a person cannot meet a scroll the app only makes for a screenshot.
+    iOS run 361 on that fix was green at 09:47 UTC (the switch "still after
+    0.7s", pressed once), and its build went to TestFlight.
 62. **A product's photos said which one was wrong only after Save, and then
     not which.** The editor's gallery let a 13th photo or an address the
     gallery cannot take (an `ftp://` link, a typo) be added, and Save came
