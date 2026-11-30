@@ -2,7 +2,9 @@
 
 ## Night of 29–30 November 2026
 
-Autonomous work through the night, until 08:00 in Kuwait (05:00 UTC). Every
+Autonomous work through the night, until 08:00 in Kuwait (05:00 UTC), and on
+into the morning, as the owner asked ("keep working on this project as long
+as you can"). Every
 change was checked with `pnpm check`, the whole `pnpm test` and `pnpm build`
 before it was pushed to `main` (`pnpm smoke` too where the server changed),
 and each fix carries a test that fails without it. No migrations.
@@ -366,6 +368,13 @@ and each fix carries a test that fails without it. No migrations.
   the seller portal's overview, products, orders, stock, payment methods
   and new product; and a guest's /sell, /help, /returns and /stores. No
   sideways scroll and no console errors.
+
+### Morning — from 05:00 UTC
+
+Mostly one fault, found again and again in new shapes: a button greyed out
+over an empty box with nothing saying why. The guards that read for it
+were widened each time one got past them, on the website and in the app.
+
 46. **The finance page wrote its weeks and months as keys**: the payouts
     table read "2026-09-27" for a week and the month table "2026-11", in
     English and in Arabic, beside headings in words. A week is said as the
