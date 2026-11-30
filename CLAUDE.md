@@ -8978,9 +8978,12 @@ pressed, the first focused) and draws them with `Field`'s `error` or
 browser — "Please fill out this field" in the browser's English over an
 Arabic seller's page — and most greyed their button out over an empty box;
 `formValidation.test.ts` reads the portal's forms now as well as the shop's,
-and a greyed button in any of the three shapes it was written in (`!x.trim()`
-with a dotted name too, `x === ""`, `x.trim().length < n`) — reading the
-first alone, it missed /sell's Save over an empty store name.
+and any `disabled` that trims a box or compares it with "" — written
+`!x.trim()`, `!form.storeName.trim()`, `!(reasons[id] ?? "").trim()`,
+`x === ""` and `x.trim().length < n`, it read the first alone and missed
+/sell's Save over an empty store name and the applications desk's Reject. A
+helper with its sentence beside it (a code box's Apply, the AI drafts) is
+named in the test's list.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
 Tailwind writes `w-full` after every numbered width and `w-auto`, so
