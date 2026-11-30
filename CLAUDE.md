@@ -4475,7 +4475,11 @@ sideways at 320 in either language, for NetLet or a store.
 Months are bucketed in **UTC and the page says so**. Kuwait is UTC+3, so a sale
 at 2am on the first falls in the previous month by this reckoning; stating it
 beats a silent local-time conversion inside the arithmetic, and the fix when it
-matters is a timezone an admin chooses.
+matters is a timezone an admin chooses. **A month is drawn by its name and year,
+and a payout week as the Kuwaiti day it starts** (`monthLabel` in
+`useDateFormat.ts`, formatted in UTC; the week at noon in Kuwait): both were the
+keys they are grouped by, "2026-11" and "2026-09-27", in either language
+(`financeDates.test.ts`).
 
 `Backend/src/services/finance.ts` is the database half, outside `db.ts` for the reason
 `profile.ts` and `orders.ts` are, and it guards with `finance.view` — a

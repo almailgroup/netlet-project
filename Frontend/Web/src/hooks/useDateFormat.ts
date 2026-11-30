@@ -32,6 +32,25 @@ export function useDateFormat() {
     });
 }
 
+/**
+ * "November 2026" from a `YYYY-MM` key. Formatted in UTC, because the finance
+ * report's months are UTC buckets and the page says so; a key it cannot read
+ * is given back as it came rather than as "Invalid Date".
+ */
+export function monthLabel(key: string, arabic: boolean): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(key);
+  if (!match) return key;
+  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 15)).toLocaleDateString(
+    arabic ? "ar-KW-u-nu-latn" : "en-GB",
+    { month: "long", year: "numeric", timeZone: "UTC" },
+  );
+}
+
+export function useMonthFormat() {
+  const { isArabic } = useTranslation();
+  return (key: string) => monthLabel(key, isArabic);
+}
+
 /** "Wed 14 Oct": a day somebody plans around, in Kuwait's calendar. */
 export function useShortDayFormat() {
   const { isArabic } = useTranslation();

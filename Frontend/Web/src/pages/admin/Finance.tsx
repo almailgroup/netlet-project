@@ -29,7 +29,7 @@ import { useTranslation, useMoney } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { privatePageMeta } from "@shared/seo";
 import { takeRate, type MonthTotals, type Totals, type VendorTotals } from "@shared/commerce/finance";
-import { useDateFormat } from "@/hooks/useDateFormat";
+import { useDateFormat, useMonthFormat } from "@/hooks/useDateFormat";
 import { trpc } from "@/lib/trpc";
 import { Banknote, Coins, RotateCcw, Store, Wallet } from "lucide-react";
 import { useState } from "react";
@@ -230,6 +230,7 @@ function MoneyRow({ totals }: { totals: Totals }) {
 
 function MonthTable({ rows }: { rows: MonthTotals[] }) {
   const { t } = useTranslation();
+  const formatMonth = useMonthFormat();
   if (!rows.length) return null;
 
   return (
@@ -255,7 +256,7 @@ function MonthTable({ rows }: { rows: MonthTotals[] }) {
           <tbody>
             {rows.map(row => (
               <tr key={row.month} className="border-b border-[#f0f2f6] last:border-0">
-                <th scope="row" className={`${cell} text-start font-bold text-[#0a285a]`}><bdi dir="ltr">{row.month}</bdi></th>
+                <th scope="row" className={`${cell} text-start font-bold text-[#0a285a]`}><bdi>{formatMonth(row.month)}</bdi></th>
                 <MoneyRow totals={row} />
               </tr>
             ))}
@@ -282,6 +283,7 @@ function MonthTable({ rows }: { rows: MonthTotals[] }) {
 function Payouts() {
   const { t } = useTranslation();
   const money = useMoney();
+  const formatDate = useDateFormat();
   const payouts = trpc.finance.payouts.useQuery({});
   const amount = (value: string) => money({ amount: value, currencyCode: "KWD" });
 
@@ -329,7 +331,7 @@ function Payouts() {
                             <span dir="auto" className={index === 0 ? "" : "sr-only"}>{vendor.vendorName}</span>
                           </th>
                           <td className={`${cell} text-start text-[#536b8c]`}>
-                            <bdi dir="ltr">{week.weekStart}</bdi>
+                            <bdi>{formatDate(`${week.weekStart}T12:00:00+03:00`)}</bdi>
                           </td>
                           <td className={`${cell} text-end text-[#536b8c]`}><bdi dir="ltr">{week.lines}</bdi></td>
                           <td className={`${cell} text-end text-[#404553]`}><bdi dir="ltr">{amount(week.gross)}</bdi></td>

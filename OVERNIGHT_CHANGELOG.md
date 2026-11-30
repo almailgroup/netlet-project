@@ -366,6 +366,17 @@ and each fix carries a test that fails without it. No migrations.
   the seller portal's overview, products, orders, stock, payment methods
   and new product; and a guest's /sell, /help, /returns and /stores. No
   sideways scroll and no console errors.
+46. **The finance page wrote its weeks and months as keys**: the payouts
+    table read "2026-09-27" for a week and the month table "2026-11", in
+    English and in Arabic, beside headings in words. A week is said as the
+    Kuwaiti day it starts ("29 November 2026", "29 نوفمبر 2026") and a month
+    by its name and year ("November 2026", "نوفمبر 2026"), formatted in UTC
+    because the report's months are UTC buckets and the page says so
+    (`monthLabel` in `useDateFormat.ts`). It was the one item left for the
+    owner in the morning update, and the seller agreement's version had
+    already settled the rule. Seen at 1440 in English and 390 and 320 in
+    Arabic, no sideways scroll. Test: `financeDates.test.ts`, failing on
+    the old page.
 
 ## Night of 18–19 November 2026
 
