@@ -600,6 +600,25 @@ were widened each time one got past them, on the website and in the app.
     Walked at 1440 and 320 in English and 390 in Arabic: each problem
     said and focused, axe clean, no sideways scroll. The whole suite:
     350 files, 3,598 tests.
+64. **A product's options, tags and long boxes reached the server
+    unchecked.** A fuzz that fills every text box on a page past any length
+    and presses each Save (`.scratch/long-text.mjs`, honouring a box's own
+    `maxLength`) found six Saves answered "not in the shape we expected":
+    on the product editor a variant's empty name, a price of "abc" or
+    "12,5" and a fractional pre-order allowance (which also greyed Save
+    out with only the general hint), a 61-character tag or a forty-first,
+    a photo's description and a spec value past their columns; on a store's
+    page its names and licence numbers. `variantProblems` and `tagsProblem`
+    (`Shared/inventory/productDraft.ts`; `ListingRules` in the app, on the
+    same cases) are the server's lines asked first and said under each box
+    with focus on the first, the variant's Save no longer greys out, the
+    router's tag limits are the same constants, and every one-field box
+    stops at its column's length. The app folds Arabic-Indic digits in a
+    variant's prices before checking and sending them. Walked at 1440 and
+    320 in English and 390 in Arabic: each problem said and focused, axe
+    clean; the fuzz again on the admin portal, a store's portal and the
+    shopper's account: **0 findings**. The whole suite: 350 files, 3,600
+    tests.
 
 ## Night of 18–19 November 2026
 

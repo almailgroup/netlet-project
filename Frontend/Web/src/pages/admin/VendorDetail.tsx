@@ -318,10 +318,10 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
             <fieldset disabled={!may.edit} className="min-w-0">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t("admin.storeName")} error={profileCheck.shown("name") ? t(profileCheck.shown("name")!) : undefined}>
-                  <input id={`store-${vendorId}-name`} dir="auto" value={draft.name} onChange={e => set("name", e.target.value)} className={fieldClass} />
+                  <input id={`store-${vendorId}-name`} dir="auto" value={draft.name} maxLength={255} onChange={e => set("name", e.target.value)} className={fieldClass} />
                 </Field>
                 <Field label={t("admin.storeNameAr")} optional>
-                  <input dir="rtl" lang="ar" value={draft.nameAr} onChange={e => set("nameAr", e.target.value)} className={fieldClass} />
+                  <input dir="rtl" lang="ar" value={draft.nameAr} maxLength={255} onChange={e => set("nameAr", e.target.value)} className={fieldClass} />
                 </Field>
                 <div className="flex items-end gap-3 sm:col-span-2">
                   <Field label={t("admin.logoUrl")} optional className="min-w-0 flex-1" error={profileCheck.shown("logoUrl") ? t(profileCheck.shown("logoUrl")!) : undefined}>
@@ -367,7 +367,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                   </Select>
                 </Field>
                 <Field label={t("admin.addressLine")}>
-                  <input dir="auto" value={draft.addressLine} onChange={e => set("addressLine", e.target.value)} className={fieldClass} />
+                  <input dir="auto" value={draft.addressLine} maxLength={500} onChange={e => set("addressLine", e.target.value)} className={fieldClass} />
                 </Field>
               </div>
             </fieldset>
@@ -395,7 +395,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t("admin.licenceNumber")}>
-                  <input dir="ltr" value={draft.licenceNumber} onChange={e => set("licenceNumber", e.target.value)} className={fieldClass} />
+                  <input dir="ltr" value={draft.licenceNumber} maxLength={60} onChange={e => set("licenceNumber", e.target.value)} className={fieldClass} />
                 </Field>
                 {/* Recorded rather than inferred from a blank licence number
                     (3.3.16): a seller who has not handed their paperwork in is not
@@ -407,7 +407,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                   hint={t("admin.underPlatformLicenceHint")}
                 />
                 <Field label={t("admin.discountLicence")}>
-                  <input dir="ltr" value={draft.discountLicenceNumber} onChange={e => set("discountLicenceNumber", e.target.value)} className={fieldClass} />
+                  <input dir="ltr" value={draft.discountLicenceNumber} maxLength={120} onChange={e => set("discountLicenceNumber", e.target.value)} className={fieldClass} />
                 </Field>
                 <Field label={t("admin.discountLicenceExpires")}>
                   <input type="date" value={draft.discountLicenceExpiresAt} onChange={e => set("discountLicenceExpiresAt", e.target.value)} className={fieldClass} />
@@ -455,7 +455,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                   <input dir="ltr" inputMode="decimal" placeholder="0.000" value={draft.deliveryFreeOver} onChange={e => set("deliveryFreeOver", e.target.value)} className={fieldClass} />
                 </Field>
                 <Field label={t("admin.fieldDeliveryProvider")} hint={t("admin.fieldDeliveryProviderHint")} className="sm:col-span-2">
-                  <input dir="auto" value={draft.deliveryProvider} onChange={e => set("deliveryProvider", e.target.value)} className={fieldClass} />
+                  <input dir="auto" value={draft.deliveryProvider} maxLength={120} onChange={e => set("deliveryProvider", e.target.value)} className={fieldClass} />
                 </Field>
                 {/* The fast trip (3.2.5): a fee of its own, charged per fast
                     parcel, and the band it promises. Blank is no fast option. */}

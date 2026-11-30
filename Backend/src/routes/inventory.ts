@@ -22,7 +22,7 @@ import { z } from "zod";
 import { lastDay, percentSchema, rowId } from "../core/schemas.js";
 import { MAX_SUBSCRIPTION_PERCENT } from "../../../Shared/commerce/subscriptions.js";
 import { acceptableImageUrl } from "../../../Shared/commerce/media.js";
-import { MAX_PHOTOS } from "../../../Shared/inventory/productDraft.js";
+import { MAX_PHOTOS, MAX_TAG, MAX_TAGS } from "../../../Shared/inventory/productDraft.js";
 import { SELL_UNITS } from "../../../Shared/commerce/units.js";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 import { BUNDLE_NOTE_MAX } from "../../../Shared/commerce/bundles.js";
@@ -548,7 +548,7 @@ export const inventoryRouter = router({
         description: z.string().max(20000).nullable().optional(),
         descriptionAr: z.string().max(20000).nullable().optional(),
         categoryId: rowId.nullable().optional(),
-        tags: z.array(z.string().max(60)).max(40).optional(),
+        tags: z.array(z.string().max(MAX_TAG)).max(MAX_TAGS).optional(),
         /* The seller's warranty, as they word it — a specification row. */
         warranty: z.string().trim().max(200).nullable().optional(),
         /* Rows by the department's own keys; one it does not ask for is dropped. */
@@ -663,7 +663,7 @@ export const inventoryRouter = router({
         description: z.string().max(20000).nullable().optional(),
         descriptionAr: z.string().max(20000).nullable().optional(),
         categoryId: rowId.nullable().optional(),
-        tags: z.array(z.string().max(60)).max(40).optional(),
+        tags: z.array(z.string().max(MAX_TAG)).max(MAX_TAGS).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const { id, ...patch } = input;

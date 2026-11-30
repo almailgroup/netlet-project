@@ -80,11 +80,58 @@ export function draftProblems(draft: ProductDraft, options: { departmentSlug?: s
   return problems;
 }
 
+/** One variant's boxes in the product editor, as the page holds them. */
+export type VariantDraft = { title: string; sku: string; price: string; compareAtPrice: string; preorderStock: string; held: boolean };
+export type VariantField = "title" | "sku" | "price" | "compareAtPrice" | "preorderStock";
+
+/**
+ * What a variant's Save would be refused for, box by box: the server's
+ * `saveVariant` lines, asked first. Its Save sent "abc" or "12,5" for a price
+ * and an empty name, and the answer was "not in the shape we expected"; a
+ * fractional pre-order allowance greyed it out with nothing said. A price of
+ * zero is a draft's and is allowed — publishing refuses it (`assertPriced`).
+ */
+export function variantProblems(variant: VariantDraft): Partial<Record<VariantField, MessageKey>> {
+  const problems: Partial<Record<VariantField, MessageKey>> = {};
+  if (!variant.title.trim()) problems.title = "admin.variantNeedName";
+  if (variant.sku.trim().length > MAX_SKU) problems.sku = "admin.newTooLong";
+  const price = variant.price.trim();
+  if (!price) problems.price = "admin.newPriceRequired";
+  else if (!MONEY.test(price)) problems.price = "admin.newPriceShape";
+  const was = variant.compareAtPrice.trim();
+  if (was && !MONEY.test(was)) problems.compareAtPrice = "admin.newPriceShape";
+  const allowance = variant.preorderStock.trim();
+  if (!/^\d+$/.test(allowance) || Number(allowance) > MAX_STOCK) problems.preorderStock = "admin.newStockShape";
+  /* NetLet's shelf holds only what it counted (4.2), so promises nothing. */
+  else if (variant.held && Number(allowance) > 0) problems.preorderStock = "fulfilment.noPreorder";
+  return problems;
+}
+
 /** Whether a pasted address can be a product picture: the gallery's own rule. */
 export function photoUrlProblem(url: string): MessageKey | null {
   const value = url.trim();
   if (!value) return null;
   return acceptableImageUrl(value) ? null : "admin.newPhotoUrl";
+}
+
+/** A product's tags, as the server holds them: each up to 60 characters, at most 40. */
+export const MAX_TAG = 60;
+export const MAX_TAGS = 40;
+
+/** The tags a comma-separated box holds, as the forms send them. */
+export function tagsOf(text: string): string[] {
+  return text.split(",").map(tag => tag.trim()).filter(Boolean);
+}
+
+/**
+ * What the tags box would be refused for. One box holds the list, so no
+ * `maxLength` can hold a tag to its length; the server refused a long tag
+ * or a forty-first as "not in the shape we expected".
+ */
+export function tagsProblem(text: string): MessageKey | null {
+  const tags = tagsOf(text);
+  if (tags.length > MAX_TAGS) return "admin.tooManyTags";
+  return tags.some(tag => tag.length > MAX_TAG) ? "admin.tagTooLong" : null;
 }
 
 /** One row of the product editor's gallery, as the page holds it. */

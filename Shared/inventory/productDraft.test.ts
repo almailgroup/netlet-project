@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PHOTOS, draftProblems, galleryProblems, handleBase, openingSpecs, photoUrlProblem, type ProductDraft } from "./productDraft.js";
+import { MAX_PHOTOS, MAX_TAG, MAX_TAGS, variantProblems, draftProblems, galleryProblems, handleBase, openingSpecs, photoUrlProblem, tagsOf, tagsProblem, type ProductDraft } from "./productDraft.js";
 import { valueOf } from "../commerce/attributeSchema.js";
 import { merchantWarranty } from "../commerce/productDetail.js";
 
@@ -72,6 +72,36 @@ describe("the add-a-product form's rules", () => {
     expect(galleryProblems(many).count).toBe("admin.galleryTooMany");
     /* A blank row is left out by the save, so it does not count. */
     expect(galleryProblems([...many.slice(0, MAX_PHOTOS), { url: "", kind: "image" }]).count).toBeNull();
+  });
+
+  /* A tag of sixty-one characters or a forty-first tag came back as "not
+     in the shape we expected": one box holds the list, so no length on the
+     box could hold a tag to its own. */
+  it("says when a tag is too long or there are too many", () => {
+    expect(tagsOf(" lamp, ,brass ,")).toEqual(["lamp", "brass"]);
+    expect(tagsProblem("lamp, brass")).toBeNull();
+    expect(tagsProblem("x".repeat(MAX_TAG))).toBeNull();
+    expect(tagsProblem("x".repeat(MAX_TAG + 1))).toBe("admin.tagTooLong");
+    expect(tagsProblem(Array.from({ length: MAX_TAGS }, (_, i) => `t${i}`).join(","))).toBeNull();
+    expect(tagsProblem(Array.from({ length: MAX_TAGS + 1 }, (_, i) => `t${i}`).join(","))).toBe("admin.tooManyTags");
+  });
+
+  /* The editor's variant Save sent a price of "abc", "12,5" or an empty
+     name to the server, which answered "not in the shape we expected"; and
+     a fractional pre-order allowance greyed Save out with nothing said. */
+  it("says what a variant's Save would be refused for", () => {
+    const fine = { title: "Black", sku: "LMP-1", price: "12.500", compareAtPrice: "", preorderStock: "0", held: false };
+    expect(variantProblems(fine)).toEqual({});
+    expect(variantProblems({ ...fine, title: "  " }).title).toBe("admin.variantNeedName");
+    expect(variantProblems({ ...fine, sku: "x".repeat(121) }).sku).toBe("admin.newTooLong");
+    expect(variantProblems({ ...fine, price: "" }).price).toBe("admin.newPriceRequired");
+    expect(variantProblems({ ...fine, price: "12,5" }).price).toBe("admin.newPriceShape");
+    /* Zero is a draft's price and is allowed; publishing refuses it. */
+    expect(variantProblems({ ...fine, price: "0.000" }).price).toBeUndefined();
+    expect(variantProblems({ ...fine, compareAtPrice: "abc" }).compareAtPrice).toBe("admin.newPriceShape");
+    expect(variantProblems({ ...fine, preorderStock: "1.5" }).preorderStock).toBe("admin.newStockShape");
+    expect(variantProblems({ ...fine, preorderStock: "" }).preorderStock).toBe("admin.newStockShape");
+    expect(variantProblems({ ...fine, preorderStock: "3", held: true }).preorderStock).toBe("fulfilment.noPreorder");
   });
 
   it("previews the address the server makes", () => {

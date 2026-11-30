@@ -57,6 +57,9 @@ import {
   photoUrlProblem,
   type DraftField,
   type ProductDraft,
+  MAX_TAG,
+  MAX_TAGS,
+  tagsProblem,
 } from "@shared/inventory/productDraft";
 import { privatePageMeta, toPreviewText } from "@shared/seo";
 import { fieldFor } from "@shared/commerce/attributeSchema";
@@ -206,6 +209,10 @@ function NewProductForm({ actor }: { actor: Actor }) {
     if (wrong.length) {
       toast.error(wrong.length === 1 ? t("admin.newFixOne") : t("admin.newFixMany", { count: wrong.length }));
       if (wrong[0]) document.getElementById(idFor(wrong[0]))?.focus();
+      return;
+    }
+    if (tagsProblem(tags)) {
+      document.getElementById("new-product-tags")?.focus();
       return;
     }
     const wrongExtra = firstAddonProblem(addons, "new-addon");
@@ -493,8 +500,13 @@ function NewProductForm({ actor }: { actor: Actor }) {
               <Field label={t("admin.fieldDescriptionAr")} optional hint={t("admin.fieldDescriptionArHint")}>
                 <textarea dir="rtl" lang="ar" value={descriptionAr} onChange={event => setDescriptionAr(event.target.value)} maxLength={MAX_DESCRIPTION} rows={4} className={`${fieldClass} h-auto min-h-28 py-2.5 leading-6`} />
               </Field>
-              <Field label={t("admin.fieldTags")} optional hint={t("admin.tagsHint")}>
-                <input dir="auto" value={tags} onChange={event => setTags(event.target.value)} autoComplete="off" className={fieldClass} />
+              <Field
+                label={t("admin.fieldTags")}
+                optional
+                hint={t("admin.tagsHint")}
+                error={attempted && tagsProblem(tags) ? t(tagsProblem(tags)!, { max: tagsProblem(tags) === "admin.tooManyTags" ? MAX_TAGS : MAX_TAG }) : undefined}
+              >
+                <input id="new-product-tags" dir="auto" value={tags} onChange={event => setTags(event.target.value)} autoComplete="off" className={fieldClass} />
               </Field>
               {shownSpecs.length ? (
                 <fieldset className="min-w-0">

@@ -51,7 +51,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { OPTION_NAME_MAX, OPTION_VALUE_MAX, optionPairs, optionPairsProblem, optionsDistinguish, optionsRecord, varyingOptionNames, type OptionPair } from "@shared/inventory/variantOptions";
 import { shopHref } from "@/lib/portalHost";
-import { MAX_DESCRIPTION, MAX_PHOTOS, MAX_TITLE, galleryProblems, warrantyRequired } from "@shared/inventory/productDraft";
+import { MAX_DESCRIPTION, MAX_PHOTOS, MAX_SKU, MAX_TAG, MAX_TAGS, MAX_TITLE, galleryProblems, tagsProblem, variantProblems, warrantyRequired, type VariantField } from "@shared/inventory/productDraft";
 import { merchantWarranty } from "@shared/commerce/productDetail";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 
@@ -402,9 +402,9 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
             id="details"
             title={t("admin.sectionDetails")}
             footer={mayEdit ? saveButton(save.isPending, () => {
-              if (!draft.title.trim()) {
+              if (!draft.title.trim() || tagsProblem(draft.tags)) {
                 setDetailsTried(true);
-                document.getElementById("editor-title")?.focus();
+                document.getElementById(!draft.title.trim() ? "editor-title" : "editor-tags")?.focus();
                 return;
               }
               setDetailsTried(false);
@@ -452,7 +452,21 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                 <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_DESCRIPTION} disabled={!mayEdit} onChange={e => setDraft({ ...draft, descriptionAr: e.target.value })} rows={4} className={`${inputClass} h-auto min-h-28 py-2.5 leading-6`} />
               </Labelled>
               <Labelled label={t("admin.fieldTags")} hint={t("admin.tagsHint")} className="sm:col-span-2">
-                <input dir="auto" value={draft.tags} disabled={!mayEdit} onChange={e => setDraft({ ...draft, tags: e.target.value })} className={inputClass} />
+                <input
+                  id="editor-tags"
+                  dir="auto"
+                  value={draft.tags}
+                  disabled={!mayEdit}
+                  onChange={e => setDraft({ ...draft, tags: e.target.value })}
+                  aria-invalid={detailsTried && tagsProblem(draft.tags) ? true : undefined}
+                  aria-describedby={detailsTried && tagsProblem(draft.tags) ? "editor-tags-problem" : undefined}
+                  className={inputClass}
+                />
+                {detailsTried && tagsProblem(draft.tags) ? (
+                  <ProblemLine id="editor-tags-problem" className="mt-1.5">
+                    {t(tagsProblem(draft.tags)!, { max: tagsProblem(draft.tags) === "admin.tooManyTags" ? MAX_TAGS : MAX_TAG })}
+                  </ProblemLine>
+                ) : null}
               </Labelled>
             </div>
           </Card>
@@ -557,6 +571,7 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                         <input
                           dir="auto"
                           value={image.altText}
+                          maxLength={255}
                           disabled={!mayEdit}
                           placeholder={t("admin.imageAlt")}
                           aria-label={t("admin.imageAlt")}
@@ -758,6 +773,7 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
                         <input
                           dir="auto"
                           value={specs[spec.key] ?? ""}
+                          maxLength={500}
                           disabled={!mayEdit}
                           onChange={e => setSpecs(map => ({ ...map, [spec.key]: e.target.value }))}
                           className={inputClass}
@@ -1185,9 +1201,9 @@ function VariantRow({ variant, knownNames, mayEdit, mayStock, onSave, onAdjust, 
    * allowance is not a number of parcels.
    */
   const preorderAllowance = Number(values.preorderStock);
-  /* A pre-order is a promise about units nobody holds; NetLet's shelf holds only what it counted (4.2). */
+  /* A pre-order is a promise about units nobody holds; NetLet's shelf holds
+     only what it counted (4.2) — `variantProblems` says both on Save. */
   const held = variant.centreId != null;
-  const preorderOk = Number.isInteger(preorderAllowance) && preorderAllowance >= 0 && !(held && preorderAllowance > 0);
   const memberTyped = values.memberPrice.trim();
   const memberProblem = memberTyped === "" ? null : /^\d{1,9}(\.\d{1,3})?$/.test(memberTyped) && /^\d{1,9}(\.\d{1,3})?$/.test(values.price) ? memberPriceProblem(values.price, memberTyped) : "membership.priceInvalid";
   const perUnit = measureOk ? unitPrice(values.price || "0", measure) : null;
@@ -1201,6 +1217,13 @@ function VariantRow({ variant, knownNames, mayEdit, mayStock, onSave, onAdjust, 
     const next = knownNames.find(name => !used.has(name.toLocaleLowerCase())) ?? "";
     return [...current, { name: next, value: "" }];
   });
+  /* Save pressed: each box's problem is said under it, the first focused. */
+  const [tried, setTried] = useState(false);
+  const found = variantProblems({ ...values, held });
+  const said = (field: VariantField) => (tried && found[field] ? found[field] : null);
+  const idOf = (field: string) => `variant-${variant.id}-${field}`;
+  const problemLine = (field: VariantField) => said(field) ? <ProblemLine id={`${idOf(field)}-problem`} className="mt-1.5">{t(said(field)!)}</ProblemLine> : null;
+  const invalid = (field: VariantField) => (said(field) ? { "aria-invalid": true as const, "aria-describedby": `${idOf(field)}-problem` } : {});
   const [delta, setDelta] = useState(1);
   const [reason, setReason] = useState<(typeof REASONS)[number]>("received");
   /* The server's own rule, asked before the press. */
@@ -1210,20 +1233,24 @@ function VariantRow({ variant, knownNames, mayEdit, mayStock, onSave, onAdjust, 
     <div className="rounded-xl border border-[#e1e7ef] bg-[#fafbfd] p-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Labelled label={t("admin.variantTitle")}>
-          <input dir="auto" value={values.title} disabled={!mayEdit} onChange={e => setValues({ ...values, title: e.target.value })} className={inputClass} />
+          <input id={idOf("title")} dir="auto" value={values.title} maxLength={255} disabled={!mayEdit} onChange={e => setValues({ ...values, title: e.target.value })} {...invalid("title")} className={inputClass} />
+          {problemLine("title")}
         </Labelled>
         <Labelled label={t("admin.variantSku")}>
-          <input dir="ltr" value={values.sku} disabled={!mayEdit} onChange={e => setValues({ ...values, sku: e.target.value })} className={inputClass} />
+          <input id={idOf("sku")} dir="ltr" value={values.sku} maxLength={MAX_SKU} disabled={!mayEdit} onChange={e => setValues({ ...values, sku: e.target.value })} {...invalid("sku")} className={inputClass} />
+          {problemLine("sku")}
         </Labelled>
         <Labelled label={t("admin.variantPrice")} hint={t("admin.priceHint")}>
-          <input dir="ltr" inputMode="decimal" value={values.price} disabled={!mayEdit} onChange={e => setValues({ ...values, price: e.target.value })} className={inputClass} />
+          <input id={idOf("price")} dir="ltr" inputMode="decimal" value={values.price} disabled={!mayEdit} onChange={e => setValues({ ...values, price: e.target.value })} {...invalid("price")} className={inputClass} />
+          {problemLine("price")}
         </Labelled>
         <Labelled label={t("admin.variantCompareAt")}>
-          <input dir="ltr" inputMode="decimal" value={values.compareAtPrice} disabled={!mayEdit} onChange={e => setValues({ ...values, compareAtPrice: e.target.value })} className={inputClass} />
+          <input id={idOf("compareAtPrice")} dir="ltr" inputMode="decimal" value={values.compareAtPrice} disabled={!mayEdit} onChange={e => setValues({ ...values, compareAtPrice: e.target.value })} {...invalid("compareAtPrice")} className={inputClass} />
+          {problemLine("compareAtPrice")}
         </Labelled>
         {/* What a NetLet member pays (4.1); blank is none. Checked by the rule the server applies. */}
         <Labelled label={t("membership.memberPriceLabel")} hint={memberProblem ? t(memberProblem) : t("membership.memberPriceHint")}>
-          <input dir="ltr" inputMode="decimal" value={values.memberPrice} disabled={!mayEdit} aria-invalid={Boolean(memberProblem)} onChange={e => setValues({ ...values, memberPrice: e.target.value })} className={inputClass} />
+          <input id={idOf("member")} dir="ltr" inputMode="decimal" value={values.memberPrice} disabled={!mayEdit} aria-invalid={Boolean(memberProblem)} onChange={e => setValues({ ...values, memberPrice: e.target.value })} className={inputClass} />
         </Labelled>
       </div>
 
@@ -1245,6 +1272,7 @@ function VariantRow({ variant, knownNames, mayEdit, mayStock, onSave, onAdjust, 
         </Labelled>
         <Labelled label={t("admin.variantStep")} hint={t("admin.variantStepHint")}>
           <input
+            id={idOf("step")}
             dir="ltr" inputMode="decimal" value={values.stepAmount}
             disabled={!mayEdit || values.unit === "each"}
             onChange={e => setValues({ ...values, stepAmount: e.target.value })}
@@ -1320,16 +1348,18 @@ function VariantRow({ variant, knownNames, mayEdit, mayStock, onSave, onAdjust, 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Labelled label={t("admin.preorderStock")}>
           <input
+            id={idOf("preorderStock")}
             type="number"
             min={0}
             step={1}
             value={values.preorderStock}
             onChange={event => setValues(v => ({ ...v, preorderStock: event.target.value }))}
             disabled={!mayEdit}
-            aria-invalid={!preorderOk}
-            aria-describedby={`preorder-hint-${variant.id}`}
+            aria-invalid={said("preorderStock") ? true : undefined}
+            aria-describedby={said("preorderStock") ? `${idOf("preorderStock")}-problem preorder-hint-${variant.id}` : `preorder-hint-${variant.id}`}
             className={inputClass}
           />
+          {problemLine("preorderStock")}
           <p id={`preorder-hint-${variant.id}`} className="mt-1.5 text-[12px] leading-5 ink-muted">{t("admin.preorderStockHint")}</p>
         </Labelled>
         <Labelled label={t("admin.preorderReleaseAt")}>
@@ -1352,16 +1382,29 @@ function VariantRow({ variant, knownNames, mayEdit, mayStock, onSave, onAdjust, 
         </p>
         {mayEdit ? (
           <button
-            onClick={() => onSave({
-              title: values.title, sku: values.sku || null, price: values.price,
-              compareAtPrice: values.compareAtPrice || null,
-              unit: measure.unit, stepAmount: measure.stepAmount,
-              preorderStock: preorderAllowance,
-              preorderReleaseAt: values.preorderReleaseAt ? new Date(values.preorderReleaseAt) : null,
-              memberPrice: memberTyped || null,
-              options: optionsRecord(pairs),
-            })}
-            disabled={pending || !measureOk || !preorderOk || Boolean(memberProblem) || optionProblem !== null}
+            onClick={() => {
+              /* Every problem in the order the boxes are drawn; the measure,
+                 the member price and the options say theirs as typed. */
+              const first = (["title", "sku", "price", "compareAtPrice"] as const).find(field => found[field])
+                ?? (memberProblem ? "member" : !measureOk ? "step" : found.preorderStock ? "preorderStock" : null);
+              if (first || optionProblem !== null) {
+                setTried(true);
+                const box = first ? document.getElementById(idOf(first)) : document.querySelector<HTMLElement>(`#options-hint-${variant.id} ~ ul input`);
+                box?.focus();
+                return;
+              }
+              setTried(false);
+              onSave({
+                title: values.title, sku: values.sku || null, price: values.price.trim(),
+                compareAtPrice: values.compareAtPrice.trim() || null,
+                unit: measure.unit, stepAmount: measure.stepAmount,
+                preorderStock: preorderAllowance,
+                preorderReleaseAt: values.preorderReleaseAt ? new Date(values.preorderReleaseAt) : null,
+                memberPrice: memberTyped || null,
+                options: optionsRecord(pairs),
+              });
+            }}
+            disabled={pending}
             className={buttonClass.secondary}
           >
             <Save className="size-4" aria-hidden />{t("admin.save")}

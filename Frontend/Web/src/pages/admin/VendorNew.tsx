@@ -172,10 +172,10 @@ function NewStore() {
         <Card step={1} title={t("admin.storeDetails")}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("admin.storeName")} error={said("name")}>
-              <input id="store-new-name" dir="auto" value={draft.name} onChange={e => set("name", e.target.value)} className={fieldClass} />
+              <input id="store-new-name" dir="auto" value={draft.name} maxLength={255} onChange={e => set("name", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.storeNameAr")} optional>
-              <input dir="rtl" lang="ar" value={draft.nameAr} onChange={e => set("nameAr", e.target.value)} className={fieldClass} />
+              <input dir="rtl" lang="ar" value={draft.nameAr} maxLength={255} onChange={e => set("nameAr", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.storeSlug")} hint={t("admin.storeSlugHint")} error={said("slug")}>
               <input
@@ -204,10 +204,10 @@ function NewStore() {
               </Select>
             </Field>
             <Field label={t("admin.addressLine")}>
-              <input dir="auto" value={draft.addressLine} onChange={e => set("addressLine", e.target.value)} className={fieldClass} />
+              <input dir="auto" value={draft.addressLine} maxLength={500} onChange={e => set("addressLine", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.licenceNumber")}>
-              <input dir="ltr" value={draft.licenceNumber} onChange={e => set("licenceNumber", e.target.value)} className={fieldClass} />
+              <input dir="ltr" value={draft.licenceNumber} maxLength={60} onChange={e => set("licenceNumber", e.target.value)} className={fieldClass} />
             </Field>
             <Field
               label={t("admin.payoutIban")}
@@ -228,7 +228,7 @@ function NewStore() {
         <Card step={2} title={t("admin.ownerAccount")} description={t("admin.ownerAccountNote")}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("admin.ownerName")} optional>
-              <input dir="auto" value={draft.ownerName} onChange={e => set("ownerName", e.target.value)} className={fieldClass} />
+              <input dir="auto" value={draft.ownerName} maxLength={255} onChange={e => set("ownerName", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.ownerRole")}>
               <Select value={draft.ownerRole} onChange={e => set("ownerRole", e.target.value as VendorRole)} className={fieldClass}>
