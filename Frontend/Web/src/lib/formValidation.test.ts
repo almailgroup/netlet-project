@@ -70,8 +70,10 @@ function greyedOver(source: string): string[] {
     for (const clause of match[1].split(/\|\||&&/)) {
       /* Or a flag that says a box holds something usable: `!valid` greyed
          the wishlists' number and a stock count with nothing said. */
-      if (!/\.trim\(\)|=== ""|^\s*!(valid|ok)\s*$/.test(clause)) continue;
-      found.push((clause.match(/[a-zA-Z][a-zA-Z0-9.]*/)?.[0] ?? clause.trim()).replace(/\.trim$/, ""));
+      /* Or a rule asked inline, `Boolean(messageProblem(body))`: the support
+         forms' Send greyed out over an empty message that way. */
+      if (!/\.trim\(\)|=== ""|^\s*!(valid|ok)\s*$|Boolean\(\w*[Pp]roblem\(|^\s*\w*[Pp]roblem\([^)]*\)\s*!==?\s*null\s*$/.test(clause)) continue;
+      found.push((clause.replace(/Boolean\(/, "").match(/[a-zA-Z][a-zA-Z0-9.]*/)?.[0] ?? clause.trim()).replace(/\.trim$/, ""));
     }
   }
   return found;

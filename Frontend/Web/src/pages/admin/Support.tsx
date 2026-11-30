@@ -13,7 +13,7 @@ import { ArrowLeft, Headset, LoaderCircle, Sparkles } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, PageHeader, Pill, Segmented, SkeletonRows, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, textareaClass } from "@/components/admin/ui";
 import { STATUS_LABEL, TOPIC_LABEL } from "@/components/account/AccountSupport";
 import { useDateFormat, useDateTimeFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -124,8 +124,11 @@ function StaffThread({ id }: { id: number }) {
   const utils = trpc.useUtils();
   const thread = trpc.support.staffThread.useQuery({ id });
   const [body, setBody] = useState("");
+  /* Send pressed over an empty reply: said under the box, where Send greyed out. */
+  const [tried, setTried] = useState(false);
   const refresh = () => { void utils.support.staffThread.invalidate({ id }); void utils.support.inbox.invalidate(); void utils.support.waiting.invalidate(); };
-  const reply = trpc.support.staffReply.useMutation({ onSuccess: () => { setBody(""); setDrafted(false); toast.success(t("support.sent")); refresh(); }, onError: error => toast.error(tError(error.message)) });
+  const reply = trpc.support.staffReply.useMutation({ onSuccess: () => { setBody(""); setDrafted(false); setTried(false); toast.success(t("support.sent")); refresh(); }, onError: error => toast.error(tError(error.message)) });
+  const replyProblem = tried || messageProblem(body) === "support.tooLong" ? messageProblem(body) : null;
   const resolve = trpc.support.staffResolve.useMutation({ onSuccess: () => { toast.success(t("support.resolvedToast")); refresh(); }, onError: error => toast.error(tError(error.message)) });
   const canDraft = trpc.support.draftAvailable.useQuery(undefined, { staleTime: 60_000 });
   /* Whether what is in the box came from a model, so the note stays beside it until a person has sent it. */
@@ -171,24 +174,35 @@ function StaffThread({ id }: { id: number }) {
                 </li>
               ))}
             </ol>
-            <form className="mt-5 border-t border-[#eef1f5] pt-4" onSubmit={event => { event.preventDefault(); if (!messageProblem(body)) reply.mutate({ id, body }); }}>
+            <form
+              noValidate
+              className="mt-5 border-t border-[#eef1f5] pt-4"
+              onSubmit={event => {
+                event.preventDefault();
+                setTried(true);
+                if (messageProblem(body)) { document.getElementById(`support-reply-${id}`)?.focus(); return; }
+                reply.mutate({ id, body });
+              }}
+            >
               <label htmlFor={`support-reply-${id}`} className="block text-[13px] font-semibold text-[#0a285a]">{t("support.replyAsNetlet")}</label>
               <textarea
                 id={`support-reply-${id}`}
                 value={body}
                 maxLength={MAX_SUPPORT_MESSAGE}
                 dir="auto"
-                aria-describedby={drafted ? "support-draft-note" : undefined}
+                aria-invalid={replyProblem ? true : undefined}
+                aria-describedby={[replyProblem ? `support-reply-${id}-problem` : "", drafted ? "support-draft-note" : ""].filter(Boolean).join(" ") || undefined}
                 onChange={event => { setBody(event.target.value); if (!event.target.value) setDrafted(false); }}
                 className={`${textareaClass} mt-1.5`}
               />
+              {replyProblem ? <ProblemLine id={`support-reply-${id}-problem`} className="mt-1.5">{t(replyProblem)}</ProblemLine> : null}
               {drafted ? (
                 <p id="support-draft-note" className="mt-1.5 flex items-start gap-1.5 text-[12px] leading-5 ink-muted">
                   <Sparkles className="mt-1 size-3 shrink-0" aria-hidden />{t("support.draftNote")}
                 </p>
               ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="submit" disabled={Boolean(messageProblem(body)) || reply.isPending} className={buttonClass.primary}>
+                <button type="submit" disabled={reply.isPending} className={buttonClass.primary}>
                   {reply.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t("support.send")}
                 </button>
                 {canDraft.data && !body ? (

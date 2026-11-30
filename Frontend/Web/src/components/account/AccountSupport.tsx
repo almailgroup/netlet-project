@@ -47,24 +47,31 @@ export function AccountSupport() {
   const [topic, setTopic] = useState<SupportTopic>("order");
   const [reference, setReference] = useState("");
   const [body, setBody] = useState("");
+  /* Send pressed over an empty message: said under the box, where Send
+     greyed out and only a message too long was ever said. */
+  const [tried, setTried] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const open = trpc.support.open.useMutation({
     onSuccess: reply => {
       setBody("");
+      setTried(false);
       setOpenId(reply.id);
       void utils.support.mine.invalidate();
     },
     onError: error => toast.error(tError(error.message)),
   });
-  const problem = body ? messageProblem(body) : null;
+  const problem = tried || messageProblem(body) === "support.tooLong" ? messageProblem(body) : null;
 
   return (
     <div className="space-y-4">
       <form
         className="rounded-2xl border border-[#e6e9ef] bg-white p-5"
+        noValidate
         onSubmit={event => {
           event.preventDefault();
-          if (!messageProblem(body)) open.mutate({ topic, orderReference: reference || null, body });
+          setTried(true);
+          if (messageProblem(body)) { document.getElementById("support-ask-message")?.focus(); return; }
+          open.mutate({ topic, orderReference: reference || null, body });
         }}
       >
         <h3 className="flex items-center gap-2 text-[13px] font-extrabold text-[#0a285a]">
@@ -87,11 +94,19 @@ export function AccountSupport() {
           </label>
           <label className="text-[12px] font-bold text-[#536b8c] sm:col-span-2">
             {t("support.message")}
-            <textarea value={body} maxLength={MAX_SUPPORT_MESSAGE} onChange={event => setBody(event.target.value)} className={`${field} min-h-24 font-normal`} />
+            <textarea
+              id="support-ask-message"
+              value={body}
+              maxLength={MAX_SUPPORT_MESSAGE}
+              onChange={event => setBody(event.target.value)}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? "support-ask-problem" : undefined}
+              className={`${field} min-h-24 font-normal`}
+            />
           </label>
         </div>
-        {problem === "support.tooLong" ? <p className="mt-2 text-[12px] font-bold text-[#8c2f22]">{t(problem)}</p> : null}
-        <button type="submit" disabled={Boolean(messageProblem(body)) || open.isPending} className="glass-navy pressable type-control mt-3 rounded-full px-5 py-2 disabled:opacity-50">{t("support.send")}</button>
+        {problem ? <p id="support-ask-problem" className="mt-2 text-[12px] font-bold text-[#8c2f22]">{t(problem)}</p> : null}
+        <button type="submit" disabled={open.isPending} className="glass-navy pressable type-control mt-3 rounded-full px-5 py-2 disabled:opacity-50">{t("support.send")}</button>
       </form>
 
       <OtherChannels reference={reference} />
@@ -134,8 +149,11 @@ function Thread({ id }: { id: number }) {
   const formatDate = useDateFormat();
   const thread = trpc.support.thread.useQuery({ id });
   const [body, setBody] = useState("");
+  const [tried, setTried] = useState(false);
   const refresh = () => { void utils.support.thread.invalidate({ id }); void utils.support.mine.invalidate(); void utils.support.unread.invalidate(); };
-  const reply = trpc.support.reply.useMutation({ onSuccess: () => { setBody(""); refresh(); }, onError: error => toast.error(tError(error.message)) });
+  const reply = trpc.support.reply.useMutation({ onSuccess: () => { setBody(""); setTried(false); refresh(); }, onError: error => toast.error(tError(error.message)) });
+  const replyProblem = tried || messageProblem(body) === "support.tooLong" ? messageProblem(body) : null;
+  const replyId = `support-reply-${id}`;
   const resolve = trpc.support.resolve.useMutation({ onSuccess: () => { toast.success(t("support.resolvedToast")); refresh(); }, onError: error => toast.error(tError(error.message)) });
 
   return (
@@ -162,13 +180,31 @@ function Thread({ id }: { id: number }) {
                   </li>
                 ))}
               </ol>
-              <form className="mt-3" onSubmit={event => { event.preventDefault(); if (!messageProblem(body)) reply.mutate({ id, body }); }}>
+              <form
+                noValidate
+                className="mt-3"
+                onSubmit={event => {
+                  event.preventDefault();
+                  setTried(true);
+                  if (messageProblem(body)) { document.getElementById(replyId)?.focus(); return; }
+                  reply.mutate({ id, body });
+                }}
+              >
                 <label className="block text-[12px] font-extrabold ink-muted">
                   {t("support.reply")}
-                  <textarea value={body} maxLength={MAX_SUPPORT_MESSAGE} onChange={event => setBody(event.target.value)} className={`${field} min-h-20`} />
+                  <textarea
+                    id={replyId}
+                    value={body}
+                    maxLength={MAX_SUPPORT_MESSAGE}
+                    onChange={event => setBody(event.target.value)}
+                    aria-invalid={replyProblem ? true : undefined}
+                    aria-describedby={replyProblem ? `${replyId}-problem` : undefined}
+                    className={`${field} min-h-20`}
+                  />
                 </label>
+                {replyProblem ? <p id={`${replyId}-problem`} className="mt-1.5 text-[12px] font-bold text-[#8c2f22]">{t(replyProblem)}</p> : null}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="submit" disabled={Boolean(messageProblem(body)) || reply.isPending} className="glass-navy pressable type-control rounded-full px-4 py-2 disabled:opacity-50">{t("support.send")}</button>
+                  <button type="submit" disabled={reply.isPending} className="glass-navy pressable type-control rounded-full px-4 py-2 disabled:opacity-50">{t("support.send")}</button>
                   {data.status !== "resolved" ? (
                     <button type="button" onClick={() => resolve.mutate({ id })} disabled={resolve.isPending} className="glass pressable type-control inline-flex items-center gap-2 rounded-full px-4 py-2">
                       <CheckCircle2 className="size-4" aria-hidden />{t("support.answered")}
