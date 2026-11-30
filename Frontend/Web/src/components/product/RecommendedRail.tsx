@@ -57,6 +57,8 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
+import { listText } from "@/lib/listText";
+import { shownTerm } from "@shared/commerce/tasteWords";
 import { useState } from "react";
 import type { Product } from "@shared/commerce/types";
 import type { TasteReason } from "@shared/commerce/taste";
@@ -109,7 +111,7 @@ export function RecommendedRail({ saved, onSave, onQuickView, quiet = false, dea
    */
   asked?: ForMeQuery;
 }) {
-  const { t, isArabic } = useTranslation();
+  const { t, locale } = useTranslation();
   const own = useForMe(deals, !asked);
   const query = asked ?? own;
 
@@ -132,7 +134,7 @@ export function RecommendedRail({ saved, onSave, onQuickView, quiet = false, dea
                   {t(deals ? "rail.personalDeals.title" : "taste.railPersonal")}
                 </h2>
                 <p dir="auto" className="mt-1 max-w-prose text-xs leading-5 ink-muted">
-                  {t(deals ? "rail.personalDeals.note" : "taste.railNotePersonal", { terms: data.terms.slice(0, 4).join(isArabic ? "، " : ", ") })}
+                  {t(deals ? "rail.personalDeals.note" : "taste.railNotePersonal", { terms: listText(data.terms.slice(0, 4).map(term => { const shown = shownTerm(term); return "key" in shown ? t(shown.key) : shown.text; }), locale) })}
                 </p>
               </div>
               {/* Only when a model actually ran. Every fallback sends false. */}

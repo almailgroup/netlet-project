@@ -254,6 +254,14 @@ and each fix carries a test that fails without it. No migrations.
     it when the last went, or what follows an emptied list — never across a
     page the router swapped. Measured by keyboard at 1440. Tests:
     `focusRescue.test.ts`, `AddressBookFocus.test.ts`.
+35. **"Picked for you" explained itself in English on the Arabic page**:
+    "بناءً على اهتمامك بـ أكمي للمنزل، home & kitchen، baby، back to
+    school". A department or an occasion is said by its own name now ("…
+    المنزل والمطبخ، مستلزمات الرضّع، العودة إلى المدارس"), and a seller's
+    own tag stays as typed. Found by reading every Arabic page, a guest's
+    17 and a shopper's 15, for English words inside Arabic sentences; this
+    was the only one. Test: `tasteWords.test.ts`. The app's twin is in the
+    queued batch.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed

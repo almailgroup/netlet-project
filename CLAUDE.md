@@ -7684,7 +7684,13 @@ shop is "recommended" to anybody who ever bought anything cheap.
 **Every recommendation carries its reason**, as message keys rather than
 sentences. "Because you saved a brass lamp" is checkable by the shopper, and a
 bare list is not — the same argument `vendorHealth` makes for carrying the raw
-counts behind its score.
+counts behind its score. **And the rail's line says what it learned from in
+the page's language** (`shownTerm`, `Shared/commerce/tasteWords.ts`; the
+app's `TasteWords`): the profile keeps a department and a tag as a lower-case
+key, and the Arabic page read "بناءً على اهتمامك بـ … home & kitchen، baby،
+back to school". A term that is a department, or a word that puts a product
+on exactly one occasion, is said by its own name; a seller's own tag stays as
+typed (`tasteWords.test.ts`).
 
 **`isRecommendable` refuses two things, and both were found by looking at a
 real rail rather than reasoning about one.** Sold out: a "picked for you" row
