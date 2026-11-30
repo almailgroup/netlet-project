@@ -389,6 +389,7 @@ function ReportDamage({ reference, currency, parcel, onDone }: { reference: stri
         <input
           id={`${formId}-evidence`}
           value={evidenceUrl}
+          maxLength={2000}
           onChange={event => setEvidenceUrl(event.target.value)}
           type="url"
           dir="ltr"
