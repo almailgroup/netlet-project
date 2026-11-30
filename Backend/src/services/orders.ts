@@ -179,7 +179,7 @@ export type PlaceOrderDetails = {
 
 /** Thrown with a message key, so the client says it in the shopper's language. */
 export class OrderRefused extends Error {
-  constructor(public readonly reason: OrderRefusal | "order.outOfStock" | "order.noCart" | "order.nothingChosen" | "order.slotGone") {
+  constructor(public readonly reason: OrderRefusal | "order.outOfStock" | "order.noCart" | "order.nothingChosen" | "order.slotGone" | "order.cartChanged") {
     super(reason);
     this.name = "OrderRefused";
   }
@@ -1016,11 +1016,25 @@ export async function placeOrder(cartId: string, details: PlaceOrderDetails) {
       // The basket has become the order; leaving it would let the same items be
       // bought twice from a stale tab. With some lines left out, only the ones
       // ordered go (`cartChoice.ts`); the rest wait in the bag.
-      if (details.skip?.length) {
-        if (cartLineIds.length) await w.delete(cartItems).where(and(eq(cartItems.cartId, cartId), inArray(cartItems.id, cartLineIds)));
-      } else {
-        await w.delete(cartItems).where(eq(cartItems.cartId, cartId));
-      }
+      const emptied = details.skip?.length
+        ? cartLineIds.length
+          ? await w.delete(cartItems).where(and(eq(cartItems.cartId, cartId), inArray(cartItems.id, cartLineIds))).returning({ id: cartItems.id })
+          : []
+        : await w.delete(cartItems).where(eq(cartItems.cartId, cartId)).returning({ id: cartItems.id });
+      /*
+       * And the emptying is what lets one order through when two overlap — a
+       * double tap on a slow phone, two tabs on checkout. Both read the basket
+       * before either has emptied it, and with enough on the shelf both were
+       * placed: two orders, two parcels, for one press meant. The delete takes
+       * the lines' row locks, so the second waits for the first to commit and
+       * then finds them gone; an order whose lines it could not take out of
+       * the basket itself is not placed. A line binned in another tab in that
+       * same moment is refused the same way, which is why the words are about
+       * the cart changing. Thrown inside the transaction, so nothing of it is
+       * written, and the catch below hands back what was taken for it.
+       */
+      const gone = new Set(emptied.map(row => row.id));
+      if (cartLineIds.some(id => !gone.has(id))) throw new OrderRefused("order.cartChanged");
       return order;
     });
 

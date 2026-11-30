@@ -246,6 +246,28 @@ describe("placing an order", () => {
     expect(await db.select().from(cartItems).where(eq(cartItems.cartId, cartId))).toHaveLength(0);
   });
 
+  /*
+   * Emptying the basket stops a second order *after* the first. Two presses
+   * that overlap — a double tap on a slow phone, two tabs on checkout — both
+   * read the basket before either has emptied it, and with enough on the
+   * shelf both used to be placed: two orders, two parcels, one press meant.
+   */
+  it("places one order when the same basket is ordered twice at once", async () => {
+    const cartId = await basket([{ variantId: ids.lampVariant, quantity: 1 }], ids.shopper);
+    const details = { ...DETAILS, userId: ids.shopper };
+    const answers = await Promise.allSettled([
+      ordersModule.placeOrder(cartId, details),
+      ordersModule.placeOrder(cartId, details),
+    ]);
+
+    expect(answers.filter(answer => answer.status === "fulfilled")).toHaveLength(1);
+    const refused = answers.find(answer => answer.status === "rejected") as PromiseRejectedResult;
+    expect(refused.reason).toMatchObject({ reason: "order.cartChanged" });
+    expect(await db.select().from(orders)).toHaveLength(1);
+    // And the one that lost took nothing: its unit is back on the shelf.
+    expect(await stockOf(ids.lampVariant)).toBe(9);
+  });
+
   it("is born awaiting payment, never paid", async () => {
     const cartId = await basket([{ variantId: ids.lampVariant, quantity: 1 }], ids.shopper);
     const placed = await ordersModule.placeOrder(cartId, { ...DETAILS, userId: ids.shopper });

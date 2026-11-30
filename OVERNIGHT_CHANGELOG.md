@@ -777,6 +777,20 @@ were widened each time one got past them, on the website and in the app.
     that never arrived from a tile that stayed over a new address. **No
     build was uploaded for 75 because of it**; 75, 76 and this go up
     together on the next green run.
+78. **Two presses at the same moment placed two orders.** Looking for what a
+    double tap could do: the server emptied the cart after an order, which
+    stops a second press afterwards, but two requests that overlap (a double
+    tap on a slow phone, checkout open in two tabs) both read the cart before
+    either had emptied it. Fired at the local server and a real database, 2
+    presses made 2 orders and 6 made 6, each taking stock. Now the second is
+    refused and takes nothing: 1 order from 2 presses and from 6. The tab or
+    phone that lost says "Your cart changed while this order was going
+    through, so it was not placed a second time. Check your orders before
+    trying again." with a My orders button. A test places one cart twice at
+    once; it failed before the fix. Points, membership, standing orders,
+    returns and payout runs were checked for the same fault and already had
+    their own protection. *Held until the Mac build above finishes, since it
+    changes the app's words too.*
 
 ## Night of 18–19 November 2026
 

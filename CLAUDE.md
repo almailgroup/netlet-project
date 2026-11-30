@@ -3604,6 +3604,31 @@ for goods whose stock was back on the shelf, paid with a card balance that had
 been restored. `orders.test.ts` makes the extras insert fail with a trigger and
 checks nothing is left.
 
+**Two presses that overlap place one order, and the bag's emptying is what
+decides.** Emptying the bag stopped a second order *after* the first; two
+requests for one bag that overlap — a double tap on a slow phone, two tabs on
+checkout — both read the lines before either had emptied them, and with
+enough on the shelf both were placed: two orders, two parcels, one press
+meant. Fired at a real server and Postgres, 2 presses made 2 orders and 6
+made 6 (`.scratch`, not committed). The delete that empties the bag, inside
+the order's transaction, returns the lines it took (`returning`), and an order
+that could not take every line it read out of the bag itself is refused as
+`order.cartChanged` — thrown inside the transaction, so nothing of it is
+written, and the catch hands back the stock, the points, the card and the
+codes. In Postgres the second delete waits on the first's row locks and then
+finds the rows gone; no lock of its own and no column. A line binned in
+another tab in that same moment is refused the same way, which is why the
+words are about the cart changing ("… so it was not placed a second time.
+Check your orders before trying again."). **The page that lost reads the bag
+again**: checkout on the web toasts the sentence, and once the bag reads empty
+says it under "Your cart is empty" with My orders leading; the app's checkout
+says it as that empty state's note with My orders as its button. Both read
+the bag again after any refusal now, since a refusal is nearly always the bag
+having moved. `orders.test.ts` places one bag twice at once (it placed two
+before the fix). Points, a membership bought with them, a standing order, a
+return and a payout run each had their own lock or index already; the order
+was the one without.
+
 **The order reference is not the serial id.** `NL-20260915-QRTVW` carries the
 date so support can find it without a lookup, and a random tail so a shopper who
 orders twice cannot tell how many orders NetLet took in between. The alphabet
