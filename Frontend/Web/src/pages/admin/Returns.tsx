@@ -21,9 +21,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { EmptyState, fieldClass, isolate, PageHeader, Pill, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
+import { EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
@@ -118,6 +119,9 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
   const [declining, setDeclining] = useState(false);
   /* Confirming a seller's decline starts from the words they wrote for the shopper. */
   const [reason, setReason] = useState(row.status === "review" ? row.declineReason ?? "" : "");
+  const declineId = `decline-${row.id}`;
+  const declineCheck = useFormProblems({ reason: reason.trim() ? null : "admin.returnsNeedReason" }, { reason: declineId });
+  const reasonProblem = declineCheck.shown("reason");
   const [receiving, setReceiving] = useState(false);
   const [restock, setRestock] = useState(true);
 
@@ -265,15 +269,26 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
           {declining ? (
             <form
               className="mt-3 flex flex-wrap items-end gap-2"
-              onSubmit={event => { event.preventDefault(); decide.mutate({ requestId: row.id, approve: false, reason }); }}
+              noValidate
+              onSubmit={event => { event.preventDefault(); if (declineCheck.passes()) decide.mutate({ requestId: row.id, approve: false, reason }); }}
             >
               <div className="min-w-[220px] flex-1">
-                <label htmlFor={`decline-${row.id}`} className="block text-[13px] font-semibold text-[#0a285a]">{t(row.actions.includes("dispute") ? "admin.returnsDisputeWhy" : "admin.returnsDeclineWhy")}</label>
-                <input id={`decline-${row.id}`} value={reason} onChange={event => setReason(event.target.value)} maxLength={400} dir="auto" required className={`${fieldClass} mt-1.5`} />
+                <label htmlFor={declineId} className="block text-[13px] font-semibold text-[#0a285a]">{t(row.actions.includes("dispute") ? "admin.returnsDisputeWhy" : "admin.returnsDeclineWhy")}</label>
+                <input
+                  id={declineId}
+                  value={reason}
+                  onChange={event => setReason(event.target.value)}
+                  maxLength={400}
+                  dir="auto"
+                  aria-invalid={reasonProblem ? true : undefined}
+                  aria-describedby={reasonProblem ? `${declineId}-problem` : undefined}
+                  className={`${fieldClass} mt-1.5`}
+                />
               </div>
-              <button type="submit" disabled={pending || !reason.trim()} className={`${smallButtonClass.danger} h-11`}>
+              <button type="submit" disabled={pending} className={`${smallButtonClass.danger} h-11`}>
                 {t(row.actions.includes("dispute") ? "admin.returnsDispute" : seller ? "admin.returnsProposeDecline" : "admin.returnsDecline")}
               </button>
+              {reasonProblem ? <ProblemLine id={`${declineId}-problem`} className="basis-full">{t(reasonProblem)}</ProblemLine> : null}
             </form>
           ) : null}
         </div>

@@ -27,7 +27,9 @@ import { StoreWarnings } from "@/components/admin/StoreWarnings";
 import { Card, Field, PageHeader, PasswordBox, Stat, Toggle, buttonClass, fieldClass, isolate } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { emailProblem } from "@/components/admin/emailProblem";
 import { trpc } from "@/lib/trpc";
 import { kuwaitDeliveryZones } from "@shared/customer";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySpeed";
@@ -35,7 +37,7 @@ import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { discountAllowed } from "@shared/inventory/discountLicence";
 import { can, VENDOR_ROLES, type Actor, type VendorRole } from "@shared/inventory/permissions";
 import { ibanReadAs, isValidIban, isValidKuwaitPhone, missingStoreDetails } from "@shared/inventory/storeProfile";
-import { MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
+import { checkPassword, MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
 import {
   AWARDED_BADGES,
   awardedBadges,
@@ -633,11 +635,11 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
     toast.error(isMessageKey(error.message) ? t(error.message) : t("admin.forbidden"));
 
   const addExisting = trpc.inventory.people.addToVendor.useMutation({
-    onSuccess: () => { refresh(); toast.success(t("admin.memberAdded")); setExisting({ email: "", role: "manager" }); },
+    onSuccess: () => { refresh(); toast.success(t("admin.memberAdded")); setExisting({ email: "", role: "manager" }); existingCheck.reset(); },
     onError: fail,
   });
   const addNew = trpc.inventory.vendors.addNewMember.useMutation({
-    onSuccess: () => { refresh(); toast.success(t("admin.loginCreated")); setFresh({ name: "", email: "", password: "", role: "manager" }); },
+    onSuccess: () => { refresh(); toast.success(t("admin.loginCreated")); setFresh({ name: "", email: "", password: "", role: "manager" }); freshCheck.reset(); },
     onError: fail,
   });
   const setRole = trpc.inventory.vendors.setMemberRole.useMutation({
@@ -662,6 +664,15 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
   const [fresh, setFresh] = useState<{ name: string; email: string; password: string; role: VendorRole }>(
     { name: "", email: "", password: "", role: "manager" },
   );
+  /* Each box's problem, said under it with the press in the page's language:
+     the browser's bubble said the email in its own, and a greyed button said
+     nothing at all about the password. The password is held to sign-up's floor,
+     as the server now holds it. */
+  const freshCheck = useFormProblems({
+    email: emailProblem(fresh.email),
+    password: checkPassword(fresh.password).acceptable ? null : "admin.formNeedPassword",
+  }, { email: `store-${vendorId}-new-email`, password: `store-${vendorId}-new-password` });
+  const existingCheck = useFormProblems({ email: emailProblem(existing.email) }, { email: `store-${vendorId}-existing-email` });
 
   const rows = members.data ?? [];
 
@@ -701,24 +712,29 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
       <div className="mt-5 grid gap-5 border-t border-[#eef1f5] pt-5 lg:grid-cols-2">
         <form
           className="min-w-0 space-y-3"
-          onSubmit={event => { event.preventDefault(); addNew.mutate({ vendorId, ...fresh, name: fresh.name.trim() || null }); }}
+          noValidate
+          onSubmit={event => { event.preventDefault(); if (freshCheck.passes()) addNew.mutate({ vendorId, ...fresh, email: fresh.email.trim(), name: fresh.name.trim() || null }); }}
         >
           <h3 className="text-[14px] font-bold text-[#0a285a]">{t("admin.createLogin")}</h3>
           <Field label={t("admin.ownerName")} optional>
             <input dir="auto" value={fresh.name} onChange={e => setFresh({ ...fresh, name: e.target.value })} className={fieldClass} />
           </Field>
-          <Field label={t("admin.emailAddress")}>
-            <input dir="ltr" type="email" value={fresh.email} onChange={e => setFresh({ ...fresh, email: e.target.value })} className={fieldClass} />
+          <Field label={t("admin.emailAddress")} error={freshCheck.shown("email") ? t(freshCheck.shown("email")!) : undefined}>
+            <input id={`store-${vendorId}-new-email`} dir="ltr" type="email" value={fresh.email} onChange={e => setFresh({ ...fresh, email: e.target.value })} className={fieldClass} />
           </Field>
-          <Field label={t("admin.ownerPassword")} hint={t("admin.ownerPasswordHint")}>
-            <PasswordBox value={fresh.password} onChange={password => setFresh({ ...fresh, password })} />
+          <Field
+            label={t("admin.ownerPassword")}
+            hint={t("admin.ownerPasswordHint")}
+            error={freshCheck.shown("password") ? t(freshCheck.shown("password")!, { min: MIN_PASSWORD_LENGTH }) : undefined}
+          >
+            <PasswordBox id={`store-${vendorId}-new-password`} value={fresh.password} onChange={password => setFresh({ ...fresh, password })} />
           </Field>
           <Field label={t("admin.memberRole")}>
             <Select value={fresh.role} onChange={e => setFresh({ ...fresh, role: e.target.value as VendorRole })} className={fieldClass}>
               {VENDOR_ROLES.map(role => <option key={role} value={role}>{t(ROLE_LABEL[role])} — {t(ROLE_WHAT[role])}</option>)}
             </Select>
           </Field>
-          <button type="submit" disabled={addNew.isPending || fresh.email.trim() === "" || fresh.password.length < MIN_PASSWORD_LENGTH} className={buttonClass.primary}>
+          <button type="submit" disabled={addNew.isPending} className={buttonClass.primary}>
             {addNew.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <UserPlus className="size-4" aria-hidden />}
             {t("admin.createLogin")}
           </button>
@@ -726,18 +742,19 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
 
         <form
           className="min-w-0 space-y-3"
-          onSubmit={event => { event.preventDefault(); addExisting.mutate({ vendorId, email: existing.email.trim(), role: existing.role }); }}
+          noValidate
+          onSubmit={event => { event.preventDefault(); if (existingCheck.passes()) addExisting.mutate({ vendorId, email: existing.email.trim(), role: existing.role }); }}
         >
           <h3 className="text-[14px] font-bold text-[#0a285a]">{t("admin.addExisting")}</h3>
-          <Field label={t("admin.emailAddress")}>
-            <input dir="ltr" type="email" value={existing.email} onChange={e => setExisting({ ...existing, email: e.target.value })} className={fieldClass} />
+          <Field label={t("admin.emailAddress")} error={existingCheck.shown("email") ? t(existingCheck.shown("email")!) : undefined}>
+            <input id={`store-${vendorId}-existing-email`} dir="ltr" type="email" value={existing.email} onChange={e => setExisting({ ...existing, email: e.target.value })} className={fieldClass} />
           </Field>
           <Field label={t("admin.memberRole")}>
             <Select value={existing.role} onChange={e => setExisting({ ...existing, role: e.target.value as VendorRole })} className={fieldClass}>
               {VENDOR_ROLES.map(role => <option key={role} value={role}>{t(ROLE_LABEL[role])} — {t(ROLE_WHAT[role])}</option>)}
             </Select>
           </Field>
-          <button type="submit" disabled={addExisting.isPending || existing.email.trim() === ""} className={buttonClass.secondary}>
+          <button type="submit" disabled={addExisting.isPending} className={buttonClass.secondary}>
             {addExisting.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <UserPlus className="size-4" aria-hidden />}
             {t("admin.addMember")}
           </button>

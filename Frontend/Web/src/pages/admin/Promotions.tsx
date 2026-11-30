@@ -22,6 +22,7 @@ import { useFeature } from "@/hooks/useFeature";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, Notice, PageHeader, Pill, SectionHeading, SkeletonRows, smallButtonClass, tableClass } from "@/components/admin/ui";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
@@ -30,6 +31,7 @@ import { VOUCHER_KINDS, type VoucherKind } from "@shared/commerce/vouchers";
 import { codeShapeProblem, type CodeFunder, type CodeScope } from "@shared/commerce/lineCodes";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { kuwaitDay } from "@shared/kuwaitDay";
+import type { MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
 import { Gift, LoaderCircle, Ticket } from "lucide-react";
 import { useState } from "react";
@@ -80,14 +82,25 @@ function Promotions({ actor }: { actor: Actor }) {
      a live campaign gets a later end date. The form says which it is doing. */
   const [editing, setEditing] = useState<string | null>(null);
   const [card, setCard] = useState({ amount: "", note: "", expiresAt: "" });
+  /* The server's own shapes, said under each box with the press — the Save
+     and Create buttons greyed out over an empty box with no sentence. */
+  const AMOUNT = /^\d{1,9}(\.\d{1,3})?$/;
+  const codeCheck = useFormProblems({
+    code: code.code.trim().length >= 3 ? null : "admin.codeNeedCode",
+    value: AMOUNT.test(code.value.trim()) ? null : "admin.codeNeedValue",
+    minSpend: !code.minSpend.trim() || AMOUNT.test(code.minSpend.trim()) ? null : "admin.codeNeedMinSpend",
+    shape,
+  }, { code: "code-code", value: "code-value", minSpend: "code-min-spend", shape: "code-scope" });
+  const cardCheck = useFormProblems({ amount: AMOUNT.test(card.amount.trim()) ? null : "admin.cardNeedAmount" }, { amount: "card-amount" });
+  const said = (problem: MessageKey | null) => (problem ? t(problem) : undefined);
 
   const refresh = () => void utils.orders.vouchers.invalidate();
   const saveCode = trpc.orders.saveDiscountCode.useMutation({
-    onSuccess: () => { toast.success(t("admin.codeSaved")); refresh(); setCode(fresh); setEditing(null); },
+    onSuccess: () => { toast.success(t("admin.codeSaved")); refresh(); setCode(fresh); setEditing(null); codeCheck.reset(); },
     onError: error => toast.error(tError(error.message)),
   });
   const makeCard = trpc.orders.createGiftCard.useMutation({
-    onSuccess: reply => { toast.success(t("admin.cardCreated", { code: reply.code })); refresh(); setCard({ amount: "", note: "", expiresAt: "" }); },
+    onSuccess: reply => { toast.success(t("admin.cardCreated", { code: reply.code })); refresh(); setCard({ amount: "", note: "", expiresAt: "" }); cardCheck.reset(); },
     onError: error => toast.error(tError(error.message)),
   });
 
@@ -99,8 +112,9 @@ function Promotions({ actor }: { actor: Actor }) {
       <PageHeader title={t(netlet ? "admin.promotions" : "admin.codeOwnTitle")} description={t(netlet ? "admin.promotionsNote" : "admin.codeStoreNote")} />
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <form onSubmit={event => {
+        <form noValidate onSubmit={event => {
           event.preventDefault();
+          if (!codeCheck.passes()) return;
           saveCode.mutate({
             code: code.code.trim(),
             kind: code.kind,
@@ -121,8 +135,8 @@ function Promotions({ actor }: { actor: Actor }) {
             title={<span className="inline-flex items-center gap-2"><Ticket className="size-4 ink-accent" aria-hidden />{editing ? editing : t("admin.codeNew")}</span>}
             footer={
               <>
-                {editing ? <button type="button" onClick={() => { setCode(fresh); setEditing(null); }} className={buttonClass.secondary}>{t("admin.codeStartNew")}</button> : null}
-                <button type="submit" disabled={code.code.trim().length < 3 || !code.value.trim() || Boolean(shape) || saveCode.isPending} className={buttonClass.primary}>
+                {editing ? <button type="button" onClick={() => { setCode(fresh); setEditing(null); codeCheck.reset(); }} className={buttonClass.secondary}>{t("admin.codeStartNew")}</button> : null}
+                <button type="submit" disabled={saveCode.isPending} className={buttonClass.primary}>
                   {saveCode.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
                   {t("admin.codeSave")}
                 </button>
@@ -131,8 +145,8 @@ function Promotions({ actor }: { actor: Actor }) {
           >
             {editing ? <Notice className="mb-4">{t("admin.codeEditing", { code: editing })}</Notice> : null}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("admin.codeCode")}>
-                <input dir="ltr" value={code.code} maxLength={40} readOnly={editing !== null} onChange={e => set({ code: e.target.value.toUpperCase() })} className={`${fieldClass} font-mono uppercase`} />
+              <Field label={t("admin.codeCode")} error={said(codeCheck.shown("code"))}>
+                <input id="code-code" dir="ltr" value={code.code} maxLength={40} readOnly={editing !== null} onChange={e => set({ code: e.target.value.toUpperCase() })} className={`${fieldClass} font-mono uppercase`} />
               </Field>
               <Field label={t("admin.codeKind")}>
                 <Select value={code.kind} onChange={e => set({ kind: e.target.value as VoucherKind })} className={fieldClass}>
@@ -141,11 +155,11 @@ function Promotions({ actor }: { actor: Actor }) {
                   ))}
                 </Select>
               </Field>
-              <Field label={t("admin.codeValue")}>
-                <input dir="ltr" inputMode="decimal" placeholder={code.kind === "percent" ? "10" : "0.000"} value={code.value} onChange={e => set({ value: e.target.value })} className={fieldClass} />
+              <Field label={t("admin.codeValue")} error={said(codeCheck.shown("value"))}>
+                <input id="code-value" dir="ltr" inputMode="decimal" placeholder={code.kind === "percent" ? "10" : "0.000"} value={code.value} onChange={e => set({ value: e.target.value })} className={fieldClass} />
               </Field>
-              <Field label={t("admin.codeMinSpend")} hint={t("admin.codeMinSpendHint")} optional>
-                <input dir="ltr" inputMode="decimal" placeholder="0.000" value={code.minSpend} onChange={e => set({ minSpend: e.target.value })} className={fieldClass} />
+              <Field label={t("admin.codeMinSpend")} hint={t("admin.codeMinSpendHint")} optional error={said(codeCheck.shown("minSpend"))}>
+                <input id="code-min-spend" dir="ltr" inputMode="decimal" placeholder="0.000" value={code.minSpend} onChange={e => set({ minSpend: e.target.value })} className={fieldClass} />
               </Field>
               <Field label={t("admin.codeEndsAt")} hint={t("admin.codeEndsHint")} optional>
                 <input dir="ltr" type="date" value={code.endsAt} onChange={e => set({ endsAt: e.target.value })} className={fieldClass} />
@@ -159,7 +173,7 @@ function Promotions({ actor }: { actor: Actor }) {
               {/* What it takes money off (0074): NetLet's whole order, a store,
                   or chosen products — a store's own codes are only the last two. */}
               <Field label={t("admin.codeScope")}>
-                <Select value={code.scope} onChange={e => set({ scope: e.target.value as CodeScope, productIds: [] })} className={fieldClass}>
+                <Select id="code-scope" value={code.scope} onChange={e => set({ scope: e.target.value as CodeScope, productIds: [] })} className={fieldClass}>
                   {netlet ? <option value="order">{t("admin.codeScopeOrder")}</option> : null}
                   <option value="store">{t(netlet ? "admin.codeScopeStore" : "admin.codeScopeStoreOwn")}</option>
                   <option value="products">{t("admin.codeScopeProducts")}</option>
@@ -197,22 +211,23 @@ function Promotions({ actor }: { actor: Actor }) {
         </form>
 
         {!netlet ? null : cardsOn ? (
-          <form onSubmit={event => {
+          <form noValidate onSubmit={event => {
             event.preventDefault();
+            if (!cardCheck.passes()) return;
             makeCard.mutate({ amount: card.amount.trim(), note: card.note.trim() || null, expiresAt: card.expiresAt || null });
           }}>
             <Card
               title={<span className="inline-flex items-center gap-2"><Gift className="size-4 ink-accent" aria-hidden />{t("admin.cardNew")}</span>}
               footer={
-                <button type="submit" disabled={!card.amount.trim() || makeCard.isPending} className={buttonClass.primary}>
+                <button type="submit" disabled={makeCard.isPending} className={buttonClass.primary}>
                   {makeCard.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
                   {t("admin.cardCreate")}
                 </button>
               }
             >
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("admin.cardAmount")}>
-                  <input dir="ltr" inputMode="decimal" placeholder="0.000" value={card.amount} onChange={e => setCard({ ...card, amount: e.target.value })} className={fieldClass} />
+                <Field label={t("admin.cardAmount")} error={said(cardCheck.shown("amount"))}>
+                  <input id="card-amount" dir="ltr" inputMode="decimal" placeholder="0.000" value={card.amount} onChange={e => setCard({ ...card, amount: e.target.value })} className={fieldClass} />
                 </Field>
                 <Field label={t("admin.cardExpires")} hint={t("admin.cardExpiresHint")} optional>
                   <input dir="ltr" type="date" value={card.expiresAt} onChange={e => setCard({ ...card, expiresAt: e.target.value })} className={fieldClass} />

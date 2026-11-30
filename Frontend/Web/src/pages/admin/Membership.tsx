@@ -13,7 +13,9 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, Segmented, smallButtonClass, Stat, StatGrid } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { emailProblem } from "@/components/admin/emailProblem";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_GRANT_MONTHS, MAX_GRANT_NOTE, pointsPriceOf } from "@shared/commerce/membership";
@@ -134,24 +136,25 @@ function Grant() {
   const [email, setEmail] = useState("");
   const [months, setMonths] = useState(3);
   const [note, setNote] = useState("");
+  const check = useFormProblems({ email: emailProblem(email) }, { email: "membership-email" });
   const grant = trpc.membership.grant.useMutation({
     onSuccess: row => {
       toast.success(t("membership.granted", { until: formatDate(row.endsAt) }));
-      setEmail(""); setNote("");
+      setEmail(""); setNote(""); check.reset();
       void utils.membership.list.invalidate(); void utils.membership.report.invalidate();
     },
     onError: error => toast.error(tError(error.message)),
   });
   return (
-    <form onSubmit={event => { event.preventDefault(); if (email.trim()) grant.mutate({ email, months, note: note || null }); }}>
+    <form noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) grant.mutate({ email: email.trim(), months, note: note || null }); }}>
       <Card
         title={t("membership.grantTitle")}
         description={t("membership.grantNote")}
-        footer={<button type="submit" disabled={!email.trim() || grant.isPending} className={buttonClass.primary}>{t("membership.grant")}</button>}
+        footer={<button type="submit" disabled={grant.isPending} className={buttonClass.primary}>{t("membership.grant")}</button>}
       >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
-          <Field label={t("membership.email")}>
-            <input dir="ltr" type="email" autoComplete="off" value={email} onChange={event => setEmail(event.target.value)} className={fieldClass} />
+          <Field label={t("membership.email")} error={check.shown("email") ? t(check.shown("email")!) : undefined}>
+            <input id="membership-email" dir="ltr" type="email" autoComplete="off" value={email} onChange={event => setEmail(event.target.value)} className={fieldClass} />
           </Field>
           <Field label={t("membership.months")}>
             <Select value={months} onChange={event => setMonths(Number(event.target.value))} className={fieldClass}>

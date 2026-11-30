@@ -18,12 +18,13 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { fieldClass, PageHeader, Pill, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
+import { fieldClass, PageHeader, Pill, ProblemLine, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { Pager } from "@/components/ui/Pager";
 import { PayoutsDue } from "@/components/admin/PayoutsDue";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
@@ -319,19 +320,32 @@ function SendForm({ id, title, body, target, onDone }: {
     onSuccess: reply => {
       setConfirming(false);
       setReference("");
+      check.reset();
       toast.success(t("admin.payoutMarkedSent", { count: String(reply.runs) }));
       onDone();
     },
     onError: error => { setConfirming(false); toast.error(tError(error.message)); },
   });
   const trimmed = reference.trim();
+  const check = useFormProblems({ reference: trimmed ? null : "admin.payoutNeedReference" }, { reference: id });
+  const problem = check.shown("reference");
   return (
-    <form className="flex min-w-0 flex-1 flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); if (trimmed) setConfirming(true); }}>
+    <form className="flex min-w-0 flex-1 flex-wrap items-end gap-2" noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) setConfirming(true); }}>
       <label htmlFor={id} className="block min-w-[180px] flex-1">
         <span className="block text-[13px] font-semibold text-[#0a285a]">{t("admin.payoutReference")}</span>
-        <input id={id} value={reference} onChange={event => setReference(event.target.value)} maxLength={80} required dir="ltr" className={`${fieldClass} mt-1.5 h-9`} />
+        <input
+          id={id}
+          value={reference}
+          onChange={event => setReference(event.target.value)}
+          maxLength={80}
+          dir="ltr"
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? `${id}-problem` : undefined}
+          className={`${fieldClass} mt-1.5 h-9`}
+        />
       </label>
-      <button type="submit" disabled={!trimmed || mark.isPending} className={primary}>{"fileId" in target ? t("admin.payoutMarkFileSent") : t("admin.payoutMarkSent")}</button>
+      <button type="submit" disabled={mark.isPending} className={primary}>{"fileId" in target ? t("admin.payoutMarkFileSent") : t("admin.payoutMarkSent")}</button>
+      {problem ? <ProblemLine id={`${id}-problem`} className="basis-full">{t(problem)}</ProblemLine> : null}
       <ConfirmDialog
         open={confirming}
         title={title(trimmed)}

@@ -16,16 +16,17 @@
  *
  * Absent from the demo build, which has no server to store a photo on.
  */
-import { fieldClass, smallButtonClass } from "@/components/admin/ui";
+import { fieldClass, ProblemLine, smallButtonClass } from "@/components/admin/ui";
 import { useEffect, useRef, useState } from "react";
 import { Factory, ImagePlus, LoaderCircle, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { DEMO_MODE } from "@/lib/demoMode";
 import { preparePhoto, type PreparedPhoto } from "@/lib/preparePhoto";
 import { fetchRemotePhoto } from "@/lib/importPhotos";
 import { trpc } from "@/lib/trpc";
-import type { Candidate } from "@shared/commerce/manufacturerImages";
+import { urlProblem, type Candidate } from "@shared/commerce/manufacturerImages";
 import { MIN_EDGE, type Fix } from "@shared/commerce/media";
 import type { MessageKey } from "@shared/i18n/dictionary";
 
@@ -224,6 +225,10 @@ function ManufacturerImport({ busy, productName, onPick }: { busy: boolean; prod
   const { t, tError } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pageUrl, setPageUrl] = useState("");
+  /* The server's own rule for the address, asked first and said under the box. */
+  const fieldId = "manufacturer-page";
+  const check = useFormProblems({ url: pageUrl.trim() ? urlProblem(pageUrl) : "manufacturer.needUrl" }, { url: fieldId });
+  const urlShown = check.shown("url");
   /* Finding the page by name needs a model (3.1.10); absent, the paste box is the whole panel. */
   const searchable = trpc.media.aiAvailable.useQuery(undefined, { enabled: open, staleTime: 300_000 });
   const find = trpc.media.findPages.useMutation({ onError: error => toast.error(tError(error.message)) });
@@ -286,21 +291,33 @@ function ManufacturerImport({ busy, productName, onPick }: { busy: boolean; prod
   }
 
   const result = scan.data;
-  const fieldId = "manufacturer-page";
   return (
     <section aria-labelledby="manufacturer-title" className="mt-3 w-full rounded-2xl border border-[#d5dfeb] bg-white p-4 text-[12px] text-[#0a285a]">
       <h3 id="manufacturer-title" className="text-[13px] font-extrabold">{t("manufacturer.open")}</h3>
       <p className="mt-1 leading-5 ink-muted">{t("manufacturer.hint")}</p>
-      <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); if (pageUrl.trim()) scan.mutate({ url: pageUrl.trim() }); }}>
+      <form className="mt-3 flex flex-wrap items-end gap-2" noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) scan.mutate({ url: pageUrl.trim() }); }}>
         <label htmlFor={fieldId} className="block min-w-[220px] flex-1">
           <span className="block text-[13px] font-semibold text-[#0a285a]">{t("manufacturer.urlLabel")}</span>
-          <input id={fieldId} type="url" inputMode="url" value={pageUrl} onChange={event => setPageUrl(event.target.value)} maxLength={2048} required dir="ltr" placeholder="https://" className={`${fieldClass} mt-1 w-full`} />
+          <input
+            id={fieldId}
+            type="url"
+            inputMode="url"
+            value={pageUrl}
+            onChange={event => setPageUrl(event.target.value)}
+            maxLength={2048}
+            dir="ltr"
+            placeholder="https://"
+            aria-invalid={urlShown ? true : undefined}
+            aria-describedby={urlShown ? `${fieldId}-problem` : undefined}
+            className={`${fieldClass} mt-1 w-full`}
+          />
         </label>
-        <button type="submit" disabled={!pageUrl.trim() || scan.isPending} className={smallButtonClass.primary}>
+        <button type="submit" disabled={scan.isPending} className={smallButtonClass.primary}>
           {scan.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
           {t(scan.isPending ? "manufacturer.finding" : "manufacturer.find")}
         </button>
         <button type="button" onClick={() => setOpen(false)} className={smallButtonClass.secondary}>{t("manufacturer.close")}</button>
+        {urlShown ? <ProblemLine id={`${fieldId}-problem`} className="basis-full">{t(urlShown)}</ProblemLine> : null}
       </form>
 
       {searchable.data ? (

@@ -8,7 +8,12 @@
  * screen reader the shop wrote for. The help page's "Find an order" and
  * Subscribe & Save's first delivery did. A shop form is `noValidate` and
  * says its problems under the box with the press, as the sign-in form does.
- * The portal is left out: its forms are its staff's.
+ *
+ * **So is a portal form.** It was left out at first, as its staff's — but a
+ * store's people read the portal in Arabic, and declining a return, answering
+ * a damage claim, a placement's first day or a maker's page each said "Please
+ * fill out this field" in the browser's English over an Arabic page. They use
+ * `useFormProblems` and the portal's `Field` error now.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -16,10 +21,10 @@ import { describe, expect, it } from "vitest";
 
 const SRC = path.resolve(import.meta.dirname, "..");
 
-function files(dir: string): string[] {
+function files(dir: string, portal = false): string[] {
   return readdirSync(dir).flatMap(name => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return name === "admin" ? [] : files(full);
+    if (statSync(full).isDirectory()) return name === "admin" && !portal ? [] : files(full, portal);
     return name.endsWith(".tsx") && !name.includes(".test.") ? [full] : [];
   });
 }
@@ -77,5 +82,35 @@ describe("a shop form", () => {
       .filter(form => BROWSER_CHECKS.test(form.body) && !/\bnoValidate\b/.test(form.open))
       .map(form => `${form.file}:${form.line}`);
     expect(left).toEqual([]);
+  });
+});
+
+describe("a portal form", () => {
+  const all = [path.join(SRC, "pages", "admin"), path.join(SRC, "components", "admin")]
+    .flatMap(dir => files(dir, true))
+    .flatMap(file => forms(readFileSync(file, "utf8")).map(form => ({ ...form, file: path.relative(SRC, file) })));
+
+  it("is read", () => {
+    expect(all.length).toBeGreaterThan(30);
+  });
+
+  it("leaves no problem to the browser", () => {
+    const left = all
+      .filter(form => BROWSER_CHECKS.test(form.body) && !/\bnoValidate\b/.test(form.open))
+      .map(form => `${form.file}:${form.line}`);
+    expect(left).toEqual([]);
+  });
+
+  /* Fourteen Saves and Sends greyed out over an empty box with no sentence.
+     The two left draft something with a model from a box beside them, each
+     with a line saying what it drafts from — a helper, like a code box's
+     Apply, rather than the form's own button. */
+  it("greys no button out over an empty box", () => {
+    const greyed = [path.join(SRC, "pages", "admin"), path.join(SRC, "components", "admin")]
+      .flatMap(dir => files(dir, true))
+      .flatMap(file => [...readFileSync(file, "utf8").matchAll(/disabled=\{[^}]*!\s*([a-zA-Z.]+)\.trim\(\)/g)]
+        .map(match => `${path.relative(SRC, file)} (${match[1]})`))
+      .filter(where => !["pages/admin/NewProduct.tsx (draft.title)", "pages/admin/GuideEditor.tsx (topic)"].includes(where));
+    expect(greyed).toEqual([]);
   });
 });

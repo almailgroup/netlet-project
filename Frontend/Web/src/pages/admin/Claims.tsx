@@ -14,10 +14,11 @@
  */
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { EmptyState, fieldClass, isolate, PageHeader, Pill, Segmented, SectionHeading, SkeletonRows, smallButtonClass, tableClass, textareaClass } from "@/components/admin/ui";
+import { EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SectionHeading, SkeletonRows, smallButtonClass, tableClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { can, type Actor } from "@shared/inventory/permissions";
@@ -210,8 +211,14 @@ function Respond({ claim }: { claim: Claim }) {
     onError: error => toast.error(refusal(error.message)),
   });
   const id = `respond-${claim.id}`;
+  const check = useFormProblems({ response: response.trim() ? null : "admin.claimsNeedResponse" }, { response: id });
+  const problem = check.shown("response");
   return (
-    <form className="border-t border-[#eef1f5] bg-[#fafbfd] px-4 py-4 sm:px-5" onSubmit={event => { event.preventDefault(); respond.mutate({ claimId: claim.id, response }); }}>
+    <form
+      className="border-t border-[#eef1f5] bg-[#fafbfd] px-4 py-4 sm:px-5"
+      noValidate
+      onSubmit={event => { event.preventDefault(); if (check.passes()) respond.mutate({ claimId: claim.id, response }); }}
+    >
       <label htmlFor={id} className="block text-[13px] font-semibold text-[#0a285a]">{t("admin.claimsRespondLabel")}</label>
       <textarea
         id={id}
@@ -220,11 +227,13 @@ function Respond({ claim }: { claim: Claim }) {
         maxLength={MAX_CLAIM_RESPONSE}
         rows={3}
         dir="auto"
-        required
+        aria-invalid={problem ? true : undefined}
+        aria-describedby={problem ? `${id}-problem` : undefined}
         className={`${textareaClass} mt-1.5`}
       />
+      {problem ? <ProblemLine id={`${id}-problem`} className="mt-1.5">{t(problem)}</ProblemLine> : null}
       <div className="mt-3 flex justify-end">
-        <button type="submit" disabled={respond.isPending || !response.trim()} className={smallButtonClass.primary}>
+        <button type="submit" disabled={respond.isPending} className={smallButtonClass.primary}>
           {t("admin.claimsRespond")}
         </button>
       </div>

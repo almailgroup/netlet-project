@@ -1076,4 +1076,16 @@ final class DateWordingTests: XCTestCase {
         XCTAssertTrue(short.contains("5 Nov"), short)
         XCTAssertTrue(DeliveryLine.shortDay(thursday, .ar).contains("الخميس"), DeliveryLine.shortDay(thursday, .ar))
     }
+
+    /// The finance report's months were drawn as their keys, "2026-11", in
+    /// either language (the web's `financeDates.test.ts`).
+    func testAFinanceMonthIsSaidByItsName() {
+        XCTAssertTrue(OrderWording.month("2026-11", language: .en).contains("November 2026"), OrderWording.month("2026-11", language: .en))
+        XCTAssertTrue(OrderWording.month("2026-01", language: .en).contains("January 2026"), OrderWording.month("2026-01", language: .en))
+        let arabic = OrderWording.month("2026-11", language: .ar)
+        XCTAssertTrue(arabic.contains("2026"), arabic)
+        XCTAssertFalse(arabic.contains("-"), arabic)
+        XCTAssertEqual(OrderWording.month("nonsense", language: .en), "nonsense")
+        XCTAssertTrue(OrderWording.day("2026-09-27", language: .en).contains("27 Sept") || OrderWording.day("2026-09-27", language: .en).contains("27 Sep"), OrderWording.day("2026-09-27", language: .en))
+    }
 }

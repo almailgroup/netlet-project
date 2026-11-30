@@ -28,6 +28,7 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, Notice, PageHeader, Pill, SectionHeading, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PlacementCalendar, useDay, useRun } from "@/components/admin/PlacementCalendar";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
@@ -159,6 +160,13 @@ function BookForm() {
   const products = trpc.inventory.products.list.useQuery({ status: "published", query: search.trim() || undefined, pageSize: 50 });
   const request = useMemo(() => (productId ? { productId, slot, startsOn, days } : null), [productId, slot, startsOn, days]);
   const validDays = Number.isInteger(days) && days >= 1 && days <= MAX_AD_DAYS;
+  /* Said under each box with the press, in the page's language — the date and
+     the length were the browser's bubbles, and the product a greyed button. */
+  const check = useFormProblems({
+    product: productId ? null : "admin.formNeedProduct",
+    startsOn: /^\d{4}-\d{2}-\d{2}$/.test(startsOn) ? null : "admin.formNeedDay",
+    days: validDays ? null : "ads.badLength",
+  }, { product: "ads-product", startsOn: "ads-starts", days: "ads-days" });
   const quote = trpc.ads.quote.useQuery(request!, { enabled: Boolean(request) && validDays && /^\d{4}-\d{2}-\d{2}$/.test(startsOn) });
 
   const book = trpc.ads.book.useMutation({
@@ -177,17 +185,17 @@ function BookForm() {
   const amount = (value: string) => money({ amount: value, currencyCode: "KWD" });
 
   return (
-    <form className="max-w-3xl" onSubmit={event => { event.preventDefault(); if (ready) setConfirming(true); }}>
+    <form className="max-w-3xl" noValidate onSubmit={event => { event.preventDefault(); if (!check.passes()) return; if (ready) setConfirming(true); else document.getElementById("ads-quote")?.focus(); }}>
       <Card
         title={t("ads.bookTitle")}
-        footer={<button type="submit" disabled={!ready || book.isPending} className={buttonClass.primary}>{t("ads.book")}</button>}
+        footer={<button type="submit" disabled={book.isPending} className={buttonClass.primary}>{t("ads.book")}</button>}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("ads.findProduct")} className="sm:col-span-2">
             <input type="search" dir="auto" value={search} onChange={event => setSearch(event.target.value)} maxLength={160} className={fieldClass} />
           </Field>
-          <Field label={t("ads.product")} className="sm:col-span-2">
-            <Select value={productId ?? ""} onChange={event => setProductId(event.target.value ? Number(event.target.value) : null)} className={fieldClass}>
+          <Field label={t("ads.product")} className="sm:col-span-2" error={check.shown("product") ? t(check.shown("product")!) : undefined}>
+            <Select id="ads-product" value={productId ?? ""} onChange={event => setProductId(event.target.value ? Number(event.target.value) : null)} className={fieldClass}>
               <option value="">—</option>
               {(products.data?.rows ?? []).map(product => <option key={product.id} value={product.id}>{product.title}</option>)}
             </Select>
@@ -204,11 +212,11 @@ function BookForm() {
             </div>
           </fieldset>
           {isBanner ? <BannerFields draft={banner} onChange={setBanner} /> : null}
-          <Field label={t("ads.startsOn")}>
-            <input type="date" value={startsOn} min={today} max={addDays(today, MAX_AD_LEAD_DAYS)} onChange={event => setStartsOn(event.target.value)} required className={fieldClass} />
+          <Field label={t("ads.startsOn")} error={check.shown("startsOn") ? t(check.shown("startsOn")!) : undefined}>
+            <input id="ads-starts" type="date" value={startsOn} min={today} max={addDays(today, MAX_AD_LEAD_DAYS)} onChange={event => setStartsOn(event.target.value)} className={fieldClass} />
           </Field>
           <Field label={t("ads.days", { max: MAX_AD_DAYS })} error={validDays ? undefined : t("ads.badLength")}>
-            <input type="number" inputMode="numeric" min={1} max={MAX_AD_DAYS} value={Number.isFinite(days) ? days : ""} onChange={event => setDays(Math.trunc(Number(event.target.value)))} required className={fieldClass} />
+            <input id="ads-days" type="number" inputMode="numeric" min={1} max={MAX_AD_DAYS} value={Number.isFinite(days) ? days : ""} onChange={event => setDays(Math.trunc(Number(event.target.value)))} className={fieldClass} />
           </Field>
 
           <div className="sm:col-span-2">
@@ -225,7 +233,7 @@ function BookForm() {
             )}
           </div>
 
-          <div className="sm:col-span-2" aria-live="polite">
+          <div className="outline-none sm:col-span-2" aria-live="polite" id="ads-quote" tabIndex={-1}>
             {request && validDays && answer ? (
               <div className="rounded-xl border border-[#e1e7ef] bg-[#fafbfd] px-4 py-3 text-[13px] leading-6 text-[#0a285a]">
                 <p className="text-[15px] font-bold">

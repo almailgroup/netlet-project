@@ -765,6 +765,12 @@ set by hand in the Supabase dashboard — was refused as "not in the shape we
 expected" before its password was ever checked. That was found on the live
 site with a nine-character password; `auth.test.ts` signs in with one now.
 
+**A password an administrator sets for somebody is held to the same rule**:
+opening a store with its owner and a store's new member refine on
+`checkPassword().acceptable` as sign-up and the NetLet team's form do — both
+took "password1" while their comment said they could not
+(`storefront.e2e.test.ts`).
+
 **The floor is eight characters, on the owner's word** (`MIN_PASSWORD_LENGTH`;
 it was ten). That one constant is the sign-up, reset and profile schemas, a
 store owner's and a new member's password on `/admin/vendors`, the checklist on
@@ -4479,7 +4485,8 @@ matters is a timezone an admin chooses. **A month is drawn by its name and year,
 and a payout week as the Kuwaiti day it starts** (`monthLabel` in
 `useDateFormat.ts`, formatted in UTC; the week at noon in Kuwait): both were the
 keys they are grouped by, "2026-11" and "2026-09-27", in either language
-(`financeDates.test.ts`).
+(`financeDates.test.ts`). The app's finance desk is the same
+(`OrderWording.month`, `testAFinanceMonthIsSaidByItsName`).
 
 `Backend/src/services/finance.ts` is the database half, outside `db.ts` for the reason
 `profile.ts` and `orders.ts` are, and it guards with `finance.view` — a
@@ -8963,6 +8970,14 @@ label sizes, three field heights, glass buttons beside flat ones, uppercase
 tracked headers over tables, and four different "nothing here" boxes. A list is
 a table from `md` up and cards below it; a filter is `Segmented` (buttons with
 `aria-pressed` in a named group — it narrows a list, so it is not a tablist).
+
+**A portal form says its own problems too**: it is `noValidate`, asks
+`useFormProblems` on submit (each box's problem said under it once Submit is
+pressed, the first focused) and draws them with `Field`'s `error` or
+`ProblemLine` beside a box outside a `Field`. Thirteen left them to the
+browser — "Please fill out this field" in the browser's English over an
+Arabic seller's page — and most greyed their button out over an empty box;
+`formValidation.test.ts` reads the portal's forms now as well as the shop's.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
 Tailwind writes `w-full` after every numbered width and `w-auto`, so

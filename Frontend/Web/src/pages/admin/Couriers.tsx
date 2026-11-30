@@ -19,9 +19,11 @@
  */
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
+import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, ProblemLine, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { can, type Actor } from "@shared/inventory/permissions";
@@ -41,6 +43,10 @@ function Couriers({ actor }: { actor: Actor }) {
   const utils = trpc.useUtils();
   const [draft, setDraft] = useState({ name: "", nameAr: "", contactPhone: "", contactEmail: "" });
   const [suspending, setSuspending] = useState<{ id: number; name: string } | null>(null);
+  const check = useFormProblems(
+    { name: draft.name.trim() ? null : "admin.formNeedCompanyName", email: optionalEmailProblem(draft.contactEmail) },
+    { name: "courier-name", email: "courier-email" },
+  );
 
   const refresh = () => void utils.dispatch.couriers.list.invalidate();
   const refused = (error: { message: string }) => toast.error(tError(error.message));
@@ -49,6 +55,7 @@ function Couriers({ actor }: { actor: Actor }) {
     onSuccess: () => {
       toast.success(t("dispatch.created"));
       setDraft({ name: "", nameAr: "", contactPhone: "", contactEmail: "" });
+      check.reset();
       refresh();
     },
     onError: refused,
@@ -125,9 +132,10 @@ function Couriers({ actor }: { actor: Actor }) {
 
       <form
         className="mt-6"
+        noValidate
         onSubmit={event => {
           event.preventDefault();
-          if (draft.name.trim()) {
+          if (check.passes()) {
             create.mutate({
               name: draft.name.trim(),
               nameAr: draft.nameAr.trim() || null,
@@ -140,14 +148,14 @@ function Couriers({ actor }: { actor: Actor }) {
         <Card
           title={t("dispatch.newCourier")}
           footer={
-            <button type="submit" disabled={!draft.name.trim() || create.isPending} className={buttonClass.primary}>
+            <button type="submit" disabled={create.isPending} className={buttonClass.primary}>
               <Plus className="size-4" aria-hidden />{t("dispatch.create")}
             </button>
           }
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("dispatch.companyName")}>
-              <input dir="auto" value={draft.name} maxLength={200} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} className={fieldClass} />
+            <Field label={t("dispatch.companyName")} error={check.shown("name") ? t(check.shown("name")!) : undefined}>
+              <input id="courier-name" dir="auto" value={draft.name} maxLength={200} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} className={fieldClass} />
             </Field>
             <Field label={t("dispatch.companyNameAr")} optional>
               <input dir="rtl" lang="ar" value={draft.nameAr} maxLength={200} onChange={e => setDraft(d => ({ ...d, nameAr: e.target.value }))} className={fieldClass} />
@@ -155,8 +163,8 @@ function Couriers({ actor }: { actor: Actor }) {
             <Field label={t("dispatch.companyPhone")} optional>
               <input value={draft.contactPhone} dir="ltr" inputMode="tel" onChange={e => setDraft(d => ({ ...d, contactPhone: e.target.value }))} className={fieldClass} />
             </Field>
-            <Field label={t("dispatch.companyEmail")} optional>
-              <input value={draft.contactEmail} dir="ltr" type="email" onChange={e => setDraft(d => ({ ...d, contactEmail: e.target.value }))} className={fieldClass} />
+            <Field label={t("dispatch.companyEmail")} optional error={check.shown("email") ? t(check.shown("email")!) : undefined}>
+              <input id="courier-email" value={draft.contactEmail} dir="ltr" type="email" onChange={e => setDraft(d => ({ ...d, contactEmail: e.target.value }))} className={fieldClass} />
             </Field>
           </div>
         </Card>
@@ -186,12 +194,15 @@ function Members({ courierId }: { courierId: number }) {
   const utils = trpc.useUtils();
   const [email, setEmail] = useState("");
   const [removing, setRemoving] = useState<{ userId: number; name: string } | null>(null);
+  const inputId = `courier-${courierId}-email`;
+  const memberCheck = useFormProblems({ email: emailProblem(email) }, { email: inputId });
+  const emailShown = memberCheck.shown("email");
 
   const refresh = () => void utils.dispatch.couriers.members.invalidate({ courierId });
   const refused = (error: { message: string }) => toast.error(tError(error.message));
 
   const add = trpc.dispatch.couriers.addMember.useMutation({
-    onSuccess: () => { toast.success(t("dispatch.memberAdded")); setEmail(""); refresh(); },
+    onSuccess: () => { toast.success(t("dispatch.memberAdded")); setEmail(""); memberCheck.reset(); refresh(); },
     onError: refused,
   });
   const remove = trpc.dispatch.couriers.removeMember.useMutation({
@@ -200,7 +211,6 @@ function Members({ courierId }: { courierId: number }) {
   });
 
   const rows = members.data ?? [];
-  const inputId = `courier-${courierId}-email`;
 
   return (
     <div className="mt-4 border-t border-[#eef1f5] pt-4">
@@ -230,19 +240,30 @@ function Members({ courierId }: { courierId: number }) {
       )}
 
       <form
+        noValidate
         onSubmit={event => {
           event.preventDefault();
-          if (email.trim()) add.mutate({ courierId, email: email.trim() });
+          if (memberCheck.passes()) add.mutate({ courierId, email: email.trim() });
         }}
         className="mt-3 flex flex-wrap items-end gap-2"
       >
         <div className="min-w-0 flex-1 basis-56">
           <label htmlFor={inputId} className="block text-[13px] font-semibold text-[#0a285a]">{t("dispatch.memberId")}</label>
-          <input id={inputId} type="email" value={email} dir="ltr" aria-describedby={`${inputId}-hint`} onChange={event => setEmail(event.target.value)} className={`${fieldClass} mt-1.5`} />
+          <input
+            id={inputId}
+            type="email"
+            value={email}
+            dir="ltr"
+            aria-invalid={emailShown ? true : undefined}
+            aria-describedby={emailShown ? `${inputId}-problem ${inputId}-hint` : `${inputId}-hint`}
+            onChange={event => setEmail(event.target.value)}
+            className={`${fieldClass} mt-1.5`}
+          />
         </div>
-        <button type="submit" disabled={!email.trim() || add.isPending} className={buttonClass.secondary}>
+        <button type="submit" disabled={add.isPending} className={buttonClass.secondary}>
           <UserPlus className="size-4" aria-hidden />{t("dispatch.addMember")}
         </button>
+        {emailShown ? <ProblemLine id={`${inputId}-problem`} className="basis-full">{t(emailShown)}</ProblemLine> : null}
         <p id={`${inputId}-hint`} className="basis-full text-[12px] ink-muted">{t("dispatch.addMemberNote")}</p>
       </form>
 

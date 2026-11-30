@@ -10,7 +10,7 @@
  * Until a centre is open the seller's desk says the programme has not started,
  * rather than offering a form that can send stock nowhere.
  */
-import { fieldClass, PageHeader, Segmented, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
+import { fieldClass, PageHeader, ProblemLine, Segmented, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Boxes, PackageCheck, PackageOpen, Search, Undo2, Warehouse, X } from "lucide-react";
@@ -20,6 +20,7 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
@@ -259,8 +260,13 @@ function Centres() {
   const centres = trpc.fulfilment.centres.useQuery();
   const [draft, setDraft] = useState({ name: "", governorate: kuwaitDeliveryZones[0]?.id ?? "capital", addressLine: "" });
   const refresh = () => { void utils.fulfilment.centres.invalidate(); void utils.fulfilment.open.invalidate(); };
+  /* Said under each box with the press; the button greyed out over both. */
+  const check = useFormProblems(
+    { name: draft.name.trim() ? null : "fulfilment.needCentreName", address: draft.addressLine.trim() ? null : "fulfilment.needCentreAddress" },
+    { name: "centre-name", address: "centre-address" },
+  );
   const create = trpc.fulfilment.createCentre.useMutation({
-    onSuccess: () => { toast.success(t("admin.saved")); setDraft({ ...draft, name: "", addressLine: "" }); refresh(); },
+    onSuccess: () => { toast.success(t("admin.saved")); setDraft({ ...draft, name: "", addressLine: "" }); check.reset(); refresh(); },
     onError: error => toast.error(tError(error.message)),
   });
   const toggle = trpc.fulfilment.setCentreActive.useMutation({ onSuccess: refresh, onError: error => toast.error(tError(error.message)) });
@@ -293,18 +299,45 @@ function Centres() {
       </QueryGate>
       <form
         className="mt-3 grid gap-2 sm:grid-cols-3"
-        onSubmit={event => { event.preventDefault(); if (draft.name.trim() && draft.addressLine.trim()) create.mutate({ ...draft, governorate: draft.governorate as Governorate }); }}
+        noValidate
+        onSubmit={event => { event.preventDefault(); if (check.passes()) create.mutate({ ...draft, governorate: draft.governorate as Governorate }); }}
       >
-        <label className="text-[13px] font-semibold text-[#0a285a]">{t("fulfilment.centreName")}<input dir="auto" value={draft.name} maxLength={120} onChange={event => setDraft({ ...draft, name: event.target.value })} className={field} /></label>
+        <div>
+          <label htmlFor="centre-name" className="text-[13px] font-semibold text-[#0a285a]">{t("fulfilment.centreName")}</label>
+          <input
+            id="centre-name"
+            dir="auto"
+            value={draft.name}
+            maxLength={120}
+            onChange={event => setDraft({ ...draft, name: event.target.value })}
+            aria-invalid={check.shown("name") ? true : undefined}
+            aria-describedby={check.shown("name") ? "centre-name-problem" : undefined}
+            className={field}
+          />
+          {check.shown("name") ? <ProblemLine id="centre-name-problem" className="mt-1">{t(check.shown("name")!)}</ProblemLine> : null}
+        </div>
         <label className="text-[13px] font-semibold text-[#0a285a]">
           {t("admin.governorate")}
           <Select value={draft.governorate} onChange={event => setDraft({ ...draft, governorate: event.target.value })} className={field}>
             {kuwaitDeliveryZones.map(zone => <option key={zone.id} value={zone.id}>{isArabic ? zone.labelAr : zone.label}</option>)}
           </Select>
         </label>
-        <label className="text-[13px] font-semibold text-[#0a285a]">{t("admin.addressLine")}<input dir="auto" value={draft.addressLine} maxLength={300} onChange={event => setDraft({ ...draft, addressLine: event.target.value })} className={field} /></label>
+        <div>
+          <label htmlFor="centre-address" className="text-[13px] font-semibold text-[#0a285a]">{t("admin.addressLine")}</label>
+          <input
+            id="centre-address"
+            dir="auto"
+            value={draft.addressLine}
+            maxLength={300}
+            onChange={event => setDraft({ ...draft, addressLine: event.target.value })}
+            aria-invalid={check.shown("address") ? true : undefined}
+            aria-describedby={check.shown("address") ? "centre-address-problem" : undefined}
+            className={field}
+          />
+          {check.shown("address") ? <ProblemLine id="centre-address-problem" className="mt-1">{t(check.shown("address")!)}</ProblemLine> : null}
+        </div>
         <div className="sm:col-span-3">
-          <button type="submit" disabled={!draft.name.trim() || !draft.addressLine.trim() || create.isPending} className={smallButtonClass.primary}>{t("fulfilment.openCentre")}</button>
+          <button type="submit" disabled={create.isPending} className={smallButtonClass.primary}>{t("fulfilment.openCentre")}</button>
         </div>
       </form>
     </section>

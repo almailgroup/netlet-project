@@ -399,6 +399,18 @@ export function Field({ label, hint, error, optional, className = "", children }
 }
 
 /**
+ * A problem said under a box that is not inside a `Field` — the same red
+ * line with its mark, named by `id` from the box's `aria-describedby`.
+ */
+export function ProblemLine({ id, className = "", children }: { id: string; className?: string; children: ReactNode }) {
+  return (
+    <p id={id} className={`flex items-start gap-1.5 text-[12px] leading-5 font-semibold text-[#8c2f22] ${className}`}>
+      <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />{children}
+    </p>
+  );
+}
+
+/**
  * A password somebody is setting for somebody else, with the eye to read it
  * back — an administrator opening a store hands the first password over, and
  * one typed blind is one they cannot be sure they are handing over right.

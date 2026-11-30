@@ -23,9 +23,10 @@ import { useFeature } from "@/hooks/useFeature";
 import { AdminShell, FRAME_FRESH_MS } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, fieldClass, isolate, PageHeader, Pill, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
@@ -469,11 +470,22 @@ function TransitDamage({ orderId, lines }: { orderId: number; lines: { id: numbe
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const ceiling = claimCeiling(lines.filter(line => chosen.includes(line.id)));
   const claimsOn = useFeature("damageClaims");
+  /* Each problem the server would refuse, said under its box with the press —
+     the shop's own form's rule (`ParcelCare`): the browser said two in its own
+     words and the button greyed out over the third. */
+  const formId = `claim-${orderId}`;
+  const check = useFormProblems({
+    lines: chosen.length === 0 ? "claims.noLines" : null,
+    evidence: evidenceUrl.trim() && !/^https:\/\//i.test(evidenceUrl.trim()) ? "claims.badEvidence" : null,
+    description: description.trim() ? null : "claims.needsDescription",
+  }, { lines: `${formId}-lines`, evidence: `claim-evidence-${orderId}`, description: `claim-description-${orderId}` });
+  const shown = check.shown;
+  const close = () => { setOpen(false); check.reset(); };
 
   const file = trpc.dispatch.claims.file.useMutation({
     onSuccess: () => {
       toast.success(t("claims.filed"));
-      setOpen(false); setChosen([]); setAmount(""); setDescription(""); setEvidenceUrl("");
+      close(); setChosen([]); setAmount(""); setDescription(""); setEvidenceUrl("");
       void utils.dispatch.claims.list.invalidate();
     },
     onError: error => toast.error(isMessageKey(error.message) ? t(error.message, { days: String(CLAIM_WINDOW_DAYS) }) : tError(error.message)),
@@ -492,14 +504,16 @@ function TransitDamage({ orderId, lines }: { orderId: number; lines: { id: numbe
   return (
     <form
       className="mt-4 rounded-xl border border-[#efc6bd] bg-white p-4"
+      noValidate
       onSubmit={event => {
         event.preventDefault();
+        if (!check.passes()) return;
         file.mutate({ orderId, lineIds: chosen, amount: amount.trim() || ceiling, description, evidenceUrl: evidenceUrl.trim() || null });
       }}
     >
       <h3 className="text-[14px] font-bold text-[#0a285a]">{t("claims.reportHeading")}</h3>
       <p className="mt-1 text-[13px] leading-5 text-[#536b8c]">{t("claims.reportNote")}</p>
-      <fieldset className="mt-3">
+      <fieldset id={`${formId}-lines`} className="mt-3" aria-describedby={shown("lines") ? `${formId}-lines-problem` : undefined}>
         <legend className="text-[13px] font-semibold text-[#0a285a]">{t("claims.whichItems")}</legend>
         {lines.map(line => (
           <label key={line.id} className="mt-1.5 flex items-center gap-2 text-[14px] text-[#0a285a]">
@@ -513,6 +527,7 @@ function TransitDamage({ orderId, lines }: { orderId: number; lines: { id: numbe
             <span className="text-[13px] text-[#536b8c]">{money({ amount: line.lineTotal, currencyCode: "KWD" })}</span>
           </label>
         ))}
+        {shown("lines") ? <ProblemLine id={`${formId}-lines-problem`} className="mt-1.5">{t(shown("lines")!)}</ProblemLine> : null}
       </fieldset>
       <div className="mt-3 grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <div>
@@ -522,14 +537,36 @@ function TransitDamage({ orderId, lines }: { orderId: number; lines: { id: numbe
         </div>
         <div>
           <label htmlFor={`claim-evidence-${orderId}`} className="block text-[13px] font-semibold text-[#0a285a]">{t("claims.evidenceLabel")}</label>
-          <input id={`claim-evidence-${orderId}`} value={evidenceUrl} onChange={event => setEvidenceUrl(event.target.value)} type="url" dir="ltr" placeholder="https://" className={`${fieldClass} mt-1.5`} />
+          <input
+            id={`claim-evidence-${orderId}`}
+            value={evidenceUrl}
+            onChange={event => setEvidenceUrl(event.target.value)}
+            type="url"
+            dir="ltr"
+            placeholder="https://"
+            aria-invalid={shown("evidence") ? true : undefined}
+            aria-describedby={shown("evidence") ? `${formId}-evidence-problem` : undefined}
+            className={`${fieldClass} mt-1.5`}
+          />
+          {shown("evidence") ? <ProblemLine id={`${formId}-evidence-problem`} className="mt-1.5">{t(shown("evidence")!)}</ProblemLine> : null}
         </div>
       </div>
       <label htmlFor={`claim-description-${orderId}`} className="mt-3 block text-[13px] font-semibold text-[#0a285a]">{t("claims.descriptionLabel")}</label>
-      <textarea id={`claim-description-${orderId}`} value={description} onChange={event => setDescription(event.target.value)} maxLength={MAX_CLAIM_DESCRIPTION} rows={3} dir="auto" required className={`${textareaClass} mt-1.5`} />
+      <textarea
+        id={`claim-description-${orderId}`}
+        value={description}
+        onChange={event => setDescription(event.target.value)}
+        maxLength={MAX_CLAIM_DESCRIPTION}
+        rows={3}
+        dir="auto"
+        aria-invalid={shown("description") ? true : undefined}
+        aria-describedby={shown("description") ? `${formId}-description-problem` : undefined}
+        className={`${textareaClass} mt-1.5`}
+      />
+      {shown("description") ? <ProblemLine id={`${formId}-description-problem`} className="mt-1.5">{t(shown("description")!)}</ProblemLine> : null}
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={() => setOpen(false)} className={smallButtonClass.secondary}>{t("claims.cancel")}</button>
-        <button type="submit" disabled={file.isPending || chosen.length === 0 || !description.trim()} className={smallButtonClass.primary}>{t("claims.submit")}</button>
+        <button type="button" onClick={close} className={smallButtonClass.secondary}>{t("claims.cancel")}</button>
+        <button type="submit" disabled={file.isPending} className={smallButtonClass.primary}>{t("claims.submit")}</button>
       </div>
     </form>
   );

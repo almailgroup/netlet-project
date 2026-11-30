@@ -18,11 +18,13 @@ import { Card, Field, PageHeader, PasswordBox, buttonClass, fieldClass } from "@
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { useFormProblems } from "@/hooks/useFormProblems";
+import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
 import { ibanReadAs, isValidIban, isValidKuwaitPhone, storeSlug } from "@shared/inventory/storeProfile";
-import { MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
+import { checkPassword, MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
 import { DEFAULT_COMMISSION_PERCENT } from "@shared/inventory/commission";
 import { kuwaitDeliveryZones } from "@shared/customer";
 import { ArrowLeft, LoaderCircle, Store } from "lucide-react";
@@ -105,8 +107,23 @@ function NewStore() {
   const ibanRead = problems.payoutIban ? null : ibanReadAs(draft.payoutIban);
 
   const wantsOwner = draft.ownerEmail.trim() !== "" || draft.ownerPassword !== "";
-  const ownerReady = !wantsOwner || (draft.ownerEmail.trim() !== "" && draft.ownerPassword.length >= MIN_PASSWORD_LENGTH);
-  const ready = draft.name.trim() !== "" && slug !== "" && ownerReady && Object.keys(problems).length === 0;
+  const ownerReady = !wantsOwner || (draft.ownerEmail.trim() !== "" && checkPassword(draft.ownerPassword).acceptable);
+  /* Every problem said with the press and the first focused, in the order the
+     boxes are drawn — Create greyed out over an empty name or a short
+     password with no sentence; the phone and the IBAN say theirs as typed. */
+  const check = useFormProblems({
+    name: draft.name.trim() ? null : "admin.storeNeedName",
+    slug: slug ? null : "admin.slugRequired",
+    contactEmail: optionalEmailProblem(draft.contactEmail),
+    contactPhone: problems.contactPhone ?? null,
+    payoutIban: problems.payoutIban ?? null,
+    ownerEmail: wantsOwner ? emailProblem(draft.ownerEmail) : null,
+    ownerPassword: wantsOwner && !checkPassword(draft.ownerPassword).acceptable ? "admin.formNeedPassword" : null,
+  }, {
+    name: "store-new-name", slug: "store-new-slug", contactEmail: "store-new-contact-email", contactPhone: "store-new-phone",
+    payoutIban: "store-new-iban", ownerEmail: "store-new-owner-email", ownerPassword: "store-new-owner-password",
+  });
+  const said = (key: "name" | "slug" | "contactEmail" | "ownerEmail") => (check.shown(key) ? t(check.shown(key)!) : undefined);
 
   const submit = () => {
     const blank = (value: string) => (value.trim() === "" ? null : value.trim());
@@ -148,19 +165,20 @@ function NewStore() {
 
       <form
         noValidate
-        onSubmit={event => { event.preventDefault(); if (ready && !create.isPending) submit(); }}
+        onSubmit={event => { event.preventDefault(); if (check.passes() && ownerReady && !create.isPending) submit(); }}
         className="max-w-4xl space-y-5"
       >
         <Card step={1} title={t("admin.storeDetails")}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("admin.storeName")}>
-              <input dir="auto" value={draft.name} onChange={e => set("name", e.target.value)} required className={fieldClass} />
+            <Field label={t("admin.storeName")} error={said("name")}>
+              <input id="store-new-name" dir="auto" value={draft.name} onChange={e => set("name", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.storeNameAr")} optional>
               <input dir="rtl" lang="ar" value={draft.nameAr} onChange={e => set("nameAr", e.target.value)} className={fieldClass} />
             </Field>
-            <Field label={t("admin.storeSlug")} hint={t("admin.storeSlugHint")}>
+            <Field label={t("admin.storeSlug")} hint={t("admin.storeSlugHint")} error={said("slug")}>
               <input
+                id="store-new-slug"
                 dir="ltr"
                 value={slug}
                 onChange={e => { setSlugTouched(true); set("slug", e.target.value); }}
@@ -172,11 +190,11 @@ function NewStore() {
             <Field label={t("admin.logoUrl")} optional>
               <input dir="ltr" type="url" inputMode="url" placeholder="https://" value={draft.logoUrl} onChange={e => set("logoUrl", e.target.value)} className={fieldClass} />
             </Field>
-            <Field label={t("admin.contactEmail")}>
-              <input dir="ltr" type="email" value={draft.contactEmail} onChange={e => set("contactEmail", e.target.value)} className={fieldClass} />
+            <Field label={t("admin.contactEmail")} error={said("contactEmail")}>
+              <input id="store-new-contact-email" dir="ltr" type="email" value={draft.contactEmail} onChange={e => set("contactEmail", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.contactPhone")} error={problems.contactPhone && t(problems.contactPhone)}>
-              <input dir="ltr" inputMode="tel" value={draft.contactPhone} onChange={e => set("contactPhone", e.target.value)} className={fieldClass} />
+              <input id="store-new-phone" dir="ltr" inputMode="tel" value={draft.contactPhone} onChange={e => set("contactPhone", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.governorate")}>
               <Select value={draft.governorate} onChange={e => set("governorate", e.target.value)} className={fieldClass}>
@@ -195,7 +213,7 @@ function NewStore() {
               error={problems.payoutIban && t(problems.payoutIban)}
               hint={ibanRead ? t("admin.ibanReadAs", { iban: ibanRead }) : undefined}
             >
-              <input dir="ltr" autoComplete="off" spellCheck={false} value={draft.payoutIban} onChange={e => set("payoutIban", e.target.value)} className={fieldClass} />
+              <input id="store-new-iban" dir="ltr" autoComplete="off" spellCheck={false} value={draft.payoutIban} onChange={e => set("payoutIban", e.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("admin.storeDescription")} optional className="sm:col-span-2">
               <textarea dir="auto" value={draft.description} onChange={e => set("description", e.target.value)} rows={4} className={textarea} />
@@ -216,11 +234,15 @@ function NewStore() {
                 {VENDOR_ROLES.map(role => <option key={role} value={role}>{t(ROLE_LABEL[role])}</option>)}
               </Select>
             </Field>
-            <Field label={t("admin.ownerEmail")}>
-              <input dir="ltr" type="email" value={draft.ownerEmail} onChange={e => set("ownerEmail", e.target.value)} className={fieldClass} />
+            <Field label={t("admin.ownerEmail")} error={said("ownerEmail")}>
+              <input id="store-new-owner-email" dir="ltr" type="email" value={draft.ownerEmail} onChange={e => set("ownerEmail", e.target.value)} className={fieldClass} />
             </Field>
-            <Field label={t("admin.ownerPassword")} hint={t("admin.ownerPasswordHint")}>
-              <PasswordBox value={draft.ownerPassword} onChange={value => set("ownerPassword", value)} />
+            <Field
+              label={t("admin.ownerPassword")}
+              hint={t("admin.ownerPasswordHint")}
+              error={check.shown("ownerPassword") ? t(check.shown("ownerPassword")!, { min: MIN_PASSWORD_LENGTH }) : undefined}
+            >
+              <PasswordBox id="store-new-owner-password" value={draft.ownerPassword} onChange={value => set("ownerPassword", value)} />
             </Field>
           </div>
         </Card>
@@ -255,7 +277,7 @@ function NewStore() {
         </Card>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={!ready || create.isPending} className={buttonClass.primary}>
+          <button type="submit" disabled={create.isPending} className={buttonClass.primary}>
             {create.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Store className="size-4" aria-hidden />}
             {t("admin.createStore")}
           </button>

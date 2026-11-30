@@ -17,8 +17,9 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, fieldClass, Notice, PageHeader, Pill, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
@@ -319,11 +320,15 @@ function DocumentReview({ applicationId }: { applicationId: number }) {
       toast.success(t(status === "accepted" ? "documents.accepted" : "documents.rejected"));
       setRejecting(null);
       setNote("");
+      noteCheck.reset();
       void utils.inventory.applications.documents.invalidate({ applicationId });
       void utils.inventory.applications.list.invalidate();
     },
     onError: error => toast.error(tError(error.message)),
   });
+  /* Turning a paper down needs the reason the applicant reads; it greyed the
+     button out over an empty box with no sentence. One paper at a time. */
+  const noteCheck = useFormProblems({ note: note.trim() ? null : "documents.needReason" }, { note: `document-note-${rejecting ?? 0}` });
   const current = currentByKind(documents.data ?? []);
   const contractInput = useRef<HTMLInputElement | null>(null);
   const [attaching, setAttaching] = useState(false);
@@ -389,12 +394,22 @@ function DocumentReview({ applicationId }: { applicationId: number }) {
                   rejecting === latest.id ? (
                     <div className="mt-2">
                       <label htmlFor={noteId} className="block text-[13px] font-semibold">{t("documents.rejectReason")}</label>
-                      <input id={noteId} dir="auto" value={note} maxLength={DOCUMENT_NOTE_MAX} onChange={event => setNote(event.target.value)} className={`${fieldClass} mt-1.5`} />
+                      <input
+                        id={noteId}
+                        dir="auto"
+                        value={note}
+                        maxLength={DOCUMENT_NOTE_MAX}
+                        onChange={event => setNote(event.target.value)}
+                        aria-invalid={noteCheck.shown("note") ? true : undefined}
+                        aria-describedby={noteCheck.shown("note") ? `${noteId}-problem` : undefined}
+                        className={`${fieldClass} mt-1.5`}
+                      />
+                      {noteCheck.shown("note") ? <ProblemLine id={`${noteId}-problem`} className="mt-1.5">{t(noteCheck.shown("note")!)}</ProblemLine> : null}
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <button type="button" onClick={() => review.mutate({ id: latest.id, decision: "reject", note })} disabled={!note.trim() || review.isPending} className={smallButtonClass.quietDanger}>
+                        <button type="button" onClick={() => { if (noteCheck.passes()) review.mutate({ id: latest.id, decision: "reject", note }); }} disabled={review.isPending} className={smallButtonClass.quietDanger}>
                           {t("documents.reject")}
                         </button>
-                        <button type="button" onClick={() => { setRejecting(null); setNote(""); }} className={smallButtonClass.secondary}>{t("documents.keep")}</button>
+                        <button type="button" onClick={() => { setRejecting(null); setNote(""); noteCheck.reset(); }} className={smallButtonClass.secondary}>{t("documents.keep")}</button>
                       </div>
                     </div>
                   ) : (
@@ -402,7 +417,7 @@ function DocumentReview({ applicationId }: { applicationId: number }) {
                       <button type="button" onClick={() => review.mutate({ id: latest.id, decision: "accept" })} disabled={review.isPending} aria-label={`${t("documents.accept")}: ${t(KIND_LABEL[kind])}`} className={smallButtonClass.primary}>
                         <Check className="size-4" aria-hidden />{t("documents.accept")}
                       </button>
-                      <button type="button" onClick={() => { setRejecting(latest.id); setNote(""); }} disabled={review.isPending} aria-label={`${t("documents.reject")}: ${t(KIND_LABEL[kind])}`} className={smallButtonClass.quietDanger}>
+                      <button type="button" onClick={() => { setRejecting(latest.id); setNote(""); noteCheck.reset(); }} disabled={review.isPending} aria-label={`${t("documents.reject")}: ${t(KIND_LABEL[kind])}`} className={smallButtonClass.quietDanger}>
                         <X className="size-4" aria-hidden />{t("documents.reject")}
                       </button>
                     </div>

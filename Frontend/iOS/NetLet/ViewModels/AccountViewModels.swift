@@ -514,6 +514,27 @@ enum OrderWording {
         return date(parsed, language: language)
     }
 
+    /// "November 2026" from a `yyyy-mm` key — the finance report's months,
+    /// which are UTC buckets and say so, so it is read and written in UTC (the
+    /// web's `monthLabel`). A key it cannot read is given back as it came.
+    static func month(_ key: String, language: Language) -> String {
+        let parsed = KeptFormatters.date(from: key, key: "month|read") {
+            let reader = DateFormatter()
+            reader.dateFormat = "yyyy-MM"
+            reader.locale = Locale(identifier: "en_US_POSIX")
+            reader.timeZone = TimeZone(identifier: "UTC")
+            return reader
+        }
+        guard let parsed, key.count == 7 else { return key }
+        return isolated(KeptFormatters.date(parsed, key: "month|\(language.rawValue)") {
+            let formatter = DateFormatter()
+            formatter.locale = language.dateLocale
+            formatter.timeZone = TimeZone(identifier: "UTC")
+            formatter.setLocalizedDateFormatFromTemplate("MMMMy")
+            return formatter
+        })
+    }
+
     /// Every date in Kuwait's time, whoever is reading — the web's `SHOP_TIME_ZONE`.
     /// Written by formatters made once (`KeptFormatters`): a list of orders
     /// or notices writes one of these a row.

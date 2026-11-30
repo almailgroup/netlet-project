@@ -254,6 +254,26 @@ describe("a product's journey from the admin portal to the shop", () => {
     })).rejects.toThrow();
   });
 
+  /* Registration refuses a password of a common shape at any length, and the
+     comment on these two schemas said an administrator could set nothing
+     weaker than the person could set themselves — yet both took "password1".
+     The new-team-member form already refused it (`team.ts`). */
+  it("refuses a common password for a store's owner or a new member, as sign-up does", async () => {
+    const [admin] = await db.select().from(users).where(eq(users.id, ids.admin));
+    const adminCaller = appRouter.createCaller(contextFor(admin as User));
+    await expect(adminCaller.inventory.vendors.create({
+      name: "Weak Owner Store",
+      slug: "weak-owner-store",
+      owner: { email: "weak-owner@example.test", password: "password1" },
+    })).rejects.toThrow(/auth\.passwordTooWeak/);
+    await expect(adminCaller.inventory.vendors.addNewMember({
+      vendorId: ids.vendor,
+      email: "weak-member@example.test",
+      password: "password1",
+      role: "staff",
+    })).rejects.toThrow(/auth\.passwordTooWeak/);
+  });
+
   it("refuses a vendor owner who tries to award themselves a badge", async () => {
     /* FORBIDDEN specifically: a test that accepts any throw would pass on a
        typo in the procedure name just as happily. */

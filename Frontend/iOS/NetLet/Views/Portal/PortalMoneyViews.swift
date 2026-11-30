@@ -56,7 +56,7 @@ struct PortalFinanceView: View {
                         PortalSectionHeading(title: l.t("admin.financeByMonth"), note: l.t("admin.financeMonthNote"))
                         ForEach(report.months, id: \.self) { row in
                             PortalCard {
-                                Text(latin(row.month)).font(.inter(15, .bold)).foregroundStyle(Brand.navy)
+                                Text(OrderWording.month(row.month, language: l.current)).font(.inter(15, .bold)).foregroundStyle(Brand.navy)
                                 FigureGrid(figures: figures(row.paidLines + row.refundedLines, row.gross, row.refunded, row.net, row.commission, row.vendorNet))
                             }
                         }
@@ -129,7 +129,7 @@ struct PortalFinanceView: View {
                         }
                         ForEach(seller.weeks, id: \.self) { week in
                             Divider()
-                            Text("\(l.t("admin.payoutWeekColumn")) \(latin(week.weekStart))").font(.inter(12, .semibold)).foregroundStyle(Brand.muted)
+                            Text("\(l.t("admin.payoutWeekColumn")) \(OrderWording.day(week.weekStart, language: l.current))").font(.inter(12, .semibold)).foregroundStyle(Brand.muted)
                             FigureGrid(figures: [
                                 (l.t("admin.financeLinesColumn"), "\(week.lines)"), (l.t("admin.financeSales"), amount(week.gross)),
                                 (l.t("admin.financeRefunded"), amount(week.refunded)), (l.t("admin.financeCommission"), amount(week.commission)),

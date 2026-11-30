@@ -18,10 +18,11 @@
  */
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, Notice, PageHeader, Pill, Segmented, SectionHeading, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, Notice, PageHeader, Pill, ProblemLine, Segmented, SectionHeading, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { BUNDLE_NOTE_MAX, bundleAnswerProblem } from "@shared/commerce/bundles";
 import { Thumb } from "@/components/product/Thumb";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
@@ -76,6 +77,7 @@ function Bundles({ actor }: { actor: Actor }) {
     onSuccess: () => {
       toast.success(t("admin.bundleSaved"));
       setName(""); setPrice(""); setMembers([]);
+      check.reset();
       refresh();
     },
     onError: error => toast.error(tError(error.message)),
@@ -93,6 +95,13 @@ function Bundles({ actor }: { actor: Actor }) {
   const priced = AMOUNT.test(price.trim());
   const saving = priced && members.length >= 2 ? subtractMoney(separately, price.trim()) : null;
   const noSaving = saving !== null && compareMoney(saving, "0") <= 0;
+  /* Each problem said with the press, the first focused: Save greyed out
+     over an empty name, a missing price or one item, with no sentence. */
+  const check = useFormProblems({
+    name: name.trim() ? null : "admin.bundleNeedName",
+    price: !priced ? "admin.bundleNeedPrice" : noSaving ? "bundle.noSaving" : null,
+    members: members.length >= 2 ? null : "bundle.tooFew",
+  }, { name: "bundle-name", price: "bundle-price", members: "bundle-members" });
 
   /* Picking the same option twice adds one more of it: the server reads a
      repeated variant as an unknown item, which is the wrong thing to be told. */
@@ -110,8 +119,8 @@ function Bundles({ actor }: { actor: Actor }) {
         footer={
           <button
             type="button"
-            disabled={save.isPending || !name.trim() || !priced || members.length < 2 || noSaving}
-            onClick={() => save.mutate({
+            disabled={save.isPending}
+            onClick={() => check.passes() && save.mutate({
               name: name.trim(),
               /* A seller's own bundle carries their vendor; an admin's carries
                  null, which is what lets it span two shops. */
@@ -127,19 +136,20 @@ function Bundles({ actor }: { actor: Actor }) {
         }
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("admin.bundleName")}>
-            <input dir="auto" value={name} maxLength={200} onChange={event => setName(event.target.value)} className={fieldClass} />
+          <Field label={t("admin.bundleName")} error={check.shown("name") ? t(check.shown("name")!) : undefined}>
+            <input id="bundle-name" dir="auto" value={name} maxLength={200} onChange={event => setName(event.target.value)} className={fieldClass} />
           </Field>
           <Field
             label={t("admin.bundlePrice")}
-            error={noSaving ? t("bundle.noSaving") : undefined}
+            error={noSaving ? t("bundle.noSaving") : check.shown("price") ? t(check.shown("price")!) : undefined}
             hint={members.length ? t("admin.bundleTotalSeparately", { amount: amount(separately) }) + (saving && !noSaving ? ` · ${t("admin.bundleSavingLine", { amount: amount(saving) })}` : "") : undefined}
           >
-            <input dir="ltr" inputMode="decimal" placeholder="0.000" value={price} onChange={event => setPrice(event.target.value.replace(/[^\d.]/g, ""))} className={fieldClass} />
+            <input id="bundle-price" dir="ltr" inputMode="decimal" placeholder="0.000" value={price} onChange={event => setPrice(event.target.value.replace(/[^\d.]/g, ""))} className={fieldClass} />
           </Field>
         </div>
 
-        <h3 className="mt-6 text-[14px] font-bold text-[#0a285a]">{t("admin.bundleMembers")}</h3>
+        <h3 id="bundle-members" tabIndex={-1} aria-describedby={check.shown("members") ? "bundle-members-problem" : undefined} className="mt-6 text-[14px] font-bold text-[#0a285a] outline-none">{t("admin.bundleMembers")}</h3>
+        {check.shown("members") ? <ProblemLine id="bundle-members-problem" className="mt-1">{t(check.shown("members")!)}</ProblemLine> : null}
         {members.length === 0 ? (
           <p className="mt-2 rounded-xl border border-dashed border-[#cfd9e6] bg-[#fafbfd] px-4 py-5 text-center text-[13px] ink-muted">{t("admin.bundleNoItems")}</p>
         ) : (

@@ -31,6 +31,7 @@ import { isValidMeasure, SELL_UNITS, unitPrice, type SellUnit } from "@shared/co
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySpeed";
 import { SIZE_CLASSES, vehicleFor, type SizeClass } from "@shared/commerce/vehicle";
 import { fieldsFor, freeFormRows, mergeAttributes, shownOption } from "@shared/commerce/attributeSchema";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { privatePageMeta } from "@shared/seo";
 import { can, type Actor } from "@shared/inventory/permissions";
@@ -42,7 +43,7 @@ import { toast } from "sonner";
 import { CatalogueEditor } from "@/components/admin/CatalogueEditor";
 import { PhotoUpload } from "@/components/admin/PhotoUpload";
 import { DeleteProductDialog } from "@/components/admin/DeleteProductDialog";
-import { Card, PageHeader, buttonClass, fieldClass, isolate } from "@/components/admin/ui";
+import { Card, PageHeader, ProblemLine, buttonClass, fieldClass, isolate } from "@/components/admin/ui";
 import { ConditionChoice } from "@/components/admin/ConditionChoice";
 import { conditionOf } from "@shared/commerce/condition";
 import { StoreAvatar } from "@/components/admin/StoreAvatar";
@@ -917,7 +918,7 @@ function ProposeCommission({ vendorId, productId, mayStoreWide }: { vendorId: nu
   const [reason, setReason] = useState("");
   const refresh = () => void utils.commission.list.invalidate();
   const propose = trpc.commission.propose.useMutation({
-    onSuccess: () => { toast.success(t("commission.proposed")); setValue(""); setReason(""); refresh(); },
+    onSuccess: () => { toast.success(t("commission.proposed")); setValue(""); setReason(""); check.reset(); refresh(); },
     onError: error => toast.error(tError(error.message)),
   });
   const withdraw = trpc.commission.withdraw.useMutation({
@@ -925,7 +926,11 @@ function ProposeCommission({ vendorId, productId, mayStoreWide }: { vendorId: nu
     onError: error => toast.error(tError(error.message)),
   });
   const figure = { percent: kind === "percent" ? value : null, fixed: kind === "fixed" ? value : null };
-  const problem = value.trim() ? proposalFigureProblem(figure) : null;
+  /* A figure being typed is judged as it is typed; an empty box only once
+     Send is pressed — it greyed Send out with no sentence before. */
+  const figureId = `proposal-figure-${productId}`;
+  const check = useFormProblems({ figure: proposalFigureProblem(figure) }, { figure: figureId });
+  const problem = value.trim() ? proposalFigureProblem(figure) : check.shown("figure");
   const mine = (proposals.data?.rows ?? []).filter(row => (scope === "product" ? row.productId === productId : row.productId === null));
   const open = mine.find(row => row.status === "pending");
   const last = mine.find(row => row.status === "accepted" || row.status === "declined");
@@ -957,9 +962,10 @@ function ProposeCommission({ vendorId, productId, mayStoreWide }: { vendorId: nu
         </div>
       ) : (
         <form
+          noValidate
           onSubmit={event => {
             event.preventDefault();
-            if (!problem && value.trim()) propose.mutate({ vendorId, productId: scope === "product" ? productId : null, ...figure, reason: reason.trim() || null });
+            if (check.passes()) propose.mutate({ vendorId, productId: scope === "product" ? productId : null, ...figure, reason: reason.trim() || null });
           }}
         >
           {last ? (
@@ -977,14 +983,26 @@ function ProposeCommission({ vendorId, productId, mayStoreWide }: { vendorId: nu
             ))}
           </div>
           <div className="mt-3 grid gap-4 sm:grid-cols-[180px_1fr]">
-            <Labelled label={t(kind === "percent" ? "sell.commissionRate" : "sell.commissionFixed")} hint={problem ? t(problem) : undefined}>
-              <input dir="ltr" inputMode="decimal" value={value} onChange={event => setValue(event.target.value)} aria-invalid={problem ? true : undefined} className={inputClass} />
-            </Labelled>
+            <div>
+              <Labelled label={t(kind === "percent" ? "sell.commissionRate" : "sell.commissionFixed")}>
+                <input
+                  id={figureId}
+                  dir="ltr"
+                  inputMode="decimal"
+                  value={value}
+                  onChange={event => setValue(event.target.value)}
+                  aria-invalid={problem ? true : undefined}
+                  aria-describedby={problem ? `${figureId}-problem` : undefined}
+                  className={inputClass}
+                />
+              </Labelled>
+              {problem ? <ProblemLine id={`${figureId}-problem`} className="mt-1.5">{t(problem)}</ProblemLine> : null}
+            </div>
             <Labelled label={t("sell.commissionWhy")}>
               <input dir="auto" maxLength={MAX_PROPOSAL_REASON} value={reason} onChange={event => setReason(event.target.value)} className={inputClass} />
             </Labelled>
           </div>
-          <button type="submit" disabled={propose.isPending || !value.trim() || problem !== null} className={`${buttonClass.primary} mt-4`}>
+          <button type="submit" disabled={propose.isPending} className={`${buttonClass.primary} mt-4`}>
             {propose.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
             {t("commission.send")}
           </button>

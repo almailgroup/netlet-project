@@ -377,6 +377,41 @@ and each fix carries a test that fails without it. No migrations.
     already settled the rule. Seen at 1440 in English and 390 and 320 in
     Arabic, no sideways scroll. Test: `financeDates.test.ts`, failing on
     the old page.
+47. **Thirteen portal forms left their problems to the browser**, which said
+    them as a bubble in the browser's own language: an Arabic seller
+    disputing a return, booking a placement or asking for a sponsorship,
+    pasting a maker's page or reporting damage met "Please fill out this
+    field" in English, and most of those buttons were also greyed out over an
+    empty box with no sentence. Each is `noValidate` now and says its
+    problems under the box with the press, the first focused
+    (`useFormProblems`, the portal kit's `Field` error and `ProblemLine`):
+    the returns desk's reason, a delivery company's answer to a claim, the
+    bank's reference on a payout, the maker's address (the server's own
+    `urlProblem`), the store's damage report, a placement's and a
+    sponsorship's product and first day, and the emails and password on the
+    membership desk, People, the delivery companies and a store's team.
+    Walked at 1440 in English and 390 in Arabic: every press said its
+    sentence in the page's language with focus on the box, axe clean, no
+    sideways scroll. Test: `formValidation.test.ts`'s new portal half,
+    failing on all thirteen.
+    **And no portal button is greyed out over an empty box any more**: the
+    new-store form's Open the store, the fulfilment centre, a discount code
+    and a gift card, the bundle builder, a commission proposal and turning
+    down an applicant's paper each say what is missing with the press now
+    (the two AI-draft helpers stay, each with its sentence beside it). The
+    same test's second rule reads the portal too, failing on all of them.
+48. **An administrator could give a store's owner or a new member
+    "password1"**: both schemas held only the eight-character floor, while
+    their comment said an administrator could set nothing weaker than the
+    person could set themselves, and sign-up refuses a common shape at any
+    length (so did the NetLet team's form). Both refine on
+    `checkPassword().acceptable` now, and the store page's and the new-store
+    form's client say so first. Test: `storefront.e2e.test.ts`, failing
+    before.
+49. **The app's finance desk wrote its months and weeks as keys too**
+    ("2026-11", "Week 2026-09-27"): a month by its name and year now
+    (`OrderWording.month`, UTC), a week as the day it starts. Test:
+    `testAFinanceMonthIsSaidByItsName`. Held for the build after 359.
 
 ## Night of 18–19 November 2026
 

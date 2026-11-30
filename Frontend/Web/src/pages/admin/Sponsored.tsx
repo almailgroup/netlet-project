@@ -42,6 +42,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { useProductsByIds } from "@/hooks/useCatalog";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { shopHref } from "@/lib/portalHost";
@@ -214,6 +215,13 @@ function RequestForm() {
 
   const products = trpc.inventory.products.list.useQuery({ status: "published", query: search.trim() || undefined, pageSize: 50 });
   const validDays = Number.isInteger(days) && days >= 1 && days <= MAX_AD_DAYS;
+  /* Said under each box with the press, in the page's language — the date and
+     the length were the browser's bubbles, and the product a greyed button. */
+  const check = useFormProblems({
+    product: productId ? null : "admin.formNeedProduct",
+    startsOn: /^\d{4}-\d{2}-\d{2}$/.test(startsOn) ? null : "admin.formNeedDay",
+    days: validDays ? null : "ads.badLength",
+  }, { product: "sponsor-product", startsOn: "sponsor-starts", days: "sponsor-days" });
   const ask = useMemo(() => (productId && validDays && /^\d{4}-\d{2}-\d{2}$/.test(startsOn) ? { productId, startsOn, days } : null), [productId, startsOn, days, validDays]);
   const quote = trpc.sponsor.quote.useQuery(ask!, { enabled: Boolean(ask) });
   const answer = quote.data;
@@ -232,28 +240,28 @@ function RequestForm() {
   });
 
   return (
-    <form className="max-w-4xl" onSubmit={event => { event.preventDefault(); if (ready) setConfirming(true); }}>
+    <form className="max-w-4xl" noValidate onSubmit={event => { event.preventDefault(); if (!check.passes()) return; if (ready) setConfirming(true); else document.getElementById("sponsor-quote")?.focus(); }}>
       <Card
         title={t("sponsor.askTitle")}
         description={t("sponsor.askNote")}
-        footer={<button type="submit" disabled={!ready || send.isPending} className={buttonClass.primary}>{t("sponsor.send")}</button>}
+        footer={<button type="submit" disabled={send.isPending} className={buttonClass.primary}>{t("sponsor.send")}</button>}
       >
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <Field label={t("ads.findProduct")} className="sm:col-span-2">
               <input type="search" dir="auto" value={search} onChange={event => setSearch(event.target.value)} maxLength={160} className={fieldClass} />
             </Field>
-            <Field label={t("ads.product")} className="sm:col-span-2">
-              <Select value={productId ?? ""} onChange={event => setProductId(event.target.value ? Number(event.target.value) : null)} className={fieldClass}>
+            <Field label={t("ads.product")} className="sm:col-span-2" error={check.shown("product") ? t(check.shown("product")!) : undefined}>
+              <Select id="sponsor-product" value={productId ?? ""} onChange={event => setProductId(event.target.value ? Number(event.target.value) : null)} className={fieldClass}>
                 <option value="">—</option>
                 {(products.data?.rows ?? []).map(product => <option key={product.id} value={product.id}>{product.title}</option>)}
               </Select>
             </Field>
-            <Field label={t("ads.startsOn")}>
-              <input type="date" value={startsOn} min={today} max={addDays(today, MAX_AD_LEAD_DAYS)} onChange={event => setStartsOn(event.target.value)} required className={fieldClass} />
+            <Field label={t("ads.startsOn")} error={check.shown("startsOn") ? t(check.shown("startsOn")!) : undefined}>
+              <input id="sponsor-starts" type="date" value={startsOn} min={today} max={addDays(today, MAX_AD_LEAD_DAYS)} onChange={event => setStartsOn(event.target.value)} className={fieldClass} />
             </Field>
             <Field label={t("ads.days", { max: MAX_AD_DAYS })} error={validDays ? undefined : t("ads.badLength")}>
-              <input type="number" inputMode="numeric" min={1} max={MAX_AD_DAYS} value={Number.isFinite(days) ? days : ""} onChange={event => setDays(Math.trunc(Number(event.target.value)))} required className={fieldClass} />
+              <input id="sponsor-days" type="number" inputMode="numeric" min={1} max={MAX_AD_DAYS} value={Number.isFinite(days) ? days : ""} onChange={event => setDays(Math.trunc(Number(event.target.value)))} className={fieldClass} />
             </Field>
             <Field label={t("sponsor.noteLabel")} optional hint={t("sponsor.noteHint")} className="sm:col-span-2">
               <textarea dir="auto" value={note} maxLength={SPONSOR_NOTE_MAX} onChange={event => setNote(event.target.value)} rows={2} className={textareaClass} />
@@ -270,7 +278,7 @@ function RequestForm() {
           )}
         </div>
 
-        <div className="mt-4" aria-live="polite">
+        <div className="outline-none mt-4" aria-live="polite" id="sponsor-quote" tabIndex={-1}>
           {ask && answer ? (
             <div className="rounded-xl border border-[#e1e7ef] bg-[#fafbfd] px-4 py-3 text-[13px] leading-6 text-[#0a285a]">
               <p className="text-[15px] font-bold">

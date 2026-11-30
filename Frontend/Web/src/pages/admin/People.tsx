@@ -21,7 +21,9 @@ import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { emailProblem } from "@/components/admin/emailProblem";
 import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { can, VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
@@ -320,25 +322,29 @@ function AddToVendor({ vendors, loading, pending, onAdd }: {
   const [email, setEmail] = useState("");
   const [vendorId, setVendorId] = useState("");
   const [role, setRole] = useState<VendorRole>("staff");
+  const check = useFormProblems(
+    { email: emailProblem(email), store: vendorId ? null : "admin.formNeedStore" },
+    { email: "add-to-store-email", store: "add-to-store-store" },
+  );
 
   if (!vendors.length && !loading) return null;
 
   return (
-    <form onSubmit={event => { event.preventDefault(); if (vendorId && email.trim()) onAdd(Number(vendorId), email.trim(), role); }}>
+    <form noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) onAdd(Number(vendorId), email.trim(), role); }}>
       <Card
         title={t("admin.addToVendor")}
         footer={
-          <button type="submit" disabled={pending || !vendorId || !email.trim()} className={buttonClass.primary}>
+          <button type="submit" disabled={pending} className={buttonClass.primary}>
             <UserPlus className="size-4" aria-hidden />{t("admin.addMember")}
           </button>
         }
       >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem]">
-          <Field label={t("admin.emailAddress")}>
-            <input dir="ltr" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={t("admin.emailPlaceholder")} className={fieldClass} />
+          <Field label={t("admin.emailAddress")} error={check.shown("email") ? t(check.shown("email")!) : undefined}>
+            <input id="add-to-store-email" dir="ltr" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={t("admin.emailPlaceholder")} className={fieldClass} />
           </Field>
-          <Field label={t("admin.newStore")}>
-            <Select value={vendorId} onChange={event => setVendorId(event.target.value)} className={fieldClass}>
+          <Field label={t("admin.newStore")} error={check.shown("store") ? t(check.shown("store")!) : undefined}>
+            <Select id="add-to-store-store" value={vendorId} onChange={event => setVendorId(event.target.value)} className={fieldClass}>
               <option value="" disabled>{t("admin.chooseStore")}</option>
               {vendors.map(vendor => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
             </Select>
