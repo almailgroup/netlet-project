@@ -38,7 +38,16 @@ export function MembershipCard() {
       void utils.membership.mine.invalidate();
       void utils.rewards.mine.invalidate();
     },
-    onError: error => { setAsking(false); toast.error(tError(error.message)); },
+    onError: error => {
+      setAsking(false);
+      toast.error(tError(error.message));
+      /* A failure may be an answer lost on its way back, with the months
+         bought and the points spent: read both again, so a second press is
+         made over what the account holds now and never buys them twice
+         unseen. */
+      void utils.membership.mine.invalidate();
+      void utils.rewards.mine.invalidate();
+    },
   });
 
   const forSale = pointsPerMonth > 0;

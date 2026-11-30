@@ -1402,8 +1402,11 @@ struct MembershipCard: View {
         }
         if done, let answer {
             app.toast(l.t("membership.bought", ["date": OrderWording.date(answer.endsAt, language: l.current)]))
-            await load()
         }
+        // Read again either way: a failure may be an answer lost on its way
+        // back, with the months bought and the points spent, and a second
+        // press has to be made over what the account holds now.
+        await load()
     }
 
     private func benefits(_ membership: MyMembership) -> [String] {

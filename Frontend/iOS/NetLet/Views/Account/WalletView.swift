@@ -217,9 +217,10 @@ struct PointsWallet: View {
         .confirmationDialog(l.t("rewards.convertTitle"), isPresented: $asking, titleVisibility: .visible) {
             Button(l.t("rewards.convert")) {
                 Task {
-                    if await app.attempt(done: "rewards.cashOutRequested", { _ = try await app.services.api.call(API.cashOutRewards) }) {
-                        await reload()
-                    }
+                    _ = await app.attempt(done: "rewards.cashOutRequested", { _ = try await app.services.api.call(API.cashOutRewards) })
+                    // Read again either way: a failure may be an answer lost on
+                    // its way back with the points already converted.
+                    await reload()
                 }
             }
             Button(l.t("common.cancel"), role: .cancel) {}

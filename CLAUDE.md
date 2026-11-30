@@ -3653,6 +3653,15 @@ orders, at 320, 390 and 1440 in both languages, axe clean. A session that
 ended (a 401) is a refusal and still says "could not be placed" over the
 sign-in card, the bag kept.
 
+**And a spend that failed reads the account again.** Buying membership with
+points and converting points to money are the two other presses a shopper
+makes that take something: after a failure the membership card and the wallet
+left the old balance on screen under "could not be reached, try again", and a
+second press over an answer that was only lost bought the months a second
+time. Both ask again what the account holds after any failure
+(`spendReadAgain.test.ts`; the app's `MembershipCard.buy` and the wallet's
+conversion reload either way), so a retry is made over the truth.
+
 **The order reference is not the serial id.** `NL-20260915-QRTVW` carries the
 date so support can find it without a lookup, and a random tail so a shopper who
 orders twice cannot tell how many orders NetLet took in between. The alphabet

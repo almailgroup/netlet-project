@@ -809,6 +809,11 @@ were widened each time one got past them, on the website and in the app.
     and in the app. Walked with the answer cut on its way back, in both
     languages. A session that has expired is still said as not placed, with
     the sign-in offered and the cart kept.
+81. **Buying membership or converting points re-reads the account after a
+    failure.** The same lost-answer trap, smaller: if the answer was lost
+    after the points were spent, the card kept showing the old balance and a
+    second press would have bought the months again. After any failure the
+    website and the app now read the membership and the points again first.
 
 ## Night of 18–19 November 2026
 

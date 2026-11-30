@@ -41,7 +41,13 @@ export function PointsWallet({ view }: { view: RewardsView }) {
       setAsking(false);
       void utils.rewards.mine.invalidate();
     },
-    onError: error => toast.error(tError(error.message)),
+    onError: error => {
+      toast.error(tError(error.message));
+      /* The answer may have been lost with the points already converted:
+         the balance is read again rather than left as it was. */
+      setAsking(false);
+      void utils.rewards.mine.invalidate();
+    },
   });
 
   return (
