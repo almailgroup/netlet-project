@@ -162,7 +162,7 @@ function Lookup() {
           setAsked(query);
         }}
       >
-        <label className="min-w-0 flex-1" htmlFor={fieldId}>
+        <label className="min-w-0 flex-1 basis-56" htmlFor={fieldId}>
           <span className="block text-[12px] font-semibold ink-muted">{t("gift.lookupLabel")}</span>
           <input
             id={fieldId}

@@ -2639,7 +2639,9 @@ and points at the wrong element.
 basis.** `flex-1` is a basis of nothing, so the column never wraps under its
 neighbour: it stays on the line, squeezed to a sliver, and what is inside it
 spills off the screen — the guide editor's "Upload a photo" ran 68px past a
-320 phone beside the step's 192px picture. `basis-56` (the occasions list's,
+320 phone beside the step's 192px picture. The gift finder's field was the same shape
+beside its Find button, squeezed to 155px at 390 with its example cut to
+"…ورة 5012 3456" (`giftFinderWidth.test.ts`). `basis-56` (the occasions list's,
 and now the guide step's) lets it drop under the picture when there is no
 room. `.scratch/full-sweep.mjs` (every route, every role, 320, 390 and 1440 in
 both languages, and any other width asked for — `en@1024`) is what finds

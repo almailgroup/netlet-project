@@ -272,6 +272,11 @@ and each fix carries a test that fails without it. No migrations.
     the Arabic /sell broke at its hyphen. The form, the agreement page and
     the applications desk say it as a date ("26 October 2026", "26 أكتوبر
     2026"). Test: `agreementVersion.test.ts`. The app's tick box is queued.
+38. **The gift finder's field was squeezed on a phone**, its example cut
+    to "…ورة 5012 3456" — the one line saying it takes a name as well as a
+    number. The Find button drops under the field when the row is short;
+    the example fits at 320, 390 and 1440 in both languages. Test:
+    `giftFinderWidth.test.ts`.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed
