@@ -36,6 +36,14 @@ final class MoneyTests: XCTestCase {
         XCTAssertTrue(Money(fils: 24_375).formatted(.ar).contains("24"))
     }
 
+    /// An invoice's amounts: its footnote says "to three decimal places".
+    func testADocumentsAmountIsWrittenInFull() {
+        XCTAssertTrue(Money(fils: 75_000).exact(.en).contains("75.000"))
+        XCTAssertTrue(Money(fils: 129_000).exact(.ar).contains("129.000"))
+        XCTAssertTrue(Money(fils: 24_375).exact(.en).contains("24.375"))
+        XCTAssertTrue(Money.zero.exact(.en).contains("0.000"))
+    }
+
     func testDecodesBothShapesTheAPIUses() throws {
         let decoder = JSONDecoder()
         let object = try decoder.decode(Money.self, from: Data(#"{"amount":"4.750","currencyCode":"KWD"}"#.utf8))

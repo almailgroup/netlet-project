@@ -7387,7 +7387,19 @@ accountant as often as it is read by the shopper. The second-language line uses
 implement as `-webkit-match-parent`, so the utility carries both; the bare
 standard value silently did nothing in Chromium and the Arabic drifted to the
 far edge of every column. Merchant-typed names on it are `<bdi>`, so a Latin
-store name sits on the Arabic page's side.
+store name sits on the Arabic page's side — **and a block-level one carries
+`align-parent` too**: a `<bdi>` drawn as a block takes its own direction and
+with it its own side, so on the Arabic invoice "Acme Home" and "Baby
+stroller" stood at the far left edge, away from the "البائع" they belong
+under, whatever this paragraph said. Seen by printing the page, not by
+reading it (`invoiceAmounts.test.ts`).
+
+**Every amount on it is written in full** — "KWD 75.000", never the shop's
+clean "KWD 75" (`formatMoney`'s `exact`, the app's `Money.exact`): its own
+footnote says "Amounts in Kuwaiti dinar, to three decimal places", and a
+whole dinar was printed without them. The invoice, a credit note and the page
+that checks one; the order page and the receipt keep the shop's way. Under
+print media at A4's width the page is the document alone, in both languages.
 
 **Anybody holding the paper can check it.** Each document carries a random
 `verify_code` issued with it — random rather than derived from a secret, so

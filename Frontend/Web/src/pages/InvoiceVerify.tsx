@@ -51,7 +51,7 @@ export default function InvoiceVerify() {
               <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
                 <dt className="ink-muted">{t("invoice.number")}</dt><dd className="font-bold"><bdi dir="ltr">{found.number}</bdi></dd>
                 <dt className="ink-muted">{t("invoice.issued")}</dt><dd className="font-bold">{gregorianDate(found.issuedAt, locale)} · {hijriDate(found.issuedAt, locale)}</dd>
-                <dt className="ink-muted">{t(found.kind === "credit_note" ? "invoice.creditTotal" : "invoice.total")}</dt><dd className="font-bold">{formatMoney(found.total, { currencyCode: found.currency, locale })}</dd>
+                <dt className="ink-muted">{t(found.kind === "credit_note" ? "invoice.creditTotal" : "invoice.total")}</dt><dd className="font-bold">{formatMoney(found.total, { currencyCode: found.currency, locale, exact: true })}</dd>
                 <dt className="ink-muted">{t("invoice.issuer")}</dt><dd className="font-bold"><bdi>{found.issuerName}</bdi>{found.issuerLicence ? <> · <bdi dir="ltr">{found.issuerLicence}</bdi></> : null}</dd>
                 <dt className="ink-muted">{t("invoice.soldBy")}</dt><dd className="font-bold">{found.sellers.map((name, index) => <span key={index} className="block"><bdi>{name}</bdi></span>)}</dd>
               </dl>

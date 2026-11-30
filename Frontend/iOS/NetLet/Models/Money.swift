@@ -73,6 +73,15 @@ struct Money: Codable, Hashable, Comparable, Sendable {
         return KeptFormatters.currency(value, code: currencyCode, digits: whole ? 0 : 3, language: language) ?? "\(currencyCode) \(amount)"
     }
 
+    /// The amount in full, a whole one too — "KWD 75.000". A document's
+    /// figure: an invoice says "to three decimal places" in its own footnote
+    /// and is read by an accountant, where a shelf's price is drawn clean.
+    /// The web's `formatMoney` with `exact`.
+    func exact(_ language: Language) -> String {
+        let value = NSDecimalNumber(mantissa: UInt64(abs(fils)), exponent: -3, isNegative: fils < 0)
+        return KeptFormatters.currency(value, code: currencyCode, digits: 3, language: language) ?? "\(currencyCode) \(amount)"
+    }
+
     // MARK: Codable
 
     private enum CodingKeys: String, CodingKey {

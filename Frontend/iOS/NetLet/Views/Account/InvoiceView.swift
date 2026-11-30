@@ -118,7 +118,8 @@ struct InvoicePaper: View {
 
     private var doc: InvoiceDocument { record.document }
     private func t(_ key: String, _ params: [String: String] = [:]) -> String { Phrasebook.shared.text(key, language: language, params: params) }
-    private func money(_ amount: Money) -> String { amount.formatted(language) }
+    /// In full, a whole dinar too: the footnote says "to three decimal places".
+    private func money(_ amount: Money) -> String { amount.exact(language) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -388,7 +389,7 @@ struct InvoiceVerifyView: View {
                             .foregroundStyle(Brand.success)
                         fact(l.t("invoice.number"), found.number, leftToRight: true)
                         fact(l.t("invoice.issued"), InvoiceWording.gregorian(found.issuedAt, l.current) + " · " + InvoiceWording.hijri(found.issuedAt, l.current))
-                        fact(l.t(found.kind == "credit_note" ? "invoice.creditTotal" : "invoice.total"), found.total.formatted(l.current))
+                        fact(l.t(found.kind == "credit_note" ? "invoice.creditTotal" : "invoice.total"), found.total.exact(l.current))
                         fact(l.t("invoice.issuer"), [found.issuerName, found.issuerLicence].compactMap { $0 }.joined(separator: " · "))
                         fact(l.t("invoice.soldBy"), found.sellers.joined(separator: "\n"))
                         if found.corrected {

@@ -791,6 +791,15 @@ were widened each time one got past them, on the website and in the app.
     returns and payout runs were checked for the same fault and already had
     their own protection. *Held until the Mac build above finishes, since it
     changes the app's words too.*
+79. **An invoice writes its amounts in full, and its names sit where they
+    belong.** Printed on A4 in both languages to see how it comes out: the
+    page prints as the document alone, as it should. Two things were off.
+    Its footnote says "to three decimal places" while a whole amount printed
+    as "KWD 75"; every amount on an invoice, a credit note and the page that
+    checks one is now in full ("KWD 75.000"), on the website and in the app.
+    And on the Arabic invoice an English store or product name stood at the
+    far left edge, away from its heading; it sits under its heading now.
+    Checked at 320 and 390 in both languages: no sideways scroll, axe clean.
 
 ## Night of 18–19 November 2026
 

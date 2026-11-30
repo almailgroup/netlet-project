@@ -17,6 +17,17 @@ describe("formatMoney", () => {
     expect(formatMoney({ amount: "129", currencyCode: "KWD" })).not.toContain("129.000");
   });
 
+  // A document says its amounts in full: an invoice whose footnote reads "to
+  // three decimal places" printed a whole dinar as "KWD 75".
+  it("writes a whole amount in full when asked for the exact figure", () => {
+    expect(formatMoney("75", { exact: true })).toContain("75.000");
+    expect(formatMoney({ amount: "129", currencyCode: "KWD" }, { exact: true, locale: "ar" })).toContain("129.000");
+    expect(formatMoney("24.375", { exact: true })).toContain("24.375");
+    expect(formatMoney("12", { currencyCode: "USD", exact: true })).toContain("12.00");
+    // And the shop's own prices stay clean.
+    expect(formatMoney("75")).not.toContain("75.000");
+  });
+
   it("still uses two decimals for a two-decimal currency", () => {
     expect(formatMoney({ amount: "12.34", currencyCode: "USD" })).toContain("12.34");
   });

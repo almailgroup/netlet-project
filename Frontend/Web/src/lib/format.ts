@@ -57,7 +57,13 @@ export function formatCount(value: number, locale: LocaleCode = "en"): string {
  */
 export function formatMoney(
   value: Money | string | number,
-  options?: { currencyCode?: string; locale?: LocaleCode },
+  options?: {
+    currencyCode?: string;
+    locale?: LocaleCode;
+    /** Every decimal the currency has, a whole amount too: a document's
+        figure ("KWD 75.000"), where a shelf's price is drawn clean. */
+    exact?: boolean;
+  },
 ): string {
   let amountNum: number;
   let code: string;
@@ -82,8 +88,10 @@ export function formatMoney(
     // 24.375, and a total that does not match the parts is the fastest way to
     // lose a shopper's trust.
     //
-    // A whole amount still renders clean: 129, not 129.000.
-    const whole = amountNum % 1 === 0;
+    // A whole amount still renders clean: 129, not 129.000 — but for a
+    // document (`exact`), whose amounts an accountant reads to the fil: an
+    // invoice saying "to three decimal places" printed "KWD 75".
+    const whole = !options?.exact && amountNum % 1 === 0;
     return formatterFor(options?.locale ?? "en", code, whole).format(amountNum);
   } catch {
     return `$${amountNum.toFixed(0)}`;

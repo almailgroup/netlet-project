@@ -90,7 +90,9 @@ export default function Invoice() {
 
 function Document({ document: doc, credits, verifyCode }: { document: InvoiceDocument; credits: { number: string; total: string; issuedAt: Date | string }[]; verifyCode: string }) {
   const { t, locale } = useTranslation();
-  const money = (amount: string) => formatMoney(amount, { currencyCode: doc.currency, locale });
+  /* In full, a whole dinar too ("KWD 75.000"): the footnote says "to three
+     decimal places", and the shop's clean "KWD 75" contradicted it. */
+  const money = (amount: string) => formatMoney(amount, { currencyCode: doc.currency, locale, exact: true });
   const isCredit = doc.kind === "credit_note";
 
   return (
@@ -205,7 +207,7 @@ function SellerBlock({ seller, money }: { seller: InvoiceSeller; money: (amount:
     <section className="border-b border-[#e6e9ef] py-5">
       <p className="text-[12px] font-extrabold uppercase tracking-wide"><Both k="invoice.soldBy" /></p>
       <h2 className="mt-1 text-sm font-extrabold">
-        <bdi className="block">{seller.name}</bdi>
+        <bdi className="block align-parent">{seller.name}</bdi>
         {seller.nameAr ? <span lang="ar" dir="rtl" className="block align-parent">{seller.nameAr}</span> : null}
       </h2>
       <Registration licence={seller.licence} underPlatformLicence={seller.underPlatformLicence} />
@@ -225,9 +227,9 @@ function SellerBlock({ seller, money }: { seller: InvoiceSeller; money: (amount:
             {seller.lines.map((line, index) => (
               <tr key={index} className="border-b border-[#f0f2f6] align-top">
                 <td className="py-2">
-                  <bdi className="block font-bold">{line.title}</bdi>
+                  <bdi className="block align-parent font-bold">{line.title}</bdi>
                   {line.titleAr ? <span lang="ar" dir="rtl" className="block align-parent">{line.titleAr}</span> : null}
-                  {line.variantTitle && line.variantTitle !== "Default" ? <bdi className="block text-[#536b8c]">{line.variantTitle}</bdi> : null}
+                  {line.variantTitle && line.variantTitle !== "Default" ? <bdi className="block align-parent text-[#536b8c]">{line.variantTitle}</bdi> : null}
                   {line.sku ? <span className="block text-[12px] text-[#536b8c]"><bdi dir="ltr">{line.sku}</bdi></span> : null}
                   {line.discount ? (
                     <span className="block text-[12px] font-semibold text-[#2f5d33]">
