@@ -10965,6 +10965,19 @@ the page had drawn. Three things said something false:
   sentences — and the web focuses the first (`OrderLookup.test.ts`, which
   failed on the old form).
 
+- **No shop form leaves a problem to the browser** (`formValidation.test.ts`):
+  a `<form>` the browser validates answers an empty `required` box, an email
+  or a link of the wrong shape, or a day outside its `min`/`max` with its own
+  bubble, in the browser's language and read by nothing the shop wrote. Five
+  more did besides Find an order — the refund and return forms' note for
+  "Another reason", the affiliate join's name (whose Join was also greyed out
+  while it was empty), a parcel's damage claim (its items, what happened and
+  the photo's https link, Report greyed out with none chosen) and Subscribe &
+  Save's first day, which now asks `subscriptionProblem`, the server's rule.
+  Each is `noValidate`, says the server's own sentence under the box with the
+  press and focuses it. The guard reads every shop form; the portal's are
+  its staff's and left as they are.
+
 - **The help centre's answer that could not be read still leads somewhere.**
   An issue chosen, an order picked and `support.selfHelp` failing left the
   page with nothing under the order: in the app no answer, no Try again and

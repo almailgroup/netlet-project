@@ -12,7 +12,7 @@
  * its reason — "perishable groceries can't be returned for a change of mind" is
  * an answer, and a missing button is not.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
@@ -114,6 +114,9 @@ export function LineReturnForm({ reference, line, onDone, onCancel }: { referenc
   const [kind, setKind] = useState<ReturnKind>("refund");
   const [reason, setReason] = useState<ReturnReason>("damaged");
   const [note, setNote] = useState("");
+  /* "Another reason" needs the words, the server's rule, said under the box. */
+  const [noteMissing, setNoteMissing] = useState(false);
+  const noteId = useId();
   const ask = trpc.orders.requestReturn.useMutation({
     onSuccess: reply => {
       toast.success(t(reply.status === "approved" ? "returns.toastApproved" : reply.status === "declined" ? "returns.toastDeclined" : "returns.toastRequested"));
@@ -128,8 +131,14 @@ export function LineReturnForm({ reference, line, onDone, onCancel }: { referenc
     <form
       className="mt-3 rounded-2xl border border-[#d5dfeb] bg-white p-4"
       aria-label={t("returns.start")}
+      noValidate
       onSubmit={event => {
         event.preventDefault();
+        if (reason === "other" && !note.trim()) {
+          setNoteMissing(true);
+          document.getElementById(noteId)?.focus();
+          return;
+        }
         ask.mutate({ reference, orderItemId: line.id, kind, reason, note: note.trim() || null });
       }}
     >
@@ -149,7 +158,7 @@ export function LineReturnForm({ reference, line, onDone, onCancel }: { referenc
         <span className="block text-[12px] font-extrabold ink-muted">{t("returns.why")}</span>
         <Select
           value={reason}
-          onChange={event => setReason(event.target.value as ReturnReason)}
+          onChange={event => { setReason(event.target.value as ReturnReason); setNoteMissing(false); }}
           className="mt-1 h-11 w-full rounded-xl border border-[#d5dfeb] bg-white px-3 text-[13px] text-[#0a285a]"
         >
           {RETURN_REASONS.map(option => <option key={option} value={option}>{t(REASON_LABEL[option])}</option>)}
@@ -158,15 +167,18 @@ export function LineReturnForm({ reference, line, onDone, onCancel }: { referenc
       <label className="mt-3 block">
         <span className="block text-[12px] font-extrabold ink-muted">{t(reason === "other" ? "returns.noteRequired" : "returns.noteOptional")}</span>
         <textarea
+          id={noteId}
           value={note}
-          onChange={event => setNote(event.target.value)}
+          onChange={event => { setNote(event.target.value); setNoteMissing(false); }}
           maxLength={MAX_RETURN_NOTE}
           rows={2}
           dir="auto"
-          required={reason === "other"}
+          aria-invalid={noteMissing ? true : undefined}
+          aria-describedby={noteMissing ? `${noteId}-problem` : undefined}
           className="glass-field mt-1 w-full rounded-2xl px-3 py-2 text-sm"
         />
       </label>
+      {noteMissing ? <p id={`${noteId}-problem`} className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t("returns.needsReason")}</p> : null}
       <p className="mt-2 text-[12px] leading-5 ink-muted">{t("returns.howItWorks")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="submit" disabled={ask.isPending} className="glass-navy type-control pressable min-h-11 rounded-full px-4 py-2 disabled:opacity-60 pointer-fine:min-h-9">

@@ -92,6 +92,9 @@ function Join() {
   const [displayName, setDisplayName] = useState(() => suggestedDisplayName(user?.name) ?? "");
   const [agreed, setAgreed] = useState(false);
   const [refused, setRefused] = useState(false);
+  /* The name is said missing under its box with the press; Join was greyed
+     out with nothing beside it while the box was empty. */
+  const [nameMissing, setNameMissing] = useState(false);
   const join = trpc.affiliates.join.useMutation({
     onSuccess: () => {
       toast.success(t("affiliate.joined"));
@@ -120,8 +123,10 @@ function Join() {
 
       <form
         className={`${PANEL} space-y-4 p-5 sm:p-6`}
+        noValidate
         onSubmit={event => {
           event.preventDefault();
+          if (!displayName.trim()) { setNameMissing(true); document.getElementById("affiliate-name")?.focus(); return; }
           if (!agreed) { setRefused(true); return; }
           join.mutate({ displayName: displayName.trim() || null, acceptDisclosure: true });
         }}
@@ -129,15 +134,17 @@ function Join() {
         <label className="block">
           <span className="block text-[13px] font-bold text-[#0a285a]">{t("affiliate.displayName")}</span>
           <input
+            id="affiliate-name"
             value={displayName}
-            onChange={event => setDisplayName(event.target.value)}
+            onChange={event => { setDisplayName(event.target.value); setNameMissing(false); }}
             maxLength={80}
-            required
             autoComplete="given-name"
             dir="auto"
-            aria-describedby="affiliate-name-hint"
+            aria-invalid={nameMissing ? true : undefined}
+            aria-describedby={nameMissing ? "affiliate-name-error affiliate-name-hint" : "affiliate-name-hint"}
             className="glass-field mt-1.5 h-11 w-full rounded-xl px-4 text-[15px]"
           />
+          {nameMissing ? <span id="affiliate-name-error" className="mt-1.5 block text-[13px] font-semibold text-[#b3261e]">{t("affiliate.badName")}</span> : null}
           <span id="affiliate-name-hint" className="mt-1.5 block text-[12px] leading-5 ink-muted">{t("affiliate.displayNameHint")}</span>
         </label>
         <div>
@@ -156,7 +163,7 @@ function Join() {
         </div>
         <button
           type="submit"
-          disabled={!displayName.trim() || join.isPending}
+          disabled={join.isPending}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0a285a] px-6 text-[15px] font-bold text-white hover:bg-[#0d3372] disabled:opacity-60 sm:w-auto"
         >
           <Megaphone className="size-4" aria-hidden />

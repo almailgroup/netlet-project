@@ -25,7 +25,7 @@ import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
 import { ShieldAlert, Star, Truck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 type OrderDetail = NonNullable<inferRouterOutputs<AppRouter>["orders"]["get"]>;
@@ -278,6 +278,16 @@ function ReportDamage({ reference, currency, parcel, onDone }: { reference: stri
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [evidenceUrl, setEvidenceUrl] = useState("");
+  /* Each problem the server would refuse, said under its box with the press:
+     the browser said two in its own words and the third was a greyed button. */
+  const [tried, setTried] = useState(false);
+  const formId = useId();
+  const problems = {
+    lines: chosen.length === 0 ? "claims.noLines" : null,
+    description: !description.trim() ? "claims.needsDescription" : null,
+    evidence: evidenceUrl.trim() && !/^https:\/\//i.test(evidenceUrl.trim()) ? "claims.badEvidence" : null,
+  } as const;
+  const shown = (key: keyof typeof problems) => (tried ? problems[key] : null);
 
   /* The same ceiling the server holds a claim to, computed by the same
      function from the same frozen figures — so the hint cannot promise more
@@ -299,8 +309,16 @@ function ReportDamage({ reference, currency, parcel, onDone }: { reference: stri
   return (
     <form
       className="mt-4 rounded-xl border border-[#f3d2cc] bg-white p-4"
+      noValidate
       onSubmit={event => {
         event.preventDefault();
+        setTried(true);
+        const first = (["lines", "description", "evidence"] as const).find(key => problems[key]);
+        if (first) {
+          const box = document.getElementById(`${formId}-${first}`);
+          (box?.matches("fieldset") ? box.querySelector("input") : box)?.focus();
+          return;
+        }
         file.mutate({
           reference,
           lineIds: chosen,
@@ -313,7 +331,7 @@ function ReportDamage({ reference, currency, parcel, onDone }: { reference: stri
       <h5 className="text-sm font-extrabold text-[#0a285a]">{t("claims.reportHeading")}</h5>
       <p className="mt-1 text-[12px] leading-5 ink-muted">{t("claims.reportNote")}</p>
 
-      <fieldset className="mt-3">
+      <fieldset id={`${formId}-lines`} className="mt-3" aria-describedby={shown("lines") ? `${formId}-lines-problem` : undefined}>
         <legend className="text-[12px] font-extrabold ink-muted">{t("claims.whichItems")}</legend>
         <ul className="mt-1 space-y-1">
           {parcel.lines.map(line => (
@@ -331,6 +349,7 @@ function ReportDamage({ reference, currency, parcel, onDone }: { reference: stri
             </li>
           ))}
         </ul>
+        {shown("lines") ? <p id={`${formId}-lines-problem`} className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t("claims.noLines")}</p> : null}
       </fieldset>
 
       <label className="mt-3 block">
@@ -352,32 +371,39 @@ function ReportDamage({ reference, currency, parcel, onDone }: { reference: stri
       <label className="mt-3 block">
         <span className="block text-[12px] font-extrabold ink-muted">{t("claims.descriptionLabel")}</span>
         <textarea
+          id={`${formId}-description`}
           value={description}
           onChange={event => setDescription(event.target.value)}
           maxLength={MAX_CLAIM_DESCRIPTION}
           rows={3}
           dir="auto"
-          required
+          aria-invalid={shown("description") ? true : undefined}
+          aria-describedby={shown("description") ? `${formId}-description-problem` : undefined}
           className="glass-field mt-1 w-full rounded-2xl px-4 py-2.5 text-sm"
         />
       </label>
+      {shown("description") ? <p id={`${formId}-description-problem`} className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t("claims.needsDescription")}</p> : null}
 
       <label className="mt-3 block">
         <span className="block text-[12px] font-extrabold ink-muted">{t("claims.evidenceLabel")}</span>
         <input
+          id={`${formId}-evidence`}
           value={evidenceUrl}
           onChange={event => setEvidenceUrl(event.target.value)}
           type="url"
           dir="ltr"
           placeholder="https://"
+          aria-invalid={shown("evidence") ? true : undefined}
+          aria-describedby={shown("evidence") ? `${formId}-evidence-problem` : undefined}
           className="glass-field mt-1 w-full rounded-full px-4 py-2 text-sm"
         />
       </label>
+      {shown("evidence") ? <p id={`${formId}-evidence-problem`} className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t("claims.badEvidence")}</p> : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="submit"
-          disabled={file.isPending || chosen.length === 0}
+          disabled={file.isPending}
           className="glass-navy type-control pressable rounded-full px-4 py-2 disabled:opacity-60"
         >
           {t("claims.submit")}

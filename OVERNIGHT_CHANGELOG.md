@@ -89,7 +89,8 @@ and each fix carries a test that fails without it. No migrations.
   (29), the address book's wording and "for the driver", the help card's
   note (33: "until you press a card's button"), "Picked for you" naming a
   department or an occasion in Arabic (35), the agreement's version said as
-  a date (37), "Find an order" (40) and "Stop sharing" (41). It waits for
+  a date (37), "Find an order" (40), "Stop sharing" (41) and the empty
+  Returns list's steps (42). It waits for
   the preview run (357) to finish, since an app push would cancel it.
 
 ### Cycle 3 — 21:00 to 22:15 UTC
@@ -303,7 +304,19 @@ and each fix carries a test that fails without it. No migrations.
     (`swiftRefusals.test.ts`); it failed on this one, and the four others it
     found run by themselves (marking alerts read, a model's guess for an
     import, a device asking as the portal opens), each named with its reason.
-42. Swept the shop as a shopper, and both portals as NetLet and as a store,
+42. **Five more shop forms left their problems to the browser**: the refund
+    and return forms' note for "Another reason", the affiliate join's name
+    (Join was also greyed out while it was empty), a parcel's damage claim
+    (Report greyed out with no item chosen, and the browser's own bubble for
+    the description and the photo link) and Subscribe & Save's first day.
+    Each says the server's own sentence under the box with the press and
+    focuses it. Walked: the refund note and the join name at 320, 390 and
+    1440 in both languages, nothing sent, axe clean. A new test reads every
+    shop form for this (`formValidation.test.ts`); it found all five. And
+    the empty Returns list told shoppers to "press Request a refund", a
+    button the order no longer has; it names Edit order, the item and
+    Return now, with the other three such sentences (`returnSteps.test.ts`).
+43. Swept the shop as a shopper, and both portals as NetLet and as a store,
     at 1024 in both languages, the width between a phone and a laptop:
     **0 findings** each.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a

@@ -11,7 +11,7 @@ import { en, ar } from "./dictionary";
 import { laterEn, laterAr } from "./laterMessages";
 import { PLURAL_FORMS } from "./plurals";
 
-const KEYS = ["returns.howTo", "help.a.returns", "returnsPage.startNote"] as const;
+const KEYS = ["returns.howTo", "help.a.returns", "returnsPage.startNote", "returns.mineEmptyNote"] as const;
 
 function sentence(locale: "en" | "ar", key: string): string {
   const first = (locale === "en" ? en : ar)[key as keyof typeof en];

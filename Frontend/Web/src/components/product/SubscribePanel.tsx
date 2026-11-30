@@ -27,7 +27,7 @@ import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { failedToLoad } from "@/lib/queryState";
 import { addDays, kuwaitToday } from "@shared/commerce/adBookings";
-import { MAX_FIRST_RUN_DAYS, MAX_SUBSCRIPTION_QUANTITY, SUBSCRIPTION_INTERVALS, subscriberPrice } from "@shared/commerce/subscriptions";
+import { MAX_FIRST_RUN_DAYS, MAX_SUBSCRIPTION_QUANTITY, SUBSCRIPTION_INTERVALS, subscriberPrice, subscriptionProblem, type SubscriptionProblem } from "@shared/commerce/subscriptions";
 import type { Product, ProductVariant } from "@shared/commerce/types";
 import { multiplyMoney } from "@shared/money";
 import { Select } from "@/components/ui/Select";
@@ -52,6 +52,10 @@ function Panel({ percent, variant, quantity }: { percent: number; variant: Produ
   const [intervalWeeks, setIntervalWeeks] = useState<number>(2);
   const [addressId, setAddressId] = useState<number | null>(null);
   const [firstRunOn, setFirstRunOn] = useState(addDays(today, 1));
+  /* The server's own rule, asked on the press and said under the day's box:
+     the browser said an empty or out-of-range day in its own words. */
+  const [dayProblem, setDayProblem] = useState<SubscriptionProblem | null>(null);
+  const dayId = useId();
 
   const unit = subscriberPrice(variant.price.amount, percent);
   const amount = (value: string) => money({ amount: value, currencyCode: variant.price.currencyCode });
@@ -92,8 +96,12 @@ function Panel({ percent, variant, quantity }: { percent: number; variant: Produ
       ) : (
         <form
           className="mt-3 grid gap-3 sm:grid-cols-2"
+          noValidate
           onSubmit={event => {
             event.preventDefault();
+            const problem = subscriptionProblem({ intervalWeeks, quantity: count, firstRunOn }, today);
+            setDayProblem(problem);
+            if (problem) { document.getElementById(dayId)?.focus(); return; }
             if (chosen) create.mutate({ variantId: Number(variant.id), quantity: count, intervalWeeks, addressId: chosen, firstRunOn });
           }}
         >
@@ -107,7 +115,8 @@ function Panel({ percent, variant, quantity }: { percent: number; variant: Produ
           </label>
           <label className="block">
             <span className="block text-[12px] font-extrabold ink-muted">{t("subscribe.firstDelivery")}</span>
-            <input type="date" required value={firstRunOn} min={addDays(today, 1)} max={addDays(today, MAX_FIRST_RUN_DAYS)} onChange={event => setFirstRunOn(event.target.value)} className={field} />
+            <input id={dayId} type="date" value={firstRunOn} min={addDays(today, 1)} max={addDays(today, MAX_FIRST_RUN_DAYS)} onChange={event => { setFirstRunOn(event.target.value); setDayProblem(null); }} aria-invalid={dayProblem ? true : undefined} aria-describedby={dayProblem ? `${dayId}-problem` : undefined} className={field} />
+            {dayProblem ? <span id={`${dayId}-problem`} className="mt-1 block text-[12px] font-semibold text-[#8c2f22]">{t(dayProblem)}</span> : null}
           </label>
           <div className="sm:col-span-2">
             {failedToLoad(book) ? (

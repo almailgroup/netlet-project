@@ -1007,6 +1007,8 @@ function RefundForm({ reference, lines, initial, onDone, onCancel }: {
   const [reason, setReason] = useState<ReturnReason>("damaged");
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  /* "Another reason" needs the words, the server's rule, said under the box. */
+  const [noteMissing, setNoteMissing] = useState(false);
   const [sending, setSending] = useState(false);
   const ask = trpc.orders.requestReturn.useMutation();
 
@@ -1017,6 +1019,11 @@ function RefundForm({ reference, lines, initial, onDone, onCancel }: {
       return;
     }
     setProblem(null);
+    if (reason === "other" && !note.trim()) {
+      setNoteMissing(true);
+      document.getElementById(`${ids}-note`)?.focus();
+      return;
+    }
     setSending(true);
     let sent = 0;
     for (const orderItemId of chosen) {
@@ -1038,6 +1045,7 @@ function RefundForm({ reference, lines, initial, onDone, onCancel }: {
     <form
       className="mt-3 rounded-2xl border border-[#d5dfeb] bg-white p-4"
       aria-labelledby={`${ids}-title`}
+      noValidate
       onSubmit={event => { event.preventDefault(); void send(); }}
     >
       <h4 id={`${ids}-title`} className="text-[14px] font-extrabold text-[#0a285a]">{t("orders.requestRefund")}</h4>
@@ -1073,7 +1081,7 @@ function RefundForm({ reference, lines, initial, onDone, onCancel }: {
         <span className="block text-[12px] font-extrabold ink-muted">{t("returns.why")}</span>
         <Select
           value={reason}
-          onChange={event => setReason(event.target.value as ReturnReason)}
+          onChange={event => { setReason(event.target.value as ReturnReason); setNoteMissing(false); }}
           className="mt-1 h-11 w-full rounded-xl border border-[#d5dfeb] bg-white px-3 text-[13px] text-[#0a285a]"
         >
           {RETURN_REASONS.map(option => <option key={option} value={option}>{t(REASON_LABEL[option])}</option>)}
@@ -1082,15 +1090,18 @@ function RefundForm({ reference, lines, initial, onDone, onCancel }: {
       <label className="mt-3 block">
         <span className="block text-[12px] font-extrabold ink-muted">{t(reason === "other" ? "returns.noteRequired" : "returns.noteOptional")}</span>
         <textarea
+          id={`${ids}-note`}
           value={note}
-          onChange={event => setNote(event.target.value)}
+          onChange={event => { setNote(event.target.value); setNoteMissing(false); }}
           maxLength={MAX_RETURN_NOTE}
           rows={2}
           dir="auto"
-          required={reason === "other"}
+          aria-invalid={noteMissing ? true : undefined}
+          aria-describedby={noteMissing ? `${ids}-note-problem` : undefined}
           className="glass-field mt-1 w-full rounded-2xl px-3 py-2 text-sm"
         />
       </label>
+      {noteMissing ? <p id={`${ids}-note-problem`} className="mt-1 text-[12px] font-semibold text-[#8c2f22]">{t("returns.needsReason")}</p> : null}
       <p className="mt-2 text-[12px] leading-5 ink-muted">{t("returns.howItWorks")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="submit" disabled={sending} className="glass-navy type-control pressable min-h-11 rounded-full px-4 py-2 disabled:opacity-60 pointer-fine:min-h-9">
