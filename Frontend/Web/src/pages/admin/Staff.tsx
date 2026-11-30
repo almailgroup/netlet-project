@@ -294,7 +294,7 @@ function AddMember({ desk }: { desk: Desk }) {
           </Field>
           {mode === "new" ? (
             <Field label={t("team.name")} optional>
-              <input dir="auto" autoComplete="off" value={name} onChange={event => setName(event.target.value)} className={fieldClass} />
+              <input dir="auto" autoComplete="off" value={name} maxLength={255} onChange={event => setName(event.target.value)} className={fieldClass} />
             </Field>
           ) : null}
           {mode === "new" ? (
