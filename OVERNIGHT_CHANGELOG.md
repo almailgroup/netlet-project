@@ -90,8 +90,11 @@ and each fix carries a test that fails without it. No migrations.
   note (33: "until you press a card's button"), "Picked for you" naming a
   department or an occasion in Arabic (35), the agreement's version said as
   a date (37), "Find an order" (40), "Stop sharing" (41) and the empty
-  Returns list's steps (42). It waits for
-  the preview run (357) to finish, since an app push would cancel it.
+  Returns list's steps (42). It waited for
+  the preview run (357) to finish, since an app push would cancel it, and
+  **went out as build 358**, uploaded to TestFlight at 03:41 UTC with every
+  iOS test green. 43, 44 and the Arabic handoff's wording followed in the
+  next build, held until 358 was in.
 
 ### Cycle 3 — 21:00 to 22:15 UTC
 
