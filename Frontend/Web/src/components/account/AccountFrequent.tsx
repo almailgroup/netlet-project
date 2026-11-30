@@ -141,13 +141,14 @@ export function AccountFrequent() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="flex items-center">
+                        {/* The word is part of the press, as the order's All is. */}
                         <ChoiceCircle
                           state={allState}
                           label={t("select.all")}
                           onToggle={chosen => setLeft(chosen ? new Set() : new Set(items.map(item => item.id)))}
+                          word={t("cart.chooseAll")}
                           className="-ms-2.5 pointer-fine:-ms-1.5"
                         />
-                        <span aria-hidden className="text-[14px] font-bold text-[#0a285a]">{t("cart.chooseAll")}</span>
                       </div>
                       <button
                         type="button"

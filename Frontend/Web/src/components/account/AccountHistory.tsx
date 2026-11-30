@@ -82,13 +82,14 @@ export function AccountHistory() {
           {/* All, and Delete (n) for what is chosen. */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center">
+              {/* The word is part of the press, as the order's All is. */}
               <ChoiceCircle
                 state={allState}
                 label={t("select.all")}
                 onToggle={next => setChosen(next ? new Set(products.map(product => product.id)) : new Set())}
+                word={t("cart.chooseAll")}
                 className="-ms-2.5 pointer-fine:-ms-1.5"
               />
-              <span aria-hidden className="text-[14px] font-bold text-[#0a285a]">{t("cart.chooseAll")}</span>
             </div>
             {picked.length ? (
               <button

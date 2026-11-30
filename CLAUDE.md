@@ -4183,7 +4183,11 @@ on the web), the circle keeping its own square so it still lines up with the
 items' circles, and its name starts with the word ("All: choose every item in
 this order"), so somebody driving the page by voice says what they see.
 `OrderLinePress.test.ts` holds the web's, and `OrderSelectionUITests` that the
-app's press is wider than a bare circle. **While the order is being edited, a press anywhere on
+app's press is wider than a bare circle. **Every other All is the same press**: on
+Saved items, Browsing history and Frequently bought the word stood beside the
+circle as a span of its own, so a press on "All" did nothing; it is the
+circle's `word` there too, on the web and in the app (`ChoiceAll`), and
+`select.all` starts with it ("All: choose everything on this page"). **While the order is being edited, a press anywhere on
 the item chooses it or puts it back, on the owner's word** ("when you tap on
 its name or anywhere near that specific product, it should automatically
 choose it"): its photo, name, price and lines are one target (`OrderLineRow`

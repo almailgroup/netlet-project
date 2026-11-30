@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Router } from "wouter";
@@ -149,5 +151,18 @@ describe("the circle that chooses every item of an order", () => {
     // WCAG 2.5.3: somebody driving the page by voice says the word they see.
     expect(laterEn["orders.chooseAllItems"].startsWith(`${laterEn["cart.chooseAll"]}:`)).toBe(true);
     expect(laterAr["orders.chooseAllItems"].startsWith(`${laterAr["cart.chooseAll"]}:`)).toBe(true);
+    // Saved items, Browsing history and Frequently bought: the same circle, the same rule.
+    expect(laterEn["select.all"].startsWith(`${laterEn["cart.chooseAll"]}:`)).toBe(true);
+    expect(laterAr["select.all"].startsWith(`${laterAr["cart.chooseAll"]}:`)).toBe(true);
+  });
+
+  it("carries its word inside the press on every page that has an All", () => {
+    const src = join(__dirname, "..", "..");
+    for (const file of ["components/account/AccountHistory.tsx", "components/account/AccountFrequent.tsx", "pages/Saved.tsx"]) {
+      const text = readFileSync(join(src, file), "utf8");
+      expect(text, file).toContain('word={t("cart.chooseAll")}');
+      // Never the word as a span beside the circle, which a press on it did nothing for.
+      expect(text, file).not.toMatch(/<span aria-hidden[^>]*>\{t\("cart\.chooseAll"\)\}<\/span>/);
+    }
   });
 });

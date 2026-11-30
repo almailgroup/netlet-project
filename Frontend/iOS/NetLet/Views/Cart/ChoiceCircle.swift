@@ -66,23 +66,17 @@ struct ChoiceCircle: View {
 
 /// All, as a circle and its word — above Saved items and Frequently bought,
 /// the cart's own All. Choosing it chooses everything on the page; some
-/// chosen draws the minus, and a press then chooses the rest.
+/// chosen draws the minus, and a press then chooses the rest. The word is
+/// part of the press, as the order's All is.
 struct ChoiceAll: View {
     let state: CartChoice.State
     let toggle: (Bool) -> Void
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
-        HStack(spacing: 0) {
-            ChoiceCircle(state: state, label: l.t("select.all"), toggle: toggle)
-                .padding(.leading, -12)
-            // The word is the eye's; the circle's name says it whole.
-            Text(l.t("cart.chooseAll"))
-                .font(.inter(14, .bold))
-                .foregroundStyle(Brand.navy)
-                .accessibilityHidden(true)
-        }
-        .fixedSize()
+        ChoiceCircle(state: state, label: l.t("select.all"), word: l.t("cart.chooseAll"), toggle: toggle)
+            .padding(.leading, -12)
+            .fixedSize()
     }
 }
 

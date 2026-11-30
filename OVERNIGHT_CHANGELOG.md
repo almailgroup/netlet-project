@@ -750,6 +750,12 @@ were widened each time one got past them, on the website and in the app.
     it moves. On the same screen "In your cart" beside the quantity stepper
     stood one word a line; it drops under the stepper on a narrow phone now
     and stays beside it from 390.
+75. **Every "All" is one press with its word.** Following the order's All
+    (71): on Saved items, Browsing history and Frequently bought the word
+    "All" stood beside its circle and only the circle answered a press. The
+    word is part of the press there too, on the website and in the app, and
+    the circle's name starts with it. Walked on Browsing history at 320, 390
+    and 1440: a press on the word chooses every row, axe clean.
 
 ## Night of 18–19 November 2026
 
