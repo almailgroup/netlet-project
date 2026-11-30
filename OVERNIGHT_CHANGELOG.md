@@ -267,6 +267,11 @@ and each fix carries a test that fails without it. No migrations.
     bag's line handed the panel a way to sign in. The panel opens the
     sign-in itself now; signed in, the guest stays on the product with the
     form open. Walked at 390. Test: `PriceOfferSignIn.test.ts`.
+37. **The seller agreement's version was a raw date inside a sentence**:
+    "I accept the NetLet seller agreement, version 2026-10-26", which on
+    the Arabic /sell broke at its hyphen. The form, the agreement page and
+    the applications desk say it as a date ("26 October 2026", "26 أكتوبر
+    2026"). Test: `agreementVersion.test.ts`. The app's tick box is queued.
 - Also swept 768, a tablet's width, which no earlier sweep had covered: a
   guest's 31 shop pages and a shopper's 45, and NetLet's and a store's whole
   portal, in both languages, for sideways scroll, console errors, failed

@@ -2263,8 +2263,11 @@ dictionary test, for the maps' reason.
 `RETURN_WINDOW_DAYS`, conduct and the contact filter, paid placements, ending
 and Kuwaiti law — every figure is the constant the code charges by, so the
 agreement cannot quote a rate the database does not. `AGREEMENT_VERSION` is the
-day the text changed, so an application records which text was accepted. It
-says nothing about who keeps delivery fees, because nobody has decided; same
+day the text changed, so an application records which text was accepted —
+**and it is said as that day** wherever a page shows it (`/sell`'s tick box,
+the agreement's own page, the applications desk): written raw, "version
+2026-10-26" broke at its hyphen inside the Arabic sentence
+(`agreementVersion.test.ts`). It says nothing about who keeps delivery fees, because nobody has decided; same
 caveat as the other two about a lawyer.
 
 **The bag has a page.** `/cart` answered 404 because the bag was only a

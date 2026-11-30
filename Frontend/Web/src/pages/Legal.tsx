@@ -53,7 +53,6 @@ const FIGURES = {
   codDays: SETTLEMENT_DAYS.cod.min,
   askDays: ASK_WINDOW_DAYS,
   offerDays: OFFER_WINDOW_DAYS,
-  version: AGREEMENT_VERSION,
 };
 
 type Document = "terms" | "privacy" | "sellers";
@@ -67,8 +66,11 @@ const DOCUMENTS = {
 export default function Legal() {
   const { t, isArabic } = useTranslation();
   /* The return window an administrator set, not only the code's default. */
-  const figures = { ...FIGURES, days: useReturnWindow() };
   const formatDate = useDateFormat();
+  /* The version is the day the text changed, said as that day: raw, it broke
+     at its hyphen inside the Arabic sentence (agreementVersion.test.ts). */
+  const version = formatDate(`${AGREEMENT_VERSION}T12:00:00+03:00`);
+  const figures = { ...FIGURES, days: useReturnWindow(), version };
   const [location] = useLocation();
   const page: Document = location.startsWith("/privacy") ? "privacy" : location.startsWith("/seller-agreement") ? "sellers" : "terms";
   usePageMeta(withTitle(legalMeta(page, SITE_URL), t(DOCUMENTS[page].title)));
@@ -84,7 +86,7 @@ export default function Legal() {
   const document = DOCUMENTS[page];
   const sections = document.sections;
   const title = t(document.title);
-  const intro = operator ? t(document.intro, { operator, version: AGREEMENT_VERSION }) : t(document.plain, { version: AGREEMENT_VERSION });
+  const intro = operator ? t(document.intro, { operator, version }) : t(document.plain, { version });
 
   return (
     <PageBody>

@@ -175,7 +175,7 @@ function Applications() {
 
                           {row.agreementVersion ? (
                             <p className="mt-3 text-[13px] ink-muted">
-                              {t("admin.applicationAgreed", { version: row.agreementVersion })}
+                              {t("admin.applicationAgreed", { version: formatDate(`${row.agreementVersion}T12:00:00+03:00`) })}
                               {row.agreementVersion !== AGREEMENT_VERSION ? " ⚠" : ""}
                             </p>
                           ) : null}

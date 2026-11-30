@@ -21,6 +21,7 @@ import { CARD, PageBody, PageHeading } from "@/components/layout/Page";
 import AuthDialog from "@/components/auth/AuthDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { useDateFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePortalDoor } from "@/hooks/usePortalDoor";
 import { trpc } from "@/lib/trpc";
@@ -84,6 +85,7 @@ const EMPTY: Form = {
 
 export default function Sell() {
   const { t, tError } = useTranslation();
+  const formatDate = useDateFormat();
   usePageMeta({
     title: t("seller.becomeTitle"),
     description: "Open a store on NetLet: tell us about your business, accept the seller agreement, and we will review it.",
@@ -424,7 +426,7 @@ export default function Sell() {
                   {/* The version is named, because "they accepted the terms"
                       means nothing without "which terms". */}
                   <span className="text-[13px] leading-5 text-[#0a285a]">
-                    {t("sell.agreementAccept", { version: AGREEMENT_VERSION })}
+                    {t("sell.agreementAccept", { version: formatDate(`${AGREEMENT_VERSION}T12:00:00+03:00`) })}
                   </span>
                 </label>
               </section>
