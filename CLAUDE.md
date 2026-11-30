@@ -11130,10 +11130,12 @@ NetLet team's words in both languages and the areas' table, which
 `permissions.ts` imports for `can()` (the page is a chunk of its own) —
 then 1,193 KB (340 KB), the words for sets made by arrangement and
 for buying membership with points in both languages — then 893 KB
-(260 KB), **the portal's words having left it**, and is 594 KB (178 KB) now,
+(260 KB), **the portal's words having left it**, then 594 KB (178 KB),
 **the shop's later pages' words having left it too** (see "The words are three
-files" below) — what is left the shop's frame, the home page and the words
-they and the shared rules ask for:
+files" below), and is 599 KB (180 KB) now, the page-wide focus rescue
+(`focusRescue.ts`, started in `main.tsx`) and Picked for you's names for what
+it learned from (`tasteWords.ts`) — what is left the shop's frame, the home
+page and the words they and the shared rules ask for:
 the
 shop's frame, the page template and the navigation layer (see "One frame, one
 template") are on every page, so they belong in it, and so is the home page's
