@@ -268,12 +268,13 @@ private struct AddressFormBody: View {
                     }
                 }
                 Button {
+                    guard model.problems.isEmpty else { model.tried = true; Haptics.refused(); return }
                     if model.needsConfirm { confirming = true } else { Task { await save() } }
                 } label: {
                     if model.saving && !confirming { ProgressView().tint(.white) } else { Text(l.t("address.save")) }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(!model.problems.isEmpty || model.saving)
+                .disabled(model.saving)
             }
             .padding(16)
         }

@@ -1047,3 +1047,17 @@ final class FaceIDTests: XCTestCase {
         XCTAssertFalse(faceID.declined("someone@shop.test"))
     }
 }
+
+@MainActor
+final class AddressFormTests: XCTestCase {
+    /// Save was greyed out on an empty form with nothing saying why; pressed,
+    /// it says what the address needs.
+    func testAnEmptyAddressFormSaysWhatItNeedsOncePressed() {
+        let model = AddressFormModel(editing: nil, api: OfflineAPI())
+        XCTAssertFalse(model.problems.isEmpty)
+        XCTAssertFalse(model.showsProblems, "nothing typed, nothing pressed: nothing to be wrong about yet")
+        model.tried = true
+        XCTAssertTrue(model.showsProblems)
+        XCTAssertTrue(model.problems.contains("address.needsLabel"))
+    }
+}

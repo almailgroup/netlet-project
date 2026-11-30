@@ -320,6 +320,9 @@ and each fix carries a test that fails without it. No migrations.
     them, a new wishlist's Create and a price ask's Send; both say what is
     missing under the box with the press now, on the website and in the
     app, walked at 320, 390 and 1440 in both languages.
+    The app's address form greyed Save out on an empty form with nothing
+    saying why; pressed now, it says what the address needs
+    (`testAnEmptyAddressFormSaysWhatItNeedsOncePressed`).
 43. Swept the shop as a shopper, and both portals as NetLet and as a store,
     at 1024 in both languages, the width between a phone and a laptop:
     **0 findings** each.

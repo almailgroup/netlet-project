@@ -91,9 +91,14 @@ final class AddressFormModel: AddressPartsEditing {
         return found
     }
 
-    /// Problems are said once there is something to be wrong about, never on an empty form.
+    /// Save was pressed: from then every problem is said, the empty form's too.
+    var tried = false
+
+    /// Problems are said once there is something to be wrong about, or once
+    /// Save is pressed — it was greyed out on an empty form with nothing
+    /// saying why, which the web never does.
     var showsProblems: Bool {
-        !problems.isEmpty && (!label.isEmpty || legacyLine != nil || !parts.isEmpty)
+        !problems.isEmpty && (tried || !label.isEmpty || legacyLine != nil || !parts.isEmpty)
     }
 
     /// The pin, and what was read there: the boxes fill from it (`PinFill`),
