@@ -9015,6 +9015,15 @@ box takes an Arabic keyboard's digits** (`lib/typedDigits.ts`, started in
 `main.tsx`): ٠–٩ and ٫ typed into a box marked `inputmode` decimal, numeric
 or tel are inserted as Latin digits and a full stop, by the browser's own
 insertion, so a new number box needs only its `inputMode` to take them.
+**A box holds what the server takes**: a `maxLength` at the column's length
+where one box is one field, and a shared rule where one box holds a list
+(`tagsProblem`) or a shape (`variantProblems`, `galleryProblems`,
+`codeValueProblem`), said under the box on Save. A refused input otherwise
+reaches the user as `error.invalidInput`, "not in the shape we expected",
+with no word on which box. Found by filling every text box past any length
+and pressing each Save (`.scratch/long-text.mjs`, which honours a box's own
+`maxLength`): a guard that reads the source cannot see a length a form
+forgot.
 
 **A width written after `fieldClass` does nothing**: it carries `w-full`, and
 Tailwind writes `w-full` after every numbered width and `w-auto`, so
