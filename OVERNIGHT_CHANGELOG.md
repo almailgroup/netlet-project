@@ -742,6 +742,14 @@ were widened each time one got past them, on the website and in the app.
     form, where a dropdown showing a store's long name widened the form by
     259px. A portal field can shrink to its column now, so the dropdown
     cuts the name with "…".
+74. **Very large prices fit a small phone.** With six-figure prices and 99
+    of each in a scratch bag, the cart and checkout held, and the product
+    page's total ("KWD 9,777,777.768") ran a few pixels past a 320px screen;
+    an ordinary price read in riyals is long enough to do the same. A long
+    total is drawn a step smaller on the same line height, so nothing under
+    it moves. On the same screen "In your cart" beside the quantity stepper
+    stood one word a line; it drops under the stepper on a narrow phone now
+    and stays beside it from 390.
 
 ## Night of 18–19 November 2026
 

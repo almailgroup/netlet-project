@@ -2680,6 +2680,22 @@ fit a too-wide page, so they saw only an overflow past four times the screen;
 re-run with the asked width, the shop and both portals were clean at 320 and
 390 in both languages with ordinary names.
 
+**A long total is drawn a step smaller, at the same line height**
+(`priceStep` in `lib/priceFit.ts`, `QuantityPriceBlock`). The product page's
+total is 32px, and a 320px phone's line holds about fourteen characters of it:
+"KWD 39.900" is ten, but the total follows the quantity and a shopper reading
+prices in riyals reads longer ones ("≈ SAR 14,733.60" for a KWD 1,200 phone
+is fifteen), so a long total ran a few pixels past the card and the page
+scrolled sideways. It steps down to 28, 24 and 20px by how long it is
+written, each a literal class, on one fixed line height so nothing under it
+moves, and `min-w-0` lets what even the last step cannot hold break in its
+row. Found with six-figure prices and 99 of each in a scratch bag; the cart
+and checkout held. **And "In your cart" drops under the quantity stepper on a
+narrow phone**: beside it at 320 it had 26px and stood one word a line. The
+row wraps, the line asks for 88px (a span with `basis-[5.5rem]`, the button
+inside it the width of its words), so it stays beside the stepper from 390
+and takes the next line whole below that.
+
 **A row that scrolls sideways never scrolls up and down, on the owner's
 word** ("remove the vertical scroll from here"). `overflow-x: auto` alone
 makes `overflow-y` auto too, so a row that anything sticks out of by a pixel

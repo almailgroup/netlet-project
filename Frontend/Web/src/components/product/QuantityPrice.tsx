@@ -21,6 +21,22 @@
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { unitLineKey, type QuantityPrice } from "@shared/commerce/quantityPrice";
 import type { MessageKey } from "@shared/i18n/dictionary";
+import { priceStep, type PriceStep } from "@/lib/priceFit";
+
+/* The total's size at each step, each a literal class, and one line height
+   for all four so a smaller total moves nothing under it. */
+const PAGE_TOTAL: Record<PriceStep, string> = {
+  0: "text-[32px] leading-[40px] font-extrabold tracking-[-.04em] text-[#1f2229]",
+  1: "text-[28px] leading-[40px] font-extrabold tracking-[-.04em] text-[#1f2229]",
+  2: "text-[24px] leading-[40px] font-extrabold tracking-[-.04em] text-[#1f2229]",
+  3: "text-[20px] leading-[40px] font-extrabold tracking-[-.04em] text-[#1f2229]",
+};
+const PREVIEW_TOTAL: Record<PriceStep, string> = {
+  0: "text-[28px] leading-[28px] font-extrabold tracking-[-.03em] text-[#0a285a] lg:text-[32px] lg:leading-[32px]",
+  1: "text-[24px] leading-[28px] font-extrabold tracking-[-.03em] text-[#0a285a] lg:text-[28px] lg:leading-[32px]",
+  2: "text-[20px] leading-[28px] font-extrabold tracking-[-.03em] text-[#0a285a] lg:text-[24px] lg:leading-[32px]",
+  3: "text-[18px] leading-[28px] font-extrabold tracking-[-.03em] text-[#0a285a] lg:text-[20px] lg:leading-[32px]",
+};
 
 export function QuantityPriceBlock({ quote, savings, tone, className = "" }: {
   quote: QuantityPrice;
@@ -32,18 +48,20 @@ export function QuantityPriceBlock({ quote, savings, tone, className = "" }: {
   const { t } = useTranslation();
   const money = useMoney();
   const page = tone === "page";
-  const step = quote.step ? `${quote.step.value} ${t(`unit.${quote.step.unit}` as MessageKey)}` : "";
-  const unitLine = t(unitLineKey(quote), { count: String(quote.quantity), price: money(quote.unit), step });
+  const total = money(quote.total);
+  const step = priceStep(total);
+  const unitStep = quote.step ? `${quote.step.value} ${t(`unit.${quote.step.unit}` as MessageKey)}` : "";
+  const unitLine = t(unitLineKey(quote), { count: String(quote.quantity), price: money(quote.unit), step: unitStep });
 
   return (
     <div className={className}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span
-          className={page
-            ? "text-[32px] font-extrabold leading-tight tracking-[-.04em] text-[#1f2229]"
-            : "text-[28px] font-extrabold leading-none tracking-[-.03em] text-[#0a285a] lg:text-[32px]"}
-        >
-          {money(quote.total)}
+        {/* A long total is drawn a step smaller (`priceStep`), at the same
+            line height, so it fits a phone's line and nothing under it
+            moves; `min-w-0` lets what even the last step cannot hold break
+            in its row rather than push the page sideways. */}
+        <span className={`min-w-0 ${page ? PAGE_TOTAL[step] : PREVIEW_TOTAL[step]}`}>
+          {total}
         </span>
         {quote.wasTotal || savings > 0 ? (
           <span className="flex basis-full flex-wrap items-baseline gap-x-3 gap-y-1 sm:basis-auto">
@@ -58,7 +76,7 @@ export function QuantityPriceBlock({ quote, savings, tone, className = "" }: {
       </div>
       <p className={`${page ? "mt-1.5 text-[15px]" : "mt-2 text-[14px]"} font-semibold ink-muted`}>{unitLine}</p>
       <p aria-live="polite" aria-atomic="true" className="sr-only">
-        {t("product.totalFor", { count: String(quote.quantity), price: money(quote.total) })}
+        {t("product.totalFor", { count: String(quote.quantity), price: total })}
       </p>
     </div>
   );

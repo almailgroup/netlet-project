@@ -1578,7 +1578,12 @@ export default function ProductDetail() {
                 one of its members — rather than on an index nobody browses. */}
             <BundleOffer variantId={selectedVariant?.id} />
 
-            <div className={`mt-6 items-center gap-3 ${soldOut ? "hidden" : "flex"}`}>
+            {/* The row wraps: on a 320px phone the stepper leaves 26px beside
+                it, and "In your cart" stood there one word a line. The link
+                asks for 88px (`basis-[5.5rem]`), so it stays beside the
+                stepper where that much is left and takes the next line whole
+                where it is not. */}
+            <div className={`mt-6 flex-wrap items-center gap-x-3 gap-y-1 ${soldOut ? "hidden" : "flex"}`}>
               <span className="text-sm font-semibold ink-muted">{t("product.quantity")}:</span>
               {/* The shared control: the card grew the same thing, and two
                   copies is how one clamps at 1 and the other at 0. */}
@@ -1598,13 +1603,17 @@ export default function ProductDetail() {
                   and showing 1 beside a bag of 5 read as the bag being wrong.
                   Once the stepper is the bag's own line, it says so. */}
               {plainLine ? (
-                <button type="button" onClick={openCart} className="text-[13px] font-semibold text-[#0a285a] underline underline-offset-4">
-                  {t("product.inYourCartNow")}
-                </button>
+                <span className="min-w-0 flex-1 basis-[5.5rem]">
+                  <button type="button" onClick={openCart} className="text-start text-[13px] font-semibold text-[#0a285a] underline underline-offset-4">
+                    {t("product.inYourCartNow")}
+                  </button>
+                </span>
               ) : inBag > 0 ? (
-                <button type="button" onClick={openCart} className="text-[13px] font-semibold text-[#0a285a] underline underline-offset-4">
-                  {t(inBag === 1 ? "product.inYourCartOne" : "product.inYourCartMany", { count: inBag })}
-                </button>
+                <span className="min-w-0 flex-1 basis-[5.5rem]">
+                  <button type="button" onClick={openCart} className="text-start text-[13px] font-semibold text-[#0a285a] underline underline-offset-4">
+                    {t(inBag === 1 ? "product.inYourCartOne" : "product.inYourCartMany", { count: inBag })}
+                  </button>
+                </span>
               ) : null}
             </div>
 
