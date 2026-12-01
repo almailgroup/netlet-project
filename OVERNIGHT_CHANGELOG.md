@@ -1017,6 +1017,17 @@ was fixed and walked again after.
      the delete button at each row's end was cut off and nearly every name
      read as one word. The department moves under the name below a wide
      screen, every name is whole and the table fits, in both languages.
+113. **The website's product photo scrolls sideways under the finger**, on
+     the owner's word, after a shop whose photos do. It was one picture
+     that changed only once a swipe had ended. Now every photo is a slide
+     in a row that snaps to each, the next one peeks in at a phone's edge,
+     a trackpad's swipe moves them on a computer, and the thumbnails, the
+     arrows, the counter, the arrow keys and a colour chosen all move the
+     row to the photo they name. A tap on the photo still opens every
+     photo, a tap on the one peeking brings it in, and the magnifier stays
+     for a mouse. Walked at 320, 390 and 1440 in both languages: a finger,
+     a wheel, the arrows, a thumbnail four along and the keys each landing
+     on the right photo, the peek, the viewer, axe clean, no sideways scroll.
 
 
 #### Left for the owner (found tonight, not changed)

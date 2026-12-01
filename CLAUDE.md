@@ -10515,6 +10515,38 @@ currency instead, the formatter's non-breaking space opened for the purpose
 — and so do the cart's and checkout's floating totals
 (`stickyBuyBarPrice.test.ts`).
 
+**The photo scrolls sideways under the finger, on the owner's word** — after
+a shop whose product photos do (`components/product/ProductGallery.tsx`, out
+of the page now). It was one picture that changed in place once a swipe had
+ended, which on a phone read as a press that took a moment. Every photo is a
+slide in the browser's own sideways scroll (`snap-x snap-mandatory`, each slide
+`snap-start snap-always`), so a finger or a trackpad moves the photos
+themselves; on a phone a slide is the track less 2.75rem, so the next one
+peeks in at the edge, and a spacer of 2.75rem less the gap after the last lets
+it snap to the start like the rest — so the tools over the photo (the share,
+heart and viewer discs, Find similar, the counter and the arrows, in a frame
+the width of a slide, `data-gallery-frame`) always sit over the one showing.
+From `sm` a slide is the whole width. **The scroll and the page agree about
+which photo is showing**: the scroll reports as it passes half-way
+(`slideIndexAt`, the distance over one slide and the gap, so an Arabic page's
+negative position reads the same), and a scroll the page asks for — the rail,
+the arrows, the keys, a colour chosen, a tap on the peeking photo — is steered
+to its end without reporting the photos it passes, or a thumbnail four along
+would walk the selection back through the three between; a finger, a wheel or
+a press takes over from it, and a timer lets go of one the browser cut short.
+`overscroll-x-contain`, because a trackpad swipe past the last photo on a Mac
+is otherwise the browser's Back. The slides drawn are the one showing, its
+neighbours, and every one passed since (eagerly — a photo off to the side of a
+scroller is one lazy loading may never think is near); a jump from the rail
+draws the photos it glides past as it starts. A clip scrolled away pauses. A
+mouse still drags the photos as it did (a native scroll does not follow a
+mouse button), and the rail keeps its own thumbnail in view without
+`scrollIntoView`, which scrolled the page too. The track is a named region the
+keyboard reaches. **A test cannot swipe it with
+`Input.synthesizeScrollGesture`**, which moved nothing here: a walk drags it
+with `Input.dispatchTouchEvent` and a wheel (`.scratch/gallery-walk.mjs`), and
+a drag that starts on an arrow presses the arrow rather than scrolling.
+
 **A press on the photo opens every photo, and a press on one of those opens
 it full screen to zoom — on the owner's word.** On a phone the photo did
 nothing when pressed; the viewer was behind a 40px magnifier disc. Now a press

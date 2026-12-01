@@ -22,6 +22,7 @@ import { AddonPicker } from "@/components/product/AddonPicker";
 import { BundleOffer } from "@/components/product/BundleOffer";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { Thumb } from "@/components/product/Thumb";
+import { ProductGallery, SWIPE_THRESHOLD, swipeDirection } from "@/components/product/ProductGallery";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { PREVIEW_TONE } from "@/lib/purchaseStyle";
 import { useOverlay } from "@/hooks/useOverlay";
@@ -49,7 +50,7 @@ import { lineCeiling, roomFor } from "@shared/commerce/typedQuantity";
 import { priceForQuantity } from "@shared/commerce/quantityPrice";
 import { visibleBadges } from "@shared/inventory/vendorHealth";
 import { StarRow } from "@/components/ui/StarRow";
-import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, Heart, ListTree, Loader2, PackageOpen, Play, Recycle, RotateCcw, RotateCw, ScanSearch, Share2, ShieldCheck, ShoppingBag, Tag, Truck, Wallet, Wrench, X, Zap, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ChevronLeft, ChevronRight, ListTree, PackageOpen, Play, Recycle, RotateCcw, RotateCw, ShieldCheck, ShoppingBag, Tag, Truck, Wallet, Wrench, X, Zap, ZoomIn, ZoomOut } from "lucide-react";
 import { isRefurbished } from "@shared/commerce/condition";
 import { REFURBISHED_PATH } from "@/lib/refurbished";
 import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -89,7 +90,7 @@ import { StockReminder } from "@/components/product/StockReminder";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { useFeature } from "@/hooks/useFeature";
 import { useMembership } from "@/hooks/useMembership";
-import { useAskRemoveFromCart, useAskUnheart } from "@/components/ui/ConfirmRemoval";
+import { useAskRemoveFromCart } from "@/components/ui/ConfirmRemoval";
 
 /**
  * NetLet's delivery terms, not per-product data — the same six rows the
@@ -116,27 +117,6 @@ const WARRANTY_POLICY = [
   { icon: ShieldCheck, title: "shipping.protection.title", body: "shipping.protection.body" },
   { icon: Wrench, title: "warranty.claim.title", body: "warranty.claim.body" },
 ] as const satisfies readonly PolicyRow[];
-
-/**
- * How many thumbnails the rail shows before collapsing into "View all".
- *
- * Fewer on a phone: the rail is horizontal there, and six 62px tiles overflow a
- * 358px strip, which pushed the View-all tile off the right edge where nobody
- * would find it. Five tiles fit.
- */
-const RAIL_LIMIT = 5;
-const RAIL_LIMIT_NARROW = 4;
-/** Magnification applied by the hover lens, as a multiple of displayed size. */
-const LENS_ZOOM = 2.5;
-/**
- * The zoom pane's width in px.
- *
- * A constant rather than only a Tailwind class, because the lens geometry has
- * to know it: the lens rectangle is *derived* from what the pane can show, and
- * a number in the stylesheet that the arithmetic guesses at is how the two
- * stopped agreeing in the first place.
- */
-const LENS_PANE_WIDTH = 520;
 
 /** How far one arrow press moves a zoomed picture, in px. */
 const PAN_STEP = 60;
@@ -602,61 +582,6 @@ function WideImageViewer({ product, selectedImageIndex, onClose, onSelectImage, 
   );
 }
 
-/**
- * Gallery: a thumbnail rail down the left, the current view large beside it,
- * the inspection tools stacked over its top-right corner, and a magnifier that
- * opens beside the panel on hover.
- *
- * The lens is pointer-driven and mouse-only. It is keyed off a
- * `(hover: hover) and (pointer: fine)` query rather than a width breakpoint,
- * because a touch device cannot hover — a panel that appears on tap and then
- * cannot be dismissed is worse than no panel — and a small laptop can.
- */
-/** Horizontal travel, in px, that counts as a swipe rather than a tap. */
-const SWIPE_THRESHOLD = 45;
-
-/**
- * Where a click on the product page's photo landed, as a fraction of the
- * picture drawn — not of its box, which letterboxes it — and when, for the
- * viewer it opens to zoom into if a second click follows. Nothing for a press
- * with no point of its own (the keyboard's, whose `detail` is 0) or one off
- * the picture.
- */
-function clickOnPhoto(event: React.MouseEvent<HTMLElement>): OpeningClick | undefined {
-  if (event.detail < 1) return undefined;
-  const picture = event.currentTarget.querySelector("img")?.getBoundingClientRect();
-  if (!picture || picture.width < 1 || picture.height < 1) return undefined;
-  const x = (event.clientX - picture.left) / picture.width;
-  const y = (event.clientY - picture.top) / picture.height;
-  if (x < 0 || x > 1 || y < 0 || y > 1) return undefined;
-  return { x, y, at: performance.now() };
-}
-
-/**
- * Which image a horizontal drag asks for.
- *
- * A swipe means "pull the next one into view", and in Arabic the rail runs the
- * other way — dragging left there is asking for the previous image, not the
- * next one.
- */
-function swipeDirection(travelled: number, direction: "ltr" | "rtl"): "previous" | "next" {
-  const forward = direction === "rtl" ? travelled > 0 : travelled < 0;
-  return forward ? "next" : "previous";
-}
-
-/**
- * Gallery.
- *
- * Desktop keeps the rail down the left with the view large beside it. Below
- * `sm` that arrangement does not survive: a 72px rail out of a 390px screen
- * left the product 274px wide, so the rail moves under the image and the stage
- * takes the full width. Order is swapped with CSS rather than by rendering
- * twice, so there is one rail with one selected state.
- *
- * Touch gets what touch expects — a swipe, both arrows, and a counter, since
- * a vertical rail scrolled out of view is the only other clue that image four
- * of nine is showing. The hover magnifier stays mouse-only.
- */
 /** How far under the top of the screen the photo column sticks while it fits: the header's height. */
 const GALLERY_STICK_TOP = 150;
 
@@ -674,330 +599,6 @@ function GalleryColumn({ children }: { children: ReactNode }) {
   return (
     <div ref={ref} style={{ "--gallery-top": `${top}px` } as CSSProperties} className="min-w-0 lg:sticky lg:top-[var(--gallery-top)] lg:z-20 lg:self-start">
       {children}
-    </div>
-  );
-}
-
-function ProductGallery({ product, selectedImageIndex, onSelectImage, onChangeImage, onZoom, onShare, onToggleSaved, isSaved, onFindSimilar, findingSimilar }: {
-  product: Product;
-  selectedImageIndex: number;
-  onSelectImage: (index: number) => void;
-  onChangeImage: (direction: "previous" | "next") => void;
-  /** Opens the photos; a click on the photo says where on it it landed, so a second click can zoom there. */
-  onZoom: (at?: OpeningClick) => void;
-  onShare: () => void;
-  onToggleSaved: () => void;
-  isSaved: boolean;
-  onFindSimilar: () => void;
-  findingSimilar: boolean;
-}) {
-  /* A filled heart asks before it takes something away, on the owner's word. */
-  const askUnheart = useAskUnheart();
-  const { direction, t } = useTranslation();
-  /*
-   * `media`, not `images`: the video sits in the shopper's sequence between
-   * the photographs, which is what "alongside photos" asks for. Cards and
-   * rails keep reading `images`, so none of them can render a video frame.
-   */
-  const media = galleryOf(product);
-  const image = media[selectedImageIndex] ?? media[0];
-  const isVideo = image?.kind === "video";
-  const hasMultipleImages = media.length > 1;
-  /*
-   * Resolved geometry, not a pointer fraction.
-   *
-   * The lens rectangle and the zoom pane have to describe the same region, and
-   * the only way to guarantee that is to compute one from the other rather than
-   * to derive each from the pointer independently.
-   */
-  const [lens, setLens] = useState<{
-    left: number; top: number; width: number; height: number;
-    bgX: number; bgY: number; bgWidth: number; bgHeight: number; paneHeight: number;
-  } | null>(null);
-  const [canHover, setCanHover] = useState(false);
-  const [narrowRail, setNarrowRail] = useState(false);
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    const queries: [MediaQueryList, (matches: boolean) => void][] = [
-      [window.matchMedia("(hover: hover) and (pointer: fine)"), setCanHover],
-      // Matches Tailwind's `sm`, the same point the rail turns horizontal.
-      [window.matchMedia("(max-width: 639px)"), setNarrowRail],
-    ];
-    const listeners = queries.map(([query, set]) => {
-      const apply = () => set(query.matches);
-      apply();
-      query.addEventListener("change", apply);
-      return () => query.removeEventListener("change", apply);
-    });
-    return () => listeners.forEach(off => off());
-  }, []);
-
-  // Keep the selected thumbnail in view as the image changes, however it
-  // changed — the rail scrolls in both axes depending on the breakpoint.
-  const railRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const selected = railRef.current?.querySelector('[aria-current="true"]');
-    selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selectedImageIndex]);
-
-  // One limit drives both the slice and the count, or the tile advertises a
-  // number that does not match the thumbnails beside it.
-  const railLimit = narrowRail ? RAIL_LIMIT_NARROW : RAIL_LIMIT;
-  const overflow = media.length - railLimit;
-  const railImages = overflow > 0 ? media.slice(0, railLimit) : media;
-
-  /**
-   * Point the magnifier at what the cursor is actually over.
-   *
-   * Two things were wrong here and they compounded, which is why the pane
-   * showed a different part of the product from the one under the lens:
-   *
-   * 1. **The pointer was measured against the container, not the picture.**
-   *    The box is `p-6` and the image is `object-contain`, so a tall-ish photo
-   *    in a wide box is letterboxed — and the fraction was taken across the
-   *    whole box including that empty margin. At the centre it looked nearly
-   *    right; at the edges it was off by the width of the letterbox, which is
-   *    exactly what a shopper notices.
-   * 2. **`background-size: 250% 250%` is a percentage of the *pane*, not of
-   *    the image**, and applied to each axis independently — so the zoomed
-   *    copy was stretched to the pane's aspect ratio as well as being at the
-   *    wrong scale. The 130px lens square then had no relationship at all to
-   *    the region the pane displayed.
-   *
-   * So: measure the rendered `<img>`, work in pixels, and derive the lens
-   * rectangle from the pane rather than choosing it separately. The pane shows
-   * `paneWidth / zoom` by `paneHeight / zoom` of displayed image, and that is
-   * precisely the rectangle drawn on the photo — the two cannot disagree
-   * because there is one calculation.
-   */
-  const trackLens = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!canHover || !image) return setLens(null);
-
-    /* The element, not a ref on `Thumb`: a broken image renders a `<span>`
-       fallback instead, and there is nothing to magnify about that. */
-    const picture = event.currentTarget.querySelector("img");
-    if (!picture) return setLens(null);
-
-    const box = event.currentTarget.getBoundingClientRect();
-    const rect = picture.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return setLens(null);
-
-    /* `getBoundingClientRect` measures the border box, but an absolutely
-       positioned child is placed against the padding box — so the stage's 1px
-       border offsets the lens by exactly that much unless it is taken off.
-       Small, and precisely the kind of small that reads as "not quite on the
-       pointer". `clientLeft`/`clientTop` are the border widths. */
-    const borderX = event.currentTarget.clientLeft;
-    const borderY = event.currentTarget.clientTop;
-
-    // Over the padding rather than the product: nothing to show.
-    const outside =
-      event.clientX < rect.left || event.clientX > rect.right ||
-      event.clientY < rect.top || event.clientY > rect.bottom;
-    if (outside) return setLens(null);
-
-    const paneWidth = LENS_PANE_WIDTH;
-    const paneHeight = box.height;
-    const bgWidth = rect.width * LENS_ZOOM;
-    const bgHeight = rect.height * LENS_ZOOM;
-
-    const fractionX = (event.clientX - rect.left) / rect.width;
-    const fractionY = (event.clientY - rect.top) / rect.height;
-
-    /* Centre the pane on the pointer, then hold it inside the picture, so the
-       edges show image rather than empty pane. `Math.min(0, …)` keeps the
-       range valid when the zoomed image is smaller than the pane. */
-    const clamp = (value: number, min: number) => Math.min(0, Math.max(min, value));
-    const bgX = clamp(paneWidth / 2 - fractionX * bgWidth, Math.min(0, paneWidth - bgWidth));
-    const bgY = clamp(paneHeight / 2 - fractionY * bgHeight, Math.min(0, paneHeight - bgHeight));
-
-    setLens({
-      // The same region, divided back down out of zoomed pixels.
-      left: (rect.left - box.left - borderX) + -bgX / LENS_ZOOM,
-      top: (rect.top - box.top - borderY) + -bgY / LENS_ZOOM,
-      width: Math.min(paneWidth / LENS_ZOOM, rect.width),
-      height: Math.min(paneHeight / LENS_ZOOM, rect.height),
-      bgX, bgY, bgWidth, bgHeight, paneHeight,
-    });
-  };
-
-  const swiped = useRef(false);
-  const endSwipe = (event: React.PointerEvent<HTMLDivElement>) => {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    swiped.current = false;
-    if (!start || !hasMultipleImages) return;
-    const travelled = event.clientX - start.x;
-    // Ignore a mostly-vertical drag: that is the page being scrolled.
-    if (Math.abs(travelled) < SWIPE_THRESHOLD || Math.abs(travelled) < Math.abs(event.clientY - start.y)) return;
-    swiped.current = true;
-    onChangeImage(swipeDirection(travelled, direction));
-  };
-  /*
-   * A press on the photo opens the photos, on the owner's word — on a phone,
-   * the list of every one, each a press from full screen. On the click, never
-   * the finger lifting: a phone sends its click after the lift, so opening on
-   * the lift put the list under the finger first and the click opened
-   * whichever photo landed there. Not after a swipe, and not on a video,
-   * whose own controls take the press.
-   */
-  const openFromPress = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (swiped.current) { swiped.current = false; return; }
-    if (isVideo || (event.target as HTMLElement).closest("video")) return;
-    onZoom(clickOnPhoto(event));
-  };
-
-  const arrow = "pressable absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white text-[#0a285a] shadow-[0_2px_12px_rgba(10,40,90,.18)] sm:size-11";
-
-  return (
-    <div className="min-w-0">
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
-        {hasMultipleImages ? (
-          <div
-            ref={railRef}
-            className="hide-scrollbar order-2 flex w-full min-w-0 shrink-0 gap-2.5 overflow-auto sm:order-1 sm:max-h-[460px] sm:w-[72px] sm:flex-col"
-            role="group"
-            aria-label={t("product.productImages")}
-          >
-            {railImages.map((item, index) => (
-              <button
-                key={`${item.url}-${index}`}
-                type="button"
-                onClick={() => onSelectImage(index)}
-                onMouseEnter={() => { if (canHover) onSelectImage(index); }}
-                aria-label={t(item.kind === "video" ? "product.showVideo" : "product.showImage", { index: index + 1, total: media.length })}
-                aria-current={selectedImageIndex === index}
-                className={`pressable grid size-[62px] shrink-0 place-items-center overflow-hidden rounded-xl border-2 bg-white p-1 transition-colors sm:size-[68px] ${selectedImageIndex === index ? "border-[#0a285a]" : "border-[#e2e5eb] hover:border-[#aac0da]"}`}
-              >
-                {item.kind === "video" ? (
-                  <span className="relative grid size-full place-items-center">
-                    <Thumb src={item.posterUrl ?? undefined} alt="" className="size-full object-contain" icon={<Play className="size-5 text-[#536b8c]" />} />
-                    {/* The marker, not a label: the tab's accessible name
-                        already says this one is a video. */}
-                    <span aria-hidden className="absolute grid size-6 place-items-center rounded-full bg-[#0a285a]/85 text-white">
-                      <Play className="size-3 fill-current" />
-                    </span>
-                  </span>
-                ) : (
-                  <Thumb src={item.url} alt="" className="size-full object-contain" />
-                )}
-              </button>
-            ))}
-            {overflow > 0 ? (
-              <button onClick={() => onZoom()} aria-label={t("product.viewAllImages", { count: media.length })} className="pressable grid size-[62px] shrink-0 place-items-center rounded-xl border-2 border-[#e2e5eb] bg-[#0a285a] text-white hover:border-[#aac0da] sm:size-[68px]">
-                <span className="text-base font-extrabold leading-none">+{overflow}</span>
-                <span className="text-[9px] font-bold leading-none">{t("home.viewAll")}</span>
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="relative order-1 min-w-0 flex-1 sm:order-2">
-          <div
-            onPointerMove={trackLens}
-            onPointerLeave={() => { setLens(null); swipeStart.current = null; }}
-            onPointerDown={(event) => { swipeStart.current = { x: event.clientX, y: event.clientY }; }}
-            onPointerUp={endSwipe}
-            onPointerCancel={() => { swipeStart.current = null; }}
-            onClick={openFromPress}
-            className={`relative flex h-[340px] touch-pan-y items-center justify-center overflow-hidden rounded-[1.25rem] border border-[#e2e5eb] bg-white p-5 sm:h-[460px] sm:p-6 ${isVideo ? "" : "cursor-zoom-in"}`}
-          >
-            {isVideo ? (
-              /* `controls` rather than a bespoke player: the browser's own is
-                 keyboard-operable, captioned-capable and familiar, and a
-                 hand-rolled one would have to earn all three back. No autoplay
-                 — sound starting by itself on a product page is the reason
-                 people mute tabs. `preload="metadata"` fetches the duration
-                 and not the clip, since most shoppers never press play. */
-              <video
-                key={image.url}
-                src={image.url}
-                poster={image.posterUrl ?? undefined}
-                controls
-                playsInline
-                preload="metadata"
-                aria-label={image.altText ?? product.title}
-                className="max-h-full max-w-full rounded-lg object-contain"
-              />
-            ) : (
-              <Thumb
-                src={image?.url}
-                alt={image?.altText ?? product.title}
-                priority
-                draggable={false}
-                className="max-h-full max-w-full object-contain"
-                icon={<PackageOpen className="size-24 text-[#e2e5f1]" />}
-              />
-            )}
-            {lens && image && !isVideo ? (
-              /* Physical `left`/`top`, deliberately: these are measured from
-                 `getBoundingClientRect`, which is physical in both directions,
-                 so a logical property here would mirror a number that has
-                 already accounted for the mirroring. */
-              <span
-                aria-hidden
-                className="pointer-events-none absolute rounded-sg border-2 border-[#0a285a]/35 bg-[#0a285a]/8"
-                style={{ left: lens.left, top: lens.top, width: lens.width, height: lens.height }}
-              />
-            ) : null}
-            {hasMultipleImages ? (
-              <span className="pointer-events-none absolute bottom-3 start-3 rounded-full bg-[#0a285a]/85 px-2.5 py-1 text-[12px] font-bold text-white" aria-live="polite">
-                <span dir="ltr">{selectedImageIndex + 1} / {media.length}</span>
-              </span>
-            ) : null}
-          </div>
-
-          <div className="absolute end-3 top-3 flex flex-col gap-2">
-            <button onClick={onShare} aria-label={t("product.share", { name: product.title })} className="pressable grid size-10 place-items-center rounded-full bg-white text-[#0a285a] hover:bg-[#f0f2f5] shadow-[0_2px_10px_rgba(10,40,90,.14)] hover:text-[#a44a2b]"><Share2 className="size-[18px]" /></button>
-            <button onClick={event => { event.currentTarget.dataset.pop = ""; if (isSaved) void askUnheart(product.id, product.title).then(sure => { if (sure) onToggleSaved(); }); else onToggleSaved(); }} aria-pressed={isSaved} aria-label={t(isSaved ? "product.removeSaved" : "product.save", { name: product.title })} className="pressable grid size-10 place-items-center rounded-full bg-white shadow-[0_2px_10px_rgba(10,40,90,.14)] hover:bg-[#f0f2f5] hover:text-[#e61c38]"><Heart className={`size-[18px] ${isSaved ? "fill-[#e61c38] text-[#e61c38]" : "text-[#0a285a]"}`} /></button>
-            <button onClick={() => onZoom()} aria-label={t("product.openViewer")} className="pressable grid size-10 place-items-center rounded-full bg-white text-[#0a285a] hover:bg-[#f0f2f5] shadow-[0_2px_10px_rgba(10,40,90,.14)] hover:text-[#a44a2b]"><ZoomIn className="size-[18px]" /></button>
-          </div>
-
-          {/* "Find similar" (3.1.6: visual search "also from any product
-              page"): words on it, not a bare icon, because nobody guesses
-              what a magnifier on a photo of the thing they are already
-              looking at would do. Not over a video, whose controls are there. */}
-          {isVideo ? null : (
-            <button
-              type="button"
-              onClick={onFindSimilar}
-              disabled={findingSimilar}
-              aria-busy={findingSimilar}
-              className="pressable absolute bottom-3 end-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-[#0a285a] shadow-[0_2px_10px_rgba(10,40,90,.14)] hover:bg-[#f0f2f5] disabled:opacity-80"
-            >
-              {findingSimilar ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ScanSearch className="size-4" aria-hidden />}
-              {t("product.findSimilar")}
-            </button>
-          )}
-
-          {hasMultipleImages ? <>
-            {/* Both directions on touch. The rail is the only other way back,
-                and on a phone it is a scrolled strip rather than a full list. */}
-            <button onClick={() => onChangeImage("previous")} aria-label={t("product.prevImage")} className={`${arrow} start-3 sm:hidden`}><ChevronLeft className="size-6 rtl:-scale-x-100" strokeWidth={2.3} /></button>
-            <button onClick={() => onChangeImage("next")} aria-label={t("product.nextImage")} className={`${arrow} end-3`}><ChevronRight className="size-6 rtl:-scale-x-100" strokeWidth={2.3} /></button>
-          </> : null}
-
-          {lens && image ? (
-            <div
-              aria-hidden
-              className="pointer-events-none absolute start-[calc(100%+1rem)] top-0 z-30 hidden overflow-hidden rounded-[1.25rem] border border-[#e2e5eb] bg-white bg-no-repeat shadow-[0_18px_50px_rgba(10,40,90,.18)] lg:block"
-              style={{
-                width: LENS_PANE_WIDTH,
-                height: lens.paneHeight,
-                backgroundImage: `url("${image.url}")`,
-                /* Pixels off the picture's own size, so the zoomed copy keeps
-                   its aspect ratio. As a percentage this resolved against the
-                   pane and stretched each axis to fit it. */
-                backgroundSize: `${lens.bgWidth}px ${lens.bgHeight}px`,
-                backgroundPosition: `${lens.bgX}px ${lens.bgY}px`,
-              }}
-            />
-          ) : null}
-        </div>
-      </div>
-
-      {hasMultipleImages ? <p className="mt-3 text-[12px] font-semibold ink-muted">{t(canHover ? "product.galleryHintHover" : "product.galleryHintTouch")}</p> : null}
     </div>
   );
 }
@@ -1453,7 +1054,7 @@ export default function ProductDetail() {
 
         <section className="mt-2 grid gap-6 lg:grid-cols-2 lg:gap-8">
           <GalleryColumn>
-            <ProductGallery product={product} selectedImageIndex={selectedImageIndex} onSelectImage={setSelectedImageIndex} onChangeImage={changeImage} onZoom={(at) => { setZoomFrom(at ?? null); setZoomOpen(true); }} onShare={() => void shareProduct(product, t, memberCode)} onToggleSaved={() => toggleSaved(product.id)} isSaved={isSaved} onFindSimilar={() => sendOnce(similar, { productId: product.id, locale })} findingSimilar={similar.isPending} />
+            <ProductGallery key={product.id} product={product} selectedImageIndex={selectedImageIndex} onSelectImage={setSelectedImageIndex} onChangeImage={changeImage} onZoom={(at) => { setZoomFrom(at ?? null); setZoomOpen(true); }} onShare={() => void shareProduct(product, t, memberCode)} onToggleSaved={() => toggleSaved(product.id)} isSaved={isSaved} onFindSimilar={() => sendOnce(similar, { productId: product.id, locale })} findingSimilar={similar.isPending} />
             {/* Under the photo, where somebody looking at the thing wonders
                 about it — on a wide screen. A phone draws it after the buy
                 buttons instead (below), so it never pushes the price and Add
