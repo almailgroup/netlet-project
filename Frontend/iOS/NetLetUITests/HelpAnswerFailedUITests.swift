@@ -29,7 +29,20 @@ final class HelpAnswerFailedUITests: XCTestCase {
         if !order.isHittable { app.swipeUp() }
         order.tap()
         let retry = app.buttons["help-answer-retry"]
-        if !retry.waitForExistence(timeout: 10) { app.swipeUp() }
+        if !retry.waitForExistence(timeout: 10) {
+            // Choosing an order takes the list of orders away, so an order
+            // still there is a press that never chose it. Run 46629909497's
+            // recording showed one: the row dimmed under the finger and came
+            // back with nothing chosen, as the lock screen's button did once
+            // (the cause is not established). Press once more only then; a
+            // row that never answers still fails below.
+            if order.exists, order.isHittable {
+                print("TEST-NOTE help order press did not choose it (\(language)); pressing again")
+                order.tap()
+                _ = retry.waitForExistence(timeout: 10)
+            }
+            if !retry.exists { app.swipeUp() }
+        }
         XCTAssertTrue(retry.waitForExistence(timeout: 5),
                       "The help page did not offer Try again for an answer it could not read: \(labels(app))", file: file, line: line)
         let toPerson = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", person)).firstMatch

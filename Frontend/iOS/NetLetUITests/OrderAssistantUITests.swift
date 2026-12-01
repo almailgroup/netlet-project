@@ -18,10 +18,17 @@ final class OrderAssistantUITests: XCTestCase {
             let name = language == "en" ? "Need help?" : "تحتاج مساعدة؟"
             let assistant = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(assistant.waitForExistence(timeout: 20), "No assistant button on the opened order (\(language)).")
-            // The pill folds by a width, so give it a moment to settle.
-            let folded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "frame.size.width < 80"), object: assistant)
-            XCTAssertEqual(XCTWaiter().wait(for: [folded], timeout: 8), .completed,
-                           "The assistant is the whole pill on the opened order (\(language)), \(assistant.frame.width) points wide.")
+            // The pill folds by a width, so give it a moment to settle. Read
+            // the frame afresh each time: a predicate on `frame.size.width`
+            // never evaluates against an XCUIElement, so it timed out over a
+            // mark 50 points wide (run 46629909497).
+            let deadline = Date().addingTimeInterval(8)
+            var width = assistant.frame.width
+            while width >= 80, Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+                width = assistant.frame.width
+            }
+            XCTAssertLessThan(width, 80, "The assistant is the whole pill on the opened order (\(language)), \(width) points wide.")
             app.terminate()
         }
     }
