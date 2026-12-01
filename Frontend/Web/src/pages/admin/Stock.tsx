@@ -6,6 +6,13 @@
  * because stock moves by a delta with a reason rather than by typing a new
  * total.
  *
+ * **Every row shows its product's photo, on the owner's word** ("the product
+ * images must be shown"), the first still picture fitted on white as the
+ * shop's own small pictures are, so a row is recognised before it is read —
+ * a seller's titles are long and alike ("Tweezers - Color# Red", "… White").
+ * It is a link for the pointer alone, the title being the one a keyboard and
+ * a screen reader meet.
+ *
  * Both are tables on a wide screen and cards on a phone: the columns are what
  * somebody compares down the page (how many left against the reorder point),
  * and a list of sentences made them read across instead.
@@ -38,6 +45,8 @@ import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
 import { failedToLoad } from "@/lib/queryState";
+import { Thumb } from "@/components/product/Thumb";
+import { Package } from "lucide-react";
 
 export default function AdminStock() {
   usePageMeta(privatePageMeta("Stock"));
@@ -130,8 +139,9 @@ function Stock({ actor }: { actor: Actor }) {
             <ul className="space-y-2 md:hidden">
               {lowRows.map(row => (
                 <li key={row.variantId} className={`p-3.5 ${surfaceClass}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <Link href={`/admin/products/${row.productId}`} dir="auto" className="min-w-0 font-bold text-[#0a285a] hover:underline">
+                  <div className="flex items-start gap-3">
+                    <ProductPhoto src={row.photoUrl} productId={row.productId} />
+                    <Link href={`/admin/products/${row.productId}`} dir="auto" className="min-w-0 flex-1 font-bold text-[#0a285a] hover:underline">
                       {row.productTitle}
                     </Link>
                     {status(row)}
@@ -174,9 +184,14 @@ function Stock({ actor }: { actor: Actor }) {
                   {lowRows.map(row => (
                     <tr key={row.variantId} className={`${tableClass.row} hover:bg-[#0a285a]/[.06]`}>
                       <td className={tableClass.td}>
-                        <Link href={`/admin/products/${row.productId}`} dir="auto" className="font-bold text-[#0a285a] hover:underline">{row.productTitle}</Link>
-                        {!isDefaultVariantTitle(row.variantTitle) ? <p dir="auto" className="mt-0.5 text-[13px] ink-muted">{row.variantTitle}</p> : null}
-                        {row.vendorName ? <p dir="auto" className="mt-0.5 text-[12px] ink-muted">{row.vendorName}</p> : null}
+                        <div className="flex items-start gap-3">
+                          <ProductPhoto src={row.photoUrl} productId={row.productId} />
+                          <div className="min-w-0">
+                            <Link href={`/admin/products/${row.productId}`} dir="auto" className="font-bold text-[#0a285a] hover:underline">{row.productTitle}</Link>
+                            {!isDefaultVariantTitle(row.variantTitle) ? <p dir="auto" className="mt-0.5 text-[13px] ink-muted">{row.variantTitle}</p> : null}
+                            {row.vendorName ? <p dir="auto" className="mt-0.5 text-[12px] ink-muted">{row.vendorName}</p> : null}
+                          </div>
+                        </div>
                       </td>
                       <td className={tableClass.td}>{status(row)}</td>
                       <td className={`${tableClass.td} text-end`}>
@@ -221,8 +236,9 @@ function Stock({ actor }: { actor: Actor }) {
               <ol className="space-y-2 md:hidden">
                 {moves.map(row => (
                   <li key={row.id} className="rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] p-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <Link href={`/admin/products/${row.productId}`} dir="auto" className="min-w-0 font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
+                    <div className="flex items-start gap-3">
+                      <ProductPhoto src={row.photoUrl} productId={row.productId} small />
+                      <Link href={`/admin/products/${row.productId}`} dir="auto" className="min-w-0 flex-1 font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
                       {change(row.delta)}
                     </div>
                     <p className="mt-1 text-[13px] leading-5 ink-muted">
@@ -248,8 +264,13 @@ function Stock({ actor }: { actor: Actor }) {
                       <tr key={row.id} className={tableClass.row}>
                         <td className={`${tableClass.td} whitespace-nowrap text-[#536b8c]`}>{when(row.createdAt)}</td>
                         <td className={tableClass.td}>
-                          <Link href={`/admin/products/${row.productId}`} dir="auto" className="font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
-                          {!isDefaultVariantTitle(row.variantTitle) ? <p dir="auto" className="mt-0.5 text-[13px] ink-muted">{row.variantTitle}</p> : null}
+                          <div className="flex items-center gap-3">
+                            <ProductPhoto src={row.photoUrl} productId={row.productId} small />
+                            <div className="min-w-0">
+                              <Link href={`/admin/products/${row.productId}`} dir="auto" className="font-semibold text-[#0a285a] hover:underline">{row.productTitle}</Link>
+                              {!isDefaultVariantTitle(row.variantTitle) ? <p dir="auto" className="mt-0.5 text-[13px] ink-muted">{row.variantTitle}</p> : null}
+                            </div>
+                          </div>
                         </td>
                         <td className={`${tableClass.td} text-[#536b8c]`}>{t(`reason.${row.reason}` as MessageKey)}</td>
                         <td className={`${tableClass.td} text-end`}>{change(row.delta)}</td>
@@ -425,5 +446,23 @@ function ReceiveEditor({ row }: { row: LowRow }) {
       </div>
       {shown ? <p id={`${id}-problem`} className="mt-1 text-[11px] leading-4 font-semibold text-[#8c2f22]">{t("stock.receiveNeedCount")}</p> : null}
     </form>
+  );
+}
+
+/**
+ * A row's product photo: the first still picture, fitted whole on white in a
+ * square, or a parcel where the product has none. The same place as the
+ * title beside it, so it is for the eye and the pointer alone.
+ */
+function ProductPhoto({ src, productId, small = false }: { src: string | null; productId: number; small?: boolean }) {
+  return (
+    <Link
+      href={`/admin/products/${productId}`}
+      tabIndex={-1}
+      aria-hidden
+      className={`block shrink-0 overflow-hidden rounded-xl border border-[#e3e8f0] bg-white ${small ? "size-10" : "size-14"}`}
+    >
+      <Thumb src={src} alt="" className="size-full object-contain" icon={<Package className={small ? "size-4" : "size-5"} aria-hidden />} />
+    </Link>
   );
 }

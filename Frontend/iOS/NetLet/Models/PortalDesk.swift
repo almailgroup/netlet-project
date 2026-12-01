@@ -134,6 +134,8 @@ struct LowStockRow: Decodable, Identifiable, Hashable, Sendable {
     let preorderStock: Int?
     /// Units sold over the last four weeks, which gives the shelf its pace.
     let soldLately: Int?
+    /// The product's first photograph, on the owner's word; absent from an older server.
+    var photoUrl: String? = nil
 
     var id: Int { variantId }
 
@@ -154,6 +156,8 @@ struct StockMove: Decodable, Identifiable, Hashable, Sendable {
     let productTitle: String
     let actorEmail: String?
     let actorName: String?
+    /// The product's first photograph; absent from an older server.
+    var photoUrl: String? = nil
 }
 
 // MARK: Price requests

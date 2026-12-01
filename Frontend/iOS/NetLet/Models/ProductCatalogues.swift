@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import UIKit
 
 /// A product's catalogue as its page lists it (`catalogues.forProduct`,
 /// `Backend/src/services/productCatalogues.ts`): a PDF the store or NetLet put
@@ -115,20 +116,116 @@ enum CataloguePDF {
         data.starts(with: [0x25, 0x50, 0x44, 0x46, 0x2D])
     }
 
-    /// A file over the limit, made smaller the way the website does it: its
-    /// pictures stored again as JPEGs at a screen's size, its text and
-    /// drawings left as they are (PDFKit's own write options, iOS 16.4 on).
-    /// Off the main thread, since a heavy brochure takes a moment; nil for a
-    /// file PDFKit cannot open, an encrypted one among them.
-    static func shrink(_ data: Data) async -> Data? {
+    /// A file over the limit, made smaller the way the website does it
+    /// (`lib/shrinkPdf.ts`) — **until it fits, on the owner's word** ("if
+    /// it's more than 5 MB, the system should compress it to be 5 MB"). First
+    /// its pictures are stored again as JPEGs at a screen's size, its text and
+    /// drawings left as they are (PDFKit's own write options); if that is not
+    /// enough, every page is drawn as a picture on a page of the same size, at
+    /// a size worked out from what the pages came to (`pageEdge`), so its words
+    /// can no longer be selected — which the form says. Off the main thread,
+    /// since a heavy brochure takes a moment; nil for a file PDFKit cannot
+    /// open, an encrypted one among them. `progress` hears each page drawn.
+    static func shrink(_ data: Data, limit: Int, progress: (@Sendable (Int, Int) -> Void)? = nil) async -> Shrunk? {
         await Task.detached(priority: .userInitiated) {
             guard let document = PDFDocument(data: data), !document.isLocked else { return nil }
             let options: [AnyHashable: Any] = [
                 PDFDocumentWriteOption.saveImagesAsJPEGOption: true,
                 PDFDocumentWriteOption.optimizeImagesForScreenOption: true,
             ]
-            return document.dataRepresentation(options: options)
+            let pictures = document.dataRepresentation(options: options)
+            if let pictures, pictures.count <= limit { return Shrunk(data: pictures, pages: false) }
+            if let pages = asPagePictures(document, limit: limit, progress: progress),
+               pages.count < (pictures?.count ?? data.count) {
+                return Shrunk(data: pages, pages: true)
+            }
+            return pictures.map { Shrunk(data: $0, pages: false) }
         }.value
+    }
+
+    /// What `shrink` made, and whether its pages are pictures now.
+    struct Shrunk: Sendable {
+        let data: Data
+        let pages: Bool
+    }
+
+    /// The web's `MIN_PAGE_EDGE` and `MAX_PAGE_EDGE`: under the first a
+    /// catalogue's words stop being readable; past the second a page gains
+    /// bytes and nothing anybody can see.
+    static let minPageEdge: CGFloat = 760
+    static let maxPageEdge: CGFloat = 2200
+
+    /// The long side to draw every page at so that `pages` of them come to
+    /// about `budget` bytes, given what a pass at `edge` came to — the web's
+    /// `pageEdgeFor`, on its cases.
+    static func pageEdge(budget: Double, pages: Int, last: (edge: CGFloat, bytes: Int)? = nil) -> CGFloat {
+        let raw: Double
+        if let last {
+            raw = Double(last.edge) * (budget / Double(max(1, last.bytes))).squareRoot()
+        } else {
+            raw = (budget / Double(max(1, pages)) / (0.2 / 2.0.squareRoot())).squareRoot()
+        }
+        return CGFloat(min(Double(maxPageEdge), max(Double(minPageEdge), raw)).rounded())
+    }
+
+    /// A page's JPEG quality at a long side — the web's `pageQualityFor`.
+    static func pageQuality(_ edge: CGFloat) -> CGFloat {
+        edge >= 1600 ? 0.72 : edge >= 1200 ? 0.66 : edge >= 950 ? 0.6 : 0.55
+    }
+
+    private static func asPagePictures(_ document: PDFDocument, limit: Int, progress: (@Sendable (Int, Int) -> Void)?) -> Data? {
+        let total = document.pageCount
+        guard total > 0 else { return nil }
+        let budget = Double(limit) * 0.93
+        var edge = pageEdge(budget: budget, pages: total)
+        var tried = Set<CGFloat>()
+        var best: Data?
+        for _ in 0..<4 where !tried.contains(edge) {
+            tried.insert(edge)
+            let quality = pageQuality(edge)
+            var drawn: [(bounds: CGRect, jpeg: Data)] = []
+            for index in 0..<total {
+                progress?(index, total)
+                guard let page = document.page(at: index) else { return best }
+                var bounds = page.bounds(for: .mediaBox)
+                if page.rotation % 180 != 0 { bounds = CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width) }
+                let scale = edge / max(bounds.width, bounds.height)
+                let pixels = CGSize(width: max(1, (bounds.width * scale).rounded()), height: max(1, (bounds.height * scale).rounded()))
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                format.opaque = true
+                let picture = UIGraphicsImageRenderer(size: pixels, format: format).image { context in
+                    UIColor.white.setFill()
+                    context.fill(CGRect(origin: .zero, size: pixels))
+                    // PDFKit draws in Quartz's coordinates, the page's own rotation applied.
+                    let cg = context.cgContext
+                    cg.translateBy(x: 0, y: pixels.height)
+                    cg.scaleBy(x: scale, y: -scale)
+                    page.draw(with: .mediaBox, to: cg)
+                }
+                guard let jpeg = picture.jpegData(compressionQuality: quality) else { return best }
+                drawn.append((CGRect(origin: .zero, size: bounds.size), jpeg))
+            }
+            progress?(total, total)
+            let renderer = UIGraphicsPDFRenderer(bounds: drawn.first?.bounds ?? .zero)
+            let data = renderer.pdfData { context in
+                for page in drawn {
+                    context.beginPage(withBounds: page.bounds, pageInfo: [:])
+                    // A JPEG-backed image, which Quartz keeps as the JPEG it is.
+                    if let provider = CGDataProvider(data: page.jpeg as CFData),
+                       let image = CGImage(jpegDataProviderSource: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) {
+                        UIImage(cgImage: image).draw(in: page.bounds)
+                    }
+                }
+            }
+            if best == nil || data.count < best!.count { best = data }
+            if data.count <= limit && (Double(data.count) >= budget * 0.6 || edge >= maxPageEdge) { return data }
+            if data.count > limit && edge <= minPageEdge { break }
+            let next = pageEdge(budget: budget, pages: total, last: (edge, data.count))
+            if data.count <= limit && next <= edge { return data }
+            edge = next
+        }
+        return best
     }
 }
 

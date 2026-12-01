@@ -7884,15 +7884,34 @@ app writes it to a file for Quick Look or the share sheet — and one under it
 is a plain link, so "open in a new tab" works.
 
 **"NetLet AI compresses it" is not what happens, and the owner was told so.**
-No model can make a PDF smaller. A file over the limit has its photographs
-stored again smaller on the device — the website with `pdf-lib`, fetched only
-then (`lib/shrinkPdf.ts`: each JPEG or plain 8-bit picture drawn on a canvas
-at most 2,000, then 1,400, then 1,000 pixels on its long side and kept only
-when smaller; text, drawings, fonts and any picture it cannot read safely
-left exactly as they are), the app with PDFKit's own write options
-(`CataloguePDF.shrink`) — and the form says what it came to; one still over
-5 MB is refused with its size before a byte is sent. Walked with an 11 MB
-brochure of two 4000 × 3000 photographs: 634 KB at the first step.
+No model can make a PDF smaller. **A file over the limit is made smaller on the
+device until it fits, on the owner's word** ("if it's more than 5 MB, the
+system should compress it to be 5 MB"). It used to stop at what its pictures
+could give: the owner's 11.4 MB brochure came out at 9.4 MB and was refused.
+**First the pictures, the text kept as it is** (`lib/shrinkPdf.ts`, `pdf-lib`
+fetched only then). Each JPEG or 8-bit grey, colour or print-colour (CMYK)
+picture is drawn on a canvas at most 2,000, then 1,400, 1,000 and 750 pixels
+on its long side, and kept only when smaller; the later passes reach smaller
+pictures too. A cut-out's soft mask is stored again smaller as grey
+(`downsampleGrey`), never as a JPEG. Print colour's JPEGs carry the inverted
+decode array their Adobe marker already says, and the browser's decoder reads
+it; any other decode array is left alone. **Then, if it is still over, every
+page as a picture** (`asPagePictures`). pdf.js (`pdfjs-dist` 4.10, its worker
+a same-origin module the CSP's `worker-src 'self'` allows, `isEvalSupported:
+false`) draws each page onto a page of the same size. The size comes from the
+limit and the page count, and each later pass is corrected by what the last
+came to (`pageEdgeFor`: bytes follow the area), down to `MIN_PAGE_EDGE` (760)
+and at most four passes. Its words can no longer be selected, and the toast
+says so (`catalogue.shrunkAsPages`). The form says which page it is on
+(`catalogue.shrinkingPages`). Only a file with so many pages that each would
+be smaller than that is refused, saying to split it. **The app does the same**
+(`CataloguePDF.shrink`): PDFKit's own write options for the pictures, then
+each `PDFPage` drawn into a JPEG and the JPEGs into a `UIGraphicsPDFRenderer`
+(Quartz keeps a JPEG-backed image as its JPEG), by the same `pageEdge`
+(`CatalogueShrinkTests`, on the web's cases). Walked with the old code and
+the new on three test files (`.scratch/catalogue-shrink.mjs`): the old
+refused all three; the new took 9.2 MB of print colour to 0.3 MB and 12.1 MB
+of small pictures to 1.9 MB, both with their text kept.
 
 **Shown when the store's own products would be, the owner's choice**
 (`statusOnUpload`): NetLet's goes on the page at once, and so does a store's
@@ -9192,6 +9211,36 @@ Three defects the restyle turned up, each by doing rather than reading:
   grows with it — `innerHeight` came back 2382 on a 900px screen. **Measure
   against the width you asked for**, not against `clientWidth`.
 
+**The editor's sections are tabs across its top, on the owner's word** ("put
+these options at the top not the side … easy for admin to navigate through the
+product options … easier and organized"; `components/admin/EditorTabs.tsx`).
+It was a list of fourteen anchors down the side of one long page; it is seven
+groups now, one shown at a time, in the order a listing is finished:
+- Details: the details and the condition.
+- Photos and files: the photos and the catalogues.
+- Price and options: the variants, the size chart, and warranty and
+  installation.
+- Delivery and specifications.
+- Commission and tax: the tax, affiliates, and the commission or a store's
+  proposal.
+- Views.
+- Manage: the store and deleting it, drawn only for someone who can do either.
+
+**Every section stays drawn while its tab is hidden**, so something typed is
+still there after a look at another tab, and each keeps its own Save. **The tab
+is the address's fragment** (`#pricing`), replaced rather than pushed. A
+fragment naming a section (`#catalogues`, `#commission`) opens its tab and
+brings the card into view under the bar (`tabOf`, `useEditorTab`). The bar
+sticks under the portal's own (`top-16`) and scrolls sideways on a phone,
+keeping the chosen tab in view. It is the WAI-ARIA tabs pattern: one stop, the
+arrows mirrored on the Arabic page, and Home and End. A tab holding something
+Publish would be refused for carries an amber dot, said to a screen reader: a
+variant at zero on Price and options, an electronics warranty on Delivery.
+`EditorTabs.test.ts` holds that every section has a tab and every tab a panel.
+Walked at 1440, 1024, 390 and 320 in both languages: tabs moved by press and
+by key, typing kept across tabs, `#commission` opening its tab, axe clean, no
+sideways scroll.
+
 ## Seller tutorials
 
 **Every step of adding a product has a "Show me" beside it that plays a
@@ -9507,6 +9556,17 @@ same weekday over the four whole weeks before today. `stockState` is the one
 rule for a variant's shelf — sold out, pre-order only, running low (at or
 under its reorder point), in stock — which the dashboard counts in SQL and
 the stock page draws.
+
+**Every stock row shows its product's photo, on the owner's word** ("in the
+stock page, the product images must be shown"). This covers the low list and
+the movements, on the web (`ProductPhoto` in `Stock.tsx`) and in the app
+(`StockPhoto`). The photo is the first still picture, fitted whole on white,
+or a parcel when there is none. `lowStock` and `stockHistory` answer
+`photoUrl` (`firstPhotosOf` in `services/inventory.ts`, the order list's rule
+written again because importing `orders.ts` there makes a cycle). A seller's
+titles are long and alike ("Tweezers - Color# Red", "… White"), so the photo
+is what tells two rows apart. It is a link for the pointer alone; the title is
+the one a keyboard meets.
 
 **The stock page keeps itself current** (asked again every 30 seconds while
 open, with the time it last heard and Refresh — greyed out only while its own

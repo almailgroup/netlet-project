@@ -134,7 +134,8 @@ struct PortalStockView: View {
 
     private func lowRow(_ row: LowStockRow) -> some View {
         PortalCard {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                StockPhoto(reference: row.photoUrl, side: 52)
                 Button {
                     app.open(.portal("/admin/products/\(row.productId)"))
                 } label: {
@@ -307,7 +308,8 @@ struct PortalStockView: View {
 
     private func moveRow(_ move: StockMove) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .top, spacing: 10) {
+                StockPhoto(reference: move.photoUrl, side: 40)
                 Text(move.productTitle).font(.inter(14, .semibold)).foregroundStyle(Brand.navy).lineLimit(2)
                 Spacer(minLength: 6)
                 Text(move.delta > 0 ? "+\(move.delta)" : "\(move.delta)")
@@ -817,5 +819,30 @@ enum TeamWords {
         case "manager": return "admin.roleManagerNote"
         default: return "admin.roleStaffNote"
         }
+    }
+}
+
+/// A stock row's product photo, on the owner's word ("the product images must
+/// be shown"): the first still picture fitted whole on white in a rounded
+/// square, as the shop's own small pictures are — or a parcel where the
+/// product has none. For the eye alone: the title beside it is what VoiceOver
+/// reads.
+private struct StockPhoto: View {
+    let reference: String?
+    let side: CGFloat
+
+    var body: some View {
+        ZStack {
+            Brand.photoFrame
+            if reference != nil {
+                RemoteImage(reference: reference, contentMode: .fit)
+            } else {
+                Image(systemName: "shippingbox").font(.system(size: side * 0.36)).foregroundStyle(Brand.muted)
+            }
+        }
+        .frame(width: side, height: side)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Brand.line, lineWidth: 1))
+        .accessibilityHidden(true)
     }
 }

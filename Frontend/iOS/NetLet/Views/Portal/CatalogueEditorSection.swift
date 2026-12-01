@@ -237,14 +237,21 @@ struct CatalogueEditorSection: View {
         var data = chosen.data
         if data.count > rules.maxBytes {
             stage = l.t("catalogue.shrinking")
-            let smaller = await CataloguePDF.shrink(data)
-            guard let smaller, smaller.count <= rules.maxBytes else {
-                fileProblem = l.t("catalogue.stillTooLarge", ["size": DocumentWords.size(min(smaller?.count ?? data.count, data.count), l)])
+            let language = l
+            let shrunk = await CataloguePDF.shrink(data, limit: rules.maxBytes) { done, total in
+                Task { @MainActor in
+                    stage = language.t("catalogue.shrinkingPages", ["done": "\(min(done + 1, total))", "total": "\(total)"])
+                }
+            }
+            guard let shrunk, shrunk.data.count <= rules.maxBytes else {
+                fileProblem = l.t("catalogue.stillTooLarge", ["size": DocumentWords.size(min(shrunk?.data.count ?? data.count, data.count), l)])
                 Haptics.refused()
                 return
             }
-            app.toast(l.t("catalogue.shrunk", ["from": DocumentWords.size(data.count, l), "to": DocumentWords.size(smaller.count, l)]))
-            data = smaller
+            // Stored as pictures, its words can no longer be selected: said.
+            let made = l.t("catalogue.shrunk", ["from": DocumentWords.size(data.count, l), "to": DocumentWords.size(shrunk.data.count, l)])
+            app.toast(shrunk.pages ? "\(made) \(l.t("catalogue.shrunkAsPages"))" : made)
+            data = shrunk.data
         }
         stage = l.t("catalogue.uploading", ["percent": "0"])
         let request = CatalogueUpload(fileName: chosen.name, title: named.isEmpty ? nil : named, titleAr: namedAr.isEmpty ? nil : namedAr, data: data)

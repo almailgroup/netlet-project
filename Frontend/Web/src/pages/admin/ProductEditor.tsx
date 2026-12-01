@@ -58,6 +58,7 @@ import { MAX_DESCRIPTION, MAX_PHOTOS, MAX_SKU, MAX_TAG, MAX_TAGS, MAX_TITLE, gal
 import { merchantWarranty } from "@shared/commerce/productDetail";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 import { commissionPercentProblem } from "@/components/admin/commissionPercent";
+import { EDITOR_TABS, EditorTabBar, EditorTabPanel, useEditorTab, type EditorTab } from "@/components/admin/EditorTabs";
 
 const REASONS = STOCK_REASONS;
 
@@ -87,6 +88,8 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
   const stores = trpc.inventory.vendors.list.useQuery({ pageSize: 200 }, { enabled: mayMove });
   const product = trpc.inventory.products.get.useQuery({ id: productId }, { enabled: productId > 0 });
   const categories = trpc.inventory.categories.useQuery();
+  /* The section shown, from the address's fragment (`EditorTabs.tsx`). */
+  const [tab, chooseTab] = useEditorTab(Boolean(product.data));
 
   const [specs, setSpecs] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState({ title: "", titleAr: "", description: "", descriptionAr: "", categoryId: "", tags: "" });
@@ -291,28 +294,14 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
   const variantRecords = row.variants.map(variant => variant.options ?? {});
   const knownOptionNames = Array.from(new Set(variantRecords.flatMap(options => Object.keys(options))));
 
-  /* The sections, in the order a listing is finished: what it is, what it
-     looks like, what it costs, then the rest. The jump list is drawn from the
-     same array so a section cannot be added without a way to reach it. */
-  const sections: { id: string; label: MessageKey }[] = [
-    { id: "details", label: "admin.sectionDetails" },
-    { id: "condition", label: "refurbished.conditionLabel" },
-    /* How many opened it, in the app or on the website, and what came of it (0084). */
-    { id: "views", label: "views.cardTitle" },
-    { id: "photos", label: "admin.images" },
-    ...(mayEdit ? [{ id: "catalogues", label: "catalogue.heading" as MessageKey }] : []),
-    { id: "variants", label: "admin.variants" },
-    { id: "shipping", label: "admin.sectionShipping" },
-    { id: "sizes", label: "admin.sectionSizes" },
-    { id: "extras", label: "admin.addons" },
-    /* Tax at checkout (0087): read by every rank, changed by NetLet alone. */
-    { id: "tax", label: "tax.editorTitle" },
-    ...(mayEdit ? [{ id: "affiliates", label: "admin.productAffiliates" as MessageKey }] : []),
-    ...(mayPrice ? [{ id: "commission", label: "admin.productCommission" as MessageKey }] : []),
-    ...(proposes ? [{ id: "propose", label: "commission.proposeTitle" as MessageKey }] : []),
-    ...(mayMove ? [{ id: "store", label: "admin.sectionStore" as MessageKey }] : []),
-    ...(mayDelete ? [{ id: "delete", label: "admin.deleteProduct" as MessageKey }] : []),
-  ];
+  /* The tabs across the top (`EditorTabs.tsx`), each drawn only when this
+     person can see something in it — a store's staff have no Manage. */
+  const shownTabs = EDITOR_TABS.filter(each => each.id !== "manage" || mayMove || mayDelete);
+  /* The tab holding the fix for what Publish would be refused for. */
+  const attention = new Set<EditorTab>([
+    ...(publishBlockers.includes("admin.unpriced") ? ["pricing" as const] : []),
+    ...(publishBlockers.includes("admin.needsWarranty") ? ["delivery" as const] : []),
+  ]);
   /* No flag to grey it out by: a section says its problems under their boxes
      when Save is pressed, never a dead button. */
   const saveButton = (pending: boolean, onClick: () => void) => (
@@ -384,468 +373,463 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
         <p dir="auto" className="-mt-2 mb-5 rounded-xl border border-[#f2b69e] bg-[#fdeceb] px-4 py-3 text-[14px] text-[#8c2f22]">{row.reviewNote}</p>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[200px_minmax(0,1fr)] xl:items-start">
-        {/* Eight sections is a long page, and it was one with no way to move
-            through it but scrolling. A list of anchors, beside the form where
-            there is room and across the top where there is not. */}
-        <nav aria-label={t("admin.onThisPage")} className="min-w-0 xl:sticky xl:top-24">
-          <p className="hidden text-[12px] font-semibold ink-muted xl:block">{t("admin.onThisPage")}</p>
-          <ul className="hide-scrollbar -mx-1 flex gap-1 overflow-x-auto overflow-y-hidden px-1 pb-1 xl:mx-0 xl:mt-2 xl:flex-col xl:overflow-visible xl:px-0">
-            {sections.map(section => (
-              <li key={section.id} className="shrink-0">
-                <a
-                  href={`#${section.id}`}
-                  className={`block rounded-lg px-3 py-2 text-[13px] font-semibold whitespace-nowrap transition hover:bg-[#0a285a]/[.06] hover:text-[#0a285a] ${section.id === "delete" ? "text-[#8c2f22]" : "text-[#536b8c]"}`}
-                >
-                  {t(section.label)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <EditorTabBar tabs={shownTabs} current={tab} onChoose={chooseTab} attention={attention} />
 
-        <div className="min-w-0 space-y-5">
-          <Card
-            id="details"
-            title={t("admin.sectionDetails")}
-            footer={mayEdit ? saveButton(save.isPending, () => {
-              if (!draft.title.trim() || tagsProblem(draft.tags)) {
-                setDetailsTried(true);
-                document.getElementById(!draft.title.trim() ? "editor-title" : "editor-tags")?.focus();
-                return;
-              }
-              setDetailsTried(false);
-              save.mutate({
-                id: row.id,
-                title: draft.title,
-                titleAr: draft.titleAr || null,
-                description: draft.description || null,
-                descriptionAr: draft.descriptionAr || null,
-                categoryId: draft.categoryId ? Number(draft.categoryId) : null,
-                tags: draft.tags.split(",").map(tag => tag.trim()).filter(Boolean),
-              });
-            }) : null}
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Labelled label={t("admin.fieldTitle")}>
-                <input
-                  id="editor-title"
-                  dir="auto"
-                  value={draft.title}
-                  maxLength={MAX_TITLE}
-                  disabled={!mayEdit}
-                  onChange={e => setDraft({ ...draft, title: e.target.value })}
-                  aria-invalid={detailsTried && !draft.title.trim() ? true : undefined}
-                  aria-describedby={detailsTried && !draft.title.trim() ? "editor-title-problem" : undefined}
-                  className={inputClass}
-                />
-                {detailsTried && !draft.title.trim() ? <ProblemLine id="editor-title-problem" className="mt-1.5">{t("admin.newTitleRequired")}</ProblemLine> : null}
-              </Labelled>
-              <Labelled label={t("admin.fieldTitleAr")}>
-                <input dir="rtl" lang="ar" value={draft.titleAr} maxLength={MAX_TITLE} disabled={!mayEdit} onChange={e => setDraft({ ...draft, titleAr: e.target.value })} className={inputClass} />
-              </Labelled>
-              <Labelled label={t("admin.fieldCategory")} className="sm:col-span-2">
-                <Select value={draft.categoryId} disabled={!mayEdit} onChange={e => setDraft({ ...draft, categoryId: e.target.value })} className={inputClass}>
-                  <option value="">{t("admin.fieldNoCategory")}</option>
-                  {(categories.data ?? []).map(category => (
-                    <option key={category.id} value={category.id}>{locale === "ar" ? category.nameAr || category.name : category.name}</option>
-                  ))}
-                </Select>
-              </Labelled>
-              <Labelled label={t("admin.fieldDescription")} className="sm:col-span-2">
-                <textarea dir="auto" value={draft.description} maxLength={MAX_DESCRIPTION} disabled={!mayEdit} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={6} className={`${inputClass} h-auto min-h-36 py-2.5 leading-6`} />
-              </Labelled>
-              <Labelled label={t("admin.fieldDescriptionAr")} hint={t("admin.fieldDescriptionArHint")} className="sm:col-span-2">
-                <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_DESCRIPTION} disabled={!mayEdit} onChange={e => setDraft({ ...draft, descriptionAr: e.target.value })} rows={4} className={`${inputClass} h-auto min-h-28 py-2.5 leading-6`} />
-              </Labelled>
-              <Labelled label={t("admin.fieldTags")} hint={t("admin.tagsHint")} className="sm:col-span-2">
-                <input
-                  id="editor-tags"
-                  dir="auto"
-                  value={draft.tags}
-                  disabled={!mayEdit}
-                  onChange={e => setDraft({ ...draft, tags: e.target.value })}
-                  aria-invalid={detailsTried && tagsProblem(draft.tags) ? true : undefined}
-                  aria-describedby={detailsTried && tagsProblem(draft.tags) ? "editor-tags-problem" : undefined}
-                  className={inputClass}
-                />
-                {detailsTried && tagsProblem(draft.tags) ? (
-                  <ProblemLine id="editor-tags-problem" className="mt-1.5">
-                    {t(tagsProblem(draft.tags)!, { max: tagsProblem(draft.tags) === "admin.tooManyTags" ? MAX_TAGS : MAX_TAG })}
-                  </ProblemLine>
-                ) : null}
-              </Labelled>
-            </div>
-          </Card>
+      <EditorTabPanel id="details" current={tab}>
+        <Card
+          id="details"
+          title={t("admin.sectionDetails")}
+          footer={mayEdit ? saveButton(save.isPending, () => {
+            if (!draft.title.trim() || tagsProblem(draft.tags)) {
+              setDetailsTried(true);
+              document.getElementById(!draft.title.trim() ? "editor-title" : "editor-tags")?.focus();
+              return;
+            }
+            setDetailsTried(false);
+            save.mutate({
+              id: row.id,
+              title: draft.title,
+              titleAr: draft.titleAr || null,
+              description: draft.description || null,
+              descriptionAr: draft.descriptionAr || null,
+              categoryId: draft.categoryId ? Number(draft.categoryId) : null,
+              tags: draft.tags.split(",").map(tag => tag.trim()).filter(Boolean),
+            });
+          }) : null}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Labelled label={t("admin.fieldTitle")}>
+              <input
+                id="editor-title"
+                dir="auto"
+                value={draft.title}
+                maxLength={MAX_TITLE}
+                disabled={!mayEdit}
+                onChange={e => setDraft({ ...draft, title: e.target.value })}
+                aria-invalid={detailsTried && !draft.title.trim() ? true : undefined}
+                aria-describedby={detailsTried && !draft.title.trim() ? "editor-title-problem" : undefined}
+                className={inputClass}
+              />
+              {detailsTried && !draft.title.trim() ? <ProblemLine id="editor-title-problem" className="mt-1.5">{t("admin.newTitleRequired")}</ProblemLine> : null}
+            </Labelled>
+            <Labelled label={t("admin.fieldTitleAr")}>
+              <input dir="rtl" lang="ar" value={draft.titleAr} maxLength={MAX_TITLE} disabled={!mayEdit} onChange={e => setDraft({ ...draft, titleAr: e.target.value })} className={inputClass} />
+            </Labelled>
+            <Labelled label={t("admin.fieldCategory")} className="sm:col-span-2">
+              <Select value={draft.categoryId} disabled={!mayEdit} onChange={e => setDraft({ ...draft, categoryId: e.target.value })} className={inputClass}>
+                <option value="">{t("admin.fieldNoCategory")}</option>
+                {(categories.data ?? []).map(category => (
+                  <option key={category.id} value={category.id}>{locale === "ar" ? category.nameAr || category.name : category.name}</option>
+                ))}
+              </Select>
+            </Labelled>
+            <Labelled label={t("admin.fieldDescription")} className="sm:col-span-2">
+              <textarea dir="auto" value={draft.description} maxLength={MAX_DESCRIPTION} disabled={!mayEdit} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={6} className={`${inputClass} h-auto min-h-36 py-2.5 leading-6`} />
+            </Labelled>
+            <Labelled label={t("admin.fieldDescriptionAr")} hint={t("admin.fieldDescriptionArHint")} className="sm:col-span-2">
+              <textarea dir="rtl" lang="ar" value={draft.descriptionAr} maxLength={MAX_DESCRIPTION} disabled={!mayEdit} onChange={e => setDraft({ ...draft, descriptionAr: e.target.value })} rows={4} className={`${inputClass} h-auto min-h-28 py-2.5 leading-6`} />
+            </Labelled>
+            <Labelled label={t("admin.fieldTags")} hint={t("admin.tagsHint")} className="sm:col-span-2">
+              <input
+                id="editor-tags"
+                dir="auto"
+                value={draft.tags}
+                disabled={!mayEdit}
+                onChange={e => setDraft({ ...draft, tags: e.target.value })}
+                aria-invalid={detailsTried && tagsProblem(draft.tags) ? true : undefined}
+                aria-describedby={detailsTried && tagsProblem(draft.tags) ? "editor-tags-problem" : undefined}
+                className={inputClass}
+              />
+              {detailsTried && tagsProblem(draft.tags) ? (
+                <ProblemLine id="editor-tags-problem" className="mt-1.5">
+                  {t(tagsProblem(draft.tags)!, { max: tagsProblem(draft.tags) === "admin.tooManyTags" ? MAX_TAGS : MAX_TAG })}
+                </ProblemLine>
+              ) : null}
+            </Labelled>
+          </div>
+        </Card>
 
-          {/* New or refurbished: the refurbished section is a shop of its own. */}
-          <Card id="condition" title={t("refurbished.conditionLabel")} description={t("refurbished.conditionNote")}>
-            <ConditionChoice
-              value={setCondition.isPending && setCondition.variables ? setCondition.variables.condition : conditionOf(row.attributes)}
-              onChange={next => setCondition.mutate({ productId: row.id, condition: next })}
-              disabled={!mayEdit || setCondition.isPending}
-              name="editor-condition"
-              hideLegend
-            />
-          </Card>
+        {/* New or refurbished: the refurbished section is a shop of its own. */}
+        <Card id="condition" title={t("refurbished.conditionLabel")} description={t("refurbished.conditionNote")}>
+          <ConditionChoice
+            value={setCondition.isPending && setCondition.variables ? setCondition.variables.condition : conditionOf(row.attributes)}
+            onChange={next => setCondition.mutate({ productId: row.id, condition: next })}
+            disabled={!mayEdit || setCondition.isPending}
+            name="editor-condition"
+            hideLegend
+          />
+        </Card>
+      </EditorTabPanel>
 
-          {/* How many opened it, where, and what came of it — for every rank that reads the shelf. */}
-          <ProductViewsCard productId={row.id} published={row.status === "published"} />
-
-          {/* Images are saved as a whole list, in order, so removing the third
-              and adding a fourth are the same operation. Position is the array
-              index — reordering is a save, not a separate protocol. */}
-          <Card
-            id="photos"
-            title={t("admin.images")}
-            description={t("admin.imagesHint")}
-            footer={mayEdit ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setImages([...images, { url: "", altText: "", kind: "image" as const, posterUrl: "" }])}
-                  className={`${buttonClass.secondary} me-auto`}
-                >
-                  <Plus className="size-4" aria-hidden />{t("admin.addImage")}
-                </button>
-                {saveButton(saveImages.isPending, () => {
-                  /* Asked before sending: the server holds the same lines
-                     and refused them as one "not in the shape we expected". */
-                  const found = galleryProblems(images);
-                  const wrong = images.findIndex((_, i) => found.url[i] || found.poster[i]);
-                  const extra = images.map((image, i) => (image.url.trim() ? i : -1)).filter(i => i >= 0)[MAX_PHOTOS];
-                  if (wrong >= 0 || found.count) {
-                    setImagesTried(true);
-                    const id = wrong >= 0 ? (found.url[wrong] ? `editor-image-${wrong}` : `editor-poster-${wrong}`) : `editor-image-${extra}`;
-                    document.getElementById(id)?.focus();
-                    return;
-                  }
-                  saveImages.mutate({
-                  id: row.id,
-                  /* A row left blank is an abandoned edit, not an image. The
-                     kind and the poster travel too: without them every save
-                     turned a product's video back into a "photo" of an .mp4. */
-                  images: images
-                    .filter(image => image.url.trim())
-                    .map(image => ({
-                      url: image.url.trim(),
-                      altText: image.altText.trim() || null,
-                      kind: image.kind,
-                      posterUrl: image.kind === "video" ? image.posterUrl.trim() || null : null,
-                    })),
-                  });
-                })}
-              </>
-            ) : null}
-          >
-            {images.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#cfd9e6] bg-[#fafbfd] px-4 py-6 text-center text-[13px] ink-muted">{t("admin.noImages")}</p>
-            ) : (
-              <ul className="space-y-3">
-                {images.map((image, index) => {
-                  const urlProblem = imagesTried ? gallery.url[index] : null;
-                  const posterProblem = imagesTried ? gallery.poster[index] : null;
-                  const tooMany = imagesTried && gallery.count !== null && pastCeiling.has(index);
-                  return (
-                  <li key={index} className="flex items-start gap-3 rounded-xl border border-[#e1e7ef] p-3">
-                    {/* A live preview is the only way to tell a good URL from a
-                        typo before the product is on the shelf. A video previews
-                        from its poster: loading the clip to draw a 64px square
-                        would cost the vendor a download per row. */}
-                    <div className={`size-16 shrink-0 overflow-hidden rounded-lg bg-[#f4f6f9] ${index === 0 ? "ring-2 ring-[#0a285a]/30" : ""}`}>
-                      <Thumb
-                        src={image.kind === "video" ? (image.posterUrl || undefined) : image.url}
-                        alt=""
-                        className="size-full object-cover"
-                        icon={image.kind === "video" ? <Play className="size-5 text-[#536b8c]" /> : undefined}
-                      />
-                    </div>
-                    <div className="grid min-w-0 flex-1 gap-2">
-                      <input
-                        id={`editor-image-${index}`}
-                        dir="ltr"
-                        value={image.url}
-                        disabled={!mayEdit}
-                        placeholder={t("admin.imageUrl")}
-                        aria-label={t("admin.imageUrl")}
-                        aria-invalid={urlProblem || tooMany ? true : undefined}
-                        aria-describedby={urlProblem ? `editor-image-${index}-problem` : tooMany ? "editor-gallery-count" : undefined}
-                        onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, url: e.target.value } : entry))}
-                        className={inputClass}
-                      />
-                      {urlProblem ? <ProblemLine id={`editor-image-${index}-problem`}>{t(urlProblem, { scheme: "https://" })}</ProblemLine> : null}
-                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">
-                        <input
-                          dir="auto"
-                          value={image.altText}
-                          maxLength={255}
-                          disabled={!mayEdit}
-                          placeholder={t("admin.imageAlt")}
-                          aria-label={t("admin.imageAlt")}
-                          onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, altText: e.target.value } : entry))}
-                          className={inputClass}
-                        />
-                        <Select
-                          value={image.kind}
-                          disabled={!mayEdit}
-                          aria-label={t("admin.mediaKind")}
-                          onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, kind: e.target.value as "image" | "video" } : entry))}
-                          className={inputClass}
-                        >
-                          <option value="image">{t("admin.mediaImage")}</option>
-                          <option value="video">{t("admin.mediaVideo")}</option>
-                        </Select>
-                      </div>
-                      {image.kind === "video" ? (
-                        <>
-                          <input
-                            id={`editor-poster-${index}`}
-                            dir="ltr"
-                            value={image.posterUrl}
-                            disabled={!mayEdit}
-                            placeholder={t("admin.mediaPoster")}
-                            aria-label={t("admin.mediaPoster")}
-                            aria-invalid={posterProblem ? true : undefined}
-                            aria-describedby={posterProblem ? `editor-poster-${index}-problem poster-hint-${index}` : `poster-hint-${index}`}
-                            onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, posterUrl: e.target.value } : entry))}
-                            className={inputClass}
-                          />
-                          {posterProblem ? <ProblemLine id={`editor-poster-${index}-problem`}>{t(posterProblem, { scheme: "https://" })}</ProblemLine> : null}
-                          <p id={`poster-hint-${index}`} className="text-[12px] ink-muted">{t("admin.mediaPosterHint")}</p>
-                        </>
-                      ) : null}
-                    </div>
-                    {mayEdit ? (
-                      <button
-                        type="button"
-                        onClick={() => void ask({ title: t("remove.formTitle"), body: t("remove.formBody") }).then(sure => { if (sure) setImages(images.filter((_, i) => i !== index)); })}
-                        aria-label={t("admin.removeImage")}
-                        title={t("admin.removeImage")}
-                        className="grid size-10 shrink-0 place-items-center rounded-lg text-[#536b8c] hover:bg-[#fdeceb] hover:text-[#8c2f22]"
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                      </button>
-                    ) : null}
-                  </li>
-                  );
-                })}
-              </ul>
-            )}
-            {imagesTried && gallery.count ? (
-              <ProblemLine id="editor-gallery-count" className="mt-3">
-                {t(gallery.count, { max: MAX_PHOTOS, extra: images.filter(image => image.url.trim()).length - MAX_PHOTOS })}
-              </ProblemLine>
-            ) : null}
-            {/* A photo from the seller's own device, fixed on the way in (3.3.4).
-                It joins the list like a pasted URL and is saved with the rest. */}
-            {mayEdit ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <PhotoUpload productName={draft.title} onUploaded={url => setImages(current => [...current, { url, altText: "", kind: "image" as const, posterUrl: "" }])} />
-              </div>
-            ) : null}
-            {/* Said before another is added, rather than after its Save. */}
-            {mayEdit && !(imagesTried && gallery.count) && images.filter(image => image.url.trim()).length >= MAX_PHOTOS ? (
-              <p className="mt-2 text-[12px] leading-5 ink-muted">{t("admin.galleryFull", { max: MAX_PHOTOS })}</p>
-            ) : null}
-          </Card>
-
-          {/* The product's catalogues: PDFs listed under it on its page. */}
-          {mayEdit ? <CatalogueEditor productId={row.id} /> : null}
-
-          <Card
-            id="variants"
-            title={t("admin.variants")}
-            action={mayEdit ? <ShowMe tutorial="variants" /> : undefined}
-            footer={mayEdit ? (
+      <EditorTabPanel id="media" current={tab}>
+        {/* Images are saved as a whole list, in order, so removing the third
+            and adding a fourth are the same operation. Position is the array
+            index — reordering is a save, not a separate protocol. */}
+        <Card
+          id="photos"
+          title={t("admin.images")}
+          description={t("admin.imagesHint")}
+          footer={mayEdit ? (
+            <>
               <button
                 type="button"
-                onClick={() => { if (gate(saveVariant.isPending)) saveVariant.mutate({ productId: row.id, title: t("admin.addVariant"), price: "0.000" }); }}
-                disabled={saveVariant.isPending}
+                onClick={() => setImages([...images, { url: "", altText: "", kind: "image" as const, posterUrl: "" }])}
                 className={`${buttonClass.secondary} me-auto`}
               >
-                <Plus className="size-4" aria-hidden />{t("admin.addVariant")}
+                <Plus className="size-4" aria-hidden />{t("admin.addImage")}
               </button>
-            ) : null}
-          >
-            {/* Whether the options tell the variants apart is the rule the
-                product page draws by, so this says what the shopper will see. */}
-            {row.variants.length > 1 ? (
-              <p className="mb-4 flex items-start gap-2 rounded-xl bg-[#f3f6fa] px-3 py-2.5 text-[13px] leading-5 text-[#0a285a]">
-                <Info className="mt-0.5 size-4 shrink-0 ink-muted" aria-hidden />
-                {optionsDistinguish(variantRecords)
-                  ? t("admin.variantsByOptions", { names: varyingOptionNames(variantRecords).join(locale === "ar" ? "، " : ", ") })
-                  : t("admin.variantsByName")}
-              </p>
-            ) : null}
-            <div className="space-y-4">
-              {row.variants.map(variant => (
-                <VariantRow
-                  key={variant.id}
-                  variant={variant}
-                  knownNames={knownOptionNames}
-                  mayEdit={mayEdit}
-                  /* NetLet's shelf is counted by NetLet (4.2); the server refuses a
-                     seller's adjustment there, so the control is not offered. */
-                  mayStock={mayStock && (variant.centreId == null || actor.kind === "admin")}
-                  onSave={values => saveVariant.mutate({ id: variant.id, productId: row.id, ...values })}
-                  onAdjust={(delta, reason) => adjust.mutate({ variantId: variant.id, delta, reason })}
-                  pending={saveVariant.isPending || adjust.isPending}
-                />
-              ))}
-            </div>
-          </Card>
-
-          {/* Each control saves on its own, like every section of a store's
-              page: one Save across the page writes a change somebody made while
-              editing something else entirely. Three states, not a checkbox —
-              "always", "never" and "follow the store" are different
-              instructions and a boolean would have lost the third, exactly as
-              the per-product commission rate does. */}
-          <Card id="shipping" title={t("admin.sectionShipping")}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {/* This product's own band, overriding the store's (3.2.5). A sofa
-                  built to order and a cable off the shelf leave the same
-                  warehouse. */}
-              <Labelled label={t("admin.fieldDeliverySpeedProduct")}>
-                <Select
-                  value={row.deliverySpeed ?? ""}
-                  disabled={!mayEdit || setSpeed.isPending}
-                  onChange={e => setSpeed.mutate({ productId: row.id, speed: e.target.value === "" ? null : (e.target.value as DeliverySpeed) })}
-                  className={inputClass}
-                >
-                  <option value="">{t("admin.speedInherit")}</option>
-                  {DELIVERY_SPEEDS.map(speed => (
-                    <option key={speed} value={speed}>{t(`speed.${speed}` as MessageKey)}</option>
-                  ))}
-                </Select>
-              </Labelled>
-              {/* How big it is, and what that means for dispatch (3.4.14). The
-                  vehicle is derived rather than a second dropdown: two fields
-                  that must agree eventually do not. */}
-              <Labelled label={t("admin.fieldSizeClass")} hint={needsVehicle ? t("admin.needsVehicle", { vehicle: t(`vehicle.${needsVehicle}` as MessageKey) }) : undefined}>
-                <Select
-                  value={row.sizeClass ?? ""}
-                  disabled={!mayEdit || setSize.isPending}
-                  onChange={e => setSize.mutate({ productId: row.id, sizeClass: e.target.value === "" ? null : (e.target.value as SizeClass) })}
-                  className={inputClass}
-                >
-                  <option value="">{t("admin.sizeUnset")}</option>
-                  {SIZE_CLASSES.map(size => (
-                    <option key={size} value={size}>{t(`size.${size}` as MessageKey)}</option>
-                  ))}
-                </Select>
-              </Labelled>
-              <Labelled label={t("admin.offersProductOpen")} className="sm:col-span-2">
-                <Select
-                  value={row.acceptsOffers === null || row.acceptsOffers === undefined ? "" : String(row.acceptsOffers)}
-                  disabled={!mayEdit || setOffers.isPending}
-                  onChange={e => setOffers.mutate({
-                    productId: row.id,
-                    accepts: e.target.value === "" ? null : e.target.value === "true",
-                  })}
-                  className={inputClass}
-                >
-                  <option value="">{t("admin.offersProductInherit")}</option>
-                  <option value="true">{t("admin.offersProductYes")}</option>
-                  <option value="false">{t("admin.offersProductNo")}</option>
-                </Select>
-              </Labelled>
-            </div>
-
-            {/* The rows this department expects (3.1.7). The schema *offers*
-                rows rather than restricting them: anything a seller typed that
-                it does not know about is listed below, untouched, because a
-                schema that deletes merchant data on first save is one nobody
-                uses twice. */}
-            {schemaFields.length ? (
-              <div className="mt-6 border-t border-[#eef1f5] pt-5">
-                <h3 className="text-[14px] font-bold text-[#0a285a]">{t("admin.specifications")}</h3>
-                <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                  {schemaFields.map(spec => (
-                    <Labelled
-                      key={spec.key}
-                      label={locale === "ar" ? spec.labelAr : spec.label}
-                      hint={spec.unit ?? undefined}
-                    >
-                      {spec.options ? (
-                        <Select
-                          value={specs[spec.key] ?? ""}
-                          disabled={!mayEdit}
-                          onChange={e => setSpecs(map => ({ ...map, [spec.key]: e.target.value }))}
-                          className={inputClass}
-                        >
-                          <option value="">{t("admin.sizeUnset")}</option>
-                          {spec.options.map(option => <option key={option} value={option}>{shownOption(spec, option, locale === "ar")}</option>)}
-                        </Select>
-                      ) : (
+              {saveButton(saveImages.isPending, () => {
+                /* Asked before sending: the server holds the same lines
+                   and refused them as one "not in the shape we expected". */
+                const found = galleryProblems(images);
+                const wrong = images.findIndex((_, i) => found.url[i] || found.poster[i]);
+                const extra = images.map((image, i) => (image.url.trim() ? i : -1)).filter(i => i >= 0)[MAX_PHOTOS];
+                if (wrong >= 0 || found.count) {
+                  setImagesTried(true);
+                  const id = wrong >= 0 ? (found.url[wrong] ? `editor-image-${wrong}` : `editor-poster-${wrong}`) : `editor-image-${extra}`;
+                  document.getElementById(id)?.focus();
+                  return;
+                }
+                saveImages.mutate({
+                id: row.id,
+                /* A row left blank is an abandoned edit, not an image. The
+                   kind and the poster travel too: without them every save
+                   turned a product's video back into a "photo" of an .mp4. */
+                images: images
+                  .filter(image => image.url.trim())
+                  .map(image => ({
+                    url: image.url.trim(),
+                    altText: image.altText.trim() || null,
+                    kind: image.kind,
+                    posterUrl: image.kind === "video" ? image.posterUrl.trim() || null : null,
+                  })),
+                });
+              })}
+            </>
+          ) : null}
+        >
+          {images.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#cfd9e6] bg-[#fafbfd] px-4 py-6 text-center text-[13px] ink-muted">{t("admin.noImages")}</p>
+          ) : (
+            <ul className="space-y-3">
+              {images.map((image, index) => {
+                const urlProblem = imagesTried ? gallery.url[index] : null;
+                const posterProblem = imagesTried ? gallery.poster[index] : null;
+                const tooMany = imagesTried && gallery.count !== null && pastCeiling.has(index);
+                return (
+                <li key={index} className="flex items-start gap-3 rounded-xl border border-[#e1e7ef] p-3">
+                  {/* A live preview is the only way to tell a good URL from a
+                      typo before the product is on the shelf. A video previews
+                      from its poster: loading the clip to draw a 64px square
+                      would cost the vendor a download per row. */}
+                  <div className={`size-16 shrink-0 overflow-hidden rounded-lg bg-[#f4f6f9] ${index === 0 ? "ring-2 ring-[#0a285a]/30" : ""}`}>
+                    <Thumb
+                      src={image.kind === "video" ? (image.posterUrl || undefined) : image.url}
+                      alt=""
+                      className="size-full object-cover"
+                      icon={image.kind === "video" ? <Play className="size-5 text-[#536b8c]" /> : undefined}
+                    />
+                  </div>
+                  <div className="grid min-w-0 flex-1 gap-2">
+                    <input
+                      id={`editor-image-${index}`}
+                      dir="ltr"
+                      value={image.url}
+                      disabled={!mayEdit}
+                      placeholder={t("admin.imageUrl")}
+                      aria-label={t("admin.imageUrl")}
+                      aria-invalid={urlProblem || tooMany ? true : undefined}
+                      aria-describedby={urlProblem ? `editor-image-${index}-problem` : tooMany ? "editor-gallery-count" : undefined}
+                      onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, url: e.target.value } : entry))}
+                      className={inputClass}
+                    />
+                    {urlProblem ? <ProblemLine id={`editor-image-${index}-problem`}>{t(urlProblem, { scheme: "https://" })}</ProblemLine> : null}
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px]">
+                      <input
+                        dir="auto"
+                        value={image.altText}
+                        maxLength={255}
+                        disabled={!mayEdit}
+                        placeholder={t("admin.imageAlt")}
+                        aria-label={t("admin.imageAlt")}
+                        onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, altText: e.target.value } : entry))}
+                        className={inputClass}
+                      />
+                      <Select
+                        value={image.kind}
+                        disabled={!mayEdit}
+                        aria-label={t("admin.mediaKind")}
+                        onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, kind: e.target.value as "image" | "video" } : entry))}
+                        className={inputClass}
+                      >
+                        <option value="image">{t("admin.mediaImage")}</option>
+                        <option value="video">{t("admin.mediaVideo")}</option>
+                      </Select>
+                    </div>
+                    {image.kind === "video" ? (
+                      <>
                         <input
-                          dir="auto"
-                          value={specs[spec.key] ?? ""}
-                          maxLength={500}
+                          id={`editor-poster-${index}`}
+                          dir="ltr"
+                          value={image.posterUrl}
                           disabled={!mayEdit}
-                          onChange={e => setSpecs(map => ({ ...map, [spec.key]: e.target.value }))}
+                          placeholder={t("admin.mediaPoster")}
+                          aria-label={t("admin.mediaPoster")}
+                          aria-invalid={posterProblem ? true : undefined}
+                          aria-describedby={posterProblem ? `editor-poster-${index}-problem poster-hint-${index}` : `poster-hint-${index}`}
+                          onChange={e => setImages(images.map((entry, i) => i === index ? { ...entry, posterUrl: e.target.value } : entry))}
                           className={inputClass}
                         />
-                      )}
-                    </Labelled>
-                  ))}
-                </div>
-                {extraRows.length ? (
-                  <p className="mt-3 text-[12px] ink-muted">
-                    {t("admin.specificationsKept", { rows: listText(extraRows.map(r => r.label), locale) })}
-                  </p>
-                ) : null}
-                {mayEdit ? (
-                  <div className="mt-4 flex justify-end">
-                    {saveButton(saveSpecs.isPending, () => saveSpecs.mutate({ id: row.id, attributes: mergeAttributes(row.attributes ?? [], departmentSlug, specs) }))}
+                        {posterProblem ? <ProblemLine id={`editor-poster-${index}-problem`}>{t(posterProblem, { scheme: "https://" })}</ProblemLine> : null}
+                        <p id={`poster-hint-${index}`} className="text-[12px] ink-muted">{t("admin.mediaPosterHint")}</p>
+                      </>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
-            ) : null}
-          </Card>
+                  {mayEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => void ask({ title: t("remove.formTitle"), body: t("remove.formBody") }).then(sure => { if (sure) setImages(images.filter((_, i) => i !== index)); })}
+                      aria-label={t("admin.removeImage")}
+                      title={t("admin.removeImage")}
+                      className="grid size-10 shrink-0 place-items-center rounded-lg text-[#536b8c] hover:bg-[#fdeceb] hover:text-[#8c2f22]"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  ) : null}
+                </li>
+                );
+              })}
+            </ul>
+          )}
+          {imagesTried && gallery.count ? (
+            <ProblemLine id="editor-gallery-count" className="mt-3">
+              {t(gallery.count, { max: MAX_PHOTOS, extra: images.filter(image => image.url.trim()).length - MAX_PHOTOS })}
+            </ProblemLine>
+          ) : null}
+          {/* A photo from the seller's own device, fixed on the way in (3.3.4).
+              It joins the list like a pasted URL and is saved with the rest. */}
+          {mayEdit ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <PhotoUpload productName={draft.title} onUploaded={url => setImages(current => [...current, { url, altText: "", kind: "image" as const, posterUrl: "" }])} />
+            </div>
+          ) : null}
+          {/* Said before another is added, rather than after its Save. */}
+          {mayEdit && !(imagesTried && gallery.count) && images.filter(image => image.url.trim()).length >= MAX_PHOTOS ? (
+            <p className="mt-2 text-[12px] leading-5 ink-muted">{t("admin.galleryFull", { max: MAX_PHOTOS })}</p>
+          ) : null}
+        </Card>
 
-          {/* The size chart (3.1.20): the sizes start from this product's own. */}
-          <div id="sizes" className="scroll-mt-24">
-            <SizeChartEditor
-              productId={row.id}
-              chart={row.sizeChart ?? null}
-              variantOptions={row.variants.map(variant => variant.options ?? {})}
-              mayEdit={mayEdit}
-            />
+        {/* The product's catalogues: PDFs listed under it on its page. */}
+        {mayEdit ? <CatalogueEditor productId={row.id} /> : null}
+      </EditorTabPanel>
+
+      <EditorTabPanel id="pricing" current={tab}>
+        <Card
+          id="variants"
+          title={t("admin.variants")}
+          action={mayEdit ? <ShowMe tutorial="variants" /> : undefined}
+          footer={mayEdit ? (
+            <button
+              type="button"
+              onClick={() => { if (gate(saveVariant.isPending)) saveVariant.mutate({ productId: row.id, title: t("admin.addVariant"), price: "0.000" }); }}
+              disabled={saveVariant.isPending}
+              className={`${buttonClass.secondary} me-auto`}
+            >
+              <Plus className="size-4" aria-hidden />{t("admin.addVariant")}
+            </button>
+          ) : null}
+        >
+          {/* Whether the options tell the variants apart is the rule the
+              product page draws by, so this says what the shopper will see. */}
+          {row.variants.length > 1 ? (
+            <p className="mb-4 flex items-start gap-2 rounded-xl bg-[#f3f6fa] px-3 py-2.5 text-[13px] leading-5 text-[#0a285a]">
+              <Info className="mt-0.5 size-4 shrink-0 ink-muted" aria-hidden />
+              {optionsDistinguish(variantRecords)
+                ? t("admin.variantsByOptions", { names: varyingOptionNames(variantRecords).join(locale === "ar" ? "، " : ", ") })
+                : t("admin.variantsByName")}
+            </p>
+          ) : null}
+          <div className="space-y-4">
+            {row.variants.map(variant => (
+              <VariantRow
+                key={variant.id}
+                variant={variant}
+                knownNames={knownOptionNames}
+                mayEdit={mayEdit}
+                /* NetLet's shelf is counted by NetLet (4.2); the server refuses a
+                   seller's adjustment there, so the control is not offered. */
+                mayStock={mayStock && (variant.centreId == null || actor.kind === "admin")}
+                onSave={values => saveVariant.mutate({ id: variant.id, productId: row.id, ...values })}
+                onAdjust={(delta, reason) => adjust.mutate({ variantId: variant.id, delta, reason })}
+                pending={saveVariant.isPending || adjust.isPending}
+              />
+            ))}
+          </div>
+        </Card>
+
+        {/* The size chart (3.1.20): the sizes start from this product's own. */}
+        <div id="sizes" className="scroll-mt-24">
+          <SizeChartEditor
+            productId={row.id}
+            chart={row.sizeChart ?? null}
+            variantOptions={row.variants.map(variant => variant.options ?? {})}
+            mayEdit={mayEdit}
+          />
+        </div>
+
+        {/* Warranty and installation (3.1.2): a fact about the product
+            rather than about one size of it — a fitting is the same visit
+            whichever colour was picked. */}
+        <Card
+          id="extras"
+          title={t("admin.addons")}
+          description={t("admin.addonsNote")}
+          footer={mayEdit ? saveButton(saveAddons.isPending, submitAddons) : null}
+        >
+          <AddonsEditor rows={addons} onChange={setAddons} disabled={!mayEdit} attempted={addonsAttempted} idPrefix="editor-addon" />
+        </Card>
+      </EditorTabPanel>
+
+      <EditorTabPanel id="delivery" current={tab}>
+        {/* Each control saves on its own, like every section of a store's
+            page: one Save across the page writes a change somebody made while
+            editing something else entirely. Three states, not a checkbox —
+            "always", "never" and "follow the store" are different
+            instructions and a boolean would have lost the third, exactly as
+            the per-product commission rate does. */}
+        <Card id="shipping" title={t("admin.sectionShipping")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* This product's own band, overriding the store's (3.2.5). A sofa
+                built to order and a cable off the shelf leave the same
+                warehouse. */}
+            <Labelled label={t("admin.fieldDeliverySpeedProduct")}>
+              <Select
+                value={row.deliverySpeed ?? ""}
+                disabled={!mayEdit || setSpeed.isPending}
+                onChange={e => setSpeed.mutate({ productId: row.id, speed: e.target.value === "" ? null : (e.target.value as DeliverySpeed) })}
+                className={inputClass}
+              >
+                <option value="">{t("admin.speedInherit")}</option>
+                {DELIVERY_SPEEDS.map(speed => (
+                  <option key={speed} value={speed}>{t(`speed.${speed}` as MessageKey)}</option>
+                ))}
+              </Select>
+            </Labelled>
+            {/* How big it is, and what that means for dispatch (3.4.14). The
+                vehicle is derived rather than a second dropdown: two fields
+                that must agree eventually do not. */}
+            <Labelled label={t("admin.fieldSizeClass")} hint={needsVehicle ? t("admin.needsVehicle", { vehicle: t(`vehicle.${needsVehicle}` as MessageKey) }) : undefined}>
+              <Select
+                value={row.sizeClass ?? ""}
+                disabled={!mayEdit || setSize.isPending}
+                onChange={e => setSize.mutate({ productId: row.id, sizeClass: e.target.value === "" ? null : (e.target.value as SizeClass) })}
+                className={inputClass}
+              >
+                <option value="">{t("admin.sizeUnset")}</option>
+                {SIZE_CLASSES.map(size => (
+                  <option key={size} value={size}>{t(`size.${size}` as MessageKey)}</option>
+                ))}
+              </Select>
+            </Labelled>
+            <Labelled label={t("admin.offersProductOpen")} className="sm:col-span-2">
+              <Select
+                value={row.acceptsOffers === null || row.acceptsOffers === undefined ? "" : String(row.acceptsOffers)}
+                disabled={!mayEdit || setOffers.isPending}
+                onChange={e => setOffers.mutate({
+                  productId: row.id,
+                  accepts: e.target.value === "" ? null : e.target.value === "true",
+                })}
+                className={inputClass}
+              >
+                <option value="">{t("admin.offersProductInherit")}</option>
+                <option value="true">{t("admin.offersProductYes")}</option>
+                <option value="false">{t("admin.offersProductNo")}</option>
+              </Select>
+            </Labelled>
           </div>
 
-          {/* Warranty and installation (3.1.2): a fact about the product
-              rather than about one size of it — a fitting is the same visit
-              whichever colour was picked. */}
-          <Card
-            id="extras"
-            title={t("admin.addons")}
-            description={t("admin.addonsNote")}
-            footer={mayEdit ? saveButton(saveAddons.isPending, submitAddons) : null}
-          >
-            <AddonsEditor rows={addons} onChange={setAddons} disabled={!mayEdit} attempted={addonsAttempted} idPrefix="editor-addon" />
-          </Card>
-
-          <ProductTaxCard productId={row.id} />
-
-          {/* Offered to affiliates at a rate the store funds (3.7.1). */}
-          {mayEdit ? <AffiliatePanel productId={row.id} percent={row.affiliatePercent ?? null} /> : null}
-
-          {/* A store asking for a rate of its own (3.3.2): for this product,
-              or — an owner — for the whole store. NetLet decides. */}
-          {proposes ? (
-            <ProposeCommission vendorId={row.vendorId} productId={row.id} mayStoreWide={can(actor, "vendor.editProfile", row.vendorId)} />
+          {/* The rows this department expects (3.1.7). The schema *offers*
+              rows rather than restricting them: anything a seller typed that
+              it does not know about is listed below, untouched, because a
+              schema that deletes merchant data on first save is one nobody
+              uses twice. */}
+          {schemaFields.length ? (
+            <div className="mt-6 border-t border-[#eef1f5] pt-5">
+              <h3 className="text-[14px] font-bold text-[#0a285a]">{t("admin.specifications")}</h3>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                {schemaFields.map(spec => (
+                  <Labelled
+                    key={spec.key}
+                    label={locale === "ar" ? spec.labelAr : spec.label}
+                    hint={spec.unit ?? undefined}
+                  >
+                    {spec.options ? (
+                      <Select
+                        value={specs[spec.key] ?? ""}
+                        disabled={!mayEdit}
+                        onChange={e => setSpecs(map => ({ ...map, [spec.key]: e.target.value }))}
+                        className={inputClass}
+                      >
+                        <option value="">{t("admin.sizeUnset")}</option>
+                        {spec.options.map(option => <option key={option} value={option}>{shownOption(spec, option, locale === "ar")}</option>)}
+                      </Select>
+                    ) : (
+                      <input
+                        dir="auto"
+                        value={specs[spec.key] ?? ""}
+                        maxLength={500}
+                        disabled={!mayEdit}
+                        onChange={e => setSpecs(map => ({ ...map, [spec.key]: e.target.value }))}
+                        className={inputClass}
+                      />
+                    )}
+                  </Labelled>
+                ))}
+              </div>
+              {extraRows.length ? (
+                <p className="mt-3 text-[12px] ink-muted">
+                  {t("admin.specificationsKept", { rows: listText(extraRows.map(r => r.label), locale) })}
+                </p>
+              ) : null}
+              {mayEdit ? (
+                <div className="mt-4 flex justify-end">
+                  {saveButton(saveSpecs.isPending, () => saveSpecs.mutate({ id: row.id, attributes: mergeAttributes(row.attributes ?? [], departmentSlug, specs) }))}
+                </div>
+              ) : null}
+            </div>
           ) : null}
+        </Card>
+      </EditorTabPanel>
 
-          {mayPrice ? (
-            <CommissionPanel
-              percent={row.commissionPercent}
-              fixed={row.commissionFixed}
-              pending={setCommission.isPending}
-              onSave={rule => setCommission.mutate({ id: row.id, ...rule })}
-            />
-          ) : null}
+      <EditorTabPanel id="money" current={tab}>
+        <ProductTaxCard productId={row.id} />
 
+        {/* Offered to affiliates at a rate the store funds (3.7.1). */}
+        {mayEdit ? <AffiliatePanel productId={row.id} percent={row.affiliatePercent ?? null} /> : null}
+
+        {/* A store asking for a rate of its own (3.3.2): for this product,
+            or — an owner — for the whole store. NetLet decides. */}
+        {proposes ? (
+          <ProposeCommission vendorId={row.vendorId} productId={row.id} mayStoreWide={can(actor, "vendor.editProfile", row.vendorId)} />
+        ) : null}
+
+        {mayPrice ? (
+          <CommissionPanel
+            percent={row.commissionPercent}
+            fixed={row.commissionFixed}
+            pending={setCommission.isPending}
+            onSave={rule => setCommission.mutate({ id: row.id, ...rule })}
+          />
+        ) : null}
+      </EditorTabPanel>
+
+      <EditorTabPanel id="views" current={tab}>
+        {/* How many opened it, where, and what came of it — for every rank that reads the shelf. */}
+        <ProductViewsCard productId={row.id} published={row.status === "published"} />
+      </EditorTabPanel>
+
+      {mayMove || mayDelete ? (
+        <EditorTabPanel id="manage" current={tab}>
           {/* Which store sells it, and handing it to another (admin only).
               `Backend/src/services/productMove.ts` decides what follows the product and
               what stays with the store that sold it; the dialog says so
@@ -907,8 +891,8 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
               </button>
             </Card>
           ) : null}
-        </div>
-      </div>
+        </EditorTabPanel>
+      ) : null}
 
       <DeleteProductDialog
         product={deleting ? { id: row.id, title: row.title } : null}

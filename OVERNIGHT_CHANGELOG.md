@@ -1075,6 +1075,27 @@ was fixed and walked again after.
      app. A rate that is not 0 to 100 is said under the box when Save is
      pressed, rather than "Could not save". A product that already had a
      fixed amount says so, and saving keeps only the percentage.
+119. **A catalogue over 5 MB is now compressed until it fits**, on the owner's
+     word. Your 11.4 MB brochure came out at 9.4 MB and was refused, because
+     the compression only made the larger pictures smaller. It now also
+     handles smaller pictures, print-colour (CMYK) pictures and the soft
+     edges of cut-outs. If the file is still over 5 MB, each page is stored
+     as a picture sized to fit; the form shows which page it is on, and the
+     message after says the words can no longer be selected. Tested with the
+     old code and the new on three heavy test files. The old code refused
+     all three. The new code took 9.2 MB to 0.3 MB, 12.1 MB to 1.9 MB, and a
+     10.8 MB file of drawings to 3.1 MB as page pictures in 7 seconds, and
+     uploaded each. The app does the same.
+120. **The product editor's sections are tabs across the top**, on the owner's
+     word: Details, Photos and files, Price and options, Delivery and
+     specifications, Commission and tax, Views and Manage. They replace the
+     list of fourteen links down the side. Anything typed stays when you look
+     at another tab. A tab with something that would stop Publish has an
+     amber dot. A link to a section opens its tab. Tested at four widths in
+     both languages.
+121. **The stock page shows each product's photo**, on the owner's word, in
+     the running-low list and the recent movements, on the website and in
+     the app.
 
 
 #### Left for the owner (found tonight, not changed)

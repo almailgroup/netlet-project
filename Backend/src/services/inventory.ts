@@ -2007,6 +2007,8 @@ export type LowStockRow = {
   productTitle: string;
   productStatus: string;
   vendorName: string;
+  /** The product's first photograph, so a row is recognised at a glance (on the owner's word); null with none. */
+  photoUrl: string | null;
   /** Units sold over the last four weeks, for how long the shelf lasts at that pace (`daysOfCover`). */
   soldLately: number;
   /**
@@ -2070,8 +2072,33 @@ export async function lowStock(actor: Actor, request: PageRequest = {}, now = ne
     .limit(pageSize)
     .offset(offset);
 
-  const sold = await unitsSoldLately(actor, rows.map(row => row.variantId), now);
-  return { rows: rows.map(row => ({ ...row, soldLately: sold.get(row.variantId) ?? 0 })) as LowStockRow[], total, page, pageSize };
+  const [sold, photos] = await Promise.all([
+    unitsSoldLately(actor, rows.map(row => row.variantId), now),
+    firstPhotosOf(db, rows.map(row => row.productId)),
+  ]);
+  return {
+    rows: rows.map(row => ({ ...row, photoUrl: photos.get(row.productId) ?? null, soldLately: sold.get(row.variantId) ?? 0 })) as LowStockRow[],
+    total,
+    page,
+    pageSize,
+  };
+}
+
+/**
+ * Each product's first photograph, for the stock page's rows — the order
+ * list's rule (`firstPhotos` in `orders.ts`, which this file cannot import
+ * without a cycle through the modules that import it): the first still
+ * picture by position, read live.
+ */
+async function firstPhotosOf(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, productIds: number[]): Promise<Map<number, string>> {
+  const ids = [...new Set(productIds)];
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .selectDistinctOn([productImages.productId], { productId: productImages.productId, url: productImages.url })
+    .from(productImages)
+    .where(and(inArray(productImages.productId, ids), eq(productImages.kind, "image")))
+    .orderBy(productImages.productId, productImages.position, productImages.id);
+  return new Map(rows.map(row => [row.productId, row.url]));
 }
 
 /**
@@ -2088,7 +2115,7 @@ export async function stockHistory(actor: Actor, options: { variantId?: number; 
   if (!db) return [];
   const vendorId = scopeOf(actor);
 
-  return db
+  const rows = await db
     .select({
       id: stockMovements.id,
       delta: stockMovements.delta,
@@ -2118,6 +2145,9 @@ export async function stockHistory(actor: Actor, options: { variantId?: number; 
        most recent movement" was whichever Postgres felt like. */
     .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))
     .limit(options.limit ?? 100);
+  /* Its photo too, as the low list's rows carry one. */
+  const photos = await firstPhotosOf(db, rows.map(row => row.productId));
+  return rows.map(row => ({ ...row, photoUrl: photos.get(row.productId) ?? null }));
 }
 
 /* ------------------------------------------------------- platform people --- */

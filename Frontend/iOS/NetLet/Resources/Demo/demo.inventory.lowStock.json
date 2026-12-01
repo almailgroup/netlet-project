@@ -15,7 +15,8 @@
             "productStatus": "published",
             "vendorName": "Acme Electronics",
             "waiting": 3,
-            "soldLately": 12
+            "soldLately": 12,
+            "photoUrl": "/departments/electronics.webp"
           },
           {
             "variantId": 3,
@@ -29,7 +30,8 @@
             "productStatus": "published",
             "vendorName": "Acme Electronics",
             "waiting": 0,
-            "soldLately": 11
+            "soldLately": 11,
+            "photoUrl": "/departments/electronics.webp"
           },
           {
             "variantId": 11,
@@ -43,7 +45,8 @@
             "productStatus": "published",
             "vendorName": "Acme Electronics",
             "waiting": 1,
-            "soldLately": 9
+            "soldLately": 9,
+            "photoUrl": "/departments/style.webp"
           }
         ],
         "total": 3,

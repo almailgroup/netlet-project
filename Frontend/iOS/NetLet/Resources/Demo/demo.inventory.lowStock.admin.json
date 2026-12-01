@@ -15,7 +15,8 @@
             "productStatus": "published",
             "vendorName": "Acme Electronics",
             "waiting": 3,
-            "soldLately": 12
+            "soldLately": 12,
+            "photoUrl": "/departments/electronics.webp"
           },
           {
             "variantId": 3,
@@ -29,7 +30,8 @@
             "productStatus": "published",
             "vendorName": "Acme Electronics",
             "waiting": 0,
-            "soldLately": 11
+            "soldLately": 11,
+            "photoUrl": "/departments/electronics.webp"
           },
           {
             "variantId": 142,
@@ -43,7 +45,8 @@
             "productStatus": "published",
             "vendorName": "Souq Style",
             "waiting": 2,
-            "soldLately": 5
+            "soldLately": 5,
+            "photoUrl": "/departments/style.webp"
           },
           {
             "variantId": 11,
@@ -57,7 +60,8 @@
             "productStatus": "published",
             "vendorName": "Acme Electronics",
             "waiting": 1,
-            "soldLately": 9
+            "soldLately": 9,
+            "photoUrl": "/departments/style.webp"
           },
           {
             "variantId": 145,
@@ -71,7 +75,8 @@
             "productStatus": "published",
             "vendorName": "Gulf Grocers",
             "waiting": 0,
-            "soldLately": 30
+            "soldLately": 30,
+            "photoUrl": "/departments/grocery.webp"
           }
         ],
         "total": 5,

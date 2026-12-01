@@ -4,10 +4,12 @@
  * product, where each stands — on the product page, waiting for NetLet, or
  * turned down with NetLet's reason — and a form to add one.
  *
- * **A file over 5 MB is made smaller here first** (`lib/shrinkPdf.ts`): its
- * pictures re-encoded smaller, its text left as it is, and the form says what
- * it came to. One that is still too large is refused with its size, before a
- * byte is sent. Then the file goes up in parts (`CATALOGUE_PART_BYTES`), the
+ * **A file over 5 MB is made smaller here first, until it fits**
+ * (`lib/shrinkPdf.ts`): its pictures re-encoded smaller with its text left as
+ * it is, and if that is not enough, every page stored as a picture — the
+ * form says which page it is on, and what it came to. Only a file of so many
+ * pages that it cannot fit even then is refused with its size, before a byte
+ * is sent. Then the file goes up in parts (`CATALOGUE_PART_BYTES`), the
  * button saying how far along it is.
  *
  * **The server decides where it lands**: the card says before the press
@@ -161,7 +163,9 @@ function AddCatalogue({ productId, onAdded }: { productId: number; onAdded: () =
   const [title, setTitle] = useState("");
   const [titleAr, setTitleAr] = useState("");
   const [problems, setProblems] = useState<Problems>({});
-  const [stage, setStage] = useState<{ kind: "idle" } | { kind: "shrinking" } | { kind: "uploading"; percent: number }>({ kind: "idle" });
+  const [stage, setStage] = useState<
+    { kind: "idle" } | { kind: "shrinking"; page?: { done: number; total: number } } | { kind: "uploading"; percent: number }
+  >({ kind: "idle" });
   const input = useRef<HTMLInputElement | null>(null);
   const choose = useRef<HTMLButtonElement | null>(null);
   const fileLabel = useId();
@@ -196,7 +200,9 @@ function AddCatalogue({ productId, onAdded }: { productId: number; onAdded: () =
       if (file.size > MAX_CATALOGUE_BYTES) {
         setStage({ kind: "shrinking" });
         const { shrinkPdf } = await import("@/lib/shrinkPdf");
-        const shrunk = await shrinkPdf(await file.arrayBuffer(), MAX_CATALOGUE_BYTES).catch(() => null);
+        const shrunk = await shrinkPdf(await file.arrayBuffer(), MAX_CATALOGUE_BYTES, progress => {
+          setStage(progress.kind === "pages" ? { kind: "shrinking", page: { done: progress.done, total: progress.total } } : { kind: "shrinking" });
+        }).catch(() => null);
         if (!shrunk || !shrunk.fits) {
           setStage({ kind: "idle" });
           setProblems({ file: "catalogue.stillTooLarge", fileSize: size(shrunk?.bytes.length ?? file.size) });
@@ -204,7 +210,9 @@ function AddCatalogue({ productId, onAdded }: { productId: number; onAdded: () =
           return;
         }
         body = new Blob([new Uint8Array(shrunk.bytes)], { type: "application/pdf" });
-        toast(t("catalogue.shrunk", { from: size(file.size), to: size(body.size) }));
+        /* Stored as pictures, its words can no longer be selected: said, so
+           a seller who would rather send a lighter file knows to. */
+        toast(t("catalogue.shrunk", { from: size(file.size), to: size(body.size) }), shrunk.pages ? { description: t("catalogue.shrunkAsPages") } : undefined);
       }
 
       const total = body.size;
@@ -307,7 +315,9 @@ function AddCatalogue({ productId, onAdded }: { productId: number; onAdded: () =
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <span className="text-[13px] ink-muted" role="status">
-          {stage.kind === "shrinking" ? t("catalogue.shrinking") : stage.kind === "uploading" ? t("catalogue.uploading", { percent: stage.percent }) : ""}
+          {stage.kind === "shrinking"
+            ? stage.page ? t("catalogue.shrinkingPages", { done: Math.min(stage.page.done + 1, stage.page.total), total: stage.page.total }) : t("catalogue.shrinking")
+            : stage.kind === "uploading" ? t("catalogue.uploading", { percent: stage.percent }) : ""}
         </span>
         <button type="submit" disabled={busy} className={buttonClass.primary}>
           {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
