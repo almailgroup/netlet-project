@@ -880,7 +880,9 @@ were widened each time one got past them, on the website and in the app.
     moved. Checkout's own points box had the same copy for half a minute, so
     a second order straight after could show points taken off that the shop
     would not take. Placing, cancelling and changing an order now read the
-    points again, on the website and in the app.
+    points again, on the website and in the app. In the app, buying
+    membership with points (whose card sits right under the Wallet tile) and
+    converting points on the Wallet page now refresh the tile too.
 89. **A return asked for did not appear under Returns and refunds.** On the
     website, asking for a return from an order and then opening My orders'
     Returns and refunds showed "No returns yet" for half a minute, though the

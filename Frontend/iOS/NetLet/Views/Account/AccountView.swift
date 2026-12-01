@@ -1405,8 +1405,10 @@ struct MembershipCard: View {
         }
         // Read again either way: a failure may be an answer lost on its way
         // back, with the months bought and the points spent, and a second
-        // press has to be made over what the account holds now.
+        // press has to be made over what the account holds now — the Wallet
+        // tile above this card included, which is a kept copy.
         await load()
+        await app.warmAccount(force: true)
     }
 
     private func benefits(_ membership: MyMembership) -> [String] {

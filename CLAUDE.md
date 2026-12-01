@@ -3738,7 +3738,9 @@ a minute, offered points already spent to the next order. Checkout's
 `onSuccess`, the opened order's `refresh` and the help centre's
 `useOrderRefresh` invalidate `rewards.mine` now (`pointsAfterOrder.test.ts`),
 and the app's opened order marks the Profile tab stale after every act
-(`reloadAfterAct`, `swiftPointsAfterOrder.test.ts`), as placing one did.
+(`reloadAfterAct`, `swiftPointsAfterOrder.test.ts`), as placing one did; so
+does buying membership with points, whose card sits under the tile
+(`warmAccount(force: true)`), and converting them on the Wallet page.
 **So does asking for a return, or withdrawing one, read the Returns list**
 (`orders.myReturns`, kept for half a minute): a request made from the opened
 order was in the database while "Returns and refunds" said "No returns yet"
