@@ -941,6 +941,10 @@ were widened each time one got past them, on the website and in the app.
     (which then stop the product being published until removed). It takes one
     press now. Making a payout bank file was already safe: the server makes
     one file and refuses the second press.
+99. **A double-click on a review's Publish left the form open.** The review
+    was saved, but the second press's "already reviewed" was what the page
+    heard, so the form stayed open with an error over a published review. It
+    takes one press now and closes with the thank-you.
 
 
 #### Left for the owner (found tonight, not changed)
