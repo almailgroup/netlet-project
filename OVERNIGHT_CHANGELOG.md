@@ -925,6 +925,10 @@ were widened each time one got past them, on the website and in the app.
     in one click (changing an order, paying online, the affiliate payout),
     now take one press. The app's "Talk to a person" now ignores a second
     tap while the first is being sent.
+96. **The server takes the same question sent twice at once as one.** An
+    app already on somebody's phone does not have tonight's guard, so the
+    shop itself now treats the same words, about the same order, sent within
+    ten seconds as one conversation for NetLet's support.
 
 
 #### Left for the owner (found tonight, not changed)
