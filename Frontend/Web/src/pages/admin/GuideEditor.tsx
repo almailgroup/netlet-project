@@ -25,6 +25,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { DEMO_MODE } from "@/lib/demoMode";
 import { preparePhoto } from "@/lib/preparePhoto";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import {
   GUIDE_SUMMARY_MAX,
   GUIDE_TITLE_MAX,
@@ -177,7 +178,7 @@ function Editor({ id, initial, status, slug }: { id: number | null; initial: Gui
               </Field>
               <button
                 type="button"
-                onClick={() => draft.mutate({ topic, audience: content.audience })}
+                onClick={() => sendOnce(draft, { topic, audience: content.audience })}
                 disabled={!topic.trim() || draft.isPending}
                 className={buttonClass.secondary}
               >
@@ -246,11 +247,11 @@ function Editor({ id, initial, status, slug }: { id: number | null; initial: Gui
                   <Trash2 className="size-4" aria-hidden />{t("guides.delete")}
                 </button>
               ) : null}
-              <button type="button" onClick={() => save.mutate({ id, guide: content })} disabled={busy || (!dirty && id !== null)} className={buttonClass.secondary}>
+              <button type="button" onClick={() => sendOnce(save, { id, guide: content })} disabled={busy || (!dirty && id !== null)} className={buttonClass.secondary}>
                 {save.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t("guides.save")}
               </button>
               {id !== null && status === "published" ? (
-                <button type="button" onClick={() => setStatus.mutate({ id, status: "draft" })} disabled={busy} className={buttonClass.secondary}>{t("guides.unpublish")}</button>
+                <button type="button" onClick={() => sendOnce(setStatus, { id, status: "draft" })} disabled={busy} className={buttonClass.secondary}>{t("guides.unpublish")}</button>
               ) : null}
               {id !== null && status === "draft" ? (
                 <button type="button" onClick={() => void publish()} disabled={busy || problems.length > 0} className={buttonClass.primary}>{t("guides.publish")}</button>

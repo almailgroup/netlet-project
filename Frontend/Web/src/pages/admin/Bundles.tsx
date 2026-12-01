@@ -27,6 +27,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { addMoney, compareMoney, multiplyMoney, subtractMoney } from "@shared/money";
@@ -251,7 +252,7 @@ function Bundles({ actor }: { actor: Actor }) {
                         <button
                           type="button"
                           disabled={setActive.isPending}
-                          onClick={() => setActive.mutate({ id: bundle.id, active: !bundle.active })}
+                          onClick={() => sendOnce(setActive, { id: bundle.id, active: !bundle.active })}
                           className={bundle.active ? smallButtonClass.quietDanger : smallButtonClass.secondary}
                         >
                           {t(bundle.active ? "admin.bundleTakeOff" : "admin.bundlePutOn")}
@@ -372,7 +373,7 @@ function AskedOfYou({ actor }: { actor: Extract<Actor, { kind: "vendor" }> }) {
                     {mayAnswer ? (
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-[#eef1f5] pt-3">
                         {bundle.myState !== "agreed" ? (
-                          <button type="button" disabled={answer.isPending} onClick={() => answer.mutate({ bundleId: bundle.id, state: "agreed" })} className={smallButtonClass.primary}>
+                          <button type="button" disabled={answer.isPending} onClick={() => sendOnce(answer, { bundleId: bundle.id, state: "agreed" })} className={smallButtonClass.primary}>
                             {t("admin.bundleAgree")}
                           </button>
                         ) : null}

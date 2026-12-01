@@ -14,6 +14,7 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { EmptyState, isolate, PageHeader, Pill, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
 import { useDateTimeFormat } from "@/hooks/useDateFormat";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { privatePageMeta } from "@shared/seo";
@@ -98,7 +99,7 @@ function Trail() {
           unseen > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13px] font-semibold ink-accent">{t("admin.auditUnseen", { count: unseen })}</span>
-              <button type="button" onClick={() => markSeen.mutate()} disabled={markSeen.isPending} className={smallButtonClass.secondary}>
+              <button type="button" onClick={() => sendOnce(markSeen, undefined)} disabled={markSeen.isPending} className={smallButtonClass.secondary}>
                 {t("admin.auditMarkSeen")}
               </button>
             </div>

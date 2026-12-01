@@ -20,6 +20,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { formatCount } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { MAX_AFFILIATE_PERCENT } from "@shared/commerce/affiliate";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
@@ -105,11 +106,11 @@ function AffiliateCard({ row }: { row: Row }) {
       <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-[#eef1f5] pt-4">
         <span className="flex-1" />
         {row.status !== "active" ? (
-          <button type="button" disabled={update.isPending} onClick={() => update.mutate({ affiliateId: row.id, status: "active" })} className={smallButtonClass.primary}>
+          <button type="button" disabled={update.isPending} onClick={() => sendOnce(update, { affiliateId: row.id, status: "active" })} className={smallButtonClass.primary}>
             {t(row.status === "pending" ? "admin.affiliateApprove" : "admin.affiliateReinstate")}
           </button>
         ) : (
-          <button type="button" disabled={update.isPending} onClick={() => update.mutate({ affiliateId: row.id, status: "suspended" })} className={smallButtonClass.quietDanger}>
+          <button type="button" disabled={update.isPending} onClick={() => sendOnce(update, { affiliateId: row.id, status: "suspended" })} className={smallButtonClass.quietDanger}>
             {t("admin.affiliateSuspend")}
           </button>
         )}

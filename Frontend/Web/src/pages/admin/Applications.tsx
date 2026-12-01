@@ -24,6 +24,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { DEFAULT_COMMISSION_PERCENT } from "@shared/inventory/commission";
 import {
   AGREEMENT_VERSION,
@@ -293,7 +294,7 @@ function Applications() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => approve.mutate({ id: row.id, commissionPercent: (rates[row.id] ?? "").trim() || null, commissionFixed: (fixedRates[row.id] ?? "").trim() || null })}
+                              onClick={() => sendOnce(approve, { id: row.id, commissionPercent: (rates[row.id] ?? "").trim() || null, commissionFixed: (fixedRates[row.id] ?? "").trim() || null })}
                               disabled={missing.length > 0 || row.documentsWaiting > 0 || deciding !== undefined}
                               className={buttonClass.primary}
                             >
@@ -428,7 +429,7 @@ function DocumentReview({ applicationId }: { applicationId: number }) {
                     </div>
                   ) : (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => review.mutate({ id: latest.id, decision: "accept" })} disabled={review.isPending} aria-label={`${t("documents.accept")}: ${t(KIND_LABEL[kind])}`} className={smallButtonClass.primary}>
+                      <button type="button" onClick={() => sendOnce(review, { id: latest.id, decision: "accept" })} disabled={review.isPending} aria-label={`${t("documents.accept")}: ${t(KIND_LABEL[kind])}`} className={smallButtonClass.primary}>
                         <Check className="size-4" aria-hidden />{t("documents.accept")}
                       </button>
                       <button type="button" onClick={() => { setRejecting(latest.id); setNote(""); noteCheck.reset(); }} disabled={review.isPending} aria-label={`${t("documents.reject")}: ${t(KIND_LABEL[kind])}`} className={smallButtonClass.quietDanger}>

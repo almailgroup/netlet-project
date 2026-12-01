@@ -29,6 +29,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import type { PayoutFormat } from "@shared/commerce/payoutFile";
 import type { Actor } from "@shared/inventory/permissions";
 import { privatePageMeta } from "@shared/seo";
@@ -232,7 +233,7 @@ function Waiting() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="payouts-waiting" className="text-[16px] font-bold text-[#0a285a]">{t("admin.payoutsWaiting")}</h2>
         {unfiled > 0 ? (
-          <button type="button" onClick={() => makeFile.mutate()} disabled={makeFile.isPending} className={primary}>
+          <button type="button" onClick={() => sendOnce(makeFile, undefined)} disabled={makeFile.isPending} className={primary}>
             {t("admin.payoutMakeFile", { count: String(unfiled) })}
           </button>
         ) : null}

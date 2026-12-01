@@ -27,6 +27,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { occasionName, type OccasionSeason, type OccasionStatus } from "@shared/commerce/occasionDesk";
 import { occasionFromSlug } from "@shared/commerce/occasions";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -165,7 +166,7 @@ function Desk() {
                             <button
                               type="button"
                               disabled={show.isPending}
-                              onClick={() => show.mutate({ id: entry.row!.id, status: "draft" })}
+                              onClick={() => sendOnce(show, { id: entry.row!.id, status: "draft" })}
                               aria-label={`${t("occasions.showAgain")}: ${name}`}
                               className={smallButtonClass.secondary}
                             >

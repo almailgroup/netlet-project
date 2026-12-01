@@ -12,6 +12,7 @@ import { Pager } from "@/components/ui/Pager";
 import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { Thumb } from "@/components/product/Thumb";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -153,7 +154,7 @@ function Queue() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => review.mutate({ id: row.id, approve: true, note: note || undefined })}
+                        onClick={() => sendOnce(review, { id: row.id, approve: true, note: note || undefined })}
                         disabled={review.isPending}
                         className={buttonClass.primary}
                       >
@@ -256,7 +257,7 @@ function CataloguesWaiting() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => decide.mutate({ id: row.id, approve: true })}
+                    onClick={() => sendOnce(decide, { id: row.id, approve: true })}
                     disabled={decide.isPending}
                     className={buttonClass.primary}
                   >
@@ -342,7 +343,7 @@ function ReviewFlags({ flags, productId, modelAvailable }: { flags: Flag[]; prod
         <button
           type="button"
           disabled={ask.isPending || asked}
-          onClick={() => ask.mutate({ id: productId })}
+          onClick={() => sendOnce(ask, { id: productId })}
           className={`${smallButtonClass.secondary} mt-2`}
         >
           {ask.isPending ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}

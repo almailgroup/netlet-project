@@ -14,6 +14,7 @@ import { CircleAlert, LoaderCircle, LogOut, ShieldAlert, ShieldCheck, ShieldX } 
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useAuth } from "@/hooks/useAuth";
 import { useDateTimeFormat } from "@/hooks/useDateFormat";
@@ -85,7 +86,7 @@ export function DeviceGate({ state }: { state: Access }) {
 
       {access === "none" ? (
         <div className="mt-6">
-          <button type="button" onClick={() => ask.mutate()} disabled={ask.isPending} className={`${buttonClass.primary} w-full justify-center`}>
+          <button type="button" onClick={() => sendOnce(ask, undefined)} disabled={ask.isPending} className={`${buttonClass.primary} w-full justify-center`}>
             {ask.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
             {t("devices.askButton")}
           </button>
@@ -148,7 +149,7 @@ function OwnerCode() {
     return (
       <div className="mt-6 rounded-2xl border border-[#d6dfeb] px-4 py-4">
         <p className="text-[14px] leading-6 text-[#3d5170]">{t("devices.ownerCodeNote")}</p>
-        <button type="button" onClick={() => start.mutate()} disabled={start.isPending} className={`mt-3 ${buttonClass.primary} w-full justify-center`}>
+        <button type="button" onClick={() => sendOnce(start, undefined)} disabled={start.isPending} className={`mt-3 ${buttonClass.primary} w-full justify-center`}>
           {start.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
           {t("devices.emailMeCode")}
         </button>
@@ -187,7 +188,7 @@ function OwnerCode() {
         {verify.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
         {t("devices.authoriseButton")}
       </button>
-      <button type="button" onClick={() => start.mutate()} disabled={start.isPending} className="mt-2 flex min-h-11 w-full items-center justify-center text-[14px] font-semibold text-[#0a285a] underline underline-offset-4">
+      <button type="button" onClick={() => sendOnce(start, undefined)} disabled={start.isPending} className="mt-2 flex min-h-11 w-full items-center justify-center text-[14px] font-semibold text-[#0a285a] underline underline-offset-4">
         {t("auth.resendCode")}
       </button>
     </form>

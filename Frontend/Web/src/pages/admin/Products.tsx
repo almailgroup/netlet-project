@@ -39,6 +39,7 @@ import { Thumb } from "@/components/product/Thumb";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { privatePageMeta } from "@shared/seo";
@@ -668,7 +669,7 @@ function ProductTable({ actor }: { actor: Actor }) {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => restore.mutate({ imageId: item.imageId })}
+                      onClick={() => sendOnce(restore, { imageId: item.imageId })}
                       disabled={restore.isPending}
                       className={`${smallButtonClass.secondary} mt-2`}
                     >

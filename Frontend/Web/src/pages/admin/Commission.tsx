@@ -21,6 +21,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { MAX_DECISION_NOTE } from "@shared/inventory/commissionProposals";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
@@ -112,7 +113,7 @@ function Proposals({ waiting }: { waiting: boolean }) {
                   {row.decisionNote ? <p dir="auto" className="mt-1 text-[13px] ink-muted">{t("commission.noteWas", { note: row.decisionNote })}</p> : null}
                   {row.status === "pending" ? (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ proposalId: row.id, accept: true })} className={smallButtonClass.primary}>
+                      <button type="button" disabled={decide.isPending} onClick={() => sendOnce(decide, { proposalId: row.id, accept: true })} className={smallButtonClass.primary}>
                         {decide.isPending && decide.variables?.proposalId === row.id && decide.variables.accept ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}
                         {t("commission.accept")}
                       </button>
@@ -223,7 +224,7 @@ function StoreRates() {
                               <button
                                 type="button"
                                 disabled={!changed || save.isPending}
-                                onClick={() => save.mutate({ vendorId: row.id, percent: draft.percent.trim() || "0", fixed: draft.fixed.trim() || null })}
+                                onClick={() => sendOnce(save, { vendorId: row.id, percent: draft.percent.trim() || "0", fixed: draft.fixed.trim() || null })}
                                 className={buttonClass.secondary}
                               >
                                 {t("admin.save")}

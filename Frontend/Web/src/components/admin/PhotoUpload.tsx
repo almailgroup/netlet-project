@@ -26,6 +26,7 @@ import { DEMO_MODE } from "@/lib/demoMode";
 import { preparePhoto, type PreparedPhoto } from "@/lib/preparePhoto";
 import { fetchRemotePhoto } from "@/lib/importPhotos";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { urlProblem, type Candidate } from "@shared/commerce/manufacturerImages";
 import { MIN_EDGE, type Fix } from "@shared/commerce/media";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -326,7 +327,7 @@ function ManufacturerImport({ busy, productName, onPick }: { busy: boolean; prod
           <button
             type="button"
             disabled={productName.trim().length < 3 || find.isPending}
-            onClick={() => find.mutate({ name: productName })}
+            onClick={() => sendOnce(find, { name: productName })}
             className={`${smallButtonClass.secondary} mt-2`}
           >
             {find.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}

@@ -15,6 +15,7 @@ import { buttonClass, Notice, PageHeader, Stat, StatGrid } from "@/components/ad
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { privatePageMeta } from "@shared/seo";
 
 export default function AdminSubscriptions() {
@@ -40,7 +41,7 @@ function Overview() {
         title={t("subscriptions.adminTitle")}
         description={t("subscriptions.adminNote")}
         actions={
-          <button type="button" onClick={() => run.mutate()} disabled={run.isPending || !overview.data} className={buttonClass.primary}>
+          <button type="button" onClick={() => sendOnce(run, undefined)} disabled={run.isPending || !overview.data} className={buttonClass.primary}>
             {t("subscriptions.runNow")}
           </button>
         }

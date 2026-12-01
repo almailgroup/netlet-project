@@ -821,6 +821,13 @@ mutation as pending — the support reply sent once unguarded; a handler that
 only calls `mutate` is not re-drawn and sends twice (a warranty claim's
 Withdraw, "This answered it", every code's "Send it again", the phone and
 add-email codes, the texted code to delete an account — all gated now).
+**A button whose whole handler is a send is `sendOnce(mutation, variables)`**
+(`lib/pressGate.ts`), never `() => x.mutate(…)`: a gate per mutation and per
+arguments, so the same send twice in a moment is held and the same button on
+the next row is not. Forty-seven were converted, most of them the portal's
+(a return collected, a parcel moved, a review published, a store approved,
+each refused on its second press after the first's "Saved"), and
+`pressGate.test.ts` fails on the bare shape anywhere in the web app.
 **The dialog's gate is fresh for each
 opening** (`usePressGate(open)`): the removal question is one dialog for the
 whole site, and a second removal confirmed within the second would otherwise

@@ -7,10 +7,10 @@
  * (`.scratch/membership-double.mjs`: 2 purchases, 2,000 points). The gate
  * answers once for a burst of presses, and never while the act is pending.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PRESS_GATE_MS, pressGate } from "./pressGate";
+import { PRESS_GATE_MS, pressGate, sendOnce } from "./pressGate";
 
 describe("the press gate", () => {
   it("lets the first press through and holds a second in the same moment", () => {
@@ -37,6 +37,46 @@ describe("the press gate", () => {
     now += 10 * PRESS_GATE_MS;
     expect(gate(true)).toBe(false);
     expect(gate(false)).toBe(true);
+  });
+
+  it("sends the same thing once in a moment, and another row's at once", () => {
+    let now = 0;
+    const sent: unknown[] = [];
+    const mutation = { mutate: (variables: { id: number }) => { sent.push(variables); }, isPending: false };
+    sendOnce(mutation, { id: 1 }, () => now);
+    now += 5;
+    sendOnce(mutation, { id: 1 }, () => now);
+    sendOnce(mutation, { id: 2 }, () => now);
+    expect(sent).toEqual([{ id: 1 }, { id: 2 }]);
+    now += PRESS_GATE_MS;
+    sendOnce(mutation, { id: 1 }, () => now);
+    expect(sent).toHaveLength(3);
+    sendOnce({ ...mutation, isPending: true }, { id: 3 }, () => now);
+    expect(sent).toHaveLength(3);
+  });
+
+  /* Every button whose whole handler is a send asks `sendOnce`: nothing else
+     in it re-draws the button disabled before a double-click's second press,
+     so a return approved, a parcel moved or a review published was answered
+     a second time with a refusal said over the first's success. */
+  it("is what every button whose handler only sends asks", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = resolve(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (name.endsWith(".tsx") && !name.includes(".test.")) files.push(full);
+      }
+    };
+    walk(resolve(__dirname, ".."));
+    const bare = files.flatMap(file => {
+      const source = readFileSync(file, "utf8");
+      return [...source.matchAll(/onClick=\{\(\) => [A-Za-z_][A-Za-z0-9_]*\.mutate\(/g)].map(match => `${file}:${source.slice(0, match.index).split("\n").length}`);
+    });
+    const sent = files.reduce((count, file) => count + (readFileSync(file, "utf8").match(/sendOnce\(/g)?.length ?? 0), 0);
+    expect(files.length).toBeGreaterThan(250);
+    expect(sent).toBeGreaterThanOrEqual(47);
+    expect(bare).toEqual([]);
   });
 
   it("is what checkout's Confirm order asks", () => {

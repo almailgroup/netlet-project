@@ -14,6 +14,7 @@ import { Card, Notice, buttonClass } from "@/components/admin/ui";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { rateLabel } from "@shared/commerce/tax";
 import { BULK_TAX_CHOICES, type BulkTaxChoice } from "@shared/inventory/productBulk";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -47,7 +48,7 @@ export function ProductTaxCard({ productId }: { productId: number }) {
       id="tax"
       title={t("tax.editorTitle")}
       footer={mayChange ? (
-        <button type="button" onClick={() => save.mutate({ id: productId, choice })} disabled={save.isPending || choice === stored} className={buttonClass.primary}>
+        <button type="button" onClick={() => sendOnce(save, { id: productId, choice })} disabled={save.isPending || choice === stored} className={buttonClass.primary}>
           {save.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
           {t(save.isPending ? "admin.saving" : "admin.save")}
         </button>

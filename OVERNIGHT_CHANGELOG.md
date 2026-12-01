@@ -976,6 +976,13 @@ was fixed and walked again after.
      "withdrawn"), "This answered it" in a conversation with NetLet (two
      "Marked as answered"), and every "Send it again" under an emailed or
      texted code (two codes, the second often refused). Each acts once now.
+104. **The portal's one-press buttons act once too.** Approving a return,
+     marking it collected or refunded, moving a parcel, publishing a review,
+     approving a store, deciding a commission proposal, making a bank file and
+     about forty more each answered a double-click's second press with "this
+     has already been done" right after "Saved". Nothing was done twice — the
+     server refuses the second — but the page said it had failed. Each now
+     sends once; the same button on another row still answers at once.
 
 
 #### Left for the owner (found tonight, not changed)

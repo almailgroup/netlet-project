@@ -28,6 +28,7 @@ import { EmptyState, fieldClass, PageHeader, Pill, Segmented, SectionHeading, Sk
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { privatePageMeta } from "@shared/seo";
 import { courierMoves, type Parcel } from "@shared/commerce/parcels";
@@ -270,7 +271,7 @@ function Dispatch({ actor }: { actor: Actor }) {
                                 key={state}
                                 type="button"
                                 disabled={moving === id}
-                                onClick={() => move.mutate({ orderId: parcel.orderId, key: parcel.key, to: state as "shipped" | "delivered" })}
+                                onClick={() => sendOnce(move, { orderId: parcel.orderId, key: parcel.key, to: state as "shipped" | "delivered" })}
                                 className={smallButtonClass.primary}
                               >
                                 <PackageCheck className="size-4" aria-hidden />

@@ -33,6 +33,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { shopHref } from "@/lib/portalHost";
 import { prepareBanner } from "@/lib/prepareBanner";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import {
   MAX_OCCASION_PRODUCTS,
   OCCASION_FIELDS,
@@ -330,10 +331,10 @@ function Editor({ id, initial, products, status, taking, season, tagged = 0 }: {
                 {save.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t(save.isPending ? "occasions.saving" : "occasions.save")}
               </button>
               {id !== null && status === "published" ? (
-                <button type="button" onClick={() => setStatus.mutate({ id, status: "draft" })} disabled={busy} className={buttonClass.secondary}>{t("occasions.takeDown")}</button>
+                <button type="button" onClick={() => sendOnce(setStatus, { id, status: "draft" })} disabled={busy} className={buttonClass.secondary}>{t("occasions.takeDown")}</button>
               ) : null}
               {id !== null && status === "hidden" ? (
-                <button type="button" onClick={() => setStatus.mutate({ id, status: "draft" })} disabled={busy} className={buttonClass.secondary}>{t("occasions.showAgain")}</button>
+                <button type="button" onClick={() => sendOnce(setStatus, { id, status: "draft" })} disabled={busy} className={buttonClass.secondary}>{t("occasions.showAgain")}</button>
               ) : null}
               {id !== null && status !== "published" ? (
                 <button type="button" onClick={() => void publish()} disabled={busy} className={buttonClass.primary}>{t("occasions.publish")}</button>

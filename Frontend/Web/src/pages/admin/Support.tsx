@@ -19,6 +19,7 @@ import { useDateFormat, useDateTimeFormat } from "@/hooks/useDateFormat";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { MAX_SUPPORT_MESSAGE, messageProblem, type SupportStatus } from "@shared/commerce/support";
 import { privatePageMeta } from "@shared/seo";
 
@@ -206,13 +207,13 @@ function StaffThread({ id }: { id: number }) {
                   {reply.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t("support.send")}
                 </button>
                 {canDraft.data && !body ? (
-                  <button type="button" onClick={() => draft.mutate({ id })} disabled={draft.isPending} className={buttonClass.secondary}>
+                  <button type="button" onClick={() => sendOnce(draft, { id })} disabled={draft.isPending} className={buttonClass.secondary}>
                     {draft.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
                     {t(draft.isPending ? "support.drafting" : "support.draft")}
                   </button>
                 ) : null}
                 {data.status !== "resolved" ? (
-                  <button type="button" onClick={() => resolve.mutate({ id })} disabled={resolve.isPending} className={buttonClass.secondary}>{t("support.resolve")}</button>
+                  <button type="button" onClick={() => sendOnce(resolve, { id })} disabled={resolve.isPending} className={buttonClass.secondary}>{t("support.resolve")}</button>
                 ) : null}
               </div>
             </form>

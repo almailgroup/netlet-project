@@ -25,6 +25,7 @@ import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { kuwaitDeliveryZones } from "@shared/customer";
 import { MAX_INBOUND_UNITS, inboundProblem, validPackRate, type InboundStatus } from "@shared/commerce/netletFulfilment";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -288,7 +289,7 @@ function Centres() {
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
                   <PackRate centreId={centre.id} rate={centre.packFeePerUnit} name={centre.name} />
-                  <button type="button" onClick={() => toggle.mutate({ id: centre.id, active: !centre.active })} className={smallButtonClass.secondary}>
+                  <button type="button" onClick={() => sendOnce(toggle, { id: centre.id, active: !centre.active })} className={smallButtonClass.secondary}>
                     {t(centre.active ? "fulfilment.closeCentre" : "fulfilment.reopenCentre")}
                   </button>
                 </span>
@@ -369,7 +370,7 @@ function PickList() {
                   <li key={`${order.orderId}-${order.centreId}`} className="rounded-xl bg-[#f6f8fb] px-3 py-2 text-[12px]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-bold"><bdi dir="ltr">{order.reference}</bdi> <span className="font-normal ink-muted">· <bdi>{order.centreName}</bdi> · {formatDate(order.placedAt)}</span></p>
-                      <button type="button" disabled={packed.isPending} onClick={() => packed.mutate({ orderId: order.orderId, centreId: order.centreId })} className={smallButtonClass.primary}>{t("fulfilment.markPacked")}</button>
+                      <button type="button" disabled={packed.isPending} onClick={() => sendOnce(packed, { orderId: order.orderId, centreId: order.centreId })} className={smallButtonClass.primary}>{t("fulfilment.markPacked")}</button>
                     </div>
                     <ul className="mt-1 space-y-0.5">
                       {order.lines.map(line => (

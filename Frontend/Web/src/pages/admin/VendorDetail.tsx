@@ -33,6 +33,7 @@ import { MAX_SUBSCRIPTION_PERCENT } from "@shared/commerce/subscriptions";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { kuwaitDeliveryZones } from "@shared/customer";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySpeed";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
@@ -540,7 +541,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
             footer={may.rate && (
               <button
                 type="button"
-                onClick={() => setCommission.mutate({ vendorId, percent: terms.commissionPercent, fixed: terms.commissionFixed.trim() || null })}
+                onClick={() => sendOnce(setCommission, { vendorId, percent: terms.commissionPercent, fixed: terms.commissionFixed.trim() || null })}
                 disabled={setCommission.isPending}
                 className={buttonClass.primary}
               >
@@ -600,7 +601,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                     type="button"
                     aria-pressed={on}
                     disabled={!may.approve || setBadges.isPending}
-                    onClick={() => setBadges.mutate({ vendorId, badges: on ? held.filter(one => one !== badge) : [...held, badge] })}
+                    onClick={() => sendOnce(setBadges, { vendorId, badges: on ? held.filter(one => one !== badge) : [...held, badge] })}
                     className={`inline-flex h-10 items-center rounded-full px-4 text-[13px] font-semibold transition disabled:opacity-60 ${
                       on ? "bg-[#0a285a] text-white" : "border border-[#cfd9e6] bg-white text-[#536b8c] hover:border-[#0a285a] hover:bg-[#f0f2f5] hover:text-[#0a285a]"
                     }`}
@@ -724,7 +725,7 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
               >
                 {VENDOR_ROLES.map(role => <option key={role} value={role}>{t(ROLE_LABEL[role])}</option>)}
               </Select>
-              <button type="button" onClick={() => sendReset.mutate({ userId: member.userId, locale })} disabled={sendReset.isPending} className={buttonClass.secondary}>
+              <button type="button" onClick={() => sendOnce(sendReset, { userId: member.userId, locale })} disabled={sendReset.isPending} className={buttonClass.secondary}>
                 <KeyRound className="size-4" aria-hidden />{t("admin.sendReset")}
               </button>
               <button type="button" onClick={() => setRemoving({ userId: member.userId, email: member.email ?? "" })} disabled={remove.isPending} className={buttonClass.quietDanger}>

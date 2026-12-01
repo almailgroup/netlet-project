@@ -21,6 +21,7 @@ import { Thumb } from "@/components/product/Thumb";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { AddonsEditor, addonsToSend, editorAddons, firstAddonProblem, type EditorAddon } from "@/components/admin/AddonsEditor";
 import { MAX_AFFILIATE_PERCENT, storeAffiliateRate } from "@shared/commerce/affiliate";
 import { MAX_PROPOSAL_REASON, proposalFigureProblem } from "@shared/inventory/commissionProposals";
@@ -334,11 +335,11 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
             ) : null}
             {mayPublish ? (
               row.status === "published" ? (
-                <button type="button" onClick={() => setStatus.mutate({ id: row.id, status: "draft" })} disabled={setStatus.isPending} className={buttonClass.secondary}>
+                <button type="button" onClick={() => sendOnce(setStatus, { id: row.id, status: "draft" })} disabled={setStatus.isPending} className={buttonClass.secondary}>
                   {t("admin.unpublish")}
                 </button>
               ) : (
-                <button type="button" onClick={() => setStatus.mutate({ id: row.id, status: "published" })} disabled={setStatus.isPending} className={buttonClass.primary}>
+                <button type="button" onClick={() => sendOnce(setStatus, { id: row.id, status: "published" })} disabled={setStatus.isPending} className={buttonClass.primary}>
                   {setStatus.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
                   {t("admin.publish")}
                 </button>
@@ -1126,7 +1127,7 @@ function AffiliatePanel({ productId, percent }: { productId: number; percent: st
       title={t("admin.productAffiliates")}
       description={t("admin.productAffiliatesNote")}
       footer={
-        <button type="button" onClick={() => save.mutate({ productId, percent: next })} disabled={save.isPending || !changed} className={buttonClass.primary}>
+        <button type="button" onClick={() => sendOnce(save, { productId, percent: next })} disabled={save.isPending || !changed} className={buttonClass.primary}>
           {save.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}
           {t("admin.save")}
         </button>

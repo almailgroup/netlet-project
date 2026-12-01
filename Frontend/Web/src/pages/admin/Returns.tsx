@@ -28,6 +28,7 @@ import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import type { Actor } from "@shared/inventory/permissions";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
@@ -194,7 +195,7 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
             <p className="mt-1 text-[12px] ink-muted">{t("admin.returnsAiNote")}</p>
           </div>
         ) : row.reason === "other" && (row.status === "requested" || row.status === "review") && readOn.data ? (
-          <button type="button" disabled={read.isPending} onClick={() => read.mutate({ requestId: row.id })} className={`${smallButtonClass.secondary} mt-2`}>
+          <button type="button" disabled={read.isPending} onClick={() => sendOnce(read, { requestId: row.id })} className={`${smallButtonClass.secondary} mt-2`}>
             <Sparkles className="size-3.5" aria-hidden />{t(read.isPending ? "admin.returnsReading" : "admin.returnsReadNote")}
           </button>
         ) : null}
@@ -245,12 +246,12 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
               </button>
             ) : null}
             {row.actions.includes("approve") ? (
-              <button type="button" disabled={pending} onClick={() => decide.mutate({ requestId: row.id, approve: true })} className={smallButtonClass.primary}>
+              <button type="button" disabled={pending} onClick={() => sendOnce(decide, { requestId: row.id, approve: true })} className={smallButtonClass.primary}>
                 {t(seller ? "admin.returnsProposeApprove" : "admin.returnsApprove")}
               </button>
             ) : null}
             {row.actions.includes("collect") ? (
-              <button type="button" disabled={pending} onClick={() => collect.mutate({ requestId: row.id })} className={smallButtonClass.primary}>
+              <button type="button" disabled={pending} onClick={() => sendOnce(collect, { requestId: row.id })} className={smallButtonClass.primary}>
                 {t("admin.returnsCollected")}
               </button>
             ) : null}
@@ -260,7 +261,7 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
               </button>
             ) : null}
             {row.actions.includes("markRefundPaid") ? (
-              <button type="button" disabled={pending} onClick={() => paid.mutate({ requestId: row.id })} className={smallButtonClass.primary}>
+              <button type="button" disabled={pending} onClick={() => sendOnce(paid, { requestId: row.id })} className={smallButtonClass.primary}>
                 {t("admin.returnsMarkPaid")}
               </button>
             ) : null}

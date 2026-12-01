@@ -43,6 +43,7 @@ import { Thumb } from "@/components/product/Thumb";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { savingsPercent } from "@shared/commerce/productDetail";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
@@ -383,7 +384,7 @@ function NewProductForm({ actor }: { actor: Actor }) {
                   <button
                     type="button"
                     disabled={!draft.title.trim() || draftArabic.isPending}
-                    onClick={() => draftArabic.mutate({ vendorId, title: draft.title.trim() })}
+                    onClick={() => sendOnce(draftArabic, { vendorId, title: draft.title.trim() })}
                     className={`${smallButtonClass.secondary}`}
                   >
                     {draftArabic.isPending ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}

@@ -17,6 +17,7 @@ import { LoaderCircle, Plus, Ruler, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { chartProblem, MAX_SIZES, MEASURES, type BodyMeasure, type SizeChart } from "@shared/commerce/sizeGuide";
 import { MEASURE_LABEL } from "@/lib/sizeGuideLabels";
 import { Select } from "@/components/ui/Select";
@@ -217,7 +218,7 @@ export function SizeChartEditor({ productId, chart, variantOptions, mayEdit }: {
               <button
                 type="button"
                 disabled={problem !== null || save.isPending}
-                onClick={() => save.mutate({ productId, chart: toChart(draft) })}
+                onClick={() => sendOnce(save, { productId, chart: toChart(draft) })}
                 className={buttonClass.primary}
               >
                 {save.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Save className="size-4" aria-hidden />}

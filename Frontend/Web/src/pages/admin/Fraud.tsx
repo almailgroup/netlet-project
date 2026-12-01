@@ -29,6 +29,7 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useAlertsRead } from "@/hooks/useAlertsRead";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { Thumb } from "@/components/product/Thumb";
 import { StarRow } from "@/components/product/ProductReviews";
 import { holdOf, type HoldReason } from "@shared/commerce/reviews";
@@ -175,7 +176,7 @@ function Reviews({ onlyFlagged }: { onlyFlagged: boolean }) {
                   ) : null}
                   <div className="mt-3">
                     {row.hidden ? (
-                      <button type="button" disabled={setHidden.isPending} onClick={() => setHidden.mutate({ reviewId: row.id, hidden: false })} className={smallButtonClass.secondary}>
+                      <button type="button" disabled={setHidden.isPending} onClick={() => sendOnce(setHidden, { reviewId: row.id, hidden: false })} className={smallButtonClass.secondary}>
                         {t("fraud.show")}
                       </button>
                     ) : (
@@ -276,7 +277,7 @@ function Waiting() {
                     </ul>
                   ) : null}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={setHidden.isPending} onClick={() => setHidden.mutate({ reviewId: item.id, hidden: false })} className={smallButtonClass.primary}>
+                    <button type="button" disabled={setHidden.isPending} onClick={() => sendOnce(setHidden, { reviewId: item.id, hidden: false })} className={smallButtonClass.primary}>
                       {t("review.publish")}
                     </button>
                     <button type="button" onClick={() => setKeeping(item.id)} className={smallButtonClass.quietDanger}>

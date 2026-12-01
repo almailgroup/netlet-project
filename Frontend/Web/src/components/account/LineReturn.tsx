@@ -16,6 +16,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePressGate } from "@/hooks/usePressGate";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -102,7 +103,7 @@ export function LineReturnStatus({ reference, currency, line, requests }: { refe
         <button
           type="button"
           disabled={cancel.isPending}
-          onClick={() => cancel.mutate({ requestId: latest.id })}
+          onClick={() => sendOnce(cancel, { requestId: latest.id })}
           className="pressable mt-1 inline-flex min-h-11 items-center text-[12px] font-extrabold text-[#8c2f22] underline disabled:opacity-60 pointer-fine:min-h-0"
         >
           {t("returns.withdraw")}

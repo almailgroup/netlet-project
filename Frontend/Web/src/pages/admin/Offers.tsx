@@ -35,6 +35,7 @@ import { can, type Actor } from "@shared/inventory/permissions";
 import { acceptableStorePrice, CART_INTEREST_DAYS, MAX_NOTE, OFFER_WINDOW_DAYS } from "@shared/commerce/priceOffers";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { Thumb } from "@/components/product/Thumb";
 import { Check, LoaderCircle, ShoppingBag, X } from "lucide-react";
 import { useState } from "react";
@@ -223,7 +224,7 @@ function Inbox({ actor }: { actor: Actor }) {
                             <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
                               <button
                                 type="button"
-                                onClick={() => decline.mutate({ offerId: row.id, note: (notes[row.id] ?? "").trim() || null, vendorId })}
+                                onClick={() => sendOnce(decline, { offerId: row.id, note: (notes[row.id] ?? "").trim() || null, vendorId })}
                                 disabled={decline.isPending || answer.isPending}
                                 className={smallButtonClass.quietDanger}
                               >
