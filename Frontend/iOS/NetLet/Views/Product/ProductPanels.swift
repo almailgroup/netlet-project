@@ -343,6 +343,8 @@ struct PriceRequestPanel: View {
     @State private var quantity = 1
     @State private var note = ""
     @State private var sending = false
+    /// Withdrawing on its way: the button had no flag at all.
+    @State private var withdrawing = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -411,10 +413,14 @@ struct PriceRequestPanel: View {
                 }
                 Button(l.t("offers.withdraw")) {
                     Task {
+                        guard !withdrawing else { return }
+                        withdrawing = true
+                        defer { withdrawing = false }
                         if await app.attempt({ _ = try await app.services.api.call(API.withdrawPriceRequest, .init(offerId: held.id)) }) { app.accountHome.markStale(); await load() }
                     }
                 }
                 .buttonStyle(SecondaryButtonStyle())
+                .disabled(withdrawing)
             }
         } else {
             VStack(alignment: .leading, spacing: 10) {

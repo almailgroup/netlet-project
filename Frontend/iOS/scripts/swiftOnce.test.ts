@@ -72,6 +72,8 @@ describe("the app's one-press sends", () => {
     ["NetLet/Views/Account/OrderAfterSales.swift", "private func withdraw(_ id: Int) async {", "guard withdrawing == nil else { return }"],
     ["NetLet/Views/Account/SupportView.swift", "if data.status != \"resolved\" {", "guard !resolving else { return }"],
     ["NetLet/Views/Portal/PortalHelpDeskViews.swift", "private func resolve() async {", "guard !busy else { return }"],
+    /* No flag at all: a second tap's "already withdrawn" followed the first. */
+    ["NetLet/Views/Product/ProductPanels.swift", "Button(l.t(\"offers.withdraw\")) {", "guard !withdrawing else { return }"],
   ])("%s sends once", (file, from, guard) => {
     const source = readFileSync(path.join(IOS, file), "utf8");
     const start = source.indexOf(from);

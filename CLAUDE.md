@@ -832,8 +832,9 @@ to a button or as any `on…` prop (a price request's `onWithdraw`, Find
 similar's `onFindSimilar`, which spent two model calls) but `onConfirm` and
 `onResend`, whose components ask their own gate. The app's are its busy
 flags, asked before they are set: every code's "Send it again"
-(`resending`), a claim's Withdraw, "This answered it" and the help desk's
-resolve (`swiftOnce.test.ts`).
+(`resending`), a claim's Withdraw, "This answered it", the help desk's
+resolve and a price request's Withdraw, which had no flag at all
+(`swiftOnce.test.ts`).
 **The dialog's gate is fresh for each
 opening** (`usePressGate(open)`): the removal question is one dialog for the
 whole site, and a second removal confirmed within the second would otherwise
