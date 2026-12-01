@@ -936,6 +936,11 @@ were widened each time one got past them, on the website and in the app.
     nothing while everyone else saw it taken. A double-click on Create for a
     new wishlist also made two lists of the same name. Both take one press
     now.
+98. **The portal's "Add a variant" added two on a second click.** It had no
+    guard at all, so two clicks made two blank variants priced at nothing
+    (which then stop the product being published until removed). It takes one
+    press now. Making a payout bank file was already safe: the server makes
+    one file and refuses the second press.
 
 
 #### Left for the owner (found tonight, not changed)
