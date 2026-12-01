@@ -1028,6 +1028,15 @@ was fixed and walked again after.
      for a mouse. Walked at 320, 390 and 1440 in both languages: a finger,
      a wheel, the arrows, a thumbnail four along and the keys each landing
      on the right photo, the peek, the viewer, axe clean, no sideways scroll.
+114. **The app's last build did not reach TestFlight**: two of its UI tests
+     failed, and the app was right both times. One waited on the opened
+     order's assistant button folding to its mark, by a check the test
+     framework never evaluates, and timed out over a mark already 50
+     points wide; it reads the width directly now. The other, in Arabic,
+     pressed an order on the help page; the run's own screen recording
+     shows the row dim under the finger and come back with nothing chosen,
+     as the lock screen's button did once before. The test now presses
+     once more only when the order is plainly still unchosen.
 
 
 #### Left for the owner (found tonight, not changed)
