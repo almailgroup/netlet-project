@@ -425,6 +425,8 @@ struct OrderDetailView: View {
     /// The circles are out only while the order is being edited — "Edit order"
     /// on the "In this order" row, on the owner's word.
     @State private var editing = false
+    /// Buy again is putting the chosen items back in the bag.
+    @State private var rebuying = false
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -597,7 +599,14 @@ struct OrderDetailView: View {
                 rating = target(line)
             }
         case .buyAgain:
-            Task { await buyAgain(ids, detail: detail) }
+            // One at a time: the items go in one after another, and a second
+            // press while they are still going would put each in twice.
+            guard !rebuying else { return }
+            rebuying = true
+            Task {
+                await buyAgain(ids, detail: detail)
+                rebuying = false
+            }
         case .help:
             sheet = chosen.count == 1 ? OrderSheet(kind: .help, lineId: chosen.first) : OrderSheet(kind: .help)
         }
