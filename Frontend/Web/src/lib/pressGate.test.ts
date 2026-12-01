@@ -48,9 +48,27 @@ describe("the press gate", () => {
     expect(checkout.slice(start, checkout.indexOf("place.mutate(", start))).toMatch(/!placeGate\(place\.isPending\)/);
   });
 
+  /* The one-click sends a shopper makes that the server would do twice, or
+     answer the second of with a refusal said over the first's success:
+     "Talk to a person" opened two conversations on NetLet's desk from one
+     double-click (`.scratch/person-double.mjs`). */
+  it.each([
+    ["../components/help/SelfHelp.tsx", "open.mutate({"],
+    ["../components/account/OrderModify.tsx", "apply.mutate({"],
+    ["../components/account/OrderPayment.tsx", "start.mutate({"],
+    ["../components/account/AccountAffiliate.tsx", "payout.mutate()"],
+    ["../pages/TestPayment.tsx", "finish.mutate({ paymentId: id, outcome: \"paid\" })"],
+  ])("%s sends %s once", (file, send) => {
+    const source = readFileSync(resolve(__dirname, file), "utf8");
+    const at = source.indexOf(send);
+    expect(at, `${send} is not in ${file}`).toBeGreaterThan(-1);
+    const press = source.slice(source.lastIndexOf("onClick=", at), at);
+    expect(press).toMatch(/if \(gate\([a-z]+\.isPending\)\)/);
+  });
+
   it("is what the confirmation dialog's button asks", () => {
     const dialog = readFileSync(resolve(__dirname, "../components/ui/ConfirmDialog.tsx"), "utf8");
-    expect(dialog).toContain("pressGate(");
+    expect(dialog).toContain("usePressGate()");
     expect(dialog).not.toMatch(/onClick=\{onConfirm\}/);
   });
 });

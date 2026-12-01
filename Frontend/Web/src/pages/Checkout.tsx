@@ -64,7 +64,7 @@ import { convertFromDinars } from "@shared/commerce/currency";
 import AuthDialog from "@/components/auth/AuthDialog";
 import { addressToUse, readLastAddressId, rememberAddress } from "@/lib/lastAddress";
 import { ConfirmOrderDialog } from "@/components/checkout/ConfirmOrder";
-import { pressGate } from "@/lib/pressGate";
+import { usePressGate } from "@/hooks/usePressGate";
 import { OrderPlaced } from "@/components/checkout/OrderPlaced";
 import { playOrderChime, primeOrderChime } from "@/lib/orderChime";
 import { heldClaims } from "@/lib/giftClaims";
@@ -154,7 +154,7 @@ export default function Checkout() {
      order placed, said over the page until the shopper leaves it. */
   const [confirming, setConfirming] = useState<{ total: string } | null>(null);
   const [placed, setPlaced] = useState<{ reference: string; total: string } | null>(null);
-  const [placeGate] = useState(() => pressGate());
+  const placeGate = usePressGate();
   const place = trpc.orders.place.useMutation({
     onSuccess: reply => {
       setPlaced({ reference: reply.reference, total: confirming?.total ?? totalText ?? "" });

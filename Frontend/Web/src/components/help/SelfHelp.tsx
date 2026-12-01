@@ -30,6 +30,7 @@ import { Select } from "@/components/ui/Select";
 import { REASON_LABEL } from "@/components/account/LineReturn";
 import { useCart } from "@/contexts/CartContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { trpc } from "@/lib/trpc";
 import {
   doneForReturn,
@@ -377,6 +378,7 @@ export function PersonCard({ reference, issue, lineId, done, body, emphasis, rea
 }) {
   const { t, tError } = useTranslation();
   const [sent, setSent] = useState(false);
+  const gate = usePressGate();
   const open = trpc.support.open.useMutation({
     onSuccess: () => { setSent(true); toast.success(t("orderHelp.sentToPerson")); },
     onError: error => toast.error(tError(error.message)),
@@ -394,12 +396,12 @@ export function PersonCard({ reference, issue, lineId, done, body, emphasis, rea
       <button
         type="button"
         disabled={open.isPending || !ready}
-        onClick={() => open.mutate({
+        onClick={() => { if (gate(open.isPending)) open.mutate({
           topic: topicFor(issue),
           orderReference: reference,
           body: body().slice(0, 1800),
           handover: issue || done.length || lineId !== null ? { issue, lineId, done: [...done] } : null,
-        })}
+        }); }}
         className={`${NAVY} mt-2`}
       >
         {open.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <UserRound className="size-4" aria-hidden />}

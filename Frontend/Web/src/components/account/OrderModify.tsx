@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { ArrowRight, LoaderCircle, Minus, PackageSearch, Plus, Trash2 } from "lucide-react";
 import { Thumb } from "@/components/product/Thumb";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
 import type { Detail } from "@/components/account/LineReturn";
@@ -73,6 +74,7 @@ export function OrderModify({ reference, detail, lineId, lineIds, remove = false
     }
   };
 
+  const gate = usePressGate();
   const apply = trpc.orders.change.useMutation({
     onSuccess: () => {
       toast.success(t("orders.changeDone"));
@@ -153,7 +155,7 @@ export function OrderModify({ reference, detail, lineId, lineIds, remove = false
         {quote ? (
           <button
             type="button"
-            onClick={() => apply.mutate({ reference, changes, expectOwed: quote.owedAfter })}
+            onClick={() => { if (gate(apply.isPending)) apply.mutate({ reference, changes, expectOwed: quote.owedAfter }); }}
             disabled={apply.isPending}
             className="glass-navy type-control pressable inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 disabled:opacity-60 pointer-fine:min-h-9"
           >

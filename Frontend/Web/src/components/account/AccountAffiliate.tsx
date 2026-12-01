@@ -31,6 +31,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFeature } from "@/hooks/useFeature";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { formatCount } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
 import { MIN_AFFILIATE_PAYOUT_FILS, suggestedDisplayName } from "@shared/commerce/affiliate";
@@ -338,6 +339,7 @@ function EarlierEarnings({ earlier }: { earlier: NonNullable<Dashboard["earlier"
   const formatDate = useDateFormat();
   const utils = trpc.useUtils();
   const amount = (value: string) => money({ amount: value, currencyCode: "KWD" });
+  const gate = usePressGate();
   const payout = trpc.affiliates.payout.useMutation({
     onSuccess: reply => { toast.success(t("affiliate.payoutRequested", { amount: amount(reply.amount) })); void utils.affiliates.mine.invalidate(); },
     onError: error => toast.error(tError(error.message)),
@@ -351,7 +353,7 @@ function EarlierEarnings({ earlier }: { earlier: NonNullable<Dashboard["earlier"
         <button
           type="button"
           disabled={!earlier.payout.ok || payout.isPending}
-          onClick={() => payout.mutate()}
+          onClick={() => { if (gate(payout.isPending)) payout.mutate(); }}
           className="glass-navy type-control pressable rounded-full px-5 py-2 disabled:opacity-60"
         >
           {t("affiliate.requestPayout")}

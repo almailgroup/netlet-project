@@ -17,6 +17,7 @@ import { useLocation } from "wouter";
 import { Banknote, CreditCard, FlaskConical, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
 import type { OnlineMethod } from "@shared/commerce/onlinePayment";
@@ -49,6 +50,7 @@ export function OrderPayment({ reference, detail, onCancel, onMoved }: {
   const live = detail.paymentChange.live;
   const amount = formatMoney(detail.owedNow, { currencyCode: detail.order.currency, locale });
   const picked = WAYS.find(way => way.key === chosen)!;
+  const gate = usePressGate();
   const start = trpc.orders.paymentStart.useMutation({
     onSuccess: started => navigate(`/pay/test/${started.paymentId}`),
     onError: error => {
@@ -119,7 +121,7 @@ export function OrderPayment({ reference, detail, onCancel, onMoved }: {
             type="button"
             disabled={start.isPending}
             aria-describedby={`${ids}-test`}
-            onClick={() => start.mutate({ reference, method: METHOD[picked.key as Exclude<Way, "cod">], expectOwed: detail.owedNow })}
+            onClick={() => { if (gate(start.isPending)) start.mutate({ reference, method: METHOD[picked.key as Exclude<Way, "cod">], expectOwed: detail.owedNow }); }}
             className="glass-navy type-control pressable inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 disabled:opacity-60 pointer-fine:min-h-9"
           >
             {t(start.isPending ? "orders.payOpening" : "orders.payNow", { amount })}

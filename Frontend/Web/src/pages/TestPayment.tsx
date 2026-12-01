@@ -23,6 +23,7 @@ import { METHOD_NAME } from "@/components/account/OrderHandover";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
 import type { OnlineMethod } from "@shared/commerce/onlinePayment";
@@ -80,6 +81,7 @@ function PaymentCard({ id }: { id: number }) {
   const payment = trpc.orders.paymentGet.useQuery({ paymentId: id }, { refetchOnWindowFocus: false });
   const toOrder = (reference: string) => `/account/orders?order=${encodeURIComponent(reference)}`;
 
+  const gate = usePressGate();
   const finish = trpc.orders.paymentTest.useMutation({
     onSuccess: (done, asked) => {
       void utils.orders.get.invalidate({ reference: done.reference });
@@ -138,7 +140,7 @@ function PaymentCard({ id }: { id: number }) {
           <button
             type="button"
             disabled={finish.isPending}
-            onClick={() => finish.mutate({ paymentId: id, outcome: "paid" })}
+            onClick={() => { if (gate(finish.isPending)) finish.mutate({ paymentId: id, outcome: "paid" }); }}
             className={`${BUTTON_PRIMARY} h-12 w-full disabled:opacity-60`}
           >
             {t(finish.isPending && finish.variables?.outcome === "paid" ? "pay.paying" : "pay.pay", { amount })}
@@ -146,7 +148,7 @@ function PaymentCard({ id }: { id: number }) {
           <button
             type="button"
             disabled={finish.isPending}
-            onClick={() => finish.mutate({ paymentId: id, outcome: "cancelled" })}
+            onClick={() => { if (gate(finish.isPending)) finish.mutate({ paymentId: id, outcome: "cancelled" }); }}
             className={`${BUTTON_PLAIN} h-12 w-full disabled:opacity-60`}
           >
             {t("pay.cancel")}

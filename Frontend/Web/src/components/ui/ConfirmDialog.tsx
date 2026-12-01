@@ -21,8 +21,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useOverlay } from "@/hooks/useOverlay";
 import { useHeldWhileOpen, usePresence } from "@/hooks/usePresence";
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { pressGate } from "@/lib/pressGate";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { usePressGate } from "@/hooks/usePressGate";
 
 export function ConfirmDialog({
   open,
@@ -66,7 +66,7 @@ export function ConfirmDialog({
   const titleId = useId();
   /* The confirm lands once: `pending` arrives a moment after the click, and a
      double-click in that moment bought a month of membership twice. */
-  const [gate] = useState(() => pressGate());
+  const gate = usePressGate();
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useOverlay(open, onClose);

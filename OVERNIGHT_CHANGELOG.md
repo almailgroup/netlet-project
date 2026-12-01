@@ -916,6 +916,11 @@ were widened each time one got past them, on the website and in the app.
     already made sure) but then showed "not placed a second time" over the
     order placed; it takes one press too. The app's questions are the
     system's own and close on the first tap.
+95. **And "Talk to a person" opened two conversations.** In the help centre,
+    a double-click on "Talk to a person" handed NetLet's support two
+    identical conversations. It, and the other buttons that send something
+    in one click (changing an order, paying online, the affiliate payout),
+    now take one press.
 
 
 #### Left for the owner (found tonight, not changed)
