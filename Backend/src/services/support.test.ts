@@ -84,6 +84,26 @@ describe("asking", () => {
     expect(await support.myConversations(ids.fahad)).toEqual([]);
   });
 
+  /* A double tap on "Talk to a person" sent the same words twice at once, and
+     NetLet's desk got two identical conversations. The website and the app
+     now send once; an app already installed still may not, so the server
+     takes the same words, about the same order, a moment apart as one. */
+  it("takes the same words sent twice at once as one conversation", async () => {
+    const ask = () => support.openConversation(ids.noura, { topic: "delivery", orderReference: reference, body: "Where is my lamp?" });
+    const [first, second] = await Promise.all([ask(), ask()]);
+    expect(second.id).toBe(first.id);
+    expect(await db.select().from(supportConversations)).toHaveLength(1);
+    expect(await db.select().from(supportMessages)).toHaveLength(2);
+  });
+
+  it("opens a second conversation for other words, or the same words later", async () => {
+    const now = new Date();
+    const first = await support.openConversation(ids.noura, { topic: "other", body: "A question" }, now);
+    const other = await support.openConversation(ids.noura, { topic: "other", body: "Another question" }, now);
+    const later = await support.openConversation(ids.noura, { topic: "other", body: "A question" }, new Date(now.getTime() + 60_000));
+    expect(new Set([first.id, other.id, later.id]).size).toBe(3);
+  });
+
   it("refuses a blank message and a sixth open conversation", async () => {
     await expect(support.openConversation(ids.noura, { topic: "other", body: "   " })).rejects.toMatchObject({ reason: "support.empty" });
     for (let i = 0; i < MAX_OPEN_CONVERSATIONS; i++) await support.openConversation(ids.noura, { topic: "other", body: `Question ${i}` });

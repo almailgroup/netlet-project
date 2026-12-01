@@ -106,6 +106,9 @@ export type HandoverInput = {
   done: { act: HelpDone; lineId: number | null }[];
 };
 
+/** How close together the same question twice is one question. */
+const REPEAT_WINDOW_MS = 10_000;
+
 /**
  * Open a conversation, and answer it at once from the facts — or, when the
  * help centre hands it over, with what it passed on: NetLet AI has already
@@ -146,9 +149,31 @@ export async function openConversation(
     : firstAnswer(input.topic, { order: facts, returnWindowDays: await returnWindowDays() });
 
   return db.transaction(async tx => {
+    /*
+     * The same words, about the same order, a moment apart are one question:
+     * a double tap on "Talk to a person" sent them twice at once, and NetLet's
+     * desk got two identical conversations. The pages send once now; an app
+     * already installed still may not. The shopper's row is locked so two sent
+     * together are taken one after the other, and the second finds the first.
+     */
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1).for("update");
+    const [same] = await tx
+      .select({ id: supportConversations.id })
+      .from(supportConversations)
+      .innerJoin(supportMessages, and(eq(supportMessages.conversationId, supportConversations.id), eq(supportMessages.author, "shopper")))
+      .where(and(
+        eq(supportConversations.userId, userId),
+        eq(supportConversations.topic, input.topic),
+        orderId === null ? isNull(supportConversations.orderId) : eq(supportConversations.orderId, orderId),
+        gt(supportConversations.createdAt, new Date(now.getTime() - REPEAT_WINDOW_MS)),
+        eq(supportMessages.body, body),
+      ))
+      .limit(1);
+    if (same) return { id: same.id };
+
     const [conversation] = await tx
       .insert(supportConversations)
-      .values({ userId, topic: input.topic, orderId, orderReference: facts?.reference ?? null, lastMessageAt: now, shopperReadAt: now })
+      .values({ userId, topic: input.topic, orderId, orderReference: facts?.reference ?? null, lastMessageAt: now, shopperReadAt: now, createdAt: now })
       .returning({ id: supportConversations.id });
     await tx.insert(supportMessages).values([
       { conversationId: conversation.id, author: "shopper", authorId: userId, body, createdAt: now },

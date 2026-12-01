@@ -6058,6 +6058,12 @@ do not message shoppers at all (see "No talking to a seller"). Three states, and
 into an answered conversation reopens it — somebody still typing has not been
 answered, whatever a button said. Throttled by account in Postgres, for the
 price-ask reason: there is a real identity, and what runs out is people.
+**The same question sent twice at once is one conversation**
+(`REPEAT_WINDOW_MS`, ten seconds: the same shopper, topic, order and words,
+under a lock on the shopper's row so the second waits and finds the first).
+A double tap on "Talk to a person" put two identical conversations on
+NetLet's desk; the pages send once now, and an app already installed is held
+by this (`support.test.ts`).
 
 **WhatsApp and the phone sit beside the inbox, not inside it.**
 `SUPPORT_WHATSAPP` and `SUPPORT_PHONE` are NetLet's public numbers; `supportNumber`
