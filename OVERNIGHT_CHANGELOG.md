@@ -874,6 +874,14 @@ were widened each time one got past them, on the website and in the app.
   invoice the same thing was plainly wrong and is fixed (79); on the cards it
   is a matter of taste: the names could sit on the right, under each other
   with the prices, if preferred.
+- **Subscribe & Save freezes the price at the press, not the price its
+  page showed.** The same gap as 84 and 85, in the one place still open: a
+  standing order's price ceiling is read when Subscribe is pressed, so a
+  price raised a moment before becomes the price promised. Subscribe & Save
+  is switched off on the shop unless turned on under Features, so it was
+  left: closing it properly means the server quoting the subscriber's price
+  to the page first, rather than the page working it out. Worth doing before
+  the switch is turned on.
 
 ## Night of 18–19 November 2026
 
