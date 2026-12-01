@@ -327,7 +327,7 @@ private struct CheckoutForm: View {
         // overlapping one, and its refusal would then be said over the first).
         guard !app.cart.syncing, !model.placing else { return }
         let total = app.cart.cart.map { model.bill(for: $0).payable }
-        guard let order = await model.place(cart: app.cart.cart?.forCheckout, address: address, accountName: app.session.user?.name, skip: app.cart.skip) else {
+        guard let order = await model.place(cart: app.cart.cart?.forCheckout, address: address, accountName: app.session.user?.name, skip: app.cart.skip, quotedTotal: app.cart.quotedTotal) else {
             Haptics.refused()
             confirming = false
             // A refusal is nearly always the bag having moved under the page —

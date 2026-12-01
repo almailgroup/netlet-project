@@ -92,7 +92,7 @@ import { shortLines } from "@shared/commerce/typedQuantity";
 const fieldClass = "h-11 w-full rounded-xl border border-[#d5dfeb] bg-white px-3 text-[15px] outline-none transition-shadow focus:border-[#0a285a] focus:shadow-[0_0_0_3px_rgba(10,40,90,.12)]";
 
 export default function Checkout() {
-  const { cart, refreshCart, settling, unread, syncing, skip, forgetChoice } = useCart();
+  const { cart, refreshCart, settling, unread, syncing, skip, forgetChoice, quotedTotal } = useCart();
   const { t, locale, isArabic } = useTranslation();
   usePageMeta(privatePageMeta(t("checkout.heading")));
   const returnDays = useReturnWindow();
@@ -276,12 +276,13 @@ export default function Checkout() {
       cartId: cart.id,
       /* The lines left out stay in the bag; the order is of the rest. */
       skip,
-      /* The bag's total as this page shows it: an order whose total has moved
-         since — a seller's new price, most often — is refused for the shopper
-         to see the new one first, rather than placed at a figure nobody saw.
-         The page waits for the bag to settle before it can be pressed, so
-         this is the server's own last answer. */
-      expectTotal: cart.total.amount,
+      /* The bag's total as the server last gave it to this page: an order
+         whose total has moved since — a seller's new price, most often — is
+         refused for the shopper to see the new one first, rather than placed
+         at a figure nobody saw. The server's own words (`quotedTotal`), never
+         the total drawn here, which is worked out again when lines are left
+         out; and the page can be pressed only once the bag has settled. */
+      expectTotal: quotedTotal ?? undefined,
       paymentMethod: "cod",
       contactName: contactName || null,
       contactPhone: phone || null,

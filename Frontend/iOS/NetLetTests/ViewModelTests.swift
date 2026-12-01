@@ -687,7 +687,7 @@ final class CheckoutViewModelTests: XCTestCase {
         let defaults = isolatedDefaults()
         let model = CheckoutViewModel(orders: orders, account: FakeAccountService(), defaults: defaults)
         let cart = try await Fixtures.cart()
-        let placed = await model.place(cart: cart, address: home)
+        let placed = await model.place(cart: cart, address: home, quotedTotal: cart.total.amount)
         XCTAssertEqual(placed?.reference, "NL-20261018-YNTM9")
         let sent = try XCTUnwrap(orders.placed.first)
         XCTAssertEqual(sent.paymentMethod, "cod")
@@ -698,8 +698,9 @@ final class CheckoutViewModelTests: XCTestCase {
         XCTAssertNil(sent.addressLine, "an address in parts is sent as its parts")
         XCTAssertEqual(sent.addressNotes, "Ring twice")
         XCTAssertEqual(sent.deliveryZoneId, "hawalli")
-        // The total this page showed goes with the order, so one whose total
-        // has moved since is refused rather than placed at a figure nobody saw.
+        // The total the server last gave this page goes with the order, so one
+        // whose total has moved since is refused rather than placed at a figure
+        // nobody saw.
         XCTAssertEqual(sent.expectTotal, cart.total.amount)
         XCTAssertTrue(Phrasebook.shared.has("order.totalMoved"))
         XCTAssertEqual(defaults.object(forKey: CheckoutViewModel.lastAddressKey) as? Int, 8, "the next order starts from it")

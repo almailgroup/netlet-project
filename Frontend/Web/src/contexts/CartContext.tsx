@@ -163,6 +163,15 @@ type CartContextValue = {
   unread: boolean;
   /** Ask for the stored bag again after a read that failed. */
   readAgain: () => void;
+  /**
+   * The bag's total as the server last answered it, word for word — what
+   * checkout sends back with the order (`expectTotal`), so one whose total has
+   * moved since is refused for the shopper to see the new one. Never the bag
+   * drawn here: with lines left out of checkout the total on screen is worked
+   * out again from the lines (`withChoice`), which agrees with the server's
+   * and is still not the server's.
+   */
+  quotedTotal: string | null;
   itemCount: number;
   openCart: () => void;
   closeCart: () => void;
@@ -626,6 +635,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart]);
 
   const settling = hydrating || (syncing && !cart?.items.length);
+  const quotedTotal = serverCart?.total.amount ?? null;
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -637,6 +647,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       settling,
       unread,
       readAgain,
+      quotedTotal,
       itemCount,
       openCart,
       closeCart,
@@ -665,6 +676,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       settling,
       unread,
       readAgain,
+      quotedTotal,
       itemCount,
       openCart,
       closeCart,

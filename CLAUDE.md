@@ -3628,13 +3628,20 @@ not — is left to the order's own refusal, which says more. **Optional, for an
 installed app that sends none**, which is placed at the price of the moment as
 every order was; the app sends it from the build that carries it
 (`API.PlaceOrder.expectTotal`), and both pages can be pressed only once the bag
-has settled, so the figure sent is the server's own last answer and never a
-guess drawn ahead. `shownTotal.test.ts` drives it through the shop's own
+has settled. **What is sent is the server's last answer word for word**
+(`quotedTotal` on the web's cart context and the app's `CartModel`), never the
+bag drawn: with lines left out of checkout — Buy now over a full cart — the
+total on screen is worked out again from the lines (`withChoice`), which agrees
+with the server's and is still a second sum, and a second sum that ever
+disagreed would refuse every such order (`checkoutShownTotal.test.ts`).
+`shownTotal.test.ts` drives it through the shop's own
 procedures (a rise, a fall, the same total written "46.5", a checkout narrowed
 by the skip list, no total sent, an emptied bag; the first two placed the order
 before the fix). Walked with the price raised behind an open Confirm dialog at
 320, 390 and 1440 in both languages (`.scratch/total-moved.mjs`): refused with
-the sentence, the new total drawn, the second press placed at it, axe clean.
+the sentence, the new total drawn, the second press placed at it, axe clean;
+and Buy now over a cart holding other things placed its one line with no
+refusal (`.scratch/buynow-total.mjs`).
 
 **Two presses that overlap place one order, and the bag's emptying is what
 decides.** Emptying the bag stopped a second order *after* the first; two

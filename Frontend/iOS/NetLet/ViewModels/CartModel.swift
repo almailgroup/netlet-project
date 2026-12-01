@@ -130,6 +130,14 @@ final class CartModel {
         return waiting.isEmpty && skip.isEmpty ? drawn : BagOps.withChoice(drawn, skip)
     }
 
+    /// The bag's total as the server last answered it, word for word — what
+    /// checkout sends back with the order (`expectTotal`), so one whose total
+    /// has moved since is refused for the shopper to see the new one. Never
+    /// the bag drawn (`cart`): with lines left out of checkout its total is
+    /// worked out again from the lines, which agrees with the server's and is
+    /// still not the server's.
+    var quotedTotal: String? { confirmed?.total.amount }
+
     /// Whether a press is still on its way: the delivery and the total are the
     /// server's last until it answers, and checkout waits for it.
     var syncing: Bool {

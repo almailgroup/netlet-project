@@ -131,7 +131,7 @@ final class CheckoutViewModel {
     /// Places the order to the saved address, from its own parts, name and
     /// number. Nil when something is missing or the server refused; the reason
     /// is then on `refusal` or `blocker(for:address:)`.
-    func place(cart: Cart?, address: SavedAddress?, accountName: String? = nil, skip: [String] = []) async -> PlacedOrder? {
+    func place(cart: Cart?, address: SavedAddress?, accountName: String? = nil, skip: [String] = [], quotedTotal: String? = nil) async -> PlacedOrder? {
         refusal = nil
         guard let cart, let address, blocker(for: cart, address: address) == nil else { return nil }
         placing = true
@@ -158,10 +158,9 @@ final class CheckoutViewModel {
             giftCardCode: taken?.giftCardCode,
             // The lines left out stay in the bag; the order is of the rest.
             skip: skip.nilIfEmpty,
-            // What this page shows the bag comes to: the page waits for the
-            // bag to settle before it can be pressed, so it is the server's
-            // own last answer.
-            expectTotal: cart.total.amount
+            // What the server last said the bag comes to (`CartModel.quotedTotal`),
+            // which the page waits to settle before it can be pressed.
+            expectTotal: quotedTotal
         )
         do {
             let placed = try await orders.place(order)
