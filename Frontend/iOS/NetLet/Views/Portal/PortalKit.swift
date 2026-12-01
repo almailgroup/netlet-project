@@ -253,26 +253,29 @@ struct PortalSegmented<Value: Hashable>: View {
     @Binding var value: Value
     let options: [(Value, String)]
 
+    /// The choices wrap onto a second line rather than scrolling sideways: in
+    /// a card on a phone a scroll cut the last one at the card's edge ("Make a
+    /// new accoun" on the NetLet team page), which reads as broken rather than
+    /// as more to see.
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Array(options.enumerated()), id: \.offset) { _, option in
-                    Button {
-                        value = option.0
-                    } label: {
-                        Text(option.1)
-                            .font(.inter(13, .semibold))
-                            .foregroundStyle(value == option.0 ? Color.white : Brand.navy)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 36)
-                            .background(Capsule().fill(value == option.0 ? Brand.navyFill : Brand.surface))
-                            .overlay(Capsule().strokeBorder(Brand.line, lineWidth: value == option.0 ? 0 : 1))
-                    }
-                    .buttonStyle(.tap)
-                    .accessibilityAddTraits(value == option.0 ? .isSelected : [])
+        FlowLayout(spacing: 6) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                Button {
+                    value = option.0
+                } label: {
+                    Text(option.1)
+                        .font(.inter(13, .semibold))
+                        .foregroundStyle(value == option.0 ? Color.white : Brand.navy)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .background(Capsule().fill(value == option.0 ? Brand.navyFill : Brand.surface))
+                        .overlay(Capsule().strokeBorder(Brand.line, lineWidth: value == option.0 ? 0 : 1))
                 }
+                .buttonStyle(.tap)
+                .accessibilityAddTraits(value == option.0 ? .isSelected : [])
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }

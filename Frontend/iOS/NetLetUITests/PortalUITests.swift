@@ -30,6 +30,18 @@ final class PortalUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "The app stopped with the co-pilot open.")
     }
 
+    /// A choice of two in a card is drawn whole. The portal's choices were a
+    /// sideways scroll, so on a phone "Make a new account" on the NetLet team
+    /// page ended at the card's edge as "Make a new accoun" (the CI's picture).
+    func testAChoiceInACardIsDrawnWhole() {
+        let app = launch(open: "portal:/admin/staff", as: "admin", language: "en")
+        let fresh = app.buttons["Make a new account"]
+        XCTAssertTrue(fresh.waitForExistence(timeout: 15), "No choice to make a new account on the team page.")
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(fresh.frame.maxX, screen.maxX - 16,
+                                 "\"Make a new account\" runs past the card's edge: it ends at \(fresh.frame.maxX) of \(screen.width).")
+    }
+
     private func dashboardDraws(as who: String, language: String) {
         let app = launch(open: "portal:/admin", as: who, language: language)
         let trend = app.staticTexts[language == "ar" ? "اتجاه المبيعات" : "Sales trend"]
