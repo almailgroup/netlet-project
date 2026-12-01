@@ -18,7 +18,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { cartItems, orders, productVariants, products, users, vendors } from "../../database/schema.js";
+import { cartItems, discountCodes, orders, pointEntries, productVariants, products, users, vendors } from "../../database/schema.js";
 import type { TrpcContext } from "../core/context.js";
 import type { User } from "../../database/schema.js";
 
@@ -115,6 +115,18 @@ describe("an order and the total the shopper was shown", () => {
     expect(narrowed.total.amount).toBe("24.000");
     const placed = await shopper.orders.place({ cartId: cart.id, skip: [kettleLine], ...door, expectTotal: narrowed.total.amount });
     expect(placed.total).toBe("24.000");
+  });
+
+  it("is the bag's own total: a code and points come off after it, and do not move it", async () => {
+    await setPrice("24.000");
+    await db.insert(discountCodes).values({ code: "SHOWN10", kind: "percent", value: "10" });
+    const [buyer] = await db.select({ id: users.id }).from(users).where(eq(users.email, "noura@example.test"));
+    await db.insert(pointEntries).values({ userId: buyer.id, points: 500, reason: "admin_adjustment" });
+    const cart = await shopper.commerce.cart.create({ lines: [{ variantId: String(ids.variant), quantity: 1 }] });
+    expect(cart.total.amount).toBe("24.000");
+    const placed = await shopper.orders.place({ cartId: cart.id, ...door, voucherCode: "SHOWN10", usePoints: true, expectTotal: cart.total.amount });
+    /* 24.000 less ten percent (2.400) less 500 points (0.500). */
+    expect(placed.total).toBe("21.100");
   });
 
   it("still places an order from an app that sends no total", async () => {
