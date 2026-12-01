@@ -411,7 +411,7 @@ struct PriceRequestPanel: View {
                 }
                 Button(l.t("offers.withdraw")) {
                     Task {
-                        if await app.attempt({ _ = try await app.services.api.call(API.withdrawPriceRequest, .init(offerId: held.id)) }) { await load() }
+                        if await app.attempt({ _ = try await app.services.api.call(API.withdrawPriceRequest, .init(offerId: held.id)) }) { app.accountHome.markStale(); await load() }
                     }
                 }
                 .buttonStyle(SecondaryButtonStyle())
@@ -494,6 +494,9 @@ struct PriceRequestPanel: View {
             app.toast(l.t("offers.sent", ["days": days]))
             price = ""
             note = ""
+            // The Profile tab's "Price requests" row is drawn only for somebody
+            // who has one: its kept copy is asked again next time it shows.
+            app.accountHome.markStale()
             await load()
         }
     }
@@ -679,6 +682,8 @@ struct SubscribePanel: View {
         }), let started {
             app.toast(l.t("subscribe.done", ["date": OrderWording.day(started.nextRunOn, language: l.current)]))
             open = false
+            // So the Profile tab's "Subscribe & Save" row is there next time.
+            app.accountHome.markStale()
         }
     }
 }
