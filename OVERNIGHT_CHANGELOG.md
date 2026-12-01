@@ -965,6 +965,12 @@ was fixed and walked again after.
 101. **A double-click on "Notify me" said it twice.** The reminder was on
      either way; the same sentence just stacked twice. The toast now replaces
      its own last one for that product.
+102. **A double-click on a help card's "Cancel the order" said "This order is
+     already closed."** The order was cancelled by the first press, and the
+     second's refusal replaced the "Done". The help centre's cards — return
+     it, cancel the order, cancel an item, buy again — act once now, on the
+     website and in the app; buying a whole order again no longer puts it in
+     the bag twice.
 
 
 #### Left for the owner (found tonight, not changed)

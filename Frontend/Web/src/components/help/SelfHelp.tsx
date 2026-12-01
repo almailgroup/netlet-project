@@ -209,6 +209,10 @@ function ActCard({ reference, offer, item, title, onDone }: {
   const [, navigate] = useLocation();
   const [dismissed, setDismissed] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /* One act however fast Confirm is pressed: `pending` arrives a moment after
+     the click, and a second cancel's "already closed" was said over the first
+     (pressGate.test.ts). */
+  const gate = usePressGate();
   /* What happened replaces the card, Confirm included, so the keyboard would
      fall to <body>: the line takes focus as it arrives, which also reads it
      out (a status inserted with its words often is not) — ActOutcome.test.ts. */
@@ -351,7 +355,7 @@ function ActCard({ reference, offer, item, title, onDone }: {
       <p className="mt-1 text-[12px] leading-5 text-[#404553]">{body}</p>
       {choices}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={run} disabled={pending || disabled} className={NAVY}>
+        <button type="button" onClick={() => { if (gate(pending)) run(); }} disabled={pending || disabled} className={NAVY}>
           {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{confirm}
         </button>
         <button type="button" onClick={() => setDismissed(true)} className={PILL}>{t("help.offer.notNow")}</button>

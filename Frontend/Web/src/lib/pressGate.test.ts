@@ -119,6 +119,20 @@ describe("the press gate", () => {
     expect(source.slice(Math.max(0, at - 260), at)).toMatch(/if \(!gate\([a-zA-Z]+\.isPending\)\) return;/);
   });
 
+  /* The help centre's act cards — return it, cancel the order, cancel an
+     item, buy again: a double-click on "Cancel the order" cancelled it and
+     then said "This order is already closed", the second press's answer
+     (`.scratch/act-double.mjs`); buying the whole order again put it in the
+     bag twice. */
+  it("is what a help card's Confirm asks before acting", () => {
+    const source = readFileSync(resolve(__dirname, "../components/help/SelfHelp.tsx"), "utf8");
+    expect(source).toMatch(/onClick=\{\(\) => \{ if \(gate\(pending\)\) run\(\); \}\}/);
+    expect(source).not.toMatch(/onClick=\{run\}/);
+    const order = readFileSync(resolve(__dirname, "../components/account/OrderActions.tsx"), "utf8");
+    const again = order.indexOf("again.mutate({ reference, cartId })");
+    expect(order.slice(again - 80, again)).toMatch(/if \(gate\(again\.isPending\)\)/);
+  });
+
   it("is what the confirmation dialog's button asks", () => {
     const dialog = readFileSync(resolve(__dirname, "../components/ui/ConfirmDialog.tsx"), "utf8");
     /* Fresh for each opening: the removal question is one dialog site-wide. */

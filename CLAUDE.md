@@ -810,8 +810,10 @@ second press's "not placed a second time" was said over the order placed).
 A button that sends something the server would do twice needs the gate, not
 `isPending` alone (`usePressGate`, `pressGate.test.ts`): so do the help
 centre's "Talk to a person" (one double-click opened two conversations on
-NetLet's desk), changing an order, paying online, the affiliate payout and the
-test payment page's two buttons. **The dialog's gate is fresh for each
+NetLet's desk), changing an order, paying online, the affiliate payout, the
+test payment page's two buttons and the help centre's act cards (a second
+"Cancel the order" said "This order is already closed" over the first; the
+app's `run()` asks `working` first). **The dialog's gate is fresh for each
 opening** (`usePressGate(open)`): the removal question is one dialog for the
 whole site, and a second removal confirmed within the second would otherwise
 have been taken for the first's echo.

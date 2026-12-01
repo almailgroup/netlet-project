@@ -76,6 +76,7 @@ import { Thumb } from "@/components/product/Thumb";
 import { ChoiceCircle, type ChoiceState } from "@/components/cart/ChoiceCircle";
 import { GlassLayers, PhoneActionBar } from "@/components/layout/PhoneActionBar";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { usePressGate } from "@/hooks/usePressGate";
 import { TrackParcels } from "@/components/account/TrackParcels";
 import { LineReturnForm, mayRequestReturn, REASON_LABEL, type Detail } from "@/components/account/LineReturn";
 import { OrderModify } from "@/components/account/OrderModify";
@@ -235,6 +236,7 @@ export function OrderAfterSales({ reference, detail, trackFirst = false, refundF
     onSuccess: () => { setAsking(false); toast.success(t("orders.cancelDone")); refresh(); },
     onError: error => { setAsking(false); toast.error(tError(error.message)); refresh(); },
   });
+  const gate = usePressGate();
   const again = trpc.orders.buyAgain.useMutation({
     onSuccess: async answer => {
       if (answer.cartId) await adoptCart(answer.cartId);
@@ -277,7 +279,7 @@ export function OrderAfterSales({ reference, detail, trackFirst = false, refundF
     if (action === "cancel") { setAsking(true); return; }
     /* One at a time: a second press while the first is on its way would put
        everything in the bag twice. */
-    if (action === "buyAgain") { if (!again.isPending) again.mutate({ reference, cartId }); return; }
+    if (action === "buyAgain") { if (gate(again.isPending)) again.mutate({ reference, cartId }); return; }
     if (action === "rate") {
       const first = lineId ?? detail.lines.find(line => !line.review && line.reviewEligibility.allowed)?.id;
       if (first !== undefined) onRate(first);
