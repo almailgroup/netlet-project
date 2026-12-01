@@ -32,8 +32,17 @@ export const streetImage: string | null = Object.values(
   import.meta.glob<string>("../assets/auth/welcome.{webp,png,jpg,jpeg}", { eager: true, query: "?url", import: "default" }),
 )[0] ?? null;
 
-/** A picture with optional copies for a phone's screen and a wide one. */
-export type Slide = { src: string; phone: string | null; wide: string | null };
+/**
+ * A picture with optional copies for a phone's screen and a wide one, and
+ * where its subject sits (`focus`, an `object-position`) for the wide
+ * screen's 2:1 frame, which cuts a 4:3 picture's height by a third.
+ */
+export type Slide = { src: string; phone: string | null; wide: string | null; focus?: string };
+
+/* The street's towers start 12% down and the van's wheels end 78% down: the
+   window of a 2:1 frame onto a 4:3 picture is two thirds of its height, and
+   36% puts it from the tips of the towers to the road. */
+const STREET_FOCUS = "50% 36%";
 
 /* `phone/<same name>` beside a picture is its phone copy, 960px wide — half
    the bytes of a 1600px slide, for a band a phone draws 390px wide. A
@@ -68,7 +77,7 @@ const streetPath = Object.keys(
  * the slideshow is about to show it.
  */
 export const heroSlides: Slide[] = [
-  ...(streetImage ? [{ src: streetImage, phone: streetPath ? phoneCopyOf(streetPath) : null, wide: streetPath ? wideCopyOf(streetPath) : null }] : []),
+  ...(streetImage ? [{ src: streetImage, phone: streetPath ? phoneCopyOf(streetPath) : null, wide: streetPath ? wideCopyOf(streetPath) : null, focus: STREET_FOCUS }] : []),
   ...Object.entries(
     import.meta.glob<string>("../assets/hero/*.{webp,png,jpg,jpeg}", { eager: true, query: "?url", import: "default" }),
   )

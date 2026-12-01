@@ -1045,6 +1045,15 @@ was fixed and walked again after.
      icon over its line there. The page is about a quarter shorter; a phone
      is as it was. Walked at 320, 390, 1024, 1440 and 1920 in both
      languages: axe clean, nothing sideways.
+116. **The home page's banner shows its pictures whole on a computer**, on
+     the owner's word: the street was cut to a thin strip on a navy band,
+     losing the Kuwait Towers and the van's wheels, and ended on a dark fade.
+     From a laptop's width it is now a row of pictures on the page itself:
+     the one showing in the middle at 2:1, framed on the towers and the van,
+     with the one before and the one after peeking in at its sides, and
+     every three seconds the row slides along (from the left in Arabic). A
+     phone keeps its band. Walked at 1024, 1440 and 1920 in both languages:
+     nothing moves while it loads, axe clean, nothing sideways.
 
 
 #### Left for the owner (found tonight, not changed)

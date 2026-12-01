@@ -1908,6 +1908,27 @@ size. **The street is the one soft picture**, 1120px wide and drawn at 1.23 and
 screen too. Phones and tablets keep the full-width band with the fade over its
 foot.
 
+**On a wide screen it is a row of pictures that slides, on the owner's word,
+and that replaced the frame** ("make the banner in homepage better, find a way
+to showcase it better", a screenshot at 1920 of the street cut to a 3:1 strip
+on navy, without the towers or the van's wheels, over a dark fade). From `lg`
+the picture showing is 2:1 (`aspect-[2/1]`, `w-[min(76%,1080px)]`) in the
+middle of the page's own ground — no navy and no fade there, the pictures
+being the band — and the one before and the one after peek in at its sides,
+a tenth smaller and a quarter paler, 16px from it; every `SLIDE_MS` the row
+slides one along over 700ms, the next waiting at the page's end side, the left
+on the Arabic page (`.hero-card` in `index.css`, placed by `--at`, a card's
+place from `placeInRow` times the page's direction). A card two places out is
+drawn and not seen, so it slides in; one going round the loop is put in place
+at once (`data-jump`). **A picture says where its subject sits for that frame**
+(`Slide.focus`): the street's is `50% 36%`, two thirds of its height from the
+tips of the towers to the road. A wide screen fetches the rest once the first
+picture is in, and a peek's picture fades in once decoded rather than painting
+in bands. A phone and a tablet keep the band, its crossfade and its fade.
+Measured at 1024, 1440 and 1920 in both languages: the street whole, the peeks
+at both sides, axe clean, no sideways scroll, layout shift 0.003 and the
+largest paint the street at about 0.3s (`HomeHero.test.ts`).
+
 **The band fades into the page rather than ending on a line**: its foot runs
 from the navy into `--background`, over the pictures too, so the departments
 below read as the same surface continuing. It ended on an orange rule once, and
