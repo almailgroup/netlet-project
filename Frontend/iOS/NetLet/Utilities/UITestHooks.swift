@@ -5,8 +5,21 @@ import SwiftUI
 enum UITestHooks {
     #if DEBUG
     static let on = UserDefaults.standard.bool(forKey: "NetLetUITest")
+
+    /// How long a card's stepper waits before it folds under a UI test
+    /// (`PhotoCartControl.settleSeconds`): 8 seconds, or what a test asks for
+    /// with `-NetLetSettleSeconds`. The test that the stepper stays open asks
+    /// for 30, because on a slow runner the time between the press and its
+    /// check passed 8 seconds on its own (9.3 seconds, run 46582790168: five
+    /// to find the button, two to synthesize the press, four to read the
+    /// screen), and the stepper folding on its clock read as the bug.
+    static let settleSeconds: Double = {
+        let asked = UserDefaults.standard.double(forKey: "NetLetSettleSeconds")
+        return asked > 0 ? asked : 8
+    }()
     #else
     static let on = false
+    static let settleSeconds: Double = 8
     #endif
 }
 

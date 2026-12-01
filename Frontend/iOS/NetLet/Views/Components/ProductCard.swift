@@ -814,8 +814,8 @@ struct PhotoCartControl: View {
     /// the app has settled, which the glass's own touch animation can make
     /// last most of 2.5 seconds, so a test could not tell the stepper folding
     /// on its clock from one folding the moment it opened (`UITestHooks`,
-    /// the preview's tick's rule).
-    static let settleSeconds: Double = UITestHooks.on ? 8 : 2.5
+    /// the preview's tick's rule; a test may ask for longer still).
+    static let settleSeconds: Double = UITestHooks.on ? UITestHooks.settleSeconds : 2.5
 
     var body: some View {
         if let variant = product.leadVariant, variant.availableForSale {

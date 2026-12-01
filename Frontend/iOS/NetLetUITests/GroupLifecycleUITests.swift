@@ -44,9 +44,12 @@ final class GroupLifecycleUITests: XCTestCase {
     /// folded count. A press opens the stepper, which waits for presses and
     /// folds again on its own (`settleSeconds`: 2.5 seconds for a shopper, 8
     /// under a UI test, since a tap returns only once the glass has settled
-    /// and the first run of this test read 2.5 seconds of it as a fold).
+    /// and the first run of this test read 2.5 seconds of it as a fold). This
+    /// test asks for 30 (`-NetLetSettleSeconds`): on a slow runner the check
+    /// came 9.3 seconds after the press itself, past the 8, and read the
+    /// stepper folding on its clock as folding the moment it opened.
     private func stepperStaysOpen(language: String, folded: String, more: String, file: StaticString = #filePath, line: UInt = #line) {
-        let app = launch(open: "department:", language: language)
+        let app = launch(open: "department:", language: language, extra: ["-NetLetSettleSeconds", "30"])
         let count = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", folded)).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 12), "The rice card shows no count. \(labels(app))", file: file, line: line)
         let pressed = Date()
@@ -58,7 +61,7 @@ final class GroupLifecycleUITests: XCTestCase {
         let open = plus.exists
         print("TEST-NOTE card stepper \(language): the tap returned after \(String(format: "%.2f", tapTook))s, open \(String(format: "%.2f", Date().timeIntervalSince(pressed)))s after the press: \(open)")
         XCTAssertTrue(open, "The stepper folded the moment it opened. \(labels(app))", file: file, line: line)
-        XCTAssertTrue(count.waitForExistence(timeout: 14), "The stepper never folded back to the count.", file: file, line: line)
+        XCTAssertTrue(count.waitForExistence(timeout: 45), "The stepper never folded back to the count.", file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, file: file, line: line)
     }
 
@@ -103,9 +106,9 @@ final class GroupLifecycleUITests: XCTestCase {
 
     // MARK: Helpers
 
-    private func launch(open: String, as who: String? = nil, language: String = "en") -> XCUIApplication {
+    private func launch(open: String, as who: String? = nil, language: String = "en", extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-NetLetDemo", "YES", "-netlet.language", language, "-NetLetUITest", "YES", "-NetLetOpen", open]
+        app.launchArguments = ["-NetLetDemo", "YES", "-netlet.language", language, "-NetLetUITest", "YES", "-NetLetOpen", open] + extra
         if let who { app.launchArguments += ["-NetLetDemoAs", who] }
         app.launch()
         return app
