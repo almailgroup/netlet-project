@@ -822,7 +822,9 @@ the present, put nothing in the bag and said "Someone already took this
 one", the second press's refusal; a new wishlist's Create made two lists of
 one name. Both are gated now, and a list's rows (adding a saved product,
 moving an item) each have their own gate (`useRowPressGate`), so a quick
-press down the list is never taken for an echo.
+press down the list is never taken for an echo. The portal's "Add a variant"
+had no guard at all (two clicks, two blank variants at nothing) and asks it
+too.
 
 **Sign-in throttling counts in Postgres, not in memory.** The
 `express-rate-limit` layer in `_core/security.ts` is still there and still

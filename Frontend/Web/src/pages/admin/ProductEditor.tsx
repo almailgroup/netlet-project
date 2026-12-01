@@ -25,6 +25,7 @@ import { AddonsEditor, addonsToSend, editorAddons, firstAddonProblem, type Edito
 import { MAX_AFFILIATE_PERCENT, storeAffiliateRate } from "@shared/commerce/affiliate";
 import { MAX_PROPOSAL_REASON, proposalFigureProblem } from "@shared/inventory/commissionProposals";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { listText } from "@/lib/listText";
 import { memberPriceProblem } from "@shared/commerce/membership";
 import { isValidMeasure, SELL_UNITS, unitPrice, type SellUnit } from "@shared/commerce/units";
@@ -215,6 +216,8 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
     saveAddons.mutate({ id: productId, addons: addonsToSend(addons) });
   };
   const saveVariant = trpc.inventory.variants.save.useMutation({ onSuccess: () => { refresh(); toast.success(t("admin.saved")); }, onError: fail });
+  /* "Add a variant" had no guard: two clicks made two blank variants at nothing. */
+  const gate = usePressGate();
   const adjust = trpc.inventory.variants.adjustStock.useMutation({
     onSuccess: count => { refresh(); toast.success(t("admin.stockUpdated", { count })); },
     onError: fail,
@@ -654,7 +657,8 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
             footer={mayEdit ? (
               <button
                 type="button"
-                onClick={() => saveVariant.mutate({ productId: row.id, title: t("admin.addVariant"), price: "0.000" })}
+                onClick={() => { if (gate(saveVariant.isPending)) saveVariant.mutate({ productId: row.id, title: t("admin.addVariant"), price: "0.000" }); }}
+                disabled={saveVariant.isPending}
                 className={`${buttonClass.secondary} me-auto`}
               >
                 <Plus className="size-4" aria-hidden />{t("admin.addVariant")}

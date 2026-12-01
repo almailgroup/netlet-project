@@ -59,12 +59,14 @@ describe("the press gate", () => {
     ["../components/account/AccountAffiliate.tsx", "payout.mutate()"],
     ["../pages/TestPayment.tsx", "finish.mutate({ paymentId: id, outcome: \"paid\" })"],
     ["../pages/GiftList.tsx", "release.mutate({ token"],
+    /* The portal's "Add a variant" had no guard at all: two clicks, two blank variants at nothing. */
+    ["../pages/admin/ProductEditor.tsx", "saveVariant.mutate({ productId: row.id, title: t(\"admin.addVariant\")"],
   ])("%s sends %s once", (file, send) => {
     const source = readFileSync(resolve(__dirname, file), "utf8");
     const at = source.indexOf(send);
     expect(at, `${send} is not in ${file}`).toBeGreaterThan(-1);
     const press = source.slice(source.lastIndexOf("onClick=", at), at);
-    expect(press).toMatch(/if \(gate\([a-z]+\.isPending\)\)/);
+    expect(press).toMatch(/if \(gate\([a-zA-Z]+\.isPending\)\)/);
   });
 
   /* A gift list's "I will get this": React Query hears only the last of two
