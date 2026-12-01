@@ -3710,6 +3710,11 @@ a minute, offered points already spent to the next order. Checkout's
 `useOrderRefresh` invalidate `rewards.mine` now (`pointsAfterOrder.test.ts`),
 and the app's opened order marks the Profile tab stale after every act
 (`reloadAfterAct`, `swiftPointsAfterOrder.test.ts`), as placing one did.
+**So does asking for a return, or withdrawing one, read the Returns list**
+(`orders.myReturns`, kept for half a minute): a request made from the opened
+order was in the database while "Returns and refunds" said "No returns yet"
+(`returnsAfterRequest.test.ts`). An act on an order is read back by every
+list it changes, not only the order.
 
 **The order reference is not the serial id.** `NL-20260915-QRTVW` carries the
 date so support can find it without a lookup, and a random tail so a shopper who

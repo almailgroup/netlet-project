@@ -228,6 +228,8 @@ export function OrderAfterSales({ reference, detail, trackFirst = false, refundF
     void utils.orders.onTheWay.invalidate();
     /* A cancel or a change gives points back that the order had spent. */
     void utils.rewards.mine.invalidate();
+    /* A refund asked for across several items is a request on the list. */
+    void utils.orders.myReturns.invalidate();
   };
   const cancel = trpc.orders.cancel.useMutation({
     onSuccess: () => { setAsking(false); toast.success(t("orders.cancelDone")); refresh(); },

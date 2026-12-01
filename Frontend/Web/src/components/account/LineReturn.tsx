@@ -70,7 +70,11 @@ export function LineReturnStatus({ reference, currency, line, requests }: { refe
   const utils = trpc.useUtils();
   const latest = requests.find(request => request.orderItemId === line.id) ?? null;
   const cancel = trpc.orders.cancelReturn.useMutation({
-    onSuccess: () => { toast.success(t("returns.toastCancelled")); void utils.orders.get.invalidate({ reference }); },
+    onSuccess: () => {
+      toast.success(t("returns.toastCancelled"));
+      void utils.orders.get.invalidate({ reference });
+      void utils.orders.myReturns.invalidate();
+    },
     onError: error => toast.error(tError(error.message)),
   });
   const money = (amount: string) => formatMoney(amount, { currencyCode: currency, locale });
@@ -122,6 +126,7 @@ export function LineReturnForm({ reference, line, onDone, onCancel }: { referenc
       toast.success(t(reply.status === "approved" ? "returns.toastApproved" : reply.status === "declined" ? "returns.toastDeclined" : "returns.toastRequested"));
       void utils.orders.get.invalidate({ reference });
       void utils.orders.list.invalidate();
+      void utils.orders.myReturns.invalidate();
       onDone();
     },
     onError: error => toast.error(tError(error.message)),
