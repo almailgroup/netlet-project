@@ -123,8 +123,8 @@ export default function Home() {
      kept a header of its own for a long time and drifted from the rest. */
   return <>
 
-    {/* The front door: the pictures and one line. It carries the page's h1,
-        the shop's name first for a screen reader. */}
+    {/* The front door: a grid of three pictures, each a way into the shop.
+        It carries the page's h1, the shop's name, for a screen reader. */}
     <HomeHero />
 
     {/* The departments, a row to scroll sideways. */}

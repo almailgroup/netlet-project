@@ -33,16 +33,20 @@ export const streetImage: string | null = Object.values(
 )[0] ?? null;
 
 /**
- * A picture with optional copies for a phone's screen and a wide one, and
- * where its subject sits (`focus`, an `object-position`) for the wide
- * screen's 2:1 frame, which cuts a 4:3 picture's height by a third.
+ * A picture with optional copies for a phone's screen and a wide one, its
+ * file's name without the extension (`name`, how the home page's grid picks
+ * its tiles), and where its subject sits (`focus`, an `object-position`) for
+ * the grid's large tile, 19:10 on a wide screen, which cuts a 4:3 picture's
+ * height by nearly a third.
  */
-export type Slide = { src: string; phone: string | null; wide: string | null; focus?: string };
+export type Slide = { src: string; phone: string | null; wide: string | null; name: string; focus?: string };
 
-/* The street's towers start 12% down and the van's wheels end 78% down: the
-   window of a 2:1 frame onto a 4:3 picture is two thirds of its height, and
-   36% puts it from the tips of the towers to the road. */
-const STREET_FOCUS = "50% 36%";
+/* The street's towers start 12% down and the van and its boxes end 78% down:
+   the window of a 19:10 frame onto a 4:3 picture is 70% of its height, and 34%
+   puts it from just above the tips of the towers to the road under the van. */
+const STREET_FOCUS = "50% 34%";
+
+const fileName = (path: string) => path.replace(/^.*\//, "").replace(/\.[^.]+$/, "");
 
 /* `phone/<same name>` beside a picture is its phone copy, 960px wide — half
    the bytes of a 1600px slide, for a band a phone draws 390px wide. A
@@ -77,11 +81,11 @@ const streetPath = Object.keys(
  * the slideshow is about to show it.
  */
 export const heroSlides: Slide[] = [
-  ...(streetImage ? [{ src: streetImage, phone: streetPath ? phoneCopyOf(streetPath) : null, wide: streetPath ? wideCopyOf(streetPath) : null, focus: STREET_FOCUS }] : []),
+  ...(streetImage ? [{ src: streetImage, phone: streetPath ? phoneCopyOf(streetPath) : null, wide: streetPath ? wideCopyOf(streetPath) : null, name: "welcome", focus: STREET_FOCUS }] : []),
   ...Object.entries(
     import.meta.glob<string>("../assets/hero/*.{webp,png,jpg,jpeg}", { eager: true, query: "?url", import: "default" }),
   )
     .sort(([left], [right]) => left.localeCompare(right))
-    .map(([path, url]) => ({ src: url, phone: phoneCopyOf(path), wide: wideCopyOf(path) })),
+    .map(([path, url]) => ({ src: url, phone: phoneCopyOf(path), wide: wideCopyOf(path), name: fileName(path) })),
 ];
 

@@ -1882,101 +1882,75 @@ there is something off-screen.
 once that said "Small upgrades. A brighter everyday." over blurred colour blobs —
 a slogan where a shopper looks for something to tap — and it went, leaving the
 page to open on six tiles, which the owner found plain. `HomeHero` is the door
-that came back: NetLet's pictures the width of the screen. **It carries no
-words and no buttons, on the owner's word**: it had the line "Kuwait's stores,
-one cart." with a sentence under it, and the owner asked for both gone, and
-the footer's copy of the line under its logo with them, since on a phone the
-footer is the home page's; before that it had two buttons, "See what's new"
-and "All departments", which offered again what the row directly under the
-band offers, and the three facts every order carries (every governorate, cash
-at the door, `RETURN_WINDOW_DAYS`) as a list — checkout and the sign-in page
-still say them. The page's `h1` is in it, the shop's name, for a screen
-reader alone (the app's pictures are its heading to VoiceOver). On a wide
-screen the pictures are the whole width, no longer a half beside the words.
+that came back. It was NetLet's pictures as a band with no words, no buttons
+and no controls, each of those on the owner's word: the line "Kuwait's stores,
+one cart." and a sentence under it, two buttons ("See what's new", "All
+departments") and the three facts every order carries went, the footer's copy
+of the line with them; checkout and the sign-in page still say the facts. The
+page's `h1` is in it, the shop's name, for a screen reader alone (the app's
+pictures are its heading to VoiceOver).
 
-**On a wide screen the pictures are a rounded frame and the fade is under
-it, not on it — both on the owner's word** ("make the fade below the banner
-not on it, and place the banner so it has perfect quality"). The band was the
-whole window wide and 460px tall, so a 1600px picture was stretched past its
-size on a large screen and cut to a strip; now from `lg` it is a frame on the
-page's column (at most 1616px), 3:1 and at most 500px tall, with 28px corners,
-on the band's navy, and the fade runs from the frame's foot into the page.
-Measured at 1440 and 1920: a 16:9 picture is drawn at 0.86 and 1.01 of its
-size. **The street is the one soft picture**, 1120px wide and drawn at 1.23 and
-1.44; a `large/` copy beside any picture (`hero/large/`, `auth/large/`, about
-3200px wide) is what a wide screen then draws (`Slide.wide`), sharp on a Retina
-screen too. Phones and tablets keep the full-width band with the fade over its
-foot.
+**It is a grid of three pictures, each a way into the shop — a redesign on
+the owner's word** ("redesign it", choosing a grid of pictures from four
+designs drawn for them after two rounds of the band were not enough). On a
+wide screen the band had been a 3:1 frame on navy, which cut the street to a
+strip without the towers or the van's wheels, then a sliding row with peeks
+and a glow, neither published. Now (`HomeHero`): **one large tile** opens All
+departments (`/categories`) and shows the shop's story — the street, the van on
+the road, a parcel at the door — changing by itself; **two small tiles** open
+New arrivals (`/category/all?sort=newest`, a box of goods) and Deals
+(`/category/all?offer=1`, a room of opened parcels), each with its own
+picture, so every picture NetLet has is on screen at once. From `lg` the large
+tile is two thirds of the page's column at 19:10 and the small ones stand
+beside it at the page's end side, one over the other (`grid-cols-3`,
+`row-span-2`); below that the large one is the column's width (16:10 on a
+phone, 2:1 from `sm`) and the small ones a row of two under it at 16:10. All
+on the page's own ground, rounded, under the container's gutter — no navy band
+and no fade any more (`.hero-foot` went). **Each tile names where it goes**, a
+white pill at its foot on the start side with a chevron (`TileName`): the
+grid's design is a way in per tile, and a tile with no name is a picture
+nobody knows to press; the pictures stay `alt=""`. **Which picture is which
+tile is its file's name** (`TILE_FILES`: `03-one-cart`, `04-unboxing`), so the
+files, their order and the app that reads them are untouched; a missing one is
+replaced by the last picture not used, never the street, and with fewer than
+three pictures the large tile is the whole width (`heroLayout`, tested). **A
+picture says where its subject sits** (`Slide.focus`): the street's is
+`50% 34%`, its towers' tips to the road under the van in a 19:10 frame. Under a
+pointer that can hover a tile's picture eases 4% closer; the keyboard's ring is
+the shop's orange outside the tile's corners. Measured at 320, 390, 768, 1024,
+1440 and 1920 in both languages: no name cut, axe clean, no sideways scroll,
+layout shift 0.003, the largest paint the street at about 0.3s, the large tile
+changing every three seconds and holding while the keyboard is on it.
 
-**On a wide screen it is a row of pictures that slides, on the owner's word,
-and that replaced the frame** ("make the banner in homepage better, find a way
-to showcase it better", a screenshot at 1920 of the street cut to a 3:1 strip
-on navy, without the towers or the van's wheels, over a dark fade). From `lg`
-the picture showing is 2:1 (`aspect-[2/1]`, `w-[min(76%,1080px)]`) in the
-middle of the page's own ground — no navy and no fade there, the pictures
-being the band — and the one before and the one after peek in at its sides,
-a tenth smaller and a quarter paler, 16px from it; every `SLIDE_MS` the row
-slides one along over 700ms, the next waiting at the page's end side, the left
-on the Arabic page (`.hero-card` in `index.css`, placed by `--at`, a card's
-place from `placeInRow` times the page's direction). A card two places out is
-drawn and not seen, so it slides in; one going round the loop is put in place
-at once (`data-jump`). **A picture says where its subject sits for that frame**
-(`Slide.focus`): the street's is `50% 36%`, two thirds of its height from the
-tips of the towers to the road. A wide screen fetches the rest once the first
-picture is in, and a peek's picture fades in once decoded rather than painting
-in bands. A phone and a tablet keep the band, its crossfade and its fade.
-Measured at 1024, 1440 and 1920 in both languages: the street whole, the peeks
-at both sides, axe clean, no sideways scroll, layout shift 0.003 and the
-largest paint the street at about 0.3s (`HomeHero.test.ts`).
-
-**The band fades into the page rather than ending on a line**: its foot runs
-from the navy into `--background`, over the pictures too, so the departments
-below read as the same surface continuing. It ended on an orange rule once, and
-the owner asked for the fade — and then for a softer one. **The fade is
-eased** (`.hero-foot`: smoothstep, as a stop every tenth): a straight gradient
-starts at a visible line and spends its middle in one flat slate grey, and the
-eased one reaches the page with neither. The foot is 96px on a phone and 144px
-wide, over the pictures' foot, its first fifth all but clear. Its stops are
-`rgb(var(--background-rgb) / a)`, the page's ground as channels: written with
-`color-mix`, the minifier wrapped them in a fallback that painted the ground
-solid from the first tenth down — no browser that matters takes that branch,
-but the built CSS is what ships, and it is the thing to read.
-
-**Its pictures are a slideshow — the one thing on the shop that moves on its
-own, on the owner's word.** `heroSlides` (`lib/brandAssets.ts`) is NetLet's
-street (`streetImage`, the sign-in panel's picture, so the shop's door looks
-the same wherever a shopper meets it) and then every picture in
-`Frontend/Web/src/assets/hero/`, in file-name order, so a slide is added by dropping
-in a file (that folder's README says the shape). Only the pictures change: the
-words and the buttons hold still, so nothing a shopper is reading moves. A
+**The large tile's pictures are a slideshow — the one thing on the shop that
+moves on its own, on the owner's word.** `heroSlides` (`lib/brandAssets.ts`) is
+NetLet's street (`streetImage`, the sign-in panel's picture) and then every
+picture in `Frontend/Web/src/assets/hero/`, in file-name order, each with its
+file's `name`; the tiles take theirs and the large tile keeps the rest. A
 picture stays `SLIDE_MS`, three seconds on the owner's word (two was tried and
-they asked for three back), and the band has no
-controls, also on the owner's word: it had a dot per picture and a Pause
-button, and they asked for it to change by itself and be steered by nobody.
-That is a trade against WCAG 2.2.2, which asks for a way to stop content that
-moves for more than five seconds; what remains of one is that the keyboard in
-the band holds it (`:focus-visible`, so a click on a link does not), and that
-it waits while off screen or in a hidden tab. A resting mouse no longer holds
-it — a pointer left on a band that size read as a slideshow that had stopped
-working. Nobody who asked for less motion sees it move. A picture is fetched
-only when it is next, the first with `fetchPriority="high"` as the page's
-largest paint; one picture alone is a still. The header, the cards and the
-paid banners' carousel still never move on their own; a badge hops when its
-number changes and every five seconds after.
+they asked for three back), with no controls, also on the owner's word: it had
+a dot per picture and a Pause button, and they asked for it to change by itself
+and be steered by nobody. That is a trade against WCAG 2.2.2; what remains of
+a way to stop it is that the keyboard in the grid holds it (`:focus-visible`,
+so a click does not), and that it waits while off screen or in a hidden tab. A
+resting mouse does not hold it. Nobody who asked for less motion sees it move.
+A picture is fetched only when it is next, the first with
+`fetchPriority="high"` as the page's largest paint; one picture alone is a
+still. The header, the cards and the paid banners' carousel never move on their
+own; a badge hops when its number changes and every five seconds after.
 
 **The next picture fades in over the last, and only once it is decoded.** The
 one going out stays whole underneath (`.hero-slide-in`, a one-second fade
 started afresh each time a picture becomes current): fading both at once let
-the navy through at the midpoint, a dip in every change. And a picture is not
-shown until it has loaded and decoded, or on a slow phone it popped in at the
-end of its own fade. Measured on a production build: one change every 3.0s,
-the band fully covered on every frame, the incoming picture about half drawn
-500ms into its one-second fade. The four that follow the street are the owner's, in the order they
-sent them — on the road, one cart, unboxing, at the door — 1600 × 900 WebP
-between 46 and 111 KB. **Each has a phone copy**, 960 wide at about half the
-bytes (`hero/phone/`, and `auth/phone/` for the street), which a `<picture>`
-hands a screen up to 640px wide; a picture with no copy is sent whole, so a
-missing copy costs a phone the download and nothing else.
+the navy through at the midpoint. And a picture is not shown until it has
+loaded and decoded, or on a slow phone it popped in at the end of its own fade.
+The four that follow the street are the owner's, in the order they sent them —
+on the road, one cart, unboxing, at the door — 1600 × 900 WebP between 46 and
+111 KB. **Each has a phone copy**, 960 wide at about half the bytes
+(`hero/phone/`, and `auth/phone/` for the street), which a `<picture>` hands a
+screen up to 640px wide. **The street is the one soft picture**, 1120px wide; a
+`large/` copy beside any picture (`hero/large/`, `auth/large/`, about 3200px
+wide) is what a wide screen then draws (`Slide.wide`), sharp on a Retina screen.
 
 `DepartmentCards` follows under a heading of its own — a tile per department
 and "All departments", each a link — **a department's opening the
@@ -12468,8 +12442,9 @@ banner be visible clearly without this fade being on it a lot"): the last 36
 points of the picture melt into the page (`HomeHero.footHeight`), eased as
 before, so the band still ends without a line. It was the web's phone 96 over
 a band 240 points tall, which washed two fifths of every picture — the van's
-wheels and the road under it — toward the page's ground. The website's phone
-fade is as it was (`.hero-foot`).
+wheels and the road under it — toward the page's ground. The website has no
+fade at all now: its front door is a grid of pictures (see "It is a grid of
+three pictures"), and the app's band is as it was.
 
 **In the app the stores' and the brands' lists are rounded squares, on the
 owner's word** (a picture of the app's Categories: "for the subcategories,

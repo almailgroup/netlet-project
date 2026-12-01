@@ -1,65 +1,76 @@
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Router } from "wouter";
+import type { Slide } from "@/lib/brandAssets";
 
-let wide = false;
-vi.mock("@/hooks/useMediaQuery", () => ({
-  useMediaQuery: (query: string) => wide && query.includes("min-width"),
-}));
+vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => false }));
 vi.mock("@/hooks/useTranslation", () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: "en", direction: "ltr", isArabic: false }),
 }));
 
-const { HomeHero, placeInRow } = await import("./HomeHero");
+const { HomeHero, heroLayout, TILE_FILES } = await import("./HomeHero");
 const { heroSlides } = await import("@/lib/brandAssets");
 
-const draw = (asWide: boolean) => {
-  wide = asWide;
-  return renderToStaticMarkup(createElement(HomeHero));
-};
+const slide = (name: string): Slide => ({ src: `/${name}.webp`, phone: null, wide: null, name });
+const draw = () => renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, createElement(HomeHero)));
 
-describe("where a picture stands in the wide screen's row", () => {
-  it("is 0 showing, 1 next and -1 before, as near the middle as the loop allows", () => {
-    expect([0, 1, 2, 3, 4].map(slide => placeInRow(slide, 0, 5))).toEqual([0, 1, 2, -2, -1]);
-    expect([0, 1, 2, 3, 4].map(slide => placeInRow(slide, 4, 5))).toEqual([1, 2, -2, -1, 0]);
+describe("the home page's grid of pictures", () => {
+  /* On the owner's word ("redesign it", choosing a grid of pictures): one
+     large tile showing the shop's story and two small ones, each a way into
+     the shop, so every picture is on screen at once. */
+  it("is a large tile and two small ones, each a link to a part of the shop", () => {
+    const html = draw();
+    const links = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*class="hero-tile/g)].map(match => match[1]);
+    expect(links).toEqual(["/categories", "/category/all?sort=newest", "/category/all?offer=1"]);
+    for (const name of ["category.all", "footer.newArrivals", "nav.deals"]) expect(html).toContain(name);
   });
 
-  it("puts two pictures as the one showing and the next, and one alone in the middle", () => {
-    expect([0, 1].map(slide => placeInRow(slide, 0, 2))).toEqual([0, 1]);
-    expect([0, 1].map(slide => placeInRow(slide, 1, 2))).toEqual([1, 0]);
-    expect(placeInRow(0, 0, 1)).toBe(0);
+  it("puts the small tiles beside the large one on a wide screen and under it below", () => {
+    const html = draw();
+    expect(html).toMatch(/class="hero-grid grid[^"]*grid-cols-2 lg:grid-cols-3 lg:grid-rows-2/);
+    expect(html).toMatch(/class="hero-tile[^"]*lg:aspect-\[19\/10\][^"]*col-span-2 lg:row-span-2/);
   });
-});
 
-describe("the home page's banner", () => {
-  /* On the owner's word ("make the banner better, find a way to showcase
-     it"): on a wide screen it was a 3:1 frame on a navy band, which cut the
-     street to a strip without the towers or the van's wheels and ended on a
-     dark fade. It is a row of 2:1 pictures on the page's own ground now, the
-     one showing in the middle and the ones either side peeking in. */
-  it("is a row of pictures on a wide screen, with no band and no fade", () => {
-    const html = draw(true);
-    const places = [...html.matchAll(/data-place="(-?\d+)"/g)].map(match => Number(match[1]));
-    expect(places.length).toBe(Math.min(heroSlides.length, 5));
-    expect(places).toContain(0);
-    if (heroSlides.length > 1) expect(places).toContain(1);
-    expect(html).toContain("aspect-[2/1]");
-    expect(html).toContain("lg:bg-transparent");
+  /* The band had no words, on the owner's word; a tile with no name is a
+     picture nobody knows to press, so each says where it goes, and the
+     pictures stay decorative. */
+  it("names each tile in words and keeps its pictures for the eye", () => {
+    const html = draw();
+    expect(html).toContain("hero-tile-name");
+    expect(html.match(/<img\b[^>]*alt=""/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).not.toContain("hero-foot");
   });
 
-  /* A 2:1 frame onto the 4:3 street is two thirds of its height: placed on
-     its subject, it runs from the tips of the towers to the road. */
-  it("frames the street on its towers and its van", () => {
-    const street = heroSlides.find(slide => slide.focus);
-    expect(street?.focus).toBe("50% 36%");
-    expect(draw(true)).toContain("object-position:50% 36%");
+  it("shows the street first, framed on its towers and its van, as the page's largest paint", () => {
+    const html = draw();
+    const first = html.match(/<img\b[^>]*>/)?.[0] ?? "";
+    expect(first).toContain('fetchPriority="high"');
+    expect(first).toContain("object-position:50% 34%");
+  });
+});
+
+describe("which picture stands in which tile", () => {
+  it("takes the pictures named for the small tiles and leaves the rest to the story, in order", () => {
+    const slides = [slide("welcome"), slide("02-on-the-road"), slide(TILE_FILES.newArrivals), slide(TILE_FILES.deals), slide("05-delivery")];
+    const { story, tiles } = heroLayout(slides);
+    expect(tiles.map(tile => [tile.key, tile.slide.name])).toEqual([["newArrivals", TILE_FILES.newArrivals], ["deals", TILE_FILES.deals]]);
+    expect(story.map(each => each.name)).toEqual(["welcome", "02-on-the-road", "05-delivery"]);
   });
 
-  it("keeps a phone's and a tablet's band as it was, fading into the page", () => {
-    const html = draw(false);
-    expect(html).not.toContain("hero-card");
-    expect(html).toContain("hero-foot");
-    expect(html).toContain("h-[240px] sm:h-[340px]");
+  it("falls back to the last pictures when a named one is missing, never the street", () => {
+    const { story, tiles } = heroLayout([slide("welcome"), slide("a"), slide("b"), slide("c")]);
+    expect(tiles.map(tile => tile.slide.name)).toEqual(["c", "b"]);
+    expect(story.map(each => each.name)).toEqual(["welcome", "a"]);
+  });
+
+  it("has no small tiles with fewer than three pictures", () => {
+    expect(heroLayout([slide("welcome"), slide("a")]).tiles).toEqual([]);
+  });
+
+  it("finds the shop's own files", () => {
+    const names = heroSlides.map(each => each.name);
+    expect(names).toContain(TILE_FILES.newArrivals);
+    expect(names).toContain(TILE_FILES.deals);
   });
 });

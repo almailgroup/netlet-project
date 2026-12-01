@@ -1,97 +1,97 @@
 /**
- * The front door: NetLet's pictures the width of the screen, fading into the
- * page.
+ * The front door: NetLet's pictures as a grid of three tiles, each a way into
+ * the shop — on the owner's word ("redesign it", choosing a grid of pictures
+ * from four designs drawn for them).
  *
- * **It carries no words, on the owner's word** ("remove the Kuwait's stores,
- * one cart text with the text below it"): it had that line, the shop's name
- * before it for a screen reader, and a sentence under it; the line and the
- * sentence went, and the band is the pictures alone — on a wide screen the
- * whole width, no longer a half beside the words. The page's `h1` is still
- * here, the shop's name, for a screen reader's outline and nobody's eye.
+ * **One large tile and two small ones.** The large one opens All departments
+ * and shows the shop's story — the street, the van on the road, a parcel at
+ * the door — changing by itself every `SLIDE_MS`; the two small ones are New
+ * arrivals (a box of goods) and Deals (a room of opened parcels), each with its
+ * own picture. So every picture NetLet has is on screen at once, which the
+ * band never did: it showed one at a time, cut to a strip on a wide screen. On
+ * a wide screen the small tiles stand beside the large one, at the page's end
+ * side; below a laptop's width they are a row of two under it.
  *
- * The home page opened on a slogan once ("Small upgrades. A brighter
- * everyday.") over blurred colour blobs, and it went because it was words where
- * a shopper looks for something to tap. This is the opposite arrangement: the
- * line is short, and what is tapped is directly under it — the departments.
- * **It carries no buttons, on the owner's word**: it had two ("See what's new"
- * or "Today's deals", and "All departments"), which said again what the rows
- * under the band already offer. The three facts every order carries (every
- * governorate, cash at the door, the return window) sat under the line as a
- * list for a while; the owner asked for them gone, and they are still said at
- * checkout and on the sign-in page.
+ * **Each tile names where it goes**, a white pill at its foot — the one place
+ * the front door carries words since the owner took its line and its buttons
+ * away; the grid's design is a way in per tile, and a tile with no name is a
+ * picture nobody knows to press. The page's `h1` is still here, the shop's
+ * name, for a screen reader's outline and nobody's eye.
  *
- * **The pictures are a slideshow, on the owner's word** (`heroSlides`: the
- * street, then `Frontend/Web/src/assets/hero/` in name order). A picture stays `SLIDE_MS` — three seconds, the owner's figure
- * — and the band carries no controls, also on the owner's word: it had dots
- * and a Pause button, and they asked for it to change by itself and nothing
- * else. It still waits while the band is off screen or the tab hidden, and
- * while the keyboard is in it (`:focus-visible`, so a click on a link does
- * not stop it), which is what remains of WCAG 2.2.2's way to stop moving
- * content; a resting mouse no longer holds it, since a pointer left on a big
- * band read as a slideshow that had broken. Nobody who asked for less motion
- * is shown it moving at all. One picture is a still.
+ * **Which picture is which tile is decided by its file's name**
+ * (`TILE_FILES`), so the slideshow's own order (`heroSlides`: the street,
+ * then `Frontend/Web/src/assets/hero/` in name order) is untouched and the
+ * app, which reads the same files, is not. With either file missing, the last
+ * picture not yet used stands in; with fewer than three pictures there are no
+ * small tiles and the large one is the whole width.
+ *
+ * **The large tile's pictures change by themselves**, three seconds each (the
+ * owner's figure), with no controls, also on the owner's word. It waits while
+ * the grid is off screen or the tab hidden, and while the keyboard is in it
+ * (`:focus-visible`, so a click on a link does not stop it), which is what
+ * remains of WCAG 2.2.2's way to stop moving content. Nobody who asked for
+ * less motion is shown it moving at all.
  *
  * **The next picture fades in over the last**, which stays whole underneath
  * until it is covered: fading one out while the other fades in let the navy
- * through at the midpoint, a dip in every change. And it is not shown until it
- * has loaded and decoded — a slide that fades in while it is still arriving
- * pops in at the end of the fade, which on a phone on a slow connection was
- * the whole transition.
- *
- * **The band fades into the page** rather than ending on a line: its foot runs
- * from the navy into the page's own background, so the departments below
- * read as the same surface continuing. **On a wide screen the fade is under
- * the pictures, not on them, and the pictures are a rounded frame on the
- * page's column** — both on the owner's word: the band was the whole window
- * wide and 460px tall, so a 1600px picture was stretched and cut to a strip. It is eased (`.hero-foot` in `index.css`), on the owner's word: a straight
- * gradient starts at a visible line and lingers in a slate grey halfway, and
- * an eased one leaves the navy and arrives at the page without either.
- *
- * **On a wide screen it is a row of pictures that slides, on the owner's
- * word** ("make the banner better, find a way to showcase it"): the 3:1
- * frame on a navy band cut the street to a strip, without the towers or the
- * van's wheels, stretched a 1120px picture to 1616 and ended on a dark fade.
- * From `lg` the picture showing is 2:1 in the middle of the page's own
- * ground, at most 1080px wide, and the one before and the one after peek in
- * at its sides, smaller and paler (`.hero-card` in `index.css`); every three
- * seconds the row slides one along, the next coming from the page's end
- * side, the left on the Arabic page. A picture names where its subject sits
- * for that frame (`Slide.focus`). No navy and no fade there: the pictures are
- * the band. A phone and a tablet keep the band as it was.
+ * through at the midpoint. And it is not shown until it has loaded and
+ * decoded, or on a slow phone it popped in at the end of its own fade.
  */
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { Link } from "wouter";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/hooks/useTranslation";
 import { heroSlides, type Slide } from "@/lib/brandAssets";
+import type { MessageKey } from "@shared/i18n/dictionary";
 
 /** How long each picture stays before the next fades in. */
 export const SLIDE_MS = 3000;
 
+/** The pictures that stand in the small tiles, by file name. */
+export const TILE_FILES = { newArrivals: "03-one-cart", deals: "04-unboxing" } as const;
+
+/** Where each tile goes and what it is called. */
+const TILE_LINKS = {
+  departments: { href: "/categories", label: "category.all" },
+  newArrivals: { href: "/category/all?sort=newest", label: "footer.newArrivals" },
+  deals: { href: "/category/all?offer=1", label: "nav.deals" },
+} as const satisfies Record<string, { href: string; label: MessageKey }>;
+
+export type HeroTile = { key: "newArrivals" | "deals"; slide: Slide };
+
 /**
- * Where a picture stands in the wide screen's row: 0 showing, 1 next, -1 the
- * one before, as near the middle as the loop allows. Two pictures are the
- * one showing and the next.
+ * The grid's pictures: the large tile's story, and the two small tiles'. A
+ * small tile takes the picture its file is named for, or the last one not
+ * yet used; the story keeps the rest in the slideshow's order, at least one.
  */
-export function placeInRow(slide: number, index: number, count: number): number {
-  if (count < 2) return 0;
-  const ahead = (((slide - index) % count) + count) % count;
-  return ahead > count / 2 ? ahead - count : ahead;
+export function heroLayout(slides: Slide[]): { story: Slide[]; tiles: HeroTile[] } {
+  if (slides.length < 3) return { story: slides, tiles: [] };
+  const used = new Set<Slide>();
+  const pick = (name: string): Slide => {
+    const named = slides.find(slide => slide.name === name && !used.has(slide));
+    const chosen = named ?? [...slides].reverse().find(slide => !used.has(slide) && slide !== slides[0])!;
+    used.add(chosen);
+    return chosen;
+  };
+  const tiles: HeroTile[] = [
+    { key: "newArrivals", slide: pick(TILE_FILES.newArrivals) },
+    { key: "deals", slide: pick(TILE_FILES.deals) },
+  ];
+  return { story: slides.filter(slide => !used.has(slide)), tiles };
 }
 
-/** The pictures a wide screen draws around the one showing: it and two either side. */
-const ROW_REACH = 2;
+const LAYOUT = heroLayout(heroSlides);
 
 export function HomeHero() {
-  const { t, direction } = useTranslation();
-  const slides = heroSlides;
-  const many = slides.length > 1;
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const { t } = useTranslation();
+  const { story, tiles } = LAYOUT;
+  const many = story.length > 1;
   const [index, setIndex] = useState(0);
   /* The picture being covered, which stays whole under the one fading in. */
   const [previous, setPrevious] = useState<number | null>(null);
-  /* A picture is fetched once it is about to be shown, never all at once —
-     and on a wide screen once it is about to peek in. */
-  const [fetched, setFetched] = useState(() => new Set(nearby(0, slides.length, wide)));
+  /* A picture is fetched once it is about to be shown, never all at once. */
+  const [fetched, setFetched] = useState(() => new Set([0, 1]));
   /* Loaded and decoded, so its fade has a picture to fade. */
   const [ready, setReady] = useState<ReadonlySet<number>>(() => new Set());
   /* The current picture has had its time; the next waits only on loading. */
@@ -99,22 +99,15 @@ export function HomeHero() {
   const [held, setHeld] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
   const stillWanted = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const bandRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLElement>(null);
 
   const show = (next: number) => {
-    const wrapped = (next + slides.length) % slides.length;
+    const wrapped = (next + story.length) % story.length;
     setPrevious(index);
     setIndex(wrapped);
     setDue(false);
-    setFetched(before => new Set([...before, ...nearby(wrapped, slides.length, wide)]));
+    setFetched(before => new Set([...before, wrapped, (wrapped + 1) % story.length]));
   };
-  /* Widening the window brings the peeks in, which want their pictures; and
-     once the first picture is in, a wide screen fetches the rest, so a peek
-     sliding in is never an empty card. */
-  const firstIn = ready.has(0);
-  useEffect(() => {
-    if (wide) setFetched(before => new Set([...before, ...(firstIn ? slides.map((_, at) => at) : nearby(index, slides.length, true))]));
-  }, [wide, firstIn]);
   const markReady = (slide: number) => setReady(before => before.has(slide) ? before : new Set(before).add(slide));
   const onLoaded = (slide: number, image: HTMLImageElement) => {
     /* Decoded off the main thread before it is faded in, so the fade does
@@ -124,20 +117,20 @@ export function HomeHero() {
 
   /* Off screen or in a hidden tab, nobody is watching it change. */
   useEffect(() => {
-    const band = bandRef.current;
-    if (!many || !band) return;
+    const grid = gridRef.current;
+    if (!many || !grid) return;
     let visible = true;
     let tabShown = document.visibilityState === "visible";
     const apply = () => setOnScreen(visible && tabShown);
     const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; apply(); });
-    observer?.observe(band);
+    observer?.observe(grid);
     const onTab = () => { tabShown = document.visibilityState === "visible"; apply(); };
     document.addEventListener("visibilitychange", onTab);
     return () => { observer?.disconnect(); document.removeEventListener("visibilitychange", onTab); };
   }, [many]);
 
   const running = many && !held && onScreen && !stillWanted;
-  const upcoming = (index + 1) % slides.length;
+  const upcoming = (index + 1) % Math.max(story.length, 1);
   useEffect(() => {
     if (!running) { setDue(false); return; }
     const timer = window.setTimeout(() => setDue(true), SLIDE_MS);
@@ -148,112 +141,108 @@ export function HomeHero() {
     /* `show` reads the index, which `upcoming` already follows. */
   }, [running, due, ready, upcoming]);
 
-  /* Where each picture stood at the last change: one that moves more than a
-     place round the loop is put there at once rather than slid across. */
-  const lastPlaces = useRef<number[]>([]);
-  const places = slides.map((_, slide) => placeInRow(slide, index, slides.length));
-  useEffect(() => { lastPlaces.current = places; });
+  return (
+    <section
+      ref={gridRef}
+      aria-labelledby="home-hero-title"
+      className="container pb-3 pt-3 sm:pb-4 sm:pt-5 lg:pb-5 lg:pt-6"
+      onFocus={event => { if ((event.target as Element).matches(":focus-visible")) setHeld(true); }}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeld(false); }}
+    >
+      {/* The page's heading, for a screen reader's outline: the grid shows
+          pictures and the tiles' names. */}
+      <h1 id="home-hero-title" className="sr-only">{t("home.heading")}</h1>
+      {story.length ? (
+        <div className={`hero-grid grid gap-2.5 sm:gap-3 lg:gap-4 ${tiles.length ? "grid-cols-2 lg:grid-cols-3 lg:grid-rows-2" : ""}`}>
+          {/* The large tile: the shop's story, changing by itself. */}
+          <Link
+            href={TILE_LINKS.departments.href}
+            className={`hero-tile relative isolate block overflow-hidden rounded-[18px] bg-[#0a285a] aspect-[16/10] sm:aspect-[2/1] sm:rounded-[22px] lg:aspect-[19/10] lg:rounded-[28px] ${
+              tiles.length ? "col-span-2 lg:row-span-2" : ""
+            }`}
+          >
+            {/* Decorative: the tile's name is in its pill. */}
+            <span aria-hidden className="absolute inset-0">
+              {story.map((slide, at) => fetched.has(at) ? (
+                <HeroPicture
+                  key={slide.src}
+                  slide={slide}
+                  first={at === 0}
+                  onReady={image => image ? onLoaded(at, image) : markReady(at)}
+                  /* The first picture is simply there — fading in the page's
+                     largest picture would hold back its largest paint. */
+                  className={`hero-picture absolute inset-0 size-full object-cover ${
+                    at === index ? `z-[2] opacity-100${previous === null ? "" : " hero-slide-in"}`
+                    : at === previous ? "z-[1] opacity-100"
+                    : "opacity-0"
+                  }`}
+                />
+              ) : null)}
+            </span>
+            <TileName label={t(TILE_LINKS.departments.label)} large />
+          </Link>
 
-  const picture = (slide: Slide, at: number, className: string, style?: CSSProperties) => (
+          {tiles.map(({ key, slide }) => (
+            <Link
+              key={key}
+              href={TILE_LINKS[key].href}
+              className="hero-tile relative isolate block aspect-[16/10] overflow-hidden rounded-[14px] bg-[#0a285a] sm:rounded-[18px] lg:aspect-auto lg:rounded-[22px]"
+            >
+              <span aria-hidden className="absolute inset-0">
+                <HeroPicture slide={slide} first={false} className="hero-picture absolute inset-0 size-full object-cover" />
+              </span>
+              <TileName label={t(TILE_LINKS[key].label)} />
+            </Link>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * A tile's name, a white pill at its foot on the page's start side, the
+ * chevron after it saying it opens. Navy on white, so it reads over any
+ * picture, the dark street and the bright room alike.
+ */
+function TileName({ label, large = false }: { label: string; large?: boolean }) {
+  return (
+    <span
+      className={`hero-tile-name absolute bottom-2 start-2 z-[3] inline-flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-full bg-white/95 font-semibold text-[#0a285a] shadow-[0_6px_18px_-8px_rgba(10,40,90,.55)] sm:bottom-3 sm:start-3 ${
+        large ? "px-3.5 py-2 text-[14px] sm:text-[15px] lg:bottom-5 lg:start-5 lg:px-4 lg:py-2.5 lg:text-[16px]" : "px-2.5 py-1.5 text-[12px] sm:px-3 sm:py-2 sm:text-[13px] lg:bottom-4 lg:start-4 lg:text-[15px]"
+      }`}
+    >
+      <span className="truncate">{label}</span>
+      <ChevronRight aria-hidden className={`${large ? "size-4" : "size-3.5"} shrink-0 rtl:-scale-x-100`} strokeWidth={2.25} />
+    </span>
+  );
+}
+
+/** One picture: a phone's copy where there is one, a large copy for a wide screen. */
+function HeroPicture({ slide, first, className, onReady }: {
+  slide: Slide;
+  first: boolean;
+  className: string;
+  onReady?: (image: HTMLImageElement | null) => void;
+}) {
+  return (
     <picture>
-      {/* A phone's band is 390px wide; its copy is half the bytes. */}
+      {/* A phone draws a tile at most about 600px wide; its copy is half the bytes. */}
       {slide.phone ? <source media="(max-width: 640px)" srcSet={slide.phone} /> : null}
-      {/* A wide screen's frame is up to 1080px across; a large copy keeps it
-          sharp on a Retina screen. */}
+      {/* A wide screen's large tile is up to 1080px across; a large copy keeps
+          it sharp on a Retina screen. */}
       {slide.wide ? <source media="(min-width: 1024px)" srcSet={slide.wide} /> : null}
       <img
         src={slide.src}
         alt=""
         loading="eager"
-        fetchPriority={at === 0 ? "high" : "low"}
+        fetchPriority={first ? "high" : "low"}
         decoding="async"
-        ref={image => { if (image?.complete && image.naturalWidth) markReady(slides.indexOf(slide)); }}
-        onLoad={event => onLoaded(slides.indexOf(slide), event.currentTarget)}
+        ref={image => { if (onReady && image?.complete && image.naturalWidth) onReady(null); }}
+        onLoad={onReady ? event => onReady(event.currentTarget) : undefined}
         className={className}
-        style={style}
+        style={slide.focus ? { objectPosition: slide.focus } : undefined}
       />
     </picture>
   );
-
-  return (
-    <section
-      ref={bandRef}
-      aria-labelledby="home-hero-title"
-      className="relative isolate overflow-hidden bg-[#0a285a] text-white lg:bg-transparent"
-      onFocus={event => { if ((event.target as Element).matches(":focus-visible")) setHeld(true); }}
-      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeld(false); }}
-    >
-      {/* The page's heading, for a screen reader's outline: the band shows
-          pictures and no words. */}
-      <h1 id="home-hero-title" className="sr-only">{t("home.heading")}</h1>
-      {!slides.length ? null : wide ? (
-        /* The row: the picture showing in the middle of the page's column,
-           2:1 and at most 1080px wide, the ones either side peeking in. Each
-           card is placed by `--at` (its place times the page's direction), so
-           the next comes from the end side in either language. Decorative:
-           the shop's name is the heading above. */
-        <div aria-hidden className="mx-auto max-w-[1680px] px-8 pb-3 pt-6">
-          <div className="relative mx-auto aspect-[2/1] w-[min(76%,1080px)]">
-            {slides.map((slide, at) => {
-              const place = places[at];
-              if (Math.abs(place) > ROW_REACH) return null;
-              const before = lastPlaces.current[at];
-              const jumped = before !== undefined && Math.abs(place - before) > 1;
-              return (
-                <div
-                  key={slide.src}
-                  data-place={place}
-                  data-jump={jumped ? "" : undefined}
-                  className="hero-card absolute inset-0 overflow-hidden rounded-[28px] bg-[#e7edf5]"
-                  style={{ "--at": place * (direction === "rtl" ? -1 : 1) } as CSSProperties}
-                >
-                  {fetched.has(at)
-                    /* A peek's picture fades in once it is decoded rather
-                       than painting in bands; the first one showing is
-                       simply there, being the page's largest paint. */
-                    ? picture(slide, place, `size-full object-cover transition-opacity duration-300 ${
-                        ready.has(at) || (place === 0 && previous === null) ? "opacity-100" : "opacity-0"
-                      }`, { objectPosition: slide.focus ?? "50% 60%" })
-                    : null}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="relative h-[240px] sm:h-[340px]">
-          {/* Decorative: the shop's name is the heading above. */}
-          <div aria-hidden className="absolute inset-0">
-            {slides.map((slide, at) => fetched.has(at) ? (
-              <Fragment key={slide.src}>
-                {picture(
-                  slide,
-                  at === index ? 0 : 1,
-                  /* The first picture is simply there — fading in the page's
-                     largest picture would hold back its largest paint. */
-                  `absolute inset-0 size-full object-cover object-[center_60%] ${
-                    at === index ? `z-[2] opacity-100${previous === null ? "" : " hero-slide-in"}`
-                    : at === previous ? "z-[1] opacity-100"
-                    : "opacity-0"
-                  }`,
-                )}
-              </Fragment>
-            ) : null)}
-          </div>
-        </div>
-      )}
-
-      {/* The foot, on a phone and a tablet: the band into the page's own
-          background, so it ends without an edge, its first fifth all but
-          clear over the pictures' foot. A wide screen has no band to end. */}
-      {wide ? null : <span aria-hidden className="hero-foot pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-24 sm:h-28" />}
-    </section>
-  );
-}
-
-/** The pictures to fetch around the one showing: the next always, and on a wide screen the row's peeks. */
-function nearby(index: number, count: number, wide: boolean): number[] {
-  if (!count) return [];
-  const around = wide ? [-1, 0, 1, 2] : [0, 1];
-  return [...new Set(around.map(step => (((index + step) % count) + count) % count))];
 }
