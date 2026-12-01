@@ -42,14 +42,11 @@
  * that can go when the bar is tight go first: "Deliver to" waits for 2xl and
  * "Saved" for xl, hidden from the eye and never from the name.
  *
- * The departments row is a row of links, it marks the department the shopper
- * is in, and it scrolls away under the pinned bar. **It starts on a
- * Categories button** (`CategoryMenu`), on the owner's word, which opens every
- * department with its subcategories beside it; "All departments" leads that
- * menu rather than the row. It ends on **Deals**, drawn by the rule that draws the
- * home page's Deals shelf (`shelvesFor`): offers had no standing place in the
- * navigation, and a link to a shelf of one or two would be the half-empty
- * shelf the home page already refuses to draw.
+ * The row under the bar scrolls away under the pinned bar. **It is the
+ * Categories button and a red Offers badge, on the owner's word** — the
+ * button (`CategoryMenu`) opens every department with its subcategories
+ * beside it, and the badge opens the Deals page; the department links it
+ * carried went, the menu holding every one of them.
  *
  * **"/" goes to the search field**, as it does on most shops with a keyboard
  * to press it on — never while somebody is typing somewhere else, and never
@@ -59,22 +56,19 @@ import { REFURBISHED_PATH, inRefurbished } from "@/lib/refurbished";
 import { useCatalog, useRefurbishedSummary } from "@/hooks/useCatalog";
 import { HEADER_SHELF } from "@/lib/routeData";
 import { AccountMenu } from "@/components/layout/AccountMenu";
-import { useDepartmentsInStock } from "@/hooks/useDepartmentsInStock";
 import { useDeliveryArea } from "@/components/layout/deliveryArea";
-import { DepartmentIcon } from "@/components/browse/DepartmentIcon";
 import { LiveSearch } from "@/components/search/LiveSearch";
 import { PageSearchField, type PageSearchSetup } from "@/components/layout/PageSearch";
 import { CountBadge } from "@/components/ui/CountBadge";
-import { dealsDrawn as drawsDeals, categoryRail, shelvesFor } from "@/content/homeLayout";
+import { dealsDrawn as drawsDeals, shelvesFor } from "@/content/homeLayout";
 import { useCart } from "@/contexts/CartContext";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useEverOpened } from "@/hooks/usePresence";
 import { logoImage } from "@/lib/brandAssets";
-import { ALL_DEPARTMENTS } from "@shared/commerce/departments";
-import { categorySlug, searchTermFrom } from "@shared/commerce/browse";
+import { searchTermFrom } from "@shared/commerce/browse";
 import type { Product } from "@shared/commerce/types";
-import { Bell, ChevronDown, Heart, MapPin, Recycle, ShoppingBag, Tag } from "lucide-react";
+import { BadgePercent, Bell, ChevronDown, Heart, MapPin, Recycle, ShoppingBag } from "lucide-react";
 import { useAccountSignals } from "@/hooks/useAccountSignals";
 import { pressHaptic } from "@/lib/haptics";
 import { Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
@@ -131,7 +125,6 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
   const deliveryUsed = useEverOpened(deliveryOpen);
   /* Both bars draw the delivery button, so the book is fetched once the page is idle. */
   useEffect(() => whenIdle(() => void DeliveryZoneDialog.preload()), []);
-  const inStock = useDepartmentsInStock();
   /* The home page's own read, so on Home the header asks nothing new. */
   const shelf = useCatalog(HEADER_SHELF, { staleTime: 5 * 60 * 1000 });
   const dealsDrawn = useMemo(() => drawsDeals(shelvesFor(shelf.data ?? [])), [shelf.data]);
@@ -364,39 +357,26 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
         <div className="container flex h-12 items-center gap-1.5">
           {/* Every department and its subcategories, a press away
               (`CategoryMenu`), on the owner's word; it took the place of the
-              "All departments" link, which leads its menu. Outside the row's
-              scroller, which would clip the menu it opens. */}
+              row's department links, "All departments" leading its menu. */}
           <CategoryMenu current={onDeals || onRefurbished ? null : activeDepartment ?? null} />
           <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-[#0a285a]/[.12]" />
-          {/* The departments scroll sideways once there are more than the row
-              holds — thirteen do not fit at 1024 — while Deals and the app
-              badge keep their place at its end. */}
-          <div className="hide-scrollbar -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden py-1">
-          {categoryRail.filter(department => department.query !== ALL_DEPARTMENTS.query && (inStock(department.query) || activeDepartment === department.query)).map(department => {
-            const current = !onDeals && activeDepartment === department.query;
-            return (
-              <Link
-                key={department.query}
-                href={`/category/${categorySlug(department.query)}`}
-                aria-current={current ? "page" : undefined}
-                className={`pressable flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-xs transition-colors ${current ? "glass glass-navy font-bold" : "font-semibold text-[#536b8c] hover:bg-[#0a285a]/[.06] hover:text-[#0a285a]"}`}
-              >
-                <DepartmentIcon query={department.query} className="size-3.5 shrink-0" />
-                {t(department.key)}
-              </Link>
-            );
-          })}
-          </div>
-          {dealsDrawn ? (
-            <Link
-              href="/category/all?offer=1"
-              aria-current={onDeals ? "page" : undefined}
-              className={`pressable flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-xs font-extrabold transition-colors ${onDeals ? "glass glass-navy" : "ink-accent hover:bg-[#0a285a]/[.06]"}`}
-            >
-              <Tag className="size-3.5 shrink-0" aria-hidden />
-              {t("rail.deals.title")}
-            </Link>
-          ) : null}
+          {/* Offers, a red badge, on the owner's word ("remove electronics,
+              kitchen and beauty. Instead add offers, with a red colour offer
+              badge"): the departments are the menu's now, every one of them,
+              and the row says where the savings are. Always drawn — the
+              Deals page says "No deals right now" with a way to everything
+              when there are none. The red is the Deals tab's (#d6201f),
+              white on it 5.1:1. */}
+          <Link
+            href="/category/all?offer=1"
+            aria-current={onDeals ? "page" : undefined}
+            className={`tint-on-hover flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#d6201f] pe-3.5 ps-3 text-[14px] font-bold text-white ${
+              onDeals ? "outline outline-2 outline-offset-2 outline-[#d6201f]/45" : ""
+            }`}
+          >
+            <BadgePercent className="size-[18px] shrink-0" strokeWidth={2.1} aria-hidden />
+            {t("header.offers")}
+          </Link>
           {/* The refurbished section, a shop of its own beside the new one —
               drawn only while something refurbished is on sale. */}
           {refurbishedOnSale ? (
@@ -413,6 +393,7 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
               for a pointer resting on it (`AppDownloadLink`). A hairline sets
               it apart from the shop's own links, being an offer and not a
               place in the shop. */}
+          <span aria-hidden className="min-w-0 flex-1" />
           <span aria-hidden className="mx-2 h-5 w-px shrink-0 bg-[#0a285a]/[.12]" />
           <AppDownloadLink className="shrink-0" />
         </div>

@@ -37,13 +37,19 @@ describe("the header's Categories button", () => {
     expect(html).not.toContain("<a");
   });
 
-  it("leads the row, outside its scroller, in place of the All departments link", () => {
+  /* On the owner's word ("remove electronics, kitchen and beauty. Instead
+     add offers, with a red colour offer badge"): the row is the Categories
+     button and a red Offers badge, and no department links. */
+  it("leads the row, then a red Offers badge, and no department links", () => {
     const source = readFileSync(new URL("./StoreHeader.tsx", import.meta.url), "utf8");
     const menu = source.indexOf("<CategoryMenu ");
-    const scroller = source.indexOf("hide-scrollbar -my-1");
+    const offers = source.indexOf('href="/category/all?offer=1"');
     expect(menu).toBeGreaterThan(0);
-    expect(menu).toBeLessThan(scroller);
-    expect(source).toMatch(/department\.query !== ALL_DEPARTMENTS\.query/);
+    expect(offers).toBeGreaterThan(menu);
+    expect(source.slice(offers, offers + 400)).toContain("bg-[#d6201f]");
+    expect(source).toContain('t("header.offers")');
+    expect(source).not.toContain("categoryRail");
+    expect(source).not.toContain("<DepartmentIcon");
   });
 });
 

@@ -1096,6 +1096,12 @@ was fixed and walked again after.
 121. **The stock page shows each product's photo**, on the owner's word, in
      the running-low list and the recent movements, on the website and in
      the app.
+122. **The header's row is now Categories and a red Offers badge**, on the
+     owner's word. Electronics, Home & kitchen and Beauty are gone from the
+     row, since the Categories menu holds every department. The red Offers
+     badge opens the deals page, and is marked there. It shows even when
+     nothing is on offer, because that page then says so and offers the
+     whole shop. Tested at two widths in both languages.
 
 
 #### Left for the owner (found tonight, not changed)

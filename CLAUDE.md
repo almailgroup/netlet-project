@@ -1298,18 +1298,24 @@ the mouse. **"/" goes to the field** (`aria-keyshortcuts`), never from inside
 another field or past an open dialog, and also by its key position on an Arabic
 layout, where it types a letter.
 
-**Deals ends the department row, on the home shelf's rule.** `shelvesFor`
-decides whether the home page draws a Deals shelf, and the same answer decides
-the link — in the wide row and under the departments on `/categories` — so
-a link never leads to the half-empty shelf the home page refuses to draw. On
-`/category/all?offer=1` it is the current one and "All departments" is not.
+**The row is the Categories button and a red Offers badge, nothing else, on
+the owner's word** ("remove electronics, kitchen and beauty. Instead add
+offers, with a red colour offer badge"). The department links went; the menu
+holds every department. Offers (`header.offers`, "العروض") is a pill on the
+Deals tab's red (`#d6201f`, white on it 5.1:1) with a percent badge, opening
+the Deals page (`/category/all?offer=1`), and it is marked as the page there.
+**It is drawn always**, a reversal of the rule that drew the row's Deals link
+only while the home page drew a Deals shelf (`shelvesFor`). The Deals page
+says "No deals right now" with a way to everything when there are none,
+which is not the half-empty shelf the rule was against. `/categories` keeps
+that rule for its own Deals link. The refurbished link follows it while
+something refurbished is on sale, and the App Store badge keeps the row's end.
 
 **The row starts with a Categories button, on the owner's word** ("add a
 category option that lets the user choose what category they want";
-`CategoryMenu`, and the panel it opens, `CategoryMenuPanel`). It replaced the
-row's "All departments" link, which now leads the menu. The row lists only
-the departments with something on sale, by name; the menu is the whole shop,
-the wide screen's `/categories`. Every department is listed down the start
+`CategoryMenu`, and the panel it opens, `CategoryMenuPanel`). "All
+departments" leads the menu, and the menu is the whole shop, the wide
+screen's `/categories`. Every department is listed down the start
 side, each with its icon on its tint, and an empty one is drawn in the muted
 ink. Beside them is the chosen department with its count and View all, then
 its subcategories, each with its picture (`shownSubcategoryPicture`) and
@@ -10244,9 +10250,8 @@ match (`styleArtFor`). **A live database gains their rows by itself**
 categories by row, so a department added in code is written, insert-only and
 `ON CONFLICT (slug) DO NOTHING`, the first time an instance lists the
 categories or reads them for an import — nothing to paste, a renamed row kept
-as it is. **The wide header's department row scrolls sideways** once the
-departments with something on sale outgrow it, Deals and the App Store badge
-keeping their place at its end. Walked at 320, 390, 1024 and 1440 in both
+as it is. The wide header's row carries no departments now: the
+Categories menu holds all of them (see Chrome). Walked at 320, 390, 1024 and 1440 in both
 languages: fourteen tiles on the home row, thirteen on the Categories page,
 Pet supplies opening five rows and View all, a subcategory's page, each new
 department's page answering with its name, no missing picture asked for, axe
