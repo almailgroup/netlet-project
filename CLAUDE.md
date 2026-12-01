@@ -11107,6 +11107,13 @@ night of 29 November's sweep found them (about 11,700 calls, these the only
 `inventory.people.setAdmin` made every seeded account one, so a store's staff
 then reached an admin-only door; the sweep now leaves the role-changing
 procedures out, and its database is restored before anything else is walked.
+**A rule a form asks first is still the API's refusal, not a fault**: a
+counted product saved in steps of two (`INVALID_MEASURE`), a pre-order
+allowance that is not a number of parcels (`INVALID_PREORDER`) and an extra
+with no price or name (`ADDON_NOT_SELLABLE`) were thrown past the inventory
+router's `guard` as 500s, since only an older app or a hand-made request
+reaches them; they answer `error.invalidInput` now (`storefront.e2e.test.ts`).
+The sweep of 1 December found the first (about 11,600 calls, the only 500).
 
 ## Browser storage
 

@@ -326,3 +326,33 @@ describe("an admin, who belongs to no vendor", () => {
     expect(listed.some((row: any) => row.id === created.id)).toBe(true);
   });
 });
+
+describe("a variant or an extra the rules refuse", () => {
+  /*
+   * The forms ask these rules before they send, so only an older app or a
+   * hand-made request reaches them — and the API answered all three with a
+   * 500 and "error.serverProblem", which reads as NetLet failing. Found by the
+   * API sweep: a counted product saved in steps of two.
+   */
+  it("is a refusal of the input, never a fault", async () => {
+    const product = await caller.inventory.products.get({
+      id: (await caller.inventory.products.list({})).rows[0].id,
+    });
+    const refused = (work: Promise<unknown>) => work.then(
+      () => { throw new Error("it was accepted"); },
+      (error: { code?: string; message?: string }) => ({ code: error.code, message: error.message }),
+    );
+    expect(await refused(caller.inventory.variants.save({
+      id: product.variants[0].id,
+      productId: product.id,
+      title: "Default",
+      price: "42.750",
+      unit: "each",
+      stepAmount: 2,
+    }))).toEqual({ code: "BAD_REQUEST", message: "error.invalidInput" });
+    expect(await refused(caller.inventory.products.setAddons({
+      id: product.id,
+      addons: [{ kind: "installation", label: "", price: "0" }],
+    }))).toEqual({ code: "BAD_REQUEST", message: "error.invalidInput" });
+  });
+});

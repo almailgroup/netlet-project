@@ -1009,6 +1009,10 @@ was fixed and walked again after.
      its blue**: "Your NetLet points" and the lines under the balance were
      given near-black dark values though the card stays blue. They stay
      light now, 5.4:1 and 6.2:1 on the card, and a test measures them.
+111. **The API sweep, run again on today's build, found one fault**: saving
+     a counted product in steps of two answered "something went wrong" (a
+     500) rather than refusing the input, and so did two more rules of the
+     same kind. Each is the ordinary "not in the shape we expected" now.
 
 
 #### Left for the owner (found tonight, not changed)

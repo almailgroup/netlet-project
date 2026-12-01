@@ -196,6 +196,13 @@ async function guard<T>(work: () => Promise<T>): Promise<T> {
       throw new TRPCError({ code: "BAD_REQUEST", message: "admin.needsWarranty" });
     }
     if (message === "NO_EMAIL") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "admin.noEmailToReset" });
+    // A step the unit cannot take, a pre-order allowance that is not a
+    // number of parcels, an extra with no price or name: the forms ask these
+    // first, so only an older app or a hand-made request reaches them, and
+    // they are the input's shape rather than NetLet failing (a 500 before).
+    if (message === "INVALID_MEASURE" || message === "INVALID_PREORDER" || message === "ADDON_NOT_SELLABLE") {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "error.invalidInput" });
+    }
     if (message === "NO_SUCH_DEPARTMENT") {
       throw new TRPCError({ code: "BAD_REQUEST", message: "admin.noSuchDepartment" });
     }
