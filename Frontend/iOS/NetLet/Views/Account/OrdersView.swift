@@ -431,8 +431,11 @@ struct OrderDetailView: View {
 
     var body: some View {
         ModelHost(make: { OrderDetailViewModel(reference: reference, service: app.services.orders) }) { model in
-            // The assistant steps aside while the bar of the chosen items has the foot.
-            ShopPage(header: false, refresh: { await model.load() }, assistant: chosen.isEmpty, viewSource: "account") {
+            // The assistant steps aside while the bar of the chosen items has the
+            // foot, and is its mark alone otherwise: at rest "Need help?" sat on
+            // the code a shopper reads out to the driver (the CI's picture of an
+            // order on its way), and the order has its own "Get help".
+            ShopPage(header: false, refresh: { await model.load() }, assistant: chosen.isEmpty, assistantFolded: true, viewSource: "account") {
                 VStack(alignment: .leading, spacing: 16) {
                     BackLink(label: l.t("invoice.back"))
                         .padding(.bottom, -8)
