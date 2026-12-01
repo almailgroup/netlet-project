@@ -57,9 +57,9 @@ export function useStockReminder({ productId, title }: { productId: string; titl
       void utils.customer.follows.demand.invalidate({ productId });
       if (input.backInStock) {
         successHaptic();
-        toast.success(t(reach.data?.email ? "remind.setEmail" : "remind.setInbox", { name: title }));
+        toast.success(t(reach.data?.email ? "remind.setEmail" : "remind.setInbox", { name: title }), { id: `remind:${productId}` });
       } else {
-        toast(t("remind.off", { name: title }));
+        toast(t("remind.off", { name: title }), { id: `remind:${productId}` });
       }
     },
     onError: () => {

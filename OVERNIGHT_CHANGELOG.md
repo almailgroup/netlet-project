@@ -962,6 +962,9 @@ was fixed and walked again after.
      price and starting Subscribe & Save now take one press. In the app the
      same forms — a return, a refund across items, a warranty claim, a review
      and a gift claim — now ignore a second tap while the first is sending.
+101. **A double-click on "Notify me" said it twice.** The reminder was on
+     either way; the same sentence just stacked twice. The toast now replaces
+     its own last one for that product.
 
 
 #### Left for the owner (found tonight, not changed)
