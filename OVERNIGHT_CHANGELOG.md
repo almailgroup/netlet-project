@@ -929,6 +929,13 @@ were widened each time one got past them, on the website and in the app.
     app already on somebody's phone does not have tonight's guard, so the
     shop itself now treats the same words, about the same order, sent within
     ten seconds as one conversation for NetLet's support.
+97. **A fast double-click on a gift list could tell the giver somebody else
+    had the present.** On a shared wishlist, double-clicking "I will get
+    this" marked the present as taken by the giver, put nothing in their bag
+    and said "Someone already took this one" — so the giver would buy
+    nothing while everyone else saw it taken. A double-click on Create for a
+    new wishlist also made two lists of the same name. Both take one press
+    now.
 
 
 #### Left for the owner (found tonight, not changed)
