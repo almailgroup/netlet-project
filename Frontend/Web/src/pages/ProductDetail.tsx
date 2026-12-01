@@ -30,6 +30,7 @@ import { clampPan, MAX_ZOOM, panAbout, panToPoint, TAP_ZOOM, wheelZoom, type Poi
 import { SITE_URL, usePageMeta } from "@/hooks/usePageMeta";
 import { breadcrumbJsonLd, privatePageMeta, productJsonLd, productMeta } from "@shared/seo";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { canUseGalleryKeyboard, galleryIndex, galleryOf } from "@shared/commerce/gallery";
 import {
   isExpressEligible,
@@ -1452,7 +1453,7 @@ export default function ProductDetail() {
 
         <section className="mt-2 grid gap-6 lg:grid-cols-2 lg:gap-8">
           <GalleryColumn>
-            <ProductGallery product={product} selectedImageIndex={selectedImageIndex} onSelectImage={setSelectedImageIndex} onChangeImage={changeImage} onZoom={(at) => { setZoomFrom(at ?? null); setZoomOpen(true); }} onShare={() => void shareProduct(product, t, memberCode)} onToggleSaved={() => toggleSaved(product.id)} isSaved={isSaved} onFindSimilar={() => similar.mutate({ productId: product.id, locale })} findingSimilar={similar.isPending} />
+            <ProductGallery product={product} selectedImageIndex={selectedImageIndex} onSelectImage={setSelectedImageIndex} onChangeImage={changeImage} onZoom={(at) => { setZoomFrom(at ?? null); setZoomOpen(true); }} onShare={() => void shareProduct(product, t, memberCode)} onToggleSaved={() => toggleSaved(product.id)} isSaved={isSaved} onFindSimilar={() => sendOnce(similar, { productId: product.id, locale })} findingSimilar={similar.isPending} />
             {/* Under the photo, where somebody looking at the thing wonders
                 about it — on a wide screen. A phone draws it after the buy
                 buttons instead (below), so it never pushes the price and Add

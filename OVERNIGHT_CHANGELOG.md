@@ -982,7 +982,9 @@ was fixed and walked again after.
      about forty more each answered a double-click's second press with "this
      has already been done" right after "Saved". Nothing was done twice — the
      server refuses the second — but the page said it had failed. Each now
-     sends once; the same button on another row still answers at once.
+     sends once; the same button on another row still answers at once. On
+     the shop, so do a price request's Withdraw and "Find similar", which
+     asked the model twice.
 
 
 #### Left for the owner (found tonight, not changed)

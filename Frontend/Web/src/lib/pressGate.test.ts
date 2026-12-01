@@ -71,7 +71,12 @@ describe("the press gate", () => {
     walk(resolve(__dirname, ".."));
     const bare = files.flatMap(file => {
       const source = readFileSync(file, "utf8");
-      return [...source.matchAll(/onClick=\{\(\) => [A-Za-z_][A-Za-z0-9_]*\.mutate\(/g)].map(match => `${file}:${source.slice(0, match.index).split("\n").length}`);
+      /* Any handler handed to a button, by its own name or as a prop — but
+         `onConfirm` (ConfirmDialog asks its own gate) and `onResend` ("Send it
+         again" asks its own). */
+      return [...source.matchAll(/(on[A-Z][A-Za-z]*)=\{\(\) => [A-Za-z_][A-Za-z0-9_]*\.mutate\(/g)]
+        .filter(match => match[1] !== "onConfirm" && match[1] !== "onResend")
+        .map(match => `${file}:${source.slice(0, match.index).split("\n").length}`);
     });
     const sent = files.reduce((count, file) => count + (readFileSync(file, "utf8").match(/sendOnce\(/g)?.length ?? 0), 0);
     expect(files.length).toBeGreaterThan(250);

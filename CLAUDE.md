@@ -827,7 +827,10 @@ arguments, so the same send twice in a moment is held and the same button on
 the next row is not. Forty-seven were converted, most of them the portal's
 (a return collected, a parcel moved, a review published, a store approved,
 each refused on its second press after the first's "Saved"), and
-`pressGate.test.ts` fails on the bare shape anywhere in the web app.
+`pressGate.test.ts` fails on the bare shape anywhere in the web app, handed
+to a button or as any `on…` prop (a price request's `onWithdraw`, Find
+similar's `onFindSimilar`, which spent two model calls) but `onConfirm` and
+`onResend`, whose components ask their own gate.
 **The dialog's gate is fresh for each
 opening** (`usePressGate(open)`): the removal question is one dialog for the
 whole site, and a second removal confirmed within the second would otherwise

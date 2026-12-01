@@ -40,6 +40,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { usePressGate } from "@/hooks/usePressGate";
 import { trpc } from "@/lib/trpc";
+import { sendOnce } from "@/lib/pressGate";
 import { lazyPage } from "@/lib/lazyPage";
 import { toast } from "sonner";
 
@@ -165,7 +166,7 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
           </button>
         </p>
       ) : held && !settled ? (
-        <Standing offer={held} onWithdraw={() => withdraw.mutate({ offerId: held.id })} pending={withdraw.isPending} />
+        <Standing offer={held} onWithdraw={() => sendOnce(withdraw, { offerId: held.id })} pending={withdraw.isPending} />
       ) : (
         <>
           {held ? (
