@@ -9256,7 +9256,9 @@ a table from `md` up and cards below it; a filter is `Segmented` (buttons with
 fifth choice, All, out of sight, and the app's `PortalSegmented` cut the
 NetLet team page's "Make a new account" at its card's edge — read as broken
 rather than as more to see (`Segmented.test.ts`; the app's
-`testAChoiceInACardIsDrawnWhole`).
+`testAChoiceInACardIsDrawnWhole`). Products and Vendors had each drawn their
+own scrolling copy of it, and Vendors cut "Suspended" at 390; both are
+`Segmented` now, and the test fails on a portal page that draws its own.
 
 **A portal form says its own problems too**: it is `noValidate`, asks
 `useFormProblems` on submit (each box's problem said under it once Submit is

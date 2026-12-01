@@ -993,7 +993,8 @@ was fixed and walked again after.
      Sponsored products' filter read "To do, Open, On the home page,
      Finis…" at 390, with All out of sight; the app's NetLet team page cut
      "Make a new account" the same way. The choices wrap onto a second line
-     now, on the website and in the app.
+     now, on the website and in the app — Products' and Vendors' filters
+     too, which had been copies of their own (Vendors cut "Suspended").
 107. **The app's opened order had "Need help?" over the code a shopper
      reads out to the driver.** The order has its own "Get help with this
      order", so the assistant is its round mark there, as on a product.

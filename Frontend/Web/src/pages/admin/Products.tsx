@@ -34,7 +34,7 @@ import { DeleteProductDialog } from "@/components/admin/DeleteProductDialog";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { PageHeader, SkeletonRows, buttonClass, fieldClass, smallButtonClass } from "@/components/admin/ui";
+import { PageHeader, Segmented, SkeletonRows, buttonClass, fieldClass, smallButtonClass } from "@/components/admin/ui";
 import { Thumb } from "@/components/product/Thumb";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -354,19 +354,15 @@ function ProductTable({ actor }: { actor: Actor }) {
         </Select>
         {/* A segmented control rather than a dropdown: five states read at a
             glance, and the one in force is visible without opening anything. */}
-        <div role="group" aria-label={t("admin.filterStatus")} className="hide-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden rounded-xl bg-[#eef1f5] p-1">
-          {FILTERS.map(option => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={filter === option}
-              onClick={() => { setFilter(option); setPage(1); }}
-              className={`h-9 shrink-0 rounded-lg px-3 text-[13px] font-semibold transition ${filter === option ? "bg-white text-[#0a285a] shadow-sm" : "text-[#536b8c] hover:text-[#0a285a]"}`}
-            >
-              {option === "all" ? t("admin.statusAll") : t(`status.${option}` as MessageKey)}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t("admin.filterStatus")}
+          value={filter}
+          onChange={option => { setFilter(option); setPage(1); }}
+          options={FILTERS.map(option => ({
+            value: option,
+            label: option === "all" ? t("admin.statusAll") : t(`status.${option}` as MessageKey),
+          }))}
+        />
       </div>
 
       {mayBulk && selected.size > 0 ? (

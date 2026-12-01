@@ -22,7 +22,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { StoreAvatar, StoreStatusPill } from "@/components/admin/StoreAvatar";
-import { PageHeader, SkeletonRows, buttonClass, fieldClass } from "@/components/admin/ui";
+import { PageHeader, Segmented, SkeletonRows, buttonClass, fieldClass } from "@/components/admin/ui";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
@@ -101,20 +101,16 @@ function VendorList() {
             className={`${fieldClass} ps-10`}
           />
         </div>
-        <div role="group" aria-label={t("admin.filterStatus")} className="hide-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden rounded-xl bg-[#eef1f5] p-1">
-          {FILTERS.map(option => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={filter === option}
-              onClick={() => { setFilter(option); setPage(1); }}
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition ${filter === option ? "bg-white text-[#0a285a] shadow-sm" : "text-[#536b8c] hover:text-[#0a285a]"}`}
-            >
-              {option === "all" ? t("admin.statusAll") : t(`vendorStatus.${option}` as MessageKey)}
-              {counts ? <span className="tabular-nums text-[12px] font-normal ink-muted">{counts[option]}</span> : null}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t("admin.filterStatus")}
+          value={filter}
+          onChange={option => { setFilter(option); setPage(1); }}
+          options={FILTERS.map(option => ({
+            value: option,
+            label: option === "all" ? t("admin.statusAll") : t(`vendorStatus.${option}` as MessageKey),
+            count: counts ? counts[option] : null,
+          }))}
+        />
       </div>
 
       <div className="mt-4">
