@@ -945,6 +945,10 @@ were widened each time one got past them, on the website and in the app.
     was saved, but the second press's "already reviewed" was what the page
     heard, so the form stayed open with an error over a published review. It
     takes one press now and closes with the thank-you.
+100. **A double-click on a return request said "already in progress" beside
+     "Approved".** The return was made once, but the second press's refusal
+     showed too. Asking for a return, filing a warranty claim, asking for a
+     price and starting Subscribe & Save now take one press.
 
 
 #### Left for the owner (found tonight, not changed)
