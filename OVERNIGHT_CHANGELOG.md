@@ -864,6 +864,17 @@ were widened each time one got past them, on the website and in the app.
     price, then subscribe again." The product is read again so the panel
     shows the new price. Subscribe & Save is still switched off on the shop
     unless turned on under Features.
+#### From 06:40 UTC: what a page shows after you act, and double presses
+
+Two kinds of fault, hunted page by page after the session restarted. **A
+page showing old figures after you did something** — points, the returns
+list, the account's rows, the affiliate code, your own name — because the
+act refreshed one page and not the others that show the same thing. And
+**one press arriving twice**: a double-click sending the same thing twice,
+where the server either did it twice or answered the second with a refusal
+said over the first's success. Each was reproduced in a browser before it
+was fixed and walked again after.
+
 87. **The Mac's tests failed once more, and again it was a test's clock.**
     The push of 83–86 never reached TestFlight: one test, that a card's
     stepper stays open once pressed, read it folded. Its own log showed why.
