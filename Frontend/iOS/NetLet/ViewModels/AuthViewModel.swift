@@ -83,6 +83,8 @@ final class AuthViewModel {
     private(set) var refusal: String?
     /// Seconds until "Send it again" may be pressed.
     private(set) var resendWait = 0
+    /// A "Send it again" on its way: a second tap meanwhile sent a second code.
+    private(set) var resending = false
     private(set) var resentTo: String?
 
     /// Sign in with Apple is offered while the server says Supabase has it on.
@@ -400,7 +402,9 @@ final class AuthViewModel {
     }
 
     func resend() async {
-        guard resendWait == 0 else { return }
+        guard resendWait == 0, !resending else { return }
+        resending = true
+        defer { resending = false }
         refusal = nil
         switch step {
         case .code(let address, _, _, _):

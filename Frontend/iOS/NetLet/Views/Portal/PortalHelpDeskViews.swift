@@ -235,6 +235,7 @@ struct PortalSupportThreadView: View {
     }
 
     private func resolve() async {
+        guard !busy else { return }
         busy = true
         defer { busy = false }
         if await app.attempt(done: "support.resolvedToast", fallback: "admin.saveFailed", {

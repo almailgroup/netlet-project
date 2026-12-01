@@ -344,6 +344,8 @@ private struct OtherChannels: View {
 /// order's own facts, NetLet's people, a reply box and "That answered it".
 struct SupportThreadView: View {
     let conversationId: Int
+    /// "This answered it" on its way: it stayed pressable for the round trip.
+    @State private var resolving = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -373,6 +375,9 @@ struct SupportThreadView: View {
                             if data.status != "resolved" {
                                 Button {
                                     Task {
+                                        guard !resolving else { return }
+                                        resolving = true
+                                        defer { resolving = false }
                                         if await app.attempt(done: "support.resolvedToast", { _ = try await app.services.api.call(API.resolveSupport, .init(id: conversationId)) }) {
                                             await thread.load()
                                         }
@@ -381,6 +386,7 @@ struct SupportThreadView: View {
                                     Label(l.t("support.answered"), systemImage: "checkmark.circle")
                                 }
                                 .buttonStyle(SecondaryButtonStyle())
+                                .disabled(resolving)
                             }
                         }
                     }

@@ -29,6 +29,8 @@ final class PhoneSignInModel {
     private(set) var working = false
     private(set) var refusal: String?
     private(set) var resendWait = 0
+    /// A code on its way again: a second tap meanwhile texted a second one.
+    private(set) var resending = false
     /// The account the code signed into, held while the email step is up.
     private(set) var signedIn: User?
 
@@ -64,6 +66,9 @@ final class PhoneSignInModel {
     }
 
     func resend() async {
+        guard !resending else { return }
+        resending = true
+        defer { resending = false }
         switch step {
         case .code(let phone):
             do { try await account.phoneStart(phone); refusal = nil; startCountdown() } catch { refusal = key(for: APIError.from(error)) }

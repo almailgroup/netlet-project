@@ -61,3 +61,22 @@ describe("the app's one-shot forms", () => {
   });
 });
 
+/* Presses that only send, and stay pressable while the answer is on its way:
+   a second tap during the round trip sent a second code, withdrew a claim
+   twice (the second refused after "withdrawn") or said "Marked as answered"
+   twice — the website's `sendOnce`. Each returns at once while one is going. */
+describe("the app's one-press sends", () => {
+  it.each([
+    ["NetLet/ViewModels/AuthViewModel.swift", "func resend() async {", "guard resendWait == 0, !resending else { return }"],
+    ["NetLet/ViewModels/PhoneSignInModel.swift", "func resend() async {", "guard !resending else { return }"],
+    ["NetLet/Views/Account/OrderAfterSales.swift", "private func withdraw(_ id: Int) async {", "guard withdrawing == nil else { return }"],
+    ["NetLet/Views/Account/SupportView.swift", "if data.status != \"resolved\" {", "guard !resolving else { return }"],
+    ["NetLet/Views/Portal/PortalHelpDeskViews.swift", "private func resolve() async {", "guard !busy else { return }"],
+  ])("%s sends once", (file, from, guard) => {
+    const source = readFileSync(path.join(IOS, file), "utf8");
+    const start = source.indexOf(from);
+    expect(start, `${from} is not in ${file}`).toBeGreaterThan(-1);
+    expect(source.slice(start, start + 600)).toContain(guard);
+  });
+});
+

@@ -91,6 +91,7 @@ struct WarrantyClaimsList: View {
     }
 
     private func withdraw(_ id: Int) async {
+        guard withdrawing == nil else { return }
         withdrawing = id
         defer { withdrawing = nil }
         if await app.attempt(done: "warranty.withdrawn", fallback: "error.serverProblem", {

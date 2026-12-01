@@ -251,7 +251,7 @@ struct PhoneSignInSteps: View {
         Button(model.resendWait > 0 ? l.t("auth.resendCodeIn", ["seconds": "\(model.resendWait)"]) : l.t("auth.resendCode")) {
             Task { await model.resend() }
         }
-        .disabled(model.resendWait > 0)
+        .disabled(model.resendWait > 0 || model.resending)
         .font(.inter(14, .semibold))
         .foregroundStyle(model.resendWait > 0 ? Brand.muted : Brand.navy)
         .frame(minHeight: 44)
