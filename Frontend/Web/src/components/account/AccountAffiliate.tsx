@@ -100,6 +100,9 @@ function Join() {
       toast.success(t("affiliate.joined"));
       void utils.affiliates.mine.invalidate();
       void utils.rewards.mine.invalidate();
+      /* Every Share carries the member's code from now on, and the product
+         page offers "Share and earn points": both read this, kept five minutes. */
+      void utils.affiliates.code.invalidate();
     },
     onError: error => toast.error(tError(error.message)),
   });

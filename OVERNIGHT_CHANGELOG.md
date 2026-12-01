@@ -886,6 +886,11 @@ were widened each time one got past them, on the website and in the app.
     Returns and refunds showed "No returns yet" for half a minute, though the
     request was made; withdrawing one left it listed as waiting. Both now
     read the list again. The app already read it afresh each time.
+90. **A new affiliate's first shares earned nothing.** On the website,
+    after joining the affiliate programme, the product page went on showing
+    no "Share and earn points" and every Share left out the member's code for
+    five minutes — the minutes somebody who has just joined spends sharing.
+    Joining now reads the code again at once. The app already did.
 
 
 #### Left for the owner (found tonight, not changed)

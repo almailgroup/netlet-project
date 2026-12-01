@@ -7405,6 +7405,12 @@ they earned — suspension closes the door; it does not keep their money.
 `/admin/affiliates` lists members with their points and suspends or restores
 them; there is no rate to set per member any more.
 
+**Joining reads the member's code again** (`affiliates.code`, kept five
+minutes for every Share and for "Share and earn points"): it read only the
+programme's page, so a new member's next five minutes of shares carried no
+code and earned nothing, and the product page offered no "Share and earn
+points" (`affiliateJoinCode.test.ts`). The app asks for it after joining.
+
 `apply` is a reserved word in a tRPC router (it is `Function.prototype.apply`),
 which is why the procedure is `affiliates.join`.
 
