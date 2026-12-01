@@ -103,6 +103,33 @@ describe("the account home's tiles", () => {
     expect(pictures).toMatch(/w-\[29%\]/);
     expect(pictures).toMatch(/aspect-\[3\/4\]/);
   });
+
+  /* On a wide screen the tiles are one row of four, and an empty one was a
+     big grey box with a line of muted words in its corner. It draws its
+     tile's icon over the line there, centred; a phone's two-by-two tile has
+     no room for both, so it keeps the line alone. */
+  it("draws its icon over the empty line on a wide screen only", async () => {
+    const { Repeat } = await import("lucide-react");
+    const html = tile({ emptyIcon: Repeat });
+    const box = html.slice(html.indexOf("<p"), html.indexOf("</p>"));
+    expect(box).toContain("lucide-repeat");
+    expect(box).toMatch(/<span aria-hidden="true" class="hidden lg:block">/);
+    expect(box).toMatch(/lg:flex-col/);
+    expect(tile({ emptyIcon: Repeat, failed: "account.tileFailed" })).not.toContain("lucide-repeat");
+  });
+});
+
+describe("the account home on a wide screen", () => {
+  /* On the owner's word ("improve the account page on desktop"): one column
+     670px wide on a 1920 screen. It is 1152px from lg, the four tiles one
+     row, and the settings beside the sections. */
+  it("widens from lg, the tiles in one row and the settings beside the sections", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("./AccountHome.tsx", import.meta.url), "utf8");
+    expect(source).toContain('className="mx-auto max-w-2xl space-y-3 lg:max-w-6xl lg:space-y-4"');
+    expect(source).toMatch(/lg:grid-cols-4" : "lg:grid-cols-3"/);
+    expect(source).toContain('className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0"');
+  });
 });
 
 describe("the Saved items and wishlists tile", () => {

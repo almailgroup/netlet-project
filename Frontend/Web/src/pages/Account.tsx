@@ -20,7 +20,9 @@
  * all of them — navy pills under group headings, the account's old look —
  * around cards in its new one. The column is the home's width (`COLUMN`) and
  * sits in the middle of the page, where every other page starts at the logo's
- * line: an account is read as one card, not browsed as a shelf.
+ * line: an account is read as one card, not browsed as a shelf. The home alone
+ * widens from `lg`, also on the owner's word: its tiles one row and its
+ * settings beside its sections (`AccountHome`).
  *
  * It wears the shop's own tab bar and footer, and its header on a wide screen;
  * a phone draws it with no header, on the owner's word (`StorefrontShell`).

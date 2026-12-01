@@ -3001,7 +3001,18 @@ page heading over it and, on "Your profile", the old identity card under the
 new cards. The menu went, so a wide screen is the phone's page centred
 (`COLUMN`, `max-w-2xl`) — the account is read as one card, not browsed as a
 shelf — and the way between sections is the home's rows, the round back
-button and the header's account menu. **The account's one card is `PANEL`**
+button and the header's account menu. **The home is wider on a wide screen,
+also on the owner's word** ("improve the account page on desktop", a
+screenshot at 1920 of one 670px column with four big grey empty tiles): from
+`lg` it is 1152px (`lg:max-w-6xl`), the four tiles one row
+(`lg:grid-cols-4`, three without Frequently bought), and under them Quick
+settings and the membership card stand beside the sections, the two offers
+and Sign out — two columns in the order a phone draws them, never moved by
+CSS, so the keyboard meets the page as drawn. An empty tile draws its own icon
+over its line there (`PreviewTile`'s `emptyIcon`, `hidden lg:block`), since
+a phone's two-by-two tile has no room for both. The page went from 2,819px
+tall at 1440 to 2,041. The sections keep the one column (`COLUMN`), and a
+phone is as it was. **The account's one card is `PANEL`**
 (`profileParts.tsx`): the home's rows and tiles and every "Your profile" card
 wear it, and the profile's buttons are the home's pills — navy to save, white
 with a light rim for Cancel and "Change password", which were orange

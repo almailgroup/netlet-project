@@ -1037,6 +1037,14 @@ was fixed and walked again after.
      shows the row dim under the finger and come back with nothing chosen,
      as the lock screen's button did once before. The test now presses
      once more only when the order is plainly still unchosen.
+115. **The account page uses a computer's screen**, on the owner's word: it
+     was one column 670px wide in the middle of a 1920 screen, with four big
+     grey tiles. From a laptop's width it is about 1150px: the four tiles in
+     one row, then Quick settings beside the addresses, preferences, help,
+     the seller and affiliate cards and Sign out. An empty tile shows its
+     icon over its line there. The page is about a quarter shorter; a phone
+     is as it was. Walked at 320, 390, 1024, 1440 and 1920 in both
+     languages: axe clean, nothing sideways.
 
 
 #### Left for the owner (found tonight, not changed)

@@ -192,7 +192,7 @@ export function AccountHome({ user, has, badge, onSignOut }: {
   const frequentPhotos = [...new Set((frequent.data?.items ?? []).map(item => item.product?.images[0]?.url ?? null).filter(Boolean))].slice(0, 4);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3">
+    <div className="mx-auto max-w-2xl space-y-3 lg:max-w-6xl lg:space-y-4">
       {/* The page's name and the notifications in its end corner, on the
           owner's word — the bell replaced the Notifications row, so what is
           unread is in sight before the first card. */}
@@ -217,8 +217,11 @@ export function AccountHome({ user, has, badge, onSignOut }: {
 
       {/* Four tiles, two by two, on the owner's word: what was ordered, saved
           and bought often, and the points. Each row of the grid is as tall as
-          its taller tile, so two tiles side by side always line up. */}
-      <div className="grid auto-rows-fr grid-cols-2 gap-3">
+          its taller tile, so two tiles side by side always line up. On a wide
+          screen they are one row, on the owner's word ("improve the account
+          page on desktop"): two by two, in a column 670px wide, left most of
+          a laptop's screen empty and made each empty tile a big grey box. */}
+      <div className={`grid auto-rows-fr grid-cols-2 gap-3 lg:gap-4 ${has("frequent") ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         <PreviewTile
           href="/account/orders"
           title={t("account.myOrders")}
@@ -226,6 +229,7 @@ export function AccountHome({ user, has, badge, onSignOut }: {
           loading={orders.isPending}
           failed={failedToLoad(orders) ? t("account.tileFailed") : null}
           empty={t("orders.emptyTitle")}
+          emptyIcon={PackageSearch}
           waiting={signals.onTheWay ? t("header.onTheWay", { count: signals.onTheWay }) : null}
         />
         <PreviewTile
@@ -235,6 +239,7 @@ export function AccountHome({ user, has, badge, onSignOut }: {
           loading={saved.waiting || savedShown.reading}
           failed={savedShown.unread || (savedShown.ids.length > 0 && failedToLoad(saved.query)) ? t("account.tileFailed") : null}
           empty={t("saved.emptyTitle")}
+          emptyIcon={Heart}
           waiting={null}
         />
         {has("frequent") ? (
@@ -245,6 +250,7 @@ export function AccountHome({ user, has, badge, onSignOut }: {
             loading={frequent.isPending}
             failed={failedToLoad(frequent) ? t("account.tileFailed") : null}
             empty={t("frequent.emptyTitle")}
+            emptyIcon={Repeat}
             waiting={null}
           />
         ) : null}
@@ -278,12 +284,21 @@ export function AccountHome({ user, has, badge, onSignOut }: {
         />
       </div>
 
+      {/* On a wide screen the settings stand beside the sections rather than
+          over them, in the order a phone draws them — the settings and the
+          membership first, then the sections, the two offers and signing
+          out — so the keyboard and a screen reader meet the page as it is
+          drawn at every width. */}
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+      <div className="space-y-3 lg:space-y-4">
       <QuickSettings />
 
       {/* Only for a member (4.1): nobody can buy one yet. */}
       <MembershipCard />
+      </div>
 
-      <nav aria-label={t("account.menu")} className="space-y-3">
+      <div className="space-y-3 lg:space-y-4">
+      <nav aria-label={t("account.menu")} className="space-y-3 lg:space-y-4">
         {CARDS.map((rows, index) => {
           const shown = rows.filter(row => row.href || has(row.id));
           if (!shown.length) return null;
@@ -329,6 +344,8 @@ export function AccountHome({ user, has, badge, onSignOut }: {
           out option should be at the last, bottom"), under the seller's and
           the affiliate cards — a card of its own, still asking first. */}
       <SignOutCard onSignOut={onSignOut} />
+      </div>
+      </div>
       </>}
     </div>
   );
@@ -574,7 +591,7 @@ export function ProfileCard({ user, phone, phoneRead }: {
  * saved or frequently bought things — or a line saying there is nothing yet;
  * or a body of its own (the points' coin and balance) in the same place.
  */
-export function PreviewTile({ href, title, photos, loading, failed = null, empty, waiting, body: own, label }: {
+export function PreviewTile({ href, title, photos, loading, failed = null, empty, emptyIcon: EmptyIcon, waiting, body: own, label }: {
   href: string;
   title: string;
   photos: (string | null)[];
@@ -582,6 +599,9 @@ export function PreviewTile({ href, title, photos, loading, failed = null, empty
   /** Its read did not come back: said as that, never as the empty line. */
   failed?: string | null;
   empty: string;
+  /** Drawn over the empty line where the tile has the room, a wide screen's
+   *  row of four: the line alone read as a blank grey box there. */
+  emptyIcon?: ComponentType<{ className?: string; strokeWidth?: number }>;
   waiting: string | null;
   body?: ReactNode;
   /** The link's name when its body is drawn for the eye alone. */
@@ -612,7 +632,12 @@ export function PreviewTile({ href, title, photos, loading, failed = null, empty
   } else if (failed) {
     body = <p className="mt-3 flex aspect-[75/29] items-center rounded-xl bg-[#f4f6f9] px-3 text-[13px] leading-snug ink-muted">{failed}</p>;
   } else {
-    body = <p className="mt-3 flex aspect-[75/29] items-center rounded-xl bg-[#f4f6f9] px-3 text-[13px] leading-snug ink-muted">{empty}</p>;
+    body = (
+      <p className="mt-3 flex aspect-[75/29] items-center rounded-xl bg-[#f4f6f9] px-3 text-[13px] leading-snug ink-muted lg:flex-col lg:justify-center lg:gap-1.5 lg:text-center">
+        {EmptyIcon ? <span aria-hidden className="hidden lg:block"><EmptyIcon className="size-5 text-[#8a97ab]" strokeWidth={1.75} /></span> : null}
+        <span>{empty}</span>
+      </p>
+    );
   }
   return (
     // Four tiles in two rows, every one the height of the tallest: a title
