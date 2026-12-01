@@ -9251,6 +9251,12 @@ label sizes, three field heights, glass buttons beside flat ones, uppercase
 tracked headers over tables, and four different "nothing here" boxes. A list is
 a table from `md` up and cards below it; a filter is `Segmented` (buttons with
 `aria-pressed` in a named group — it narrows a list, so it is not a tablist).
+**Its choices wrap onto a second line, never scroll sideways**: scrolled, at
+390 Sponsored products' filter ended at its track's edge as "Finis…" with a
+fifth choice, All, out of sight, and the app's `PortalSegmented` cut the
+NetLet team page's "Make a new account" at its card's edge — read as broken
+rather than as more to see (`Segmented.test.ts`; the app's
+`testAChoiceInACardIsDrawnWhole`).
 
 **A portal form says its own problems too**: it is `noValidate`, asks
 `useFormProblems` on submit (each box's problem said under it once Submit is

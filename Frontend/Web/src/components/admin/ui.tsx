@@ -174,7 +174,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={`hide-scrollbar flex max-w-full gap-1 overflow-x-auto overflow-y-hidden rounded-xl border border-[#e3e8f0] bg-[#eef1f6] p-1 ${className}`}>
+    <div role="group" aria-label={label} className={`flex max-w-full flex-wrap gap-1 rounded-xl border border-[#e3e8f0] bg-[#eef1f6] p-1 ${className}`}>
       {options.map(option => (
         <button
           key={option.value}

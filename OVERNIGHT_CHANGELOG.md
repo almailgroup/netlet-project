@@ -985,6 +985,22 @@ was fixed and walked again after.
      sends once; the same button on another row still answers at once. On
      the shop, so do a price request's Withdraw and "Find similar", which
      asked the model twice.
+105. **The app's "Send it again", Withdraw and "This answered it" took a
+     second tap while the first was on its way**: a second code, a second
+     withdraw refused after "withdrawn", two "Marked as answered". So did a
+     price request's Withdraw. Each waits for its answer now.
+106. **A portal filter cut its last choices at the edge of a phone.**
+     Sponsored products' filter read "To do, Open, On the home page,
+     Finis…" at 390, with All out of sight; the app's NetLet team page cut
+     "Make a new account" the same way. The choices wrap onto a second line
+     now, on the website and in the app.
+107. **The app's opened order had "Need help?" over the code a shopper
+     reads out to the driver.** The order has its own "Get help with this
+     order", so the assistant is its round mark there, as on a product.
+108. **The app's picture of a phone account's profile said its details
+     could not be loaded**: the demo had no recording for that account.
+     The server saves the proven number as the driver's at a phone
+     sign-up, so the recording is that number.
 
 
 #### Left for the owner (found tonight, not changed)
