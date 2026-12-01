@@ -3604,6 +3604,38 @@ for goods whose stock was back on the shelf, paid with a card balance that had
 been restored. `orders.test.ts` makes the extras insert fail with a trigger and
 checks nothing is left.
 
+**An order is placed at the total the shopper was shown, or refused for
+them to see the new one.** The order reads every price one last time as it is
+placed, which is right for a cart that stores none — and the page a shopper
+confirms on was drawn from a read made before the press. A seller who raised a
+price in between had the order placed at a figure nobody had seen: replayed on
+a real server, the page said 39.900 and the order was 44.900, with nothing
+said, against the terms' own "the full total before ordering". `orders.place`
+takes `expectTotal`, the bag's total as the page showed it (`cart.total.amount`,
+what `commerce.cart.get` answered for the lines being checked out), and
+`totalMovedSince` (`services/shownTotal.ts`) asks **the same function the same
+question** again before anything is taken — `getCart` with the same skip list —
+so a price, a store's delivery fee, a line's code, a member's free delivery, an
+agreed price that ran out and the tax all count, and no arithmetic is done
+twice that could disagree for any reason but a change. A total that moved,
+up or down, is `order.totalMoved` ("The total changed while you were checking
+out. Check the new total, then confirm again."): the Confirm dialog goes
+down, the bag is read again, the page shows the new total and the next press
+sends that one. The order's own code, points and gift card come after the
+bag's total and keep their own refusals. **It answers only for a bag with
+something in it**: a bag emptied — by an order placed a moment ago, as often as
+not — is left to the order's own refusal, which says more. **Optional, for an
+installed app that sends none**, which is placed at the price of the moment as
+every order was; the app sends it from the build that carries it
+(`API.PlaceOrder.expectTotal`), and both pages can be pressed only once the bag
+has settled, so the figure sent is the server's own last answer and never a
+guess drawn ahead. `shownTotal.test.ts` drives it through the shop's own
+procedures (a rise, a fall, the same total written "46.5", a checkout narrowed
+by the skip list, no total sent, an emptied bag; the first two placed the order
+before the fix). Walked with the price raised behind an open Confirm dialog at
+320, 390 and 1440 in both languages (`.scratch/total-moved.mjs`): refused with
+the sentence, the new total drawn, the second press placed at it, axe clean.
+
 **Two presses that overlap place one order, and the bag's emptying is what
 decides.** Emptying the bag stopped a second order *after* the first; two
 requests for one bag that overlap — a double tap on a slow phone, two tabs on

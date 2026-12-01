@@ -521,6 +521,11 @@ enum API {
         var giftCardCode: String? = nil
         /// The lines left out of this checkout (`CartChoice`); they stay in the bag.
         var skip: [String]? = nil
+        /// The bag's total as checkout shows it. An order whose total has
+        /// moved since — a seller's new price, most often — is refused
+        /// (`order.totalMoved`) for the shopper to see the new one first,
+        /// rather than placed at a figure nobody saw.
+        var expectTotal: String? = nil
     }
 
     /// What a code would do to this bag (`orders.quoteVoucher`): a discount

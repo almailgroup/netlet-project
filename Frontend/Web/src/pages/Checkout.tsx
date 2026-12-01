@@ -276,6 +276,12 @@ export default function Checkout() {
       cartId: cart.id,
       /* The lines left out stay in the bag; the order is of the rest. */
       skip,
+      /* The bag's total as this page shows it: an order whose total has moved
+         since — a seller's new price, most often — is refused for the shopper
+         to see the new one first, rather than placed at a figure nobody saw.
+         The page waits for the bag to settle before it can be pressed, so
+         this is the server's own last answer. */
+      expectTotal: cart.total.amount,
       paymentMethod: "cod",
       contactName: contactName || null,
       contactPhone: phone || null,

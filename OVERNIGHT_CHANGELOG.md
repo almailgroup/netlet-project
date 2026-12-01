@@ -830,6 +830,26 @@ were widened each time one got past them, on the website and in the app.
     ask and left NetLet locked still fails. A shopper's app records nothing.
     Whether a real phone can ever swallow that press is not shown either way;
     a second press opens it.
+83. **Buy again could be sent twice.** In the app, Buy again on an opened
+    order puts the chosen items in the cart one after another with nothing on
+    screen until the last, and a second press in that second or two put every
+    item in twice. It holds the second press now, as the website's bar did;
+    the website's own smaller gap (Buy again from a help answer) is closed
+    too. The app's fix is waiting for the Mac build in progress to finish
+    before it is pushed.
+84. **An order could be placed at a total the shopper never saw.** The order
+    reads the prices at the moment of the press. If a seller raised a price
+    after the checkout page was drawn, the order went through at the new
+    figure with nothing said: tried on the local server, the page showed
+    39.900 and the order was 44.900. Checkout now sends the total it showed,
+    and if it has changed (a price, a delivery fee, a code, the tax) the
+    order is not placed: "The total changed while you were checking out.
+    Check the new total, then confirm again." The page shows the new total
+    and the next press orders at it. Walked on the website in both languages
+    with the price raised behind the open confirmation. An installed app
+    that does not send its total yet is placed as before; the app sends it
+    from its next build. Waiting for the Mac build in progress before it is
+    pushed, since it changes app files too.
 
 
 #### Left for the owner (found tonight, not changed)

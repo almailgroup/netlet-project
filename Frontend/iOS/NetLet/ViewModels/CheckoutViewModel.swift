@@ -157,7 +157,11 @@ final class CheckoutViewModel {
             voucherCode: taken?.voucherCode,
             giftCardCode: taken?.giftCardCode,
             // The lines left out stay in the bag; the order is of the rest.
-            skip: skip.nilIfEmpty
+            skip: skip.nilIfEmpty,
+            // What this page shows the bag comes to: the page waits for the
+            // bag to settle before it can be pressed, so it is the server's
+            // own last answer.
+            expectTotal: cart.total.amount
         )
         do {
             let placed = try await orders.place(order)

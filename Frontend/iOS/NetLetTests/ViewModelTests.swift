@@ -698,6 +698,10 @@ final class CheckoutViewModelTests: XCTestCase {
         XCTAssertNil(sent.addressLine, "an address in parts is sent as its parts")
         XCTAssertEqual(sent.addressNotes, "Ring twice")
         XCTAssertEqual(sent.deliveryZoneId, "hawalli")
+        // The total this page showed goes with the order, so one whose total
+        // has moved since is refused rather than placed at a figure nobody saw.
+        XCTAssertEqual(sent.expectTotal, cart.total.amount)
+        XCTAssertTrue(Phrasebook.shared.has("order.totalMoved"))
         XCTAssertEqual(defaults.object(forKey: CheckoutViewModel.lastAddressKey) as? Int, 8, "the next order starts from it")
     }
 

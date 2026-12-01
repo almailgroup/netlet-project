@@ -132,6 +132,7 @@ export const en = {
   "gift.empty": "That gift card has nothing left on it.",
   "order.voucherGone": "That code stopped working while you were checking out. Nothing has been charged.",
   "order.cartChanged": "Your cart changed while this order was going through, so it was not placed a second time. Check your orders before trying again.",
+  "order.totalMoved": "The total changed while you were checking out. Check the new total, then confirm again.",
   /* The admin's side: minting them. */
   "promotion.needsStore": "Choose the store whose products this code is for.",
   "promotion.needsProducts": "Choose at least one product.",
@@ -1628,6 +1629,7 @@ export const ar: Record<ShopMessageKey, string> = {
   "gift.empty": "لم يبق في بطاقة الهدية رصيد.",
   "order.voucherGone": "توقف الرمز عن العمل أثناء إتمامك الطلب. لم يُخصم أي مبلغ.",
   "order.cartChanged": "تغيّرت سلتك أثناء إتمام هذا الطلب، لذلك لم يُسجَّل مرة ثانية. راجع طلباتك قبل المحاولة من جديد.",
+  "order.totalMoved": "تغيّر الإجمالي أثناء إتمام الطلب. راجع الإجمالي الجديد ثم أكّد مرة أخرى.",
   /* جانب الإدارة: إصدارها. */
   "promotion.needsStore": "اختر المتجر الذي يخص هذا الرمز منتجاته.",
   "promotion.needsProducts": "اختر منتجاً واحداً على الأقل.",

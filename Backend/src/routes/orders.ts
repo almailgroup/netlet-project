@@ -30,6 +30,7 @@ import {
   setLineFulfilment,
 } from "../services/orders.js";
 import { resolveActor } from "../services/inventory.js";
+import { totalMovedSince } from "../services/shownTotal.js";
 import { fileClaim, ParcelCareRefused, rateDelivery } from "../services/parcelCare.js";
 import { MAX_DELIVERY_COMMENT } from "../../../Shared/commerce/deliveryRatings.js";
 import { MAX_CLAIM_DESCRIPTION } from "../../../Shared/commerce/damageClaims.js";
@@ -370,8 +371,18 @@ export const ordersRouter = router({
         productId: z.string().min(1).max(191),
         code: z.string().trim().min(2).max(16),
       })).max(MAX_PRODUCT_REFERRALS).optional(),
+      /* The bag's total as the page showed it (`cart.total.amount`). A total
+         that has moved since — a price, a delivery fee, a code, the tax —
+         refuses the order before anything is taken, so the shopper confirms
+         the figure they will pay (`totalMovedSince`). Optional: an app from
+         before it sends none and is placed at the price of the moment, as
+         every order was. */
+      expectTotal: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/).nullish(),
     }))
     .mutation(async ({ ctx, input }) => {
+      if (input.expectTotal != null && await totalMovedSince(input.cartId, input.skip, input.expectTotal)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "order.totalMoved" });
+      }
       try {
         const placed = await placeOrder(input.cartId, {
           email: ctx.user.email,
