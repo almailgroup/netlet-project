@@ -64,6 +64,7 @@ import { convertFromDinars } from "@shared/commerce/currency";
 import AuthDialog from "@/components/auth/AuthDialog";
 import { addressToUse, readLastAddressId, rememberAddress } from "@/lib/lastAddress";
 import { ConfirmOrderDialog } from "@/components/checkout/ConfirmOrder";
+import { pressGate } from "@/lib/pressGate";
 import { OrderPlaced } from "@/components/checkout/OrderPlaced";
 import { playOrderChime, primeOrderChime } from "@/lib/orderChime";
 import { heldClaims } from "@/lib/giftClaims";
@@ -153,6 +154,7 @@ export default function Checkout() {
      order placed, said over the page until the shopper leaves it. */
   const [confirming, setConfirming] = useState<{ total: string } | null>(null);
   const [placed, setPlaced] = useState<{ reference: string; total: string } | null>(null);
+  const [placeGate] = useState(() => pressGate());
   const place = trpc.orders.place.useMutation({
     onSuccess: reply => {
       setPlaced({ reference: reply.reference, total: confirming?.total ?? totalText ?? "" });
@@ -270,7 +272,10 @@ export default function Checkout() {
     setConfirming({ total: totalText });
   };
   const confirmPlace = () => {
-    if (!cart || !address || place.isPending) return;
+    /* `isPending` arrives a moment after the press: a double-click sent the
+       order twice, and the second press's refusal was said over the first's
+       order placed. */
+    if (!cart || !address || !placeGate(place.isPending)) return;
     pressHaptic();
     /* In the press itself: a phone plays the sound only from inside one. */
     primeOrderChime();

@@ -800,7 +800,15 @@ page uses. Two presses and a dialog, never one.
 **Signing out asks first**, from the menu and from the account page. `ConfirmDialog` is what asks, and its confirm button
 carries the verb rather than "OK" — somebody who opened it by accident reads
 the button, not the paragraph. Cancel takes focus on open, so a stray Enter
-gives the safe answer.
+gives the safe answer. **Its confirm lands once** (`lib/pressGate.ts`): the
+button greyed out on the caller's `pending`, which React Query reports a
+moment after the click, so a double-click on "Spend 1,000 points" bought a
+month of membership twice. The gate lets the first press of a burst through,
+no other within `PRESS_GATE_MS` (a second) and none while pending; checkout's
+Confirm order asks the same gate (one order was placed either way, but the
+second press's "not placed a second time" was said over the order placed).
+A button that sends something the server would do twice needs the gate, not
+`isPending` alone (`pressGate.test.ts`).
 
 **Sign-in throttling counts in Postgres, not in memory.** The
 `express-rate-limit` layer in `_core/security.ts` is still there and still

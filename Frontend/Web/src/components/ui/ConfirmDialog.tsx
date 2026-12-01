@@ -21,7 +21,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useOverlay } from "@/hooks/useOverlay";
 import { useHeldWhileOpen, usePresence } from "@/hooks/usePresence";
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { pressGate } from "@/lib/pressGate";
 
 export function ConfirmDialog({
   open,
@@ -63,6 +64,9 @@ export function ConfirmDialog({
 }) {
   const { t } = useTranslation();
   const titleId = useId();
+  /* The confirm lands once: `pending` arrives a moment after the click, and a
+     double-click in that moment bought a month of membership twice. */
+  const [gate] = useState(() => pressGate());
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useOverlay(open, onClose);
@@ -110,7 +114,7 @@ export function ConfirmDialog({
         <div className="mt-6 flex flex-wrap gap-2.5">
           {shown.confirmHidden ? null : <button
             type="button"
-            onClick={onConfirm}
+            onClick={() => { if (gate(pending)) onConfirm(); }}
             disabled={pending || confirmDisabled}
             className={`pressable inline-flex h-12 min-w-[7.5rem] flex-1 items-center justify-center gap-2 rounded-full px-5 text-white shadow-[0_6px_16px_rgba(10,40,90,.16)] transition disabled:opacity-60 disabled:shadow-none ${
               shown.tone === "danger" ? "bg-[#8c2f22] hover:bg-[#7a2a1e]" : "bg-[#0a285a] hover:bg-[#0d3372]"

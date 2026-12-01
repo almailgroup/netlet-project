@@ -908,6 +908,14 @@ were widened each time one got past them, on the website and in the app.
     notification settings left it saying "we'll email you" — for five
     minutes on the website and for the rest of the session in the app. The
     switch now updates what "Notify me" says, on both.
+94. **A double-click bought a month of membership twice.** On the website,
+    double-clicking "Spend 1,000 points" in the membership question spent
+    2,000 points for two months. Every "Are you sure?" question on the
+    website now takes one press, however fast the second comes. The same
+    double-click on checkout's "Confirm order" placed one order (the server
+    already made sure) but then showed "not placed a second time" over the
+    order placed; it takes one press too. The app's questions are the
+    system's own and close on the first tap.
 
 
 #### Left for the owner (found tonight, not changed)

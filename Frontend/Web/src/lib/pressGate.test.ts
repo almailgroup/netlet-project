@@ -1,0 +1,56 @@
+/**
+ * A confirm lands once, however fast it is pressed again.
+ *
+ * `ConfirmDialog`'s button greyed out on `pending`, which React Query reports
+ * a moment after the click, so a double-click got two confirms through: two
+ * months of membership bought with points from one "Spend 1,000 points"
+ * (`.scratch/membership-double.mjs`: 2 purchases, 2,000 points). The gate
+ * answers once for a burst of presses, and never while the act is pending.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { PRESS_GATE_MS, pressGate } from "./pressGate";
+
+describe("the press gate", () => {
+  it("lets the first press through and holds a second in the same moment", () => {
+    let now = 1_000;
+    const gate = pressGate(PRESS_GATE_MS, () => now);
+    expect(gate()).toBe(true);
+    now += 5;
+    expect(gate()).toBe(false);
+    now += 200;
+    expect(gate()).toBe(false);
+  });
+
+  it("lets a deliberate press through once the moment has passed", () => {
+    let now = 0;
+    const gate = pressGate(PRESS_GATE_MS, () => now);
+    expect(gate()).toBe(true);
+    now += PRESS_GATE_MS;
+    expect(gate()).toBe(true);
+  });
+
+  it("holds every press while the act is pending", () => {
+    let now = 0;
+    const gate = pressGate(PRESS_GATE_MS, () => now);
+    now += 10 * PRESS_GATE_MS;
+    expect(gate(true)).toBe(false);
+    expect(gate(false)).toBe(true);
+  });
+
+  it("is what checkout's Confirm order asks", () => {
+    /* One order, but the second press's refusal ("not placed a second time")
+       was said over the order placed (`.scratch/confirm-double.mjs`). */
+    const checkout = readFileSync(resolve(__dirname, "../pages/Checkout.tsx"), "utf8");
+    const start = checkout.indexOf("const confirmPlace = () => {");
+    expect(start).toBeGreaterThan(-1);
+    expect(checkout.slice(start, checkout.indexOf("place.mutate(", start))).toMatch(/!placeGate\(place\.isPending\)/);
+  });
+
+  it("is what the confirmation dialog's button asks", () => {
+    const dialog = readFileSync(resolve(__dirname, "../components/ui/ConfirmDialog.tsx"), "utf8");
+    expect(dialog).toContain("pressGate(");
+    expect(dialog).not.toMatch(/onClick=\{onConfirm\}/);
+  });
+});
