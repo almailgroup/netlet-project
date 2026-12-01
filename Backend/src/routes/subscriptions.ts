@@ -46,6 +46,9 @@ export const subscriptionsRouter = router({
       addressId: rowId,
       /* The shape only; whether it is tomorrow or later is the rule's answer. */
       firstRunOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      /* The price of one as the panel showed it: a price that moved since is
+         refused, never promised unseen. Optional, for an app from before it. */
+      expectPrice: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/).nullish(),
     }))
     .mutation(({ ctx, input }) => guard(() => subscribe(ctx.user.id, input))),
 

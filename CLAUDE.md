@@ -6865,6 +6865,18 @@ line, like an agreed price, and the lower of the two wins rather than both)
 and it is an advertised discount, so it applies only while the store's permit
 is valid, decided on the read and at every run.
 
+**And the ceiling is the price the panel showed, not the price at the
+press.** `subscribe` froze `liveTerms`' price as it stood when Subscribe was
+pressed, so a price raised a moment before became the price promised — the
+order's `expectTotal` gap (see Orders), in the one feature whose whole point
+is a promise about price. The panel's figure and the server's are one shared
+function, `subscriberPrice`, of the same price and percent, so the panel sends
+it (`expectPrice`) and a price that moved either way is
+`subscriptions.priceMoved`; the web reads the product again so the panel shows
+the new one. Optional, for an app that sends none. `subscriptions.test.ts`
+raises the price behind a shown 9.000 (it started a standing order at 10.800
+before the fix).
+
 **A run is claimed before it is placed** — an `UPDATE` whose predicate is the
 due date moves the date on first — so a doubled scheduler places one order
 and a failed run is not retried in a loop. Each run is an ordinary order on a

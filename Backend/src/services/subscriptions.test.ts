@@ -88,6 +88,16 @@ const request = (overrides: Partial<{ quantity: number; intervalWeeks: number; a
 });
 
 describe("subscribing", () => {
+  it("is refused when the price moved after the panel showed it, and starts nothing", async () => {
+    /* The panel showed 9.000 a unit: 10.000 less the store's ten percent. */
+    await db.update(productVariants).set({ price: "12.000" }).where(eq(productVariants.id, ids.riceVariant));
+    await expect(subs.subscribe(people.noura.id, { ...request(), expectPrice: "9.000" })).rejects.toMatchObject({ reason: "subscriptions.priceMoved" });
+    expect(await db.select().from(subscriptions)).toHaveLength(0);
+    /* Read again, the new price is the one promised — however it is written. */
+    const sub = await subs.subscribe(people.noura.id, { ...request(), expectPrice: "10.8" });
+    expect(sub.priceCeiling).toBe("10.800");
+  });
+
   it("agrees the subscriber's price as the ceiling, and places nothing yet", async () => {
     const sub = await subs.subscribe(people.noura.id, request());
     expect(sub.priceCeiling).toBe("9.000");

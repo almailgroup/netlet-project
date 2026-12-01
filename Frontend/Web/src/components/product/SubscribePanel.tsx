@@ -68,7 +68,13 @@ function Panel({ percent, variant, quantity }: { percent: number; variant: Produ
       setOpen(false);
       void utils.subscriptions.mine.invalidate();
     },
-    onError: error => toast.error(tError(error.message)),
+    onError: error => {
+      toast.error(tError(error.message));
+      /* A refusal is often the product having moved under the page — its
+         price, above all (`subscriptions.priceMoved`) — so it is read again
+         and the panel shows what subscribing costs now. */
+      void utils.commerce.products.byHandle.invalidate();
+    },
   });
   const count = Math.min(quantity, MAX_SUBSCRIPTION_QUANTITY);
 
@@ -102,7 +108,9 @@ function Panel({ percent, variant, quantity }: { percent: number; variant: Produ
             const problem = subscriptionProblem({ intervalWeeks, quantity: count, firstRunOn }, today);
             setDayProblem(problem);
             if (problem) { document.getElementById(dayId)?.focus(); return; }
-            if (chosen) create.mutate({ variantId: Number(variant.id), quantity: count, intervalWeeks, addressId: chosen, firstRunOn });
+            /* With the price of one this panel shows: a standing order is a
+               promise about price, and one that moved since is refused. */
+            if (chosen) create.mutate({ variantId: Number(variant.id), quantity: count, intervalWeeks, addressId: chosen, firstRunOn, expectPrice: unit });
           }}
         >
           <label className="block">

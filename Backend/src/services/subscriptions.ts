@@ -47,6 +47,7 @@ import {
 } from "../../../Shared/commerce/subscriptions.js";
 import { discountAllowed } from "../../../Shared/inventory/discountLicence.js";
 import { getDb } from "./db.js";
+import { toFils } from "../../../Shared/money.js";
 import { OrderRefused, placeOrder } from "./orders.js";
 import { violatesUnique } from "../core/describeError.js";
 
@@ -62,7 +63,8 @@ export type SubscriptionRefusal =
   | "subscriptions.tooMany"
   | "subscriptions.cancelled"
   | "subscriptions.notPaused"
-  | "subscriptions.priceChanged";
+  | "subscriptions.priceChanged"
+  | "subscriptions.priceMoved";
 
 export class SubscriptionRefused extends Error {
   constructor(readonly reason: SubscriptionRefusal) {
@@ -120,6 +122,14 @@ export type SubscribeRequest = {
   intervalWeeks: number;
   addressId: number;
   firstRunOn: string;
+  /**
+   * The price of one the panel showed, the subscriber's saving taken off. A
+   * standing order is a promise about price, so one started at a price that
+   * moved between the panel being drawn and the press is refused for the
+   * shopper to see the new one (an order's `expectTotal`). Absent from an app
+   * that sends none.
+   */
+  expectPrice?: string | null;
 };
 
 /**
@@ -134,6 +144,9 @@ export async function subscribe(userId: number, request: SubscribeRequest, now =
   const terms = await liveTerms(db, request.variantId);
   if (terms.kind === "unavailable") throw new SubscriptionRefused("subscriptions.unavailable");
   if (terms.kind === "notOffered") throw new SubscriptionRefused("subscriptions.notOffered");
+  if (request.expectPrice != null && toFils(request.expectPrice) !== toFils(terms.price)) {
+    throw new SubscriptionRefused("subscriptions.priceMoved");
+  }
   if (!(await addressOf(db, userId, request.addressId))) throw new SubscriptionRefused("subscriptions.unknownAddress");
 
   const [{ count }] = await db

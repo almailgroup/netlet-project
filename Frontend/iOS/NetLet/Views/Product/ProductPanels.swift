@@ -675,7 +675,7 @@ struct SubscribePanel: View {
         day.timeZone = TimeZone(identifier: "Asia/Kuwait")
         var started: StartedSubscription?
         if await app.attempt({
-            started = try await app.services.api.call(API.subscribe, .init(variantId: id, quantity: count, intervalWeeks: interval, addressId: address, firstRunOn: day.string(from: firstRun)))
+            started = try await app.services.api.call(API.subscribe, .init(variantId: id, quantity: count, intervalWeeks: interval, addressId: address, firstRunOn: day.string(from: firstRun), expectPrice: unit.amount))
         }), let started {
             app.toast(l.t("subscribe.done", ["date": OrderWording.day(started.nextRunOn, language: l.current)]))
             open = false

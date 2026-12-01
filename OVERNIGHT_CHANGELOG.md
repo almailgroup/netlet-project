@@ -856,6 +856,14 @@ were widened each time one got past them, on the website and in the app.
     changed before you confirmed…"), nothing is spent, and the card shows the
     new cost. Walked on the website in both languages; the app sends the cost
     it showed from its next build.
+86. **And for Subscribe & Save.** A standing order promises a price, and it
+    froze whatever the price was at the press rather than the one its panel
+    showed. The panel and the server work the subscriber's price out with the
+    same shared function, so the panel now sends its figure and a price that
+    moved is refused: "The price changed before you subscribed. Check the new
+    price, then subscribe again." The product is read again so the panel
+    shows the new price. Subscribe & Save is still switched off on the shop
+    unless turned on under Features.
 
 
 #### Left for the owner (found tonight, not changed)
@@ -874,14 +882,6 @@ were widened each time one got past them, on the website and in the app.
   invoice the same thing was plainly wrong and is fixed (79); on the cards it
   is a matter of taste: the names could sit on the right, under each other
   with the prices, if preferred.
-- **Subscribe & Save freezes the price at the press, not the price its
-  page showed.** The same gap as 84 and 85, in the one place still open: a
-  standing order's price ceiling is read when Subscribe is pressed, so a
-  price raised a moment before becomes the price promised. Subscribe & Save
-  is switched off on the shop unless turned on under Features, so it was
-  left: closing it properly means the server quoting the subscriber's price
-  to the page first, rather than the page working it out. Worth doing before
-  the switch is turned on.
 
 ## Night of 18–19 November 2026
 

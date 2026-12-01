@@ -413,6 +413,9 @@ extension API {
         let intervalWeeks: Int
         let addressId: Int
         let firstRunOn: String
+        /// The price of one the panel showed: a price that moved since is
+        /// refused (`subscriptions.priceMoved`), never promised unseen.
+        var expectPrice: String? = nil
     }
 
     static let productReviews = Procedure<ProductReviewsInput, ProductReviewsPage>(query: "reviews.forProduct")
