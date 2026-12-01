@@ -271,7 +271,9 @@ export function OrderAfterSales({ reference, detail, trackFirst = false, refundF
      the item it was asked from, when it was. */
   const act = (action: OrderHelpAction, lineId?: number) => {
     if (action === "cancel") { setAsking(true); return; }
-    if (action === "buyAgain") { again.mutate({ reference, cartId }); return; }
+    /* One at a time: a second press while the first is on its way would put
+       everything in the bag twice. */
+    if (action === "buyAgain") { if (!again.isPending) again.mutate({ reference, cartId }); return; }
     if (action === "rate") {
       const first = lineId ?? detail.lines.find(line => !line.review && line.reviewEligibility.allowed)?.id;
       if (first !== undefined) onRate(first);
