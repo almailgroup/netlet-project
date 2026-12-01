@@ -459,7 +459,7 @@ function ProductTable({ actor }: { actor: Actor }) {
             </ul>
 
             {/* Wider: the table. */}
-            <div className={`hidden overflow-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] md:block ${products.isFetching ? "opacity-70" : ""}`}>
+            <div className={`hidden overflow-x-auto overflow-y-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] md:block ${products.isFetching ? "opacity-70" : ""}`}>
               <table className="w-full text-start text-[14px]">
                 <thead className="border-b border-[#e1e7ef] bg-[#fafbfd] text-[13px] text-[#536b8c]">
                   <tr>
@@ -474,7 +474,7 @@ function ProductTable({ actor }: { actor: Actor }) {
                     ) : null}
                     <th scope="col" className="px-4 py-3 text-start font-semibold">{t("admin.columnProduct")}</th>
                     {showVendor ? <th scope="col" className="px-4 py-3 text-start font-semibold">{t("admin.columnVendor")}</th> : null}
-                    <th scope="col" className="px-4 py-3 text-start font-semibold">{t("admin.columnCategory")}</th>
+                    <th scope="col" className="hidden px-4 py-3 text-start font-semibold xl:table-cell">{t("admin.columnCategory")}</th>
                     <th scope="col" className="px-4 py-3 text-start font-semibold">{t("admin.columnStatus")}</th>
                     <th scope="col" className="px-4 py-3 text-end font-semibold">{t("admin.columnStock")}</th>
                     <th scope="col" className="px-4 py-3 text-end font-semibold">{t("admin.columnPrice")}</th>
@@ -512,7 +512,10 @@ function ProductTable({ actor }: { actor: Actor }) {
                               <p className="mt-0.5 text-[12px] ink-muted">
                                 {conditionOf(row.attributes) === "refurbished" ? <><RefurbishedPill /> </> : null}
                                 {row.variants.length === 1 ? t("admin.variantOne") : t("admin.variantCount", { count: row.variants.length })}
-                                {row.variants[0]?.sku ? <> · <bdi>{row.variants[0].sku}</bdi></> : null}
+                                {row.variants[0]?.sku ? <> · <bdi className="whitespace-nowrap">{row.variants[0].sku}</bdi></> : null}
+                                {/* Its own column only from xl: below that the
+                                    eight columns did not fit a tablet. */}
+                                {row.categoryName ? <span className="xl:hidden"> · {departmentName(row.categoryName)}</span> : null}
                               </p>
                             </div>
                           </div>
@@ -527,7 +530,7 @@ function ProductTable({ actor }: { actor: Actor }) {
                             ) : <span dir="auto" className="text-[#536b8c]">{row.vendorName ?? `#${row.vendorId}`}</span>}
                           </td>
                         ) : null}
-                        <td className="px-4 py-3 text-[#536b8c]">{departmentName(row.categoryName)}</td>
+                        <td className="hidden px-4 py-3 text-[#536b8c] xl:table-cell">{departmentName(row.categoryName)}</td>
                         <td className="px-4 py-3"><StatusPill status={row.status} /></td>
                         <td className="px-4 py-3 text-end tabular-nums">
                           {stock === 0

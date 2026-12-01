@@ -1013,6 +1013,10 @@ was fixed and walked again after.
      a counted product in steps of two answered "something went wrong" (a
      500) rather than refusing the input, and so did two more rules of the
      same kind. Each is the ordinary "not in the shape we expected" now.
+112. **The portal's products table did not fit a tablet**: at 768 and 1024
+     the delete button at each row's end was cut off and nearly every name
+     read as one word. The department moves under the name below a wide
+     screen, every name is whole and the table fits, in both languages.
 
 
 #### Left for the owner (found tonight, not changed)

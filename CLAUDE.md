@@ -9263,6 +9263,12 @@ rather than as more to see (`Segmented.test.ts`; the app's
 `testAChoiceInACardIsDrawnWhole`). Products and Vendors had each drawn their
 own scrolling copy of it, and Vendors cut "Suspended" at 390; both are
 `Segmented` now, and the test fails on a portal page that draws its own.
+**The products table fits a tablet**: its eight columns came to 741px in a
+box of 702 that clipped (`overflow-hidden`, for its corners), so each row's
+delete button was cut off at 768 and 1024 and 22 of 24 names read as one
+word ("Laptop…"). The department is its own column only from `xl` and joins
+the line under the name below that, the box scrolls rather than clips, and a
+SKU never breaks at its hyphens (`productsTable.test.ts`).
 
 **A portal form says its own problems too**: it is `noValidate`, asks
 `useFormProblems` on submit (each box's problem said under it once Submit is
