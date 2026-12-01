@@ -824,7 +824,8 @@ one name. Both are gated now, and a list's rows (adding a saved product,
 moving an item) each have their own gate (`useRowPressGate`), so a quick
 press down the list is never taken for an echo. The portal's "Add a variant"
 had no guard at all (two clicks, two blank variants at nothing) and asks it
-too.
+too, and so does a review's Publish (the second press's "already reviewed"
+left the form open over a review that had been saved).
 
 **Sign-in throttling counts in Postgres, not in memory.** The
 `express-rate-limit` layer in `_core/security.ts` is still there and still

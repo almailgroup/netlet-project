@@ -28,6 +28,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Thumb } from "@/components/product/Thumb";
 import { useOverlay } from "@/hooks/useOverlay";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { preparePhoto } from "@/lib/preparePhoto";
 import { pressHaptic } from "@/lib/haptics";
 import { trpc } from "@/lib/trpc";
@@ -80,6 +81,9 @@ export function ReviewDialog({ target, onClose, onDone }: {
   const edit = trpc.reviews.edit.useMutation();
   const remove = trpc.reviews.remove.useMutation();
   const pending = write.isPending || edit.isPending;
+  /* One send per press: React Query hears only the last of two calls, so a
+     double-click's "already reviewed" left the form open over a saved review. */
+  const gate = usePressGate();
 
   useOverlay(true, () => { if (!pending && !confirming) onClose(); });
   useEffect(() => { window.setTimeout(() => heading.current?.focus(), 40); }, []);
@@ -117,6 +121,7 @@ export function ReviewDialog({ target, onClose, onDone }: {
     event.preventDefault();
     if (rating === 0) { setProblem("rating"); firstStar.current?.focus(); return; }
     if (contactFindings(`${title}\n${body}`).length > 0) { setProblem("words"); bodyBox.current?.focus(); return; }
+    if (!gate(pending)) return;
     const fields = { rating, title: title.trim() || null, body: body.trim() || null, photos };
     const fail = (error: { message: string }) => toast.error(tError(error.message));
     // Editing rather than re-writing when one already exists: the order line

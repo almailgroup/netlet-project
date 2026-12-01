@@ -95,6 +95,15 @@ describe("the press gate", () => {
     expect(source.slice(move - 120, move)).toMatch(/if \(!rowGate\(`move:\$\{itemId\}`\)\) return;/);
   });
 
+  /* A review's Publish: the second press's "already reviewed" was the answer
+     heard, so the form stayed open over a review that had been saved. */
+  it("is what a review's Publish asks before sending", () => {
+    const source = readFileSync(resolve(__dirname, "../components/reviews/ReviewDialog.tsx"), "utf8");
+    const start = source.indexOf("const submit = (event: React.FormEvent) => {");
+    const send = source.indexOf("const fields = {", start);
+    expect(source.slice(start, send)).toMatch(/if \(!gate\(pending\)\) return;/);
+  });
+
   it("is what the confirmation dialog's button asks", () => {
     const dialog = readFileSync(resolve(__dirname, "../components/ui/ConfirmDialog.tsx"), "utf8");
     /* Fresh for each opening: the removal question is one dialog site-wide. */
