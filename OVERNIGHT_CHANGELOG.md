@@ -948,7 +948,9 @@ were widened each time one got past them, on the website and in the app.
 100. **A double-click on a return request said "already in progress" beside
      "Approved".** The return was made once, but the second press's refusal
      showed too. Asking for a return, filing a warranty claim, asking for a
-     price and starting Subscribe & Save now take one press.
+     price and starting Subscribe & Save now take one press. In the app the
+     same forms — a return, a refund across items, a warranty claim, a review
+     and a gift claim — now ignore a second tap while the first is sending.
 
 
 #### Left for the owner (found tonight, not changed)

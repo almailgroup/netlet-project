@@ -214,6 +214,8 @@ struct LineReturnPanel: View {
             app.toast(l.t("returns.needsReason"))
             return
         }
+        // Once: a second tap can start its task before the first has set this.
+        guard !sending else { return }
         sending = true
         defer { sending = false }
         var answer = "requested"

@@ -38,3 +38,24 @@ describe("the app's hand-over to a person", () => {
   });
 });
 
+/* The app's forms the server takes once: each sets its busy flag inside the
+   send's task, so two taps that both got in before the first ran sent twice,
+   and the second's "there is already one" was said after the first's success —
+   the website's double-click (`pressGate.test.ts`). Each returns at once while
+   one is already sending. */
+describe("the app's one-shot forms", () => {
+  it.each([
+    ["NetLet/Views/Account/OrderCarePanels.swift", "private func submit() async {", "sending"],
+    ["NetLet/Views/Account/OrderActions.swift", "private func send() async {", "sending"],
+    ["NetLet/Views/Account/OrderAfterSales.swift", "private func send() async {", "sending"],
+    ["NetLet/Views/Reviews/ReviewSheet.swift", "private func submit() async {", "sending"],
+    ["NetLet/Views/Info/GiftListsView.swift", "private func claim(_ variant: ProductVariant?) async {", "working"],
+  ])("%s sends once", (file, signature, flag) => {
+    const source = readFileSync(path.join(IOS, file), "utf8");
+    const start = source.indexOf(signature);
+    expect(start, `${signature} is not in ${file}`).toBeGreaterThan(-1);
+    const head = source.slice(start, source.indexOf(`${flag} = true`, start));
+    expect(head).toContain(`guard !${flag} else { return }`);
+  });
+});
+

@@ -225,6 +225,8 @@ struct WarrantySheet: View {
             Haptics.refused()
             return
         }
+        // Once: a second tap can start its task before the first has set this.
+        guard !sending else { return }
         sending = true
         defer { sending = false }
         let words = problemText.trimmingCharacters(in: .whitespacesAndNewlines)

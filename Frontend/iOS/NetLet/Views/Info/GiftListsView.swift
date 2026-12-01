@@ -484,6 +484,8 @@ private struct GiftRow: View {
             return
         }
         guard case .from(let shownAs) = giverFor() else { return }
+        // Once: a second tap can start its task before the first has set this.
+        guard !working else { return }
         working = true
         defer { working = false }
         let worked = await app.attempt(done: "gift.claimed_toast", fallback: "gift.loadFailed") {
