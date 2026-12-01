@@ -1,0 +1,13 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "firstName": null,
+        "lastName": null,
+        "phone": "+96550123456",
+        "gender": null,
+        "birthday": null
+      }
+    }
+  }
+}

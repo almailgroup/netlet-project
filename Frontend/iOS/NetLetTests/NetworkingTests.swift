@@ -1724,6 +1724,15 @@ final class FixtureDecodingTests: XCTestCase {
         // The profile photo: the shop keeps one, and the demo shopper has none yet.
         let photo = try await shopper.call(API.profilePhoto)
         XCTAssertEqual(photo, ProfilePhotoInfo(ready: true, url: nil))
+        // An account made with a phone number: the proven number is the
+        // driver's (`rememberDriverPhone`), and nothing else is known yet. With
+        // no recording, the picture of its profile said the details could not
+        // be loaded.
+        let phone = TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "phone"))
+        let byPhone = try await phone.call(API.profileDetails)
+        XCTAssertEqual(byPhone.phone, "+96550123456")
+        XCTAssertNil(byPhone.firstName)
+        XCTAssertNil(byPhone.gender)
     }
 
     func testAProcedureWithNoRecordingIsNotFoundRatherThanInvented() async {
