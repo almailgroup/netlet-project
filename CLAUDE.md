@@ -11520,9 +11520,13 @@ then 1,193 KB (340 KB), the words for sets made by arrangement and
 for buying membership with points in both languages — then 893 KB
 (260 KB), **the portal's words having left it**, then 594 KB (178 KB),
 **the shop's later pages' words having left it too** (see "The words are three
-files" below), and is 599 KB (180 KB) now, the page-wide focus rescue
+files" below), then 599 KB (180 KB), the page-wide focus rescue
 (`focusRescue.ts`, started in `main.tsx`) and Picked for you's names for what
-it learned from (`tasteWords.ts`) — what is left the shop's frame, the home
+it learned from (`tasteWords.ts`), and is 604 KB (181 KB) now, the Arabic
+keyboard's digits in number boxes (`typedDigits.ts`, started in `main.tsx`),
+the press gate (`pressGate.ts`) and the words for a read that could not be
+loaded, in both languages — measured against a build of the commit that
+wrote 599 — what is left the shop's frame, the home
 page and the words they and the shared rules ask for:
 the
 shop's frame, the page template and the navigation layer (see "One frame, one
