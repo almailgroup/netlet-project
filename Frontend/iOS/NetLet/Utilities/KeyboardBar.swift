@@ -114,7 +114,9 @@ enum KeyboardBar {
         configuration.image = UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold))
         configuration.imagePadding = 6
         configuration.cornerStyle = .capsule
-        configuration.baseBackgroundColor = UIColor(Brand.navy)
+        // The navy *fill*: `Brand.navy` is navy words, white in the dark, and
+        // made Done a blank white pill there.
+        configuration.baseBackgroundColor = UIColor(Brand.navyFill)
         configuration.baseForegroundColor = .white
         // A white rim, so over a navy button showing through the row Done
         // reads as its own control: "Send code" and Done ran into one pill.

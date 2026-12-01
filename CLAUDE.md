@@ -13956,7 +13956,13 @@ product, the cart, checkout, the account, sign-in, the search sheet,
 Preferences, the Wallet, an order, the invoice (white paper), the assistant,
 the preview, the pin map, Deals, Your profile and the portal's products and
 dashboard — read as meant in both languages. Not yet seen on a phone from
-this sandbox.
+this sandbox. **A navy fill under white words is `navyFill`, never `navy`**:
+the keyboard's Done (`KeyboardBar`, UIKit) filled its pill with
+`UIColor(Brand.navy)`, so in the dark it was a blank white pill, white words
+on white — over the search sheet in every dark picture until it was read for
+what the keyboard covered. `swiftNavyFill.test.ts` fails on a UIKit fill or a
+SwiftUI background in `Brand.navy`; a stroke, a mark's tint or a spinner in it
+is a mark, and white in the dark is right for those.
 
 **TestFlight uploads by itself after every green iOS run on a push to
 `main`** (`testflight.yml`, on `workflow_run`), on the owner's word — it was

@@ -1002,6 +1002,9 @@ was fixed and walked again after.
      could not be loaded**: the demo had no recording for that account.
      The server saves the proven number as the driver's at a phone
      sign-up, so the recording is that number.
+109. **In the app's dark mode the keyboard's Done was a blank white pill**:
+     white words on a fill that turns white in the dark. It is the navy
+     fill now, and a test fails on that mistake anywhere in the app.
 
 
 #### Left for the owner (found tonight, not changed)
