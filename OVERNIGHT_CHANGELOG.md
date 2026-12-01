@@ -1005,6 +1005,10 @@ was fixed and walked again after.
 109. **In the app's dark mode the keyboard's Done was a blank white pill**:
      white words on a fill that turns white in the dark. It is the navy
      fill now, and a test fails on that mistake anywhere in the app.
+110. **In the app's dark mode the Wallet's points card had dark words on
+     its blue**: "Your NetLet points" and the lines under the balance were
+     given near-black dark values though the card stays blue. They stay
+     light now, 5.4:1 and 6.2:1 on the card, and a test measures them.
 
 
 #### Left for the owner (found tonight, not changed)

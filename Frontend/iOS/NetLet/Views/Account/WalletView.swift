@@ -143,8 +143,11 @@ struct PointsWallet: View {
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
-    private static let soft = Color(light: 0xC9D3E3, dark: 0x1E2839)
-    private static let bright = Color(light: 0xE3E8F0, dark: 0x1E2838)
+    /// The card's quieter and brighter words. The card stays blue in the dark
+    /// (`Brand.navyFill`), so these stay light there: near-black dark values
+    /// read dark on blue (`DarkModeTests`).
+    static let soft = Color(light: 0xC9D3E3, dark: 0xDCE4F0)
+    static let bright = Color(light: 0xE3E8F0, dark: 0xF1F4F9)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

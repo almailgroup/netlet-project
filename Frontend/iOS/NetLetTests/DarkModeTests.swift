@@ -61,6 +61,23 @@ final class DarkModeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(contrast(UIColor(Brand.muted).resolvedColor(with: darkTraits), UIColor(hex: 0x171C27)), 4.5)
     }
 
+    /// The points card stays blue in the dark (`Brand.navyFill`), so its words
+    /// stay light. They were given near-black dark values, and "Your NetLet
+    /// points" and the lines under the balance read dark on blue (the CI's
+    /// dark picture of the Wallet).
+    func testThePointsCardsWordsStayLightOnItsBlue() {
+        let darkTraits = UITraitCollection(userInterfaceStyle: .dark)
+        let lightTraits = UITraitCollection(userInterfaceStyle: .light)
+        for traits in [darkTraits, lightTraits] {
+            let card = UIColor(Brand.navyFill).resolvedColor(with: traits)
+            for (name, ink) in [("soft", PointsWallet.soft), ("bright", PointsWallet.bright)] {
+                let resolved = UIColor(ink).resolvedColor(with: traits)
+                XCTAssertGreaterThanOrEqual(contrast(resolved, card), 4.5,
+                                            "The card's \(name) words are \(contrast(resolved, card)):1 on its blue (\(traits.userInterfaceStyle == .dark ? "dark" : "light")).")
+            }
+        }
+    }
+
     // MARK: - Measuring
 
     /// The mean luminance (0…1) of the logo's letters: its opaque pixels
