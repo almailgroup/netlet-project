@@ -12854,6 +12854,32 @@ Tests' times wander by twenty seconds between two runs of the same tree, a
 different test each time. A wait for something to go is 20 seconds, as the
 waits for something to come are, and a failure there says what the box held.
 **Read the step log before deciding a red test is the commit's.**
+**And a failed UI test keeps a recording of its screen, which a session
+can watch.** The next run (46506032367) failed on another test,
+`AppLockUITests`' "Unlocking did not open NetLet", on a Mac that took 25
+seconds to launch the app. The step log could not say why: the press was
+synthesized and the lock stayed for the ten seconds the test waited. The
+`.xcresult` could. Its `Data/` objects are zstd, which Node 22 opens
+(`zlib.zstdDecompressSync`); the object naming the test lists its attachments
+by id, among them `kXCTAttachmentScreenRecording_….mp4` and, on the "Synthesize
+event" step, a property list with the point pressed; and `ffmpeg` is in this
+sandbox, so the recording can be cut into frames and a control's brightness
+read frame by frame (`signalstats`). **Go by the frames' order, never their
+timestamps**, which come out of that file scrambled. It showed the app's own
+first ask come and go, the test's press land on the button's exact centre
+(the button dimmed, as it does under a finger) and then nothing: no ask, no
+redraw, the same pixels to the end. Nothing in the lock ignores a finished
+press while it is locked and not asking, so reading could not tell a finger's
+lift the simulator never delivered from a button that did not act on one —
+**the cause is not established.** So the lock keeps its own account under a
+UI test (`LockTrace` in `UITestHooks.swift`, read from an element named
+"app-lock-trace"): each touch its window is sent (`TracedLockWindow`: down,
+up, or lost when the system takes it back), the button's action, each ask and
+its answer, leaving and returning. The test (`pressUnlock`) presses once more
+only when that account shows the press never became an ask, prints what the
+lock saw as a `TEST-NOTE`, and fails as before when a press did ask and
+NetLet stayed locked; its failure carries the account. The next time it
+happens, the note says which it was.
 **`NetLetUITests` is the proof, and the first UI test target the app has**:
 it opens the home page in both languages, all products, Categories, a product
 and the account from the recordings and moves each the ways a thumb does —

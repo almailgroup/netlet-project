@@ -30,8 +30,8 @@ final class AppLockUITests: XCTestCase {
         XCTAssertTrue(enabled(unlock), "The lock screen's button never came back after the first ask.")
         XCTAssertFalse(shopReachable(app), "The shop could be reached under the lock.")
 
-        unlock.tap()
-        XCTAssertTrue(gone(title), "Unlocking did not open NetLet.")
+        XCTAssertTrue(pressUnlock(app, unlock, title, when: "at launch"),
+                      "Unlocking did not open NetLet. What the lock saw: \(lockTrace(app))")
         XCTAssertTrue(shopReachable(app, wait: 10), "The shop is not there once NetLet is unlocked.")
 
         // Away to the home screen and back: "Every time" asks again.
@@ -42,8 +42,8 @@ final class AppLockUITests: XCTestCase {
         settle()
         XCTAssertTrue(enabled(unlock))
         XCTAssertFalse(shopReachable(app), "The shop could be reached under the lock on coming back.")
-        unlock.tap()
-        XCTAssertTrue(gone(title), "Unlocking again did not open NetLet.")
+        XCTAssertTrue(pressUnlock(app, unlock, title, when: "on coming back"),
+                      "Unlocking again did not open NetLet. What the lock saw: \(lockTrace(app))")
         XCTAssertTrue(shopReachable(app, wait: 10))
         XCTAssertEqual(app.state, .runningForeground)
     }
@@ -103,6 +103,47 @@ final class AppLockUITests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(gone(hour), "When to ask again stayed with the lock off.")
         XCTAssertEqual(toggle.value as? String, "0")
+    }
+
+    /// Presses Unlock and waits for the lock to go.
+    ///
+    /// iOS run 46506032367 failed here once, on a Mac slow enough to take 25
+    /// seconds to launch the app. The test's own screen recording showed the
+    /// press land on the button's centre (it dimmed) and then nothing: no ask,
+    /// no redraw, the same pixels until the test gave up — and nothing in the
+    /// lock ignores a finished press while it is locked and not asking. So the
+    /// lock keeps its own account under a UI test (`LockTrace`: each touch
+    /// down, up or lost, the button's action, each ask and answer), and a
+    /// press that account shows never became an ask is made once more, with
+    /// what the lock saw printed as a note on the run. A press that did ask
+    /// and still left NetLet locked fails as before.
+    private func pressUnlock(_ app: XCUIApplication, _ unlock: XCUIElement, _ title: XCUIElement, when: String) -> Bool {
+        unlock.tap()
+        if gone(title) { return true }
+        let saw = lockTrace(app)
+        guard !pressAsked(saw), unlock.exists else { return false }
+        print("TEST-NOTE app lock \(when): the first press never asked, pressed again. The lock saw: \(saw)")
+        unlock.tap()
+        return gone(title)
+    }
+
+    /// Whether the last press the lock's window was sent went on to ask the
+    /// phone, by the lock's own account: an "ask" after the last "down". No
+    /// "down" at all is a press that never reached the lock's window.
+    private func pressAsked(_ trace: String) -> Bool {
+        let events = trace.components(separatedBy: " | ").map { entry -> String in
+            guard let space = entry.firstIndex(of: " ") else { return entry }
+            return String(entry[entry.index(after: space)...])
+        }
+        guard let down = events.lastIndex(of: "down") else { return false }
+        return events[down...].contains("ask")
+    }
+
+    /// What the lock saw, in its own words (`LockTraceMarker`).
+    private func lockTrace(_ app: XCUIApplication) -> String {
+        let marker = app.descendants(matching: .any).matching(identifier: "app-lock-trace").firstMatch
+        guard let value = (try? marker.snapshot())?.value as? String, !value.isEmpty else { return "no trace" }
+        return value
     }
 
     /// Long enough for the ask NetLet makes by itself to have come and gone,

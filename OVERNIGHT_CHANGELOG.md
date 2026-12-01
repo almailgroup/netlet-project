@@ -814,6 +814,22 @@ were widened each time one got past them, on the website and in the app.
     after the points were spent, the card kept showing the old balance and a
     second press would have bought the months again. After any failure the
     website and the app now read the membership and the points again first.
+82. **The Mac's tests failed a second time, on a different test, and its
+    own screen recording was read.** The Face ID test passed with its longer
+    wait; this time the Face ID *lock* test said "Unlocking did not open
+    NetLet". The run keeps a video of the failed test's screen, and cut into
+    frames it showed the press land on the Unlock button's centre (the button
+    dimmed) and then nothing at all until the test gave up. Nothing in the
+    lock's code ignores a finished press, and the lock screen was the same
+    pixels before and after, so **the cause is not known**: either the
+    simulator never delivered the finger's lift or the button did not act on
+    it. The app now keeps a small account of what the lock sees, in test
+    builds only (touch down, up or lost; the button; each ask and answer),
+    and the test reads it: a press that never became an ask is made once
+    more and noted on the run with the lock's account, and a press that did
+    ask and left NetLet locked still fails. A shopper's app records nothing.
+    Whether a real phone can ever swallow that press is not shown either way;
+    a second press opens it.
 
 
 #### Left for the owner (found tonight, not changed)

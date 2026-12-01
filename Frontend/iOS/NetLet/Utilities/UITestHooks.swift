@@ -214,6 +214,78 @@ private struct ScrollTracePiece: UIViewRepresentable {
     }
 }
 
+/// What the Face ID lock saw, for `AppLockUITests` to say why a press on
+/// Unlock opened nothing. iOS run 46506032367 failed there once: the test's
+/// own screen recording showed the app's first ask come and go, the press
+/// land on the button's centre (it dimmed) and then nothing at all — no ask,
+/// no redraw — until the test gave up, and nothing in the lock's code ignores
+/// a finished press in that state. Reading could not tell a finger's lift the
+/// simulator never delivered from a button that did not act on one. So under
+/// `UITestHooks.on` the lock notes each touch its window is sent (down, up,
+/// or lost when the system takes it back), the button's action, each ask and
+/// its answer, and leaving and returning; a shopper's app records nothing.
+enum LockTrace {
+    private static let lock = NSLock()
+    private static var events: [String] = []
+    private static let began = Date()
+
+    static func note(_ what: String) {
+        guard UITestHooks.on else { return }
+        let at = String(format: "%.1f", Date().timeIntervalSince(began))
+        lock.lock()
+        events.append("\(at) \(what)")
+        if events.count > 40 { events.removeFirst(events.count - 40) }
+        lock.unlock()
+    }
+
+    /// The newest entries that fit in what XCTest reads of one element's
+    /// value (512 characters), oldest first, " | " between them.
+    static var summary: String {
+        lock.lock()
+        defer { lock.unlock() }
+        var kept: [String] = []
+        var length = 0
+        for event in events.reversed() {
+            length += event.count + 3
+            if length > 480 { break }
+            kept.insert(event, at: 0)
+        }
+        return kept.joined(separator: " | ")
+    }
+}
+
+/// The lock's trace as an element a UI test reads ("app-lock-trace"), its
+/// value read live each time it is asked (`ScrollTraceMarker`'s way).
+struct LockTraceMarker: View {
+    var body: some View {
+        if UITestHooks.on {
+            LockTracePiece().frame(width: 1, height: 1)
+        }
+    }
+}
+
+private struct LockTracePiece: UIViewRepresentable {
+    func makeUIView(context: Context) -> LockTraceView { LockTraceView(name: "app-lock-trace") }
+    func updateUIView(_ view: LockTraceView, context: Context) {}
+
+    final class LockTraceView: UIView {
+        init(name: String) {
+            super.init(frame: .zero)
+            isAccessibilityElement = true
+            accessibilityIdentifier = name
+            accessibilityLabel = "app lock trace"
+            isUserInteractionEnabled = false
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override var accessibilityValue: String? {
+            get { LockTrace.summary }
+            set {}
+        }
+    }
+}
+
 /// The scroll's phases into the trace, from iOS 18; nothing otherwise.
 struct ScrollPhaseTrace: ViewModifier {
     func body(content: Content) -> some View {

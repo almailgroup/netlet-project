@@ -213,6 +213,7 @@ final class AppLock {
         if leftAt == nil { leftAt = now }
         askedBySelf = false
         covered = true
+        LockTrace.note("left")
         onChange?()
     }
 
@@ -224,6 +225,7 @@ final class AppLock {
             locked = true
         }
         if !locked { covered = false }
+        LockTrace.note(locked ? "returned locked" : "returned open")
         onChange?()
     }
 
@@ -231,20 +233,26 @@ final class AppLock {
     func becameActive() async {
         guard locked, !asking, !askedBySelf else { return }
         askedBySelf = true
+        LockTrace.note("self-ask")
         await unlock()
     }
 
     /// The lock screen's button, and the ask on arriving.
     func unlock() async {
-        guard locked, !asking else { return }
+        guard locked, !asking else {
+            LockTrace.note("ignored")
+            return
+        }
         guard authenticator.canAsk() else {
             turnOff()
             return
         }
         asking = true
+        LockTrace.note("ask")
         onChange?()
         let answer = await authenticator.ask(reason: reason())
         asking = false
+        LockTrace.note("\(answer)")
         switch answer {
         case .passed: open()
         case .unavailable: turnOff()
@@ -323,7 +331,8 @@ final class AppLockWindow {
             guard let scene = Self.scene() else { return }
             let host = UIHostingController(rootView: content())
             host.view.backgroundColor = Self.navy
-            let made = UIWindow(windowScene: scene)
+            // A UI test's window notes the touches it is sent (`LockTrace`).
+            let made: UIWindow = UITestHooks.on ? TracedLockWindow(windowScene: scene) : UIWindow(windowScene: scene)
             made.windowLevel = .alert + 1
             made.backgroundColor = Self.navy
             made.rootViewController = host
@@ -369,6 +378,26 @@ final class AppLockWindow {
     }
 }
 
+/// The lock's window under a UI test: it notes each touch it is sent — down,
+/// up, or lost when the system takes it back — before handing it on, so a
+/// press that opened nothing says whether a finger's lift ever arrived
+/// (`LockTrace`). A shopper's lock is a plain `UIWindow`.
+private final class TracedLockWindow: UIWindow {
+    override func sendEvent(_ event: UIEvent) {
+        if event.type == .touches {
+            for touch in event.touches(for: self) ?? [] {
+                switch touch.phase {
+                case .began: LockTrace.note("down")
+                case .ended: LockTrace.note("up")
+                case .cancelled: LockTrace.note("lost")
+                default: break
+                }
+            }
+        }
+        super.sendEvent(event)
+    }
+}
+
 /// What the lock window draws: NetLet's navy and roof, and while locked the
 /// words and the button that asks again. In the background it is the roof
 /// alone, the app switcher's picture.
@@ -401,6 +430,7 @@ struct AppLockScreen: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Button {
+                        LockTrace.note("button")
                         Task { await lock.unlock() }
                     } label: {
                         HStack(spacing: 8) {
@@ -428,6 +458,11 @@ struct AppLockScreen: View {
             }
             .padding(32)
             .frame(maxWidth: 420)
+            // A UI test reads what the lock saw from here; nothing is drawn
+            // for a shopper.
+            LockTraceMarker()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .allowsHitTesting(false)
         }
         .environment(\.layoutDirection, l.layoutDirection)
         .environment(\.locale, l.current.locale)
