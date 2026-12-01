@@ -1304,6 +1304,34 @@ the link — in the wide row and under the departments on `/categories` — so
 a link never leads to the half-empty shelf the home page refuses to draw. On
 `/category/all?offer=1` it is the current one and "All departments" is not.
 
+**The row starts with a Categories button, on the owner's word** ("add a
+category option that lets the user choose what category they want";
+`CategoryMenu`, and the panel it opens, `CategoryMenuPanel`). It replaced the
+row's "All departments" link, which now leads the menu. The row lists only
+the departments with something on sale, by name; the menu is the whole shop,
+the wide screen's `/categories`. Every department is listed down the start
+side, each with its icon on its tint, and an empty one is drawn in the muted
+ink. Beside them is the chosen department with its count and View all, then
+its subcategories, each with its picture (`shownSubcategoryPicture`) and
+count, linking to `/category/<slug>?sub=`. Under them is a card on the
+department's own tint with its art, a link for the eye and the pointer alone
+(the card photo's rule). It opens on the department the page is in, else the
+first with something on sale (`menuStartsOn`). **It opens for a press, the
+Down arrow, or a pointer resting on it for `OPEN_MS`.** Opened by the pointer,
+it closes `LEAVE_MS` after the pointer leaves. Opened by a press, it stays
+until one of these: Escape (which hands focus back), a press elsewhere, focus
+leaving, or a link followed. It is the disclosure pattern, not a modal. **A
+department takes over only after the pointer has rested on it for
+`SWITCH_MS`**, so a diagonal crossing to a subcategory picks nothing. **The
+department list is one stop for the keyboard**: Up, Down, Home and End move
+between departments, each shown as it is reached; the arrow toward the panel
+goes into it, and the arrow back returns. An `sr-only` line says so
+(`categoryMenu.keys`). **It sits outside the row's scroller**, which would clip
+it, and at `z-[35]`: over the page, under the sticky header, so a scroll takes
+it under the bar rather than over it. Its code, counts and pictures are
+fetched on intent (`lazyPage`, `prefetch`), so the first download carries only
+the button.
+
 **On a phone the top bar does not repeat the bottom one.** Home's had a
 hamburger and a cart, and every other page's had saved, account and cart —
 all of it in `MobileTabBar`, a thumb's reach below (Saved now one press under

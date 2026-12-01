@@ -1055,6 +1055,20 @@ was fixed and walked again after.
      Towers and the van, and the navy band and its dark fade are gone. Walked
      at six widths in both languages: nothing moves while it loads, the main
      picture appears in about a third of a second, axe clean.
+117. **A Categories menu in the header's department row**, on the owner's
+     word ("add a category option that lets the user choose what category
+     they want"). On a computer the row now starts with a Categories button.
+     Pressed, or with the pointer resting on it, it opens a panel with every
+     department down one side and the chosen one's subcategories beside it,
+     each with its picture and how many products it has, plus "View all" and
+     a card with the department's own picture. Resting on a department shows
+     it, but a quick pass over one on the way to the panel does not. The
+     keyboard works too: Down opens it, the arrows move between departments,
+     Tab goes into them and Escape closes it. It replaced the row's "All
+     departments" link, which now leads the menu. Its code loads only when
+     somebody reaches for it, so the first page load is no bigger. Walked at
+     1024 and 1440 in both languages: it fits the window, axe is clean, and a
+     subcategory opens its products.
 
 
 #### Left for the owner (found tonight, not changed)

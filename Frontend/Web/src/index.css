@@ -1306,6 +1306,29 @@
     transform: translateY(-6px) scale(0.97);
   }
 }
+/*
+ * The header's Categories menu drops from its button on the page's start
+ * side, and a department's subcategories settle in as it is chosen — both
+ * opacity and a few pixels, nothing under reduced motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .cat-menu {
+    transform-origin: top left;
+    animation: overlay-menu-in 160ms var(--ease-out);
+  }
+  [dir="rtl"] .cat-menu {
+    transform-origin: top right;
+  }
+  .cat-menu-swap {
+    animation: cat-menu-swap 180ms var(--ease-out);
+  }
+}
+@keyframes cat-menu-swap {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
 @keyframes overlay-menu-out {
   to {
     opacity: 0;

@@ -43,7 +43,10 @@
  * "Saved" for xl, hidden from the eye and never from the name.
  *
  * The departments row is a row of links, it marks the department the shopper
- * is in, and it scrolls away under the pinned bar. It ends on **Deals**, drawn by the rule that draws the
+ * is in, and it scrolls away under the pinned bar. **It starts on a
+ * Categories button** (`CategoryMenu`), on the owner's word, which opens every
+ * department with its subcategories beside it; "All departments" leads that
+ * menu rather than the row. It ends on **Deals**, drawn by the rule that draws the
  * home page's Deals shelf (`shelvesFor`): offers had no standing place in the
  * navigation, and a link to a shelf of one or two would be the half-empty
  * shelf the home page already refuses to draw.
@@ -79,6 +82,7 @@ import { lazyPage } from "@/lib/lazyPage";
 import { whenIdle } from "@/lib/idle";
 import { Link, useLocation, useSearch } from "wouter";
 import { AppDownloadLink } from "@/components/layout/AppDownload";
+import { CategoryMenu } from "@/components/layout/CategoryMenu";
 
 /*
  * The address book, with its form and its map picker, loads when the delivery
@@ -358,19 +362,24 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
           it is on screen, so it only has to match the glass at rest. */}
       <nav aria-label={t("nav.primary")} className="glass-bar-row hidden border-b border-[#e6e9ef] lg:block">
         <div className="container flex h-12 items-center gap-1.5">
+          {/* Every department and its subcategories, a press away
+              (`CategoryMenu`), on the owner's word; it took the place of the
+              "All departments" link, which leads its menu. Outside the row's
+              scroller, which would clip the menu it opens. */}
+          <CategoryMenu current={onDeals || onRefurbished ? null : activeDepartment ?? null} />
+          <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-[#0a285a]/[.12]" />
           {/* The departments scroll sideways once there are more than the row
               holds — thirteen do not fit at 1024 — while Deals and the app
               badge keep their place at its end. */}
           <div className="hide-scrollbar -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden py-1">
-          {categoryRail.filter(department => inStock(department.query) || activeDepartment === department.query).map(department => {
+          {categoryRail.filter(department => department.query !== ALL_DEPARTMENTS.query && (inStock(department.query) || activeDepartment === department.query)).map(department => {
             const current = !onDeals && activeDepartment === department.query;
-            const lead = department.query === ALL_DEPARTMENTS.query;
             return (
               <Link
                 key={department.query}
                 href={`/category/${categorySlug(department.query)}`}
                 aria-current={current ? "page" : undefined}
-                className={`pressable flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-xs transition-colors ${current ? "glass glass-navy font-bold" : `${lead ? "font-bold text-[#0a285a]" : "font-semibold text-[#536b8c]"} hover:bg-[#0a285a]/[.06] hover:text-[#0a285a]`}`}
+                className={`pressable flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-xs transition-colors ${current ? "glass glass-navy font-bold" : "font-semibold text-[#536b8c] hover:bg-[#0a285a]/[.06] hover:text-[#0a285a]"}`}
               >
                 <DepartmentIcon query={department.query} className="size-3.5 shrink-0" />
                 {t(department.key)}
