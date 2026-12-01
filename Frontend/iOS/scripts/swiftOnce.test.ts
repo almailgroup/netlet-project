@@ -50,6 +50,8 @@ describe("the app's one-shot forms", () => {
     ["NetLet/Views/Account/OrderAfterSales.swift", "private func send() async {", "sending"],
     ["NetLet/Views/Reviews/ReviewSheet.swift", "private func submit() async {", "sending"],
     ["NetLet/Views/Info/GiftListsView.swift", "private func claim(_ variant: ProductVariant?) async {", "working"],
+    /* The help centre's act card: a second "Cancel the order" said "already closed" over the first. */
+    ["NetLet/Views/Account/SelfHelpViews.swift", "private func run() async {", "working"],
   ])("%s sends once", (file, signature, flag) => {
     const source = readFileSync(path.join(IOS, file), "utf8");
     const start = source.indexOf(signature);

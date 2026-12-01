@@ -315,6 +315,7 @@ struct HelpActCard: View {
     }
 
     private func run() async {
+        guard !working else { return }
         working = true
         defer { working = false }
         Haptics.action()
