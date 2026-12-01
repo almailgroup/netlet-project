@@ -292,10 +292,17 @@ final class AppLock {
             MainActor.assumeIsolated { lock?.returned() }
         })
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak lock] _ in
+            LockTrace.note("active")
             MainActor.assumeIsolated {
                 guard let lock else { return }
                 Task { await lock.becameActive() }
             }
+        })
+        // Only for a UI test's account of a press (`LockTrace`): the system
+        // takes back a touch in flight when the app stops being in front, and
+        // a press that opened nothing is told apart by whether it did.
+        observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            LockTrace.note("inactive")
         })
     }
 }

@@ -223,7 +223,9 @@ private struct ScrollTracePiece: UIViewRepresentable {
 /// simulator never delivered from a button that did not act on one. So under
 /// `UITestHooks.on` the lock notes each touch its window is sent (down, up,
 /// or lost when the system takes it back), the button's action, each ask and
-/// its answer, and leaving and returning; a shopper's app records nothing.
+/// its answer, leaving and returning, and the app going out of front and
+/// coming back into it (which takes a touch in flight back); a shopper's app
+/// records nothing.
 enum LockTrace {
     private static let lock = NSLock()
     private static var events: [String] = []
