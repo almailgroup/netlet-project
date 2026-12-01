@@ -3720,6 +3720,10 @@ withdrawing, since the account's "Price requests" row is drawn only for
 somebody who has one (`priceRequestList.test.ts`); the app's panels mark the
 Profile tab stale after asking, withdrawing and starting Subscribe & Save
 (`swiftAccountRows.test.ts`).
+"Your profile"'s name row is drawn from `customer.details.get`, so saving
+the name reads that again as well as the session (`refreshName`,
+`nameSaved.test.ts`): it read only `auth.me`, and a name saved a second time
+went on showing the first.
 
 **The order reference is not the serial id.** `NL-20260915-QRTVW` carries the
 date so support can find it without a lookup, and a random tail so a shopper who

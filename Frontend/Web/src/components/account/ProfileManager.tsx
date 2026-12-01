@@ -62,6 +62,12 @@ export function ProfileManager({ user }: { user: PublicUser }) {
   const utils = trpc.useUtils();
   const formatDate = useDateFormat();
   const refresh = () => void utils.auth.me.invalidate();
+  /* The name row is drawn from the profile's details, not the session: both
+     are read again, or the page went on showing the name just replaced. */
+  const refreshName = () => {
+    void utils.auth.me.invalidate();
+    void utils.customer.details.get.invalidate();
+  };
   const fail = (error: { message: string }) =>
     toast.error(isMessageKey(error.message) ? t(error.message) : t("admin.saveFailed"));
   const details = trpc.customer.details.get.useQuery();
@@ -104,7 +110,7 @@ export function ProfileManager({ user }: { user: PublicUser }) {
     <div className="space-y-3">
       <section aria-label={t("profile.detailsLabel")} className={`${PANEL} divide-y divide-dashed divide-[#e3e6ec]`}>
         <ProfileIdentity name={fullName} editing={editing === "name"} onEdit={() => setEditing("name")}>
-          <NameEditor user={user} parts={parts} onSaved={() => { refresh(); close(); }} onCancel={close} onFail={fail} />
+          <NameEditor user={user} parts={parts} onSaved={() => { refreshName(); close(); }} onCancel={close} onFail={fail} />
         </ProfileIdentity>
         {user.email ? (
           <DetailRow {...rowOf("email", t("account.emailCard"))} readOnly value={<bdi dir="ltr">{user.email}</bdi>} />

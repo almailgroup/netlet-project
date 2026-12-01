@@ -897,6 +897,11 @@ were widened each time one got past them, on the website and in the app.
     minute on the website (half a minute in the app), and a withdrawn request
     stayed listed. Asking and withdrawing now read the list again; in the app
     starting Subscribe & Save does the same for its row.
+92. **Correcting your name on "Your profile" looked as if it had not
+    saved.** For anybody who had saved their first and last name before,
+    changing it said "Name saved." and the page went on showing the old name
+    until a reload. The row reads the name from the profile's details, and
+    saving now reads those again. The app was already right.
 
 
 #### Left for the owner (found tonight, not changed)
