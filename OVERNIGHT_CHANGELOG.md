@@ -891,6 +891,12 @@ were widened each time one got past them, on the website and in the app.
     no "Share and earn points" and every Share left out the member's code for
     five minutes — the minutes somebody who has just joined spends sharing.
     Joining now reads the code again at once. The app already did.
+91. **A first price request did not show on the account.** The account's
+    page has a "Price requests" row only for somebody who has one; after
+    asking a seller for a better price, the row stayed missing for up to a
+    minute on the website (half a minute in the app), and a withdrawn request
+    stayed listed. Asking and withdrawing now read the list again; in the app
+    starting Subscribe & Save does the same for its row.
 
 
 #### Left for the owner (found tonight, not changed)

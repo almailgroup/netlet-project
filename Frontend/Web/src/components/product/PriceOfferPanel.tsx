@@ -101,6 +101,9 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
   const refresh = () => {
     void utils.offers.mine.invalidate({ variantId: numericId });
     void utils.commerce.cart.invalidate();
+    /* The account's list, and its "Price requests" row, drawn only for
+       somebody who has one. */
+    void utils.offers.list.invalidate();
   };
 
   const request = trpc.offers.request.useMutation({

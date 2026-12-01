@@ -3715,6 +3715,11 @@ and the app's opened order marks the Profile tab stale after every act
 order was in the database while "Returns and refunds" said "No returns yet"
 (`returnsAfterRequest.test.ts`). An act on an order is read back by every
 list it changes, not only the order.
+The price request panel reads `offers.list` again after asking and
+withdrawing, since the account's "Price requests" row is drawn only for
+somebody who has one (`priceRequestList.test.ts`); the app's panels mark the
+Profile tab stale after asking, withdrawing and starting Subscribe & Save
+(`swiftAccountRows.test.ts`).
 
 **The order reference is not the serial id.** `NL-20260915-QRTVW` carries the
 date so support can find it without a lookup, and a random tail so a shopper who
