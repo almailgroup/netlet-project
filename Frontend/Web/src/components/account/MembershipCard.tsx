@@ -99,7 +99,9 @@ export function MembershipCard() {
         body={t("membership.buyBody", { months, cost: count(cost) })}
         confirmLabel={t("membership.buyConfirm", { cost: count(cost) })}
         pending={buy.isPending}
-        onConfirm={() => buy.mutate({ months })}
+        /* With what the question said they cost: a price NetLet changed in
+           between is refused, and the card reads the new one. */
+        onConfirm={() => buy.mutate({ months, expectPoints: cost })}
         onClose={() => setAsking(false)}
       />
     </section>

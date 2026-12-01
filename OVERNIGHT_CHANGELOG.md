@@ -850,6 +850,12 @@ were widened each time one got past them, on the website and in the app.
     that does not send its total yet is placed as before; the app sends it
     from its next build. Waiting for the Mac build in progress before it is
     pushed, since it changes app files too.
+85. **The same for membership bought with points.** If NetLet's desk changed
+    the month's price while a shopper had "Buy 3 months for 7,500 points"
+    open, the press spent the new price. It is refused now ("The price
+    changed before you confirmed…"), nothing is spent, and the card shows the
+    new cost. Walked on the website in both languages; the app sends the cost
+    it showed from its next build.
 
 
 #### Left for the owner (found tonight, not changed)

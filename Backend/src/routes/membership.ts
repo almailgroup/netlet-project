@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { MAX_GRANT_MONTHS, MAX_GRANT_NOTE } from "../../../Shared/commerce/membership.js";
+import { MAX_GRANT_MONTHS, MAX_GRANT_NOTE, MAX_POINTS_PER_MONTH } from "../../../Shared/commerce/membership.js";
 import { MembershipRefused, buyMembership, endMembership, getTerms, grantMembership, listMemberships, myMembership, programmeReport, setPointsPrice, setTerms } from "../services/membership.js";
 import { resolveActor } from "../services/inventory.js";
 import { rowId } from "../core/schemas.js";
@@ -51,8 +51,14 @@ export const membershipRouter = router({
   /* Buy whole months with the account's own NetLet points (4.1). Over the
      rule's ceiling, so the rule names the problem rather than zod. */
   buy: protectedProcedure
-    .input(z.object({ months: z.number().int().min(0).max(MAX_GRANT_MONTHS + 1) }))
-    .mutation(({ ctx, input }) => guard(() => buyMembership(ctx.user.id, input.months))),
+    .input(z.object({
+      months: z.number().int().min(0).max(MAX_GRANT_MONTHS + 1),
+      /* What the card said they cost, in points: a price that moved since is
+         refused for the shopper to see the new one. Optional, for an app
+         from before it. */
+      expectPoints: z.number().int().min(0).max(MAX_POINTS_PER_MONTH * (MAX_GRANT_MONTHS + 1)).nullish(),
+    }))
+    .mutation(({ ctx, input }) => guard(() => buyMembership(ctx.user.id, input.months, new Date(), input.expectPoints ?? null))),
 
   /* What a month costs in points; "0" takes memberships off sale. */
   setPointsPrice: protectedProcedure

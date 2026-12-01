@@ -21,6 +21,16 @@ final class MembershipPointsTests: XCTestCase {
         XCTAssertEqual(terms.pointsPerMonth, 2500)
     }
 
+    /// The purchase carries what the card said it costs, so a price NetLet
+    /// changed in between is refused rather than charged unseen.
+    func testThePurchaseSaysWhatTheCardShowed() throws {
+        let sent = API.MonthsInput(months: 3, expectPoints: MembershipRules.cost(2500, 3))
+        let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(sent)) as? [String: Any]
+        XCTAssertEqual(body?["months"] as? Int, 3)
+        XCTAssertEqual(body?["expectPoints"] as? Int, 7500)
+        XCTAssertTrue(Phrasebook.shared.has("membership.priceMoved"))
+    }
+
     func testBuyingSaysUntilWhenAndWhatItCost() async throws {
         let bought = try await recorded("points").call(API.buyMembership, .init(months: 3))
         XCTAssertEqual(bought.points, 7500)

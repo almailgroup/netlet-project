@@ -204,6 +204,24 @@ describe("buying with points", () => {
     expect((await membership.myMembership(buyer)).member).toBe(false);
   });
 
+  it("is refused when the price moved after the card showed what it costs, and nothing is spent", async () => {
+    await membership.setPointsPrice(admin(), "5000");
+    const buyer = await shopperWith(40_000);
+    /* The card said 3 months for 15,000 points; NetLet's desk then raised
+       the month's price before the press. */
+    await membership.setPointsPrice(admin(), "6000");
+    await expect(membership.buyMembership(buyer, 3, new Date(), 15_000)).rejects.toMatchObject({ reason: "membership.priceMoved" });
+    expect(await db.select().from(memberships).where(eq(memberships.userId, buyer))).toHaveLength(0);
+    expect((await membership.myMembership(buyer)).points).toBe(40_000);
+    /* Read again, the new cost is the one confirmed. */
+    expect((await membership.buyMembership(buyer, 3, new Date(), 18_000)).points).toBe(18_000);
+    /* A fall is a change too, and an app that sends no cost buys at the
+       price of the moment, as every purchase did. */
+    await membership.setPointsPrice(admin(), "5000");
+    await expect(membership.buyMembership(buyer, 1, new Date(), 6_000)).rejects.toMatchObject({ reason: "membership.priceMoved" });
+    expect((await membership.buyMembership(buyer, 1)).points).toBe(5_000);
+  });
+
   it("cannot spend the same points twice when pressed twice at once", async () => {
     await membership.setPointsPrice(admin(), "5000");
     const buyer = await shopperWith(5_000);

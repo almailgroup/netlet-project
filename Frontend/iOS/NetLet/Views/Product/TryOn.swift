@@ -222,7 +222,13 @@ extension API {
 
     /// Whether the shopper signed in holds a membership (`membership.mine`).
     static let myMembership = Procedure<NoInput, MyMembership>(query: "membership.mine")
-    struct MonthsInput: Encodable, Sendable { let months: Int }
+    /// The months, and what the card said they cost in points: a price that
+    /// moved since is refused (`membership.priceMoved`) for the shopper to see
+    /// the new one, never charged at a figure nobody confirmed.
+    struct MonthsInput: Encodable, Sendable {
+        let months: Int
+        var expectPoints: Int? = nil
+    }
     static let buyMembership = Procedure<MonthsInput, BoughtMembership>(mutation: "membership.buy")
 }
 

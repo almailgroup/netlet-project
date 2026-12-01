@@ -36,7 +36,8 @@ export type MembershipRefusal =
   | "membership.badAmount"
   | "membership.badPrice"
   | "membership.notForSale"
-  | "membership.notEnoughPoints";
+  | "membership.notEnoughPoints"
+  | "membership.priceMoved";
 
 export class MembershipRefused extends Error {
   constructor(readonly reason: MembershipRefusal) {
@@ -109,8 +110,14 @@ export async function myMembership(userId: number, now = new Date()): Promise<My
  * so two presses at once cannot spend the same points twice; the points come
  * off as a `membership_bought` entry and the months are queued after any the
  * account already has, in one transaction.
+ *
+ * `expectPoints` is what the card said the months cost when the shopper
+ * confirmed. The price is NetLet's to change at any moment, and one changed
+ * between the card being drawn and the press is refused for the shopper to
+ * see the new cost first, never charged at a figure nobody confirmed (an
+ * order's `expectTotal`, for points). Null from an app that sends none.
  */
-export async function buyMembership(userId: number, months: number, now = new Date()): Promise<{ startsAt: Date; endsAt: Date; points: number }> {
+export async function buyMembership(userId: number, months: number, now = new Date(), expectPoints: number | null = null): Promise<{ startsAt: Date; endsAt: Date; points: number }> {
   const db = await handle();
   return db.transaction(async tx => {
     const [locked] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1).for("update");
@@ -118,8 +125,11 @@ export async function buyMembership(userId: number, months: number, now = new Da
     const price = await pointsPerMonth(tx);
     const balance = await balanceFor(tx as never, userId, "points", now);
     const problem = buyProblem({ pointsPerMonth: price, months, balance });
-    if (problem) throw new MembershipRefused(problem);
+    /* Off sale, or a number of months nobody offers, says so first. */
+    if (problem && problem !== "membership.notEnoughPoints") throw new MembershipRefused(problem);
     const cost = membershipCost(price, months);
+    if (expectPoints !== null && expectPoints !== cost) throw new MembershipRefused("membership.priceMoved");
+    if (problem) throw new MembershipRefused(problem);
     const window = grantWindow(await rowsFor(tx, userId), months, now);
     const [row] = await tx
       .insert(memberships)

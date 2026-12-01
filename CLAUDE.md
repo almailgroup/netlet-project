@@ -5887,6 +5887,20 @@ buying and leaves members their months. The app's desk sets the price too, and
 its recordings (`demo.membership.*.points`, `.member`) were made off the real
 service; `MembershipPointsTests` holds the rule on the TypeScript's cases.
 
+**A purchase is held to the cost the card showed** (an order's `expectTotal`,
+for points; see "An order is placed at the total the shopper was shown" under
+Orders). The month's price is NetLet's to change at any moment, and the server
+reads it under the lock, so a price raised between the card's read and the
+press charged more points than the question had named. `membership.buy` takes
+`expectPoints`, what the question said the months cost, and a cost that moved
+either way is `membership.priceMoved`: the question goes down, the card reads
+the new price (it reads the account again after any failure), and nothing is
+spent. Off sale and a bad number of months still say so first; not enough
+points says so after. Optional, for an app that sends none.
+`membership.test.ts` raises the price behind a confirmed cost (it bought at
+the new price before the fix); walked at 390 in both languages and 1440 with
+the price raised behind the open question.
+
 **Free delivery is NetLet's cost, recorded.** Each seller charges their own
 delivery, so a member's is not the seller's to give: the seller's fee stands in
 the frozen breakdown with a `waived` beside it, the shopper pays nothing, and

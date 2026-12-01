@@ -1398,7 +1398,7 @@ struct MembershipCard: View {
         defer { buying = false }
         var answer: BoughtMembership?
         let done = await app.attempt(fallback: "admin.saveFailed") {
-            answer = try await app.services.api.call(API.buyMembership, .init(months: months))
+            answer = try await app.services.api.call(API.buyMembership, .init(months: months, expectPoints: cost))
         }
         if done, let answer {
             app.toast(l.t("membership.bought", ["date": OrderWording.date(answer.endsAt, language: l.current)]))
