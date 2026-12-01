@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { blocksNewReturn, MAX_RETURN_NOTE, RETURN_REASONS, type ReturnKind, type ReturnReason } from "@shared/commerce/returnRequests";
@@ -121,6 +122,9 @@ export function LineReturnForm({ reference, line, onDone, onCancel }: { referenc
   /* "Another reason" needs the words, the server's rule, said under the box. */
   const [noteMissing, setNoteMissing] = useState(false);
   const noteId = useId();
+  /* One request per press: a double-click's "already in progress" was said
+     beside the first's "Approved". */
+  const gate = usePressGate();
   const ask = trpc.orders.requestReturn.useMutation({
     onSuccess: reply => {
       toast.success(t(reply.status === "approved" ? "returns.toastApproved" : reply.status === "declined" ? "returns.toastDeclined" : "returns.toastRequested"));
@@ -144,6 +148,7 @@ export function LineReturnForm({ reference, line, onDone, onCancel }: { referenc
           document.getElementById(noteId)?.focus();
           return;
         }
+        if (!gate(ask.isPending)) return;
         ask.mutate({ reference, orderItemId: line.id, kind, reason, note: note.trim() || null });
       }}
     >

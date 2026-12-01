@@ -104,6 +104,21 @@ describe("the press gate", () => {
     expect(source.slice(start, send)).toMatch(/if \(!gate\(pending\)\) return;/);
   });
 
+  /* Forms the server takes once: a double-click's second answer, "there is
+     already a return in progress", was said beside "Approved"
+     (`.scratch/return-double.mjs`). */
+  it.each([
+    ["../components/account/LineReturn.tsx", "ask.mutate({ reference, orderItemId: line.id"],
+    ["../components/account/OrderWarranty.tsx", "file.mutate({ reference, orderItemId: chosen"],
+    ["../components/product/PriceOfferPanel.tsx", "request.mutate({ variantId: numericId"],
+    ["../components/product/SubscribePanel.tsx", "create.mutate({ variantId: Number(variant.id)"],
+  ])("%s asks before %s", (file, send) => {
+    const source = readFileSync(resolve(__dirname, file), "utf8");
+    const at = source.indexOf(send);
+    expect(at, `${send} is not in ${file}`).toBeGreaterThan(-1);
+    expect(source.slice(Math.max(0, at - 260), at)).toMatch(/if \(!gate\([a-zA-Z]+\.isPending\)\) return;/);
+  });
+
   it("is what the confirmation dialog's button asks", () => {
     const dialog = readFileSync(resolve(__dirname, "../components/ui/ConfirmDialog.tsx"), "utf8");
     /* Fresh for each opening: the removal question is one dialog site-wide. */

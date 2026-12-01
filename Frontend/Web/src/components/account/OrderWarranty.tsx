@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Camera, LoaderCircle, PackageSearch, ShieldCheck, X } from "lucide-react";
 import { Thumb } from "@/components/product/Thumb";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { preparePhoto } from "@/lib/preparePhoto";
 import { trpc } from "@/lib/trpc";
@@ -120,6 +121,8 @@ export function WarrantyForm({ reference, detail, lineId, lineIds, onDone, onCan
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(0);
   const [tried, setTried] = useState(false);
+  /* One claim per press, the return form's rule. */
+  const gate = usePressGate();
   const file = trpc.warranty.file.useMutation({
     onSuccess: () => { toast.success(t("warranty.sent")); onDone(); },
     onError: error => toast.error(tError(error.message)),
@@ -157,6 +160,7 @@ export function WarrantyForm({ reference, detail, lineId, lineIds, onDone, onCan
         event.preventDefault();
         setTried(true);
         if (issue || chosen === null) return;
+        if (!gate(file.isPending)) return;
         file.mutate({ reference, orderItemId: chosen, problem: problem.trim(), photos });
       }}
     >

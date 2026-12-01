@@ -24,6 +24,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFeature } from "@/hooks/useFeature";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { trpc } from "@/lib/trpc";
 import { failedToLoad } from "@/lib/queryState";
 import { addDays, kuwaitToday } from "@shared/commerce/adBookings";
@@ -62,6 +63,8 @@ function Panel({ percent, variant, quantity }: { percent: number; variant: Produ
   const book = trpc.customer.addresses.list.useQuery(undefined, { enabled: isAuthenticated && open });
   const chosen = addressId ?? book.data?.[0]?.id ?? null;
   const utils = trpc.useUtils();
+  /* One standing order per press: the second was refused as "already open". */
+  const gate = usePressGate();
   const create = trpc.subscriptions.create.useMutation({
     onSuccess: reply => {
       toast.success(t("subscribe.done", { date: formatDate(`${reply.nextRunOn}T12:00:00Z`) }));
@@ -110,6 +113,7 @@ function Panel({ percent, variant, quantity }: { percent: number; variant: Produ
             if (problem) { document.getElementById(dayId)?.focus(); return; }
             /* With the price of one this panel shows: a standing order is a
                promise about price, and one that moved since is refused. */
+            if (!gate(create.isPending)) return;
             if (chosen) create.mutate({ variantId: Number(variant.id), quantity: count, intervalWeeks, addressId: chosen, firstRunOn, expectPrice: unit });
           }}
         >

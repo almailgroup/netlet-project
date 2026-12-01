@@ -38,6 +38,7 @@ import type { MessageKey } from "@shared/i18n/dictionary";
 import { useAuth } from "@/hooks/useAuth";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { trpc } from "@/lib/trpc";
 import { lazyPage } from "@/lib/lazyPage";
 import { toast } from "sonner";
@@ -106,6 +107,8 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
     void utils.offers.list.invalidate();
   };
 
+  /* One ask per press: `isPending` alone arrives a moment late. */
+  const gate = usePressGate();
   const request = trpc.offers.request.useMutation({
     onSuccess: () => {
       setPrice("");
@@ -134,6 +137,7 @@ export function PriceOfferPanel({ variantId, listPrice, embedded = false, onSign
     event.preventDefault();
     if (request.isPending) return;
     if (!price.trim()) { setPriceMissing(true); priceRef.current?.focus(); return; }
+    if (!gate(request.isPending)) return;
     request.mutate({ variantId: numericId, askedPrice: price.trim(), quantity, note: note.trim() || null });
   };
 

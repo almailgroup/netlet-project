@@ -825,7 +825,11 @@ moving an item) each have their own gate (`useRowPressGate`), so a quick
 press down the list is never taken for an echo. The portal's "Add a variant"
 had no guard at all (two clicks, two blank variants at nothing) and asks it
 too, and so does a review's Publish (the second press's "already reviewed"
-left the form open over a review that had been saved).
+left the form open over a review that had been saved), and the forms the
+server takes once — a return request, a warranty claim, a price request,
+Subscribe & Save — whose second press said "there is already one" beside the
+first's success. A gate goes after the form's own checks, so a press refused
+for an empty box never holds the next.
 
 **Sign-in throttling counts in Postgres, not in memory.** The
 `express-rate-limit` layer in `_core/security.ts` is still there and still
