@@ -58,12 +58,39 @@ describe("the press gate", () => {
     ["../components/account/OrderPayment.tsx", "start.mutate({"],
     ["../components/account/AccountAffiliate.tsx", "payout.mutate()"],
     ["../pages/TestPayment.tsx", "finish.mutate({ paymentId: id, outcome: \"paid\" })"],
+    ["../pages/GiftList.tsx", "release.mutate({ token"],
   ])("%s sends %s once", (file, send) => {
     const source = readFileSync(resolve(__dirname, file), "utf8");
     const at = source.indexOf(send);
     expect(at, `${send} is not in ${file}`).toBeGreaterThan(-1);
     const press = source.slice(source.lastIndexOf("onClick=", at), at);
     expect(press).toMatch(/if \(gate\([a-z]+\.isPending\)\)/);
+  });
+
+  /* A gift list's "I will get this": React Query hears only the last of two
+     calls, so a double-click claimed the present, put nothing in the bag and
+     said "Someone already took this one" — the second press's answer
+     (`.scratch/claim-double.mjs`). */
+  it("is what a gift list's claim asks before claiming", () => {
+    const source = readFileSync(resolve(__dirname, "../pages/GiftList.tsx"), "utf8");
+    const at = source.indexOf("claim.mutate({ token");
+    expect(at).toBeGreaterThan(-1);
+    const before = source.slice(source.lastIndexOf("const take = ", at), at);
+    expect(before).toMatch(/if \(!gate\(claim\.isPending\)\) return;/);
+  });
+
+  /* A new wishlist's Create made two lists of one name from a double-click
+     (`.scratch/list-double.mjs`); adding a saved product and moving an item
+     are row by row, so each row has its own gate and a quick press down the
+     list is never taken for an echo. */
+  it("is what a wishlist's Create, Add and Move ask", () => {
+    const source = readFileSync(resolve(__dirname, "../components/account/WishlistManager.tsx"), "utf8");
+    const create = source.indexOf("create.mutate({ title");
+    expect(source.slice(create - 120, create)).toMatch(/if \(!gate\(create\.isPending\)\) return;/);
+    const add = source.indexOf("add.mutate({ listId, productId: product.id }");
+    expect(source.slice(source.lastIndexOf("onClick=", add), add)).toMatch(/if \(rowGate\(`add:\$\{product\.id\}`\)\)/);
+    const move = source.indexOf("move.mutate({ listId, itemId, to");
+    expect(source.slice(move - 120, move)).toMatch(/if \(!rowGate\(`move:\$\{itemId\}`\)\) return;/);
   });
 
   it("is what the confirmation dialog's button asks", () => {

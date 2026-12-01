@@ -42,6 +42,7 @@ import { trpc } from "@/lib/trpc";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { privatePageMeta } from "@shared/seo";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { isMessageKey } from "@shared/i18n/dictionary";
 import {
   cleanGiverName,
@@ -486,6 +487,10 @@ function GiftRow({ item, product, waiting, token, signedIn, namesOpen, giverFor,
   const money = useMoney();
   const { addItem } = useCart();
   const claim = trpc.wishlists.claim.useMutation();
+  /* One claim per press: React Query hears only the last of two calls, so a
+     double-click claimed the present, put nothing in the bag and said
+     somebody else had it. */
+  const gate = usePressGate();
   const release = trpc.wishlists.release.useMutation();
   const selectId = useId();
   const [chosenId, setChosenId] = useState("");
@@ -521,6 +526,7 @@ function GiftRow({ item, product, waiting, token, signedIn, namesOpen, giverFor,
     }
     const giver = giverFor();
     if (giver === false) return;
+    if (!gate(claim.isPending)) return;
     claim.mutate({ token, productId: item.productId, shownAs: giver.shownAs }, {
       onSuccess: () => {
         if (!signedIn) rememberClaim(token, item.productId);
@@ -599,10 +605,10 @@ function GiftRow({ item, product, waiting, token, signedIn, namesOpen, giverFor,
               {item.claimedByYou ? (
                 <button
                   type="button"
-                  onClick={() => release.mutate({ token, productId: item.productId }, {
+                  onClick={() => { if (gate(release.isPending)) release.mutate({ token, productId: item.productId }, {
                     onSuccess: () => { setTook(false); onChanged(); toast.success(t("gift.released")); },
                     onError: error => toast.error(isMessageKey(error.message) ? t(error.message) : t("gift.loadFailed")),
-                  })}
+                  }); }}
                   disabled={release.isPending}
                   className="rounded-full px-2 py-2 text-[12px] font-extrabold ink-muted underline underline-offset-2 disabled:opacity-60"
                 >

@@ -33,6 +33,7 @@ import { formatMoney } from "@/lib/format";
 import { failedToLoad } from "@/lib/queryState";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate, useRowPressGate } from "@/hooks/usePressGate";
 import { useFeature } from "@/hooks/useFeature";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useProductsByIds } from "@/hooks/useCatalog";
@@ -419,6 +420,9 @@ function NewList({ onCreated }: { onCreated: () => void }) {
   const [titleMissing, setTitleMissing] = useState(false);
   const titleId = useId();
   const create = trpc.wishlists.create.useMutation();
+  /* A double-click made two lists of one name: React Query hears only the
+     last of two calls, and both were made. */
+  const gate = usePressGate();
 
   return (
     <form
@@ -426,6 +430,7 @@ function NewList({ onCreated }: { onCreated: () => void }) {
       onSubmit={event => {
         event.preventDefault();
         if (!title.trim()) { setTitleMissing(true); document.getElementById(titleId)?.focus(); return; }
+        if (!gate(create.isPending)) return;
         create.mutate({ title: title.trim() }, {
           onSuccess: () => { setTitle(""); onCreated(); },
           onError: error => toast.error(tError(error.message)),
@@ -465,6 +470,8 @@ export function ListDetail({ listId, onBack }: { listId: number; onBack: () => v
   const add = trpc.wishlists.addItem.useMutation();
   const drop = trpc.wishlists.removeItem.useMutation();
   const move = trpc.wishlists.moveItem.useMutation();
+  /* Row by row: a double-click on one row lands once, the next row is its own. */
+  const rowGate = useRowPressGate();
   /* What is on a list fills its heart everywhere (`wishedIds`). */
   const utils = trpc.useUtils();
   /* The bin asks first, on the owner's word: it took an item off at once. */
@@ -479,7 +486,8 @@ export function ListDetail({ listId, onBack }: { listId: number; onBack: () => v
    * the heart's own title) or to Saved items, on the owner's word: the whole
    * list could change kind, and no single item could.
    */
-  const moveTo = (itemId: number, to: "public" | "private" | "saved") =>
+  const moveTo = (itemId: number, to: "public" | "private" | "saved") => {
+    if (!rowGate(`move:${itemId}`)) return;
     move.mutate({ listId, itemId, to, title: t(to === "public" ? "wish.defaultPublic" : "wish.defaultPrivate") }, {
       onSuccess: answer => {
         void detail.refetch();
@@ -490,6 +498,7 @@ export function ListDetail({ listId, onBack }: { listId: number; onBack: () => v
       },
       onError: error => toast.error(tError(error.message)),
     });
+  };
 
   /*
    * Saved is a list of ids, and so is the list. Both are read by id, in one
@@ -644,10 +653,10 @@ export function ListDetail({ listId, onBack }: { listId: number; onBack: () => v
                         </div>
                         <p dir="auto" className="min-w-0 flex-1 truncate text-sm font-extrabold text-[#0a285a]">{product.title}</p>
                         <button
-                          onClick={() => add.mutate({ listId, productId: product.id }, {
+                          onClick={() => { if (rowGate(`add:${product.id}`)) add.mutate({ listId, productId: product.id }, {
                             onSuccess: () => { void detail.refetch(); void utils.wishlists.wishedIds.invalidate(); toast.success(t("wish.added", { list: detail.data?.list.title ?? "" })); },
                             onError: error => toast.error(tError(error.message)),
-                          })}
+                          }); }}
                           disabled={already || add.isPending}
                           aria-label={already ? undefined : `${t("wish.add")}: ${product.title}`}
                           className={`pressable inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-extrabold ${already ? "bg-[#d8ead8] text-[#2f5d33]" : "glass disabled:opacity-50"}`}

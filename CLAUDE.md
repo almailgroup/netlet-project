@@ -815,6 +815,14 @@ test payment page's two buttons. **The dialog's gate is fresh for each
 opening** (`usePressGate(open)`): the removal question is one dialog for the
 whole site, and a second removal confirmed within the second would otherwise
 have been taken for the first's echo.
+**React Query runs a call's own `onSuccess` and `onError` only for the last
+of two calls** — `x.mutate(vars, { onSuccess })` sent twice hears only the
+second's answer. A double-click on a gift list's "I will get this" claimed
+the present, put nothing in the bag and said "Someone already took this
+one", the second press's refusal; a new wishlist's Create made two lists of
+one name. Both are gated now, and a list's rows (adding a saved product,
+moving an item) each have their own gate (`useRowPressGate`), so a quick
+press down the list is never taken for an echo.
 
 **Sign-in throttling counts in Postgres, not in memory.** The
 `express-rate-limit` layer in `_core/security.ts` is still there and still
