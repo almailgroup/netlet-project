@@ -1250,32 +1250,54 @@ private struct CommissionSection: View {
     let product: EditableProduct
     let saved: () async -> Void
     @State private var percent = ""
-    @State private var fixed = ""
+    @State private var tried = false
     @State private var saving = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
+    /// A percentage alone, on the owner's word ("keep only percentage"): the
+    /// web's `commissionPercentProblem`, the server's own shape — empty is no
+    /// rate of its own, else 0 to 100 with at most two decimals.
+    static func percentProblem(_ typed: String) -> String? {
+        let value = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty { return nil }
+        let shape = value.range(of: #"^\d{1,3}(\.\d{1,2})?$"#, options: .regularExpression) != nil
+        return shape && (Double(value) ?? 101) <= 100 ? nil : "admin.commissionPercentInvalid"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(l.t("admin.productCommissionNote")).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
-            HStack(alignment: .top, spacing: 8) {
-                LabeledField(label: l.t("admin.commissionPercent"), text: $percent, hint: l.t("admin.commissionPercentHint"), keyboard: .decimalPad, leftToRight: true)
-                LabeledField(label: l.t("admin.commissionFixed"), text: $fixed, keyboard: .decimalPad, leftToRight: true)
+            LabeledField(
+                label: l.t("admin.commissionPercent"),
+                text: $percent,
+                hint: l.t("admin.commissionPercentHint"),
+                problem: tried ? Self.percentProblem(percent).map { l.t($0) } : nil,
+                keyboard: .decimalPad,
+                leftToRight: true
+            )
+            // A fixed amount set before the card was a percentage alone.
+            if let fixed = product.commissionFixed.flatMap({ Money(amount: $0) }), fixed.fils > 0 {
+                Text(l.t("admin.commissionFixedGoes", ["amount": fixed.formatted(l.current)]))
+                    .font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
             }
             SectionSave(pending: saving) { Task { await save() } }
         }
-        .onAppear {
-            percent = product.commissionPercent ?? ""
-            fixed = product.commissionFixed ?? ""
-        }
+        .onAppear { percent = product.commissionPercent ?? "" }
     }
 
     // An explicit zero is an override; an empty box is no override at all.
+    // No fixed amount is sent: the product's rule is the percentage alone.
     private func save() async {
+        if Self.percentProblem(percent) != nil {
+            tried = true
+            return
+        }
+        tried = false
         saving = true
         defer { saving = false }
         if await app.attempt(done: "admin.saved", fallback: "admin.saveFailed", {
-            _ = try await app.services.api.call(API.saveProductCommission, .init(id: product.id, percent: .text(percent), fixed: .text(fixed)))
+            _ = try await app.services.api.call(API.saveProductCommission, .init(id: product.id, percent: .text(percent), fixed: OrNull(nil)))
         }) { await saved() }
     }
 }

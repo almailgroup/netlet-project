@@ -3555,6 +3555,16 @@ rate" are different instructions, and collapsing them loses one of them. Both
 rates are admin-only, because commission sits outside a vendor's control
 entirely.
 
+**A product's own rate is a percentage alone, on the owner's word** ("keep
+only percentage"): the editor's "Commission for this product" card has one
+box on the web and in the app. It is held to the server's `percentSchema`
+under the box on Save (`components/admin/commissionPercent.ts`, the app's
+`CommissionSection.percentProblem`), and a save sends `fixed: null`. So a
+product that had a fixed amount keeps the percentage only, and the card says
+so before the press (`admin.commissionFixedGoes`). The server still takes a
+fixed amount, for an installed app that sends one, and a store's own rate,
+its proposals and the commission desk keep both.
+
 `Shared/inventory/vendorHealth.ts` is the score and the badges, and both are
 pure. The score is four evenly-weighted components rather than a tuned blend,
 because the requirement is transparency: every component carries the raw counts

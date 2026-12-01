@@ -57,6 +57,7 @@ import { shopHref } from "@/lib/portalHost";
 import { MAX_DESCRIPTION, MAX_PHOTOS, MAX_SKU, MAX_TAG, MAX_TAGS, MAX_TITLE, galleryProblems, tagsProblem, variantProblems, warrantyRequired, type VariantField } from "@shared/inventory/productDraft";
 import { merchantWarranty } from "@shared/commerce/productDetail";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
+import { commissionPercentProblem } from "@/components/admin/commissionPercent";
 
 const REASONS = STOCK_REASONS;
 
@@ -919,11 +920,16 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
 }
 
 /**
- * The per-product override of the vendor's rate.
+ * The per-product override of the vendor's rate — **a percentage alone, on
+ * the owner's word** ("keep only percentage"). It had a fixed amount per sale
+ * beside it; saving now sends no fixed amount, so a product that had one
+ * keeps the percentage only, and the card says so before the press.
  *
- * Empty means "no override" and falls back to the vendor, which is why both
- * boxes clear to null rather than to zero: a zero here is a deliberate
- * commission-free product, and the two have to stay tellable apart.
+ * Empty means "no override" and falls back to the vendor, which is why the
+ * box clears to null rather than to zero: a zero here is a deliberate
+ * commission-free product, and the two have to stay tellable apart. The
+ * percentage is held to the server's own shape (`percentSchema`) under the
+ * box when Save is pressed, rather than a refusal in a toast.
  */
 function CommissionPanel({
   percent,
@@ -934,13 +940,14 @@ function CommissionPanel({
   percent: string | null;
   fixed: string | null;
   pending: boolean;
-  onSave: (rule: { percent: string | null; fixed: string | null }) => void;
+  onSave: (rule: { percent: string | null; fixed: null }) => void;
 }) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState({ percent: percent ?? "", fixed: fixed ?? "" });
-  useEffect(() => { setDraft({ percent: percent ?? "", fixed: fixed ?? "" }); }, [percent, fixed]);
-
-  const trimmed = { percent: draft.percent.trim(), fixed: draft.fixed.trim() };
+  const money = useMoney();
+  const [draft, setDraft] = useState(percent ?? "");
+  const [tried, setTried] = useState(false);
+  useEffect(() => { setDraft(percent ?? ""); setTried(false); }, [percent]);
+  const problem = tried ? commissionPercentProblem(draft) : null;
 
   return (
     <Card
@@ -950,7 +957,15 @@ function CommissionPanel({
       footer={
         <button
           type="button"
-          onClick={() => onSave({ percent: trimmed.percent || null, fixed: trimmed.fixed || null })}
+          onClick={() => {
+            if (commissionPercentProblem(draft)) {
+              setTried(true);
+              document.getElementById("editor-commission-percent")?.focus();
+              return;
+            }
+            setTried(false);
+            onSave({ percent: draft.trim() || null, fixed: null });
+          }}
           disabled={pending}
           className={buttonClass.primary}
         >
@@ -959,29 +974,29 @@ function CommissionPanel({
         </button>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="max-w-sm">
         {/* The ceiling is on the label, because the API refuses above it and a
             form that does not say so leaves an admin typing 500 and reading
             "Could not save". */}
         <Labelled label={t("admin.commissionPercent")} hint={t("admin.commissionPercentHint")}>
           <input
+            id="editor-commission-percent"
             dir="ltr"
             inputMode="decimal"
-            value={draft.percent}
-            onChange={event => setDraft({ ...draft, percent: event.target.value })}
+            value={draft}
+            maxLength={6}
+            onChange={event => setDraft(event.target.value)}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? "editor-commission-problem" : undefined}
             className={inputClass}
           />
-        </Labelled>
-        <Labelled label={t("admin.commissionFixed")}>
-          <input
-            dir="ltr"
-            inputMode="decimal"
-            value={draft.fixed}
-            onChange={event => setDraft({ ...draft, fixed: event.target.value })}
-            className={inputClass}
-          />
+          {problem ? <ProblemLine id="editor-commission-problem" className="mt-1.5">{t(problem)}</ProblemLine> : null}
         </Labelled>
       </div>
+      {/* A fixed amount set before the card was a percentage alone. */}
+      {fixed !== null && Number.parseFloat(fixed) > 0 ? (
+        <p className="mt-3 text-[13px] leading-5 ink-muted">{t("admin.commissionFixedGoes", { amount: money({ amount: fixed, currencyCode: "KWD" }) })}</p>
+      ) : null}
     </Card>
   );
 }

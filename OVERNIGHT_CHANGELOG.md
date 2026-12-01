@@ -1069,6 +1069,12 @@ was fixed and walked again after.
      somebody reaches for it, so the first page load is no bigger. Walked at
      1024 and 1440 in both languages: it fits the window, axe is clean, and a
      subcategory opens its products.
+118. **A product's commission is a percentage only**, on the owner's word.
+     The editor's "Commission for this product" card had a percentage and a
+     fixed amount; it has the percentage alone now, on the website and in the
+     app. A rate that is not 0 to 100 is said under the box when Save is
+     pressed, rather than "Could not save". A product that already had a
+     fixed amount says so, and saving keeps only the percentage.
 
 
 #### Left for the owner (found tonight, not changed)
