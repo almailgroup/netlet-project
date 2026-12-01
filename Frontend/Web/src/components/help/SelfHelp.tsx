@@ -119,7 +119,8 @@ export function ItemPicker({ items, onPick }: { items: readonly HelpItem[]; onPi
   );
 }
 
-/** Refreshes what an act changed: the order, the list and the returns. */
+/** Refreshes what an act changed: the order, the list, the returns and the
+ * points a cancel or a change gave back. */
 function useOrderRefresh(reference: string) {
   const utils = trpc.useUtils();
   return () => {
@@ -127,6 +128,7 @@ function useOrderRefresh(reference: string) {
     void utils.orders.list.invalidate();
     void utils.orders.onTheWay.invalidate();
     void utils.orders.myReturns.invalidate();
+    void utils.rewards.mine.invalidate();
   };
 }
 

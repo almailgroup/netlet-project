@@ -864,6 +864,23 @@ were widened each time one got past them, on the website and in the app.
     price, then subscribe again." The product is read again so the panel
     shows the new price. Subscribe & Save is still switched off on the shop
     unless turned on under Features.
+87. **The Mac's tests failed once more, and again it was a test's clock.**
+    The push of 83–86 never reached TestFlight: one test, that a card's
+    stepper stays open once pressed, read it folded. Its own log showed why.
+    The simulator took five seconds to find the button and two to press it,
+    and the check came 9.3 seconds after the press — past the 8 seconds the
+    stepper waits before folding by itself under a test. It had folded on its
+    clock, which is right; the bug the test guards is folding the moment it
+    opens. That test now asks the app for a 30-second wait, so a slow Mac
+    cannot read one for the other. Nothing in the app changed for shoppers.
+88. **The Wallet kept showing points already spent.** Placing an order with
+    points, then opening the account, showed the old balance on the Wallet
+    tile (5,000 points over an account holding none) until a reload; after
+    cancelling, the points came back on the account but the tile had never
+    moved. Checkout's own points box had the same copy for half a minute, so
+    a second order straight after could show points taken off that the shop
+    would not take. Placing, cancelling and changing an order now read the
+    points again, on the website and in the app.
 
 
 #### Left for the owner (found tonight, not changed)

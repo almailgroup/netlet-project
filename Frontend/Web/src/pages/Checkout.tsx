@@ -164,6 +164,8 @@ export default function Checkout() {
          does not reach. */
       void utils.commerce.cart.get.invalidate();
       void utils.orders.list.invalidate();
+      /* Points spent on it are gone from the Wallet and the next checkout. */
+      void utils.rewards.mine.invalidate();
       /* What was left in the bag is chosen again, for the next order. */
       forgetChoice();
       void refreshCart();

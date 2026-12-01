@@ -3701,6 +3701,16 @@ time. Both ask again what the account holds after any failure
 (`spendReadAgain.test.ts`; the app's `MembershipCard.buy` and the wallet's
 conversion reload either way), so a retry is made over the truth.
 
+**An order that spends or gives back points reads them again.** Placing an
+order with points, cancelling it and changing it each read the orders afresh
+and nothing else, so the account's Wallet tile said 5,000 points over an
+account holding none until a reload, and checkout's points box, kept for half
+a minute, offered points already spent to the next order. Checkout's
+`onSuccess`, the opened order's `refresh` and the help centre's
+`useOrderRefresh` invalidate `rewards.mine` now (`pointsAfterOrder.test.ts`),
+and the app's opened order marks the Profile tab stale after every act
+(`reloadAfterAct`, `swiftPointsAfterOrder.test.ts`), as placing one did.
+
 **The order reference is not the serial id.** `NL-20260915-QRTVW` carries the
 date so support can find it without a lookup, and a random tail so a shopper who
 orders twice cannot tell how many orders NetLet took in between. The alphabet
@@ -12907,7 +12917,13 @@ that lengthens a touch's animation will find it. A card's photo stepper found
 it again: it folds 2.5 seconds after the last press (`settleSeconds`), and the
 first run of `GroupLifecycleUITests` read that fold, a second after a glass
 tap returned, as the old bug folding it at once; it waits 8 seconds under a UI
-test now, and the test notes how long the tap took.
+test now, and the test notes how long the tap took. **Eight was not enough
+either** (run 46582790168): the Mac took five seconds to find the button and
+two to press it, and the check came 9.3 seconds after the press itself, so
+the stepper had folded on its clock. That test asks for 30
+(`-NetLetSettleSeconds`, `UITestHooks.settleSeconds`), and waits 45 for the
+fold. **A wait a test races against is measured from the press in the step
+log ("Synthesize event"), never from when `tap()` was called.**
 **And a short wait after typing is the same fault the other way round**: the
 Face ID test's tile "stayed" once (run 46474316548) on a commit that had not
 touched that screen. A failed run keeps `ios-test-results` (the

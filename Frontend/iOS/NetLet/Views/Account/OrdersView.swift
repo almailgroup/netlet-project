@@ -445,7 +445,7 @@ struct OrderDetailView: View {
                     } else {
                         LoadStateView(state: model.detail, retry: { await model.load() }) { detail in
                             VStack(alignment: .leading, spacing: 16) {
-                                OrderActionsBar(reference: reference, detail: detail, reload: { await model.load() }, sheet: $sheet, onRate: { line in
+                                OrderActionsBar(reference: reference, detail: detail, reload: { await reloadAfterAct(model) }, sheet: $sheet, onRate: { line in
                                     rating = target(line)
                                 }, chosen: $chosen, editing: $editing, askingCancel: $askingCancel)
                                 lines(detail, reload: { await model.load() })
@@ -630,6 +630,14 @@ struct OrderDetailView: View {
         var said = l.t("orders.buyAgainDone", ["count": "\(added)"])
         if added < ids.count { said += "\n" + l.t("orders.buyAgainSomeLeft") }
         app.toast(said)
+    }
+
+    /// After a cancel, a change or anything else the bar does: the order read
+    /// again, and the Profile tab marked stale, since a cancel or a change gives
+    /// back points the order had spent and its Wallet tile is a kept copy.
+    private func reloadAfterAct(_ model: OrderDetailViewModel) async {
+        app.accountHome.markStale()
+        await model.load()
     }
 
     private func target(_ line: OrderLine) -> ReviewTarget {
