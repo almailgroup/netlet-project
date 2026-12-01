@@ -6199,7 +6199,11 @@ tested), and the price-drop button (`FollowProduct`, `FollowButton`) is now
 only drawn while something can be bought. **The toast says how it will
 arrive** (`customer.follows.reach`: email too only while Resend is
 configured, the account has an address and its email switch is on, the
-inbox always), so it never promises an email that will not come. A guest
+inbox always), so it never promises an email that will not come — **and the
+email switch reads it again** as it moves (`emailReach.test.ts`; the app's
+`StockReminders.readReach`, `swiftEmailReach.test.ts`): the website kept it
+five minutes and the app a whole sign-in, so turning email off left the toast
+promising one. A guest
 signs in where they are and the reminder is set once the session exists
 (`afterSignIn`; the web keeps the press for 15 seconds after the dialog
 closes, because it closes on success before the session is read). The

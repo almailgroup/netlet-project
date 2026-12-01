@@ -83,7 +83,11 @@ export function AccountNotifications() {
   });
   const markAll = useMarkAllRead();
   const setEmail = trpc.notifications.setEmail.useMutation({
-    onSuccess: allows => utils.notifications.email.setData(undefined, allows),
+    onSuccess: allows => {
+      utils.notifications.email.setData(undefined, allows);
+      /* "Notify me" says whether an email will come: never one that will not. */
+      void utils.customer.follows.reach.invalidate();
+    },
     /* The switch stays as it was; the refusal is said, or it reads as a
        press that did not take. */
     onError: error => toast.error(tError(error.message)),

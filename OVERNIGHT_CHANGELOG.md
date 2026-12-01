@@ -902,6 +902,12 @@ were widened each time one got past them, on the website and in the app.
     changing it said "Name saved." and the page went on showing the old name
     until a reload. The row reads the name from the profile's details, and
     saving now reads those again. The app was already right.
+93. **"Notify me" could promise an email after email was turned off.** Its
+    toast says how the back-in-stock notice will arrive, and is meant never
+    to promise an email that will not come. Turning email off in the
+    notification settings left it saying "we'll email you" — for five
+    minutes on the website and for the rest of the session in the app. The
+    switch now updates what "Notify me" says, on both.
 
 
 #### Left for the owner (found tonight, not changed)
