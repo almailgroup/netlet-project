@@ -971,6 +971,11 @@ was fixed and walked again after.
      it, cancel the order, cancel an item, buy again — act once now, on the
      website and in the app; buying a whole order again no longer puts it in
      the bag twice.
+103. **More one-press buttons that acted twice on a double-click**: a
+     warranty claim's Withdraw (its second press's refusal followed
+     "withdrawn"), "This answered it" in a conversation with NetLet (two
+     "Marked as answered"), and every "Send it again" under an emailed or
+     texted code (two codes, the second often refused). Each acts once now.
 
 
 #### Left for the owner (found tonight, not changed)

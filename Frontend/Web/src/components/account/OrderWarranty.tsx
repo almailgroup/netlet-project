@@ -50,6 +50,7 @@ export function WarrantyStagePill({ stage }: { stage: ClaimStage }) {
 export function WarrantyClaims({ detail, onChanged }: { detail: Detail; onChanged: () => void }) {
   const { t, tError } = useTranslation();
   const formatDate = useDateFormat();
+  const gate = usePressGate();
   const withdraw = trpc.warranty.withdraw.useMutation({
     onSuccess: () => { toast.success(t("warranty.withdrawn")); onChanged(); },
     onError: error => toast.error(tError(error.message)),
@@ -86,7 +87,7 @@ export function WarrantyClaims({ detail, onChanged }: { detail: Detail; onChange
           {claim.actions.includes("withdraw") ? (
             <button
               type="button"
-              onClick={() => withdraw.mutate({ id: claim.id })}
+              onClick={() => { if (gate(withdraw.isPending)) withdraw.mutate({ id: claim.id }); }}
               disabled={withdraw.isPending}
               className="pressable mt-2 inline-flex min-h-11 items-center rounded-full px-2 text-[12px] font-extrabold text-[#8c2f22] underline underline-offset-2 pointer-fine:min-h-8"
             >

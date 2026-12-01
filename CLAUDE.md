@@ -813,7 +813,15 @@ centre's "Talk to a person" (one double-click opened two conversations on
 NetLet's desk), changing an order, paying online, the affiliate payout, the
 test payment page's two buttons and the help centre's act cards (a second
 "Cancel the order" said "This order is already closed" over the first; the
-app's `run()` asks `working` first). **The dialog's gate is fresh for each
+app's `run()` asks `working` first). **Which presses are exposed is
+measurable**: a handler that sets state of its own (a form's `setTried`) is
+re-drawn with the button disabled before a double-click's second press, since
+React flushes a click's updates before the next event and the redraw reads the
+mutation as pending — the support reply sent once unguarded; a handler that
+only calls `mutate` is not re-drawn and sends twice (a warranty claim's
+Withdraw, "This answered it", every code's "Send it again", the phone and
+add-email codes, the texted code to delete an account — all gated now).
+**The dialog's gate is fresh for each
 opening** (`usePressGate(open)`): the removal question is one dialog for the
 whole site, and a second removal confirmed within the second would otherwise
 have been taken for the first's echo.

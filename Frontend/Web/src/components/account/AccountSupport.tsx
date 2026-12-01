@@ -16,6 +16,7 @@ import { CheckCircle2, LifeBuoy, MessageCircle, Phone, Sparkles } from "lucide-r
 import { QueryGate } from "@/components/ui/QueryGate";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { trpc } from "@/lib/trpc";
 import { SUPPORT_TOPICS, MAX_SUPPORT_MESSAGE, messageProblem, phoneLink, whatsappLink, type SupportStatus, type SupportTopic } from "@shared/commerce/support";
 import { displayNumber } from "@shared/commerce/contact";
@@ -154,6 +155,7 @@ function Thread({ id }: { id: number }) {
   const reply = trpc.support.reply.useMutation({ onSuccess: () => { setBody(""); setTried(false); refresh(); }, onError: error => toast.error(tError(error.message)) });
   const replyProblem = tried || messageProblem(body) === "support.tooLong" ? messageProblem(body) : null;
   const replyId = `support-reply-${id}`;
+  const gate = usePressGate();
   const resolve = trpc.support.resolve.useMutation({ onSuccess: () => { toast.success(t("support.resolvedToast")); refresh(); }, onError: error => toast.error(tError(error.message)) });
 
   return (
@@ -206,7 +208,7 @@ function Thread({ id }: { id: number }) {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="submit" disabled={reply.isPending} className="glass-navy pressable type-control rounded-full px-4 py-2 disabled:opacity-50">{t("support.send")}</button>
                   {data.status !== "resolved" ? (
-                    <button type="button" onClick={() => resolve.mutate({ id })} disabled={resolve.isPending} className="glass pressable type-control inline-flex items-center gap-2 rounded-full px-4 py-2">
+                    <button type="button" onClick={() => { if (gate(resolve.isPending)) resolve.mutate({ id }); }} disabled={resolve.isPending} className="glass pressable type-control inline-flex items-center gap-2 rounded-full px-4 py-2">
                       <CheckCircle2 className="size-4" aria-hidden />{t("support.answered")}
                     </button>
                   ) : null}

@@ -76,6 +76,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { pressHaptic } from "@/lib/haptics";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { AdminElsewhere } from "@/components/auth/AdminElsewhere";
 import { checkPassword, passwordAgainProblem, type PasswordRule } from "@shared/auth/passwordStrength";
 import { suggestEmail } from "@shared/auth/emailTypo";
@@ -1249,11 +1250,13 @@ export function NotArrived({ resendLabel, resendDisabled, onResend, onDifferent 
   onDifferent: () => void;
 }) {
   const { t } = useTranslation();
+  /* A second "Send it again" in the same moment sent a second code. */
+  const gate = usePressGate();
   return (
     <div className="mt-6 border-t border-[#ebe9e1] pt-5 text-[14px]">
       <p className="leading-6 text-[#536b8c]">{t("auth.codeTip")}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
-        <button type="button" onClick={onResend} disabled={resendDisabled} className={`min-h-11 ${linkClass}`}>
+        <button type="button" onClick={() => { if (gate(resendDisabled)) onResend(); }} disabled={resendDisabled} className={`min-h-11 ${linkClass}`}>
           {resendLabel}
         </button>
         <button type="button" onClick={onDifferent} className={`min-h-11 ${linkClass}`}>

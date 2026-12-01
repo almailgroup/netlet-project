@@ -24,6 +24,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { clearReferral, storedReferral } from "@/lib/referral";
 import { PORTAL_SIDE } from "@/lib/portalHost";
 import type { PortalSide } from "@shared/portal";
@@ -219,6 +220,7 @@ function PhoneCode({ phone, Heading, headingId, headingRef, remember, onDone, on
       input.current?.select();
     },
   });
+  const gate = usePressGate();
   const resend = trpc.auth.phoneStart.useMutation({
     onSuccess: () => { setWait(RESEND_WAIT_SECONDS); setResent(true); setRefusal(null); },
     onError: error => setRefusal(error.message),
@@ -296,7 +298,7 @@ function PhoneCode({ phone, Heading, headingId, headingRef, remember, onDone, on
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[#ebe9e1] pt-5 text-[14px]">
         <button
           type="button"
-          onClick={() => resend.mutate({ phone })}
+          onClick={() => { if (gate(resend.isPending)) resend.mutate({ phone }); }}
           disabled={wait > 0 || resend.isPending}
           className={`min-h-11 ${linkClass}`}
         >
@@ -336,6 +338,7 @@ export function AddEmailFields({ Heading, headingId, headingRef, onAdded, onSkip
   const codeRef = useRef<HTMLInputElement>(null);
   const lastTried = useRef<string | null>(null);
 
+  const gate = usePressGate();
   const start = trpc.auth.addEmailStart.useMutation({
     onSuccess: answer => {
       setSentTo(answer.email);
@@ -418,7 +421,7 @@ export function AddEmailFields({ Heading, headingId, headingRef, onAdded, onSkip
             {t(verify.isPending ? "auth.verifying" : "auth.continue")}
           </button>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
-            <button type="button" onClick={() => start.mutate({ email: sentTo })} disabled={wait > 0 || start.isPending} className={`min-h-11 ${linkClass}`}>
+            <button type="button" onClick={() => { if (gate(start.isPending)) start.mutate({ email: sentTo }); }} disabled={wait > 0 || start.isPending} className={`min-h-11 ${linkClass}`}>
               {start.isPending ? t("auth.sending") : wait > 0 ? t("auth.resendCodeIn", { seconds: wait }) : t("auth.resendCode")}
             </button>
             <button type="button" onClick={() => { setSentTo(null); setSubmitted(false); window.setTimeout(() => emailRef.current?.focus(), 30); }} className={`min-h-11 ${linkClass}`}>

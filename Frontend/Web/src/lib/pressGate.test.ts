@@ -61,6 +61,14 @@ describe("the press gate", () => {
     ["../pages/GiftList.tsx", "release.mutate({ token"],
     /* The portal's "Add a variant" had no guard at all: two clicks, two blank variants at nothing. */
     ["../pages/admin/ProductEditor.tsx", "saveVariant.mutate({ productId: row.id, title: t(\"admin.addVariant\")"],
+    /* One-clicks with nothing else in the handler: no state change re-draws
+       the button disabled before a double-click's second press, so a second
+       withdraw's refusal followed "withdrawn", and a second code was sent. */
+    ["../components/account/OrderWarranty.tsx", "withdraw.mutate({ id: claim.id })"],
+    ["../components/account/AccountSupport.tsx", "resolve.mutate({ id })"],
+    ["../components/auth/PhoneSignIn.tsx", "resend.mutate({ phone })"],
+    ["../components/auth/PhoneSignIn.tsx", "start.mutate({ email: sentTo })"],
+    ["../components/account/DeleteAccount.tsx", "text.mutate({ phone: user.phone! })"],
   ])("%s sends %s once", (file, send) => {
     const source = readFileSync(resolve(__dirname, file), "utf8");
     const at = source.indexOf(send);
@@ -131,6 +139,15 @@ describe("the press gate", () => {
     const order = readFileSync(resolve(__dirname, "../components/account/OrderActions.tsx"), "utf8");
     const again = order.indexOf("again.mutate({ reference, cartId })");
     expect(order.slice(again - 80, again)).toMatch(/if \(gate\(again\.isPending\)\)/);
+  });
+
+  /* "Send it again" under every emailed code — signing up, signing in with a
+     code, the reset — is one button for all three. */
+  it("is what a code's Send it again asks", () => {
+    const source = readFileSync(resolve(__dirname, "../components/auth/AuthForm.tsx"), "utf8");
+    const start = source.indexOf("export function NotArrived(");
+    const part = source.slice(start, source.indexOf("\n}\n", start));
+    expect(part).toMatch(/onClick=\{\(\) => \{ if \(gate\(resendDisabled\)\) onResend\(\); \}\}/);
   });
 
   it("is what the confirmation dialog's button asks", () => {

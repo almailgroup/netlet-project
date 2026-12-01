@@ -22,6 +22,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FloatingField, PANEL } from "@/components/account/profileParts";
 import { useAuth } from "@/hooks/useAuth";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePressGate } from "@/hooks/usePressGate";
 import { formatCount } from "@/lib/format";
 import { failedToLoad } from "@/lib/queryState";
 import { trpc } from "@/lib/trpc";
@@ -72,6 +73,7 @@ export function DeleteAccount() {
   /* Delete pressed over an empty password or a code not yet whole: said
      under the box, where the button greyed out with no sentence beside it. */
   const [tried, setTried] = useState(false);
+  const gate = usePressGate();
   const text = trpc.auth.phoneStart.useMutation({
     onSuccess: () => setTexted(true),
     onError: error => toast.error(isMessageKey(error.message) ? t(error.message) : t("account.deleteFailed")),
@@ -253,7 +255,7 @@ export function DeleteAccount() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => text.mutate({ phone: user.phone! })}
+                    onClick={() => { if (gate(text.isPending)) text.mutate({ phone: user.phone! }); }}
                     disabled={text.isPending}
                     className="inline-flex h-11 items-center gap-2 rounded-full border border-[#c9d4e2] bg-white px-5 text-[14px] font-semibold text-[#0a285a] hover:bg-[#f0f2f5]"
                   >
