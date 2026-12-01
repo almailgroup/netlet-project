@@ -121,7 +121,7 @@ struct NotificationsView: View {
     }
 
     private func emailSwitch(_ model: NotificationsModel) -> some View {
-        Toggle(isOn: Binding(get: { model.email }, set: { on in Task { await app.attempt { try await model.setEmail(on) } } })) {
+        Toggle(isOn: Binding(get: { model.email }, set: { on in Task { if await app.attempt({ try await model.setEmail(on) }) { await app.reminders.readReach() } } })) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(l.t("notices.email")).font(.inter(14, .bold)).foregroundStyle(Brand.ink)
                 Text(l.t("notices.emailNote", ["email": "\u{2068}\(app.session.user?.email ?? "")\u{2069}"]))

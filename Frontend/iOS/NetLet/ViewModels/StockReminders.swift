@@ -50,6 +50,14 @@ final class StockReminders {
         byEmail = (try? await api.call(API.followReach))?.email ?? false
     }
 
+    /// How a reminder reaches the shopper, asked again after the email switch
+    /// moves, so "Notify me" never promises an email that will not come. A
+    /// read that fails keeps what was known.
+    func readReach() async {
+        guard let reach = try? await api.call(API.followReach) else { return }
+        byEmail = reach.email
+    }
+
     /// Turns it on or off; throws what the server refused with.
     func set(_ productId: String, on: Bool) async throws {
         working.insert(productId)
