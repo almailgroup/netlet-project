@@ -811,7 +811,10 @@ A button that sends something the server would do twice needs the gate, not
 `isPending` alone (`usePressGate`, `pressGate.test.ts`): so do the help
 centre's "Talk to a person" (one double-click opened two conversations on
 NetLet's desk), changing an order, paying online, the affiliate payout and the
-test payment page's two buttons.
+test payment page's two buttons. **The dialog's gate is fresh for each
+opening** (`usePressGate(open)`): the removal question is one dialog for the
+whole site, and a second removal confirmed within the second would otherwise
+have been taken for the first's echo.
 
 **Sign-in throttling counts in Postgres, not in memory.** The
 `express-rate-limit` layer in `_core/security.ts` is still there and still

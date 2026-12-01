@@ -68,7 +68,8 @@ describe("the press gate", () => {
 
   it("is what the confirmation dialog's button asks", () => {
     const dialog = readFileSync(resolve(__dirname, "../components/ui/ConfirmDialog.tsx"), "utf8");
-    expect(dialog).toContain("usePressGate()");
+    /* Fresh for each opening: the removal question is one dialog site-wide. */
+    expect(dialog).toContain("usePressGate(open)");
     expect(dialog).not.toMatch(/onClick=\{onConfirm\}/);
   });
 });

@@ -65,8 +65,9 @@ export function ConfirmDialog({
   const { t } = useTranslation();
   const titleId = useId();
   /* The confirm lands once: `pending` arrives a moment after the click, and a
-     double-click in that moment bought a month of membership twice. */
-  const gate = usePressGate();
+     double-click in that moment bought a month of membership twice. Fresh
+     for each opening, since the removal question is one dialog site-wide. */
+  const gate = usePressGate(open);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useOverlay(open, onClose);
