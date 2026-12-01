@@ -922,7 +922,8 @@ were widened each time one got past them, on the website and in the app.
     a double-click on "Talk to a person" handed NetLet's support two
     identical conversations. It, and the other buttons that send something
     in one click (changing an order, paying online, the affiliate payout),
-    now take one press.
+    now take one press. The app's "Talk to a person" now ignores a second
+    tap while the first is being sent.
 
 
 #### Left for the owner (found tonight, not changed)

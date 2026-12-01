@@ -22,3 +22,19 @@ describe("the app's Buy again", () => {
     expect(body).toContain("rebuying = false");
   });
 });
+
+/* "Talk to a person" in the order's help and the help centre: the button greys
+   out on `opening`, which its task sets, so two taps that both got in before
+   the task ran each opened a conversation — the website opened two from one
+   double-click (`pressGate.test.ts`). Each hand-over returns at once while one
+   is already opening. */
+describe("the app's hand-over to a person", () => {
+  it.each(["NetLet/Views/Account/OrderAfterSales.swift", "NetLet/Views/Account/SelfHelpViews.swift"])("%s hands over once", file => {
+    const source = readFileSync(path.join(IOS, file), "utf8");
+    const start = source.indexOf("private func handOver() async {");
+    expect(start).toBeGreaterThan(-1);
+    const head = source.slice(start, source.indexOf("opening = true", start));
+    expect(head).toContain("guard !opening else { return }");
+  });
+});
+

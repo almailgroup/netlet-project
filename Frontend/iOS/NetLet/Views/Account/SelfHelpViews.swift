@@ -623,6 +623,8 @@ struct IssueCentre: View {
     }
 
     private func handOver() async {
+        // Once: a second tap can start its task before the first has set this.
+        guard !opening else { return }
         opening = true
         defer { opening = false }
         let handover = API.Handover(issue: issue, lineId: lineId, done: done)
