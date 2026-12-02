@@ -8,6 +8,7 @@
  */
 import { AdminShell } from "@/components/admin/AdminShell";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
+import { useAddressPage } from "@/hooks/useAddressPage";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
 import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
@@ -41,7 +42,8 @@ function Queue() {
   /* The row whose Reject was pressed over an empty note: said under the note
      and the note focused, where Reject used to grey out over it. */
   const [unsaid, setUnsaid] = useState<number | null>(null);
-  const [page, setPage] = useState(1);
+  /* In the address, so Back from a product returns to the same page. */
+  const [page, setPage] = useAddressPage();
   /*
    * The queue asks the server for what is waiting, rather than fetching a page
    * of products and filtering it: with paging the second would show the

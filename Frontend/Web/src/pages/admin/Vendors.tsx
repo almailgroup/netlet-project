@@ -30,8 +30,8 @@ import { trpc } from "@/lib/trpc";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { missingStoreDetails } from "@shared/inventory/storeProfile";
 import { CheckCircle2, CircleAlert, Store } from "lucide-react";
-import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { failedToLoad } from "@/lib/queryState";
 
 export default function AdminVendors() {
@@ -45,11 +45,33 @@ type Filter = (typeof FILTERS)[number];
 function VendorList() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
-  /* Asked once typing pauses, not on every letter. */
+  /*
+   * The status, the search and the page are in the address, replaced rather
+   * than pushed: in the page's state, opening a store and pressing Back came
+   * back to every store on page one. A status that is not one is no filter.
+   */
+  const address = useSearch();
+  const listParams = new URLSearchParams(address);
+  const askedStatus = listParams.get("status") ?? "";
+  const filter: Filter = (FILTERS as readonly string[]).includes(askedStatus) ? (askedStatus as Filter) : "all";
+  const page = Math.min(100_000, Math.max(1, Number.parseInt(listParams.get("page") ?? "", 10) || 1));
+  const writeList = (patch: { status?: Filter; q?: string; page?: number }) => {
+    const next = new URLSearchParams(address);
+    if (patch.page === undefined) next.delete("page");
+    if (patch.status !== undefined) { if (patch.status === "all") next.delete("status"); else next.set("status", patch.status); }
+    if (patch.q !== undefined) { if (patch.q) next.set("q", patch.q); else next.delete("q"); }
+    if (patch.page !== undefined) { if (patch.page > 1) next.set("page", String(patch.page)); else next.delete("page"); }
+    const tail = next.toString();
+    navigate(`/admin/vendors${tail ? `?${tail}` : ""}`, { replace: true });
+  };
+  const setPage = (next: number) => writeList({ page: next });
+  const [search, setSearch] = useState(listParams.get("q") ?? "");
+  /* Asked once typing pauses, not on every letter, and kept in the address once it has. */
   const term = usePausedSearch(search);
+  useEffect(() => {
+    if (term.trim() !== (listParams.get("q") ?? "")) writeList({ q: term.trim() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term]);
   // `placeholderData` keeps the previous page drawn while the next arrives, so
   // stepping through does not blink the whole table out and back.
   const vendors = trpc.inventory.vendors.list.useQuery(
@@ -96,14 +118,14 @@ function VendorList() {
         <SearchBox
           className="flex-1"
           value={search}
-          onChange={value => { setSearch(value); setPage(1); }}
+          onChange={setSearch}
           label={t("admin.searchStores")}
           hint={t("admin.searchStoresHint")}
         />
         <Segmented
           label={t("admin.filterStatus")}
           value={filter}
-          onChange={option => { setFilter(option); setPage(1); }}
+          onChange={option => writeList({ status: option })}
           options={FILTERS.map(option => ({
             value: option,
             label: option === "all" ? t("admin.statusAll") : t(`vendorStatus.${option}` as MessageKey),

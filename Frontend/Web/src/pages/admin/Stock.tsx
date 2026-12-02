@@ -28,6 +28,7 @@
  */
 import { AdminShell } from "@/components/admin/AdminShell";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
+import { useAddressPage } from "@/hooks/useAddressPage";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, compactFieldClass, EmptyState, PageHeader, Pill, SectionHeading, SkeletonRows, smallButtonClass, surfaceClass, tableClass } from "@/components/admin/ui";
@@ -65,7 +66,8 @@ const STATE_LOOK: Record<StockState, { label: MessageKey; tone: "good" | "warnin
 function Stock({ actor }: { actor: Actor }) {
   const { t, isArabic } = useTranslation();
   const when = useDateTimeFormat();
-  const [page, setPage] = useState(1);
+  /* In the address, so Back from a product returns to the same page. */
+  const [page, setPage] = useAddressPage();
   const health = trpc.inventory.stockHealth.useQuery(undefined, { refetchInterval: LIVE_MS });
   const low = trpc.inventory.lowStock.useQuery({ page }, { placeholderData: previous => previous, refetchInterval: LIVE_MS });
   const history = trpc.inventory.stockHistory.useQuery({ limit: 30 }, { refetchInterval: LIVE_MS });

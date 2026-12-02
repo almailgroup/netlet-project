@@ -1345,7 +1345,9 @@ themselves): clean but for one shift, below.
      filters, its order, its search and its page were the page's state, so
      opening a product and pressing Back came back to everything on page
      one. They are in the address now, so Back returns to the same list and a
-     narrowed list can be linked to. Walked at 390 in Arabic and 1440.
+     narrowed list can be linked to. Walked at 390 in Arabic and 1440. So do
+     the stores list (status, search and page) and the review queue, the
+     stock page and the guides (their page).
 
 
 #### Left for the owner (found tonight, not changed)

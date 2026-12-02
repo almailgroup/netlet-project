@@ -5,8 +5,8 @@
  * `platform.configure` — the switchboard's — and a store's people never see
  * it. Each row opens the editor; "New guide" opens it empty.
  */
-import { useState } from "react";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
+import { useAddressPage } from "@/hooks/useAddressPage";
 import { BookOpen, Plus } from "lucide-react";
 import { Link } from "wouter";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -25,7 +25,8 @@ export default function AdminGuides() {
 function List() {
   const { t, isArabic } = useTranslation();
   const formatDate = useDateFormat();
-  const [page, setPage] = useState(1);
+  /* In the address, so Back from a product returns to the same page. */
+  const [page, setPage] = useAddressPage();
   const guides = trpc.guides.list.useQuery({ page }, { placeholderData: previous => previous });
 
   return (
