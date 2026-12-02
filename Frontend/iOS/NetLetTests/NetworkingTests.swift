@@ -1281,6 +1281,11 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertFalse(paged.rows.isEmpty)
         XCTAssertGreaterThanOrEqual(paged.total, paged.rows.count)
         XCTAssertEqual(PortalRules.shared.auditAreas, ["products", "stores", "orders", "money", "people", "settings"])
+        /* The products list's orders, the first the server's default, each with its words. */
+        let sorts = try XCTUnwrap(PortalRules.shared.productSorts)
+        XCTAssertEqual(sorts.first, "updated")
+        XCTAssertTrue(sorts.contains("priceLow") && sorts.contains("stockLow"))
+        XCTAssertTrue(sorts.allSatisfy { Phrasebook.shared.has("admin.productSort.\($0)") })
         func words(_ language: Language, _ field: String, _ value: AuditValue?, _ action: String, _ subject: String?) -> String {
             AuditWords.shown(field, value, action: action, subjectType: subject, language: language,
                              has: { Phrasebook.shared.has($0) }, t: { Phrasebook.shared.text($0, language: language) })

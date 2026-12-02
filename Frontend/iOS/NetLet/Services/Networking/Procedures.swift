@@ -567,6 +567,8 @@ enum API {
         var stock: String?
         /// Only products filed under no department.
         var noDepartment: Bool?
+        /// The list's order (`PRODUCT_SORTS`); recently changed when nil.
+        var sort: String?
     }
 
     struct NewListing: Encodable, Sendable {

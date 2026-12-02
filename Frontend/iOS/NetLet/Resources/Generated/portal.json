@@ -470,6 +470,15 @@
     "people",
     "settings"
   ],
+  "productSorts": [
+    "updated",
+    "newest",
+    "oldest",
+    "name",
+    "priceLow",
+    "priceHigh",
+    "stockLow"
+  ],
   "returnDeskPage": 100,
   "warrantyDeskPage": 100,
   "fulfilment": {

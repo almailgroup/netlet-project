@@ -13,6 +13,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { cartItemAddons, cartItems, carts, categories, followedProducts, productAddons, productImages, products, productVariants, stockMovements, users, vendorMembers, vendors } from "../../database/schema.js";
 import type { Actor } from "../../../Shared/inventory/permissions.js";
+import type { ProductSort } from "../../../Shared/inventory/productSort.js";
 
 let db: ReturnType<typeof drizzle>;
 let inv: typeof import("./inventory");
@@ -1684,6 +1685,35 @@ describe("paging a list longer than a page", () => {
    * A bookmark of page 9 outlives the rows that made nine pages. Landing on
    * the last page is what somebody meant; an empty table is not.
    */
+  /* The list was "recently changed" and nothing else: a store with thousands
+     of products could not find its cheapest or its lowest stock. Sorted on the
+     server, over every page. */
+  it("sorts the whole list by name, price and stock, not only the page", async () => {
+    const shelf = await db.select({ id: products.id, handle: products.handle }).from(products).where(eq(products.vendorId, pagedVendor));
+    const byHandle = new Map(shelf.map(row => [row.handle, row.id]));
+    /* Paged 07 is the cheapest and the shortest of stock; Paged 19 the dearest; Paged 03 has no option. */
+    await db.insert(productVariants).values(shelf.filter(row => row.handle !== "paged-03").map(row => {
+      const n = Number(row.handle.slice(-2));
+      return {
+        productId: row.id, title: "Default", sku: `PG-${n}`,
+        price: n === 7 ? "0.500" : n === 19 ? "99.000" : `${10 + n}.000`,
+        stock: n === 7 ? 0 : 5 + n,
+      };
+    }));
+    const first = async (sort: ProductSort) =>
+      (await inv.listProductsFor(pagedActor(), pagedVendor, { sort, pageSize: 10 })).rows[0]?.handle;
+    expect(await first("priceLow")).toBe("paged-07");
+    expect(await first("priceHigh")).toBe("paged-19");
+    expect(await first("stockLow")).toBe("paged-03");
+    expect(await first("name")).toBe("paged-00");
+    const lastByPrice = await inv.listProductsFor(pagedActor(), pagedVendor, { sort: "priceLow", page: 3, pageSize: 10 });
+    expect(lastByPrice.rows.at(-1)?.handle, "a product with no price goes last").toBe("paged-03");
+    const seen: string[] = [];
+    for (const page of [1, 2, 3]) seen.push(...(await inv.listProductsFor(pagedActor(), pagedVendor, { sort: "stockLow", page, pageSize: 10 })).rows.map(row => row.handle));
+    expect(new Set(seen).size).toBe(25);
+    expect(byHandle.size).toBe(25);
+  });
+
   it("brings a page past the end back to the last real one", async () => {
     const result = await inv.listProductsFor(pagedActor(), pagedVendor, { page: 99, pageSize: 10 });
     expect(result.page).toBe(3);

@@ -27,6 +27,7 @@
  */
 import { RETURN_DESK_PAGE } from "../../../Shared/commerce/returnRequests.js";
 import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
+import { PRODUCT_SORTS } from "../../../Shared/inventory/productSort.js";
 import { BUNDLE_NOTE_MAX } from "../../../Shared/commerce/bundles.js";
 import {
   ORDER_DATE_CHOICES, ORDER_LISTS, ORDER_PAYMENTS, ORDER_PERIODS, ORDER_SEARCH_MAX, ORDER_SORTS, ORDER_STATUSES, ORDER_TABS, ORDER_TOTAL_BANDS, ORDER_TOTALS,
@@ -404,6 +405,8 @@ export function buildResources(): Record<string, string> {
       bundles: { noteMax: BUNDLE_NOTE_MAX },
       /* The kinds of act the audit trail is narrowed by (`auditAreaOf`). */
       auditAreas: AUDIT_AREAS,
+      /* The orders the products list can be read in (`PRODUCT_SORTS`), the first its default. */
+      productSorts: PRODUCT_SORTS,
       /* How many requests the returns desk reads at once, which it says when reached. */
       returnDeskPage: RETURN_DESK_PAGE,
       warrantyDeskPage: WARRANTY_DESK_PAGE,

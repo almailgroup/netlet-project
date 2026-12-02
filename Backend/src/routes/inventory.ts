@@ -79,6 +79,7 @@ import { productViewsReport } from "../services/productViews.js";
 import { DEFAULT_VIEW_RANGE } from "../../../Shared/commerce/productViews.js";
 import { DEFAULT_DASHBOARD_RANGE } from "../../../Shared/commerce/dashboard.js";
 import { assertCan, GRANTABLE, VENDOR_ROLES, type Capability } from "../../../Shared/inventory/permissions.js";
+import { PRODUCT_SORTS } from "../../../Shared/inventory/productSort.js";
 import { GrantRefused, setGrant } from "../services/grants.js";
 import { listAudit, listAuditPage, markAuditSeen, sellerChangesForAdmin, type AuditAction } from "../services/audit.js";
 import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
@@ -524,6 +525,7 @@ export const inventoryRouter = router({
         /* Named products alone: a link that opens exactly the products it is about. */
         ids: z.array(rowId).min(1).max(200).optional(),
         stock: z.enum(["out", "low"]).optional(),
+        sort: z.enum(PRODUCT_SORTS).optional(),
         page: z.number().int().min(1).max(100_000).optional(),
         pageSize: z.number().int().min(1).max(200).optional(),
       }).optional())

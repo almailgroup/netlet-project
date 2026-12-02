@@ -29,6 +29,10 @@ struct PortalProductsView: View {
     /// For "Set tax" (0087): taxed, not taxed, or back to the shop's setting.
     @State private var taxChoice = "taxed"
     @State private var stock: String?
+    /// The list's order; nil is the server's default, recently changed.
+    @State private var sort: String?
+    /// The orders the list can be read in, the shop's own list (`PRODUCT_SORTS`).
+    private var sorts: [String] { PortalRules.shared.productSorts ?? ["updated"] }
     @State private var store: Int?
     @State private var categories: [Category] = []
     @State private var stores: [StoreRow] = []
@@ -105,6 +109,7 @@ struct PortalProductsView: View {
         .onChange(of: department) { Task { await reload() } }
         .onChange(of: noDepartment) { Task { await reload() } }
         .onChange(of: stock) { Task { await reload() } }
+        .onChange(of: sort) { Task { await reload() } }
         .onChange(of: store) { Task { await reload() } }
         .sheet(item: $deleting) { product in
             DeleteProductSheet(product: product) { Task { await reload() } }
@@ -165,6 +170,14 @@ struct PortalProductsView: View {
                 }
                 .accessibilityLabel(l.t("admin.filterStock"))
             }
+            Menu {
+                ForEach(Array(sorts.enumerated()), id: \.element) { index, option in
+                    Button(l.t("admin.productSort.\(option)")) { sort = index == 0 ? nil : option }
+                }
+            } label: {
+                MenuField(text: l.t("admin.productSort.\(sort ?? sorts.first ?? "updated")"), placeholder: l.t("admin.productSort"))
+            }
+            .accessibilityLabel(l.t("admin.productSort"))
             if actor?.kind == "admin" && stores.count > 1 {
                 Menu {
                     Button(l.t("admin.statusAllStores")) { store = nil }
@@ -440,7 +453,7 @@ struct PortalProductsView: View {
         return API.SellerList(
             vendorId: store ?? own, page: page, pageSize: 30, query: term.isEmpty ? nil : term,
             status: status == "all" ? nil : status, categoryId: department, stock: stock,
-            noDepartment: noDepartment ? true : nil
+            noDepartment: noDepartment ? true : nil, sort: sort
         )
     }
 

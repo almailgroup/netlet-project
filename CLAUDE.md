@@ -9079,6 +9079,16 @@ file's `csvCell` (quoted, a formula's first character defused), after a
 byte-order mark so Arabic opens as Arabic. A mutation, so no cache keeps it;
 once a press (`sendOnce`). Website only, the packing slip's reason.
 
+**The products list can be sorted, on the server** (`PRODUCT_SORTS` in
+`Shared/inventory/productSort.ts`, `productOrder` in `services/inventory.ts`):
+recently changed (the default), newest, oldest, name, price either way and
+lowest stock first — it was recently changed and nothing else, so a store with
+thousands of products could not find its cheapest or its emptiest. Price is
+the cheapest option's and stock every option's together, the two figures the
+list shows, read by a subquery under its own name; a product with no option
+goes last; every order ends on the id. The app's list offers the same, read
+from `portal.json`'s `productSorts`.
+
 **The products list filters on the server and acts in bulk.** Store,
 department and stock level (sold out; at or under its own threshold) are query
 parameters like the search, for the reason the search is. Tick boxes select

@@ -24,6 +24,7 @@ import { maskIban } from "../../../Shared/commerce/payoutRuns.js";
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
+import { DEFAULT_PRODUCT_SORT, type ProductSort } from "../../../Shared/inventory/productSort.js";
 import {
   categories,
   followedProducts,
@@ -524,6 +525,8 @@ export async function listProductsFor(
     ids?: number[];
     /** `out`: a variant at nothing; `low`: one at or under its own threshold. */
     stock?: "out" | "low";
+    /** The list's order (`PRODUCT_SORTS`); recently changed when none is asked. */
+    sort?: ProductSort;
   } = {},
 ) {
   assertCan(actor, "product.view", vendorId);
@@ -580,7 +583,7 @@ export async function listProductsFor(
     .select()
     .from(products)
     .where(scope)
-    .orderBy(desc(products.updatedAt), desc(products.id))
+    .orderBy(...productOrder(request.sort ?? DEFAULT_PRODUCT_SORT))
     .limit(pageSize)
     .offset(offset);
   /* The store's name rather than "#3": an administrator scanning every
@@ -607,6 +610,27 @@ export async function listProductsFor(
     page,
     pageSize,
   };
+}
+
+/**
+ * The products list's order, each ending on the id so a page never repeats or
+ * loses a row. Price is the cheapest option's and stock every option's
+ * together — the two figures the list shows — read by a subquery under its own
+ * name, so the outer product is the outer product wherever it sits. A product
+ * with no option has no price and goes last either way.
+ */
+function productOrder(sort: ProductSort) {
+  const cheapest = sql`(select min(sort_variant.price) from product_variants as sort_variant where sort_variant.product_id = ${outer(products.id)})`;
+  const onShelf = sql`(select coalesce(sum(sort_variant.stock), 0) from product_variants as sort_variant where sort_variant.product_id = ${outer(products.id)})`;
+  switch (sort) {
+    case "newest": return [desc(products.createdAt), desc(products.id)];
+    case "oldest": return [asc(products.createdAt), asc(products.id)];
+    case "name": return [sql`lower(${products.title}) asc`, asc(products.id)];
+    case "priceLow": return [sql`${cheapest} asc nulls last`, asc(products.id)];
+    case "priceHigh": return [sql`${cheapest} desc nulls last`, desc(products.id)];
+    case "stockLow": return [sql`${onShelf} asc`, asc(products.id)];
+    default: return [desc(products.updatedAt), desc(products.id)];
+  }
 }
 
 export async function getProduct(actor: Actor, productId: number) {

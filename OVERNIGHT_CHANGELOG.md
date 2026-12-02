@@ -1323,6 +1323,10 @@ themselves): clean but for one shift, below.
      ceiling the totals could change between two loads of the same page. They
      keep the newest lines now, and a guard fails on any capped read with no
      ordering (it found these four).
+155. **The products list can be sorted** (website and app): newest, oldest,
+     name, price either way and lowest stock first, beside recently changed.
+     A store with thousands of products could not find its cheapest or the
+     ones about to run out. Sorted on the server over every page.
 
 
 #### Left for the owner (found tonight, not changed)

@@ -56,6 +56,7 @@ import { copyPhotosToNetlet, type CopyRun } from "@/lib/copyPhotos";
 import { squarePhotos, type SquareRun, type SquareTarget } from "@/lib/squarePhotos";
 import { Link, useLocation, useSearch } from "wouter";
 import { rowIdFromAddress } from "@shared/rowId";
+import { DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, type ProductSort } from "@shared/inventory/productSort";
 import { Select } from "@/components/ui/Select";
 import { failedToLoad } from "@/lib/queryState";
 
@@ -87,6 +88,8 @@ function ProductTable({ actor }: { actor: Actor }) {
   const [stockFilter, setStockFilter] = useState<"" | "out" | "low">("");
   /* "Photos on other sites": what "Copy photos to NetLet" is for. */
   const [photoFilter, setPhotoFilter] = useState<"" | "offsite">("");
+  /* The list's order: the server sorts the whole list, not the page on screen. */
+  const [sort, setSort] = useState<ProductSort>(DEFAULT_PRODUCT_SORT);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulk, setBulk] = useState<BulkAction | null>(null);
   const [percent, setPercent] = useState("10");
@@ -146,12 +149,13 @@ function ProductTable({ actor }: { actor: Actor }) {
       page, query: term || undefined, status: filter === "all" ? undefined : filter, vendorId: storeId,
       categoryId: Number(department) || undefined, noDepartment: department === "none" || undefined, stock: stockFilter || undefined,
       offSitePhotos: photoFilter === "offsite" || undefined,
+      sort: sort === DEFAULT_PRODUCT_SORT ? undefined : sort,
       ...(linkIds.length ? { ids: linkIds, pageSize: linkIds.length } : {}),
     },
     { placeholderData: previous => previous },
   );
   /* What is selected is what is on screen: a new page or filter starts again. */
-  useEffect(() => setSelected(new Set()), [page, term, filter, storeId, department, stockFilter, photoFilter, linkIds]);
+  useEffect(() => setSelected(new Set()), [page, term, filter, storeId, department, stockFilter, photoFilter, sort, linkIds]);
   const utils = trpc.useUtils();
   const runBulk = trpc.inventory.products.bulk.useMutation({
     onSuccess: (result, input) => {
@@ -350,6 +354,14 @@ function ProductTable({ actor }: { actor: Actor }) {
         >
           <option value="">{t("admin.photosAny")}</option>
           <option value="offsite">{t("admin.photosOffSite")}</option>
+        </Select>
+        <Select
+          value={sort}
+          onChange={event => { setSort(event.target.value as ProductSort); setPage(1); }}
+          aria-label={t("admin.productSort")}
+          className={`${fieldClass} lg:w-52`}
+        >
+          {PRODUCT_SORTS.map(option => <option key={option} value={option}>{t(`admin.productSort.${option}` as MessageKey)}</option>)}
         </Select>
         {/* A segmented control rather than a dropdown: five states read at a
             glance, and the one in force is visible without opening anything. */}

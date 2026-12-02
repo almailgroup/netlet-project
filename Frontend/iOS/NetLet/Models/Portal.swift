@@ -77,6 +77,8 @@ struct PortalRules: Decodable, Sendable {
     var bundles: BundleRules?
     /// The kinds of act the audit trail is narrowed by (`AUDIT_AREAS`).
     var auditAreas: [String]?
+    /// The orders the products list can be read in (`PRODUCT_SORTS`), the first its default.
+    var productSorts: [String]?
     /// How many requests the returns desk reads at once (`RETURN_DESK_PAGE`).
     var returnDeskPage: Int?
     /// How many claims the warranty desk reads at once (`WARRANTY_DESK_PAGE`).
