@@ -1344,6 +1344,8 @@ function resolve(path: string, rawInput: unknown): unknown {
        before this is reached anyway. */
     case "inventory.audit":
       return [];
+    case "inventory.auditPage":
+      return onePage([]);
     /* People is admin-only. A demo vendor manager cannot reach the page at
        all, so the list is empty rather than invented. */
     case "inventory.people.list":

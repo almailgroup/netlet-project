@@ -53,7 +53,7 @@ import {
 } from "@shared/inventory/vendorHealth";
 import { privatePageMeta } from "@shared/seo";
 import { kuwaitDay } from "@shared/kuwaitDay";
-import { ArrowLeft, CircleAlert, KeyRound, LayoutGrid, LoaderCircle, PackagePlus, Save, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { ArrowLeft, CircleAlert, History, KeyRound, LayoutGrid, LoaderCircle, PackagePlus, Save, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import { Link, useRoute } from "wouter";
@@ -108,6 +108,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
     team: can(actor, "vendor.viewMembers", vendorId),
     products: can(actor, "product.view", vendorId),
     add: can(actor, "product.create", vendorId),
+    history: can(actor, "audit.view"),
   };
   const money = useMoney();
   const formatDate = useDateFormat();
@@ -256,6 +257,13 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
             {may.products ? (
               <Link href={`/admin/products?vendor=${vendorId}`} className={buttonClass.secondary}>
                 <LayoutGrid className="size-4" aria-hidden />{t("admin.viewStoreProducts")}
+              </Link>
+            ) : null}
+            {/* What was done to this store and in it — its rate, its
+                status, its products' prices — on the trail, narrowed to it. */}
+            {may.history ? (
+              <Link href={`/admin/audit?vendor=${vendorId}`} className={buttonClass.secondary}>
+                <History className="size-4" aria-hidden />{t("admin.storeHistory")}
               </Link>
             ) : null}
             {may.add ? (

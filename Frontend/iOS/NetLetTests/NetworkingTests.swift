@@ -1275,6 +1275,27 @@ final class FixtureDecodingTests: XCTestCase {
         let trail = try await client.call(API.auditTrail, .init(limit: 100))
         XCTAssertFalse(trail.isEmpty)
         XCTAssertEqual(trail.first { $0.action == "guide.delete" }?.change?.field, "status", "a deleted guide says what it was")
+        /* The trail a page at a time, counted, and its values in the page's
+           words: "draft → published" read in English on the Arabic trail. */
+        let paged = try await client.call(API.auditPage, .init(area: "settings", page: 1))
+        XCTAssertFalse(paged.rows.isEmpty)
+        XCTAssertGreaterThanOrEqual(paged.total, paged.rows.count)
+        XCTAssertEqual(PortalRules.shared.auditAreas, ["products", "stores", "orders", "money", "people", "settings"])
+        func words(_ language: Language, _ field: String, _ value: AuditValue?, _ action: String, _ subject: String?) -> String {
+            AuditWords.shown(field, value, action: action, subjectType: subject, language: language,
+                             has: { Phrasebook.shared.has($0) }, t: { Phrasebook.shared.text($0, language: language) })
+        }
+        XCTAssertEqual(words(.ar, "status", .text("published"), "guide.setStatus", "guide"), Phrasebook.shared.text("status.published", language: .ar))
+        XCTAssertEqual(words(.en, "status", .text("suspended"), "vendor.setStatus", "vendor"), Phrasebook.shared.text("vendorStatus.suspended", language: .en))
+        XCTAssertEqual(words(.ar, "status", .text("live"), "product.catalogue.add", "product"), Phrasebook.shared.text("catalogue.statusLive", language: .ar))
+        XCTAssertEqual(words(.en, "status", .text("payment"), "sponsor.approve", "placement"), Phrasebook.shared.text("sponsor.statePayment", language: .en))
+        XCTAssertEqual(words(.ar, "status", .text("hidden"), "occasion.setStatus", "occasion"), Phrasebook.shared.text("occasions.status.hidden", language: .ar))
+        XCTAssertEqual(words(.ar, "role", .text("user"), "user.setAdmin", "user"), Phrasebook.shared.text("admin.auditRoleShopper", language: .ar))
+        XCTAssertEqual(words(.en, "commissionPercent", .text("12.50"), "vendor.setCommission", "vendor"), "12.5%")
+        XCTAssertEqual(words(.en, "status", .nothing, "guide.setStatus", "guide"), "—")
+        XCTAssertEqual(words(.en, "status", .text("mystery"), "product.setStatus", "product"), "mystery")
+        XCTAssertTrue(words(.en, "price", .text("12.5"), "product.priceChange", "product").contains("12.500"))
+        XCTAssertEqual(PortalPage("/admin/audit?vendor=3"), .audit(vendorId: 3))
         let changes = try await client.call(API.sellerChanges, .init(limit: 100))
         XCTAssertEqual(changes.rows.first?.actorRole, "owner")
         let switches = try await client.call(API.featureSwitches)

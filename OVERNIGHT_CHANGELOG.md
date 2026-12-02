@@ -1268,6 +1268,16 @@ themselves): clean but for one shift, below.
      stores' even on a 390 phone. Each box now says its name inside and
      what it finds on a line under it. Measured on every portal page at 320
      and 390 in both languages: no placeholder is cut.
+147. **The audit trail is paged, narrowed and in the page's words** (website
+     and app). It showed the newest hundred entries and said nothing about the
+     rest — on a busy shop, the last afternoon. It is a page at a time now with
+     how many there are, and narrowed by the kind of act (products, stores,
+     orders, money, people, settings), by store and by words in who did it or
+     what it was done to; a store's page links to "Its history". What changed
+     is said in the page's words: the Arabic trail read "draft → published"
+     and "— → live" in English, a role as "user" and a price as typed.
+     Walked at 320, 390 and 1440 in both languages: axe clean, no sideways
+     scroll; the server's read tested against a real Postgres.
 
 
 #### Left for the owner (found tonight, not changed)

@@ -87,20 +87,68 @@ struct AuditEntry: Decodable, Identifiable, Hashable, Sendable {
     }
 
     /// The first of the fields a person reads that changed (`summarise`).
-    var change: (field: String, from: String, to: String)? {
+    var change: (field: String, from: AuditValue?, to: AuditValue?)? {
         let b = before ?? [:]
         let a = after ?? [:]
         for key in ["status", "role", "price", "commissionPercent", "commissionFixed"] where a[key] != nil || b[key] != nil {
-            let from = b[key]?.shown ?? "—"
-            let to = a[key]?.shown ?? "—"
-            if from == to { continue }
-            return (key, from, to)
+            if (b[key]?.shown ?? "—") == (a[key]?.shown ?? "—") { continue }
+            return (key, b[key], a[key])
         }
         return nil
     }
 
     /// Written by the shop itself — a scheduled run, an automatic decision.
     var automatic: Bool { after?["automatic"] == .flag(true) }
+}
+
+/// A value on the audit trail as the page says it (`shownAuditValue`): a
+/// status by its name — a store's by the store's own word — a rank by its
+/// name, money in full and a rate with its percent sign. It printed what the
+/// code stored, so the Arabic trail read "draft → published" in English. A
+/// value with no word of its own is shown as it is.
+enum AuditWords {
+    private static let roles = [
+        "admin": "admin.roleAdmin", "owner": "admin.roleOwner", "manager": "admin.roleManager",
+        "staff": "admin.roleStaff", "user": "admin.auditRoleShopper",
+    ]
+
+    /// A status as its own desk says it (`statusKey`): a catalogue's, a
+    /// sponsorship's, an affiliate's, a proposal's, a claim's, an occasion's,
+    /// a store's; then the shop's general words.
+    static func statusKey(_ status: String, action: String, subjectType: String?, has: (String) -> Bool) -> String? {
+        let capitalised = status.prefix(1).uppercased() + status.dropFirst()
+        var candidates: [String] = []
+        if action.hasPrefix("product.catalogue.") { candidates.append("catalogue.status\(capitalised)") }
+        if action.hasPrefix("sponsor.") { candidates.append("sponsor.state\(capitalised)") }
+        if action.hasPrefix("affiliate.") { candidates.append("affiliate.status\(capitalised)") }
+        if action.hasPrefix("commission.") { candidates.append("commission.status\(capitalised)") }
+        if action.hasPrefix("delivery.") { candidates.append("claims.status\(capitalised)") }
+        if action.hasPrefix("occasion.") { candidates.append("occasions.status.\(status)") }
+        if subjectType == "vendor" { candidates.append("vendorStatus.\(status)") }
+        candidates.append("status.\(status)")
+        candidates.append("vendorStatus.\(status)")
+        return candidates.first { has($0) }
+    }
+
+    static func shown(_ field: String, _ value: AuditValue?, action: String, subjectType: String?, language: Language,
+                      has: (String) -> Bool, t: (String) -> String) -> String {
+        guard let value, value != .nothing else { return "—" }
+        let raw = value.shown
+        if raw.isEmpty { return "—" }
+        switch field {
+        case "status":
+            return statusKey(raw, action: action, subjectType: subjectType, has: has).map(t) ?? raw
+        case "role":
+            return roles[raw].map(t) ?? raw
+        case "price", "commissionFixed":
+            return Money(amount: raw).map { $0.exact(language) } ?? raw
+        case "commissionPercent":
+            guard let percent = Double(raw), percent.isFinite else { return raw }
+            return (percent == percent.rounded() ? String(Int(percent)) : String(percent)) + "%"
+        default:
+            return raw
+        }
+    }
 }
 
 // MARK: - The switchboard
@@ -284,6 +332,17 @@ extension API {
     static let runDueSubscriptions = Procedure<NoInput, SubscriptionRun>(mutation: "subscriptions.runDue")
 
     static let auditTrail = Procedure<Limit, [AuditEntry]>(query: "inventory.audit")
+
+    /// The trail a page at a time, counted, narrowed by kind of act, store and
+    /// words in who did it or what to (`inventory.auditPage`).
+    struct AuditQuery: Encodable, Sendable {
+        var area: String?
+        var vendorId: Int?
+        var query: String?
+        var page: Int?
+    }
+
+    static let auditPage = Procedure<AuditQuery, PortalPageOf<AuditEntry>>(query: "inventory.auditPage")
     static let markAuditSeen = Procedure<NoInput, Acknowledged>(mutation: "inventory.markAuditSeen")
 
     static let featureSwitches = Procedure<NoInput, [FeatureSwitch]>(query: "features.list")

@@ -75,6 +75,8 @@ struct PortalRules: Decodable, Sendable {
     var team: TeamRules?
     /// A store's answer to a set made with its products (`bundleAnswerProblem`).
     var bundles: BundleRules?
+    /// The kinds of act the audit trail is narrowed by (`AUDIT_AREAS`).
+    var auditAreas: [String]?
 
     /// `Shared/inventory/team.ts`: the areas in their order, what each opens,
     /// the ready-made roles' areas and the limits a role is held to.
@@ -202,7 +204,8 @@ enum PortalPage: Hashable, Sendable {
     case review
     case applications
     case people
-    case audit
+    /// The trail, narrowed to one store when a store's page opened it (`?vendor=`).
+    case audit(vendorId: Int?)
     case fraud
     case features
     case subscriptions
@@ -296,7 +299,7 @@ enum PortalPage: Hashable, Sendable {
             case "review": self = .review
             case "applications": self = .applications
             case "people": self = .people
-            case "audit": self = .audit
+            case "audit": self = .audit(vendorId: vendor)
             case "fraud": self = .fraud
             case "features": self = .features
             case "subscriptions": self = .subscriptions

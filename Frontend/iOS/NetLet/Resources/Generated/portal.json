@@ -462,6 +462,14 @@
   "bundles": {
     "noteMax": 500
   },
+  "auditAreas": [
+    "products",
+    "stores",
+    "orders",
+    "money",
+    "people",
+    "settings"
+  ],
   "fulfilment": {
     "pending": [
       "preparing",

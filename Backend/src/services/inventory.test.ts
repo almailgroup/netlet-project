@@ -1123,6 +1123,39 @@ describe("a rejection is not a strike", () => {
     expect(after.status).toBe("approved");
     expect(await audit.listAudit({ vendorId: v.id, action: "vendor.setStatus" })).toEqual([]);
   });
+
+  it("is read a page at a time, counted, and narrowed by area, store and words", async () => {
+    await inv.setVendorCommission(adminActor(), ids.acme, "11.00", null);
+
+    const everything = await audit.listAuditPage({ pageSize: 2 });
+    expect(everything.rows).toHaveLength(2);
+    expect(everything.total).toBe((await audit.listAudit({ limit: 200 })).length);
+    expect(everything.total).toBeGreaterThan(2);
+    /* The second page carries on from the first, with nothing twice. */
+    const next = await audit.listAuditPage({ pageSize: 2, page: 2 });
+    expect(next.rows.map(row => row.id).filter(id => everything.rows.some(row => row.id === id))).toEqual([]);
+
+    /* An area is the acts that make it: a store's commission is the stores',
+       an administrator's rights are people's. */
+    const stores = await audit.listAuditPage({ area: "stores", pageSize: 200 });
+    expect(stores.rows.length).toBe(stores.total);
+    expect(stores.rows.some(row => row.action === "vendor.setCommission")).toBe(true);
+    expect(stores.rows.every(row => row.action.startsWith("vendor.") || row.action.startsWith("commission."))).toBe(true);
+    const people = await audit.listAuditPage({ area: "people", pageSize: 200 });
+    expect(people.rows.some(row => row.action === "user.setAdmin")).toBe(true);
+    expect(people.rows.some(row => row.action === "vendor.setCommission")).toBe(false);
+
+    /* One store's history, and words in who did it or what it was done to,
+       each word somewhere, in any order. */
+    const acme = await audit.listAuditPage({ vendorId: ids.acme, pageSize: 200 });
+    expect(acme.total).toBeGreaterThan(0);
+    expect(acme.rows.every(row => row.vendorId === ids.acme)).toBe(true);
+    const found = await audit.listAuditPage({ query: "acme.test staff", pageSize: 200 });
+    expect(found.rows.some(row => row.subjectLabel === "staff@acme.test")).toBe(true);
+    expect(found.rows.every(row => /staff/.test(`${row.actorEmail} ${row.subjectLabel}`))).toBe(true);
+    /* A "%" is a percent sign, never every row. */
+    expect((await audit.listAuditPage({ query: "%" })).total).toBe(0);
+  });
 });
 
 describe("per-product commission", () => {

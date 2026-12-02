@@ -80,7 +80,8 @@ import { DEFAULT_VIEW_RANGE } from "../../../Shared/commerce/productViews.js";
 import { DEFAULT_DASHBOARD_RANGE } from "../../../Shared/commerce/dashboard.js";
 import { assertCan, GRANTABLE, VENDOR_ROLES, type Capability } from "../../../Shared/inventory/permissions.js";
 import { GrantRefused, setGrant } from "../services/grants.js";
-import { listAudit, markAuditSeen, sellerChangesForAdmin, type AuditAction } from "../services/audit.js";
+import { listAudit, listAuditPage, markAuditSeen, sellerChangesForAdmin, type AuditAction } from "../services/audit.js";
+import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
 import { AWARDED_BADGES } from "../../../Shared/inventory/vendorHealth.js";
 import { DELIVERY_SPEEDS } from "../../../Shared/commerce/deliverySpeed.js";
 import { SIZE_CLASSES } from "../../../Shared/commerce/vehicle.js";
@@ -1181,6 +1182,28 @@ export const inventoryRouter = router({
           vendorId: input?.vendorId,
           limit: input?.limit ?? 100,
         });
+      });
+    }),
+
+  /**
+   * The trail a page at a time, with how many match: narrowed by area
+   * (`auditAreaOf`), by store and by words in who did it or what to. The
+   * page reads this; `audit` stays for an installed app that asks for the
+   * newest hundred.
+   */
+  auditPage: protectedProcedure
+    .input(z.object({
+      area: z.enum(AUDIT_AREAS).optional(),
+      vendorId: rowId.optional(),
+      query: z.string().trim().max(160).optional(),
+      page: z.number().int().min(1).max(100_000).optional(),
+      pageSize: z.number().int().min(1).max(200).optional(),
+    }).optional())
+    .query(async ({ ctx, input }) => {
+      const actor = await resolveActor(ctx.user);
+      return guard(async () => {
+        assertCan(actor, "audit.view");
+        return listAuditPage(input ?? {});
       });
     }),
 

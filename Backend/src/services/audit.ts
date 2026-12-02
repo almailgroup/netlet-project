@@ -17,6 +17,9 @@
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { auditLog, staffGrants, users } from "../../database/schema.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
+import { auditAreaOf, type AuditArea } from "../../../Shared/inventory/auditAreas.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
+import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
 import { describeError } from "../core/describeError.js";
 import { getDb } from "./db.js";
 
@@ -349,6 +352,50 @@ export async function listAudit(options: {
      */
     .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
     .limit(options.limit ?? 100);
+}
+
+/**
+ * The trail a page at a time, narrowed by area, store and words.
+ *
+ * `listAudit` is the newest hundred, which the page showed without saying so:
+ * on a busy shop a hundred rows is the last afternoon, and "who changed this
+ * store's commission last month" was simply not on it. This is the trail as
+ * every other admin list is — counted, paged and ended on the id — with the
+ * three ways to find one act: what kind of act (`auditAreaOf`, the rule the
+ * page offers), which store, and words in who did it or what it was done to.
+ */
+export async function listAuditPage(options: {
+  area?: AuditArea;
+  vendorId?: number;
+  query?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<Page<typeof auditLog.$inferSelect>> {
+  const db = await getDb();
+  const pageSize = clampPageSize(options.pageSize);
+  if (!db) return { rows: [], total: 0, page: 1, pageSize };
+
+  /* The area as the acts that make it, named exactly: a constant list, so
+     nothing typed reaches the filter. */
+  const acts = options.area ? AUDIT_ACTIONS.filter(action => auditAreaOf(action) === options.area) : null;
+  const words = searchWords(options.query);
+  const where = and(
+    acts ? inArray(auditLog.action, acts) : undefined,
+    options.vendorId ? eq(auditLog.vendorId, options.vendorId) : undefined,
+    ...words.map(word => sql`(lower(coalesce(${auditLog.actorEmail}, '')) like ${likeContains(word)} or lower(coalesce(${auditLog.subjectLabel}, '')) like ${likeContains(word)})`),
+  );
+
+  const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(auditLog).where(where);
+  const total = counted?.n ?? 0;
+  const page = clampPage(options.page ?? 1, total, pageSize);
+  const rows = await db
+    .select()
+    .from(auditLog)
+    .where(where)
+    .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+    .limit(pageSize)
+    .offset(offsetFor(page, pageSize));
+  return { rows, total, page, pageSize };
 }
 
 /**

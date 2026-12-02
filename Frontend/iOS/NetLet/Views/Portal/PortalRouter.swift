@@ -30,7 +30,7 @@ struct PortalRouter: View {
         case .review: PortalReviewView()
         case .applications: PortalApplicationsView()
         case .people: PortalPeopleView()
-        case .audit: PortalAuditView()
+        case .audit(let vendorId): PortalAuditView(vendorId: vendorId)
         case .fraud: PortalFraudView()
         case .features: PortalFeaturesView()
         case .subscriptions: PortalSubscriptionsView()

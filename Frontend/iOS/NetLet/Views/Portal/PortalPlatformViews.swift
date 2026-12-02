@@ -68,13 +68,30 @@ struct PortalSubscriptionsView: View {
 /// "what the sellers changed" narrowed on the server and its unread count,
 /// which only pressing the button clears.
 struct PortalAuditView: View {
+    /// A store's page opens its own history (`/admin/audit?vendor=`).
+    var vendorId: Int? = nil
+
     @State private var sellersOnly = false
-    @State private var rows: [AuditEntry]?
+    /// The trail a page at a time, counted (`inventory.auditPage`): it was the
+    /// newest hundred, which on a busy shop is the last afternoon, and said
+    /// nothing about the rest.
+    @State private var page: PortalPageOf<AuditEntry>?
+    @State private var sellerRows: [AuditEntry]?
+    @State private var pageNumber = 1
+    @State private var area: String?
+    @State private var store: Int?
+    @State private var query = ""
+    @State private var stores: [StoreRow] = []
     @State private var unseen: Int?
     @State private var failed: APIError?
     @State private var marking = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    private var rows: [AuditEntry]? { sellersOnly ? sellerRows : page?.rows }
+    private var narrowed: Bool { area != nil || store != nil || !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// A role that reads the trail and not the stores (Settings alone) has no store to choose.
+    private var seesStores: Bool { app.session.seller?.can("stores.view") == true }
 
     var body: some View {
         PortalScreen(title: l.t("admin.audit"), intro: l.t("admin.auditNote"), refresh: { await load() }) {
@@ -95,9 +112,10 @@ struct PortalAuditView: View {
                     Text(l.t("admin.auditAllRead")).font(.inter(13)).foregroundStyle(Brand.muted)
                 }
             }
+            if !sellersOnly { filters }
             if let rows {
                 if rows.isEmpty {
-                    PortalEmpty(text: l.t("admin.noAudit"))
+                    PortalEmpty(text: l.t(narrowed && !sellersOnly ? "admin.auditNoMatch" : "admin.noAudit"))
                 } else {
                     VStack(spacing: 0) {
                         ForEach(rows) { entry in
@@ -108,6 +126,12 @@ struct PortalAuditView: View {
                     .padding(.horizontal, 14)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.surface))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
+                    if !sellersOnly, let page {
+                        PortalPager(page: page.page, pageSize: page.pageSize, total: page.total) { next in
+                            pageNumber = next
+                            Task { await load() }
+                        }
+                    }
                 }
             } else if let failed {
                 ErrorStateView(error: failed) { await load() }
@@ -115,11 +139,71 @@ struct PortalAuditView: View {
                 ProgressView().tint(Brand.navy).frame(maxWidth: .infinity, minHeight: 120)
             }
         }
-        .task { await load() }
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause.
+            if page != nil || sellerRows != nil {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+                pageNumber = 1
+            } else {
+                store = vendorId
+            }
+            await load()
+        }
         .onChange(of: sellersOnly) {
-            rows = nil
             Task { await load() }
         }
+    }
+
+    /// The kind of act, the store and words in who did it or what it was done to.
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Brand.muted)
+                TextField(l.t("admin.auditSearch"), text: $query)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .font(.inter(15))
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
+            Text(l.t("admin.auditSearchHint")).font(.inter(12)).foregroundStyle(Brand.muted)
+            HStack(spacing: 8) {
+                Menu {
+                    Button(l.t("admin.auditAreaAll")) { choose(area: nil) }
+                    ForEach(PortalRules.shared.auditAreas ?? [], id: \.self) { option in
+                        Button(l.t("admin.auditArea.\(option)")) { choose(area: option) }
+                    }
+                } label: {
+                    MenuField(text: area.map { l.t("admin.auditArea.\($0)") }, placeholder: l.t("admin.auditAreaAll"))
+                }
+                .accessibilityLabel(l.t("admin.auditAreaLabel"))
+                if seesStores && stores.count > 1 {
+                    Menu {
+                        Button(l.t("admin.statusAllStores")) { choose(store: nil) }
+                        ForEach(stores, id: \.id) { row in Button(row.name) { choose(store: row.id) } }
+                    } label: {
+                        MenuField(text: store.flatMap { id in stores.first { $0.id == id }?.name }, placeholder: l.t("admin.statusAllStores"))
+                    }
+                    .accessibilityLabel(l.t("admin.filterStore"))
+                }
+            }
+        }
+    }
+
+    private func choose(area chosen: String?) {
+        area = chosen
+        pageNumber = 1
+        Task { await load() }
+    }
+
+    private func choose(store chosen: Int?) {
+        store = chosen
+        pageNumber = 1
+        Task { await load() }
     }
 
     private func load() async {
@@ -127,8 +211,14 @@ struct PortalAuditView: View {
             let api = app.services.api
             let changes = try await api.call(API.sellerChanges, .init(limit: 100))
             unseen = changes.unseen
-            rows = sellersOnly ? changes.rows : try await api.call(API.auditTrail, .init(limit: 100))
+            if sellersOnly {
+                sellerRows = changes.rows
+            } else {
+                let trimmed = query.trimmingCharacters(in: .whitespaces)
+                page = try await api.call(API.auditPage, .init(area: area, vendorId: store, query: trimmed.isEmpty ? nil : trimmed, page: pageNumber))
+            }
             failed = nil
+            if seesStores && stores.isEmpty { stores = (try? await api.call(API.vendorRows, .init(pageSize: 200)))?.rows ?? [] }
         } catch {
             let failure = APIError.from(error)
             if failure != .cancelled, rows == nil { failed = failure }
@@ -162,8 +252,12 @@ private struct AuditRow: View {
             }
             FlowLayout(spacing: 6) {
                 if let change = entry.change {
-                    Text(latin("\(change.from) → \(change.to)"))
-                        .font(.system(size: 12, design: .monospaced))
+                    // The two values in the page's words — a status by its
+                    // name, money in full — each isolated, so a figure keeps
+                    // its order on the Arabic page; the arrow points the way
+                    // the page reads.
+                    Text(changeLine(change.field, change.from, change.to))
+                        .font(.inter(12))
                         .foregroundStyle(Brand.ink)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -183,6 +277,21 @@ private struct AuditRow: View {
         }
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
+    }
+
+    private func shown(_ field: String, _ value: AuditValue?) -> String {
+        AuditWords.shown(field, value, action: entry.action, subjectType: entry.subjectType, language: l.current,
+                         has: { Phrasebook.shared.has($0) }, t: { l.t($0) })
+    }
+
+    /// "Draft → Live", each value isolated so a Latin figure keeps its order
+    /// inside an Arabic line, the line marked with the page's direction (the
+    /// isolates leave it nothing strong to read one from) and the arrow
+    /// pointing the way the page reads.
+    private func changeLine(_ field: String, _ from: AuditValue?, _ to: AuditValue?) -> String {
+        let arabic = l.current.isRightToLeft
+        let isolate = { (text: String) in "\u{2068}\(text)\u{2069}" }
+        return "\(arabic ? "\u{200F}" : "\u{200E}")\(isolate(shown(field, from))) \(arabic ? "←" : "→") \(isolate(shown(field, to)))"
     }
 
     /// The act's own words when the dictionary has them, its name otherwise.

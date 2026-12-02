@@ -25,6 +25,7 @@
  *     pnpm ios:resources            # write the files
  *     pnpm ios:resources --check    # fail when they are stale
  */
+import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
 import { BUNDLE_NOTE_MAX } from "../../../Shared/commerce/bundles.js";
 import {
   ORDER_DATE_CHOICES, ORDER_LISTS, ORDER_PAYMENTS, ORDER_PERIODS, ORDER_SEARCH_MAX, ORDER_SORTS, ORDER_STATUSES, ORDER_TABS, ORDER_TOTAL_BANDS, ORDER_TOTALS,
@@ -400,6 +401,8 @@ export function buildResources(): Record<string, string> {
       bulk: { actions: BULK_ACTIONS, limit: BULK_LIMIT, minPercent: MIN_PERCENT, maxPercent: MAX_PERCENT, maxRestock: MAX_RESTOCK, maxBrand: BRAND_MAX },
       /* A store's answer to a set another store made with its products (3.3.11). */
       bundles: { noteMax: BUNDLE_NOTE_MAX },
+      /* The kinds of act the audit trail is narrowed by (`auditAreaOf`). */
+      auditAreas: AUDIT_AREAS,
       /* Where a line may move next (`nextStates`), so the desk offers only the
          moves the server would take; and the payout schedule's own days. */
       fulfilment: Object.fromEntries(FULFILMENT_STATES.map(state => [state, nextStates(state)])),

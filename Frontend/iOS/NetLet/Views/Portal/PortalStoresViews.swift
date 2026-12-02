@@ -482,9 +482,15 @@ struct PortalStoreView: View {
                     Text(latin("/\(store.slug)")).font(.inter(12)).foregroundStyle(Brand.muted)
                 }
             }
-            HStack(spacing: 8) {
+            // Three buttons wrap on a narrow phone rather than squeezing their words.
+            FlowLayout(spacing: 8) {
                 if may("product.view") {
                     Button { app.open(.portal("/admin/products?vendor=\(vendorId)")) } label: { Label(l.t("admin.viewStoreProducts"), systemImage: "square.grid.2x2") }
+                        .buttonStyle(PortalSmallButtonStyle())
+                }
+                // What was done to this store and in it, on the trail narrowed to it.
+                if may("audit.view") {
+                    Button { app.open(.portal("/admin/audit?vendor=\(vendorId)")) } label: { Label(l.t("admin.storeHistory"), systemImage: "clock.arrow.circlepath") }
                         .buttonStyle(PortalSmallButtonStyle())
                 }
                 if may("product.create") {

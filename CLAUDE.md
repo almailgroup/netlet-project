@@ -7421,6 +7421,27 @@ every recommendation is drawn from, so *which* hundred products the shop
 displayed could change between two page loads. A cap needs the tiebreak as much
 as a page does: paging repeats rows, but a cap decides membership.
 
+**The trail is read a page at a time, and narrowed three ways**
+(`inventory.auditPage`, `listAuditPage`): it was the newest hundred and said
+nothing, which on a busy shop is the last afternoon — the rule every other admin
+list follows ("paged, and always says how many there are"), missed because the
+page was capped. By the kind of act (`Shared/inventory/auditAreas.ts`,
+`auditAreaOf`, by the act's own prefix: products, stores, orders, money,
+people, settings; a test holds that every act in `AUDIT_ACTIONS` has one), by
+store (`?vendor=`, which a store's page links to as "Its history" for a role
+with `audit.view`), and by words in who did it or what it was done to
+(`searchWords`, `likeContains`). The store's choice is drawn only for a role
+that reads stores (a Settings-only role has none to choose). **What changed is
+said in the page's words** (`shownAuditValue` on the web, `AuditWords` in the
+app): a status as its own desk says it — a catalogue's, a sponsorship's, an
+affiliate's, a proposal's, a claim's, an occasion's by the act's prefix, a
+store's by `vendorStatus.*`, then `status.*` — a rank by its name, money in
+full and a rate with its percent sign; it printed what the code stored, so the
+Arabic trail read "draft → published" and "— → live" in English. A value with
+no word of its own is shown as it is. `audit` stays for an installed app that
+asks for the newest hundred; the app's own page asks `auditPage`
+(`PortalAuditView`, `.audit(vendorId:)`).
+
 ## Fraud watch
 
 `Shared/commerce/fraudSignals.ts` is the judgement for orders, **reviews and
