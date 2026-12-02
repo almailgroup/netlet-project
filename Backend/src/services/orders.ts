@@ -12,7 +12,7 @@
  * redirect, so they cannot be tested against a real database.
  */
 import { cleanParts, composeAddressLine, latinDigits, missingParts, partsProblems, type AddressParts } from "../../../Shared/commerce/kuwaitAddress.js";
-import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
 import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { DESK_VIEWS, MAX_DESK_EXPORT, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
@@ -53,7 +53,7 @@ import type { Pool } from "../../../Shared/commerce/preorder.js";
 import { nextStates } from "../../../Shared/commerce/fulfilment.js";
 import { orderProgress, type OrderProgress } from "../../../Shared/commerce/orderProgress.js";
 import {
-  filterOrders, ORDER_SCAN_CEILING, orderYears, storesOf, type OrderCounts, type OrderFilterSet,
+  dayBounds, filterOrders, ORDER_SCAN_CEILING, orderYears, storesOf, type OrderCounts, type OrderFilterSet,
 } from "../../../Shared/commerce/orderFilters.js";
 import { kuwaitDay } from "../../../Shared/kuwaitDay.js";
 import { shopperCancelState, type CancelRefusal } from "../../../Shared/commerce/orderCancel.js";
@@ -1570,13 +1570,20 @@ function deskMatchSql(term: string, vendorId: number | null) {
   return sql`(${sql.join(parts, sql.raw(" or "))})`;
 }
 
-type DeskRequest = { page?: number; pageSize?: number; view?: DeskView; q?: string };
+/** `from` and `to` are Kuwaiti calendar days the order was placed between, either open. */
+type DeskRequest = { page?: number; pageSize?: number; view?: DeskView; q?: string; from?: string; to?: string };
+
+/** The desk's date range as moments, Kuwait's days (`dayBounds`): a day that is not one is left open. */
+function deskPlacedSql(request: { from?: string; to?: string }) {
+  const { start, end } = dayBounds(request.from, request.to);
+  return and(start ? gte(orders.placedAt, start) : undefined, end ? lte(orders.placedAt, end) : undefined);
+}
 
 /**
  * How many orders are in each stage, for whoever is asking — the desk's
  * filter and the overview's "Orders to prepare" and "Cash to record" tiles.
  */
-export async function deskCountsFor(actor: Actor, q?: string): Promise<Record<DeskView, number>> {
+export async function deskCountsFor(actor: Actor, q?: string, placed: { from?: string; to?: string } = {}): Promise<Record<DeskView, number>> {
   assertCan(actor, "orders.view", actor.kind === "vendor" ? actor.vendorId : undefined);
   const counts = Object.fromEntries(DESK_VIEWS.map(view => [view, 0])) as Record<DeskView, number>;
   const db = await getDb();
@@ -1591,6 +1598,7 @@ export async function deskCountsFor(actor: Actor, q?: string): Promise<Record<De
     .where(and(
       vendorId === null ? undefined : deskLines(vendorId, sql`true`),
       term ? deskSearchSql(term, vendorId) : undefined,
+      deskPlacedSql(placed),
     ))
     /* By position: the stage's expression carries its own parameters, and
        written out twice they would be two expressions to Postgres. */
@@ -1607,7 +1615,7 @@ export async function deskCountsFor(actor: Actor, q?: string): Promise<Record<De
  * NetLet), narrowed by the search and the stage. The list and the download
  * read through this one filter, so the file holds what the screen listed.
  */
-function deskWhere(db: Db, vendorId: number | null, request: { view?: DeskView; q?: string }) {
+function deskWhere(db: Db, vendorId: number | null, request: { view?: DeskView; q?: string; from?: string; to?: string }) {
   const term = request.q?.trim().slice(0, MAX_DESK_SEARCH);
   const view = request.view && request.view !== "all" ? request.view : null;
   const flags = deskFlags(db, vendorId);
@@ -1615,6 +1623,7 @@ function deskWhere(db: Db, vendorId: number | null, request: { view?: DeskView; 
     vendorId === null ? undefined : deskLines(vendorId, sql`true`),
     term ? deskSearchSql(term, vendorId) : undefined,
     view ? sql`${deskStageSql(flags)} = ${view}` : undefined,
+    deskPlacedSql(request),
   );
   return { flags, mine, term, view };
 }
@@ -1631,7 +1640,7 @@ export async function listOrdersFor(
   const vendorId = actor.kind === "vendor" ? actor.vendorId : null;
   const { flags, mine, term, view } = deskWhere(db, vendorId, request);
 
-  const counts = await deskCountsFor(actor, term);
+  const counts = await deskCountsFor(actor, term, request);
   const total = view ? counts[view] : counts.all;
 
   const pageSize = clampPageSize(request.pageSize);
@@ -1892,7 +1901,7 @@ export type DeskExportOrder = {
  * passed around and kept where a screen is not, and the accounts it is for
  * need what was sold and for how much, not who to.
  */
-export async function exportDeskOrders(actor: Actor, request: { view?: DeskView; q?: string } = {}): Promise<{ orders: DeskExportOrder[]; capped: boolean }> {
+export async function exportDeskOrders(actor: Actor, request: { view?: DeskView; q?: string; from?: string; to?: string } = {}): Promise<{ orders: DeskExportOrder[]; capped: boolean }> {
   assertCan(actor, "orders.view", actor.kind === "vendor" ? actor.vendorId : undefined);
   const db = await getDb();
   if (!db) return { orders: [], capped: false };

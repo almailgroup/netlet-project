@@ -46,6 +46,8 @@ import { isStoreMethod, storeMethodKey } from "@shared/commerce/storePayments";
 import { displayNumber } from "@shared/commerce/contact";
 import { phoneLink, supportNumber } from "@shared/commerce/support";
 import { DESK_MOVES, DESK_STAGES, deskTotal, isDeskView, MAX_DESK_SEARCH, type DeskMove, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
+import { isCalendarDay } from "@shared/commerce/orderFilters";
+import { kuwaitDay } from "@shared/kuwaitDay";
 import { useLocation, useSearch } from "wouter";
 import { useSlotWords } from "@/hooks/useSlotWords";
 import { CLAIM_WINDOW_DAYS, claimCeiling, MAX_CLAIM_DESCRIPTION } from "@shared/commerce/damageClaims";
@@ -136,12 +138,20 @@ function Orders({ actor }: { actor: Actor }) {
   const asked = params.get("view");
   const view: DeskView = isDeskView(asked) ? asked : "all";
   const term = (params.get("q") ?? "").trim().slice(0, MAX_DESK_SEARCH);
-  const write = (next: { view?: DeskView; q?: string }) => {
+  /* The Kuwaiti days an order was placed between, for a month's accounts; a
+     day that is not one is no day. */
+  const from = isCalendarDay(params.get("from")) ? params.get("from")! : "";
+  const to = isCalendarDay(params.get("to")) ? params.get("to")! : "";
+  const write = (next: { view?: DeskView; q?: string; from?: string; to?: string }) => {
     const query = new URLSearchParams();
     const nextView = next.view ?? view;
     const nextTerm = (next.q ?? term).trim();
+    const nextFrom = next.from ?? from;
+    const nextTo = next.to ?? to;
     if (nextView !== "all") query.set("view", nextView);
     if (nextTerm) query.set("q", nextTerm);
+    if (isCalendarDay(nextFrom)) query.set("from", nextFrom);
+    if (isCalendarDay(nextTo)) query.set("to", nextTo);
     const tail = query.toString();
     setPage(1);
     setOpen(null);
@@ -163,12 +173,12 @@ function Orders({ actor }: { actor: Actor }) {
   }, [term]);
 
   const list = trpc.orders.forSeller.useQuery(
-    { page, view: view === "all" ? undefined : view, q: term || undefined },
+    { page, view: view === "all" ? undefined : view, q: term || undefined, from: from || undefined, to: to || undefined },
     { placeholderData: previous => previous },
   );
   const counts = list.data?.counts;
   /* What is chosen is what is on screen: a new page, stage or search starts again. */
-  useEffect(() => setChosen(new Set()), [page, view, term]);
+  useEffect(() => setChosen(new Set()), [page, view, term, from, to]);
   /* Only an order with something still to go along can be chosen: one whose
      every item has arrived, or that was cancelled, has nowhere to move. */
   const movable = (list.data?.rows ?? []).filter(row => row.stage === "toDo" || row.stage === "onTheWay").map(row => row.id);
@@ -209,7 +219,7 @@ function Orders({ actor }: { actor: Actor }) {
       <PageHeader
         title={t("admin.orders")}
         description={t("admin.ordersNote")}
-        actions={<DeskDownload actor={actor} view={view} term={term} />}
+        actions={<DeskDownload actor={actor} view={view} term={term} from={from} to={to} />}
       />
 
       {/* The search has a line of its own, so its hint is read whole, and the
@@ -226,6 +236,7 @@ function Orders({ actor }: { actor: Actor }) {
           label={t("admin.deskSearch")}
           hint={t(actor.kind === "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint")}
         />
+        <DeskDates from={from} to={to} onChange={(nextFrom, nextTo) => write({ from: nextFrom, to: nextTo })} />
         <Segmented
           label={t("admin.deskStages")}
           value={view}
@@ -266,12 +277,12 @@ function Orders({ actor }: { actor: Actor }) {
           {() => {
             const rows = list.data?.rows ?? [];
             if (rows.length === 0) {
-              if (!term && view === "all") return <EmptyState title={t("admin.ordersEmpty")} />;
+              if (!term && view === "all" && !from && !to) return <EmptyState title={t("admin.ordersEmpty")} />;
               return (
                 <EmptyState
                   title={term ? t("admin.deskNoMatch", { term: isolate(term) }) : t("admin.deskNoneHere")}
                   action={
-                    <button type="button" onClick={() => { setTyped(""); write({ view: "all", q: "" }); }} className={buttonClass.secondary}>
+                    <button type="button" onClick={() => { setTyped(""); write({ view: "all", q: "", from: "", to: "" }); }} className={buttonClass.secondary}>
                       {t("admin.deskShowAll")}
                     </button>
                   }
@@ -837,12 +848,39 @@ function TransitDamage({ orderId, lines }: { orderId: number; lines: { id: numbe
 export { FULFILMENT_STATES };
 
 /**
+ * The days an order was placed between, Kuwait's days, either open: a month
+ * of orders for the accounts is "From the 1st, To the 30th", and the list, its
+ * counts and the download all follow. The browser's own date boxes, which
+ * speak `yyyy-mm-dd`; nothing later than today in Kuwait is offered.
+ */
+function DeskDates({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
+  const { t } = useTranslation();
+  const today = kuwaitDay(new Date());
+  return (
+    <fieldset className="flex flex-wrap items-end gap-3">
+      <legend className="mb-1.5 text-[13px] font-semibold text-[#0a285a]">{t("admin.deskDates")}</legend>
+      <label className="grid gap-1 text-[13px] ink-muted">
+        {t("admin.deskFrom")}
+        <input type="date" value={from} max={to || today} onChange={event => onChange(event.target.value, to)} className={`${fieldClass} max-w-44`} />
+      </label>
+      <label className="grid gap-1 text-[13px] ink-muted">
+        {t("admin.deskTo")}
+        <input type="date" value={to} min={from || undefined} max={today} onChange={event => onChange(from, event.target.value)} className={`${fieldClass} max-w-44`} />
+      </label>
+      {from || to ? (
+        <button type="button" onClick={() => onChange("", "")} className={buttonClass.secondary}>{t("admin.deskAnyDate")}</button>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/**
  * The orders the desk lists, as a CSV file for the accounts: the stage and
  * the search as they stand, one row per item, newest first, never the
  * shopper's name, address, phone or email (`orders.deskExport`). Built in
  * the page's language, since it is the reader's own spreadsheet.
  */
-function DeskDownload({ actor, view, term }: { actor: Actor; view: DeskView; term: string }) {
+function DeskDownload({ actor, view, term, from, to }: { actor: Actor; view: DeskView; term: string; from: string; to: string }) {
   const { t, tError } = useTranslation();
   const exported = trpc.orders.deskExport.useMutation({
     onSuccess: answer => {
@@ -885,7 +923,7 @@ function DeskDownload({ actor, view, term }: { actor: Actor; view: DeskView; ter
     <button
       type="button"
       /* Once a press, so a double-click downloads one file. */
-      onClick={() => sendOnce(exported, { view: view === "all" ? undefined : view, q: term || undefined })}
+      onClick={() => sendOnce(exported, { view: view === "all" ? undefined : view, q: term || undefined, from: from || undefined, to: to || undefined })}
       aria-busy={exported.isPending}
       className={buttonClass.secondary}
     >

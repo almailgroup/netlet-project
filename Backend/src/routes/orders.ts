@@ -510,6 +510,9 @@ export const ordersRouter = router({
       pageSize: z.number().int().min(1).max(100).optional(),
       view: z.enum(DESK_VIEWS).optional(),
       q: z.string().max(400).optional(),
+      /* Kuwaiti days the order was placed between (yyyy-mm-dd), either open. */
+      from: z.string().max(10).optional(),
+      to: z.string().max(10).optional(),
     }).optional())
     .query(async ({ ctx, input }) => guard(async () =>
       listOrdersFor(await resolveActor(ctx.user), input ?? {}))),
@@ -536,6 +539,9 @@ export const ordersRouter = router({
     .input(z.object({
       view: z.enum(DESK_VIEWS).optional(),
       q: z.string().max(400).optional(),
+      /* Kuwaiti days the order was placed between (yyyy-mm-dd), either open. */
+      from: z.string().max(10).optional(),
+      to: z.string().max(10).optional(),
     }).optional())
     .mutation(async ({ ctx, input }) => guard(async () =>
       exportDeskOrders(await resolveActor(ctx.user), input ?? {}))),

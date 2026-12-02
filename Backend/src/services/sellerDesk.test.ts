@@ -243,6 +243,42 @@ describe("the desk's download", () => {
   });
 });
 
+/* A store's accounts are kept by the month: the desk, its counts and its
+   download are narrowed by the Kuwaiti days an order was placed. Kuwait's day
+   starts at 21:00 UTC, so an order at 21:30 UTC is the next day's. */
+describe("the desk's dates", () => {
+  it("narrows the list, the counts and the download by Kuwait's days", async () => {
+    const at = async (reference: string, when: string) => {
+      await db.update(orders).set({ placedAt: new Date(when) }).where(eq(orders.reference, reference));
+    };
+    await at("NL-20261201-AAAAA", "2026-11-30T20:30:00Z"); // 23:30 on the 30th in Kuwait
+    await at("NL-20261201-BBBBB", "2026-11-30T21:30:00Z"); // 00:30 on the 1st in Kuwait
+    try {
+      const thirtieth = await desk.listOrdersFor(admin(), { pageSize: 100, from: "2026-11-30", to: "2026-11-30" });
+      expect(thirtieth.rows.map(row => row.reference)).toEqual(["NL-20261201-AAAAA"]);
+      expect(thirtieth.counts.all).toBe(1);
+      expect(thirtieth.total).toBe(1);
+      const first = await desk.listOrdersFor(admin(), { pageSize: 100, from: "2026-12-01" });
+      expect(first.rows.map(row => row.reference)).toContain("NL-20261201-BBBBB");
+      expect(first.rows.map(row => row.reference)).not.toContain("NL-20261201-AAAAA");
+      expect(first.counts.all).toBe(SEEDS.length - 1);
+      const file = await desk.exportDeskOrders(admin(), { from: "2026-11-30", to: "2026-11-30" });
+      expect(file.orders.map(order => order.reference)).toEqual(["NL-20261201-AAAAA"]);
+      /* A store's desk is its own and the days narrow it the same way. */
+      const acme = await desk.listOrdersFor(acmeOwner(), { pageSize: 100, to: "2026-11-30" });
+      expect(acme.rows.map(row => row.reference)).toEqual(["NL-20261201-AAAAA"]);
+      /* Two days the wrong way round are the days between them; a day that is not one is left open. */
+      const backwards = await desk.listOrdersFor(admin(), { pageSize: 100, from: "2026-12-01", to: "2026-11-30" });
+      expect(backwards.total).toBe(SEEDS.length);
+      const odd = await desk.listOrdersFor(admin(), { pageSize: 100, from: "2026-02-30" });
+      expect(odd.total).toBe(SEEDS.length);
+    } finally {
+      await at("NL-20261201-AAAAA", "2026-12-01T10:01:00Z");
+      await at("NL-20261201-BBBBB", "2026-12-01T10:02:00Z");
+    }
+  });
+});
+
 describe("moving several orders along at once", () => {
   const made: Record<string, number> = {};
   let centre = 0;

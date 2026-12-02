@@ -15,6 +15,9 @@ extension API {
         var view: String? = nil
         /// What was typed into the desk's search.
         var q: String? = nil
+        /// Kuwaiti days (`yyyy-MM-dd`) the order was placed between, either open.
+        var from: String? = nil
+        var to: String? = nil
     }
 
     struct OrderIds: Encodable, Sendable {

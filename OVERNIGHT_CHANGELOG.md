@@ -1327,6 +1327,12 @@ themselves): clean but for one shift, below.
      name, price either way and lowest stock first, beside recently changed.
      A store with thousands of products could not find its cheapest or the
      ones about to run out. Sorted on the server over every page.
+156. **The orders desk can be narrowed by date** (website and app): "Placed
+     between" From and To, Kuwait's days, so a store can list and download
+     one month's orders for its accounts; the stage counts follow. A test
+     puts an order at 23:30 and one at 00:30 Kuwait time and reads each on its
+     own day. Walked at 320, 390 and 1440 in both languages: 20 of 40 orders on
+     30 November, the CSV holding those, "Any date" bringing all 40 back.
 
 
 #### Left for the owner (found tonight, not changed)

@@ -627,8 +627,9 @@ struct PortalPromotionsView: View {
     }
 }
 
-/// An optional day: off is no date, on is a date chosen below it.
-private struct DayField: View {
+/// An optional day: off is no date, on is a date chosen below it. Kuwait's
+/// days, whatever zone the phone keeps (`kuwaitDays`).
+struct DayField: View {
     let label: String
     var hint: String?
     @Binding var day: Date?

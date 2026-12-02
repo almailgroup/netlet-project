@@ -9063,6 +9063,16 @@ muted ink, since "KWD 0" beside "Cancelled" read as an order that cost nothing
 exchange's replacement — still says KWD 0. `placedTotal` is optional, for a
 recording or a demo build from before it.
 
+**The desk is narrowed by the days an order was placed** (`from`, `to` on
+`orders.forSeller` and `orders.deskExport`, Kuwait's days through the
+shopper's own `dayBounds`, either open, two the wrong way round the days
+between them, a day that is not one left open): a store's accounts are kept by
+the month, and the list, its stage counts and the download all follow, through
+`deskWhere` and `deskCountsFor`. The web keeps them in the address beside the
+stage and the search ("Placed between", From and To, "Any date"); the app's
+desk takes two `DayField`s in Kuwait's zone. The overview's tiles count every
+day, as before.
+
 **The desk downloads as a CSV, with no shopper's details in it**
 (`orders.deskExport`, `exportDeskOrders`; `lib/deskCsv.ts` builds the file).
 "Download CSV" beside the desk's title takes the orders the list shows — its

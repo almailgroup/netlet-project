@@ -14,6 +14,9 @@ struct PortalOrdersView: View {
     @State private var open: Int?
     @State private var view: String
     @State private var search = ""
+    /// The Kuwaiti days an order was placed between, for a month's accounts.
+    @State private var from: Date?
+    @State private var to: Date?
     /// The search waiting for typing to pause, cancelled by the next letter.
     @State private var searching: Task<Void, Never>?
     /// Choosing orders to move along together, the ones chosen, and the step asked about.
@@ -54,7 +57,7 @@ struct PortalOrdersView: View {
             }
             if let orders {
                 if orders.rows.isEmpty {
-                    if search.trimmingCharacters(in: .whitespaces).isEmpty && view == "all" {
+                    if search.trimmingCharacters(in: .whitespaces).isEmpty && view == "all" && from == nil && to == nil {
                         PortalEmpty(text: l.t("admin.ordersEmpty"))
                     } else {
                         VStack(spacing: 12) {
@@ -64,6 +67,8 @@ struct PortalOrdersView: View {
                             Button(l.t("admin.deskShowAll")) {
                                 search = ""
                                 view = "all"
+                                from = nil
+                                to = nil
                             }
                             .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
                         }
@@ -116,6 +121,8 @@ struct PortalOrdersView: View {
             Text(l.t(app.session.seller?.kind == "admin" ? "admin.deskMoveBodyNetlet" : "admin.deskMoveBody", ["step": moving.map { l.t(DeskWords.fulfilment($0)) } ?? ""]))
         }
         .onChange(of: view) { page = 1; open = nil; chosen = []; Task { await load() } }
+        .onChange(of: from) { page = 1; open = nil; chosen = []; Task { await load() } }
+        .onChange(of: to) { page = 1; open = nil; chosen = []; Task { await load() } }
         .onChange(of: search) {
             searching?.cancel()
             searching = Task {
@@ -188,6 +195,13 @@ struct PortalOrdersView: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(l.t("admin.deskSearch"))
             .accessibilityHint(l.t(app.session.seller?.kind == "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint"))
+            /* The days an order was placed between, either open — the web's
+               "Placed between", which a store's month of accounts is read by. */
+            VStack(alignment: .leading, spacing: 8) {
+                Text(l.t("admin.deskDates")).font(.inter(13, .semibold)).foregroundStyle(Brand.navy)
+                DayField(label: l.t("admin.deskFrom"), day: $from)
+                DayField(label: l.t("admin.deskTo"), day: $to)
+            }
             PortalSegmented(label: l.t("admin.deskStages"), value: $view, options: DeskStages.views.map { stage in
                 let count = orders?.counts?[stage]
                 return (stage, count.map { "\(l.t(DeskStages.label(stage))) \(latin(String($0)))" } ?? l.t(DeskStages.label(stage)))
@@ -199,7 +213,10 @@ struct PortalOrdersView: View {
         let api = app.services.api
         let term = String(search.trimmingCharacters(in: .whitespaces).prefix(80))
         do {
-            let found = try await api.call(API.deskOrders, .init(page: page, view: view == "all" ? nil : view, q: term.isEmpty ? nil : term))
+            let found = try await api.call(API.deskOrders, .init(
+                page: page, view: view == "all" ? nil : view, q: term.isEmpty ? nil : term,
+                from: from.map(StoreRules.kuwaitDay), to: to.map(StoreRules.kuwaitDay)
+            ))
             orders = found
             failed = nil
             // The signals name other accounts' behaviour, so only an administrator asks.
