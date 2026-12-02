@@ -222,7 +222,26 @@ export function Sparkline({ values, color, width = 112, height = 36 }: { values:
   );
 }
 
-export type Segment = { key: string; label: string; value: string; percent: number; color: string; icon?: ReactNode; note?: string };
+export type Segment = {
+  key: string;
+  label: string;
+  value: string;
+  percent: number;
+  color: string;
+  icon?: ReactNode;
+  note?: string;
+  /** Whether the part holds anything, so one that rounds to nothing says "<1%", not "0%". */
+  some?: boolean;
+};
+
+/**
+ * A part's share as the list prints it: its whole percentage, or "<1%" for a
+ * part that holds something and rounds to nothing — "Running low 2 · 0%" read
+ * as though nothing was running low.
+ */
+export function shareLabel(percent: number, some?: boolean): string {
+  return percent === 0 && some ? "<1%" : `${percent}%`;
+}
 
 /**
  * A whole split into parts: one bar of segments, two pixels of white between
@@ -264,7 +283,7 @@ export function SegmentedBar({ segments, label }: { segments: Segment[]; label: 
               <span dir="auto" className="min-w-0 flex-1 truncate text-[#0a285a]">{segment.label}</span>
             )}
             <span className="shrink-0 font-semibold tabular-nums text-[#0a285a]">{segment.value}</span>
-            <span className="w-11 shrink-0 text-end tabular-nums text-[#536b8c]"><bdi dir="ltr">{segment.percent}%</bdi></span>
+            <span className="w-11 shrink-0 text-end tabular-nums text-[#536b8c]"><bdi dir="ltr">{shareLabel(segment.percent, segment.some)}</bdi></span>
           </li>
         ))}
       </ul>

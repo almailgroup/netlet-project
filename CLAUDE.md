@@ -9713,7 +9713,10 @@ shelf and the accounts in one go, scoped like the sales summary and gated on
 recomputed price; Kuwaiti days; a change is against the period just before,
 null with nothing to compare; customers are counted over the period, so one
 who bought on two days is one; department shares are whole percentages that
-add to a hundred (`wholePercents`, the reviews' rule); **the estimate is
+add to a hundred (`wholePercents`, the reviews' rule), and a part that holds
+something and rounds to nothing is "<1%", never "0%" (`shareLabel`, the app's
+`DashboardRules.shareLabel`: "Running low 2 · 0%" read as nothing running
+low); **the estimate is
 arithmetic said as an estimate** — each coming day is the average of the
 same weekday over the four whole weeks before today. `stockState` is the one
 rule for a variant's shelf — sold out, pre-order only, running low (at or

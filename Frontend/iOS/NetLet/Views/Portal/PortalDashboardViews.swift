@@ -440,6 +440,8 @@ struct DashboardSegments: View {
         let color: Color
         var symbol: String?
         var symbolInk: Color?
+        /// Whether the part holds anything, so one that rounds to nothing says "<1%".
+        var some = false
     }
 
     let label: String
@@ -476,7 +478,7 @@ struct DashboardSegments: View {
                         Text(part.label).font(.inter(13, .semibold)).foregroundStyle(Brand.navy).lineLimit(1).minimumScaleFactor(0.85)
                         Spacer(minLength: 6)
                         Text(part.value).font(.inter(13, .semibold)).foregroundStyle(Brand.navy).monospacedDigit()
-                        Text("\(part.percent)%").font(.inter(12)).foregroundStyle(Brand.muted).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
+                        Text(DashboardRules.shareLabel(part.percent, some: part.some)).font(.inter(12)).foregroundStyle(Brand.muted).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -506,7 +508,8 @@ struct DashboardDepartments: View {
                         label: entry.other == true ? l.t("dashboard.otherDepartments") : l.t(DashboardRules.departmentLabel(entry.slug)),
                         value: entry.sales.formatted(l.current),
                         percent: entry.percent,
-                        color: PortalLook.series[index % PortalLook.series.count]
+                        color: PortalLook.series[index % PortalLook.series.count],
+                        some: !entry.sales.isZero
                     )
                 })
             }
@@ -538,7 +541,7 @@ struct DashboardShelf: View {
                 let percents = DashboardRules.wholePercents(ShelfState.allCases.map(stock.count))
                 DashboardSegments(label: l.t("dashboard.stockTitle"), parts: ShelfState.allCases.enumerated().map { index, state in
                     let tone = PortalLook.tone(state)
-                    return DashboardSegments.Part(id: state.rawValue, label: l.t(state.label), value: "\(stock.count(state))", percent: percents[index], color: tone.mark, symbol: tone.symbol, symbolInk: tone.ink)
+                    return DashboardSegments.Part(id: state.rawValue, label: l.t(state.label), value: "\(stock.count(state))", percent: percents[index], color: tone.mark, symbol: tone.symbol, symbolInk: tone.ink, some: stock.count(state) > 0)
                 })
             }
         }

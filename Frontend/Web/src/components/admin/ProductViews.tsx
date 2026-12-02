@@ -221,6 +221,7 @@ export function ChannelsPanel({ report }: { report: ViewsReport }) {
             value: row.views.toLocaleString("en-GB"),
             note: t("views.visitorsOn", { count: row.visitors }),
             percent: row.percent,
+            some: row.views > 0,
             color: CHANNEL_COLOR[row.channel],
           }))}
         />

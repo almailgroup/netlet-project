@@ -216,6 +216,7 @@ export function DepartmentsPanel({ board }: { board: Dashboard }) {
             label: entry.other ? t("dashboard.otherDepartments") : t(departmentLabel(entry.slug)),
             value: money(entry.sales),
             percent: entry.percent,
+            some: Number(entry.sales) > 0,
             color: SERIES[index % SERIES.length],
           }))}
         />
@@ -256,6 +257,7 @@ export function StockPanel({ stock }: { stock: StockHealth }) {
             label: t(state.label),
             value: String(stock[state.key]),
             percent: percents[index],
+            some: stock[state.key] > 0,
             color: state.color,
             icon: state.icon,
           }))}

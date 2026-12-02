@@ -63,6 +63,13 @@ final class PortalDashboardTests: XCTestCase {
         XCTAssertTrue(ShelfState.allCases.allSatisfy { Phrasebook.shared.has($0.label) })
     }
 
+    /// `shareLabel`'s cases: "Running low 2 · 0%" read as nothing running low.
+    func testAPartThatRoundsToNothingSaysUnderOnePercent() {
+        XCTAssertEqual(DashboardRules.shareLabel(37, some: true), "37%")
+        XCTAssertEqual(DashboardRules.shareLabel(0, some: true), "<1%")
+        XCTAssertEqual(DashboardRules.shareLabel(0, some: false), "0%")
+    }
+
     func testThePaceAndTheSuggestionAreTheWebs() {
         XCTAssertEqual(DashboardRules.daysOfCover(stock: 10, soldLast28: 28), 10)
         XCTAssertEqual(DashboardRules.daysOfCover(stock: 3, soldLast28: 28), 3)

@@ -324,7 +324,7 @@ struct ViewsChannels: View {
                 Text(l.t("views.none")).font(.inter(14)).foregroundStyle(Brand.muted)
             } else {
                 DashboardSegments(label: l.t("views.channelsTitle"), parts: report.channels.map { row in
-                    .init(id: row.channel, label: l.t(ViewsWords.channel(row.channel)), value: "\(row.views)", percent: row.percent, color: ViewsWords.color(row.channel))
+                    .init(id: row.channel, label: l.t(ViewsWords.channel(row.channel)), value: "\(row.views)", percent: row.percent, color: ViewsWords.color(row.channel), some: row.views > 0)
                 })
             }
         }
@@ -350,7 +350,7 @@ struct ViewsSources: View {
                                 Text(l.t(ViewsWords.source(row.source))).font(.inter(13)).foregroundStyle(Brand.navy).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 8)
                                 Text("\(row.views)").font(.inter(13, .semibold)).foregroundStyle(Brand.navy).monospacedDigit()
-                                Text("\(row.percent)%").font(.inter(12)).foregroundStyle(Brand.muted).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
+                                Text(DashboardRules.shareLabel(row.percent, some: row.views > 0)).font(.inter(12)).foregroundStyle(Brand.muted).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
                             }
                             GeometryReader { proxy in
                                 Capsule().fill(PortalLook.grid)

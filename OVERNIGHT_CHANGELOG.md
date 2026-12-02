@@ -1250,6 +1250,11 @@ themselves): clean but for one shift, below.
      2" over a list of 106. The co-pilot reads the same list, so it could
      suggest restocking an archived product. The list is now the products
      on sale, as its counts are. The test failed before the fix.
+144. **"Running low 2 · 0%"** (website and app): the overview's stock
+     panel, the departments' shares and the product views' channels printed
+     a share rounded to a whole percent, so two variants out of 1,232 read
+     "0%", as though none were running low. A part that holds something and
+     rounds to nothing now says "<1%". The test failed before the fix.
 
 
 #### Left for the owner (found tonight, not changed)

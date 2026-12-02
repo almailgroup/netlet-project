@@ -133,6 +133,13 @@ enum DashboardRules {
     static let maxTurns = 16
     static let ranges = [7, 30, 90]
 
+    /// A part's share as a list prints it (`shareLabel`): its whole
+    /// percentage, or "<1%" for a part that holds something and rounds to
+    /// nothing — "Running low 2 · 0%" read as nothing running low.
+    static func shareLabel(_ percent: Int, some: Bool) -> String {
+        percent == 0 && some ? "<1%" : "\(percent)%"
+    }
+
     /// How many days a shelf lasts at the last four weeks' pace; nil with nothing on it or no sales.
     static func daysOfCover(stock: Int, soldLast28: Int) -> Int? {
         guard stock > 0, soldLast28 > 0 else { return nil }
