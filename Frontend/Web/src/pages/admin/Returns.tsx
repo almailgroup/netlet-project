@@ -21,10 +21,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
+import { EmptyState, fieldClass, isolate, Notice, PageHeader, Pill, ProblemLine, SearchBox, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
@@ -32,6 +33,7 @@ import { sendOnce } from "@/lib/pressGate";
 import type { Actor } from "@shared/inventory/permissions";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
+import { RETURN_DESK_PAGE } from "@shared/commerce/returnRequests";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
 
@@ -84,18 +86,35 @@ export default function AdminReturns() {
 function Returns({ actor }: { actor: Actor }) {
   const { t } = useTranslation();
   const [openOnly, setOpenOnly] = useState<"open" | "all">("open");
-  const list = trpc.returns.list.useQuery({ open: openOnly === "open" });
+  /* Searched on the server, so an older request is found by the order's
+     number, the item, the shopper's name or the store — what somebody calls
+     about — rather than scrolled for past the hundred the desk reads. */
+  const [search, setSearch] = useState("");
+  const term = usePausedSearch(search);
+  const list = trpc.returns.list.useQuery(
+    { open: openOnly === "open", query: term || undefined },
+    { placeholderData: previous => previous },
+  );
 
   return (
     <>
       <PageHeader title={t("admin.returns")} description={t("admin.returnsNote")} />
-      <Segmented
-        label={t("admin.returns")}
-        className="mb-4 w-fit"
-        value={openOnly}
-        onChange={setOpenOnly}
-        options={[{ value: "open", label: t("admin.returnsTabOpen") }, { value: "all", label: t("admin.returnsTabAll") }]}
-      />
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start">
+        <Segmented
+          label={t("admin.returns")}
+          className="w-fit"
+          value={openOnly}
+          onChange={setOpenOnly}
+          options={[{ value: "open", label: t("admin.returnsTabOpen") }, { value: "all", label: t("admin.returnsTabAll") }]}
+        />
+        <SearchBox
+          className="flex-1"
+          value={search}
+          onChange={setSearch}
+          label={t("admin.returnsSearch")}
+          hint={t(actor.kind === "admin" ? "admin.returnsSearchHintNetLet" : "admin.returnsSearchHint")}
+        />
+      </div>
 
       {list.isLoading ? (
         <SkeletonRows rows={3} label={t("admin.loading")} />
@@ -103,8 +122,15 @@ function Returns({ actor }: { actor: Actor }) {
         <QueryGate queries={[list]}>
           {() => {
             const rows = list.data ?? [];
-            if (rows.length === 0) return <EmptyState title={t("admin.returnsNone")} />;
-            return <ul className="space-y-3">{rows.map(row => <ReturnCard key={row.id} row={row} actor={actor} />)}</ul>;
+            if (rows.length === 0) return <EmptyState title={t(term ? "admin.returnsNoMatch" : "admin.returnsNone")} />;
+            return (
+              <>
+                {/* The desk reads at most this many at once; it says so, and
+                    the search finds the rest. */}
+                {rows.length >= RETURN_DESK_PAGE ? <Notice className="mb-3">{t("admin.returnsCapped", { count: RETURN_DESK_PAGE })}</Notice> : null}
+                <ul className="space-y-3">{rows.map(row => <ReturnCard key={row.id} row={row} actor={actor} />)}</ul>
+              </>
+            );
           }}
         </QueryGate>
       )}

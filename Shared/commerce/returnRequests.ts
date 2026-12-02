@@ -50,6 +50,14 @@
  */
 import { fromFils, toFils } from "../money.js";
 
+/**
+ * How many requests the returns desk reads at once: open ones first, then the
+ * newest. The desk says when it has reached it, and is searched on the server
+ * (by order number, product, shopper or store), so an older request is found
+ * by what somebody calls about rather than scrolled for.
+ */
+export const RETURN_DESK_PAGE = 100;
+
 export const RETURN_KINDS = ["refund", "exchange"] as const;
 export type ReturnKind = (typeof RETURN_KINDS)[number];
 

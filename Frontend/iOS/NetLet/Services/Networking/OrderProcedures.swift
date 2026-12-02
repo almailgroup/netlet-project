@@ -138,6 +138,8 @@ extension API {
 
     struct WarrantyDesk: Encodable, Sendable {
         let waiting: Bool
+        /// The order's number, the item, the shopper's name or the store (`listClaims`).
+        var query: String? = nil
     }
 
     /// A remedy, or a refusal with the reason the shopper reads.

@@ -22,6 +22,13 @@
 import { contactFindings } from "./contactFilter.js";
 import { isOpenReturn } from "./returnRequests.js";
 
+/**
+ * How many claims the warranty desk reads at once, waiting ones first. The
+ * desk says when it has reached it, and is searched on the server, the
+ * returns desk's rule (`RETURN_DESK_PAGE`).
+ */
+export const WARRANTY_DESK_PAGE = 100;
+
 export const WARRANTY_REMEDIES = ["repair", "replace", "refund"] as const;
 export type WarrantyRemedy = (typeof WARRANTY_REMEDIES)[number];
 

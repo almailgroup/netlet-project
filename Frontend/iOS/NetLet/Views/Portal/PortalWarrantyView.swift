@@ -12,18 +12,27 @@ import SwiftUI
 /// else — a store needs to know who, never how to reach them.
 struct PortalWarrantyView: View {
     @State private var waitingOnly = true
+    /// Searched on the server, the returns desk's rule.
+    @State private var query = ""
     @State private var rows: [WarrantyDeskClaim]?
     @State private var failed: APIError?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
+    private var deskPage: Int { PortalRules.shared.warrantyDeskPage ?? 100 }
+
     var body: some View {
         PortalScreen(title: l.t("warranty.deskTitle"), intro: l.t("warranty.deskNote"), refresh: { await load() }) {
             PortalSegmented(label: l.t("warranty.deskTitle"), value: $waitingOnly, options: [(true, l.t("admin.returnsTabOpen")), (false, l.t("admin.returnsTabAll"))])
+            PortalSearchField(label: l.t("warranty.deskSearch"), text: $query,
+                              hint: l.t(app.session.seller?.kind == "admin" ? "admin.returnsSearchHintNetLet" : "admin.returnsSearchHint"))
             if let rows {
                 if rows.isEmpty {
-                    PortalEmpty(text: l.t("warranty.deskNone"))
+                    PortalEmpty(text: l.t(query.trimmingCharacters(in: .whitespaces).isEmpty ? "warranty.deskNone" : "warranty.deskNoMatch"))
                 } else {
+                    if rows.count >= deskPage {
+                        Text(l.t("admin.returnsCapped", ["count": "\(deskPage)"])).font(.inter(13)).foregroundStyle(Brand.body)
+                    }
                     ForEach(rows) { row in WarrantyDeskCard(row: row) { Task { await load() } } }
                 }
             } else if let failed {
@@ -32,13 +41,21 @@ struct PortalWarrantyView: View {
                 ProgressView().tint(Brand.navy).frame(maxWidth: .infinity, minHeight: 120)
             }
         }
-        .task { await load() }
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause.
+            if rows != nil {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            await load()
+        }
         .onChange(of: waitingOnly) { Task { await load() } }
     }
 
     private func load() async {
         do {
-            rows = try await app.services.api.call(API.warrantyDesk, .init(waiting: waitingOnly))
+            let trimmed = query.trimmingCharacters(in: .whitespaces)
+            rows = try await app.services.api.call(API.warrantyDesk, .init(waiting: waitingOnly, query: trimmed.isEmpty ? nil : trimmed))
             failed = nil
         } catch {
             let failure = APIError.from(error)

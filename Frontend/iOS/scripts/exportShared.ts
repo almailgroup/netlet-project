@@ -25,6 +25,7 @@
  *     pnpm ios:resources            # write the files
  *     pnpm ios:resources --check    # fail when they are stale
  */
+import { RETURN_DESK_PAGE } from "../../../Shared/commerce/returnRequests.js";
 import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
 import { BUNDLE_NOTE_MAX } from "../../../Shared/commerce/bundles.js";
 import {
@@ -113,7 +114,7 @@ import { MAX_INBOUND_LINES, MAX_INBOUND_UNITS } from "../../../Shared/commerce/n
 import { MAX_CLAIM_RESPONSE } from "../../../Shared/commerce/damageClaims.js";
 import { EARLIEST_BIRTHDAY, NAME_PART_MAX } from "../../../Shared/commerce/profileDetails.js";
 import { HOME_COUNTRY, SHOP_COUNTRIES } from "../../../Shared/commerce/country.js";
-import { MAX_WARRANTY_PHOTOS, MAX_WARRANTY_PROBLEM, MAX_WARRANTY_RESPONSE, MIN_WARRANTY_PROBLEM, WARRANTY_REMEDIES } from "../../../Shared/commerce/warranty.js";
+import { MAX_WARRANTY_PHOTOS, MAX_WARRANTY_PROBLEM, MAX_WARRANTY_RESPONSE, MIN_WARRANTY_PROBLEM, WARRANTY_DESK_PAGE, WARRANTY_REMEDIES } from "../../../Shared/commerce/warranty.js";
 import { MAX_ORDER_HELP_QUESTION, ORDER_HELP_ACTIONS, ORDER_HELP_STARTERS, ORDER_HELP_TURNS } from "../../../Shared/commerce/orderHelp.js";
 import { HELP_ISSUES, ITEM_ISSUES } from "../../../Shared/commerce/selfService.js";
 import { NOTICE_CATEGORIES } from "../../../Shared/commerce/noticeCategories.js";
@@ -403,6 +404,9 @@ export function buildResources(): Record<string, string> {
       bundles: { noteMax: BUNDLE_NOTE_MAX },
       /* The kinds of act the audit trail is narrowed by (`auditAreaOf`). */
       auditAreas: AUDIT_AREAS,
+      /* How many requests the returns desk reads at once, which it says when reached. */
+      returnDeskPage: RETURN_DESK_PAGE,
+      warrantyDeskPage: WARRANTY_DESK_PAGE,
       /* Where a line may move next (`nextStates`), so the desk offers only the
          moves the server would take; and the payout schedule's own days. */
       fulfilment: Object.fromEntries(FULFILMENT_STATES.map(state => [state, nextStates(state)])),

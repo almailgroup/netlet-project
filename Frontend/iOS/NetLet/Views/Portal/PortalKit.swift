@@ -451,3 +451,32 @@ struct PortalNotice: View {
         }
     }
 }
+
+/// A desk's search box: the magnifier, the box, and what it finds on a line
+/// under it — the web's `SearchBox`. The page waits for typing to pause
+/// (`.task(id:)`), so a search is asked once, not per letter.
+struct PortalSearchField: View {
+    let label: String
+    @Binding var text: String
+    var hint: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Brand.muted).accessibilityHidden(true)
+                TextField(label, text: $text)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .font(.inter(15))
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
+            if let hint {
+                Text(hint).font(.inter(12)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

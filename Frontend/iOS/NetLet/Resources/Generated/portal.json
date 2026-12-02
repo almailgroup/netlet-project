@@ -470,6 +470,8 @@
     "people",
     "settings"
   ],
+  "returnDeskPage": 100,
+  "warrantyDeskPage": 100,
   "fulfilment": {
     "pending": [
       "preparing",

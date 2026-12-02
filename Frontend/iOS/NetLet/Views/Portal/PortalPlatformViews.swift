@@ -158,19 +158,7 @@ struct PortalAuditView: View {
     /// The kind of act, the store and words in who did it or what it was done to.
     private var filters: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Brand.muted)
-                TextField(l.t("admin.auditSearch"), text: $query)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                    .font(.inter(15))
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.surface))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
-            Text(l.t("admin.auditSearchHint")).font(.inter(12)).foregroundStyle(Brand.muted)
+            PortalSearchField(label: l.t("admin.auditSearch"), text: $query, hint: l.t("admin.auditSearchHint"))
             HStack(spacing: 8) {
                 Menu {
                     Button(l.t("admin.auditAreaAll")) { choose(area: nil) }

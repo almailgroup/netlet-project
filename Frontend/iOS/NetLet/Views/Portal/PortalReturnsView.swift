@@ -6,18 +6,30 @@ import SwiftUI
 /// Receiving is the refund or the exchange, so it asks first.
 struct PortalReturnsView: View {
     @State private var openOnly = true
+    /// Searched on the server: an older request is found by the order's number,
+    /// the item, the shopper's name or the store, not scrolled for.
+    @State private var query = ""
     @State private var rows: [ReturnCase]?
     @State private var failed: APIError?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
+    private var deskPage: Int { PortalRules.shared.returnDeskPage ?? 100 }
+    private var admin: Bool { app.session.seller?.kind == "admin" }
+
     var body: some View {
         PortalScreen(title: l.t("admin.returns"), intro: l.t("admin.returnsNote"), refresh: { await load() }) {
             PortalSegmented(label: l.t("admin.returns"), value: $openOnly, options: [(true, l.t("admin.returnsTabOpen")), (false, l.t("admin.returnsTabAll"))])
+            PortalSearchField(label: l.t("admin.returnsSearch"), text: $query,
+                              hint: l.t(admin ? "admin.returnsSearchHintNetLet" : "admin.returnsSearchHint"))
             if let rows {
                 if rows.isEmpty {
-                    PortalEmpty(text: l.t("admin.returnsNone"))
+                    PortalEmpty(text: l.t(query.trimmingCharacters(in: .whitespaces).isEmpty ? "admin.returnsNone" : "admin.returnsNoMatch"))
                 } else {
+                    // The desk reads at most this many at once; it says so, and the search finds the rest.
+                    if rows.count >= deskPage {
+                        Text(l.t("admin.returnsCapped", ["count": "\(deskPage)"])).font(.inter(13)).foregroundStyle(Brand.body)
+                    }
                     ForEach(rows) { row in ReturnCaseCard(row: row) { Task { await load() } } }
                 }
             } else if let failed {
@@ -26,13 +38,21 @@ struct PortalReturnsView: View {
                 ProgressView().tint(Brand.navy).frame(maxWidth: .infinity, minHeight: 120)
             }
         }
-        .task { await load() }
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause.
+            if rows != nil {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            await load()
+        }
         .onChange(of: openOnly) { Task { await load() } }
     }
 
     private func load() async {
         do {
-            rows = try await app.services.api.call(API.deskReturns, .init(open: openOnly))
+            let trimmed = query.trimmingCharacters(in: .whitespaces)
+            rows = try await app.services.api.call(API.deskReturns, .init(open: openOnly, query: trimmed.isEmpty ? nil : trimmed))
             failed = nil
         } catch {
             let failure = APIError.from(error)

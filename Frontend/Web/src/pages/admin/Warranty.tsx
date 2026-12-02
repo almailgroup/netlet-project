@@ -17,13 +17,14 @@ import { ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { EmptyState, PageHeader, Pill, Segmented, SkeletonRows, smallButtonClass, fieldClass } from "@/components/admin/ui";
+import { EmptyState, Notice, PageHeader, Pill, SearchBox, Segmented, SkeletonRows, smallButtonClass, fieldClass } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import type { Actor } from "@shared/inventory/permissions";
-import { MAX_WARRANTY_RESPONSE, type ClaimStage, type WarrantyRemedy } from "@shared/commerce/warranty";
+import { MAX_WARRANTY_RESPONSE, WARRANTY_DESK_PAGE, type ClaimStage, type WarrantyRemedy } from "@shared/commerce/warranty";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
 import type { AppRouter } from "../../../../../Backend/src/routes";
@@ -54,25 +55,46 @@ export default function AdminWarranty() {
 function Desk({ actor }: { actor: Actor }) {
   const { t } = useTranslation();
   const [view, setView] = useState<"waiting" | "all">("waiting");
-  const list = trpc.warranty.list.useQuery({ waiting: view === "waiting" });
+  /* Searched on the server, the returns desk's rule: an older claim is found
+     by what somebody calls about, past the hundred the desk reads. */
+  const [search, setSearch] = useState("");
+  const term = usePausedSearch(search);
+  const list = trpc.warranty.list.useQuery(
+    { waiting: view === "waiting", query: term || undefined },
+    { placeholderData: previous => previous },
+  );
   return (
     <>
       <PageHeader title={t("warranty.deskTitle")} description={t("warranty.deskNote")} />
-      <Segmented
-        label={t("warranty.deskTitle")}
-        className="mb-4 w-fit"
-        value={view}
-        onChange={setView}
-        options={[{ value: "waiting", label: t("admin.returnsTabOpen") }, { value: "all", label: t("admin.returnsTabAll") }]}
-      />
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start">
+        <Segmented
+          label={t("warranty.deskTitle")}
+          className="w-fit"
+          value={view}
+          onChange={setView}
+          options={[{ value: "waiting", label: t("admin.returnsTabOpen") }, { value: "all", label: t("admin.returnsTabAll") }]}
+        />
+        <SearchBox
+          className="flex-1"
+          value={search}
+          onChange={setSearch}
+          label={t("warranty.deskSearch")}
+          hint={t(actor.kind === "admin" ? "admin.returnsSearchHintNetLet" : "admin.returnsSearchHint")}
+        />
+      </div>
       {list.isLoading ? (
         <SkeletonRows rows={3} label={t("admin.loading")} />
       ) : (
         <QueryGate queries={[list]}>
           {() => {
             const rows = list.data ?? [];
-            if (!rows.length) return <EmptyState title={t("warranty.deskNone")} />;
-            return <ul className="space-y-3">{rows.map(row => <ClaimCard key={row.id} row={row} actor={actor} />)}</ul>;
+            if (!rows.length) return <EmptyState title={t(term ? "warranty.deskNoMatch" : "warranty.deskNone")} />;
+            return (
+              <>
+                {rows.length >= WARRANTY_DESK_PAGE ? <Notice className="mb-3">{t("admin.returnsCapped", { count: WARRANTY_DESK_PAGE })}</Notice> : null}
+                <ul className="space-y-3">{rows.map(row => <ClaimCard key={row.id} row={row} actor={actor} />)}</ul>
+              </>
+            );
           }}
         </QueryGate>
       )}

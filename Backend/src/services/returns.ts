@@ -21,6 +21,7 @@ import { categories, orderItems, orders, productVariants, products, returnReques
 import {
   automaticDecision,
   isOpenReturn,
+  RETURN_DESK_PAGE,
   MAX_RETURN_NOTE,
   refundFor,
   returnActions,
@@ -34,6 +35,7 @@ import type { PastSizeLine } from "../../../Shared/commerce/sizeGuide.js";
 import { orderReference } from "../../../Shared/commerce/order.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { violatesUnique } from "../core/describeError.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { getDb } from "./db.js";
 import { frozenLineTaxes, lineTaxOf } from "./tax.js";
 import { recordAudit } from "./audit.js";
@@ -245,17 +247,22 @@ const waiting = (who: "seller" | "admin") => who === "admin"
   ? sql`(${returnRequests.status} in ('requested','review','approved','collected') or (${returnRequests.status} = 'refunded' and ${returnRequests.refundPaidAt} is null))`
   : sql`(${returnRequests.status} in ('requested','approved','collected') or (${returnRequests.status} = 'refunded' and ${returnRequests.refundPaidAt} is null))`;
 
-/** How many requests the desk reads. Open ones first, then the newest. */
-export const RETURN_PAGE = 100;
+/** How many requests the desk reads (`RETURN_DESK_PAGE`). Open ones first, then the newest. */
+export const RETURN_PAGE = RETURN_DESK_PAGE;
 
 /**
  * The requests this actor may act on: their own store's, or every store's for
  * an administrator. Scoped in the `WHERE`, because a return names a shopper's
  * address and another seller's goods.
  */
-export async function listReturns(actor: Actor, filter: { open?: boolean } = {}) {
+export async function listReturns(actor: Actor, filter: { open?: boolean; query?: string } = {}) {
   assertCan(actor, "returns.handle", actor.kind === "vendor" ? actor.vendorId : undefined);
   const db = await handle();
+  /* Every word somewhere: the order's number however it is typed, the item,
+     the name it goes to, the store. A store finds a return by what the
+     shopper calls about. */
+  const words = searchWords(filter.query);
+  const matching = words.map(word => sql`(lower(${orders.reference}) like ${likeContains(word)} or lower(coalesce(${orderItems.productTitle}, '')) like ${likeContains(word)} or lower(coalesce(${orders.contactName}, '')) like ${likeContains(word)} or lower(coalesce(${vendors.name}, '')) like ${likeContains(word)})`);
   const rows = await db
     .select({
       id: returnRequests.id,
@@ -303,6 +310,7 @@ export async function listReturns(actor: Actor, filter: { open?: boolean } = {})
          included — they left this view the moment the item was received, so
          the button that records the cash handed back had nowhere to be. */
       filter.open ? waiting(actor.kind === "admin" ? "admin" : "seller") : undefined,
+      ...matching,
     ))
     .orderBy(
       sql`case when ${returnRequests.status} in ('requested','review','approved','collected') then 0 when ${returnRequests.status} = 'refunded' and ${returnRequests.refundPaidAt} is null then 1 else 2 end`,

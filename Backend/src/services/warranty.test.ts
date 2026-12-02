@@ -123,6 +123,16 @@ describe("the store's desk", () => {
     expect(await warranty.countOpenClaims(other())).toBe(0);
   });
 
+  it("is searched by the order's number, the item or the shopper's name, within the store's own", async () => {
+    await file();
+    const part = REFERENCE.slice(-4).toLowerCase();
+    expect(await warranty.listClaims(acme(), { query: part })).toHaveLength(1);
+    expect(await warranty.listClaims(acme(), { query: "lamp noura" })).toHaveLength(1);
+    expect(await warranty.listClaims(acme(), { query: "kettle" })).toEqual([]);
+    expect(await warranty.listClaims(other(), { query: "lamp" })).toEqual([]);
+    expect(await warranty.listClaims(acme(), { query: "%" })).toEqual([]);
+  });
+
   it("needs a reason to decline, and another store's claim is not found", async () => {
     const claim = await file();
     await expect(warranty.decideClaim(acme(), claim.id, { accept: false, response: "" })).rejects.toThrow("warranty.needsReason");

@@ -1278,6 +1278,16 @@ themselves): clean but for one shift, below.
      and "— → live" in English, a role as "user" and a price as typed.
      Walked at 320, 390 and 1440 in both languages: axe clean, no sideways
      scroll; the server's read tested against a real Postgres.
+148. **The returns and warranty desks can be searched** (website and app).
+     The returns desk read the newest hundred requests and said nothing
+     about the rest, so a store looking for a shopper's return from a few
+     months ago could not find it.
+     It is searched by the order's number (any part of it), the item, the
+     shopper's name or, for NetLet, the store, and says when it is showing
+     only the newest hundred. The warranty desk is the same. A store never
+     finds another store's return or claim by its words. Walked at 320, 390
+     and 1440 in both languages as NetLet and as a store: axe clean, no
+     sideways scroll.
 
 
 #### Left for the owner (found tonight, not changed)

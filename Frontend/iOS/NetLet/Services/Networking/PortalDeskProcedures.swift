@@ -108,6 +108,8 @@ extension API {
 
     struct ReturnFilter: Encodable, Sendable {
         let open: Bool
+        /// The order's number, the item, the shopper's name or the store (`listReturns`).
+        var query: String? = nil
     }
 
     struct ReturnDecision: Encodable, Sendable {

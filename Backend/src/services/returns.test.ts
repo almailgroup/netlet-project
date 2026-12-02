@@ -217,6 +217,22 @@ describe("the desk", () => {
     expect(await as("manager").returns.waiting()).toBe(1);
   });
 
+  it("is searched by the order's number or the item, within the store's own", async () => {
+    const order = await delivered();
+    await ask("shopper", { reference: order.reference, orderItemId: order.sofa.id, kind: "refund", reason: "damaged" });
+    await ask("shopper", { reference: order.reference, orderItemId: order.mug.id, kind: "refund", reason: "defective" });
+    const titles = (rows: { productTitle: string }[]) => rows.map(row => row.productTitle);
+    /* The number however it is typed: a part of it, in lower case. */
+    const part = order.reference.slice(-5).toLowerCase();
+    expect(titles(await as("admin").returns.list({ query: part }))).toEqual(expect.arrayContaining(["sofa", "mug"]));
+    expect(titles(await as("admin").returns.list({ query: `sofa ${part}` }))).toEqual(["sofa"]);
+    /* Another store's item is never found by its words. */
+    expect(await as("manager").returns.list({ query: "mug" })).toEqual([]);
+    expect(await as("admin").returns.list({ query: "nothing-called-this" })).toEqual([]);
+    /* A "%" is a percent sign, not every request. */
+    expect(await as("admin").returns.list({ query: "%" })).toEqual([]);
+  });
+
   it("is a manager's, not staff's or a shopper's", async () => {
     await expect(as("staff").returns.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(as("shopper").returns.list()).rejects.toMatchObject({ code: "FORBIDDEN" });

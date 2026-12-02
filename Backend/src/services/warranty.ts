@@ -24,17 +24,19 @@ import {
   MAX_WARRANTY_PHOTOS,
   problemIssue,
   responseIssue,
+  WARRANTY_DESK_PAGE,
   warrantyActions,
   warrantyEligibility,
   type WarrantyRemedy,
 } from "../../../Shared/commerce/warranty.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { getDb } from "./db.js";
 import { isMissingTable, violatesUnique } from "../core/describeError.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
-/** How many claims the desk shows at once, newest waiting first. */
-export const WARRANTY_PAGE = 100;
+/** How many claims the desk shows at once, newest waiting first (`WARRANTY_DESK_PAGE`). */
+export const WARRANTY_PAGE = WARRANTY_DESK_PAGE;
 
 export class WarrantyRefused extends Error {
   constructor(public readonly reason: string) {
@@ -208,9 +210,12 @@ function assertDesk(actor: Actor) {
 }
 
 /** The desk: claims on this store's lines, or every store's for NetLet; waiting ones first. */
-export async function listClaims(actor: Actor, filter: { waiting?: boolean } = {}) {
+export async function listClaims(actor: Actor, filter: { waiting?: boolean; query?: string } = {}) {
   assertDesk(actor);
   const db = await handle();
+  /* Every word somewhere: the order's number, the item, the shopper's name,
+     the store — the returns desk's search. */
+  const matching = searchWords(filter.query).map(word => sql`(lower(${orders.reference}) like ${likeContains(word)} or lower(coalesce(${orderItems.productTitle}, '')) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)} or lower(coalesce(${vendors.name}, '')) like ${likeContains(word)})`);
   const rows = await orNone(() => db
     .select({
       id: warrantyClaims.id,
@@ -237,7 +242,7 @@ export async function listClaims(actor: Actor, filter: { waiting?: boolean } = {
     .leftJoin(vendors, eq(vendors.id, warrantyClaims.vendorId))
     .leftJoin(users, eq(users.id, warrantyClaims.userId))
     .leftJoin(returnRequests, eq(returnRequests.id, warrantyClaims.returnRequestId))
-    .where(and(scope(actor), filter.waiting ? inArray(warrantyClaims.status, ["open", "accepted"]) : undefined))
+    .where(and(scope(actor), filter.waiting ? inArray(warrantyClaims.status, ["open", "accepted"]) : undefined, ...matching))
     .orderBy(
       sql`case when ${warrantyClaims.status} = 'open' then 0 when ${warrantyClaims.status} = 'accepted' then 1 else 2 end`,
       desc(warrantyClaims.createdAt),

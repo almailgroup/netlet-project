@@ -62,7 +62,7 @@ export const returnsRouter = router({
       return parsed.success ? pastSizeLines(ctx.user.id, Number(parsed.data)) : [];
     }),
   list: protectedProcedure
-    .input(z.object({ open: z.boolean().optional() }).optional())
+    .input(z.object({ open: z.boolean().optional(), query: z.string().trim().max(160).optional() }).optional())
     .query(async ({ ctx, input }) => {
       const actor = await resolveActor(ctx.user);
       return guard(() => listReturns(actor, input ?? {}));

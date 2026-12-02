@@ -77,6 +77,10 @@ struct PortalRules: Decodable, Sendable {
     var bundles: BundleRules?
     /// The kinds of act the audit trail is narrowed by (`AUDIT_AREAS`).
     var auditAreas: [String]?
+    /// How many requests the returns desk reads at once (`RETURN_DESK_PAGE`).
+    var returnDeskPage: Int?
+    /// How many claims the warranty desk reads at once (`WARRANTY_DESK_PAGE`).
+    var warrantyDeskPage: Int?
 
     /// `Shared/inventory/team.ts`: the areas in their order, what each opens,
     /// the ready-made roles' areas and the limits a role is held to.

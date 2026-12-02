@@ -4225,6 +4225,15 @@ Three rules that were each found by doing it rather than reading it:
   is still work, and the first version of the tab dropped it the moment the
   item arrived, so the cash owed to a shopper fell off the only page that asks
   somebody to pay it.
+- **The desk is searched on the server and says when it is full**: it reads at
+  most `RETURN_DESK_PAGE` (100), open ones first, and said nothing past them,
+  so an older request was nowhere. The search (`listReturns`' `query`, every
+  word in the order's number, the item, the name it goes to or the store, the
+  store's own requests alone for a store) finds one by what somebody calls
+  about, and a desk that reached the hundred says so. The warranty desk is the
+  same (`WARRANTY_DESK_PAGE`, `listClaims`' `query`), and so are the app's
+  (`returnDeskPage`, `warrantyDeskPage` in `portal.json`; `PortalSearchField`
+  is the app's one desk search box).
 
 **A received refund marks the line returned from wherever it stands**, not
 only from `delivered`. The warehouse board lets a seller move a delivered line

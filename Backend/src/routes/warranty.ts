@@ -45,10 +45,10 @@ export const warrantyRouter = router({
 
   /** The desk: this store's claims, or every store's for NetLet. */
   list: protectedProcedure
-    .input(z.object({ waiting: z.boolean().default(true) }).optional())
+    .input(z.object({ waiting: z.boolean().default(true), query: z.string().trim().max(160).optional() }).optional())
     .query(async ({ ctx, input }) => {
       const actor = await resolveActor(ctx.user);
-      return guard(() => listClaims(actor, { waiting: input?.waiting ?? true }));
+      return guard(() => listClaims(actor, { waiting: input?.waiting ?? true, query: input?.query }));
     }),
 
   /** Claims nobody has answered yet, for the overview's tile. */
