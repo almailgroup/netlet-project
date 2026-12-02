@@ -8859,7 +8859,13 @@ case, Arabic-Indic digits as digits). Written straight into the pattern —
 `like ${`%${term}%`}` — the term's own `%` and `_` were wildcards, so a search
 for "_" listed every product, store, person and invoice in the portal, and a
 SKU typed on an Arabic keyboard found nothing. `likePattern.test.ts` refuses
-the old shape anywhere in `Backend/src` and counts what it read.
+the old shape anywhere in `Backend/src` and counts what it read. **The
+products list, the stores, People and the orders desk search by words**
+(`searchWords`, at most `MAX_SEARCH_WORDS`): each word has to be found, in any
+order and any field, so "brass lamp" finds "Brass table lamp" and "sabah
+noura" finds Noura Al-Sabah — matched as one phrase, both found nothing. The
+desk also takes the whole phrase, so a phone typed "+965 5080 8606" is still
+found by its digits.
 
 **A selected subquery names its outer column through `outer()`**
 (`Backend/src/services/sqlRefs.ts`). Drizzle writes a column bare in the

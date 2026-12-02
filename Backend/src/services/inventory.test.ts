@@ -1212,6 +1212,10 @@ describe("opening a store", () => {
 
     const [account] = await db.select().from(users).where(eq(users.id, ownerUserId!));
     expect(account.email).toBe("owner@bright.test");
+
+    /* Found by its words in any order, as the products list is. */
+    expect((await inv.listVendors(adminActor(), { query: "store bright" })).rows.map(row => row.slug)).toEqual(["bright-store"]);
+    expect((await inv.listPeople(adminActor(), { query: "owner bright" })).rows.map(row => row.email)).toEqual(["owner@bright.test"]);
   });
 
   it("refuses a taken address before writing anything at all", async () => {
@@ -1663,6 +1667,17 @@ describe("paging a list longer than a page", () => {
     expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "%" })).total).toBe(0);
     expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "Paged ٢٣" })).rows.map(row => row.handle)).toEqual(["paged-23"]);
     expect((await inv.listPeople(adminActor(), { query: "_" })).total).toBe(0);
+  });
+
+  /*
+   * The search matched what was typed as one phrase, so "brass lamp" found
+   * nothing for "Brass table lamp" and "23 paged" nothing for "Paged 23".
+   * Every word now has to be found, in any order and any of the fields.
+   */
+  it("finds a product by its words in any order", async () => {
+    expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "23 paged" })).rows.map(row => row.handle)).toEqual(["paged-23"]);
+    expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "  Paged   ٢٣ " })).rows.map(row => row.handle)).toEqual(["paged-23"]);
+    expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "paged nothing" })).total).toBe(0);
   });
 
   it("counts what matches the filter, not the whole table", async () => {

@@ -1204,6 +1204,12 @@ themselves): clean but for one shift, below.
      order's stage was worked out by asking its lines four separate
      questions. It now reads each order's lines once. The same desk opens in
      50 to 180 milliseconds, with the same counts and the same orders.
+137. **The portal's searches find what was meant by its words**: the
+     products list, the stores, People and the orders desk matched what was
+     typed as one phrase, so "brass lamp" found nothing for "Brass table
+     lamp", and "sabah noura" nothing for Noura Al-Sabah. Every word now has
+     to be found, in any order. A phone typed with its country code and
+     spaces is still found. The three tests failed before the change.
 
 
 #### Left for the owner (found tonight, not changed)

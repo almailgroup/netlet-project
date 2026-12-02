@@ -143,6 +143,19 @@ describe("the desk's search", () => {
     expect(await found(acmeOwner(), "lamp-1")).toEqual(["NL-20261201-AAAAA"]);
   });
 
+  /*
+   * What was typed was matched as one phrase, so "noura sabah" found nothing
+   * for "Noura Al-Sabah", nor "noura lamp" for her lamp. Every word now has to
+   * be found somewhere; the whole phrase still counts, so a phone written
+   * with its country code and spaces is still found by its digits.
+   */
+  it("finds an order by its words in any order", async () => {
+    expect(await found(acmeOwner(), "sabah noura")).toEqual(["NL-20261201-AAAAA"]);
+    expect(await found(acmeOwner(), "noura lamp")).toEqual(["NL-20261201-AAAAA"]);
+    expect(await found(admin(), "+965 5080 8606")).toEqual(["NL-20261201-AAAAA"]);
+    expect(await found(acmeOwner(), "noura kettle")).toEqual([]);
+  });
+
   it("does not search another seller's lines for a store", async () => {
     expect(await found(acmeOwner(), "rival kettle")).toEqual([]);
     expect(await found(otherOwner(), "rival kettle")).toEqual(["NL-20261201-BBBBB"]);

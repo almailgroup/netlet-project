@@ -9,7 +9,7 @@
  * Reads that a shopper makes go through `publishedCatalog`, which has no actor
  * because it only ever returns published products of approved vendors.
  */
-import { likeContains, searchTerm } from "../../../Shared/likePattern.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { isOwnerEmail } from "../core/owner.js";
 import { grantsHold, type AdminDeviceClaim } from "./adminDevices.js";
 import { openingSpecs, warrantyRequired } from "../../../Shared/inventory/productDraft.js";
@@ -539,7 +539,7 @@ export async function listProductsFor(
    * is on page three. A search that searches part of the catalog is worse than
    * no search, because it answers confidently.
    */
-  const term = searchTerm(request.query);
+  const words = searchWords(request.query);
   const scope = and(
     owned,
     request.status ? eq(products.status, request.status) : undefined,
@@ -549,9 +549,10 @@ export async function listProductsFor(
     /* The Arabic title and the seller's own codes too: a seller looking for
        "BATT-1" types the code they filed it under, and half the shelf is
        titled in Arabic. */
-    term
-      ? sql`(lower(${products.title}) like ${likeContains(term)} or lower(coalesce(${products.titleAr}, '')) like ${likeContains(term)} or ${products.handle} like ${likeContains(term)} or exists (select 1 from ${productVariants} where ${productVariants.productId} = ${products.id} and lower(coalesce(${productVariants.sku}, '')) like ${likeContains(term)}))`
-      : undefined,
+    /* Every word, each in any of them: "brass lamp" finds "Brass table lamp". */
+    ...words.map(word =>
+      sql`(lower(${products.title}) like ${likeContains(word)} or lower(coalesce(${products.titleAr}, '')) like ${likeContains(word)} or ${products.handle} like ${likeContains(word)} or exists (select 1 from ${productVariants} where ${productVariants.productId} = ${products.id} and lower(coalesce(${productVariants.sku}, '')) like ${likeContains(word)}))`,
+    ),
     request.categoryId ? eq(products.categoryId, request.categoryId) : undefined,
     request.noDepartment && !request.categoryId ? isNull(products.categoryId) : undefined,
     request.ids?.length ? inArray(products.id, request.ids) : undefined,
@@ -2187,9 +2188,10 @@ export async function listPeople(actor: Actor, options: { query?: string } & Pag
   const db = await getDb();
   if (!db) return emptyPage<PersonRow>(options);
 
-  const term = searchTerm(options.query);
-  const matching = term
-    ? sql`(lower(${users.email}) like ${likeContains(term)} or lower(coalesce(${users.name}, '')) like ${likeContains(term)})`
+  /* Every word, each in the address or the name: "owner bright" finds Bright Owner. */
+  const words = searchWords(options.query);
+  const matching = words.length
+    ? and(...words.map(word => sql`(lower(${users.email}) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)})`))
     : undefined;
 
   // This list is everyone with an account, shoppers included, so it is the one
@@ -2525,13 +2527,13 @@ export async function listVendors(
   const noCounts = { all: 0, pending: 0, approved: 0, suspended: 0 };
   if (!db) return { ...emptyPage<Row>(request), counts: noCounts };
 
-  const term = searchTerm(request.query);
+  const words = searchWords(request.query);
   const scope = and(
     request.status ? eq(vendors.status, request.status) : undefined,
-    /* Bracketed, for the reason every `or` fragment here is. */
-    term
-      ? sql`(lower(${vendors.name}) like ${likeContains(term)} or lower(coalesce(${vendors.nameAr}, '')) like ${likeContains(term)} or ${vendors.slug} like ${likeContains(term)} or lower(coalesce(${vendors.contactEmail}, '')) like ${likeContains(term)})`
-      : undefined,
+    /* Bracketed, for the reason every `or` fragment here is; every word, each in any field. */
+    ...words.map(word =>
+      sql`(lower(${vendors.name}) like ${likeContains(word)} or lower(coalesce(${vendors.nameAr}, '')) like ${likeContains(word)} or ${vendors.slug} like ${likeContains(word)} or lower(coalesce(${vendors.contactEmail}, '')) like ${likeContains(word)})`,
+    ),
   );
 
   const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(vendors).where(scope);

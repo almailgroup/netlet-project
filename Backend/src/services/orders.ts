@@ -14,7 +14,7 @@
 import { cleanParts, composeAddressLine, latinDigits, missingParts, partsProblems, type AddressParts } from "../../../Shared/commerce/kuwaitAddress.js";
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
-import { likeContains } from "../../../Shared/likePattern.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { DESK_VIEWS, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
 import {
   cartItemAddons,
@@ -1539,7 +1539,16 @@ function deskStageSql(flags: DeskFlags) {
 function deskSearchSql(typed: string, vendorId: number | null) {
   /* Digits typed on an Arabic keyboard are digits: a reference and a phone
      number are stored in Latin ones. */
-  const term = latinDigits(typed);
+  const term = latinDigits(typed).trim();
+  const words = searchWords(term);
+  const whole = deskMatchSql(term, vendorId);
+  /* The phrase as typed, or every word of it somewhere: "sabah noura" finds
+     Noura Al-Sabah and "noura lamp" her lamp, while "+965 5080 8606" is still
+     found as the one number it is. */
+  return words.length > 1 ? sql`(${whole} or (${sql.join(words.map(word => deskMatchSql(word, vendorId)), sql.raw(" and "))}))` : whole;
+}
+
+function deskMatchSql(term: string, vendorId: number | null) {
   const lowered = term.toLowerCase();
   const key = referenceKey(term);
   const digits = term.replace(/\D/g, "");
