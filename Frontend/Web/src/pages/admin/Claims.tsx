@@ -22,7 +22,7 @@ import { useFormProblems } from "@/hooks/useFormProblems";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { CLAIM_WINDOW_DAYS, MAX_CLAIM_RESPONSE } from "@shared/commerce/damageClaims";
+import { CLAIM_PAGE, CLAIM_WINDOW_DAYS, MAX_CLAIM_RESPONSE } from "@shared/commerce/damageClaims";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { isMessageKey } from "@shared/i18n/dictionary";
 import { ExternalLink } from "lucide-react";
@@ -84,7 +84,13 @@ function Claims({ actor }: { actor: Actor }) {
           {() => {
             const rows = claims.data ?? [];
             if (rows.length === 0) return <EmptyState title={t("admin.claimsNone")} />;
-            return <ul className="space-y-4">{rows.map(claim => <ClaimCard key={claim.id} claim={claim} actor={actor} />)}</ul>;
+            return (
+              <>
+                <ul className="space-y-4">{rows.map(claim => <ClaimCard key={claim.id} claim={claim} actor={actor} />)}</ul>
+                {/* The desk reads the newest hundred and says so when it reached them. */}
+                {rows.length >= CLAIM_PAGE ? <p className="mt-4 text-[13px] ink-muted">{t("admin.claimsCapped", { count: CLAIM_PAGE })}</p> : null}
+              </>
+            );
           }}
         </QueryGate>
       )}

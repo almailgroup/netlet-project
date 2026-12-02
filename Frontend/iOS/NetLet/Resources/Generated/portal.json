@@ -481,6 +481,7 @@
   ],
   "returnDeskPage": 100,
   "warrantyDeskPage": 100,
+  "claimPage": 100,
   "fulfilment": {
     "pending": [
       "preparing",

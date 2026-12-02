@@ -428,6 +428,10 @@ struct PortalClaimsView: View {
                     PortalEmpty(text: l.t("admin.claimsNone"))
                 } else {
                     ForEach(claims) { claim in ClaimCard(claim: claim) { Task { await load() } } }
+                    /* The desk reads the newest hundred and says so when it reached them. */
+                    if let page = PortalRules.shared.claimPage, claims.count >= page {
+                        Text(l.t("admin.claimsCapped", ["count": "\(page)"])).font(.inter(13)).foregroundStyle(Brand.muted)
+                    }
                 }
             } else if let failed {
                 ErrorStateView(error: failed) { await load() }

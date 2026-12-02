@@ -1333,6 +1333,9 @@ themselves): clean but for one shift, below.
      puts an order at 23:30 and one at 00:30 Kuwait time and reads each on its
      own day. Walked at 320, 390 and 1440 in both languages: 20 of 40 orders on
      30 November, the CSV holding those, "Any date" bringing all 40 back.
+157. **The damage claims desk says when it reached its hundred** (website and
+     app): it lists the newest 100 claims of a tab and said nothing past
+     them. The 100 is the shared rule's now, which both read.
 
 
 #### Left for the owner (found tonight, not changed)

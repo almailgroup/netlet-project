@@ -47,6 +47,13 @@ export const CLAIM_WINDOW_DAYS = 7;
 export const MAX_CLAIM_DESCRIPTION = 2000;
 export const MAX_CLAIM_RESPONSE = 2000;
 
+/**
+ * How many claims the desk reads at once, newest first. Said on the page when
+ * reached (the desk listed the newest hundred and said nothing), on the web and
+ * in the app, which both read this.
+ */
+export const CLAIM_PAGE = 100;
+
 export const CLAIM_STATUSES = ["open", "accepted", "rejected"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 

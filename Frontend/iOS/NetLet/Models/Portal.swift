@@ -83,6 +83,8 @@ struct PortalRules: Decodable, Sendable {
     var returnDeskPage: Int?
     /// How many claims the warranty desk reads at once (`WARRANTY_DESK_PAGE`).
     var warrantyDeskPage: Int?
+    /// How many claims the damage desk reads at once (`CLAIM_PAGE`).
+    var claimPage: Int?
 
     /// `Shared/inventory/team.ts`: the areas in their order, what each opens,
     /// the ready-made roles' areas and the limits a role is held to.

@@ -33,6 +33,7 @@ import {
 } from "../../../Shared/commerce/deliveryRatings.js";
 import {
   amountRefusal,
+  CLAIM_PAGE,
   claimCeiling,
   claimRefusal,
   evidenceRefusal,
@@ -427,7 +428,6 @@ export type ClaimRow = {
 };
 
 /** How many claims a page reads. Newest first; the ledger above is the total. */
-export const CLAIM_PAGE = 100;
 
 /**
  * The claims this actor may see.

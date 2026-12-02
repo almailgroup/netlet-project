@@ -88,7 +88,7 @@ import {
 } from "../../../Shared/inventory/productCatalogues.js";
 import { MAX_RETURN_NOTE, OPEN_RETURN_STATUSES, RETURN_KINDS, RETURN_REASONS } from "../../../Shared/commerce/returnRequests.js";
 import { DELIVERY_RATING_WINDOW_DAYS, MAX_DELIVERY_COMMENT } from "../../../Shared/commerce/deliveryRatings.js";
-import { CLAIM_WINDOW_DAYS, MAX_CLAIM_DESCRIPTION } from "../../../Shared/commerce/damageClaims.js";
+import { CLAIM_PAGE, CLAIM_WINDOW_DAYS, MAX_CLAIM_DESCRIPTION } from "../../../Shared/commerce/damageClaims.js";
 import { DEPARTMENT_QUESTIONS, MAX_DESCRIPTION as MAX_BRIEF_DESCRIPTION, MAX_QUESTION, MAX_SPEC_ROWS, MAX_SUGGESTIONS } from "../../../Shared/commerce/assistant.js";
 import { GATEWAY_ROUTES, MAX_CHAT_TEXT, MAX_CHAT_TURNS, MAX_IMAGES, MAX_NOTES } from "../../../Shared/ai/gateway.js";
 import { ADMIN_ONLY, COURIER_CAPABILITIES, GRANTABLE, NEEDS, RANK } from "../../../Shared/inventory/permissions.js";
@@ -410,6 +410,8 @@ export function buildResources(): Record<string, string> {
       /* How many requests the returns desk reads at once, which it says when reached. */
       returnDeskPage: RETURN_DESK_PAGE,
       warrantyDeskPage: WARRANTY_DESK_PAGE,
+      /* How many claims the damage desk reads at once, which it says when reached. */
+      claimPage: CLAIM_PAGE,
       /* Where a line may move next (`nextStates`), so the desk offers only the
          moves the server would take; and the payout schedule's own days. */
       fulfilment: Object.fromEntries(FULFILMENT_STATES.map(state => [state, nextStates(state)])),
