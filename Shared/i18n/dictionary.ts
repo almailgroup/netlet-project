@@ -1157,7 +1157,7 @@ export const en = {
   "product.reviewOne": "1 rating",
   "product.ratingAriaCount": "Rated {value} out of {max} from {count} ratings",
   "product.ratingAria": "Rated {value} out of {max}",
-  "product.notFound": "Product not found.",
+  "product.notFound": "Product not found",
 
   // --- cart ----------------------------------------------------------
   "cart.remove": "Remove {name}",
@@ -2655,7 +2655,7 @@ export const ar: Record<ShopMessageKey, string> = {
   "product.reviewOne": "تقييم واحد",
   "product.ratingAriaCount": "التقييم {value} من {max} بناءً على {count} تقييمات",
   "product.ratingAria": "التقييم {value} من {max}",
-  "product.notFound": "لم يُعثر على المنتج.",
+  "product.notFound": "لم يُعثر على المنتج",
 
   // --- cart ----------------------------------------------------------
   "cart.remove": "إزالة {name}",
