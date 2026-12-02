@@ -1653,6 +1653,18 @@ describe("paging a list longer than a page", () => {
     expect(result.total).toBe(0);
   });
 
+  /*
+   * `%` and `_` are wildcards inside `LIKE`, so a search for "_" listed the
+   * whole shelf and "2%" found every title with a 2 in it; and a SKU typed on
+   * an Arabic keyboard found nothing. The term is itself now (`likeContains`).
+   */
+  it("reads % and _ as themselves, and Arabic digits as digits", async () => {
+    expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "_" })).total).toBe(0);
+    expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "%" })).total).toBe(0);
+    expect((await inv.listProductsFor(pagedActor(), pagedVendor, { query: "Paged ٢٣" })).rows.map(row => row.handle)).toEqual(["paged-23"]);
+    expect((await inv.listPeople(adminActor(), { query: "_" })).total).toBe(0);
+  });
+
   it("counts what matches the filter, not the whole table", async () => {
     const all = await inv.listProductsFor(pagedActor(), pagedVendor, { pageSize: 10 });
     const drafts = await inv.listProductsFor(pagedActor(), pagedVendor, { status: "published", pageSize: 10 });

@@ -8853,6 +8853,14 @@ other store's low variants; it was found while adding the waiting-shopper
 count to the same query, not by any test. `Backend/src/services/sqlFragments.test.ts` now
 fails on an unbracketed one anywhere in `Backend/src/`.
 
+**A typed term goes into `LIKE` only through `likeContains`**
+(`Shared/likePattern.ts`, with `searchTerm` for what was typed: trimmed, lower
+case, Arabic-Indic digits as digits). Written straight into the pattern —
+`like ${`%${term}%`}` — the term's own `%` and `_` were wildcards, so a search
+for "_" listed every product, store, person and invoice in the portal, and a
+SKU typed on an Arabic keyboard found nothing. `likePattern.test.ts` refuses
+the old shape anywhere in `Backend/src` and counts what it read.
+
 **A selected subquery names its outer column through `outer()`**
 (`Backend/src/services/sqlRefs.ts`). Drizzle writes a column bare in the
 selected fields of a query over one table with no join, so
@@ -8916,7 +8924,8 @@ payout, the invoice and a referral) and done. The search is the reference
 however typed (`referenceKey`: letters and digits, upper-cased), the name it
 goes to, and a product or SKU among the reader's lines; **NetLet's people also
 by the shopper's phone or email, a store never**, since it is not given them.
-A term goes into `LIKE` through `likeContains`, so `%` and `_` are themselves.
+A term goes into `LIKE` through `likeContains` (`Shared/likePattern.ts`), so `%`
+and `_` are themselves.
 `orders.forSeller` takes `view` and `q` (optional, for an installed app) and
 answers `counts`; `orders.deskCounts` is the overview's "Orders to pack" and
 "Orders with cash to record", which open `/admin/orders?view=…`. The stage and

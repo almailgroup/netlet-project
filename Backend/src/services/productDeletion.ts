@@ -35,6 +35,7 @@
  * every question again inside its transaction — the dialog's answer is a
  * preview, not a promise.
  */
+import { likeEndsWith } from "../../../Shared/likePattern.js";
 import { and, eq, gte, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
@@ -251,7 +252,7 @@ export async function deleteProduct(actor: Actor, productId: number, now = new D
       const [onLogo] = await tx
         .select({ n: sql<number>`count(*)::int` })
         .from(vendors)
-        .where(and(isNotNull(vendors.logoUrl), sql`${vendors.logoUrl} like ${`%${path}`}`));
+        .where(and(isNotNull(vendors.logoUrl), sql`${vendors.logoUrl} like ${likeEndsWith(path)}`));
       if ((stillUsed?.n ?? 0) > 0 || (onLogo?.n ?? 0) > 0) continue;
       const id = path.slice("/media/".length).replace(/\.[a-z]+$/, "");
       const removed = await tx.delete(mediaFiles).where(eq(mediaFiles.id, id)).returning({ id: mediaFiles.id });

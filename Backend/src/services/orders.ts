@@ -14,7 +14,8 @@
 import { cleanParts, composeAddressLine, latinDigits, missingParts, partsProblems, type AddressParts } from "../../../Shared/commerce/kuwaitAddress.js";
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
-import { DESK_VIEWS, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, likeContains, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
+import { likeContains } from "../../../Shared/likePattern.js";
+import { DESK_VIEWS, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
 import {
   cartItemAddons,
   cartItems,

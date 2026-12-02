@@ -28,6 +28,7 @@
  * seller already sees their own lines and the address they deliver to on
  * their own desk. Scope is in the `WHERE`, and anything else is "not found".
  */
+import { likeContains, searchTerm } from "../../../Shared/likePattern.js";
 import { randomInt, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { invoiceCounters, invoices, orderItems, orders, products, returnRequests, vendors } from "../../database/schema.js";
@@ -379,9 +380,9 @@ export async function listInvoices(actor: Actor, request: { page?: number; pageS
   const pageSize = clampPageSize(request.pageSize);
   if (!db) return { rows: [], total: 0, page: 1, pageSize };
 
-  const query = request.query?.trim().toUpperCase() ?? "";
+  const query = searchTerm(request.query).toUpperCase();
   const filter = query
-    ? or(sql`${invoices.number} like ${`%${query}%`}`, sql`upper(${orders.reference}) like ${`%${query}%`}`)
+    ? or(sql`${invoices.number} like ${likeContains(query)}`, sql`upper(${orders.reference}) like ${likeContains(query)}`)
     : undefined;
   const [counted] = await db
     .select({ n: sql<number>`count(*)::int` })

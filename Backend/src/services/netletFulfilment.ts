@@ -13,6 +13,7 @@
  * lock `adjustStock` takes, so a checkout taking the last unit and a receipt
  * handing the variant over cannot interleave.
  */
+import { likeContains, searchTerm } from "../../../Shared/likePattern.js";
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   fulfilmentCentres,
@@ -179,7 +180,7 @@ export type SendableVariant = { variantId: number; productTitle: string; variant
 export async function sendableVariants(actor: Actor, vendorId: number, query: string): Promise<SendableVariant[]> {
   assertCan(actor, "fulfilment.send", vendorId);
   const db = await handle();
-  const term = query.trim().toLowerCase();
+  const term = searchTerm(query);
   return db
     .select({
       variantId: productVariants.id,
@@ -194,7 +195,7 @@ export async function sendableVariants(actor: Actor, vendorId: number, query: st
     .innerJoin(products, eq(productVariants.productId, products.id))
     .where(and(
       eq(products.vendorId, vendorId),
-      term ? sql`(lower(${products.title}) like ${`%${term}%`} or lower(coalesce(${productVariants.sku}, '')) like ${`%${term}%`})` : undefined,
+      term ? sql`(lower(${products.title}) like ${likeContains(term)} or lower(coalesce(${productVariants.sku}, '')) like ${likeContains(term)})` : undefined,
     ))
     .orderBy(asc(products.title), asc(productVariants.id))
     .limit(30);

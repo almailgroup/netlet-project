@@ -68,15 +68,6 @@ export function referenceKey(value: string): string {
 }
 
 /**
- * A term inside a SQL `LIKE`, as itself: `%` and `_` are wildcards there, so
- * a search for "50%" matched every reference starting "50" and "_" matched
- * everything. Postgres's default escape character is the backslash.
- */
-export function likeContains(term: string): string {
-  return `%${term.replace(/[\\%_]/g, character => `\\${character}`)}%`;
-}
-
-/**
  * Moving several orders along at once: the steps a whole order can be moved
  * to from the desk, forward only. Cancelling stays one line at a time, behind
  * its question, since it hands units back and changes what a driver collects;

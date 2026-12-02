@@ -1193,6 +1193,12 @@ themselves): clean but for one shift, below.
      new one opens every expandable item on every portal page, as NetLet
      and as a store, at 390 and 1440 in both languages. It found only the
      headings in 129.
+135. **Every portal search read "%" and "_" as wildcards**: searching "_"
+     listed every product, store, person, invoice and centre item, and a
+     SKU typed in Arabic digits found nothing. All seven searches now go
+     through one helper that takes the term as written, and a test fails on
+     a search built the old way anywhere on the server. The product search
+     test failed before the fix (25 products for "_").
 
 
 #### Left for the owner (found tonight, not changed)

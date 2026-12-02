@@ -12,6 +12,7 @@
  * Outside `db.ts` for the reason `orders.ts` is: functions there call its
  * module-local `getDb`, which nothing outside can point at a test database.
  */
+import { likeContains, searchTerm } from "../../../Shared/likePattern.js";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { commissionProposals, products, vendors } from "../../database/schema.js";
 import {
@@ -259,9 +260,9 @@ export type DeskStore = { id: number; name: string; nameAr: string | null; statu
 export async function commissionStores(actor: Actor, request: { query?: string; page?: number } = {}): Promise<Page<DeskStore>> {
   assertCan(actor, "vendor.setCommission");
   const db = await handle();
-  const term = request.query?.trim().toLowerCase();
+  const term = searchTerm(request.query);
   const where = term
-    ? sql`(lower(${vendors.name}) like ${`%${term}%`} or lower(coalesce(${vendors.nameAr}, '')) like ${`%${term}%`} or lower(${vendors.slug}) like ${`%${term}%`})`
+    ? sql`(lower(${vendors.name}) like ${likeContains(term)} or lower(coalesce(${vendors.nameAr}, '')) like ${likeContains(term)} or lower(${vendors.slug}) like ${likeContains(term)})`
     : undefined;
   const pageSize = clampPageSize(undefined);
   const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(vendors).where(where);
