@@ -28,6 +28,7 @@ import {
 } from "../../../Shared/commerce/support.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { getOrderForUser } from "./orders.js";
 import { getDb } from "./db.js";
 import { translate } from "../../../Shared/i18n/dictionary.js";
@@ -291,12 +292,20 @@ export type InboxRow = SupportSummary & { shopperEmail: string | null };
  * rest, by latest activity; filtered on the server and paged, like every admin
  * list.
  */
-export async function inbox(actor: Actor, request: { status?: SupportStatus; page?: number; pageSize?: number } = {}): Promise<Page<InboxRow>> {
+export async function inbox(actor: Actor, request: { status?: SupportStatus; page?: number; pageSize?: number; query?: string } = {}): Promise<Page<InboxRow>> {
   assertCan(actor, "support.answer");
   const db = await handle();
   const pageSize = clampPageSize(request.pageSize ?? 20);
-  const filter = request.status ? eq(supportConversations.status, request.status) : undefined;
-  const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(supportConversations).where(filter);
+  /* Every word somewhere: the shopper's email or name, the order's number,
+     or anything said in the conversation — so "the lamp that came broken"
+     finds it as well as the address does. */
+  const matching = searchWords(request.query).map(word => sql`(lower(coalesce(${users.email}, '')) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)} or lower(coalesce(${supportConversations.orderReference}, '')) like ${likeContains(word)} or exists (select 1 from ${supportMessages} where ${supportMessages.conversationId} = ${supportConversations.id} and lower(${supportMessages.body}) like ${likeContains(word)}))`);
+  const filter = and(request.status ? eq(supportConversations.status, request.status) : undefined, ...matching);
+  const [counted] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(supportConversations)
+    .leftJoin(users, eq(supportConversations.userId, users.id))
+    .where(filter);
   const total = counted?.n ?? 0;
   const page = clampPage(request.page ?? 1, total, pageSize);
   const rows = await db

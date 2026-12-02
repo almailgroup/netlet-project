@@ -1302,6 +1302,11 @@ themselves): clean but for one shift, below.
      the address to the store. Each is set apart now. Found by reading every
      Arabic portal page for English outside a name or an email: nothing else
      was there.
+152. **NetLet's support inbox can be searched** (website and app): by the
+     shopper's email or name, the order's number, or anything said in the
+     conversation ("kettle dent" finds the dented kettle). It was paged with
+     no way to find one conversation. Walked at 320, 390 and 1440 in both
+     languages: axe clean, no sideways scroll.
 
 
 #### Left for the owner (found tonight, not changed)

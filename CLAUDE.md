@@ -6203,6 +6203,10 @@ A double tap on "Talk to a person" put two identical conversations on
 NetLet's desk; the pages send once now, and an app already installed is held
 by this (`support.test.ts`).
 
+**The inbox is searched on the server** (`inbox`'s `query`): every word in
+the shopper's email or name, the order's number, or anything said in the
+conversation, the count of what matches; the app's inbox is the same.
+
 **WhatsApp and the phone sit beside the inbox, not inside it.**
 `SUPPORT_WHATSAPP` and `SUPPORT_PHONE` are NetLet's public numbers; `supportNumber`
 takes them as people write them and refuses anything under ten digits, because a

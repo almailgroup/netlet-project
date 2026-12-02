@@ -139,6 +139,18 @@ describe("answering", () => {
     await support.replyAsShopper(ids.noura, id, "One more thing");
     expect((await support.myConversations(ids.noura))[0].status).toBe("open");
   });
+
+  it("is searched by the shopper's email, or by anything said in the conversation", async () => {
+    const { id } = await support.openConversation(ids.noura, { topic: "other", body: "My blue kettle came with a dent" });
+    const found = (query: string) => support.inbox(admin(), { query }).then(page => page.rows.map(row => row.id));
+    expect(await found("kettle dent")).toContain(id);
+    expect(await found("noura")).toContain(id);
+    expect(await found("kettle nothing-said")).not.toContain(id);
+    expect((await support.inbox(admin(), { query: "%" })).total).toBe(0);
+    /* The count is of what matches, not of everything. */
+    const page = await support.inbox(admin(), { query: "kettle" });
+    expect(page.total).toBe(page.rows.length);
+  });
 });
 
 describe("drafting a reply", () => {

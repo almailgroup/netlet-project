@@ -141,7 +141,7 @@ export const supportRouter = router({
     .mutation(({ ctx, input }) => guard(() => resolveAsShopper(ctx.user.id, input.id))),
 
   inbox: protectedProcedure
-    .input(z.object({ status: z.enum(SUPPORT_STATUSES).optional(), page: z.number().int().min(1).max(10_000).optional() }).optional())
+    .input(z.object({ status: z.enum(SUPPORT_STATUSES).optional(), page: z.number().int().min(1).max(10_000).optional(), query: z.string().trim().max(160).optional() }).optional())
     .query(async ({ ctx, input }) => guard(async () => inbox(await resolveActor(ctx.user), input ?? {}))),
 
   staffThread: protectedProcedure

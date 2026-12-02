@@ -197,6 +197,8 @@ extension API {
     struct InboxQuery: Encodable, Sendable {
         var status: String?
         var page: Int?
+        /// The shopper's email or name, the order's number, or anything said (`inbox`).
+        var query: String?
     }
 
     static let staffInbox = Procedure<InboxQuery, StaffInboxPage>(query: "support.inbox")

@@ -14,10 +14,11 @@ import { ArrowLeft, Headset, LoaderCircle, Sparkles } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, SearchBox, Segmented, SkeletonRows, textareaClass } from "@/components/admin/ui";
 import { STATUS_LABEL, TOPIC_LABEL } from "@/components/account/AccountSupport";
 import { useDateFormat, useDateTimeFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { MAX_SUPPORT_MESSAGE, messageProblem, type SupportStatus } from "@shared/commerce/support";
@@ -35,18 +36,34 @@ function Inbox() {
   const [filter, setFilter] = useState<SupportStatus | "all">("open");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number | null>(null);
-  const inbox = trpc.support.inbox.useQuery({ status: filter === "all" ? undefined : filter, page }, { placeholderData: previous => previous });
+  /* Searched on the server: the shopper's email or name, the order's number,
+     or anything said in the conversation. */
+  const [search, setSearch] = useState("");
+  const term = usePausedSearch(search);
+  const inbox = trpc.support.inbox.useQuery(
+    { status: filter === "all" ? undefined : filter, page, query: term || undefined },
+    { placeholderData: previous => previous },
+  );
 
   return (
     <>
       <PageHeader title={t("support.inboxTitle")} description={t("support.inboxNote")} />
-      <Segmented
-        label={t("support.inboxTitle")}
-        className="mb-4 w-fit"
-        value={filter}
-        onChange={entry => { setFilter(entry); setPage(1); setSelected(null); }}
-        options={FILTERS.map(entry => ({ value: entry, label: entry === "all" ? t("support.filterAll") : t(STATUS_LABEL[entry]) }))}
-      />
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start">
+        <Segmented
+          label={t("support.inboxTitle")}
+          className="w-fit"
+          value={filter}
+          onChange={entry => { setFilter(entry); setPage(1); setSelected(null); }}
+          options={FILTERS.map(entry => ({ value: entry, label: entry === "all" ? t("support.filterAll") : t(STATUS_LABEL[entry]) }))}
+        />
+        <SearchBox
+          className="flex-1"
+          value={search}
+          onChange={value => { setSearch(value); setPage(1); }}
+          label={t("support.deskSearch")}
+          hint={t("support.deskSearchHint")}
+        />
+      </div>
 
       {/* Side by side on a wide screen; on a phone the open conversation
           replaces the list, with a way back. */}
@@ -58,7 +75,7 @@ function Inbox() {
             <QueryGate queries={[inbox]}>
               {() => {
                 const result = inbox.data!;
-                if (result.rows.length === 0) return <EmptyState title={t("support.inboxEmpty")} />;
+                if (result.rows.length === 0) return <EmptyState title={t(term ? "support.deskNoMatch" : "support.inboxEmpty")} />;
                 return (
                   <>
                     <ul className="divide-y divide-[#eef1f5] overflow-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)]">

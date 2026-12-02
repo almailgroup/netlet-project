@@ -9,6 +9,8 @@ import SwiftUI
 struct PortalSupportView: View {
     @State private var filter = "open"
     @State private var page = 1
+    /// The shopper's email or name, the order's number, or anything said.
+    @State private var query = ""
     @State private var inbox: StaffInboxPage?
     @State private var failed: APIError?
     @Environment(AppModel.self) private var app
@@ -19,9 +21,10 @@ struct PortalSupportView: View {
             PortalSegmented(label: l.t("support.inboxTitle"), value: $filter, options: SupportRules.filters.map {
                 ($0, l.t($0 == "all" ? "support.filterAll" : SupportView.statusLabel($0)))
             })
+            PortalSearchField(label: l.t("support.deskSearch"), text: $query, hint: l.t("support.deskSearchHint"))
             if let inbox {
                 if inbox.rows.isEmpty {
-                    PortalEmpty(text: l.t("support.inboxEmpty"))
+                    PortalEmpty(text: l.t(query.trimmingCharacters(in: .whitespaces).isEmpty ? "support.inboxEmpty" : "support.deskNoMatch"))
                 } else {
                     VStack(spacing: 0) {
                         ForEach(Array(inbox.rows.enumerated()), id: \.element.id) { index, row in
@@ -45,6 +48,14 @@ struct PortalSupportView: View {
             }
         }
         .task(id: filter) {
+            page = 1
+            await load()
+        }
+        .task(id: query) {
+            // The first load is the filter's; a search waits for typing to pause.
+            guard inbox != nil else { return }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
             page = 1
             await load()
         }
@@ -75,7 +86,8 @@ struct PortalSupportView: View {
 
     private func load() async {
         do {
-            inbox = try await app.services.api.call(API.staffInbox, .init(status: filter == "all" ? nil : filter, page: page))
+            let trimmed = query.trimmingCharacters(in: .whitespaces)
+            inbox = try await app.services.api.call(API.staffInbox, .init(status: filter == "all" ? nil : filter, page: page, query: trimmed.isEmpty ? nil : trimmed))
             failed = nil
         } catch {
             let failure = APIError.from(error)
