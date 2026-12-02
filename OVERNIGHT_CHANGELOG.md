@@ -1219,6 +1219,11 @@ themselves): clean but for one shift, below.
      around. Headings are in the page's language; a store gets its own
      items alone. Walked at 1440 for NetLet and at 390 in Arabic and 320
      for a store.
+139. **The dispatch board jumped as it loaded on a wide screen** (a layout
+     shift of 0.12): the delivery ratings were drawn under the board's
+     placeholder and pushed off the screen when the parcels arrived. They
+     now wait for the board, and are read at the same time, so nothing is
+     slower. The guard test failed before the fix.
 
 
 #### Left for the owner (found tonight, not changed)

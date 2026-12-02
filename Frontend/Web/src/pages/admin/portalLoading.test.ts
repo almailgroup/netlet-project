@@ -104,6 +104,13 @@ describe("pages whose lower sections waited under a growing list", () => {
     expect(source).toMatch(/\{low\.isLoading \? null : \(\s*<section aria-labelledby="movements"/);
   });
 
+  /* Drawn under the board's outline, the delivery ratings were pushed off the
+     screen when the parcels came (0.12 at 1440). */
+  it("dispatch draws the delivery ratings once the board has answered", () => {
+    const source = readFileSync(new URL("./Dispatch.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/\{board\.isLoading \? null : <DeliveryScores \/>\}/);
+  });
+
   it("finance draws the cash-outs once the report has answered", () => {
     const source = readFileSync(new URL("./Finance.tsx", import.meta.url), "utf8");
     expect(source).toMatch(/\{report\.isLoading \? null : \(\s*<div className="mt-10">\s*<CashOuts \/>/);

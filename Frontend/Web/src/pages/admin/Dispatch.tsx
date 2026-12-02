@@ -74,6 +74,8 @@ function Dispatch({ actor }: { actor: Actor }) {
   /* Asked again while the board is open (0086): a shopper paying online on
      the driver's way changes what the driver reads, without a refresh. */
   const board = trpc.dispatch.board.useQuery({ state: tab }, { refetchInterval: 20_000, refetchOnWindowFocus: true });
+  /* The ratings' read, asked with the board's, for the section drawn under it. */
+  trpc.dispatch.scores.useQuery();
   /* Only somebody who may give work out needs the list of companies, and asking
      for it as a courier is a request the server would refuse. */
   const mayAssign = can(actor, "delivery.assign");
@@ -296,7 +298,10 @@ function Dispatch({ actor }: { actor: Actor }) {
         </QueryGate>
       )}
 
-      <DeliveryScores />
+      {/* Drawn once the board has answered: under the board's outline, it was
+          pushed off the screen when the parcels came (0.12 at 1440). Its read
+          starts with the page's, above, so it is not a round trip later. */}
+      {board.isLoading ? null : <DeliveryScores />}
     </>
   );
 }

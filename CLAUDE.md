@@ -9595,7 +9595,9 @@ everything under the overview's dashboard (`dashboardSettled`): a store's
 warnings drew under the dashboard's outline, shorter than the figures, and were
 pushed off the screen when the dashboard landed after them (0.12 at 1440, one
 load in four, which a single sweep can miss — `.scratch/home-shift.mjs` loads it
-twelve times). `portalLoading.test.ts` holds each. Left as it is: the sidebar's 20px as Inter
+twelve times) — and the dispatch board's delivery ratings, whose read is asked
+with the board's so waiting costs no round trip (0.12 at 1440, found with a few
+hundred orders on the board). `portalLoading.test.ts` holds each. Left as it is: the sidebar's 20px as Inter
 replaces the fallback and "Import from a spreadsheet" wraps.
 
 **Anything that moves money, rights or stock asks first** — cancelling an order
