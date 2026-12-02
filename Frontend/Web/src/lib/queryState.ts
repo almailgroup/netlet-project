@@ -38,6 +38,17 @@ export function nameRefused(query: { error?: unknown }): boolean {
   return data?.code === "BAD_REQUEST";
 }
 
+/**
+ * Whether the server refused this account the thing the address names: a
+ * store's owner opening another store's product from an old link, a notice or
+ * an address NetLet shared. Asking again is refused the same way, so to this
+ * account it is "not found" — never "could not be loaded" over a Try again.
+ */
+export function accessRefused(query: { error?: unknown }): boolean {
+  const data = (query.error as { data?: { code?: unknown } | null } | null | undefined)?.data;
+  return data?.code === "FORBIDDEN";
+}
+
 /** A read by a name in the address that failed for a reason asking again could mend. */
 export function failedToLoadNamed(query: ReadState & { error?: unknown }): boolean {
   return failedToLoad(query) && !nameRefused(query);

@@ -11,6 +11,7 @@
  * is what happened; setting the box to 47 loses why it changed and races with
  * anyone else editing.
  */
+import { accessRefused, nameRefused } from "@/lib/queryState";
 import { ShowMe } from "@/components/admin/tutorials/TutorialPlayer";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { ProductViewsCard } from "@/components/admin/ProductViews";
@@ -244,7 +245,10 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
     onError: fail,
   });
 
-  if (product.isLoading || product.isError) return <QueryGate queries={[product]}>{() => null}</QueryGate>;
+  /* Another store's product, or an id that cannot be one, is this account's
+     "not found": asking again is refused the same way. */
+  const namesNothing = product.isError && product.data === undefined && (accessRefused(product) || nameRefused(product));
+  if (product.isLoading || (product.isError && !namesNothing)) return <QueryGate queries={[product]}>{() => null}</QueryGate>;
   /* A heading and a way back, not a bare sentence: a deleted product's
      address is somewhere people land from an old link or the audit trail. */
   if (!product.data) return (

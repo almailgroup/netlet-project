@@ -60,6 +60,16 @@ final class TRPCClientTests: XCTestCase {
         XCTAssertEqual(APIError.from(CancellationError()), .cancelled)
     }
 
+    /// Another store's product opened from an old link was "could not load"
+    /// over a Try again refused the same way; it is "not found" now.
+    func testAThingThisAccountMayNotOpenNamesNothingHere() {
+        XCTAssertTrue(APIError.server(code: "FORBIDDEN", message: "product.view", status: 403).namesNothingHere)
+        XCTAssertTrue(APIError.server(code: "BAD_REQUEST", message: "error.invalidInput", status: 400).namesNothingHere)
+        XCTAssertFalse(APIError.server(code: "INTERNAL_SERVER_ERROR", message: "x", status: 500).namesNothingHere)
+        XCTAssertFalse(APIError.offline.namesNothingHere)
+        XCTAssertFalse(APIError.timedOut.namesNothingHere)
+    }
+
     func testAProcedureThatReturnsNothingIsReadAsDone() async throws {
         // superjson writes a void result as `null` with a note that it was undefined.
         let transport = StubTransport { _ in (200, #"{"result":{"data":{"json":null,"meta":{"values":["undefined"]}}}}"#) }

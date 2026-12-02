@@ -21,6 +21,15 @@ enum APIError: Error, Equatable, Sendable {
         return false
     }
 
+    /// The server refused this account the thing an address names, or a name
+    /// that cannot be one: another store's product opened from an old link or
+    /// a notice. Asking again is refused the same way, so to this account it
+    /// is "not found" — never Try again (the web's `accessRefused`).
+    var namesNothingHere: Bool {
+        if case .server(let code, _, _) = self { return code == "FORBIDDEN" || code == "BAD_REQUEST" }
+        return false
+    }
+
     var serverMessage: String? {
         if case .server(_, let message, _) = self { return message }
         return nil

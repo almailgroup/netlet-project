@@ -1348,6 +1348,13 @@ themselves): clean but for one shift, below.
      narrowed list can be linked to. Walked at 390 in Arabic and 1440. So do
      the stores list (status, search and page) and the review queue, the
      stock page and the guides (their page).
+160. **Another store's product read "This page could not load"** (website
+     and app): a store's owner opening another store's product, from an old
+     link, a notice or an address NetLet shared, was refused by the server and
+     the editor drew that refusal as a failed read, with no heading, over a
+     Try again refused the same way. It says "Product not found" with the way
+     back to Products now. Found by sweeping the portal as the second store's
+     owner.
 
 
 #### Left for the owner (found tonight, not changed)

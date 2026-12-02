@@ -209,6 +209,8 @@ struct PortalProductEditorView: View {
             failed = nil
         } catch {
             let failure = APIError.from(error)
+            /* Another store's product: "not found", as the web's editor says. */
+            if failure.namesNothingHere, product == nil { loaded = true; failed = nil; return }
             if failure != .cancelled, product == nil { failed = failure }
         }
     }

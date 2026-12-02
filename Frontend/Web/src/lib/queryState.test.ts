@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { failedToLoad, failedToLoadNamed, nameRefused } from "./queryState";
+import { accessRefused, failedToLoad, failedToLoadNamed, nameRefused } from "./queryState";
 
 describe("failedToLoad", () => {
   it("is false while nothing has failed", () => {
@@ -116,5 +117,24 @@ describe("a shop page never shows a shopper the server's own words", () => {
       ),
     );
     expect(found).toEqual([]);
+  });
+});
+
+/* A store's owner opening another store's product (an old link, a notice, an
+   address shared by NetLet) was refused with a 403, and the editor drew "This
+   page could not load" with no heading over a Try again refused the same way.
+   Found by sweeping the portal as a second store's owner. */
+describe("a thing the account may not open", () => {
+  const forbidden = { isError: true, error: { data: { code: "FORBIDDEN" } } };
+  it("is told apart from a read that failed", () => {
+    expect(accessRefused(forbidden)).toBe(true);
+    expect(accessRefused({ isError: true, error: { data: { code: "INTERNAL_SERVER_ERROR" } } })).toBe(false);
+    expect(accessRefused({ isError: true, error: new Error("Failed to fetch") })).toBe(false);
+    expect(accessRefused({})).toBe(false);
+  });
+
+  it("is read as not found by the product editor", () => {
+    const editor = readFileSync(new URL("../pages/admin/ProductEditor.tsx", import.meta.url), "utf8");
+    expect(editor).toMatch(/accessRefused\(product\)/);
   });
 });

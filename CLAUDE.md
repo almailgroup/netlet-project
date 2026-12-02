@@ -3530,7 +3530,10 @@ the web and in the app, where `orders.get`'s null used to be a decoding failure
 with Try again. A page reached by a name or a number that names nothing — an
 invoice, a guide in the portal, a store, a gift list's link — says so under a
 heading, never "could not load" over a Try again that cannot find it, and never
-offers to print or share what is not there. **And brings it into view** (`OrderListRow`'s `arrived`): opened where it
+offers to print or share what is not there. **Nor is a thing this account
+may not open**: the product editor reads the server's refusal (a 403, another
+store's product opened from an old link or a notice) as "not found" too
+(`accessRefused` in `lib/queryState.ts`, the app's `APIError.namesNothingHere`). **And brings it into view** (`OrderListRow`'s `arrived`): opened where it
 sat in the list, the seventh of seven orders was 2,290px down and the page
 stayed at its top, so a notice about it landed on the newest. The row named
 by the address is scrolled to its top once (unless it is already in the top
