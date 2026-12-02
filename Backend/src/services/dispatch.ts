@@ -19,7 +19,7 @@
  * a fourth thing to keep in step with those lines. The one fact the grouping
  * cannot derive — which company was asked to carry it — lives on the line.
  */
-import { and, asc, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import {
   courierMembers,
   couriers,
@@ -258,6 +258,39 @@ export type Board = {
   truncated: boolean;
 };
 
+/** The line a parcel in each of the board's states must hold, at least. */
+const LINE_IN_STATE = { waiting: "preparing", transit: "shipped", done: "delivered" } as const;
+
+/**
+ * Which orders can hold a parcel the board would show, narrowed in SQL.
+ *
+ * The board read the newest `ORDER_CEILING` orders of any state and only then
+ * kept the parcels asked for, so on a busy shop an older parcel still waiting
+ * for a driver fell off it, and a company — whose work is a fraction of every
+ * order — saw less still. Each condition here is looser than the rule it
+ * stands for (a parcel's state is its least advanced line, its company the
+ * first line that names one), so it never drops an order the rule would keep:
+ * `parcelsOf` and the filter below still decide.
+ */
+function boardOrders(
+  db: Db,
+  state: "waiting" | "transit" | "done" | undefined,
+  scope: number[] | "all",
+  wantedCourier: number | undefined,
+) {
+  const conditions = [];
+  if (state) {
+    conditions.push(inArray(orders.id, db.select({ id: orderItems.orderId }).from(orderItems).where(eq(orderItems.fulfilment, LINE_IN_STATE[state]))));
+  }
+  if (wantedCourier !== undefined) {
+    conditions.push(inArray(orders.id, db.select({ id: orderItems.orderId }).from(orderItems).where(eq(orderItems.courierId, wantedCourier))));
+  } else if (scope !== "all") {
+    /* Somebody who can read no company's work is given none of it. */
+    conditions.push(sql`false`);
+  }
+  return conditions;
+}
+
 /**
  * The parcels this actor may see.
  *
@@ -302,6 +335,7 @@ export async function loadBoard(
       member: orders.member,
     })
     .from(orders)
+    .where(and(...boardOrders(db, filter.state, scope, wantedCourier)))
     .orderBy(desc(orders.id))
     .limit(ORDER_CEILING + 1);
 

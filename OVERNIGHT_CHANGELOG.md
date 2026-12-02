@@ -1307,6 +1307,14 @@ themselves): clean but for one shift, below.
      conversation ("kettle dent" finds the dented kettle). It was paged with
      no way to find one conversation. Walked at 320, 390 and 1440 in both
      languages: axe clean, no sideways scroll.
+153. **The dispatch board lost older parcels on a busy shop** (website and
+     app, one fix on the server): it read the 300 newest orders of any kind
+     and only then kept the parcels asked for, so a parcel still waiting for
+     a driver behind 300 newer orders was not on the board at all, and a
+     delivery company saw less still. It now reads only the orders that can
+     hold a parcel in the asked state (and, for a company, its own work), so
+     the 300 are 300 that matter. A test places one waiting parcel behind
+     305 newer orders; before the fix the board was empty.
 
 
 #### Left for the owner (found tonight, not changed)

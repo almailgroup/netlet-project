@@ -206,6 +206,29 @@ describe("the board", () => {
     const asked = await dispatch.loadBoard(driverActor(), { courierId: ids.rival });
     expect(asked.parcels).toHaveLength(0);
   });
+
+  /* The board read the newest orders of any state and narrowed after, so on
+     a busy shop an older parcel still waiting for a driver fell off it — and
+     a company, whose work is a fraction of every order, lost even more. */
+  it("keeps an older parcel still waiting, however many newer orders are done", async () => {
+    const older = await placeBasket([{ variantId: ids.sofaVariant, quantity: 1 }]);
+    await db.update(orderItems).set({ fulfilment: "preparing" });
+    const [parcel] = (await dispatch.loadBoard(adminActor(), { state: "waiting" })).parcels;
+    await dispatch.assignParcel(adminActor(), older.order.id, parcel.key, ids.swift);
+    const [row] = await db.select().from(orders).where(eq(orders.id, older.order.id));
+    const { id: _id, ...copy } = row;
+    await db.insert(orders).values(
+      Array.from({ length: dispatch.ORDER_CEILING + 5 }, (_, at) => ({ ...copy, reference: `NL-NEWER-${at}` })),
+    );
+
+    const waiting = await dispatch.loadBoard(adminActor(), { state: "waiting" });
+    expect(waiting.parcels.map(each => each.orderId)).toEqual([older.order.id]);
+    expect(waiting.truncated).toBe(false);
+    const ours = await dispatch.loadBoard(driverActor(), { state: "waiting" });
+    expect(ours.parcels.map(each => each.orderId)).toEqual([older.order.id]);
+    expect((await dispatch.loadBoard(rivalActor(), { state: "waiting" })).parcels).toHaveLength(0);
+    expect((await dispatch.loadBoard(adminActor(), { state: "transit" })).parcels).toHaveLength(0);
+  });
 });
 
 describe("assigning work", () => {

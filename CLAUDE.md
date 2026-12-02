@@ -5933,6 +5933,18 @@ given to it at the sale, and with none the store carries them itself, the board
 marks them "the store delivers" and `assignParcel` refuses to hand one to
 anybody (`dispatch.storeDelivers`). Each store's page sets it under Delivery.
 
+**The board reads the orders that can hold what it is asked for, never the
+newest of any kind** (`boardOrders` in `services/dispatch.ts`). It read the
+`ORDER_CEILING` (300) newest orders and only then kept the parcels in the
+asked state and the company's own, so on a busy shop a parcel still waiting
+behind 300 newer orders was off the board, and a company saw less still. Each
+order now needs a line in the state the tab stands for (preparing, shipped,
+delivered) and, for a company or a chosen company, a line it carries — both
+looser than `parcelsOf`'s rule (a parcel's state is its least advanced line,
+its company the first line naming one), so nothing the rule would keep is
+dropped, and the rule still decides. "Showing the 300 most recent" now means
+300 orders with work of that kind.
+
 ## Sets made by arrangement
 
 **A store's set may hold another store's product, and that store says yes
