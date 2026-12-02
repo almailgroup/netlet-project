@@ -14,7 +14,7 @@
 import { cleanParts, composeAddressLine, missingParts, partsProblems, type AddressParts } from "../../../Shared/commerce/kuwaitAddress.js";
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
-import { DESK_VIEWS, MAX_DESK_SEARCH, deskStage, isDeskView, likeContains, referenceKey, toPackCount, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
+import { DESK_VIEWS, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, likeContains, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
 import {
   cartItemAddons,
   cartItems,
@@ -1806,6 +1806,59 @@ export async function setLineFulfilment(
     else await tellOrderMoved(moved.orderId, fulfilment);
   }
   return moved;
+}
+
+/** What moving several orders along answered: how many items and orders moved, and what was refused. */
+export type DeskMoveResult = {
+  lines: number;
+  orders: number;
+  refused: { reference: string; reason: FulfilmentRefused["reason"] }[];
+};
+
+/**
+ * Several orders moved along at once, from the desk (`DESK_MOVES`): every line
+ * the reader may move that is still behind `to` goes there, one at a time
+ * through `setLineFulfilment`, so each keeps every guard a single press has —
+ * the scope, the road, the predicate on the line's state, the notice to the
+ * shopper. A line NetLet packs is left for NetLet, as are cancelled and
+ * returned ones and a closed order. A refusal is named by the order's
+ * reference and its reason, never thrown over the rest.
+ */
+export async function moveOrdersAlong(actor: Actor, orderIds: readonly number[], to: DeskMove): Promise<DeskMoveResult> {
+  assertCan(actor, "orders.manage", actor.kind === "vendor" ? actor.vendorId : undefined);
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+  const ids = [...new Set(orderIds)].slice(0, MAX_DESK_MOVE);
+  const result: DeskMoveResult = { lines: 0, orders: 0, refused: [] };
+  if (ids.length === 0) return result;
+  const [heads, lines] = await Promise.all([
+    db.select({ id: orders.id, reference: orders.reference, status: orders.status }).from(orders).where(inArray(orders.id, ids)).orderBy(orders.id),
+    db.select({ id: orderItems.id, orderId: orderItems.orderId, fulfilment: orderItems.fulfilment, centreId: orderItems.centreId })
+      .from(orderItems)
+      .where(and(inArray(orderItems.orderId, ids), actor.kind === "vendor" ? eq(orderItems.vendorId, actor.vendorId) : undefined))
+      .orderBy(orderItems.id),
+  ]);
+  for (const head of heads) {
+    if (head.status === "cancelled" || head.status === "refunded") continue;
+    const ahead = lines.filter(line => line.orderId === head.id
+      && isBehind(line.fulfilment, to)
+      && (actor.kind === "customer" || mayMoveLine(line.centreId, actor.kind)));
+    let moved = 0;
+    for (const line of ahead) {
+      try {
+        await setLineFulfilment(actor, line.id, to);
+        moved += 1;
+      } catch (error) {
+        if (!(error instanceof FulfilmentRefused)) throw error;
+        result.refused.push({ reference: head.reference, reason: error.reason });
+      }
+    }
+    if (moved > 0) {
+      result.lines += moved;
+      result.orders += 1;
+    }
+  }
+  return result;
 }
 
 async function moveLine(

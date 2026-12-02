@@ -38,7 +38,14 @@ extension API {
         let evidenceUrl: String?
     }
 
+    /// Several orders moved along at once (`DESK_MOVES`): preparing, shipped or delivered.
+    struct OrdersMove: Encodable, Sendable {
+        let orderIds: [Int]
+        let to: String
+    }
+
     static let deskOrders = Procedure<DeskPage, DeskOrdersPage>(query: "orders.forSeller")
+    static let moveOrders = Procedure<OrdersMove, DeskMoveResult>(mutation: "orders.moveMany")
     /// How many orders are in each stage of the reader's desk: the overview's tiles.
     static let deskCounts = Procedure<NoInput, [String: Int]>(query: "orders.deskCounts")
     static let orderRisk = Procedure<OrderIds, [OrderRisk]>(query: "orders.risk")

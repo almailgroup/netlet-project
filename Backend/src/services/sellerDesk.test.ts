@@ -13,7 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { orderItems, orders, users, vendors } from "../../database/schema.js";
+import { fulfilmentCentres, orderItems, orders, users, vendors } from "../../database/schema.js";
 import type { Actor } from "../../../Shared/inventory/permissions.js";
 import { DESK_STAGES, deskStage, type DeskStage } from "../../../Shared/commerce/sellerDesk.js";
 import type { FulfilmentState } from "../../../Shared/commerce/fulfilment.js";
@@ -184,5 +184,73 @@ describe("the shopper's number on a store's desk", () => {
     } finally {
       await db.update(vendors).set({ deliveryMode: "netlet" }).where(eq(vendors.id, ids.acme));
     }
+  });
+});
+
+describe("moving several orders along at once", () => {
+  const made: Record<string, number> = {};
+  let centre = 0;
+  const lineOf = async (reference: string) => (await db.select().from(orderItems).where(eq(orderItems.orderId, made[reference])).orderBy(orderItems.id))
+    .map(line => `${line.vendorName}:${line.fulfilment}`);
+
+  beforeAll(async () => {
+    const [row] = await db.insert(fulfilmentCentres).values({ name: "Shuwaikh", governorate: "capital", addressLine: "Shuwaikh Industrial, Block 1" }).returning();
+    centre = row.id;
+    const seeds: { reference: string; status: "pending_payment" | "cancelled"; lines: { vendor: "acme" | "other"; fulfilment: FulfilmentState; centre?: boolean }[] }[] = [
+      { reference: "MOVE-1", status: "pending_payment", lines: [{ vendor: "acme", fulfilment: "pending" }, { vendor: "other", fulfilment: "pending" }] },
+      { reference: "MOVE-2", status: "pending_payment", lines: [{ vendor: "acme", fulfilment: "preparing" }, { vendor: "acme", fulfilment: "cancelled" }, { vendor: "acme", fulfilment: "shipped" }] },
+      { reference: "MOVE-3", status: "cancelled", lines: [{ vendor: "acme", fulfilment: "pending" }] },
+      { reference: "MOVE-4", status: "pending_payment", lines: [{ vendor: "acme", fulfilment: "pending", centre: true }] },
+    ];
+    for (const seed of seeds) {
+      const [order] = await db.insert(orders).values({
+        reference: seed.reference, email: "m@example.test", status: seed.status, paymentMethod: "cod",
+        itemsTotal: "0.000", deliveryTotal: "0.000", grandTotal: "5.000", commissionTotal: "0.000",
+      }).returning();
+      made[seed.reference] = order.id;
+      for (const line of seed.lines) {
+        await db.insert(orderItems).values({
+          orderId: order.id, vendorId: line.vendor === "acme" ? ids.acme : ids.other, vendorName: line.vendor,
+          productTitle: "Thing", unitPrice: "5.000", quantity: 1, lineTotal: "5.000", commissionAmount: "0.500", vendorNet: "4.500",
+          fulfilment: line.fulfilment, centreId: line.centre ? centre : null,
+        });
+      }
+    }
+  });
+
+  it("moves only a store's own lines that are behind the step, and says how many", async () => {
+    const answer = await desk.moveOrdersAlong(acmeOwner(), ["MOVE-1", "MOVE-2", "MOVE-3", "MOVE-4"].map(reference => made[reference]), "shipped");
+    expect(answer).toEqual({ lines: 2, orders: 2, refused: [] });
+    expect(await lineOf("MOVE-1")).toEqual(["acme:shipped", "other:pending"]);
+    /* Already shipped stays, cancelled stays. */
+    expect(await lineOf("MOVE-2")).toEqual(["acme:shipped", "acme:cancelled", "acme:shipped"]);
+    /* A closed order is left whole, and NetLet packs what is on its own shelf. */
+    expect(await lineOf("MOVE-3")).toEqual(["acme:pending"]);
+    expect(await lineOf("MOVE-4")).toEqual(["acme:pending"]);
+  });
+
+  it("moves nothing twice", async () => {
+    const answer = await desk.moveOrdersAlong(acmeOwner(), [made["MOVE-1"], made["MOVE-2"]], "shipped");
+    expect(answer).toEqual({ lines: 0, orders: 0, refused: [] });
+  });
+
+  it("moves every line for NetLet, its own shelf's included", async () => {
+    const answer = await desk.moveOrdersAlong(admin(), [made["MOVE-1"], made["MOVE-4"]], "preparing");
+    expect(answer).toEqual({ lines: 2, orders: 2, refused: [] });
+    expect(await lineOf("MOVE-1")).toEqual(["acme:shipped", "other:preparing"]);
+    expect(await lineOf("MOVE-4")).toEqual(["acme:preparing"]);
+  });
+
+  it("does not move another store's order for a store", async () => {
+    const answer = await desk.moveOrdersAlong(otherOwner(), [made["MOVE-2"]], "delivered");
+    expect(answer.lines).toBe(0);
+    expect(await lineOf("MOVE-2")).toEqual(["acme:shipped", "acme:cancelled", "acme:shipped"]);
+  });
+
+  it("stamps the day a line arrives, as a single press does", async () => {
+    await desk.moveOrdersAlong(acmeOwner(), [made["MOVE-2"]], "delivered");
+    const lines = await db.select().from(orderItems).where(eq(orderItems.orderId, made["MOVE-2"])).orderBy(orderItems.id);
+    expect(lines.filter(line => line.fulfilment === "delivered").every(line => line.deliveredAt instanceof Date)).toBe(true);
+    expect(lines.map(line => line.fulfilment)).toEqual(["delivered", "cancelled", "delivered"]);
   });
 });

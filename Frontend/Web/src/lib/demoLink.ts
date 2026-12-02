@@ -713,6 +713,8 @@ function resolve(path: string, rawInput: unknown): unknown {
        only state it could have without an order to act on. */
     case "orders.forSeller":
       return { rows: [], total: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE, counts: { all: 0, toDo: 0, onTheWay: 0, toCollect: 0, done: 0, cancelled: 0 } };
+    case "orders.moveMany":
+      return { lines: 0, orders: 0, refused: [] };
     case "orders.deskCounts":
       return { all: 0, toDo: 0, onTheWay: 0, toCollect: 0, done: 0, cancelled: 0 };
     case "orders.forSellerDetail":

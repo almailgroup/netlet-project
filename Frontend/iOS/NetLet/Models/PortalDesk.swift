@@ -40,9 +40,27 @@ struct DeskOrdersPage: Decodable, Sendable {
     let counts: [String: Int]?
 }
 
+/// What moving several orders along answered: how many items and orders
+/// moved, and each refusal named by its order and its reason's key.
+struct DeskMoveResult: Decodable, Sendable {
+    struct Refusal: Decodable, Hashable, Sendable {
+        let reference: String
+        let reason: String
+    }
+
+    let lines: Int
+    let orders: Int
+    let refused: [Refusal]
+}
+
 /// The desk's stages in the web's order (`DESK_VIEWS`), and what each is called.
 enum DeskStages {
     static let views = ["all", "toDo", "onTheWay", "toCollect", "done", "cancelled"]
+    /// The steps several orders can be moved along to at once (`DESK_MOVES`).
+    static let moves = ["preparing", "shipped", "delivered"]
+
+    /// Whether an order on the desk has anything still to go along.
+    static func movable(_ stage: String?) -> Bool { stage == "toDo" || stage == "onTheWay" }
 
     static func label(_ view: String) -> String {
         switch view {

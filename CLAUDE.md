@@ -8929,6 +8929,20 @@ its own parcels with no company on NetLet is given the shopper's number** on
 its desk (`getOrderFor`'s `contactPhone`), the board's `selfDelivered` rule: it
 is the driver. Any other store's answer carries none.
 
+**Several orders move along at once** (`orders.moveMany`, `moveOrdersAlong`;
+`DESK_MOVES`: preparing, shipped, delivered — forward only, since cancelling
+stays one line at a time behind its question and a step back is a correction
+made where the line is). Tick boxes sit on the orders with something still to
+go along (To pack and On the way), outside the row's own button; the bar offers
+the three steps and asks first. Every line the reader may move that is still
+behind the step (`isBehind`) goes there **through `setLineFulfilment`, one at a
+time**, so each keeps every guard a single press has — the scope, the road, the
+predicate on the line's state, the stamped `delivered_at`, the notice to the
+shopper. A line NetLet packs is left for NetLet, as are cancelled and returned
+ones and a closed order; a refusal comes back named by the order's reference
+and its reason, never thrown over the rest. At most `MAX_DESK_MOVE` (50) orders
+a press. The app's desk is the same (`DeskStages.moves`, `API.moveOrders`).
+
 **The products list filters on the server and acts in bulk.** Store,
 department and stock level (sold out; at or under its own threshold) are query
 parameters like the search, for the reason the search is. Tick boxes select

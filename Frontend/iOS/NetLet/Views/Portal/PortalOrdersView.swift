@@ -16,6 +16,11 @@ struct PortalOrdersView: View {
     @State private var search = ""
     /// The search waiting for typing to pause, cancelled by the next letter.
     @State private var searching: Task<Void, Never>?
+    /// Choosing orders to move along together, the ones chosen, and the step asked about.
+    @State private var selecting = false
+    @State private var chosen: Set<Int> = []
+    @State private var moving: String?
+    @State private var refused: [DeskMoveResult.Refusal] = []
 
     /// `initialView` is a stage to open on, from the address
     /// (`/admin/orders?view=toDo`): an overview tile's way in.
@@ -28,6 +33,25 @@ struct PortalOrdersView: View {
     var body: some View {
         PortalScreen(title: l.t("admin.orders"), intro: l.t("admin.ordersNote"), refresh: { await load() }) {
             filters
+            if mayMove && orders?.rows.contains(where: { DeskStages.movable($0.stage) }) == true {
+                Button(selecting ? l.t("admin.bulkClear") : l.t("admin.deskWithSelected")) {
+                    selecting.toggle()
+                    if !selecting { chosen = [] }
+                }
+                .font(.inter(14, .semibold))
+                .foregroundStyle(Brand.navy)
+                .buttonStyle(.tap)
+            }
+            if selecting && !chosen.isEmpty { moveBar }
+            if !refused.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(l.t("admin.bulkRefusedTitle", ["count": "\(refused.count)"])).font(.inter(14, .bold)).foregroundStyle(Brand.ink)
+                    ForEach(Array(refused.enumerated()), id: \.offset) { _, entry in
+                        Text(latin(entry.reference) + ": " + (Phrasebook.shared.has(entry.reason) ? l.t(entry.reason) : l.t("orders.badMove")))
+                            .font(.inter(13)).foregroundStyle(Brand.body)
+                    }
+                }
+            }
             if let orders {
                 if orders.rows.isEmpty {
                     if search.trimmingCharacters(in: .whitespaces).isEmpty && view == "all" {
@@ -47,10 +71,29 @@ struct PortalOrdersView: View {
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(orders.rows) { row in
-                            DeskOrderCard(row: row, risk: risk[row.id], open: open == row.id) {
-                                withAnimation(.easeOut(duration: 0.2)) { open = open == row.id ? nil : row.id }
-                            } changed: {
-                                Task { await load() }
+                            HStack(alignment: .top, spacing: 6) {
+                                if selecting {
+                                    if DeskStages.movable(row.stage) {
+                                        Button {
+                                            if chosen.contains(row.id) { chosen.remove(row.id) } else { chosen.insert(row.id) }
+                                        } label: {
+                                            Image(systemName: chosen.contains(row.id) ? "checkmark.square.fill" : "square")
+                                                .font(.system(size: 22))
+                                                .foregroundStyle(chosen.contains(row.id) ? Brand.navy : Brand.chevron)
+                                                .frame(width: 44, height: 44)
+                                        }
+                                        .buttonStyle(.tap)
+                                        .accessibilityLabel(l.t("admin.selectProduct", ["title": row.reference]))
+                                        .accessibilityAddTraits(chosen.contains(row.id) ? .isSelected : [])
+                                    } else {
+                                        Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                                    }
+                                }
+                                DeskOrderCard(row: row, risk: risk[row.id], open: open == row.id) {
+                                    withAnimation(.easeOut(duration: 0.2)) { open = open == row.id ? nil : row.id }
+                                } changed: {
+                                    Task { await load() }
+                                }
                             }
                         }
                     }
@@ -66,7 +109,13 @@ struct PortalOrdersView: View {
             }
         }
         .task { await load() }
-        .onChange(of: view) { page = 1; open = nil; Task { await load() } }
+        .alert(l.t("admin.deskMoveTitle"), isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } })) {
+            Button(moving.map { l.t(DeskWords.move($0)) } ?? "") { Task { await runMove() } }
+            Button(l.t("common.cancel"), role: .cancel) { moving = nil }
+        } message: {
+            Text(l.t(app.session.seller?.kind == "admin" ? "admin.deskMoveBodyNetlet" : "admin.deskMoveBody", ["step": moving.map { l.t(DeskWords.fulfilment($0)) } ?? ""]))
+        }
+        .onChange(of: view) { page = 1; open = nil; chosen = []; Task { await load() } }
         .onChange(of: search) {
             searching?.cancel()
             searching = Task {
@@ -77,6 +126,46 @@ struct PortalOrdersView: View {
                 await load()
             }
         }
+    }
+
+    private var mayMove: Bool {
+        guard let seller = app.session.seller else { return false }
+        return seller.can("orders.manage", vendorId: seller.ownVendor)
+    }
+
+    /// Several orders moved along at once: a day's parcels marked shipped in
+    /// one press rather than an order opened for each (`orders.moveMany`).
+    private var moveBar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(l.t("admin.selectedCount", ["count": "\(chosen.count)"])).font(.inter(14, .bold)).foregroundStyle(Brand.ink)
+            FlowLayout(spacing: 8) {
+                ForEach(DeskStages.moves, id: \.self) { step in
+                    Button(l.t(DeskWords.move(step))) { moving = step }
+                        .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.tint))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(l.t("admin.deskWithSelected"))
+    }
+
+    private func runMove() async {
+        guard let step = moving else { return }
+        moving = nil
+        var answer: DeskMoveResult?
+        guard await app.attempt(fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.moveOrders, .init(orderIds: Array(chosen), to: step)) }), let answer else { return }
+        refused = answer.refused
+        if answer.lines > 0 {
+            app.toast(l.t("admin.deskMoved", ["count": latin(String(answer.lines))]))
+        } else if answer.refused.isEmpty {
+            app.toast(l.t("admin.deskMoveNone"))
+        }
+        chosen = []
+        selecting = false
+        await load()
     }
 
     /// The search, and where orders stand with how many are in each — the

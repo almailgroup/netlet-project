@@ -1166,6 +1166,16 @@ themselves): clean but for one shift, below.
      damage" were third-level headings straight under the page's title),
      which a screen reader user meets as a gap in the page's outline. The
      portal sweep never opened an order; the desk's own walk did.
+130. **Several orders can be moved along at once** (website and app): tick
+     the orders on the desk, then Start preparing, Mark shipped or Mark
+     delivered for all of them, after a question. A day's parcels are one
+     press rather than an order opened for each. Each item still goes
+     through the same move as a single press, so nothing a single press
+     checks is skipped; items NetLet packs, cancelled and returned items,
+     and closed orders are left alone, and anything refused is named by its
+     order. Tested against a real database (a store moves only its own
+     items, nothing moves twice, NetLet moves every item, the arrival day is
+     stamped) and walked at 390 and 1440 in both languages.
 
 
 #### Left for the owner (found tonight, not changed)

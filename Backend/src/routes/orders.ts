@@ -20,6 +20,7 @@ import {
   getOrderFor,
   deskCountsFor,
   listOrdersFor,
+  moveOrdersAlong,
   listOrdersForUser,
   orderForShopper,
   OrderCancelRefused,
@@ -45,7 +46,7 @@ import { PAYMENT_METHODS } from "../../../Shared/commerce/payment.js";
 import { MAX_HELD_CLAIMS } from "../../../Shared/commerce/wishlist.js";
 import { MAX_PRODUCT_REFERRALS } from "../../../Shared/commerce/referral.js";
 import { FULFILMENT_STATES } from "../../../Shared/commerce/fulfilment.js";
-import { DESK_VIEWS } from "../../../Shared/commerce/sellerDesk.js";
+import { DESK_MOVES, DESK_VIEWS, MAX_DESK_MOVE } from "../../../Shared/commerce/sellerDesk.js";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 import { trackOrder, TrackingError } from "../services/tracking.js";
@@ -511,6 +512,19 @@ export const ordersRouter = router({
     }).optional())
     .query(async ({ ctx, input }) => guard(async () =>
       listOrdersFor(await resolveActor(ctx.user), input ?? {}))),
+
+  /**
+   * Several orders moved along at once (`DESK_MOVES`), every line the reader
+   * may move that is still behind the step. Each line goes through the same
+   * move as a single press, so each keeps its guards; refusals come back named.
+   */
+  moveMany: protectedProcedure
+    .input(z.object({
+      orderIds: z.array(rowId).min(1).max(MAX_DESK_MOVE),
+      to: z.enum(DESK_MOVES),
+    }))
+    .mutation(async ({ ctx, input }) => guard(async () =>
+      moveOrdersAlong(await resolveActor(ctx.user), input.orderIds, input.to))),
 
   /** How many orders are in each stage of the reader's desk: the overview's tiles. */
   deskCounts: protectedProcedure

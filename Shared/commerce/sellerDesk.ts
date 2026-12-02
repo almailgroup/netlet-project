@@ -75,3 +75,27 @@ export function referenceKey(value: string): string {
 export function likeContains(term: string): string {
   return `%${term.replace(/[\\%_]/g, character => `\\${character}`)}%`;
 }
+
+/**
+ * Moving several orders along at once: the steps a whole order can be moved
+ * to from the desk, forward only. Cancelling stays one line at a time, behind
+ * its question, since it hands units back and changes what a driver collects;
+ * a step back is a correction, made where the line is.
+ */
+export const DESK_MOVES = ["preparing", "shipped", "delivered"] as const;
+export type DeskMove = (typeof DESK_MOVES)[number];
+
+/** At most this many orders move in one press. */
+export const MAX_DESK_MOVE = 50;
+
+const ROAD: readonly string[] = ["pending", "preparing", "shipped", "delivered"];
+
+/**
+ * Whether a line still has `to` ahead of it on the road. A line already there
+ * or past it is left alone, and so is a cancelled or returned one: moving
+ * those is not "along".
+ */
+export function isBehind(fulfilment: string, to: DeskMove): boolean {
+  const at = ROAD.indexOf(fulfilment);
+  return at >= 0 && at < ROAD.indexOf(to);
+}

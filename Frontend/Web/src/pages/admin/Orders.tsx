@@ -23,7 +23,7 @@ import { useFeature } from "@/hooks/useFeature";
 import { AdminShell, FRAME_FRESH_MS } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, fieldClass, isolate, Notice, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
@@ -38,10 +38,10 @@ import { mayMoveLine } from "@shared/commerce/netletFulfilment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
-import { Banknote, CalendarDays, ChevronDown, PackageCheck, Phone, Search, ShieldAlert, Warehouse } from "lucide-react";
+import { Banknote, CalendarDays, ChevronDown, PackageCheck, Phone, Search, ShieldAlert, Warehouse, X } from "lucide-react";
 import { displayNumber } from "@shared/commerce/contact";
 import { phoneLink, supportNumber } from "@shared/commerce/support";
-import { DESK_STAGES, isDeskView, MAX_DESK_SEARCH, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
+import { DESK_MOVES, DESK_STAGES, isDeskView, MAX_DESK_SEARCH, type DeskMove, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
 import { useLocation, useSearch } from "wouter";
 import { useSlotWords } from "@/hooks/useSlotWords";
 import { CLAIM_WINDOW_DAYS, claimCeiling, MAX_CLAIM_DESCRIPTION } from "@shared/commerce/damageClaims";
@@ -113,9 +113,14 @@ function callable(phone: string | null | undefined): string | null {
 const SEARCH_PAUSE_MS = 300;
 
 function Orders({ actor }: { actor: Actor }) {
-  const { t } = useTranslation();
+  const { t, tError } = useTranslation();
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<number | null>(null);
+  /* Orders chosen to move along together, and the step asked about. */
+  const [chosen, setChosen] = useState<Set<number>>(new Set());
+  const [moving, setMoving] = useState<DeskMove | null>(null);
+  const [refused, setRefused] = useState<{ reference: string; reason: string }[]>([]);
+  const mayMove = can(actor, "orders.manage", actor.kind === "vendor" ? actor.vendorId : undefined);
 
   /*
    * Where orders stand, and what was searched, in the address: an overview
@@ -160,6 +165,30 @@ function Orders({ actor }: { actor: Actor }) {
     { placeholderData: previous => previous },
   );
   const counts = list.data?.counts;
+  /* What is chosen is what is on screen: a new page, stage or search starts again. */
+  useEffect(() => setChosen(new Set()), [page, view, term]);
+  /* Only an order with something still to go along can be chosen: one whose
+     every item has arrived, or that was cancelled, has nowhere to move. */
+  const movable = (list.data?.rows ?? []).filter(row => row.stage === "toDo" || row.stage === "onTheWay").map(row => row.id);
+  const utils = trpc.useUtils();
+  const moveMany = trpc.orders.moveMany.useMutation({
+    onSuccess: answer => {
+      setMoving(null);
+      setChosen(new Set());
+      setRefused(answer.refused);
+      if (answer.lines > 0) toast.success(t("admin.deskMoved", { count: answer.lines }));
+      else if (answer.refused.length === 0) toast(t("admin.deskMoveNone"));
+      void utils.orders.forSeller.invalidate();
+      void utils.orders.forSellerDetail.invalidate();
+      void utils.orders.deskCounts.invalidate();
+    },
+    onError: error => { setMoving(null); toast.error(tError(error.message)); },
+  });
+  const toggle = (id: number) => setChosen(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   /*
    * How much attention each order wants (3.6.5), over the page already on
@@ -208,6 +237,27 @@ function Orders({ actor }: { actor: Actor }) {
         />
       </div>
 
+      {/* Several orders moved along at once: a day's parcels marked shipped
+          in one press rather than an order opened for each. */}
+      {mayMove && chosen.size > 0 ? (
+        <div role="region" aria-label={t("admin.deskWithSelected")} className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[#cfd9e6] bg-white p-3 shadow-sm">
+          <p className="me-auto text-[14px] font-bold text-[#0a285a]">{t("admin.selectedCount", { count: chosen.size })}</p>
+          {DESK_MOVES.map(step => (
+            <button key={step} type="button" onClick={() => setMoving(step)} className={buttonClass.secondary}>{t(MOVE_LABEL[step])}</button>
+          ))}
+          <button type="button" onClick={() => setChosen(new Set())} aria-label={t("admin.bulkClear")} title={t("admin.bulkClear")} className="grid size-10 place-items-center rounded-lg text-[#536b8c] hover:bg-[#f0f2f5]"><X className="size-4" aria-hidden /></button>
+        </div>
+      ) : null}
+
+      {refused.length ? (
+        <Notice tone="warning" className="mb-3" action={<button type="button" onClick={() => setRefused([])} aria-label={t("admin.bulkClear")} className="grid size-8 place-items-center rounded-lg hover:bg-[#0a285a]/[.06]"><X className="size-4" aria-hidden /></button>}>
+          <p className="font-bold">{t("admin.bulkRefusedTitle", { count: refused.length })}</p>
+          <ul className="mt-1 space-y-0.5">
+            {refused.map((entry, index) => <li key={`${entry.reference}-${index}`}><bdi dir="ltr" className="font-semibold">{entry.reference}</bdi>: {tError(entry.reason)}</li>)}
+          </ul>
+        </Notice>
+      ) : null}
+
       {list.isLoading ? (
         <SkeletonRows label={t("admin.loading")} />
       ) : (
@@ -227,8 +277,21 @@ function Orders({ actor }: { actor: Actor }) {
                 />
               );
             }
+            const allChosen = movable.length > 0 && movable.every(id => chosen.has(id));
             return (
               <>
+                {mayMove && movable.length > 0 ? (
+                  <label className="mb-2 inline-flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-1 text-[13px] font-semibold text-[#0a285a]">
+                    <input
+                      type="checkbox"
+                      checked={allChosen}
+                      ref={box => { if (box) box.indeterminate = !allChosen && movable.some(id => chosen.has(id)); }}
+                      onChange={() => setChosen(allChosen ? new Set() : new Set(movable))}
+                      className="size-[18px] cursor-pointer accent-[#0a285a]"
+                    />
+                    {t("admin.deskSelectPage")}
+                  </label>
+                ) : null}
                 <ul className="space-y-2">
                   {rows.map(row => (
                     <li key={row.id}>
@@ -237,6 +300,7 @@ function Orders({ actor }: { actor: Actor }) {
                         risk={riskFor(row.id)}
                         open={open === row.id}
                         onToggle={() => setOpen(open === row.id ? null : row.id)}
+                        choice={mayMove ? { movable: movable.includes(row.id), chosen: chosen.has(row.id), toggle: () => toggle(row.id) } : undefined}
                       />
                     </li>
                   ))}
@@ -247,6 +311,16 @@ function Orders({ actor }: { actor: Actor }) {
           }}
         </QueryGate>
       )}
+
+      <ConfirmDialog
+        open={moving !== null}
+        title={t("admin.deskMoveTitle")}
+        body={t(actor.kind === "admin" ? "admin.deskMoveBodyNetlet" : "admin.deskMoveBody", { step: moving ? t(FULFILMENT_LABEL[moving]) : "" })}
+        confirmLabel={moving ? t(MOVE_LABEL[moving]) : ""}
+        pending={moveMany.isPending}
+        onConfirm={() => moving && moveMany.mutate({ orderIds: [...chosen], to: moving })}
+        onClose={() => setMoving(null)}
+      />
     </>
   );
 }
@@ -298,7 +372,14 @@ function moneyDetail(
   );
 }
 
-function OrderRow({ row, risk, open, onToggle }: { row: Row; risk?: OrderRisk; open: boolean; onToggle: () => void }) {
+function OrderRow({ row, risk, open, onToggle, choice }: {
+  row: Row;
+  risk?: OrderRisk;
+  open: boolean;
+  onToggle: () => void;
+  /* The tick box for moving it along with others; absent for somebody who may not move orders. */
+  choice?: { movable: boolean; chosen: boolean; toggle: () => void };
+}) {
   const { t } = useTranslation();
   const money = useMoney();
   const formatDate = useDateFormat();
@@ -310,11 +391,24 @@ function OrderRow({ row, risk, open, onToggle }: { row: Row; risk?: OrderRisk; o
         something to one of its lines, and a round trip through a detail route
         for a two-line order is three clicks to press one button.
       */}
+      <div className="flex items-stretch">
+      {/* Outside the row's own button, since a box inside a button is not
+          HTML. A row with nothing left to move keeps the box's room, so the
+          references stay in one column. */}
+      {choice ? (
+        choice.movable ? (
+          <label className="flex shrink-0 cursor-pointer items-center ps-2 sm:ps-3" onClick={event => event.stopPropagation()}>
+            <span className="grid size-10 place-items-center">
+              <input type="checkbox" checked={choice.chosen} onChange={choice.toggle} aria-label={t("admin.selectProduct", { title: row.reference })} className="size-[18px] cursor-pointer accent-[#0a285a]" />
+            </span>
+          </label>
+        ) : <span aria-hidden className="w-12 shrink-0 sm:w-[3.25rem]" />
+      ) : null}
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-start transition hover:bg-[#0a285a]/[.06] sm:px-5"
+        className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 py-3.5 text-start transition hover:bg-[#0a285a]/[.06] sm:pe-5 ${choice ? "pe-4 ps-1" : "px-4 sm:px-5"}`}
       >
         {/* A reference is one unbreakable word; the pills and the total wrap
             under it on a phone rather than squeezing it a letter to a line. */}
@@ -350,6 +444,7 @@ function OrderRow({ row, risk, open, onToggle }: { row: Row; risk?: OrderRisk; o
           <ChevronDown className={`size-4 text-[#536b8c] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
         </span>
       </button>
+      </div>
 
       {/* The evidence, not the verdict: "four accounts have used this address"
           is something an administrator can disagree with, and "risk: high" is

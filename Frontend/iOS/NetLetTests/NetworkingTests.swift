@@ -949,6 +949,13 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(DeskStages.dialable("+965 5000 1234"), "96550001234")
         XCTAssertNil(DeskStages.dialable("1234"))
         XCTAssertEqual(DeskStages.shown("96550001234"), "+965 5000 1234")
+        // Several orders moved along at once: recorded off the server, two orders' items.
+        let moved = try await client.call(API.moveOrders, .init(orderIds: [43, 42], to: "preparing"))
+        XCTAssertEqual(moved.lines, 2)
+        XCTAssertEqual(moved.orders, 2)
+        XCTAssertTrue(moved.refused.isEmpty)
+        XCTAssertTrue(DeskStages.movable("toDo") && DeskStages.movable("onTheWay"))
+        XCTAssertFalse(DeskStages.movable("toCollect") || DeskStages.movable("done") || DeskStages.movable(nil))
         let detail = try await client.call(API.deskOrder, .init(orderId: orders.rows[0].id))
         XCTAssertEqual(detail?.order.reference, orders.rows[0].reference)
         XCTAssertTrue(detail?.order.mayRecordCash == true, "a cash order still owed records its cash once")
