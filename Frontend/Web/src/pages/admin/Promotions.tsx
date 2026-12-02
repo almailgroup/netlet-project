@@ -18,6 +18,7 @@
  * owed after every discount, because spending it first would use a customer's
  * own money on a reduction the shop was giving away anyway.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useFeature } from "@/hooks/useFeature";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -378,7 +379,9 @@ function ProductPicker({ vendorId, chosen, onChange, isArabic }: {
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const list = trpc.inventory.products.list.useQuery({ vendorId, query: query.trim() || undefined, pageSize: 50 });
+  /* Asked once typing pauses, keeping the last answer drawn while the next comes. */
+  const asked = usePausedSearch(query);
+  const list = trpc.inventory.products.list.useQuery({ vendorId, query: asked || undefined, pageSize: 50 }, { placeholderData: previous => previous });
   const rows = list.data?.rows ?? [];
   const toggle = (id: number) => onChange(chosen.includes(id) ? chosen.filter(one => one !== id) : [...chosen, id]);
   return (

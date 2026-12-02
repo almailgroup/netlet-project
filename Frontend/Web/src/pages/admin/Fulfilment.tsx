@@ -10,6 +10,7 @@
  * Until a centre is open the seller's desk says the programme has not started,
  * rather than offering a form that can send stock nowhere.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { fieldClass, PageHeader, ProblemLine, Segmented, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { formatCount } from "@/lib/format";
 import { useMemo, useState } from "react";
@@ -116,7 +117,9 @@ function Announce({ actor }: { actor: Actor }) {
   const [query, setQuery] = useState("");
   const [lines, setLines] = useState<Draft[]>([]);
   const [note, setNote] = useState("");
-  const results = trpc.fulfilment.sendable.useQuery({ query }, { placeholderData: previous => previous });
+  /* Asked once typing pauses, not on every letter. */
+  const asked = usePausedSearch(query);
+  const results = trpc.fulfilment.sendable.useQuery({ query: asked }, { placeholderData: previous => previous });
   const announce = trpc.fulfilment.announce.useMutation({
     onSuccess: shipment => {
       toast.success(t("fulfilment.announced", { reference: shipment.reference }));

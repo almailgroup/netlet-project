@@ -28,6 +28,7 @@
  * (`products.bulk`). The selection is the page in view, cleared when the page
  * or a filter changes, so nothing is acted on that is not on screen.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { conditionOf } from "@shared/commerce/condition";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { DeleteProductDialog } from "@/components/admin/DeleteProductDialog";
@@ -122,7 +123,8 @@ function ProductTable({ actor }: { actor: Actor }) {
    * still searches the whole catalog. Changing it resets to page one, or a
    * narrowed list would open on a page that no longer exists.
    */
-  const term = search.trim();
+  /* Asked once typing pauses, not on every letter. */
+  const term = usePausedSearch(search);
   /*
    * Which store, for an administrator. In the address rather than in state, so
    * a store's page can link to "its products" and the link can be kept — the

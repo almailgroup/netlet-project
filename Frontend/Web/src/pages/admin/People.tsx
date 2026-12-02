@@ -12,6 +12,7 @@
  * Everything here needs `platform.manageUsers`, which no vendor rank reaches
  * at any level — otherwise a vendor owner could promote themselves.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
@@ -73,6 +74,8 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
   const formatDate = useDateFormat();
   const utils = trpc.useUtils();
   const [query, setQuery] = useState("");
+  /* Asked once typing pauses, not on every letter. */
+  const asked = usePausedSearch(query);
   const [page, setPage] = useState(1);
   const [asking, setAsking] = useState<Pending | null>(null);
   /*
@@ -81,7 +84,7 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
    * administers NetLet from the hundred newest registrations is not a choice.
    */
   const people = trpc.inventory.people.list.useQuery(
-    { query: query.trim() || undefined, page },
+    { query: asked || undefined, page },
     { placeholderData: previous => previous },
   );
   // The picker wants every store, not a page of them.

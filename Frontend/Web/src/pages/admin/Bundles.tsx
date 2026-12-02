@@ -16,6 +16,7 @@
  * which means a seller whose permit has lapsed sees their bundle vanish from
  * the shop without anybody editing it — said here so that is not a mystery.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, Notice, PageHeader, Pill, ProblemLine, Segmented, SectionHeading, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
@@ -33,7 +34,7 @@ import { can, type Actor } from "@shared/inventory/permissions";
 import { addMoney, compareMoney, multiplyMoney, subtractMoney } from "@shared/money";
 import { privatePageMeta } from "@shared/seo";
 import { ImageOff, LoaderCircle, Plus, Search, Trash2 } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 
@@ -429,7 +430,8 @@ function ProductFinder({ chosen, onPick, otherStores = false }: { chosen: number
   const { t, locale } = useTranslation();
   const [source, setSource] = useState<"mine" | "shop">("mine");
   const [term, setTerm] = useState("");
-  const query = useDeferredValue(term.trim());
+  /* Asked once typing pauses, not on every letter. */
+  const query = usePausedSearch(term);
   const shop = otherStores && source === "shop";
   /* The store's own address, so "Other stores" leaves its own products to
      "Your products": a product of its own is nobody else's to agree to. */

@@ -18,6 +18,7 @@
  * Commission still lives nowhere a vendor can reach. The server refuses a
  * vendor regardless of what any of this renders.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -48,7 +49,8 @@ function VendorList() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const term = search.trim();
+  /* Asked once typing pauses, not on every letter. */
+  const term = usePausedSearch(search);
   // `placeholderData` keeps the previous page drawn while the next arrives, so
   // stepping through does not blink the whole table out and back.
   const vendors = trpc.inventory.vendors.list.useQuery(

@@ -42,6 +42,7 @@ import { Banknote, CalendarDays, ChevronDown, Download, Mail, PackageCheck, Phon
 import { PackingSlip, slipLines, usePrintSlip } from "@/components/admin/PackingSlip";
 import { deskCsv, deskCsvName } from "@/lib/deskCsv";
 import { sendOnce } from "@/lib/pressGate";
+import { SEARCH_PAUSE_MS } from "@/hooks/usePausedSearch";
 import { isStoreMethod, storeMethodKey } from "@shared/commerce/storePayments";
 import { displayNumber } from "@shared/commerce/contact";
 import { phoneLink, supportNumber } from "@shared/commerce/support";
@@ -113,8 +114,6 @@ function callable(phone: string | null | undefined): string | null {
   return supportNumber(digits.length === 8 ? `965${digits}` : digits);
 }
 
-/** How long the search waits for typing to pause before it asks. */
-const SEARCH_PAUSE_MS = 300;
 
 function Orders({ actor }: { actor: Actor }) {
   const { t, tError } = useTranslation();

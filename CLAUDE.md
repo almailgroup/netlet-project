@@ -8865,7 +8865,14 @@ products list, the stores, People and the orders desk search by words**
 order and any field, so "brass lamp" finds "Brass table lamp" and "sabah
 noura" finds Noura Al-Sabah — matched as one phrase, both found nothing. The
 desk also takes the whole phrase, so a phone typed "+965 5080 8606" is still
-found by its digits.
+found by its digits. **And they ask once typing pauses**
+(`hooks/usePausedSearch.ts`, `SEARCH_PAUSE_MS`, 300ms; an emptied box at
+once): nine portal search boxes asked on every letter — "wireless earbuds"
+was sixteen requests, each a function call on Vercel — and the placement,
+sponsored and code pickers, which kept no previous answer, emptied their list
+between letters (they keep it now). `portalSearchPause.test.ts` holds every
+portal search box to it, but one that narrows only what the page holds
+(Product views) and one that asks on Enter (invoices).
 
 **A selected subquery names its outer column through `outer()`**
 (`Backend/src/services/sqlRefs.ts`). Drizzle writes a column bare in the

@@ -1224,6 +1224,13 @@ themselves): clean but for one shift, below.
      placeholder and pushed off the screen when the parcels arrived. They
      now wait for the board, and are read at the same time, so nothing is
      slower. The guard test failed before the fix.
+140. **The portal's search boxes wait for typing to pause** (website):
+     nine of them asked the server on every letter, so "wireless earbuds"
+     was sixteen requests, and the product pickers on Placements, Sponsored
+     and Codes emptied their list between letters. They now ask once
+     typing pauses for a third of a second, and the pickers keep their
+     list while the next answer comes. A test holds every portal search box
+     to it; it failed on the old pages.
 
 
 #### Left for the owner (found tonight, not changed)

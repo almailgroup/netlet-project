@@ -17,7 +17,8 @@
  * banners' own) and uploaded like any photo, so the preview is what the home
  * page draws.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation, useRoute } from "wouter";
@@ -418,12 +419,8 @@ function ProductsCard({ chosen, onChange, children }: { chosen: Chosen[]; onChan
   const { t, isArabic } = useTranslation();
   const ask = useConfirmRemoval();
   const [typed, setTyped] = useState("");
-  const [term, setTerm] = useState("");
   /* Asked once the typing pauses, not per letter. */
-  useEffect(() => {
-    const timer = window.setTimeout(() => setTerm(typed.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [typed]);
+  const term = usePausedSearch(typed);
   const found = trpc.inventory.products.list.useQuery({ query: term || undefined, pageSize: 20 }, { placeholderData: previous => previous });
   const full = chosen.length >= MAX_OCCASION_PRODUCTS;
   const has = new Set(chosen.map(one => one.id));

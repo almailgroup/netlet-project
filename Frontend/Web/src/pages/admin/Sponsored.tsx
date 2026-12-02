@@ -16,6 +16,7 @@
  * never offers a press the API would refuse; every press that moves money or
  * a place asks first.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Landmark, Megaphone, Wallet } from "lucide-react";
@@ -213,7 +214,9 @@ function RequestForm() {
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
 
-  const products = trpc.inventory.products.list.useQuery({ status: "published", query: search.trim() || undefined, pageSize: 50 });
+  /* Asked once typing pauses, keeping the last answer drawn while the next comes. */
+  const asked = usePausedSearch(search);
+  const products = trpc.inventory.products.list.useQuery({ status: "published", query: asked || undefined, pageSize: 50 }, { placeholderData: previous => previous });
   const validDays = Number.isInteger(days) && days >= 1 && days <= MAX_AD_DAYS;
   /* Said under each box with the press, in the page's language — the date and
      the length were the browser's bubbles, and the product a greyed button. */

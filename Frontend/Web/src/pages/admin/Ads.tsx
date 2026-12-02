@@ -19,6 +19,7 @@
  * for NetLet: an administrator sees the waiting ones first, and approves or
  * turns each down with a reason. Days it waited are never charged.
  */
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -162,7 +163,9 @@ function BookForm() {
 
   /* Searched on the server, for the reason every portal list is: a filter over
      the first page fetched reports "no matches" for a product on the second. */
-  const products = trpc.inventory.products.list.useQuery({ status: "published", query: search.trim() || undefined, pageSize: 50 });
+  /* Asked once typing pauses, keeping the last answer drawn while the next comes. */
+  const asked = usePausedSearch(search);
+  const products = trpc.inventory.products.list.useQuery({ status: "published", query: asked || undefined, pageSize: 50 }, { placeholderData: previous => previous });
   const request = useMemo(() => (productId ? { productId, slot, startsOn, days } : null), [productId, slot, startsOn, days]);
   const validDays = Number.isInteger(days) && days >= 1 && days <= MAX_AD_DAYS;
   /* Said under each box with the press, in the page's language — the date and
