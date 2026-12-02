@@ -9099,6 +9099,14 @@ list shows, read by a subquery under its own name; a product with no option
 goes last; every order ends on the id. The app's list offers the same, read
 from `portal.json`'s `productSorts`.
 
+**The products list keeps its filters, its order and its page in the
+address** (`status`, `dept`, `stock`, `photos`, `sort`, `page`, `q` beside
+`vendor`, replaced rather than pushed; `productsAddress.test.ts`). They were the
+page's state, so opening a product from a list sorted by lowest stock and
+pressing Back came back to every product, recently changed, page one. A
+filter changed is page one again; a value that is not one of the choices is no
+filter.
+
 **The products list filters on the server and acts in bulk.** Store,
 department and stock level (sold out; at or under its own threshold) are query
 parameters like the search, for the reason the search is. Tick boxes select

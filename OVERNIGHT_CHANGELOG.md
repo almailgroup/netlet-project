@@ -1341,6 +1341,11 @@ themselves): clean but for one shift, below.
      and 1440 in both languages. Reading the Arabic board as the driver found
      the company's Latin name unset in "يحمله Swift Delivery"; it is set
      apart now on both platforms, as the store and the address already were.
+159. **Back to the products list keeps where you were** (website): its
+     filters, its order, its search and its page were the page's state, so
+     opening a product and pressing Back came back to everything on page
+     one. They are in the address now, so Back returns to the same list and a
+     narrowed list can be linked to. Walked at 390 in Arabic and 1440.
 
 
 #### Left for the owner (found tonight, not changed)

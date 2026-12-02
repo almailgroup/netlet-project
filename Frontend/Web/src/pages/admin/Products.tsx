@@ -56,7 +56,7 @@ import { copyPhotosToNetlet, type CopyRun } from "@/lib/copyPhotos";
 import { squarePhotos, type SquareRun, type SquareTarget } from "@/lib/squarePhotos";
 import { Link, useLocation, useSearch } from "wouter";
 import { rowIdFromAddress } from "@shared/rowId";
-import { DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, type ProductSort } from "@shared/inventory/productSort";
+import { DEFAULT_PRODUCT_SORT, PRODUCT_SORTS, productSortFrom, type ProductSort } from "@shared/inventory/productSort";
 import { Select } from "@/components/ui/Select";
 import { failedToLoad } from "@/lib/queryState";
 
@@ -80,16 +80,42 @@ function ProductTable({ actor }: { actor: Actor }) {
   const { t, tError } = useTranslation();
   const money = useMoney();
   const [, navigate] = useLocation();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
-  const [page, setPage] = useState(1);
-  const [deleting, setDeleting] = useState<{ id: number; title: string } | null>(null);
-  const [department, setDepartment] = useState("");
-  const [stockFilter, setStockFilter] = useState<"" | "out" | "low">("");
+  /*
+   * Every filter, the order and the page are in the address, replaced rather
+   * than pushed: they lived in the page's state, so opening a product from a
+   * list sorted by lowest stock and pressing Back came back to every product,
+   * recently changed, page one — and a narrowed list could not be linked to.
+   * A value the address carries that is not one of the choices is no filter.
+   */
+  const address = useSearch();
+  const listParams = new URLSearchParams(address);
+  const askedStatus = listParams.get("status") ?? "";
+  const filter: Filter = (FILTERS as readonly string[]).includes(askedStatus) ? (askedStatus as Filter) : "all";
+  const askedDepartment = listParams.get("dept") ?? "";
+  const department = askedDepartment === "none" || rowIdFromAddress(askedDepartment) ? askedDepartment : "";
+  const askedStock = listParams.get("stock");
+  const stockFilter: "" | "out" | "low" = askedStock === "out" || askedStock === "low" ? askedStock : "";
   /* "Photos on other sites": what "Copy photos to NetLet" is for. */
-  const [photoFilter, setPhotoFilter] = useState<"" | "offsite">("");
+  const photoFilter: "" | "offsite" = listParams.get("photos") === "offsite" ? "offsite" : "";
   /* The list's order: the server sorts the whole list, not the page on screen. */
-  const [sort, setSort] = useState<ProductSort>(DEFAULT_PRODUCT_SORT);
+  const sort: ProductSort = productSortFrom(listParams.get("sort"));
+  const page = Math.min(100_000, Math.max(1, Number.parseInt(listParams.get("page") ?? "", 10) || 1));
+  /* A filter changed is page one again, or a narrowed list would open on a page that no longer exists. */
+  const writeList = (patch: Record<string, string | number | null>) => {
+    const next = new URLSearchParams(address);
+    if (!("page" in patch)) next.delete("page");
+    for (const [key, value] of Object.entries(patch)) {
+      const meansNothing = value === null || value === "" || (key === "page" && value === 1)
+        || (key === "status" && value === "all") || (key === "sort" && value === DEFAULT_PRODUCT_SORT);
+      if (meansNothing) next.delete(key);
+      else next.set(key, String(value));
+    }
+    const tail = next.toString();
+    navigate(`/admin/products${tail ? `?${tail}` : ""}`, { replace: true });
+  };
+  const setPage = (next: number) => writeList({ page: next });
+  const [search, setSearch] = useState(listParams.get("q") ?? "");
+  const [deleting, setDeleting] = useState<{ id: number; title: string } | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulk, setBulk] = useState<BulkAction | null>(null);
   const [percent, setPercent] = useState("10");
@@ -127,12 +153,16 @@ function ProductTable({ actor }: { actor: Actor }) {
    */
   /* Asked once typing pauses, not on every letter. */
   const term = usePausedSearch(search);
+  /* The search follows the box into the address once typing pauses, and only when it changed. */
+  useEffect(() => {
+    if (term.trim() !== (listParams.get("q") ?? "")) writeList({ q: term.trim() || null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term]);
   /*
    * Which store, for an administrator. In the address rather than in state, so
    * a store's page can link to "its products" and the link can be kept — the
    * rule the shop's own filters follow.
    */
-  const address = useSearch();
   const storeFilter = actor.kind === "admin" ? new URLSearchParams(address).get("vendor") ?? "" : "";
   const stores = trpc.inventory.vendors.list.useQuery({ pageSize: 200 }, { enabled: actor.kind === "admin" });
   /* A store the address names, or every store when what it carries cannot be an id. */
@@ -174,8 +204,7 @@ function ProductTable({ actor }: { actor: Actor }) {
     onError: error => toast.error(isMessageKey(error.message) ? t(error.message) : error.message),
   });
   const chooseStore = (value: string) => {
-    setPage(1);
-    navigate(value ? `/admin/products?vendor=${value}` : "/admin/products", { replace: true });
+    writeList({ vendor: value || null });
   };
 
   const rows = products.data?.rows ?? [];
@@ -307,7 +336,7 @@ function ProductTable({ actor }: { actor: Actor }) {
         <SearchBox
           className="flex-1 lg:basis-full"
           value={search}
-          onChange={value => { setSearch(value); setPage(1); }}
+          onChange={setSearch}
           label={t("admin.searchProducts")}
           hint={t("admin.searchProductsHint")}
         />
@@ -327,7 +356,7 @@ function ProductTable({ actor }: { actor: Actor }) {
         ) : null}
         <Select
           value={department}
-          onChange={event => { setDepartment(event.target.value); setPage(1); }}
+          onChange={event => writeList({ dept: event.target.value })}
           aria-label={t("admin.filterDepartment")}
           className={`${fieldClass} lg:w-48`}
         >
@@ -338,7 +367,7 @@ function ProductTable({ actor }: { actor: Actor }) {
         </Select>
         <Select
           value={stockFilter}
-          onChange={event => { setStockFilter(event.target.value as "" | "out" | "low"); setPage(1); }}
+          onChange={event => writeList({ stock: event.target.value })}
           aria-label={t("admin.filterStock")}
           className={`${fieldClass} lg:w-40`}
         >
@@ -348,7 +377,7 @@ function ProductTable({ actor }: { actor: Actor }) {
         </Select>
         <Select
           value={photoFilter}
-          onChange={event => { setPhotoFilter(event.target.value as "" | "offsite"); setPage(1); }}
+          onChange={event => writeList({ photos: event.target.value })}
           aria-label={t("admin.filterPhotos")}
           className={`${fieldClass} lg:w-52`}
         >
@@ -357,7 +386,7 @@ function ProductTable({ actor }: { actor: Actor }) {
         </Select>
         <Select
           value={sort}
-          onChange={event => { setSort(event.target.value as ProductSort); setPage(1); }}
+          onChange={event => writeList({ sort: event.target.value })}
           aria-label={t("admin.productSort")}
           className={`${fieldClass} lg:w-52`}
         >
@@ -368,7 +397,7 @@ function ProductTable({ actor }: { actor: Actor }) {
         <Segmented
           label={t("admin.filterStatus")}
           value={filter}
-          onChange={option => { setFilter(option); setPage(1); }}
+          onChange={option => writeList({ status: option })}
           options={FILTERS.map(option => ({
             value: option,
             label: option === "all" ? t("admin.statusAll") : t(`status.${option}` as MessageKey),
