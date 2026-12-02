@@ -1,0 +1,77 @@
+/**
+ * Where an order stands on a seller's desk: what somebody running a store or
+ * NetLet has to do about it next.
+ *
+ * The orders desk was one list, newest first, with nothing to say which of
+ * twenty orders still had a parcel to pack and nothing to find one by, so a
+ * store with a few hundred orders paged for the one a shopper was asking
+ * about. Each order is in exactly one stage, read off the lines the reader may
+ * see — a store its own, NetLet every one — so the counts add up to the whole
+ * and a store is never told another seller's parcel is late:
+ *
+ * - **cancelled**: the order was cancelled, or every line the reader holds was.
+ * - **toDo**: a line is still to be packed (`pending` or `preparing`).
+ * - **onTheWay**: nothing left to pack, and a line is with a driver.
+ * - **toCollect**: everything has arrived, and the cash for it has not been
+ *   recorded — the one stage that is about money rather than a parcel, and the
+ *   one that stops a payout, an invoice and a referral until somebody presses.
+ * - **done**: nothing left to do.
+ *
+ * Pure, so the server's SQL (`deskStageSql` in `services/orders.ts`) is held to
+ * it by a test that classifies every order both ways, and so the app's portal
+ * can say the same words for the same orders.
+ */
+import type { FulfilmentState } from "./fulfilment.js";
+
+export const DESK_STAGES = ["toDo", "onTheWay", "toCollect", "done", "cancelled"] as const;
+export type DeskStage = (typeof DESK_STAGES)[number];
+
+/** The desk's filter: every order, or one stage. */
+export const DESK_VIEWS = ["all", ...DESK_STAGES] as const;
+export type DeskView = (typeof DESK_VIEWS)[number];
+
+export function isDeskView(value: unknown): value is DeskView {
+  return typeof value === "string" && (DESK_VIEWS as readonly string[]).includes(value);
+}
+
+/** A search the desk takes: long enough for a whole reference and a name. */
+export const MAX_DESK_SEARCH = 80;
+
+type DeskOrder = { status: string; paymentMethod: string | null };
+type DeskLine = { fulfilment: FulfilmentState | string };
+
+const TO_PACK = new Set<string>(["pending", "preparing"]);
+
+export function deskStage(order: DeskOrder, lines: readonly DeskLine[]): DeskStage {
+  if (order.status === "cancelled" || lines.every(line => line.fulfilment === "cancelled")) return "cancelled";
+  const live = order.status !== "refunded";
+  if (live && lines.some(line => TO_PACK.has(line.fulfilment))) return "toDo";
+  if (live && lines.some(line => line.fulfilment === "shipped")) return "onTheWay";
+  if (order.paymentMethod === "cod" && order.status === "pending_payment" && lines.some(line => line.fulfilment === "delivered")) {
+    return "toCollect";
+  }
+  return "done";
+}
+
+/** How many of the reader's lines are still to be packed. */
+export function toPackCount(lines: readonly DeskLine[]): number {
+  return lines.filter(line => TO_PACK.has(line.fulfilment)).length;
+}
+
+/**
+ * A reference as people type it: a shopper reads "NL-20261012-3NJA9" down the
+ * phone as "NL 2026 1012 3NJA9", or without the dashes, or in lower case.
+ * Letters and digits alone, upper-cased, so all three find it.
+ */
+export function referenceKey(value: string): string {
+  return value.replace(/[^0-9a-z]/gi, "").toUpperCase();
+}
+
+/**
+ * A term inside a SQL `LIKE`, as itself: `%` and `_` are wildcards there, so
+ * a search for "50%" matched every reference starting "50" and "_" matched
+ * everything. Postgres's default escape character is the backslash.
+ */
+export function likeContains(term: string): string {
+  return `%${term.replace(/[\\%_]/g, character => `\\${character}`)}%`;
+}

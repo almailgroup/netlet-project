@@ -1126,6 +1126,47 @@ was fixed and walked again after.
      real database, and the app's rule, its recording and the button are
      tested in both languages.
 
+#### The admin and vendor panel, on the owner's word
+
+The owner asked for enhancements and bug fixes to the admin and vendor
+panel. Every portal page was swept first, as NetLet's administrator, a
+store's owner and a store's staff, at 320, 390 and 1440 in both languages
+(errors, sideways scroll, accessibility, layout shift, keys drawn as
+themselves): clean but for one shift, below.
+
+125. **The orders desk can be searched and filtered** (website and app).
+     It was one list, newest first, so a store with a few hundred orders
+     paged for the one a shopper was asking about, and nothing said which
+     orders still had something to pack. Now a search finds an order by its
+     reference typed any way (with or without dashes, lower case), the name
+     it goes to, or a product or SKU among the reader's own items; NetLet's
+     people also find it by the shopper's phone or email, which a store is
+     not given. A row of stages with their counts narrows it: To pack, On
+     the way, Cash to record (delivered, the cash not yet recorded, which
+     holds up the payout and the invoice), Done and Cancelled. Each order
+     says where it stands ("To pack: 2"). A store's stage is read off its
+     own items, so it is never told another seller's parcel is late.
+     `Shared/commerce/sellerDesk.ts` is the rule; the server's SQL is held
+     to it by a test that classifies every order both ways, as NetLet and
+     as each store (12 tests against a real database). A search for "%" or
+     "_" finds those characters rather than everything.
+126. **The overview says what orders need doing**: "Orders to pack" and
+     "Orders with cash to record", each opening the desk on that stage
+     (website and app).
+127. **A store that delivers its own parcels sees the shopper's number**
+     on its desk, as a link to call. The driver needs it, and the store is
+     the driver; any other store hands its parcel to somebody who has it
+     already, so it is still not shown. The test failed before the fix.
+128. **A store's overview sometimes jumped** (a layout shift of 0.12, one
+     load in four at 1440): its warnings drew under the dashboard's outline,
+     which is shorter than the figures, and were pushed off the screen when
+     the dashboard landed. What follows the dashboard now waits for it; 12
+     loads in a row measured 0.011 at worst.
+129. **An opened order's headings skipped a level** ("Items" and "Report
+     damage" were third-level headings straight under the page's title),
+     which a screen reader user meets as a gap in the page's outline. The
+     portal sweep never opened an order; the desk's own walk did.
+
 
 #### Left for the owner (found tonight, not changed)
 

@@ -119,6 +119,9 @@ function Overview({ actor }: { actor: Actor }) {
   const waitingSupport = trpc.support.waiting.useQuery(undefined, { enabled: can(actor, "support.answer") });
   const atCentres = trpc.fulfilment.waiting.useQuery(undefined, { enabled: can(actor, "fulfilment.operate") });
   /* Fraud watch's alerts this administrator has not looked at (3.6.5). */
+  /* The desk's own stages (`sellerDesk.ts`): what is to pack, and what has
+     arrived with its cash not yet recorded, which holds up the payout. */
+  const desk = trpc.orders.deskCounts.useQuery(undefined, { enabled: !isCourier && can(actor, "orders.view", vendorScope) });
   const fraudAlerts = trpc.orders.fraudUnseen.useQuery(undefined, { enabled: can(actor, "fraud.view") });
   /* Product reviews the automatic check left for a person: the fraud desk's "Waiting" view. */
   const waitingReviews = trpc.reviews.waitingCount.useQuery(undefined, { enabled: actor.kind === "admin" && can(actor, "fraud.view") });
@@ -160,6 +163,8 @@ function Overview({ actor }: { actor: Actor }) {
    */
   const waiting: Tile[] = [
     { label: "devices.waitingTile" as const, value: waitingDevices.data ?? 0, href: "/admin/devices", tone: "urgent" as const },
+    { label: "admin.deskToDoTile" as const, value: desk.data?.toDo ?? 0, href: "/admin/orders?view=toDo", tone: "urgent" as const },
+    { label: "admin.deskToCollectTile" as const, value: desk.data?.toCollect ?? 0, href: "/admin/orders?view=toCollect", tone: "urgent" as const },
     { label: "admin.applications" as const, value: waitingApplications.data ?? 0, href: "/admin/applications", tone: "urgent" as const },
     ...(mayReview ? [{ label: "admin.countPendingReview" as const, value: data.pendingReview, href: "/admin/review", tone: "urgent" as const }] : []),
     ...(mayReview ? [{ label: "catalogue.waitingTile" as const, value: waitingCatalogues.data ?? 0, href: "/admin/review#catalogues", tone: "urgent" as const }] : []),
@@ -232,6 +237,8 @@ function Overview({ actor }: { actor: Actor }) {
     />
   ) : null;
 
+  const dashboardSettled = !mayMoney || Boolean(board.data) || failedToLoad(board);
+
   return (
     <>
       <PageHeader title={t("admin.overview")} description={t("dashboard.asOf", { date: today })} actions={rangeControl} />
@@ -267,18 +274,26 @@ function Overview({ actor }: { actor: Actor }) {
         </div>
       )}
 
-      {health.data ? <HealthPanel health={health.data} /> : null}
+      {/* What follows the dashboard waits for it. Drawn under its outline,
+          which is shorter than the figures, the store's warnings were pushed
+          off the screen when the dashboard landed after them: a 0.12 layout
+          shift at 1440, one load in four (the portal's browser sweep). */}
+      {dashboardSettled ? (
+        <>
+          {health.data ? <HealthPanel health={health.data} /> : null}
 
-      {/* The store's own warnings (3.3.18), drawn only when it has any. */}
-      {actor.kind === "vendor" ? <div className="mt-8"><StoreWarnings manage={false} /></div> : null}
+          {/* The store's own warnings (3.3.18), drawn only when it has any. */}
+          {actor.kind === "vendor" ? <div className="mt-8"><StoreWarnings manage={false} /></div> : null}
 
-      {standing.length > 0 ? (
-        <section aria-labelledby="at-a-glance" className="mt-8">
-          <SectionHeading><span id="at-a-glance">{t("admin.atAGlance")}</span></SectionHeading>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {standing.map(tile => <Tile key={tile.label} tile={tile} />)}
-          </div>
-        </section>
+          {standing.length > 0 ? (
+            <section aria-labelledby="at-a-glance" className="mt-8">
+              <SectionHeading><span id="at-a-glance">{t("admin.atAGlance")}</span></SectionHeading>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {standing.map(tile => <Tile key={tile.label} tile={tile} />)}
+              </div>
+            </section>
+          ) : null}
+        </>
       ) : null}
     </>
   );

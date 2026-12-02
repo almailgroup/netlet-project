@@ -937,6 +937,18 @@ final class FixtureDecodingTests: XCTestCase {
     func testTheSellersDesk() async throws {
         let orders = try await client.call(API.deskOrders, .init(page: 1))
         XCTAssertFalse(orders.rows.isEmpty)
+        // Where each order stands, and how many are in each stage (`sellerDesk.ts`).
+        XCTAssertEqual(orders.counts?["all"], orders.total)
+        XCTAssertEqual(orders.rows.first?.stage, "toDo")
+        XCTAssertEqual(orders.rows.first?.toPack, 2)
+        let tiles = try await client.call(API.deskCounts)
+        XCTAssertEqual(tiles["toDo"], orders.counts?["toDo"])
+        XCTAssertEqual(PortalPage("/admin/orders?view=toDo"), .orders(view: "toDo"))
+        XCTAssertEqual(PortalPage("/admin/orders"), .orders(view: nil))
+        XCTAssertEqual(DeskStages.dialable("50001234"), "96550001234")
+        XCTAssertEqual(DeskStages.dialable("+965 5000 1234"), "96550001234")
+        XCTAssertNil(DeskStages.dialable("1234"))
+        XCTAssertEqual(DeskStages.shown("96550001234"), "+965 5000 1234")
         let detail = try await client.call(API.deskOrder, .init(orderId: orders.rows[0].id))
         XCTAssertEqual(detail?.order.reference, orders.rows[0].reference)
         XCTAssertTrue(detail?.order.mayRecordCash == true, "a cash order still owed records its cash once")

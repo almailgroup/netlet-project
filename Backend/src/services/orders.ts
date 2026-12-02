@@ -12,7 +12,9 @@
  * redirect, so they cannot be tested against a real database.
  */
 import { cleanParts, composeAddressLine, missingParts, partsProblems, type AddressParts } from "../../../Shared/commerce/kuwaitAddress.js";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { outer } from "./sqlRefs.js";
+import { DESK_VIEWS, MAX_DESK_SEARCH, deskStage, isDeskView, likeContains, referenceKey, toPackCount, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
 import {
   cartItemAddons,
   cartItems,
@@ -1474,24 +1476,107 @@ export type SellerOrderRow = {
    * only because nothing had ever called this.
    */
   orderTotal: string;
+  /** Where it stands on the reader's desk (`Shared/commerce/sellerDesk.ts`). */
+  stage: DeskStage;
+  /** How many of the reader's lines are still to be packed. */
+  toPack: number;
 };
+
+/**
+ * Whether an order holds a line the reader may see that `fulfilment` says
+ * something of: a store's own lines, every line for NetLet. The outer order is
+ * named through `outer()`, since this sits among selected fields too.
+ */
+function deskLines(vendorId: number | null, fulfilment: SQL) {
+  const scope = vendorId === null ? sql`` : sql` and desk_line.vendor_id = ${vendorId}`;
+  return sql`exists (select 1 from order_items as desk_line where desk_line.order_id = ${outer(orders.id)}${scope} and ${fulfilment})`;
+}
+
+/** `deskStage` (`Shared/commerce/sellerDesk.ts`) in SQL; `sellerDesk.test.ts` holds the two to one answer. */
+function deskStageSql(vendorId: number | null) {
+  const status = outer(orders.status);
+  const method = outer(orders.paymentMethod);
+  return sql<DeskStage>`(case
+    when ${status} = 'cancelled' then 'cancelled'
+    when not ${deskLines(vendorId, sql`desk_line.fulfilment <> 'cancelled'`)} then 'cancelled'
+    when ${status} <> 'refunded' and ${deskLines(vendorId, sql`desk_line.fulfilment in ('pending', 'preparing')`)} then 'toDo'
+    when ${status} <> 'refunded' and ${deskLines(vendorId, sql`desk_line.fulfilment = 'shipped'`)} then 'onTheWay'
+    when ${method} = 'cod' and ${status} = 'pending_payment' and ${deskLines(vendorId, sql`desk_line.fulfilment = 'delivered'`)} then 'toCollect'
+    else 'done' end)`;
+}
+
+/**
+ * What the desk's search finds: the reference however it is typed, the name
+ * it goes to, and a product or SKU among the reader's own lines. NetLet also
+ * finds an order by the shopper's email or phone, which a customer calling in
+ * gives; a store is not given those, so its search does not look in them.
+ */
+function deskSearchSql(term: string, vendorId: number | null) {
+  const lowered = term.toLowerCase();
+  const key = referenceKey(term);
+  const digits = term.replace(/\D/g, "");
+  const parts: SQL[] = [
+    sql`lower(coalesce(${outer(orders.contactName)}, '')) like ${likeContains(lowered)}`,
+    deskLines(vendorId, sql`(lower(desk_line.product_title) like ${likeContains(lowered)} or lower(coalesce(desk_line.sku, '')) like ${likeContains(lowered)})`),
+  ];
+  if (key) parts.push(sql`regexp_replace(upper(${outer(orders.reference)}), '[^0-9A-Z]', '', 'g') like ${likeContains(key)}`);
+  if (vendorId === null) {
+    parts.push(sql`lower(coalesce(${outer(orders.email)}, '')) like ${likeContains(lowered)}`);
+    if (digits.length >= 4) parts.push(sql`regexp_replace(coalesce(${outer(orders.contactPhone)}, ''), '[^0-9]', '', 'g') like ${likeContains(digits)}`);
+  }
+  return sql`(${sql.join(parts, sql.raw(" or "))})`;
+}
+
+type DeskRequest = { page?: number; pageSize?: number; view?: DeskView; q?: string };
+
+/**
+ * How many orders are in each stage, for whoever is asking — the desk's
+ * filter and the overview's "Orders to prepare" and "Cash to record" tiles.
+ */
+export async function deskCountsFor(actor: Actor, q?: string): Promise<Record<DeskView, number>> {
+  assertCan(actor, "orders.view", actor.kind === "vendor" ? actor.vendorId : undefined);
+  const counts = Object.fromEntries(DESK_VIEWS.map(view => [view, 0])) as Record<DeskView, number>;
+  const db = await getDb();
+  if (!db) return counts;
+  const vendorId = actor.kind === "vendor" ? actor.vendorId : null;
+  const term = q?.trim().slice(0, MAX_DESK_SEARCH);
+  const grouped = await db
+    .select({ stage: deskStageSql(vendorId), n: sql<number>`count(*)::int` })
+    .from(orders)
+    .where(and(
+      vendorId === null ? undefined : deskLines(vendorId, sql`true`),
+      term ? deskSearchSql(term, vendorId) : undefined,
+    ))
+    /* By position: the stage's expression carries its own parameters, and
+       written out twice they would be two expressions to Postgres. */
+    .groupBy(sql`1`);
+  for (const row of grouped) {
+    if (isDeskView(row.stage)) counts[row.stage] = row.n;
+    counts.all += row.n;
+  }
+  return counts;
+}
 
 export async function listOrdersFor(
   actor: Actor,
-  request: { page?: number; pageSize?: number } = {},
-): Promise<Page<SellerOrderRow>> {
+  request: DeskRequest = {},
+): Promise<Page<SellerOrderRow> & { counts: Record<DeskView, number> }> {
   assertCan(actor, "orders.view", actor.kind === "vendor" ? actor.vendorId : undefined);
 
   const db = await getDb();
-  if (!db) return emptyPage<SellerOrderRow>(request.pageSize);
+  if (!db) return { ...emptyPage<SellerOrderRow>(request.pageSize), counts: Object.fromEntries(DESK_VIEWS.map(view => [view, 0])) as Record<DeskView, number> };
 
-  const mine =
-    actor.kind === "vendor"
-      ? sql`exists (select 1 from ${orderItems} where ${orderItems.orderId} = ${orders.id} and ${orderItems.vendorId} = ${actor.vendorId})`
-      : undefined;
+  const vendorId = actor.kind === "vendor" ? actor.vendorId : null;
+  const term = request.q?.trim().slice(0, MAX_DESK_SEARCH);
+  const view = request.view && request.view !== "all" ? request.view : null;
+  const mine = and(
+    vendorId === null ? undefined : deskLines(vendorId, sql`true`),
+    term ? deskSearchSql(term, vendorId) : undefined,
+    view ? sql`${deskStageSql(vendorId)} = ${view}` : undefined,
+  );
 
-  const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(orders).where(mine);
-  const total = counted?.n ?? 0;
+  const counts = await deskCountsFor(actor, term);
+  const total = view ? counts[view] : counts.all;
 
   const pageSize = clampPageSize(request.pageSize);
   const page = clampPage(request.page ?? 1, total, pageSize);
@@ -1512,7 +1597,7 @@ export async function listOrdersFor(
     .limit(pageSize)
     .offset(offsetFor(page, pageSize));
 
-  if (rows.length === 0) return { rows: [], total, page, pageSize };
+  if (rows.length === 0) return { rows: [], total, page, pageSize, counts };
 
   const lines = await db
     .select({ orderId: orderItems.orderId, vendorId: orderItems.vendorId, lineTotal: orderItems.lineTotal, fulfilment: orderItems.fulfilment })
@@ -1526,6 +1611,8 @@ export async function listOrdersFor(
   return {
     rows: rows.map(row => {
       const own = lines.filter(line => line.orderId === row.id);
+      /* The lines the reader may see: a store its own, NetLet every one. */
+      const seen = vendorId === null ? own : own.filter(line => line.vendorId === vendorId);
       return {
         id: row.id,
         reference: row.reference,
@@ -1537,11 +1624,14 @@ export async function listOrdersFor(
           actor.kind === "vendor"
             ? addMoney(...own.filter(line => line.vendorId === actor.vendorId && isKept(line.fulfilment)).map(line => line.lineTotal))
             : owed?.get(row.id)?.owed ?? row.grandTotal,
+        stage: deskStage(row, seen),
+        toPack: toPackCount(seen),
       };
     }),
     total,
     page,
     pageSize,
+    counts,
   };
 }
 
@@ -1586,6 +1676,16 @@ export async function getOrderFor(actor: Actor, orderId: number) {
     // Not their order at all: a refusal, rather than an order with no lines,
     // which would confirm that the order exists.
     if (mine.length === 0) return null;
+    /* A store that carries its own parcels with no company on NetLet (3.3.13,
+       the board's `selfDelivered`) is the driver, and a driver calls the door:
+       it is told the number the shopper gave for that. Any other store hands
+       its parcel to somebody who already has it, so it is not. */
+    const [carrier] = await db
+      .select({ mode: vendors.deliveryMode, courierId: vendors.deliveryCourierId })
+      .from(vendors)
+      .where(eq(vendors.id, actor.vendorId))
+      .limit(1);
+    const carriesItself = carrier?.mode === "own" && carrier.courierId === null;
     const [slice] = sliceByVendor(
       mine.map(line => ({
         variantId: line.variantId ?? 0,
@@ -1629,6 +1729,7 @@ export async function getOrderFor(actor: Actor, orderId: number) {
         status: order.status,
         placedAt: order.placedAt,
         contactName: order.contactName,
+        contactPhone: carriesItself ? order.contactPhone : null,
         /* The seller is who hands the driver a parcel and takes the cash, so
            they need to know it is a cash order. It says how the shopper pays
            for their own goods and nothing about anybody else's. */

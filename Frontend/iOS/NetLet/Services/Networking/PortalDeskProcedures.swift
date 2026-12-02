@@ -11,6 +11,10 @@ extension API {
     /// server dropped).
     struct DeskPage: Encodable, Sendable {
         var page: Int?
+        /// A stage of the desk (`sellerDesk.ts`); nil is every order.
+        var view: String? = nil
+        /// What was typed into the desk's search.
+        var q: String? = nil
     }
 
     struct OrderIds: Encodable, Sendable {
@@ -34,7 +38,9 @@ extension API {
         let evidenceUrl: String?
     }
 
-    static let deskOrders = Procedure<DeskPage, PortalPageOf<DeskOrder>>(query: "orders.forSeller")
+    static let deskOrders = Procedure<DeskPage, DeskOrdersPage>(query: "orders.forSeller")
+    /// How many orders are in each stage of the reader's desk: the overview's tiles.
+    static let deskCounts = Procedure<NoInput, [String: Int]>(query: "orders.deskCounts")
     static let orderRisk = Procedure<OrderIds, [OrderRisk]>(query: "orders.risk")
     static let deskOrder = Procedure<OrderId, DeskOrderDetail?>(query: "orders.forSellerDetail")
     static let moveLine = Procedure<LineMove, Acknowledged>(mutation: "orders.setFulfilment")

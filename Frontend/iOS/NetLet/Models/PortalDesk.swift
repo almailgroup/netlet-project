@@ -23,6 +23,57 @@ struct DeskOrder: Decodable, Identifiable, Hashable, Sendable {
     let placedAt: Date
     let vendorCount: Int
     let orderTotal: Money
+    /// Where it stands on the reader's desk (`Shared/commerce/sellerDesk.ts`):
+    /// toDo, onTheWay, toCollect, done or cancelled. Nil from a server before it.
+    let stage: String?
+    /// How many of the reader's lines are still to be packed.
+    let toPack: Int?
+}
+
+/// A page of the desk, with how many orders are in each stage under the
+/// search (`counts`, keyed by `DeskStages.views`; nil from a server before it).
+struct DeskOrdersPage: Decodable, Sendable {
+    let rows: [DeskOrder]
+    let total: Int
+    let page: Int
+    let pageSize: Int
+    let counts: [String: Int]?
+}
+
+/// The desk's stages in the web's order (`DESK_VIEWS`), and what each is called.
+enum DeskStages {
+    static let views = ["all", "toDo", "onTheWay", "toCollect", "done", "cancelled"]
+
+    static func label(_ view: String) -> String {
+        switch view {
+        case "toDo": return "admin.deskToDo"
+        case "onTheWay": return "admin.deskOnTheWay"
+        case "toCollect": return "admin.deskToCollect"
+        case "done": return "admin.deskDone"
+        case "cancelled": return "admin.deskCancelled"
+        default: return "admin.deskAll"
+        }
+    }
+
+    /// The number the shopper gave the driver, as a phone dials it: an order
+    /// keeps a Kuwaiti number as its eight digits.
+    static func dialable(_ phone: String?) -> String? {
+        guard let phone else { return nil }
+        let digits = phone.filter(\.isASCIIDigitCharacter)
+        let full = digits.count == 8 ? "965" + digits : digits
+        return (10...15).contains(full.count) && full.first != "0" ? full : nil
+    }
+
+    /// `+965 5000 1234`, the way a number is read out (`displayNumber`).
+    static func shown(_ digits: String) -> String {
+        guard digits.count == 11, digits.hasPrefix("965") else { return "+" + digits }
+        let rest = Array(digits.dropFirst(3))
+        return "+965 \(String(rest[0..<4])) \(String(rest[4..<8]))"
+    }
+}
+
+private extension Character {
+    var isASCIIDigitCharacter: Bool { isASCII && isNumber }
 }
 
 /// How much attention an order wants (3.6.5), and the evidence behind it.
@@ -65,6 +116,8 @@ struct DeskOrderDetail: Decodable, Sendable {
         let status: String
         let placedAt: Date
         let contactName: String?
+        /// The shopper's number: NetLet's, and a store's that carries its own parcels.
+        let contactPhone: String?
         let paymentMethod: String?
         let addressLine: String?
         let addressNotes: String?

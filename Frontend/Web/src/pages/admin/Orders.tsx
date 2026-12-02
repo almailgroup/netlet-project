@@ -23,7 +23,7 @@ import { useFeature } from "@/hooks/useFeature";
 import { AdminShell, FRAME_FRESH_MS } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
@@ -38,10 +38,14 @@ import { mayMoveLine } from "@shared/commerce/netletFulfilment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
-import { Banknote, CalendarDays, ChevronDown, PackageCheck, ShieldAlert, Warehouse } from "lucide-react";
+import { Banknote, CalendarDays, ChevronDown, PackageCheck, Phone, Search, ShieldAlert, Warehouse } from "lucide-react";
+import { displayNumber } from "@shared/commerce/contact";
+import { phoneLink, supportNumber } from "@shared/commerce/support";
+import { DESK_STAGES, isDeskView, MAX_DESK_SEARCH, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
+import { useLocation, useSearch } from "wouter";
 import { useSlotWords } from "@/hooks/useSlotWords";
 import { CLAIM_WINDOW_DAYS, claimCeiling, MAX_CLAIM_DESCRIPTION } from "@shared/commerce/damageClaims";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PinLink } from "@/components/map/PinLink";
 import { useAlertsRead } from "@/hooks/useAlertsRead";
@@ -88,11 +92,74 @@ export default function AdminOrders() {
   return <AdminShell need="orders.view">{actor => <Orders actor={actor} />}</AdminShell>;
 }
 
+/* What each stage is called on the desk's filter. */
+const DESK_LABEL: Record<DeskView, MessageKey> = {
+  all: "admin.deskAll",
+  toDo: "admin.deskToDo",
+  onTheWay: "admin.deskOnTheWay",
+  toCollect: "admin.deskToCollect",
+  done: "admin.deskDone",
+  cancelled: "admin.deskCancelled",
+};
+
+/** A number stored as a Kuwaiti order keeps it (eight digits), as one a phone can dial. */
+function callable(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, "");
+  return supportNumber(digits.length === 8 ? `965${digits}` : digits);
+}
+
+/** How long the search waits for typing to pause before it asks. */
+const SEARCH_PAUSE_MS = 300;
+
 function Orders({ actor }: { actor: Actor }) {
   const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<number | null>(null);
-  const list = trpc.orders.forSeller.useQuery({ page }, { placeholderData: previous => previous });
+
+  /*
+   * Where orders stand, and what was searched, in the address: an overview
+   * tile opens the desk on "To pack", and a narrowed desk is one a link can
+   * keep. Replaced rather than pushed, so Back leaves the desk rather than
+   * stepping back through each letter typed.
+   */
+  const address = useSearch();
+  const [, navigate] = useLocation();
+  const params = new URLSearchParams(address);
+  const asked = params.get("view");
+  const view: DeskView = isDeskView(asked) ? asked : "all";
+  const term = (params.get("q") ?? "").trim().slice(0, MAX_DESK_SEARCH);
+  const write = (next: { view?: DeskView; q?: string }) => {
+    const query = new URLSearchParams();
+    const nextView = next.view ?? view;
+    const nextTerm = (next.q ?? term).trim();
+    if (nextView !== "all") query.set("view", nextView);
+    if (nextTerm) query.set("q", nextTerm);
+    const tail = query.toString();
+    setPage(1);
+    setOpen(null);
+    navigate(`/admin/orders${tail ? `?${tail}` : ""}`, { replace: true });
+  };
+
+  /* The box keeps what is typed; the address follows once typing pauses, and
+     never writes back over the box from its own search coming in. */
+  const [typed, setTyped] = useState(term);
+  useEffect(() => {
+    if (typed.trim() === term) return;
+    const timer = setTimeout(() => write({ q: typed }), SEARCH_PAUSE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed]);
+  useEffect(() => {
+    if (term !== typed.trim()) setTyped(term);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term]);
+
+  const list = trpc.orders.forSeller.useQuery(
+    { page, view: view === "all" ? undefined : view, q: term || undefined },
+    { placeholderData: previous => previous },
+  );
+  const counts = list.data?.counts;
 
   /*
    * How much attention each order wants (3.6.5), over the page already on
@@ -110,13 +177,56 @@ function Orders({ actor }: { actor: Actor }) {
     <>
       <PageHeader title={t("admin.orders")} description={t("admin.ordersNote")} />
 
+      {/* The search has a line of its own, so its hint is read whole, and the
+          stages follow it — drawn from the start, their counts filling in, so
+          the list does not move down when they arrive. */}
+      <div className="mb-4 flex flex-col gap-3">
+        <div className="relative min-w-0">
+          <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 ink-muted" aria-hidden />
+          <input
+            type="search"
+            value={typed}
+            maxLength={MAX_DESK_SEARCH}
+            onChange={event => setTyped(event.target.value)}
+            onKeyDown={event => { if (event.key === "Enter") write({ q: typed }); }}
+            aria-label={t("admin.deskSearch")}
+            /* What it finds, alone: "Search orders — " before it cut the list at
+               "pro" on a phone, and the box's name already says it searches. */
+            placeholder={t(actor.kind === "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint")}
+            className={`${fieldClass} ps-10`}
+          />
+        </div>
+        <Segmented
+          label={t("admin.deskStages")}
+          value={view}
+          onChange={next => write({ view: next })}
+          options={(["all", ...DESK_STAGES] as DeskView[]).map(option => ({
+            value: option,
+            label: t(DESK_LABEL[option]),
+            count: counts ? counts[option] : null,
+          }))}
+        />
+      </div>
+
       {list.isLoading ? (
         <SkeletonRows label={t("admin.loading")} />
       ) : (
         <QueryGate queries={[list]}>
           {() => {
             const rows = list.data?.rows ?? [];
-            if (rows.length === 0) return <EmptyState title={t("admin.ordersEmpty")} />;
+            if (rows.length === 0) {
+              if (!term && view === "all") return <EmptyState title={t("admin.ordersEmpty")} />;
+              return (
+                <EmptyState
+                  title={term ? t("admin.deskNoMatch", { term: isolate(term) }) : t("admin.deskNoneHere")}
+                  action={
+                    <button type="button" onClick={() => { setTyped(""); write({ view: "all", q: "" }); }} className={buttonClass.secondary}>
+                      {t("admin.deskShowAll")}
+                    </button>
+                  }
+                />
+              );
+            }
             return (
               <>
                 <ul className="space-y-2">
@@ -154,6 +264,8 @@ type Row = {
   placedAt: Date;
   orderTotal: string;
   vendorCount: number;
+  stage: DeskStage;
+  toPack: number;
 };
 
 const SIGNAL_LABEL: Record<string, MessageKey> = {
@@ -214,9 +326,18 @@ function OrderRow({ row, risk, open, onToggle }: { row: Row; risk?: OrderRisk; o
           </p>
         </div>
         <span className="flex flex-wrap items-center gap-2">
-          <Pill tone={row.status === "paid" ? "good" : row.status === "pending_payment" ? "warning" : "neutral"}>
-            {t(PAYMENT_LABEL[row.status] ?? "admin.orderPendingPayment")}
-          </Pill>
+          {/* What the order wants next, then how it is paid. A cancelled one
+              says only that, and one whose cash waits to be recorded says only
+              that: "Awaiting payment" beside "Cash to record" is one fact twice. */}
+          {row.stage === "toDo" ? <Pill tone="warning">{t("admin.deskToPack", { count: row.toPack })}</Pill> : null}
+          {row.stage === "onTheWay" ? <Pill tone="navy">{t("admin.deskOnTheWay")}</Pill> : null}
+          {row.stage === "toCollect" ? <Pill tone="warning">{t("admin.deskToCollect")}</Pill> : null}
+          {row.stage === "cancelled" ? <Pill tone="neutral">{t("admin.deskCancelled")}</Pill> : null}
+          {row.stage !== "cancelled" && row.stage !== "toCollect" ? (
+            <Pill tone={row.status === "paid" ? "good" : "neutral"}>
+              {t(PAYMENT_LABEL[row.status] ?? "admin.orderPendingPayment")}
+            </Pill>
+          ) : null}
           {/* A badge only when there is something to say: "low" on every row is
               an alert that never stops firing, which teaches people to stop
               reading the one that matters. */}
@@ -263,6 +384,7 @@ function OrderDetail({ orderId, reference }: { orderId: number; reference: strin
   const refresh = () => {
     void utils.orders.forSellerDetail.invalidate({ orderId });
     void utils.orders.forSeller.invalidate();
+    void utils.orders.deskCounts.invalidate();
   };
   /* The server's refusals are message keys ("the cash is in, refund it
      instead"); they were shown raw, as `orders.alreadySettled`. */
@@ -305,6 +427,16 @@ function OrderDetail({ orderId, reference }: { orderId: number; reference: strin
                   <p className="mt-1 text-[14px] leading-6 text-[#0a285a]">
                     <span dir="auto" className="font-semibold">{order.contactName ?? t("admin.orderNoName")}</span>
                     <br />
+                    {/* The number the shopper gave the driver: NetLet's, and a
+                        store's that carries its own parcels, the server says. */}
+                    {callable(order.contactPhone) ? (
+                      <>
+                        <a href={phoneLink(callable(order.contactPhone)!)} className="inline-flex items-center gap-1.5 font-semibold underline decoration-[#0a285a]/30 underline-offset-4">
+                          <Phone className="size-3.5" aria-hidden /><bdi dir="ltr">{displayNumber(callable(order.contactPhone)!)}</bdi>
+                        </a>
+                        <br />
+                      </>
+                    ) : null}
                     <span dir="auto">{order.addressLine ?? t("admin.orderNoAddress")}</span>
                     {order.addressNotes ? <><br /><span dir="auto" className="ink-muted">{order.addressNotes}</span></> : null}
                   </p>
@@ -333,7 +465,7 @@ function OrderDetail({ orderId, reference }: { orderId: number; reference: strin
                 ) : null}
               </div>
 
-              <h3 className="mt-5 text-[14px] font-bold text-[#0a285a]">{t("admin.orderLines")}</h3>
+              <h2 className="mt-5 text-[14px] font-bold text-[#0a285a]">{t("admin.orderLines")}</h2>
               <ul className="mt-2 divide-y divide-[#eef1f5] rounded-xl border border-[#e1e7ef]">
                 {lines.map(line => {
                   const state = line.fulfilment as FulfilmentState;
@@ -511,7 +643,7 @@ function TransitDamage({ orderId, lines }: { orderId: number; lines: { id: numbe
         file.mutate({ orderId, lineIds: chosen, amount: amount.trim() || ceiling, description, evidenceUrl: evidenceUrl.trim() || null });
       }}
     >
-      <h3 className="text-[14px] font-bold text-[#0a285a]">{t("claims.reportHeading")}</h3>
+      <h2 className="text-[14px] font-bold text-[#0a285a]">{t("claims.reportHeading")}</h2>
       <p className="mt-1 text-[13px] leading-5 text-[#536b8c]">{t("claims.reportNote")}</p>
       <fieldset id={`${formId}-lines`} className="mt-3" aria-describedby={shown("lines") ? `${formId}-lines-problem` : undefined}>
         <legend className="text-[13px] font-semibold text-[#0a285a]">{t("claims.whichItems")}</legend>

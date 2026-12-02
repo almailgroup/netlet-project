@@ -712,7 +712,9 @@ function resolve(path: string, rawInput: unknown): unknown {
        so the seller's desk is reachable and honestly empty — which is also the
        only state it could have without an order to act on. */
     case "orders.forSeller":
-      return { rows: [], total: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE };
+      return { rows: [], total: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE, counts: { all: 0, toDo: 0, onTheWay: 0, toCollect: 0, done: 0, cancelled: 0 } };
+    case "orders.deskCounts":
+      return { all: 0, toDo: 0, onTheWay: 0, toCollect: 0, done: 0, cancelled: 0 };
     case "orders.forSellerDetail":
       return null;
     case "orders.setFulfilment":

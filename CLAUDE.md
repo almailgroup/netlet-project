@@ -8904,6 +8904,31 @@ charging 0% commission is a tile in "Waiting on you"**: zero is a real
 instruction, but far more often a rate nobody set, and it costs every sale
 until somebody looks.
 
+**The orders desk is searched and narrowed by stage on the server**
+(`Shared/commerce/sellerDesk.ts` the rule, pure; `deskStageSql` and
+`deskSearchSql` in `services/orders.ts`). Each order is in one stage, read off
+the lines the reader may see — a store its own, NetLet every one — so the
+counts add up and a store is never told another seller's parcel is late:
+cancelled (the order, or every line the reader holds), toDo (a line pending or
+preparing), onTheWay (nothing to pack, a line shipped), toCollect (a cash order
+still `pending_payment` with something delivered: the cash that holds up the
+payout, the invoice and a referral) and done. The search is the reference
+however typed (`referenceKey`: letters and digits, upper-cased), the name it
+goes to, and a product or SKU among the reader's lines; **NetLet's people also
+by the shopper's phone or email, a store never**, since it is not given them.
+A term goes into `LIKE` through `likeContains`, so `%` and `_` are themselves.
+`orders.forSeller` takes `view` and `q` (optional, for an installed app) and
+answers `counts`; `orders.deskCounts` is the overview's "Orders to pack" and
+"Orders with cash to record", which open `/admin/orders?view=…`. The stage and
+the search live in the address, replaced rather than pushed. The stage is
+decided twice — in SQL to filter and count, by `deskStage` for each row drawn —
+and `sellerDesk.test.ts` classifies every order both ways, as NetLet and as
+each store. The app's desk (`PortalOrdersView`, `DeskStages`) is the same, and
+`PortalPage.orders(view:)` reads the tile's address. **A store that carries
+its own parcels with no company on NetLet is given the shopper's number** on
+its desk (`getOrderFor`'s `contactPhone`), the board's `selfDelivered` rule: it
+is the driver. Any other store's answer carries none.
+
 **The products list filters on the server and acts in bulk.** Store,
 department and stock level (sold out; at or under its own threshold) are query
 parameters like the search, for the reason the search is. Tick boxes select
@@ -9500,8 +9525,12 @@ in the cache and draw at once — and payouts the same way. A section under a
 list whose length is not known waits for that list: the stock page's recent
 movements and finance's cash-outs stood under the list's outline and were
 pushed off the screen when a long answer came (0.11 and 0.15 for NetLet at
-1024), so each is drawn once the list above it has answered.
-`portalLoading.test.ts` holds each. Left as it is: the sidebar's 20px as Inter
+1024), so each is drawn once the list above it has answered — and so is
+everything under the overview's dashboard (`dashboardSettled`): a store's
+warnings drew under the dashboard's outline, shorter than the figures, and were
+pushed off the screen when the dashboard landed after them (0.12 at 1440, one
+load in four, which a single sweep can miss — `.scratch/home-shift.mjs` loads it
+twelve times). `portalLoading.test.ts` holds each. Left as it is: the sidebar's 20px as Inter
 replaces the fallback and "Import from a spreadsheet" wraps.
 
 **Anything that moves money, rights or stock asks first** — cancelling an order

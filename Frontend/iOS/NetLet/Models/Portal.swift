@@ -180,7 +180,8 @@ enum PortalPage: Hashable, Sendable {
     case products(vendorId: Int?)
     case newProduct(vendorId: Int?)
     case product(Int)
-    case orders
+    /// The orders desk; `view` is a stage to open on (`?view=toDo`, `sellerDesk.ts`).
+    case orders(view: String?)
     case stock
     /// How many opened each product, in the app or on the website (migration 0084).
     case views
@@ -277,7 +278,7 @@ enum PortalPage: Hashable, Sendable {
             self = .guide(id)
         case 1:
             switch rest[0] {
-            case "orders": self = .orders
+            case "orders": self = .orders(view: query["view"])
             case "stock": self = .stock
             case "views": self = .views
             case "offers": self = .offers

@@ -122,6 +122,10 @@ struct PortalHomeView: View {
             return tiles
         }
         add("devices.waitingTile", waiting["devices"], "/admin/devices")
+        // The desk's own stages (`sellerDesk.ts`): what is to pack, and what has
+        // arrived with its cash not yet recorded, which holds up the payout.
+        add("admin.deskToDoTile", waiting["deskToDo"], "/admin/orders?view=toDo")
+        add("admin.deskToCollectTile", waiting["deskToCollect"], "/admin/orders?view=toCollect")
         add("admin.applications", waiting["applications"], "/admin/applications")
         if let counts {
             if actor.can("product.review") {
@@ -222,6 +226,7 @@ struct PortalHomeView: View {
             let heldReviews = count("fraud.view") { try await api.call(API.waitingReviewCount) }
             /* Devices asking for an administrator's rights, waiting on the owner alone. */
             let devices = count("platform.devices") { try await api.call(API.devicesWaiting) }
+            let desk = start(who.can("orders.view", vendorId: own)) { try await api.call(API.deskCounts) }
             counts = await overview.value
             health = await score.value ?? nil
             warnings = await standing.value ?? warnings
@@ -246,6 +251,7 @@ struct PortalHomeView: View {
                 "fraudOrders": alerts?.orders, "fraudWatch": alerts?.watch,
                 "reviewsWaiting": await heldReviews.value,
                 "devices": await devices.value,
+                "deskToDo": await desk.value?["toDo"], "deskToCollect": await desk.value?["toCollect"],
                 "sponsorsForNetLet": await sponsors.value?.forNetLet, "sponsorsToPay": await sponsors.value?.toPay,
                 "bundlesAsked": await askedBundles.value?.count,
             ]

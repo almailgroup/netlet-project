@@ -115,3 +115,19 @@ describe("pages whose lower sections waited under a growing list", () => {
     expect(source).toMatch(/\{reading \? <SkeletonCards count=\{3\}/);
   });
 });
+
+describe("the overview's sections under the dashboard", () => {
+  /* The store's warnings drew under the dashboard's outline, which is shorter
+     than the figures, and were pushed off the screen when the dashboard landed
+     after them: a 0.12 layout shift at 1440, one load in four. */
+  it("wait for the dashboard before they are drawn", () => {
+    const source = readFileSync(new URL("./Overview.tsx", import.meta.url), "utf8");
+    expect(source).toMatch(/const dashboardSettled = !mayMoney \|\| Boolean\(board\.data\) \|\| failedToLoad\(board\);/);
+    const gate = source.indexOf("{dashboardSettled ? (");
+    expect(gate).toBeGreaterThan(-1);
+    for (const section of ["<HealthPanel", "<StoreWarnings", 'id="at-a-glance"']) {
+      expect(source.indexOf(section, gate), section).toBeGreaterThan(gate);
+      expect(source.lastIndexOf(section), section).toBeGreaterThan(gate);
+    }
+  });
+});

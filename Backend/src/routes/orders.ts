@@ -18,6 +18,7 @@ import {
   cancelOrderForShopper,
   FulfilmentRefused,
   getOrderFor,
+  deskCountsFor,
   listOrdersFor,
   listOrdersForUser,
   orderForShopper,
@@ -44,6 +45,7 @@ import { PAYMENT_METHODS } from "../../../Shared/commerce/payment.js";
 import { MAX_HELD_CLAIMS } from "../../../Shared/commerce/wishlist.js";
 import { MAX_PRODUCT_REFERRALS } from "../../../Shared/commerce/referral.js";
 import { FULFILMENT_STATES } from "../../../Shared/commerce/fulfilment.js";
+import { DESK_VIEWS } from "../../../Shared/commerce/sellerDesk.js";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 import { trackOrder, TrackingError } from "../services/tracking.js";
@@ -497,10 +499,22 @@ export const ordersRouter = router({
    * scope themselves by vendor and guard beside the query; this is the missing
    * half.
    */
+  /* `view` and `q` are optional, so an app built before them still reads
+     the whole desk; the search is cut to what the desk takes rather than
+     refused, since a pasted line is not a mistake worth an error. */
   forSeller: protectedProcedure
-    .input(z.object({ page: z.number().int().min(1).optional(), pageSize: z.number().int().min(1).max(100).optional() }).optional())
+    .input(z.object({
+      page: z.number().int().min(1).optional(),
+      pageSize: z.number().int().min(1).max(100).optional(),
+      view: z.enum(DESK_VIEWS).optional(),
+      q: z.string().max(400).optional(),
+    }).optional())
     .query(async ({ ctx, input }) => guard(async () =>
       listOrdersFor(await resolveActor(ctx.user), input ?? {}))),
+
+  /** How many orders are in each stage of the reader's desk: the overview's tiles. */
+  deskCounts: protectedProcedure
+    .query(async ({ ctx }) => guard(async () => deskCountsFor(await resolveActor(ctx.user)))),
 
   /**
    * One order, as whoever is asking may see it.

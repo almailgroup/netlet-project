@@ -8,18 +8,42 @@ import SwiftUI
 /// and how much attention each one wants.
 struct PortalOrdersView: View {
     @State private var page = 1
-    @State private var orders: PortalPageOf<DeskOrder>?
+    @State private var orders: DeskOrdersPage?
     @State private var risk: [Int: OrderRisk] = [:]
     @State private var failed: APIError?
     @State private var open: Int?
+    @State private var view: String
+    @State private var search = ""
+    /// The search waiting for typing to pause, cancelled by the next letter.
+    @State private var searching: Task<Void, Never>?
+
+    /// `initialView` is a stage to open on, from the address
+    /// (`/admin/orders?view=toDo`): an overview tile's way in.
+    init(initialView: String? = nil) {
+        _view = State(initialValue: initialView.flatMap { DeskStages.views.contains($0) ? $0 : nil } ?? "all")
+    }
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
         PortalScreen(title: l.t("admin.orders"), intro: l.t("admin.ordersNote"), refresh: { await load() }) {
+            filters
             if let orders {
                 if orders.rows.isEmpty {
-                    PortalEmpty(text: l.t("admin.ordersEmpty"))
+                    if search.trimmingCharacters(in: .whitespaces).isEmpty && view == "all" {
+                        PortalEmpty(text: l.t("admin.ordersEmpty"))
+                    } else {
+                        VStack(spacing: 12) {
+                            PortalEmpty(text: search.trimmingCharacters(in: .whitespaces).isEmpty
+                                ? l.t("admin.deskNoneHere")
+                                : l.t("admin.deskNoMatch", ["term": search.trimmingCharacters(in: .whitespaces)]))
+                            Button(l.t("admin.deskShowAll")) {
+                                search = ""
+                                view = "all"
+                            }
+                            .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
+                        }
+                    }
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(orders.rows) { row in
@@ -42,12 +66,51 @@ struct PortalOrdersView: View {
             }
         }
         .task { await load() }
+        .onChange(of: view) { page = 1; open = nil; Task { await load() } }
+        .onChange(of: search) {
+            searching?.cancel()
+            searching = Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+                page = 1
+                open = nil
+                await load()
+            }
+        }
+    }
+
+    /// The search, and where orders stand with how many are in each — the
+    /// web's desk (`sellerDesk.ts`): a store finds an order by its reference,
+    /// the name, a product or SKU; NetLet also by the shopper's phone or email.
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Brand.muted)
+                TextField(l.t("admin.deskSearch"), text: $search)
+                    .font(.inter(16))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.search)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(l.t("admin.deskSearch"))
+            .accessibilityHint(l.t(app.session.seller?.kind == "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint"))
+            PortalSegmented(label: l.t("admin.deskStages"), value: $view, options: DeskStages.views.map { stage in
+                let count = orders?.counts?[stage]
+                return (stage, count.map { "\(l.t(DeskStages.label(stage))) \(latin(String($0)))" } ?? l.t(DeskStages.label(stage)))
+            })
+        }
     }
 
     private func load() async {
         let api = app.services.api
+        let term = String(search.trimmingCharacters(in: .whitespaces).prefix(80))
         do {
-            let found = try await api.call(API.deskOrders, .init(page: page))
+            let found = try await api.call(API.deskOrders, .init(page: page, view: view == "all" ? nil : view, q: term.isEmpty ? nil : term))
             orders = found
             failed = nil
             // The signals name other accounts' behaviour, so only an administrator asks.
@@ -86,8 +149,19 @@ private struct DeskOrderCard: View {
                         Text(row.reference).font(.inter(15, .bold)).foregroundStyle(Brand.navy).environment(\.layoutDirection, .leftToRight)
                         Text([OrderWording.date(row.placedAt, language: l.current), row.vendorCount > 1 ? l.t("admin.orderSellers", ["count": "\(row.vendorCount)"]) : nil].compactMap { $0 }.joined(separator: " · "))
                             .font(.inter(13)).foregroundStyle(Brand.muted)
-                        HStack(spacing: 6) {
-                            StatusPill(label: l.t(DeskWords.payment(row.status)), tone: .portal(row.status == "paid" ? "good" : row.status == "pending_payment" ? "warning" : "neutral"))
+                        FlowLayout(spacing: 6) {
+                            // What the order wants next, then how it is paid; a
+                            // cancelled one, or one whose cash waits, says only that.
+                            switch row.stage {
+                            case "toDo": StatusPill(label: l.t("admin.deskToPack", ["count": latin(String(row.toPack ?? 0))]), tone: .portal("warning"))
+                            case "onTheWay": StatusPill(label: l.t("admin.deskOnTheWay"), tone: .portal("navy"))
+                            case "toCollect": StatusPill(label: l.t("admin.deskToCollect"), tone: .portal("warning"))
+                            case "cancelled": StatusPill(label: l.t("admin.deskCancelled"), tone: .portal("neutral"))
+                            default: EmptyView()
+                            }
+                            if row.stage != "cancelled" && row.stage != "toCollect" {
+                                StatusPill(label: l.t(DeskWords.payment(row.status)), tone: .portal(row.status == "paid" ? "good" : row.stage == nil && row.status == "pending_payment" ? "warning" : "neutral"))
+                            }
                             // A badge only when there is something to say: "low" on every
                             // row is an alert that never stops firing.
                             if let risk, risk.risk != "low" {
@@ -173,6 +247,16 @@ private struct DeskOrderDetailView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(l.t("admin.orderDeliverTo")).font(.inter(13, .semibold)).foregroundStyle(Brand.muted)
                 Text(order.contactName ?? l.t("admin.orderNoName")).font(.inter(14, .semibold)).foregroundStyle(Brand.navy)
+                // The number the shopper gave the driver: NetLet's, and a store's
+                // that carries its own parcels, the server says.
+                if let number = DeskStages.dialable(order.contactPhone) {
+                    Button {
+                        if let url = URL(string: "tel:+\(number)") { openURL(url) }
+                    } label: {
+                        Label(latin(DeskStages.shown(number)), systemImage: "phone").font(.inter(14, .semibold)).foregroundStyle(Brand.navy)
+                    }
+                    .buttonStyle(.tap)
+                }
                 Text(order.addressLine ?? l.t("admin.orderNoAddress")).font(.inter(14)).foregroundStyle(Brand.navy).fixedSize(horizontal: false, vertical: true)
                 if let notes = order.addressNotes, !notes.isEmpty {
                     Text(notes).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)

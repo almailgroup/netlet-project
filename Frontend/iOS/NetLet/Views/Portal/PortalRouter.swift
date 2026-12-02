@@ -12,7 +12,7 @@ struct PortalRouter: View {
         case .products(let vendorId): PortalProductsView(vendorId: vendorId)
         case .newProduct(let vendorId): NewListingView(vendorId: vendorId)
         case .product(let id): PortalProductEditorView(productId: id)
-        case .orders: PortalOrdersView()
+        case .orders(let view): PortalOrdersView(initialView: view)
         case .stock: PortalStockView()
         case .views: PortalViewsView()
         case .offers: PortalOffersView()
