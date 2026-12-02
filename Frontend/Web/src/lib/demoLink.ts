@@ -287,6 +287,9 @@ function resolve(path: string, rawInput: unknown): unknown {
     case "commerce.bestsellers":
     case "commerce.trending":
       return [];
+    /* NetLet Groceries is the app's; the invented catalogue holds no groceries. */
+    case "commerce.groceries":
+      return { products: [], aisles: {} };
     case "commerce.brands": {
       const counts = new Map<string, number>();
       for (const product of demoCatalog) {

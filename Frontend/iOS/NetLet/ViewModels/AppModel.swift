@@ -187,6 +187,12 @@ final class AppModel {
     let viewSources = ViewSources()
     /// The home page's catalogue and shelves, shared with the header and the categories page.
     let shelf: HomeShelf
+    /// NetLet Groceries' shelf, its aisle and its search (`GroceriesModel`).
+    let groceries: GroceriesModel
+    /// The home tab shows NetLet Groceries, on the owner's word: the grocery
+    /// button in the home page's start corner switches to it and back. Kept
+    /// while the app runs, never across launches.
+    var inGroceries = false
     /// Face ID's keys on this phone, which account each signs in to, and the
     /// offer after signing in (`FaceIDModel`).
     let faceID: FaceIDModel
@@ -406,6 +412,7 @@ final class AppModel {
         saved = SavedModel(account: services.account, defaults: cartDefaults)
         viewed = RecentlyViewed(defaults: cartDefaults)
         shelf = HomeShelf(catalog: services.catalog, warm: HomeShelf.warmPhotos(resolve: services.configuration.resolve))
+        groceries = GroceriesModel(api: services.api)
         // The recorded demo has no Secure Enclave to sign with: a phone that
         // pretends, so the screenshots show the tile and the card.
         faceID = isDemo ? FaceIDModel(keychain: DemoKeychain(), defaults: Self.demoFaceIDDefaults()) : FaceIDModel(keychain: SecureEnclaveKeychain(), defaults: cartDefaults)
@@ -551,6 +558,10 @@ final class AppModel {
             guard let value else { return }
             selectedTab = .home
             homePath = NavigationPath([Route.product(handle: value)])
+        case "groceries":
+            // NetLet Groceries, as the home page's grocery button opens it.
+            selectedTab = .home
+            inGroceries = true
         case "tabBarAway":
             // The home page with the tab bar slid away, as a scroll down leaves
             // it — the picture that says the slide moves the bar on this iOS.
@@ -850,6 +861,19 @@ final class AppModel {
     func goHome() {
         homePath = NavigationPath()
         selectedTab = .home
+    }
+
+    /// The grocery button's press (`GroceriesSwitch`): NetLet Groceries on the
+    /// home tab, or back to NetLet, from the top of the tab's own stack.
+    /// Leaving forgets the aisle and the words typed, so coming back opens on
+    /// every grocery.
+    func switchGroceries(_ on: Bool) {
+        homePath = NavigationPath()
+        inGroceries = on
+        if !on {
+            groceries.term = ""
+            groceries.aisle = nil
+        }
     }
 
     /// The Categories tab, opened on one department — its subcategories

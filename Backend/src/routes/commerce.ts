@@ -25,6 +25,7 @@ import {
   getCart,
   getCollectionByHandle,
   getProductByHandle,
+  listGroceries,
   getStorePage,
   listCollections,
   listProducts,
@@ -187,6 +188,14 @@ export const commerceRouter = router({
         return getCollectionByHandle(input.handle, input.locale ?? "en");
       }),
   }),
+  /**
+   * NetLet Groceries' shelf (`listGroceries`): the grocery products, newest
+   * first, and each one's aisle by its id. What the app's grocery button on
+   * the home page switches to.
+   */
+  groceries: publicProcedure
+    .input(z.object({ locale: localeSchema }).optional())
+    .query(({ input }) => listGroceries(input?.locale ?? "en")),
   /**
    * Bundles a shopper could buy (3.3.11).
    *

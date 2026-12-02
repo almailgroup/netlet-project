@@ -527,6 +527,42 @@ export async function listProducts(
   return rows.map(row => shape(row, vendorById, categoryById, options.locale ?? "en", scoreById));
 }
 
+/** How many of the newest grocery products NetLet Groceries is handed. */
+export const GROCERY_SHELF_LIMIT = 200;
+
+/**
+ * NetLet Groceries' shelf, on the owner's word: the app's home page has a
+ * grocery button that switches to it, showing grocery products alone.
+ *
+ * Grocery is not one of the shop's departments (`Department.shop`), so its
+ * products are shaped as the shop shapes them — on sale under no department
+ * — and each one's aisle is answered beside them, by the same rule a
+ * department's subcategory is (`subcategoryFor`: the seller's "Type", else
+ * its words), keyed by the product's id. Only what the shop would show, the
+ * newest first, new and never refurbished.
+ */
+export async function listGroceries(locale: LocalePick = "en"): Promise<{ products: Product[]; aisles: Record<string, string> }> {
+  const db = await getDb();
+  if (!db) return { products: [], aisles: {} };
+  const [grocery] = await db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.slug, "grocery")).limit(1);
+  if (!grocery) return { products: [], aisles: {} };
+  const rows = await publishedCatalog({ limit: GROCERY_SHELF_LIMIT, categoryId: grocery.id, condition: "new" });
+  const { vendorById, categoryById, scoreById } = await contextFor(db, rows);
+  const aisles: Record<string, string> = {};
+  const products = rows.map(row => {
+    const product = shape(row, vendorById, categoryById, locale, scoreById);
+    const aisle = subcategoryFor({
+      department: "Grocery",
+      titles: [row.title, row.titleAr],
+      tags: row.tags,
+      type: valueOf(row.attributes ?? [], "type"),
+    });
+    if (aisle) aisles[product.id] = aisle;
+    return product;
+  });
+  return { products, aisles };
+}
+
 /**
  * Named products, in the order named, dropping any the shelf would not show —
  * a draft, a suspended store's. What a sponsored placement draws (3.3.15).

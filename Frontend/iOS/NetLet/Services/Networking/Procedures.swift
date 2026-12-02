@@ -68,6 +68,8 @@ enum API {
     }
 
     static let products = Procedure<ProductList, [Product]>(query: "commerce.products.list")
+    /// NetLet Groceries' shelf: the grocery products and each one's aisle.
+    static let groceries = Procedure<LocaleOnly, GroceryShelf>(query: "commerce.groceries")
     /// The home page's Bestsellers: units sold over the last ninety days.
     static let bestsellers = Procedure<LocaleOnly, [Product]>(query: "commerce.bestsellers")
     /// The home page's Trending: what was bought, bagged, hearted and wished for this week.

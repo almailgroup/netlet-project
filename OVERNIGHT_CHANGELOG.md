@@ -1115,6 +1115,16 @@ was fixed and walked again after.
      Website and app alike. Eight server tests, written first and failing
      on the old step; walked in a browser at three widths in both
      languages, from a shop page and from checkout.
+124. **NetLet Groceries in the app**, on the owner's word. A green grocery
+     button sits in the home page's bottom-left corner (bottom-right in
+     Arabic, across from "Need help?"). Pressing it switches the home page to
+     NetLet Groceries: grocery products only, under a green band, with a row
+     of aisles (fruit and vegetables, dairy and eggs, bakery and so on, each
+     with its picture) and the search box searching groceries alone. The
+     button then shows the NetLet roof and switches back. A new server read
+     lists the grocery products with their aisles; it is tested against a
+     real database, and the app's rule, its recording and the button are
+     tested in both languages.
 
 
 #### Left for the owner (found tonight, not changed)

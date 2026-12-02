@@ -67,6 +67,13 @@ enum Brand {
     static let renewed = Color(light: 0x1F4D36, dark: 0x8ED3AD)
     static let renewedFill = Color(light: 0xE3F1E8, dark: 0x163428)
     static let renewedWash = Color(light: 0xF1F8F4, dark: 0x102219)
+    /// NetLet Groceries' green: the grocery switch's disc and the band at the
+    /// top of its page, under white (5.4:1), the same in either scheme.
+    static let grocery = Color(red: 31 / 255, green: 122 / 255, blue: 63 / 255)
+    /// Words and rims in NetLet Groceries' green on the page (6.5:1 on white).
+    static let groceryInk = Color(light: 0x1B6B37, dark: 0x8ED3A0)
+    /// The pale green under NetLet Groceries' "All" aisle.
+    static let groceryWash = Color(light: 0xE8F4EC, dark: 0x153222)
     static let danger = Color(light: 0x8C2F22, dark: 0xFF8E7E)
     /// The shop's red made deep enough to read straight on the floating glass
     /// (#7f1d1d, 4.8:1 over black behind an even 70% tint, where `danger` is 3.9).

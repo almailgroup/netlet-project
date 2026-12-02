@@ -78,6 +78,9 @@ struct ShopPage<Content: View>: View {
     /// Which part of the shop this page is, for a product opened from it
     /// (`Shared/commerce/productViews.ts`' sources); nil is the tab's own.
     var viewSource: String? = nil
+    /// The grocery button in the start corner, across from the assistant —
+    /// the home page's alone (`GroceriesSwitch`, on the owner's word).
+    var groceriesSwitch = false
     @ViewBuilder var content: () -> Content
 
     @Environment(AppModel.self) private var app
@@ -144,7 +147,7 @@ struct ShopPage<Content: View>: View {
                     // between 2,452 and 3,700-odd every frame or two until the
                     // page stood still and was put back at its top
                     // (`ScrollingUITests`). Padding and an overlay are not rows.
-                    .padding(.bottom, app.assistantOn ? 64 : 0)
+                    .padding(.bottom, app.assistantOn || groceriesSwitch ? 64 : 0)
                     .overlay(alignment: .bottom) { PageFootMarker() }
                     .modifier(ScrollContentPlace(space: ShopPageTop.space, viewport: screen.size.height, changed: follow))
                 }
@@ -154,6 +157,11 @@ struct ShopPage<Content: View>: View {
                 .modifier(OptionalRefresh(action: refresh))
                 .modifier(NoBottomEdge())
                 .scrollDismissesKeyboard(.interactively)
+                // Switched to NetLet Groceries or back: the other shop opens at its top.
+                .onChange(of: app.inGroceries) { _, _ in
+                    guard groceriesSwitch else { return }
+                    proxy.scrollTo(ShopPageTop.id, anchor: .top)
+                }
             }
         }
         .background(Brand.ground.ignoresSafeArea())
@@ -162,6 +170,17 @@ struct ShopPage<Content: View>: View {
             if UITestHooks.on {
                 ScrollTraceMarker().allowsHitTesting(false)
             }
+        }
+        .overlay(alignment: .bottomLeading) {
+            ZStack(alignment: .bottomLeading) {
+                if groceriesSwitch && settled && !app.searchOpen {
+                    GroceriesSwitch()
+                        .padding(.leading, 16)
+                        .padding(.bottom, 16)
+                        .floatsAtFoot()
+                }
+            }
+            .animation(still ? nil : .easeOut(duration: 0.2), value: groceriesSwitch && settled && !app.searchOpen)
         }
         .overlay(alignment: .bottomTrailing) {
             // The button's own animation, never the page's: on the whole page

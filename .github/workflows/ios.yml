@@ -335,6 +335,8 @@ jobs:
             # An order on its way on the Lock Screen and in the Dynamic Island, as the widget extension draws it.
             shot 121-live-activity "$lang" liveActivityProbe ""
             shot 122-widgets "$lang" widgetProbe ""
+            # NetLet Groceries, switched to by the home page's grocery button.
+            shot 123-groceries "$lang" groceries ""
           done
           # Dark mode (Preferences' Appearance): a screen of each kind in the
           # dark colours, every one in English and the busiest in Arabic, so

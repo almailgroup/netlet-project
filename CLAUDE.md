@@ -10333,6 +10333,39 @@ no Grocery tile, row, link, filter or heading anywhere, the old address landing
 on everything, the honey suggested by search and its page buyable with no
 department in its breadcrumb, axe clean and no sideways scroll.
 
+**NetLet Groceries is the app's, behind a grocery button on its home page, on
+the owner's word** ("add a grocery icon to the bottom left of the app in the
+homepage; when you tap on it, it would switch to NetLet Groceries, and will
+only show the grocery products"). The button (`GroceriesSwitch`,
+`Views/Home/GroceriesView.swift`) floats in the home page's start corner — the
+left in English, the right in Arabic, across from "Need help?" — glass round a
+green disc with a basket (`Brand.grocery`, white on it 5.4:1), riding down with
+the tab bar and stepping aside for the keyboard (`floatsAtFoot`); `ShopPage`
+draws it where `groceriesSwitch` is set, the home page alone. A press switches
+the home tab to NetLet Groceries (`AppModel.inGroceries`, kept while the app
+runs and never across launches; `switchGroceries`), and the disc becomes
+NetLet's navy with its roof, "Back to NetLet", which switches back. **NetLet
+Groceries shows grocery products and nothing else**: `commerce.groceries`
+(`listGroceries` in `services/catalog.ts`) is the grocery department's
+published products, the newest `GROCERY_SHELF_LIMIT` (200), shaped as the shop
+shapes them — under no department — with each one's aisle answered beside them
+by its id (`subcategoryFor` with the grocery department: the seller's "Type",
+else its words). The page (`GroceriesHome`) is a green band naming it with how
+many products it holds, the aisles that hold something as a row of picture
+tiles ("All" first, the grocery subcategories' own pictures, the one chosen
+rimmed in green), and the products as the shop's grid; the header's field
+becomes "Search groceries", narrowing the page by `SearchRank.textsMatch`
+(`GroceryAisles`, tested on the recorded shelf). With no grocery products it
+says so and offers the way back. The website has none yet: the owner asked for
+the app. `groceries.test.ts` holds the server's read against a real Postgres
+(only published products of approved stores, each aisle, no department);
+`GroceriesTests` the app's rule on the recording (`demo.commerce.groceries.json`,
+recorded off a local server holding eleven grocery products whose photos are
+their aisles' own pictures); `GroceriesUITests` presses the button in both
+languages, checks its corner, an aisle narrowing the page and the way back; the
+CI photographs it (`123-groceries`, `-NetLetOpen groceries`). Not yet seen on a
+phone from this sandbox.
+
 **Every subcategory has a picture of its own, a file, on the owner's word**
 ("there you go, add all these for the sub-category and push it to netlet app
 and the website"): the owner had all thirty-five made in the department

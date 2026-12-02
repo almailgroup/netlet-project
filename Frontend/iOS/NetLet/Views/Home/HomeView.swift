@@ -17,19 +17,39 @@ struct HomeView: View {
 
     var body: some View {
         let shelf = app.shelf
-        ShopPage(root: true, refresh: { await shelf.load(language: l.current, force: true) }, viewSource: "home") {
-            // **One block, not a row per shelf**, and that is the home page's
-            // scrolling, on the owner's word ("I can't scroll, it stops"). In
-            // the frame's lazy stack every shelf was a row of its own, made as
-            // it neared the screen and thrown away once it was well past — and
-            // the paid banners, the sponsored shelf, "Picked for you" and the
-            // guides each start empty and fill from their own read, so every
-            // one came back at no height and grew again under the finger,
-            // over and over, and a flick never reached the foot of the page
-            // (`ScrollingUITests`). Held as one, they are made once while the
-            // page is open; the page is a couple of dozen cards, so there is
-            // nothing to save by making them late. The search row still pins.
-            VStack(alignment: .leading, spacing: 0) { homeShelves(shelf) }
+        let groceryShelf = app.groceries
+        @Bindable var groceries = app.groceries
+        // NetLet Groceries, while the grocery button has switched to it: the
+        // header's field searches the groceries alone (`GroceriesHome`).
+        let inGroceries = app.inGroceries
+        let language = l.current
+        ShopPage(
+            root: true,
+            refresh: {
+                if inGroceries { await groceryShelf.load(language: language, force: true) } else { await shelf.load(language: language, force: true) }
+            },
+            pageSearch: inGroceries ? PageSearch(text: $groceries.term, placeholder: "ios.groceries.search") : nil,
+            viewSource: "home",
+            groceriesSwitch: true
+        ) {
+            if inGroceries {
+                GroceriesHome()
+                    .transition(.opacity)
+            } else {
+                // **One block, not a row per shelf**, and that is the home page's
+                // scrolling, on the owner's word ("I can't scroll, it stops"). In
+                // the frame's lazy stack every shelf was a row of its own, made as
+                // it neared the screen and thrown away once it was well past — and
+                // the paid banners, the sponsored shelf, "Picked for you" and the
+                // guides each start empty and fill from their own read, so every
+                // one came back at no height and grew again under the finger,
+                // over and over, and a flick never reached the foot of the page
+                // (`ScrollingUITests`). Held as one, they are made once while the
+                // page is open; the page is a couple of dozen cards, so there is
+                // nothing to save by making them late. The search row still pins.
+                VStack(alignment: .leading, spacing: 0) { homeShelves(shelf) }
+                    .transition(.opacity)
+            }
         }
         // When the shelves arrived, for a UI test's scroll trace alone.
         .onChange(of: Self.stage(of: shelf.catalogue), initial: true) { _, stage in
