@@ -223,7 +223,7 @@ function Dispatch({ actor }: { actor: Actor }) {
                                 is the only answer, and for an admin the select is. */}
                             {mayAssign && !parcel.selfDelivered ? null : (
                               <span className="text-[13px] ink-muted">
-                                {parcel.selfDelivered ? t("dispatch.storeDelivers") : parcel.courierName ? t("dispatch.assignedTo", { name: parcel.courierName }) : t("dispatch.unassigned")}
+                                {parcel.selfDelivered ? t("dispatch.storeDelivers") : parcel.courierName ? t("dispatch.assignedTo", { name: isolate(parcel.courierName) }) : t("dispatch.unassigned")}
                               </span>
                             )}
                           </p>

@@ -23,4 +23,11 @@ describe("a parcel's heading on the dispatch board", () => {
     expect(app).toMatch(/"seller": firstStrong\(parcel\.vendorName/);
     expect(app).toMatch(/"where": parcel\.destination\?\.label\.map\(firstStrong\)/);
   });
+
+  /* "يحمله Swift Delivery": the company's Latin name in an Arabic sentence,
+     found by the same reading, as the driver. */
+  it("isolates the company carrying it, on both", () => {
+    expect(web).toMatch(/t\("dispatch\.assignedTo", \{ name: isolate\(parcel\.courierName\) \}\)/);
+    expect(app).toMatch(/l\.t\("dispatch\.assignedTo", \["name": firstStrong\(\$0\)\]\)/);
+  });
 });

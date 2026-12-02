@@ -1336,6 +1336,11 @@ themselves): clean but for one shift, below.
 157. **The damage claims desk says when it reached its hundred** (website and
      app): it lists the newest 100 claims of a tab and said nothing past
      them. The 100 is the shared rule's now, which both read.
+158. **The portal swept as a delivery company's driver and as a store's
+     staff** (website), the two ranks never swept before: both clean at 390
+     and 1440 in both languages. Reading the Arabic board as the driver found
+     the company's Latin name unset in "يحمله Swift Delivery"; it is set
+     apart now on both platforms, as the store and the address already were.
 
 
 #### Left for the owner (found tonight, not changed)

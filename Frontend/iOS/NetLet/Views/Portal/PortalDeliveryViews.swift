@@ -116,7 +116,7 @@ struct PortalDispatchView: View {
                 }
                 if !mayAssign || parcel.selfDelivered == true {
                     Text(parcel.selfDelivered == true ? l.t("dispatch.storeDelivers")
-                         : parcel.courierName.map { l.t("dispatch.assignedTo", ["name": $0]) } ?? l.t("dispatch.unassigned"))
+                         : parcel.courierName.map { l.t("dispatch.assignedTo", ["name": firstStrong($0)]) } ?? l.t("dispatch.unassigned"))
                         .font(.inter(12)).foregroundStyle(Brand.muted)
                 }
             }
