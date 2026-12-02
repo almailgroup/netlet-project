@@ -263,10 +263,20 @@ final class CartModel {
 
     /// Takes on the bag the account already has, from another device or an
     /// earlier visit, when the server answers with one that is not this device's.
-    func adopt(cartId: String?) async {
-        guard let cartId, cartId != self.cartId else { return }
+    ///
+    /// `merged` is a guest's bag that joined it at sign-in (`cartMerge.ts`, on
+    /// the owner's word): the guest's lines keep their choice, and a checkout
+    /// in progress is not added to (`CartChoice.afterMerge`).
+    func adopt(cartId: String?, merged: MergedCart? = nil, atCheckout: Bool = false) async {
+        guard let cartId else { return }
+        if let merged, merged.cartId == cartId {
+            Self.store(CartChoice.afterMerge(lines: merged.lines, all: merged.all, guestSkip: skip, atCheckout: atCheckout), for: cartId, in: defaults)
+        }
+        guard cartId != self.cartId else { return }
         defaults.set(cartId, forKey: Self.storageKey)
         skip = Self.storedSkip(defaults, for: cartId)
+        // The bag drawn was another: a read that fails leaves it unread, not drawn.
+        confirmed = nil
         await restore()
     }
 

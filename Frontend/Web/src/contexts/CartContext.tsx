@@ -4,8 +4,10 @@ import { navigateWhenReady } from "@/lib/readyNavigation";
 import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
 import { applyBagOp, ghostLine, realLineId, withChoice, type BagOp } from "@/lib/bagOps";
-import { chooseLines, chooseOnly as onlyThese, MAX_SKIPPED_LINES, pruneSkip } from "@shared/commerce/cartChoice";
+import { chooseLines, chooseOnly as onlyThese, MAX_SKIPPED_LINES, pruneSkip, skipAfterMerge } from "@shared/commerce/cartChoice";
 import { useAuth } from "@/hooks/useAuth";
+import { useTranslation } from "@/hooks/useTranslation";
+import { toast } from "sonner";
 import type { Cart, Product } from "@shared/commerce/types";
 
 /** What one press on a store's delivery changes (`commerce.cart.setStoreDelivery`). */
@@ -249,6 +251,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const utils = trpc.useUtils();
   const { isAuthenticated } = useAuth();
+  const { t } = useTranslation();
   const accountProfile = trpc.customer.profile.get.useQuery(undefined, { enabled: isAuthenticated });
   const updateProfile = trpc.customer.profile.update.useMutation();
   const accountCartHydrated = useRef(false);
@@ -428,24 +431,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
     wasSignedIn.current = true;
     if (!accountProfile.data || accountCartHydrated.current) return;
     accountCartHydrated.current = true;
-    // The bag filled before signing in wins over an older one on the account:
-    // it is the one the shopper is looking at — when it can become theirs.
-    // The server claims an unowned bag and refuses one that is somebody
-    // else's, and answers with the bag the account has either way.
+    // The bag filled before signing in joins the one the account already has
+    // (`cartMerge.ts`, on the owner's word), or becomes it when there is
+    // none. The server refuses one that is somebody else's, and answers with
+    // the bag the account has either way.
     if (cartId) {
-      updateProfile.mutate({ cartId }, {
-        onSuccess: profile => {
-          const kept = profile?.cartId ?? null;
-          if (kept !== cartId) setCartId(kept);
-          /* Claimed: read it again, so prices that follow the shopper —
-             an agreed price, a member's — appear in the bag now. */
-          else void enqueue({ kind: "refresh" });
-        },
-      });
+      const guestSkip = skipRef.current;
+      /* Presses wait for the merge, or one sent to the guest's bag after it
+         had gone would start a new bag and point the account at that. */
+      hydration.current = updateProfile.mutateAsync({ cartId }).then(profile => {
+        const kept = profile?.cartId ?? null;
+        const merged = profile?.merged ?? null;
+        if (merged && merged.cartId === kept) {
+          /* The guest's lines keep their choice, and a checkout in progress
+             is not added to (`skipAfterMerge`). */
+          const atCheckout = /\/checkout\/?$/.test(window.location.pathname);
+          writeStoredSkip(kept, skipAfterMerge(merged, guestSkip, atCheckout));
+          /* The account had lines of its own: say why the bag grew. */
+          if (merged.all.length > merged.lines.filter(line => line.from === line.to).length) {
+            toast(t(atCheckout ? "cart.mergedAside" : "cart.mergedIn"), { duration: 6000 });
+          }
+        }
+        if (kept !== cartId) setCartId(kept);
+        /* Claimed: read it again, so prices that follow the shopper —
+           an agreed price, a member's — appear in the bag now. */
+        else void enqueue({ kind: "refresh" });
+      }).catch(() => undefined);
     } else if (accountProfile.data.cartId) {
       setCartId(accountProfile.data.cartId);
     }
-  }, [accountProfile.data, cartId, enqueue, isAuthenticated, setCartId, setServerCart, updateProfile]);
+  }, [accountProfile.data, cartId, enqueue, isAuthenticated, setCartId, setServerCart, t, updateProfile]);
 
   // Re-hydrate cart on mount or whenever cartId changes.
   useEffect(() => {

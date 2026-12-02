@@ -1102,18 +1102,25 @@ was fixed and walked again after.
      badge opens the deals page, and is marked there. It shows even when
      nothing is on offer, because that page then says so and offers the
      whole shop. Tested at two widths in both languages.
+123. **A guest's cart joins the account's cart at sign-in**, on the owner's
+     word (the answer to the question below). Before, the cart filled as a
+     guest replaced the account's, so whatever was in it — added on another
+     device, or before signing out — dropped out of sight. Now the guest's
+     items move into the account's cart, which keeps its identity, so the
+     laptop and the phone show the same cart. A product in both is one
+     line with the quantities added (up to 99), the guest's extras with it.
+     Signing in from checkout keeps that checkout to what the guest was
+     buying, with "Items you did not choose stay in your cart"; the cart
+     page then has everything. A short message says why the cart grew.
+     Website and app alike. Eight server tests, written first and failing
+     on the old step; walked in a browser at three widths in both
+     languages, from a shop page and from checkout.
 
 
 #### Left for the owner (found tonight, not changed)
 
-- **One account can hold two carts on two devices.** Signed in on a laptop
-  with earbuds in the cart, then on a phone as a guest adding a speaker and
-  signing in: the phone keeps the speaker, the laptop keeps the earbuds, and
-  neither shows both. Nothing is lost, but it is not one cart. Shops like
-  Amazon and noon merge the two at sign-in. That is a change to how the cart
-  works on the website and in the app together, so it was left as a question
-  rather than done overnight: **should a guest's cart be merged into the
-  account's cart at sign-in?**
+- ~~**One account can hold two carts on two devices.**~~ Answered: the
+  guest's cart is merged into the account's at sign-in (123).
 - **English product names on the Arabic shop sit on the left of their
   cards**, each taking its own writing direction, while the price under them
   sits on the right. It has been that way since the cards were made. On the

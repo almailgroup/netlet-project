@@ -65,6 +65,26 @@ enum CartChoice {
         return lines.map(\.lineId).filter { id in !kept.contains(id) }
     }
 
+    /// A guest line and the line it became in the account's bag
+    /// (`customer.profile.update`'s `merged`).
+    struct MergedLine: Decodable, Hashable, Sendable {
+        let from: String
+        let to: String
+    }
+
+    /// What is left out once a guest's bag has joined the account's at sign-in
+    /// — `skipAfterMerge`. The guest's lines keep their choice, and a line the
+    /// account had alone stays out of a checkout in progress (signing in from
+    /// checkout, or after Buy now chose one line); the Cart tab chooses
+    /// everything again as it opens.
+    static func afterMerge(lines: [MergedLine], all: [String], guestSkip: [String], atCheckout: Bool) -> [String] {
+        let left = Set(guestSkip)
+        let chosen = Set(lines.filter { !left.contains($0.from) }.map(\.to))
+        let out = Set(lines.filter { left.contains($0.from) }.map(\.to))
+        let aside = atCheckout || !out.isEmpty
+        return Array(all.filter { id in !chosen.contains(id) && (out.contains(id) || aside) }.prefix(maxSkipped))
+    }
+
     enum State: Sendable { case all, none, some }
 
     /// All, none or some of these lines chosen — a store's circle, or All.

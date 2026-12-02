@@ -86,6 +86,33 @@ final class CartModelTests: XCTestCase {
         XCTAssertNil(defaults.string(forKey: CartModel.storageKey))
         XCTAssertNotNil(service.stored, "the account keeps it for the next sign-in")
     }
+
+    /// A guest's bag joins the account's at sign-in (`cartMerge.ts`): the app
+    /// takes on the account's bag, the guest's lines keep their choice, and
+    /// the account's own line stays out of the checkout Buy now had narrowed.
+    func testAGuestBagThatJoinsTheAccountsKeepsItsChoice() async throws {
+        let template = try await Fixtures.cart()
+        let service = FakeCartService(template: template)
+        let defaults = isolatedDefaults()
+        let cart = CartModel(service: service, defaults: defaults)
+        _ = await cart.add(variantId: "145")
+        let lines = CartChoice.lines(try XCTUnwrap(cart.cart).items)
+        let ids = lines.map(\.lineId)
+        try XCTSkipIf(ids.count < 2, "the recorded bag has two lines")
+        cart.chooseOnly([ids[0]])
+        let guestSkip = cart.skip
+        XCTAssertFalse(guestSkip.isEmpty)
+
+        service.stored = template.with(id: "account")
+        let merged = MergedCart(cartId: "account", lines: ids.map { CartChoice.MergedLine(from: $0, to: $0) }, all: ids + ["999"])
+        XCTAssertTrue(merged.accountHadLines)
+        await cart.adopt(cartId: "account", merged: merged)
+
+        XCTAssertEqual(cart.cartId, "account")
+        XCTAssertEqual(defaults.string(forKey: CartModel.storageKey), "account")
+        XCTAssertEqual(Set(cart.skip), Set(guestSkip + ["999"]))
+        XCTAssertFalse(cart.skip.contains(ids[0]), "the line Buy now chose is still chosen")
+    }
 }
 
 /// The bag a press draws before the server has answered — the web's

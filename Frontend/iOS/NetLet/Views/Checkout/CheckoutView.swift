@@ -26,7 +26,8 @@ struct CheckoutView: View {
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
-        Group {
+        // One view whatever it holds, so the two below run once.
+        ZStack {
             if app.session.isSignedIn {
                 ModelHost(make: { CheckoutViewModel(orders: app.services.orders, account: app.services.account, savings: app.savings) }) { model in
                     CheckoutForm(model: model, path: path)
@@ -48,6 +49,10 @@ struct CheckoutView: View {
         // an invitation to take it. It holds only while no page under this one
         // says the bar is visible (`ShopPage`).
         .toolbar(.hidden, for: .tabBar)
+        // A guest who signs in from here keeps this checkout as it was when
+        // their bag joins the account's (`CartChoice.afterMerge`).
+        .onAppear { app.checkoutShowing = true }
+        .onDisappear { app.checkoutShowing = false }
     }
 }
 

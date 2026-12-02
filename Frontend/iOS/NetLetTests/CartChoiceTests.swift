@@ -76,4 +76,18 @@ final class CartChoiceTests: XCTestCase {
         XCTAssertEqual(CartChoice.chosenIds(lines, skip).count + skip.count, lines.count)
         XCTAssertFalse(Phrasebook.shared.has("cart.untickNote"), "the note saying an unticked line moves to Saved is gone")
     }
+
+    /// A guest's bag joining the account's at sign-in: the account had 10 and
+    /// 11, the guest's 1 was added into 10 and its 2 moved whole — the cases
+    /// `cartChoice.test.ts` runs.
+    func testTheChoiceAfterAGuestBagJoinsTheAccounts() {
+        let lines = [CartChoice.MergedLine(from: "1", to: "10"), CartChoice.MergedLine(from: "2", to: "2")]
+        let all = ["2", "10", "11"]
+        XCTAssertEqual(CartChoice.afterMerge(lines: lines, all: all, guestSkip: [], atCheckout: false), [])
+        XCTAssertEqual(CartChoice.afterMerge(lines: lines, all: all, guestSkip: [], atCheckout: true), ["11"])
+        XCTAssertEqual(CartChoice.afterMerge(lines: lines, all: all, guestSkip: ["2"], atCheckout: false), ["2", "11"])
+        XCTAssertEqual(CartChoice.afterMerge(lines: lines, all: all, guestSkip: ["2"], atCheckout: true), ["2", "11"])
+        XCTAssertEqual(CartChoice.afterMerge(lines: lines, all: all, guestSkip: ["1"], atCheckout: false), ["10", "11"])
+        XCTAssertEqual(CartChoice.afterMerge(lines: [CartChoice.MergedLine(from: "5", to: "5")], all: ["5"], guestSkip: [], atCheckout: true), [])
+    }
 }

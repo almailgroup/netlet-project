@@ -88,3 +88,28 @@ export function choiceOf(lines: readonly ChoosableLine[], skip: readonly string[
   const out = among.filter(line => skipped.has(line.lineId)).length;
   return out === 0 ? "all" : out === among.length ? "none" : "some";
 }
+
+/** A guest line and the line it became in the account's bag (`customer.profile.update`'s `merged`). */
+export type MergedLine = { from: string; to: string };
+
+/**
+ * What is left out once a guest's bag has joined the account's at sign-in.
+ *
+ * The guest's lines keep their choice: one chosen is chosen in the account's
+ * bag, one left out stays out. **A line the account had alone stays out of a
+ * checkout in progress** — signing in from checkout, or after Buy now chose
+ * one line — so signing in never adds to an order the shopper was placing;
+ * the cart page and the drawer choose everything again as they open. Anywhere
+ * else nothing was being checked out, and every line is chosen.
+ */
+export function skipAfterMerge(
+  merged: { lines: readonly MergedLine[]; all: readonly string[] },
+  guestSkip: readonly string[],
+  atCheckout: boolean,
+): string[] {
+  const left = new Set(guestSkip);
+  const chosen = new Set(merged.lines.filter(line => !left.has(line.from)).map(line => line.to));
+  const out = new Set(merged.lines.filter(line => left.has(line.from)).map(line => line.to));
+  const aside = atCheckout || out.size > 0;
+  return merged.all.filter(id => !chosen.has(id) && (out.has(id) || aside)).slice(0, MAX_SKIPPED_LINES);
+}

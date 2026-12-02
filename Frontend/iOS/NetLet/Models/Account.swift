@@ -104,6 +104,20 @@ struct Profile: Decodable, Sendable {
     let locale: String?
     let deliveryZoneId: String?
     let cartId: String?
+    /// A guest's bag that joined the account's at sign-in (`cartMerge.ts`):
+    /// which line each guest line became, and every line of the account's
+    /// bag now. Absent from `customer.profile.get`.
+    var merged: MergedCart? = nil
+}
+
+struct MergedCart: Decodable, Sendable {
+    let cartId: String
+    let lines: [CartChoice.MergedLine]
+    let all: [String]
+
+    /// The account's bag had lines of its own, so the bag grew by more than
+    /// the guest's: said in a toast.
+    var accountHadLines: Bool { all.count > lines.filter { $0.from == $0.to }.count }
 }
 
 /// Who the caller is to the seller's side (`inventory.me`): a shopper, a member

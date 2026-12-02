@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { addressPartsInput, pinInput, rowId } from "../core/schemas.js";
 import { getCustomerProfile, upsertCustomerProfile } from "../services/profile.js";
-import { claimCart } from "../services/catalog.js";
+import { bringCartToAccount } from "../services/cartMerge.js";
 import {
   countFollowers,
   listFollowedProducts,
@@ -81,14 +81,20 @@ export const customerRouter = router({
          reached `customer_preferences.cart_id` and failed there as a 500. */
       cartId: z.string().min(1).max(64).nullable().optional(),
     })).mutation(async ({ ctx, input }) => {
-      /* The account points at a bag only once the bag is the account's: an
-         unowned one is claimed here, and one belonging to somebody else is
-         not pointed at — the pointer is left as it was, and the page reads
-         back which bag the account has. */
-      if (input.cartId && (await claimCart(input.cartId, ctx.user.id)) !== ctx.user.id) {
-        return upsertCustomerProfile(ctx.user.id, { ...input, cartId: undefined });
-      }
-      return upsertCustomerProfile(ctx.user.id, input);
+      /* The account points at a bag only once the bag is the account's. A
+         guest's bag joins the bag the account already has (`cartMerge.ts`,
+         on the owner's word), or becomes it when there is none; one belonging
+         to somebody else, or none at all, is not pointed at — the pointer is
+         left as it was, and the page reads back which bag the account has,
+         and which line each of the guest's became (`merged`). */
+      const arrival = input.cartId ? await bringCartToAccount(input.cartId, ctx.user.id) : null;
+      const cartId = !arrival ? input.cartId
+        : arrival.kind === "own" || arrival.kind === "claimed" ? input.cartId
+        : arrival.kind === "merged" ? arrival.cartId
+        : undefined;
+      const profile = await upsertCustomerProfile(ctx.user.id, { ...input, cartId });
+      const merged = arrival?.kind === "merged" ? { cartId: arrival.cartId, lines: arrival.lines, all: arrival.all } : null;
+      return profile ? { ...profile, merged } : profile;
     }),
   }),
   /**

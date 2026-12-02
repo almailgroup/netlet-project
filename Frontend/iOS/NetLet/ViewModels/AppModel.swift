@@ -351,6 +351,9 @@ final class AppModel {
     var presetHelpIssue: String?
     /// The way to pay `payOnline:` opens the payment sheet on (screenshots only).
     var presetPayMethod: String?
+    /// Checkout is on screen (`CheckoutView`): a guest who signs in from it
+    /// keeps that checkout as it was when their bag joins the account's.
+    var checkoutShowing = false
     /// `-NetLetOpen confirmOrder` (Debug, for the screenshots): checkout with
     /// "Confirm your order" up, once the bag and the address are read.
     var confirmOrderOnOpen = false
@@ -1113,7 +1116,13 @@ final class AppModel {
                 self.language.set(locale)
             }
             if let profile = try? await self.services.account.claimCart(self.cart.cartId, language: self.language.current) {
-                await self.cart.adopt(cartId: profile.cartId)
+                // A guest's bag joins the account's (`cartMerge.ts`); one signed
+                // in from checkout keeps that checkout as it was.
+                let atCheckout = self.checkoutShowing
+                await self.cart.adopt(cartId: profile.cartId, merged: profile.merged, atCheckout: atCheckout)
+                if let merged = profile.merged, merged.accountHadLines {
+                    self.toast(self.language.t(atCheckout ? "cart.mergedAside" : "cart.mergedIn"))
+                }
             }
         }
         let hearts = Task { await self.saved.adoptAccount() }

@@ -1590,12 +1590,11 @@ is scoped by it, so a guessed line id edits nothing. Lines store no price:
 a cart is a list of intentions and the price is whatever the variant costs
 when the shopper looks. Freezing a price is the order's job.
 
-**A bag belongs to the account that claimed it, and leaves the device at
-sign-out.** `claimCart` was written for the first and nothing called it, so a
-bag filled before signing in stayed nobody's: it never showed the shopper's
-agreed or member prices (read against the bag's owner), and the account's
-pointer to it was a pointer to a bag the shop thought was a stranger's.
-`customer.profile.update` now claims an unowned bag and refuses to point an
+**A bag belongs to the account that holds it, and leaves the device at
+sign-out.** A bag filled before signing in once stayed nobody's: it never
+showed the shopper's agreed or member prices (read against the bag's owner),
+and the account's pointer to it was a pointer to a bag the shop thought was a
+stranger's. `customer.profile.update` takes it in and refuses to point an
 account at somebody else's, answering with the bag the account has; and
 `CartContext` forgets the bag on this device when a shopper signs out, because
 the next person to use it saw the last shopper's bag and, signing in, pointed
@@ -1603,6 +1602,45 @@ their own account at it. The account keeps it and hands it back at the next
 sign-in. Signing out also resets the query cache (`useAuth`): it held the last
 account's orders, addresses and messages for five minutes, drawn for whoever
 signed in next before the refetch.
+
+**A guest's bag joins the account's at sign-in, on the owner's word** ("when a
+guest signs in their cart should be merged with their account's cart";
+`services/cartMerge.ts`, `bringCartToAccount`). It used to be one or the
+other: the guest's bag was claimed and the account pointed at it, so whatever
+the account already held — added on another device, or before signing out
+last week — dropped out of sight. Now the guest's lines move into the
+account's bag, **which keeps its id**, so another device signed in to the
+account sees the merged bag rather than one left behind. A bag holds one line
+per variant, so a product in both is one line: the quantities added up to
+`MAX_LINE_QUANTITY`, the guest's extras joining it (a warranty plan the guest
+chose replacing another), Fast if either chose it, the account's own code
+kept over the guest's; a line only the guest had moves whole, its id with it;
+a day and time the guest chose for a store moves where the account's bag has
+none (asked about with `to_regclass` first, since 0085 may not be pasted and a
+failed read aborts the transaction). The guest's bag then goes. Only a bag
+that is nobody's is merged: one already the account's (this device's own) is
+pointed at as before, and somebody else's is refused. Both bags are locked,
+the guest's first, so two tabs signing in with one bag merge it once.
+**The answer says which line each guest line became** (`merged`: `lines`
+from and to, and `all` the bag's lines now), so the page carries the
+shopper's choice (`skipAfterMerge` in `Shared/commerce/cartChoice.ts`, the
+app's `CartChoice.afterMerge`, on the same cases): a guest line chosen stays
+chosen, one left out stays out, and **a line the account had alone stays out
+of a checkout in progress** — signing in from checkout, or after Buy now
+narrowed the bag — so signing in never adds to an order the shopper was
+placing; checkout says "Items you did not choose stay in your cart", and the
+cart page, the drawer and the Cart tab choose everything again as they open.
+When the account had lines of its own a toast says why the bag grew
+(`cart.mergedIn`, or `cart.mergedAside` at checkout, six seconds). The web
+holds every press behind the merge (`hydration`), or one sent to the guest's
+bag after it had gone would start a new bag and point the account at that;
+the app marks checkout on screen (`AppModel.checkoutShowing`).
+`cartMerge.test.ts` drives it through the procedure every sign-in calls (it
+failed on the old step, the answer naming the guest's bag). Walked on a
+production build at 1440 in English, 390 in Arabic and 320 in English, from a
+shop page and from checkout: the account's bag holding both, the guest's
+gone, the device on the account's bag, checkout keeping only the guest's line
+with its note, the cart page counting both, axe clean, no sideways scroll.
 
 **Every header starts with a skip link.** Home was once the one page without one,
 which is the wrong way round: it carries the most header of any page — a bar,
