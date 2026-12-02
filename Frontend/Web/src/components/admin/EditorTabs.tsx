@@ -143,7 +143,7 @@ export function EditorTabBar({ tabs, current, onChoose, attention }: {
         role="tablist"
         aria-label={t("editor.tabs")}
         onKeyDown={onKey}
-        className="hide-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden rounded-2xl border border-[#e3e8f0] bg-white p-1.5 shadow-[0_1px_2px_rgba(10,40,90,0.05)]"
+        className="hide-scrollbar relative flex gap-1 overflow-x-auto overflow-y-hidden rounded-2xl border border-[#e3e8f0] bg-white p-1.5 shadow-[0_1px_2px_rgba(10,40,90,0.05)]"
       >
         {tabs.map(tab => {
           const chosen = tab.id === current;

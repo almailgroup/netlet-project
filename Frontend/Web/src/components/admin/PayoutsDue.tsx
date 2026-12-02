@@ -7,7 +7,7 @@ import { cell, head, Scroller } from "@/components/admin/FinanceTable";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
-import { SETTLEMENT_DAYS, type PayoutDue } from "@shared/commerce/payoutSchedule";
+import { owedIsKnown, SETTLEMENT_DAYS, type PayoutDue } from "@shared/commerce/payoutSchedule";
 import { toFils } from "@shared/money";
 
 /**
@@ -93,7 +93,13 @@ export function PayoutsDue() {
                             <bdi dir="ltr">{row.reference}</bdi>
                           </th>
                           <td className={`${cell} text-start text-[#536b8c]`}><span dir="auto">{row.vendorName}</span></td>
-                          <td className={`${cell} text-end font-extrabold text-[#0a285a]`}><bdi dir="ltr">{amount(row.owed)}</bdi></td>
+                          <td className={`${cell} text-end font-extrabold text-[#0a285a]`}>
+                            {/* No figure before the money exists: "KWD 0" over
+                                "Waiting on payment" read as owed nothing. */}
+                            {owedIsKnown(row.due.state)
+                              ? <bdi dir="ltr">{amount(row.owed)}</bdi>
+                              : <><span aria-hidden className="font-semibold ink-muted">—</span><span className="sr-only">{t("admin.payoutNotYetOwed")}</span></>}
+                          </td>
                           <td className={`${cell} text-start ${shown.tone}`}>{shown.text}</td>
                         </tr>
                       );

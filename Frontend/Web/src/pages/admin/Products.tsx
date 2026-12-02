@@ -461,7 +461,7 @@ function ProductTable({ actor }: { actor: Actor }) {
             </ul>
 
             {/* Wider: the table. */}
-            <div className={`hidden overflow-x-auto overflow-y-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] md:block ${products.isFetching ? "opacity-70" : ""}`}>
+            <div className={`relative hidden overflow-x-auto overflow-y-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] md:block ${products.isFetching ? "opacity-70" : ""}`}>
               <table className="w-full text-start text-[14px]">
                 <thead className="border-b border-[#e1e7ef] bg-[#fafbfd] text-[13px] text-[#536b8c]">
                   <tr>

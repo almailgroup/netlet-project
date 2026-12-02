@@ -457,7 +457,11 @@ struct PayoutsDueSection: View {
                             }
                             Spacer(minLength: 6)
                             VStack(alignment: .trailing, spacing: 2) {
-                                Text(row.owed.formatted(l.current)).font(.inter(13, .bold)).foregroundStyle(Brand.navy)
+                                // No figure before the money exists (`owedIsKnown`): "KWD 0"
+                                // over "Waiting on payment" read as owed nothing.
+                                if row.due.state != "unpaid" {
+                                    Text(row.owed.formatted(l.current)).font(.inter(13, .bold)).foregroundStyle(Brand.navy)
+                                }
                                 Text(shown.text).font(.inter(12, shown.loud ? .bold : .regular)).foregroundStyle(shown.color).multilineTextAlignment(.trailing)
                             }
                         }

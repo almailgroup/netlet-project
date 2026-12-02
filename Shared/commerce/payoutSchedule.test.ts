@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueWindow, payoutDue, settledAtFor, settlementKindFor } from "./payoutSchedule.js";
+import { dueWindow, owedIsKnown, payoutDue, settledAtFor, settlementKindFor } from "./payoutSchedule.js";
 
 /* 2026-09-23 is a Wednesday; 25th Friday, 26th Saturday, 27th Sunday. */
 const WED = new Date("2026-09-23T10:00:00Z");
@@ -89,5 +89,12 @@ describe("where an order stands", () => {
       new Date("2026-10-20T10:00:00Z"),
     );
     expect(verdict).toMatchObject({ state: "due", overdue: true });
+  });
+});
+
+describe("what the Owed column says", () => {
+  it("names no figure for an order nobody has paid for, and every other's", () => {
+    expect(owedIsKnown("unpaid")).toBe(false);
+    for (const state of ["held", "due", "refunded"] as const) expect(owedIsKnown(state)).toBe(true);
   });
 });

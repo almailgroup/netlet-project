@@ -115,3 +115,14 @@ export function payoutDue(
   if (now.getTime() < window.from.getTime()) return { state: "held", window };
   return { state: "due", window, overdue: now.getTime() > window.to.getTime() };
 }
+
+/**
+ * Whether the "Owed" column names a figure for an order in this state. Not
+ * for one nobody has paid for: the schedule names no figure before the money
+ * exists (`payoutDueList`), and the column read "KWD 0" over "Waiting on
+ * payment" on every cash order still with a driver, which a store reads as
+ * owed nothing. It shows a dash there instead.
+ */
+export function owedIsKnown(state: PayoutDue["state"]): boolean {
+  return state !== "unpaid";
+}

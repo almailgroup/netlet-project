@@ -1255,6 +1255,13 @@ themselves): clean but for one shift, below.
      a share rounded to a whole percent, so two variants out of 1,232 read
      "0%", as though none were running low. A part that holds something and
      rounds to nothing now says "<1%". The test failed before the fix.
+145. **Payouts said "Owed KWD 0" on every unpaid cash order** (website and
+     app): the schedule deliberately names no figure before the money
+     exists, but a zero over "Waiting on payment" read as owed nothing. It
+     now shows a dash there (the app leaves the amount out). Putting the
+     dash's hidden words in the table pushed the Arabic page sideways at
+     first, the trap CLAUDE.md names; every portal scroller is now made
+     safe from it, and a test holds them to it.
 
 
 #### Left for the owner (found tonight, not changed)

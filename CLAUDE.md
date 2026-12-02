@@ -7295,7 +7295,11 @@ The schedule on `/admin/payouts` and the finance panel reads the ledger too,
 split by run status: an order already paid says "Sent", one in a prepared run
 "Being sent", and a due order whose every line came back "Nothing owed" — it
 read "Overdue" against KWD 0, which tells a seller they are owed money that
-went back to the shopper.
+went back to the shopper. **An order nobody has paid for shows a dash under
+"Owed", never "KWD 0"** (`owedIsKnown` in `payoutSchedule.ts`, "Not owed yet"
+to a screen reader; the app leaves the amount out): the schedule names no
+figure before the money exists, and a zero over "Waiting on payment" on every
+cash order still with a driver read as owed nothing.
 
 ## Payouts and placement
 
@@ -7619,7 +7623,9 @@ and with no positioned ancestor its containing block is the viewport — so the
 scroll region could not clip it and the Arabic editor scrolled 43px sideways on
 a phone. The region is `relative` now, and so is the portal's
 `tableClass.wrap`, after the commission table's hidden "Save" header did the
-same at 320. `min-w-0` was the first guess and did
+same at 320, and every portal scroller since (`portalTables.test.ts` fails on
+one that is not): the payouts table's "Not owed yet" pushed the Arabic page
+23px at 390. `min-w-0` was the first guess and did
 nothing; clipping subtrees found nothing either, because the culprit was not
 in any subtree's box. What found it was walking up from the region printing
 each ancestor's `scrollWidth`: every one fitted, and only `<html>` did not.

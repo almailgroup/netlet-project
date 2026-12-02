@@ -8,7 +8,7 @@
  * letter a line ("ح ف ظ") and "Gadget Hub" broke as "Gadg / et / Hub".
  * Found on /admin/commission at 390 in Arabic.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("a portal table", () => {
@@ -20,5 +20,31 @@ describe("a portal table", () => {
   it("is inside the main that breaks anywhere", () => {
     const shell = readFileSync(new URL("./AdminShell.tsx", import.meta.url), "utf8");
     expect(shell).toMatch(/<main id="admin-main"[^>]*\[overflow-wrap:anywhere\]/);
+  });
+});
+
+/*
+ * A hidden label (`sr-only`, which is `position: absolute`) inside a sideways
+ * scroller with no positioned ancestor takes the viewport as its containing
+ * block, so the scroller cannot clip it and the whole page scrolls sideways:
+ * the payouts table's "Not owed yet" pushed the Arabic page 23px at 390. Every
+ * portal scroller is the positioned box itself.
+ */
+describe("the portal's sideways scrollers", () => {
+  it("are each the positioned box a hidden label inside them is placed in", () => {
+    const roots = ["../../pages/admin", "."].map(dir => new URL(`${dir}/`, import.meta.url));
+    const found: string[] = [];
+    let read = 0;
+    for (const root of roots) {
+      for (const name of readdirSync(root).filter(file => file.endsWith(".tsx"))) {
+        const source = readFileSync(new URL(name, root), "utf8");
+        for (const match of source.matchAll(/className=\{?[`"]([^`"]*overflow-x-auto[^`"]*)/g)) {
+          read += 1;
+          if (!/(^|\s)relative(\s|$)/.test(match[1])) found.push(`${name}: ${match[1].slice(0, 60)}`);
+        }
+      }
+    }
+    expect(read).toBeGreaterThanOrEqual(4);
+    expect(found).toEqual([]);
   });
 });
