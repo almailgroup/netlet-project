@@ -9735,7 +9735,11 @@ the one a keyboard meets.
 open, with the time it last heard and Refresh — greyed out only while its own
 press is answered: it faded out and back on every 30-second read, which read
 as the page blinking and which the browser sweep's axe caught mid-fade), opens on the four states
-counted, and each low shelf says its state, how many are left against its
+counted, **its list is the shelf those four count** — products on sale
+(`lowStock` asks `published`, as `shelfOf` does): it took every product, so a
+store read "Running low 2" over a list of 106, a hundred of them in review and
+none saying so, and the co-pilot, which reads the same list, could ask for an
+archived product to be restocked — and each low shelf says its state, how many are left against its
 reorder point, **how long it lasts at the last four weeks' pace**
 (`daysOfCover`), and — for a rank that moves stock — takes a reorder point
 and a delivery where it stands. **Nothing could write a reorder point

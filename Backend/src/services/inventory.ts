@@ -2041,6 +2041,11 @@ export async function lowStock(actor: Actor, request: PageRequest = {}, now = ne
      other store's low variants to a vendor. */
   const isLow = and(
     mine,
+    /* The shelf shoppers buy from, the one the counts above the list count
+       (`shelfOf`): taking every product, a store read "Running low 2" over a
+       list of a hundred, drafts and products in review among them, and the
+       co-pilot could ask for an archived product to be restocked. */
+    eq(products.status, "published"),
     sql`(${productVariants.stock} <= 0 or (${productVariants.lowStockAt} is not null and ${productVariants.stock} <= ${productVariants.lowStockAt}))`,
   );
 

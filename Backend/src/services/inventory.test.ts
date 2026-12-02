@@ -7,10 +7,10 @@
  */
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { cartItemAddons, cartItems, carts, categories, followedProducts, productAddons, productImages, products, productVariants, stockMovements, users, vendorMembers, vendors } from "../../database/schema.js";
 import type { Actor } from "../../../Shared/inventory/permissions.js";
 
@@ -770,6 +770,14 @@ describe("who reaches the admin panel", () => {
 });
 
 describe("the admin portal's reports", () => {
+  /* The low list is the shelf on sale, so the products its cases stock are on sale while they run. */
+  beforeAll(async () => {
+    await db.update(products).set({ status: "published" }).where(inArray(products.id, [ids.acmeProduct, ids.otherProduct]));
+  });
+  afterAll(async () => {
+    await db.update(products).set({ status: "draft" }).where(inArray(products.id, [ids.acmeProduct, ids.otherProduct]));
+  });
+
   it("counts a vendor's own products only, for that vendor", async () => {
     const mine = await inv.overview(ownerActor());
     const all = await inv.overview(adminActor());
@@ -783,6 +791,20 @@ describe("the admin portal's reports", () => {
     expect(mine.vendorsApproved).toBe(0);
     const all = await inv.overview(adminActor());
     expect(all.vendorsApproved).toBeGreaterThan(0);
+  });
+
+  /* The list is the shelf the counts above it count: products on sale. It
+     took every product, so a store's page read "Running low 2" over a list of
+     106, a hundred of them products still in review, and nothing on a row
+     said a draft or an archived product was not for sale. */
+  it("lists only the shelf shoppers buy from, as the counts above it do", async () => {
+    const [draft] = await db.insert(products).values({ vendorId: ids.acme, handle: "low-draft", title: "Low draft" }).returning();
+    const [archived] = await db.insert(products).values({ vendorId: ids.acme, handle: "low-archived", title: "Low archived", status: "archived" }).returning();
+    const [draftLow] = await db.insert(productVariants).values({ productId: draft.id, title: "Draft, low", price: "1.000", stock: 1, lowStockAt: 5 }).returning();
+    const [archivedOut] = await db.insert(productVariants).values({ productId: archived.id, title: "Archived, out", price: "1.000", stock: 0 }).returning();
+    const listed = (await inv.lowStock(ownerActor(), { pageSize: 100 })).rows.map(row => row.variantId);
+    expect(listed).not.toContain(draftLow.id);
+    expect(listed).not.toContain(archivedOut.id);
   });
 
   it("judges low against each variant's own threshold, not a shared number", async () => {

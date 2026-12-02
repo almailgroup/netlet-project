@@ -1243,6 +1243,13 @@ themselves): clean but for one shift, below.
      nothing. It now shows what it was placed at, struck through, as the
      shoppers' own order list does: a store sees its own items' value,
      NetLet the whole order's.
+143. **The stock page's list and its counts disagreed** (website and app):
+     the counts above it are the products on sale, but the list took every
+     product, drafts, ones in review and archived ones included, with
+     nothing on a row saying it was not for sale. A store read "Running low
+     2" over a list of 106. The co-pilot reads the same list, so it could
+     suggest restocking an archived product. The list is now the products
+     on sale, as its counts are. The test failed before the fix.
 
 
 #### Left for the owner (found tonight, not changed)
