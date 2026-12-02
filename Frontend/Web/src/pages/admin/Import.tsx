@@ -17,9 +17,9 @@
  * leaving somebody to discover it from an error.
  */
 import { ShowMe } from "@/components/admin/tutorials/TutorialPlayer";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { buttonClass, Card, Field, fieldClass, Notice, PageHeader, tableClass, Toggle } from "@/components/admin/ui";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { isMessageKey } from "@shared/i18n/dictionary";
 import { trpc } from "@/lib/trpc";
@@ -27,7 +27,6 @@ import { BULK_UPLOAD_LIMIT, MAX_CATEGORISE_ROWS, planUpload, templateCsv, type U
 import { fixImportPhotos } from "@/lib/importPhotos";
 import { DEPARTMENTS } from "@shared/commerce/departments";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 import { Download, LoaderCircle, Sparkles, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,7 +34,7 @@ import { useLocation } from "wouter";
 import { Select } from "@/components/ui/Select";
 
 export default function AdminImport() {
-  usePageMeta(privatePageMeta("Import"));
+  usePortalTitle("admin.import");
   return <AdminShell need="product.create">{actor => <Import actor={actor} />}</AdminShell>;
 }
 

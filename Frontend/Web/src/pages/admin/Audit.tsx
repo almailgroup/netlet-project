@@ -10,6 +10,7 @@
  * label.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { shownAuditValue } from "@/components/admin/auditValues";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
@@ -20,8 +21,6 @@ import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { AUDIT_AREAS, isAuditArea, type AuditArea } from "@shared/inventory/auditAreas";
 import { rowIdFromAddress } from "@shared/rowId";
@@ -42,7 +41,7 @@ const ROLE_LABEL: Record<string, MessageKey> = {
 const roleLabel = (role: string): MessageKey => ROLE_LABEL[role] ?? "admin.roleStaff";
 
 export default function AdminAudit() {
-  usePageMeta(privatePageMeta("Audit trail"));
+  usePortalTitle("admin.audit");
   return <AdminShell need={"audit.view"}>{actor => <Trail actor={actor} />}</AdminShell>;
 }
 

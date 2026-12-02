@@ -7,6 +7,7 @@
  * separate message they may never see.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
 import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
@@ -15,8 +16,6 @@ import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { privatePageMeta } from "@shared/seo";
 import { Check, FileText, ImageOff, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
 import { CatalogueActions } from "@/components/product/ProductCatalogues";
 import { useFileSize } from "@/lib/fileSize";
@@ -29,7 +28,7 @@ import { toast } from "sonner";
 import { failedToLoad } from "@/lib/queryState";
 
 export default function AdminReview() {
-  usePageMeta(privatePageMeta("Review queue"));
+  usePortalTitle("admin.review");
   return <AdminShell need={"product.review"}>{() => <Queue />}</AdminShell>;
 }
 

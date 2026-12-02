@@ -9,17 +9,16 @@
  * harmless, since each run is claimed before it is placed.
  */
 import { toast } from "sonner";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Notice, PageHeader, Stat, StatGrid } from "@/components/admin/ui";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
-import { privatePageMeta } from "@shared/seo";
 
 export default function AdminSubscriptions() {
-  usePageMeta(privatePageMeta("Subscriptions"));
+  usePortalTitle("subscriptions.adminTitle");
   return <AdminShell need="platform.configure">{() => <Overview />}</AdminShell>;
 }
 

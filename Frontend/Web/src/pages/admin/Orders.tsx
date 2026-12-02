@@ -20,6 +20,7 @@
  * those lines; an admin sees every order whole.
  */
 import { useFeature } from "@/hooks/useFeature";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell, FRAME_FRESH_MS } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -27,7 +28,6 @@ import { buttonClass, EmptyState, fieldClass, isolate, Notice, PageHeader, Pill,
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { canRecordCollection } from "@shared/commerce/payment";
@@ -37,7 +37,6 @@ import { FULFILMENT_STATES, nextStates, type FulfilmentState } from "@shared/com
 import { mayMoveLine } from "@shared/commerce/netletFulfilment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import { Banknote, CalendarDays, ChevronDown, Download, Mail, PackageCheck, Phone, Printer, ShieldAlert, Warehouse, X } from "lucide-react";
 import { PackingSlip, slipLines, usePrintSlip } from "@/components/admin/PackingSlip";
 import { deskCsv, deskCsvName } from "@/lib/deskCsv";
@@ -93,7 +92,7 @@ const PAYMENT_LABEL: Record<string, MessageKey> = {
 };
 
 export default function AdminOrders() {
-  usePageMeta(privatePageMeta("Orders"));
+  usePortalTitle("admin.orders");
   return <AdminShell need="orders.view">{actor => <Orders actor={actor} />}</AdminShell>;
 }
 

@@ -6,20 +6,19 @@
  * every store's together.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { RangeControl, useViewRange, ViewsReportView } from "@/components/admin/ProductViews";
 import { fieldClass, PageHeader, SkeletonCards } from "@/components/admin/ui";
 import { Select } from "@/components/ui/Select";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
-import { privatePageMeta } from "@shared/seo";
 import { trpc } from "@/lib/trpc";
 import type { Actor } from "@shared/inventory/permissions";
 import { useState } from "react";
 import { failedToLoad } from "@/lib/queryState";
 
 export default function AdminViews() {
-  usePageMeta(privatePageMeta("Product views"));
+  usePortalTitle("views.title");
   return <AdminShell need="product.view">{actor => <Views actor={actor} />}</AdminShell>;
 }
 

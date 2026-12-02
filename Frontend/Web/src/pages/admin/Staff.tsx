@@ -16,6 +16,7 @@
  * move asks first — it changes who reaches what.
  */
 import { Check, KeyRound, LoaderCircle, Pencil, Plus, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -24,7 +25,6 @@ import { buttonClass, Card, EmptyState, Field, fieldClass, Notice, PageHeader, P
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
 import { isolate } from "@/lib/isolate";
@@ -36,7 +36,6 @@ import type { AppRouter } from "../../../../../Backend/src/routes";
 import { checkPassword } from "@shared/auth/passwordStrength";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { roleName, roleProblems, TEAM_AREAS, type TeamArea } from "@shared/inventory/team";
-import { privatePageMeta } from "@shared/seo";
 
 type Desk = inferRouterOutputs<AppRouter>["team"]["desk"];
 type Role = Desk["roles"][number];
@@ -46,7 +45,7 @@ type View = "people" | "roles";
 const FULL = "full";
 
 export default function AdminStaff() {
-  usePageMeta(privatePageMeta("NetLet team"));
+  usePortalTitle("team.title");
   return <AdminShell need="team.manage">{() => <TeamDesk />}</AdminShell>;
 }
 

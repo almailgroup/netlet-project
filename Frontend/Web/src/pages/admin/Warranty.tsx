@@ -12,6 +12,7 @@
  * to know who, never how to reach them.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
@@ -20,13 +21,11 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { EmptyState, Notice, PageHeader, Pill, SearchBox, Segmented, SkeletonRows, smallButtonClass, fieldClass } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { usePausedSearch } from "@/hooks/usePausedSearch";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import type { Actor } from "@shared/inventory/permissions";
 import { MAX_WARRANTY_RESPONSE, WARRANTY_DESK_PAGE, type ClaimStage, type WarrantyRemedy } from "@shared/commerce/warranty";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
 
@@ -48,7 +47,7 @@ const REMEDIES: { value: WarrantyRemedy; label: MessageKey }[] = [
 ];
 
 export default function AdminWarranty() {
-  usePageMeta(privatePageMeta("Warranty"));
+  usePortalTitle("warranty.deskTitle");
   return <AdminShell need="returns.handle">{actor => <Desk actor={actor} />}</AdminShell>;
 }
 

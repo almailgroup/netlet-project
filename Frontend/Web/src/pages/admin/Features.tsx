@@ -13,6 +13,7 @@
  * "on" or "off" rather than "button".
  */
 import { AlertTriangle, Info } from "lucide-react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -20,13 +21,11 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { buttonClass, Card, Field, fieldClass, PageHeader, SkeletonCards } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import type { FeatureKey } from "@shared/features";
 import { normaliseSetting, SETTINGS, type SettingKey } from "@shared/settings";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import { rateLabel } from "@shared/commerce/tax";
 
 const NAME: Record<FeatureKey, MessageKey> = {
@@ -123,7 +122,7 @@ const GROUPS: { key: Group; title: MessageKey }[] = [
 ];
 
 export default function AdminFeatures() {
-  usePageMeta(privatePageMeta("Features"));
+  usePortalTitle("admin.features");
   return <AdminShell need="platform.configure">{() => <Features />}</AdminShell>;
 }
 

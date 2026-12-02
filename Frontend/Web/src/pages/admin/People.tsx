@@ -13,6 +13,7 @@
  * at any level — otherwise a vendor owner could promote themselves.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
@@ -23,9 +24,7 @@ import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { emailProblem } from "@/components/admin/emailProblem";
-import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { can, VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
 import { Link } from "wouter";
@@ -36,7 +35,7 @@ import { Select } from "@/components/ui/Select";
 import { failedToLoad } from "@/lib/queryState";
 
 export default function AdminPeople() {
-  usePageMeta(privatePageMeta("People"));
+  usePortalTitle("admin.people");
   return (
     <AdminShell need={"stores.manage"}>
       {actor => <People selfId={actor.userId} full={can(actor, "platform.manageUsers")} team={can(actor, "team.manage")} />}

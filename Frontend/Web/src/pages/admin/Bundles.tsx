@@ -17,6 +17,7 @@
  * the shop without anybody editing it — said here so that is not a mystery.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, Notice, PageHeader, Pill, ProblemLine, Segmented, SectionHeading, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
@@ -24,7 +25,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { BUNDLE_NOTE_MAX, bundleAnswerProblem } from "@shared/commerce/bundles";
 import { Thumb } from "@/components/product/Thumb";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
@@ -32,7 +32,6 @@ import { sendOnce } from "@/lib/pressGate";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { addMoney, compareMoney, multiplyMoney, subtractMoney } from "@shared/money";
-import { privatePageMeta } from "@shared/seo";
 import { ImageOff, LoaderCircle, Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +53,7 @@ type Member = {
 const AMOUNT = /^\d{1,9}(\.\d{1,3})?$/;
 
 export default function AdminBundles() {
-  usePageMeta(privatePageMeta("Bundles"));
+  usePortalTitle("admin.bundles");
   return <AdminShell need="product.view">{actor => <Bundles actor={actor} />}</AdminShell>;
 }
 

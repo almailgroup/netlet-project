@@ -15,6 +15,7 @@
  * has why it used to matter.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -25,14 +26,12 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import type { PayoutFormat } from "@shared/commerce/payoutFile";
 import type { Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
 
@@ -46,7 +45,7 @@ const quiet = smallButtonClass.secondary;
 const primary = smallButtonClass.primary;
 
 export default function AdminPayouts() {
-  usePageMeta(privatePageMeta("Payouts"));
+  usePortalTitle("admin.payoutsPage");
   return <AdminShell need="payouts.view">{actor => <Payouts actor={actor} />}</AdminShell>;
 }
 

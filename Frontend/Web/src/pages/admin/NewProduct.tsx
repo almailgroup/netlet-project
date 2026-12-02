@@ -32,6 +32,7 @@
  * title that nothing reads.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { GenerateDraft } from "@/components/admin/GenerateDraft";
 import { PhotoUpload } from "@/components/admin/PhotoUpload";
 import { Card, Field, PageHeader, buttonClass, fieldClass, isolate, smallButtonClass } from "@/components/admin/ui";
@@ -41,7 +42,6 @@ import { ShowMe } from "@/components/admin/tutorials/TutorialPlayer";
 import { AddonsEditor, addonsToSend, firstAddonProblem, type EditorAddon } from "@/components/admin/AddonsEditor";
 import { Thumb } from "@/components/product/Thumb";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { savingsPercent } from "@shared/commerce/productDetail";
@@ -62,7 +62,7 @@ import {
   MAX_TAGS,
   tagsProblem,
 } from "@shared/inventory/productDraft";
-import { privatePageMeta, toPreviewText } from "@shared/seo";
+import { toPreviewText } from "@shared/seo";
 import { fieldFor } from "@shared/commerce/attributeSchema";
 import type { CatalogDraft } from "@shared/ai/gateway";
 import { ArrowLeft, Check, Circle, ImageOff, LoaderCircle, Sparkles, Star, X } from "lucide-react";
@@ -72,7 +72,7 @@ import { toast } from "sonner";
 import { Select } from "@/components/ui/Select";
 
 export default function AdminNewProduct() {
-  usePageMeta(privatePageMeta("New product"));
+  usePortalTitle("admin.newHeading");
   return <AdminShell need="product.create">{actor => <NewProductForm actor={actor} />}</AdminShell>;
 }
 

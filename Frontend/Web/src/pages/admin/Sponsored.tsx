@@ -17,6 +17,7 @@
  * a place asks first.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Landmark, Megaphone, Wallet } from "lucide-react";
@@ -44,7 +45,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { useProductsByIds } from "@/hooks/useCatalog";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { shopHref } from "@/lib/portalHost";
 import { trpc } from "@/lib/trpc";
@@ -61,7 +61,6 @@ import {
 } from "@shared/commerce/sponsorRequests";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import type { Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
 
@@ -102,7 +101,7 @@ const VIEW_LABEL: Record<View, MessageKey> = {
 };
 
 export default function AdminSponsored() {
-  usePageMeta(privatePageMeta("Sponsored products"));
+  usePortalTitle("admin.sponsored");
   return <AdminShell need="ads.book">{actor => <Sponsored actor={actor} />}</AdminShell>;
 }
 

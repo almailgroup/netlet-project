@@ -15,6 +15,7 @@
  * page; everything else here is a link to the editor.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { CalendarDays, EyeOff, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "wouter";
@@ -24,17 +25,15 @@ import { buttonClass, EmptyState, Notice, PageHeader, Pill, SectionHeading, smal
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MAX_OCCASIONS, MIN_SHELF_PRODUCTS } from "@/content/homeLayout";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { occasionName, type OccasionSeason, type OccasionStatus } from "@shared/commerce/occasionDesk";
 import { occasionFromSlug } from "@shared/commerce/occasions";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 
 export default function AdminOccasions() {
-  usePageMeta(privatePageMeta("Occasions"));
+  usePortalTitle("occasions.title");
   return <AdminShell need="content.manage">{() => <Desk />}</AdminShell>;
 }
 

@@ -24,13 +24,12 @@
  * agreed price like any answer here — applied in the cart, never advertised.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
 import { EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, Toggle } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { privatePageMeta } from "@shared/seo";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { acceptableStorePrice, CART_INTEREST_DAYS, MAX_NOTE, OFFER_WINDOW_DAYS } from "@shared/commerce/priceOffers";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -43,7 +42,7 @@ import { useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 
 export default function AdminOffers() {
-  usePageMeta(privatePageMeta("Price requests"));
+  usePortalTitle("admin.offers");
   return <AdminShell need="offer.answer">{actor => <OffersPage actor={actor} />}</AdminShell>;
 }
 

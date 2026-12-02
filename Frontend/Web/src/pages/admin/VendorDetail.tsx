@@ -19,6 +19,7 @@
  * audited act, and a separate Save for a single switch is a press nobody needs.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { StoreAvatar, StoreStatusPill } from "@/components/admin/StoreAvatar";
 import { StoreDocuments } from "@/components/admin/StoreDocuments";
@@ -30,7 +31,6 @@ import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { formatCount } from "@/lib/format";
 import { MAX_SUBSCRIPTION_PERCENT } from "@shared/commerce/subscriptions";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
@@ -51,7 +51,6 @@ import {
   HIGH_RATING_FLOOR,
   HIGH_RATING_MIN_REVIEWS,
 } from "@shared/inventory/vendorHealth";
-import { privatePageMeta } from "@shared/seo";
 import { kuwaitDay } from "@shared/kuwaitDay";
 import { ArrowLeft, CircleAlert, History, KeyRound, LayoutGrid, LoaderCircle, PackagePlus, Save, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -62,7 +61,7 @@ import { toast } from "sonner";
 import { Select } from "@/components/ui/Select";
 
 export default function AdminVendorDetail() {
-  usePageMeta(privatePageMeta("Store"));
+  usePortalTitle("admin.vendors");
   const [, params] = useRoute("/admin/vendors/:id");
   /* An address that cannot name a row names none: 0, which the page reads as "not found" without asking. */
   const id = rowIdFromAddress(params?.id) ?? 0;

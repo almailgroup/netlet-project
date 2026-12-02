@@ -17,6 +17,7 @@
  * argued out of needs somebody above both parties.
  */
 import { Sparkles } from "lucide-react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -26,13 +27,11 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePausedSearch } from "@/hooks/usePausedSearch";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import type { Actor } from "@shared/inventory/permissions";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import { RETURN_DESK_PAGE } from "@shared/commerce/returnRequests";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -79,7 +78,7 @@ const STATUS_TONE: Record<string, "warning" | "navy" | "good" | "neutral" | "dan
 };
 
 export default function AdminReturns() {
-  usePageMeta(privatePageMeta("Returns"));
+  usePortalTitle("admin.returns");
   return <AdminShell need="returns.handle">{actor => <Returns actor={actor} />}</AdminShell>;
 }
 

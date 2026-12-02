@@ -11237,7 +11237,10 @@ found keeps the search engines' description and address and takes its own
 words for the title; `seo.ts` and the server's head for crawlers stay English.
 `pageTitles.test.ts` fails on a literal title or a bare `seo.ts` builder on a
 shop page. The home page's is its own sentence (`home.pageTitle`, "نت‑لت —
-سوق كويتي لاحتياجاتك اليومية").
+سوق كويتي لاحتياجاتك اليومية"). **The portal's pages are the same**
+(`usePortalTitle`, the key the page's menu link or heading uses): all 47 wrote
+an English literal, so the Arabic portal's tabs read "Returns — NetLet";
+`portalTitles.test.ts` fails on a literal or a page with no key.
 
 **A key keeps the meaning it was written for.** Quick settings was first given
 `quick.title`, the Quick view's heading, by rewording it, which renamed the

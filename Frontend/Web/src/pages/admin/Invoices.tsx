@@ -8,6 +8,7 @@
  * page four.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Link } from "wouter";
 import { Search } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -15,13 +16,11 @@ import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, EmptyState, fieldClass, PageHeader, Pill, SkeletonRows, tableClass } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
-import { privatePageMeta } from "@shared/seo";
 
 export default function AdminInvoices() {
-  usePageMeta(privatePageMeta("Invoices"));
+  usePortalTitle("admin.invoices");
   return <AdminShell need="finance.view">{() => <Invoices />}</AdminShell>;
 }
 

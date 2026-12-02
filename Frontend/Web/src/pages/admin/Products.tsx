@@ -29,6 +29,7 @@
  * or a filter changes, so nothing is acted on that is not on screen.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { conditionOf } from "@shared/commerce/condition";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { DeleteProductDialog } from "@/components/admin/DeleteProductDialog";
@@ -38,12 +39,10 @@ import { StatusPill } from "@/components/admin/StatusPill";
 import { PageHeader, Segmented, SkeletonRows, buttonClass, fieldClass, smallButtonClass, SearchBox } from "@/components/admin/ui";
 import { Thumb } from "@/components/product/Thumb";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 import { Archive, Crop, FilePen, FolderInput, ImageDown, ImageOff, PackageCheck, PackagePlus, Percent, Receipt, Recycle, Send, Tag, Trash2, Undo2, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -61,7 +60,7 @@ import { Select } from "@/components/ui/Select";
 import { failedToLoad } from "@/lib/queryState";
 
 export default function AdminProducts() {
-  usePageMeta(privatePageMeta("Admin"));
+  usePortalTitle("admin.products");
   return <AdminShell need="product.view">{actor => <ProductTable actor={actor} />}</AdminShell>;
 }
 

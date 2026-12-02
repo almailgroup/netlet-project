@@ -23,14 +23,13 @@
  * rather than send a motorcycle for a sofa.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { EmptyState, fieldClass, PageHeader, Pill, Segmented, SectionHeading, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 import { courierMoves, type Parcel } from "@shared/commerce/parcels";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { ORDER_CEILING_NOTE } from "@/lib/dispatchCeiling";
@@ -61,7 +60,7 @@ const TABS = [
 ] as const satisfies { id: "waiting" | "transit" | "done"; label: MessageKey }[];
 
 export default function AdminDispatch() {
-  usePageMeta(privatePageMeta("Dispatch"));
+  usePortalTitle("admin.dispatch");
   return <AdminShell need="delivery.view">{actor => <Dispatch actor={actor} />}</AdminShell>;
 }
 

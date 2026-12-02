@@ -10,20 +10,19 @@
  * because it is who NetLet pays.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { EmptyState, PageHeader, Pill, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { formatCount } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { MAX_AFFILIATE_PERCENT } from "@shared/commerce/affiliate";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
 
@@ -36,7 +35,7 @@ const STATUS: Record<string, { label: MessageKey; tone: "warning" | "good" | "da
 };
 
 export default function AdminAffiliates() {
-  usePageMeta(privatePageMeta("Affiliates"));
+  usePortalTitle("admin.affiliates");
   return <AdminShell need="affiliate.manage">{() => <Affiliates />}</AdminShell>;
 }
 

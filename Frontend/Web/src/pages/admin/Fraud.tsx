@@ -18,6 +18,7 @@
  * (`?view=waiting`), and it is first whenever anything waits.
  */
 import { useEffect, useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Link, useSearch } from "wouter";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -25,7 +26,6 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { EmptyState, fieldClass, isolate, PageHeader, Pill, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateTimeFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useAlertsRead } from "@/hooks/useAlertsRead";
 import { trpc } from "@/lib/trpc";
@@ -35,7 +35,6 @@ import { StarRow } from "@/components/product/ProductReviews";
 import { holdOf, type HoldReason } from "@shared/commerce/reviews";
 import type { ReferralSignal, ReviewSignal, RiskLevel } from "@shared/commerce/fraudSignals";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 
 const SIGNAL_LABEL: Record<ReviewSignal | ReferralSignal, MessageKey> = {
   reviewerIsSeller: "fraud.reviewerIsSeller",
@@ -61,7 +60,7 @@ const HOLD_LABEL: Record<HoldReason, MessageKey> = {
 type Flagged = { signal: ReviewSignal | ReferralSignal; serious: boolean; detail: Record<string, number | string> };
 
 export default function AdminFraud() {
-  usePageMeta(privatePageMeta("Fraud watch"));
+  usePortalTitle("fraud.title");
   return <AdminShell need="fraud.view">{() => <FraudWatch />}</AdminShell>;
 }
 

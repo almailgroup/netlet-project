@@ -22,6 +22,7 @@
  * leaked.
  */
 import { Ban, Check, LoaderCircle, Monitor, Pencil, ShieldOff, Smartphone, Undo2, X } from "lucide-react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -29,14 +30,12 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, EmptyState, fieldClass, isolate, Notice, PageHeader, Pill, SectionHeading, smallButtonClass, Stat, StatGrid, tableClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateTimeFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import { DEVICE_NAME_MAX, deviceActive, isBlocked, type DeviceMove } from "@shared/auth/adminDevice";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 
 type Desk = inferRouterOutputs<AppRouter>["devices"]["desk"];
 type Device = Desk["devices"][number];
@@ -46,7 +45,7 @@ type Afterwards = "askAgain" | "block";
 const CARD = "rounded-2xl border border-[#e3e8f0] bg-white px-5 py-5 shadow-[0_1px_2px_rgba(10,40,90,0.05)] sm:px-6";
 
 export default function AdminDevices() {
-  usePageMeta(privatePageMeta("Devices"));
+  usePortalTitle("devices.title");
   return <AdminShell need="platform.devices">{() => <DevicesDesk />}</AdminShell>;
 }
 

@@ -10,11 +10,10 @@
  * vendor sees their own products and no platform-wide vendor counts at all.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { privatePageMeta } from "@shared/seo";
 import { can, type Actor } from "@shared/inventory/permissions";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import type { HealthDetailKey } from "@shared/inventory/vendorHealth";
@@ -37,7 +36,7 @@ function storedRange(): DashboardRange {
 }
 
 export default function AdminOverview() {
-  usePageMeta(privatePageMeta("Overview"));
+  usePortalTitle("admin.overview");
   return <AdminShell>{actor => <Overview actor={actor} />}</AdminShell>;
 }
 

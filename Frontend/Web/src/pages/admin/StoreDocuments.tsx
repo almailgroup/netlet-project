@@ -8,16 +8,15 @@
  * and the server refuses anybody else regardless.
  */
 import { Link } from "wouter";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { StoreDocuments } from "@/components/admin/StoreDocuments";
 import { Notice, PageHeader, smallButtonClass } from "@/components/admin/ui";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 
 export default function AdminStoreDocuments() {
-  usePageMeta(privatePageMeta("Store documents"));
+  usePortalTitle("storeDocs.title");
   return <AdminShell need={"vendor.editProfile"}>{actor => <Page actor={actor} />}</AdminShell>;
 }
 

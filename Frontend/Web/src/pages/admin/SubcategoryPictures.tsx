@@ -20,12 +20,12 @@
  * square it is drawn in, re-encoded — and uploaded only when kept.
  */
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { ImagePlus, LoaderCircle, Sparkles, Square, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, Notice, PageHeader, smallButtonClass } from "@/components/admin/ui";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { appPath } from "@/lib/basePath";
 import { DepartmentArt } from "@/components/browse/DepartmentArt";
@@ -44,12 +44,11 @@ import {
   subcategoryArtPath,
   type SubcategoryPictures,
 } from "@shared/commerce/subcategoryPictures";
-import { privatePageMeta } from "@shared/seo";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 import { isolate } from "@/lib/isolate";
 
 export default function AdminSubcategoryPictures() {
-  usePageMeta(privatePageMeta("Subcategory pictures"));
+  usePortalTitle("subpics.title");
   return <AdminShell need="content.manage">{() => <Desk />}</AdminShell>;
 }
 

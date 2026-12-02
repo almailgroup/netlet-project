@@ -11,6 +11,7 @@
  * photo or screenshot uploaded by hand.
  */
 import { useEffect, useMemo, useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { ArrowDown, ArrowUp, ImageOff, LoaderCircle, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useLocation, useRoute } from "wouter";
@@ -20,7 +21,6 @@ import { PhotoUpload } from "@/components/admin/PhotoUpload";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { BackLink, buttonClass, Card, Field, fieldClass, Notice, PageHeader, Pill, ProblemLine, Segmented, smallButtonClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { DEMO_MODE } from "@/lib/demoMode";
 import { preparePhoto } from "@/lib/preparePhoto";
@@ -39,14 +39,13 @@ import {
   type GuideStatus,
   type GuideStep,
 } from "@shared/commerce/guides";
-import { privatePageMeta } from "@shared/seo";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 
 const EMPTY_STEP: GuideStep = { title: "", titleAr: "", body: "", bodyAr: "", imageUrl: null };
 const EMPTY: GuideContent = { audience: "shopper", title: "", titleAr: "", summary: "", summaryAr: "", steps: [{ ...EMPTY_STEP }] };
 
 export default function AdminGuideEditor() {
-  usePageMeta(privatePageMeta("Guide"));
+  usePortalTitle("guides.adminTitle");
   const [, params] = useRoute("/admin/guides/:id");
   const raw = params?.id ?? "new";
   /* An address that cannot name a row names none: 0, which `Existing` reads as "not found" without asking. */

@@ -6,6 +6,7 @@
  * it. Each row opens the editor; "New guide" opens it empty.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { BookOpen, Plus } from "lucide-react";
 import { Link } from "wouter";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -13,13 +14,11 @@ import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, EmptyState, PageHeader, Pill, tableClass } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
-import { privatePageMeta } from "@shared/seo";
 
 export default function AdminGuides() {
-  usePageMeta(privatePageMeta("Guides"));
+  usePortalTitle("guides.adminTitle");
   return <AdminShell need="content.manage">{() => <List />}</AdminShell>;
 }
 

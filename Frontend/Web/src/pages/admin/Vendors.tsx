@@ -19,24 +19,23 @@
  * vendor regardless of what any of this renders.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { StoreAvatar, StoreStatusPill } from "@/components/admin/StoreAvatar";
 import { PageHeader, Segmented, SkeletonRows, buttonClass, SearchBox } from "@/components/admin/ui";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { missingStoreDetails } from "@shared/inventory/storeProfile";
-import { privatePageMeta } from "@shared/seo";
 import { CheckCircle2, CircleAlert, Store } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { failedToLoad } from "@/lib/queryState";
 
 export default function AdminVendors() {
-  usePageMeta(privatePageMeta("Vendors"));
+  usePortalTitle("admin.vendors");
   return <AdminShell need={"stores.view"}>{() => <VendorList />}</AdminShell>;
 }
 

@@ -19,6 +19,7 @@
  * rather than left to be inferred from four zeros.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { cell, head, Scroller } from "@/components/admin/FinanceTable";
 import { isolate, Notice, PageHeader, smallButtonClass, surfaceClass } from "@/components/admin/ui";
 import { SERIES } from "@/components/admin/charts";
@@ -26,8 +27,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PayoutsDue } from "@/components/admin/PayoutsDue";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { useTranslation, useMoney } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { privatePageMeta } from "@shared/seo";
 import { takeRate, type MonthTotals, type Totals, type VendorTotals } from "@shared/commerce/finance";
 import { useDateFormat, useMonthFormat } from "@/hooks/useDateFormat";
 import { trpc } from "@/lib/trpc";
@@ -36,7 +35,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 export default function AdminFinance() {
-  usePageMeta(privatePageMeta("Finance"));
+  usePortalTitle("admin.finance");
   return <AdminShell need="finance.view">{() => <Finance />}</AdminShell>;
 }
 

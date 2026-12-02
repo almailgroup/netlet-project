@@ -6,6 +6,7 @@
  * rather than looking like a shop with no customers.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
@@ -14,19 +15,17 @@ import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { emailProblem } from "@/components/admin/emailProblem";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_GRANT_MONTHS, MAX_GRANT_NOTE, pointsPriceOf } from "@shared/commerce/membership";
 import { latinDigits } from "@shared/commerce/kuwaitAddress";
-import { privatePageMeta } from "@shared/seo";
 import { Select } from "@/components/ui/Select";
 
 const AMOUNT = /^\d{1,9}(\.\d{1,3})?$/;
 
 export default function AdminMembership() {
-  usePageMeta(privatePageMeta("Membership"));
+  usePortalTitle("membership.title");
   return <AdminShell need="membership.manage">{() => <Desk />}</AdminShell>;
 }
 

@@ -12,6 +12,7 @@
  * anyone else editing.
  */
 import { ShowMe } from "@/components/admin/tutorials/TutorialPlayer";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { ProductViewsCard } from "@/components/admin/ProductViews";
 import { ProductTaxCard } from "@/components/admin/ProductTaxCard";
 import { STOCK_REASONS, stockMoveProblem } from "@shared/inventory/stockMoves";
@@ -34,8 +35,6 @@ import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySp
 import { SIZE_CLASSES, vehicleFor, type SizeClass } from "@shared/commerce/vehicle";
 import { fieldsFor, freeFormRows, mergeAttributes, shownOption } from "@shared/commerce/attributeSchema";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { privatePageMeta } from "@shared/seo";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { ArrowLeft, ArrowLeftRight, ExternalLink, Info, LoaderCircle, Minus, Play, Plus, Save, Trash2 } from "lucide-react";
@@ -63,7 +62,7 @@ import { EDITOR_TABS, EditorTabBar, EditorTabPanel, useEditorTab, type EditorTab
 const REASONS = STOCK_REASONS;
 
 export default function AdminProductEditor() {
-  usePageMeta(privatePageMeta("Product"));
+  usePortalTitle("admin.products");
   const [, params] = useRoute("/admin/products/:id");
   /* An address that cannot name a row names none: 0, which the editor reads as "not found" without asking. */
   const id = rowIdFromAddress(params?.id) ?? 0;

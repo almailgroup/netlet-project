@@ -11,6 +11,7 @@
  * rather than offering a form that can send stock nowhere.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { fieldClass, PageHeader, ProblemLine, Segmented, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { formatCount } from "@/lib/format";
 import { useMemo, useState } from "react";
@@ -23,7 +24,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
@@ -32,7 +32,6 @@ import { MAX_INBOUND_UNITS, inboundProblem, validPackRate, type InboundStatus } 
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
 import type { Governorate } from "@shared/inventory/storeProfile";
-import { privatePageMeta } from "@shared/seo";
 import { Select } from "@/components/ui/Select";
 
 const field = `${fieldClass} mt-1.5`;
@@ -45,7 +44,7 @@ const STATUS_LABEL: Record<InboundStatus, MessageKey> = {
 };
 
 export default function AdminFulfilment() {
-  usePageMeta(privatePageMeta("Fulfilled by NetLet"));
+  usePortalTitle("fulfilment.title");
   return (
     <AdminShell need={["fulfilment.send", "fulfilment.operate"]}>
       {actor => (can(actor, "fulfilment.operate") ? <Operate /> : <Send actor={actor} />)}

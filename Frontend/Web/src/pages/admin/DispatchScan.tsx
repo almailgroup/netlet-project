@@ -15,21 +15,20 @@
  * the cash on the books stays the store's or NetLet's own press, as before.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Link } from "wouter";
 import { Camera, CircleCheck, KeyRound, ScanLine, Wallet } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { buttonClass, Card, Field, fieldClass, Notice, PageHeader } from "@/components/admin/ui";
 import { Select } from "@/components/ui/Select";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { dropHandoverToken, peekHandoverToken } from "@/lib/handoverScan";
 import { trpc } from "@/lib/trpc";
 import { METHOD_NAME } from "@/components/account/OrderHandover";
 import { HANDOVER_CODE_LENGTH, tokenFromScan } from "@shared/commerce/onlinePayment";
-import { privatePageMeta } from "@shared/seo";
 
 export default function AdminDispatchScan() {
-  usePageMeta(privatePageMeta("Hand over"));
+  usePortalTitle("dispatch.scanTitle");
   return <AdminShell need="delivery.move">{() => <Scan />}</AdminShell>;
 }
 

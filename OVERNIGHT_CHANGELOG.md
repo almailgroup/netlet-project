@@ -1288,6 +1288,14 @@ themselves): clean but for one shift, below.
      finds another store's return or claim by its words. Walked at 320, 390
      and 1440 in both languages as NetLet and as a store: axe clean, no
      sideways scroll.
+149. **The Arabic portal's tabs were in English** (website): every portal
+     page set its browser tab title as an English word, so a tab, a bookmark
+     and the history read "Returns — NetLet" on the Arabic portal. Each page's
+     title is now its menu's own word in the page's language ("المرتجعات —
+     NetLet"), and a test refuses an English one.
+150. **The portal holds long names**: a product and a store given very long
+     unbroken names were measured on every portal page on a 320 phone, as a
+     store and as NetLet, in both languages. Nothing ran off the screen.
 
 
 #### Left for the owner (found tonight, not changed)

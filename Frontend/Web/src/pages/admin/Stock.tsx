@@ -27,19 +27,18 @@
  * that moves stock — takes a reorder point and a delivery where it stands.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, compactFieldClass, EmptyState, PageHeader, Pill, SectionHeading, SkeletonRows, smallButtonClass, surfaceClass, tableClass } from "@/components/admin/ui";
 import { SHOP_TIME_ZONE, useDateTimeFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
 import { reorderFor } from "@shared/ai/copilot";
 import { daysOfCover, stockState, type StockHealth, type StockState } from "@shared/commerce/dashboard";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, PackagePlus, RefreshCw, XCircle } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -49,7 +48,7 @@ import { Thumb } from "@/components/product/Thumb";
 import { Package } from "lucide-react";
 
 export default function AdminStock() {
-  usePageMeta(privatePageMeta("Stock"));
+  usePortalTitle("admin.stock");
   return <AdminShell need="product.view">{actor => <Stock actor={actor} />}</AdminShell>;
 }
 

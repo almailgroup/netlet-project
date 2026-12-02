@@ -8,6 +8,7 @@
  * resolving closes it, and the shopper writing again reopens it.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { toast } from "sonner";
 import { ArrowLeft, Headset, LoaderCircle, Sparkles } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -16,17 +17,15 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, textareaClass } from "@/components/admin/ui";
 import { STATUS_LABEL, TOPIC_LABEL } from "@/components/account/AccountSupport";
 import { useDateFormat, useDateTimeFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { MAX_SUPPORT_MESSAGE, messageProblem, type SupportStatus } from "@shared/commerce/support";
-import { privatePageMeta } from "@shared/seo";
 
 const FILTERS: (SupportStatus | "all")[] = ["open", "waiting", "resolved", "all"];
 
 export default function AdminSupport() {
-  usePageMeta(privatePageMeta("Support"));
+  usePortalTitle("support.inboxTitle");
   return <AdminShell need="support.answer">{() => <Inbox />}</AdminShell>;
 }
 

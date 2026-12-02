@@ -18,22 +18,21 @@
  * line a vendor owner cannot cross when they add their own people.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, ProblemLine, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 import { Building2, Plus, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 export default function AdminCouriers() {
-  usePageMeta(privatePageMeta("Delivery companies"));
+  usePortalTitle("admin.couriers");
   return <AdminShell need="delivery.assign">{actor => <Couriers actor={actor} />}</AdminShell>;
 }
 

@@ -18,6 +18,7 @@
  * page draws.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +30,6 @@ import { BackLink, buttonClass, Card, Field, fieldClass, Notice, PageHeader, Pil
 import { Thumb } from "@/components/product/Thumb";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MIN_SHELF_PRODUCTS } from "@/content/homeLayout";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { shopHref } from "@/lib/portalHost";
 import { prepareBanner } from "@/lib/prepareBanner";
@@ -50,7 +50,6 @@ import {
 } from "@shared/commerce/occasionDesk";
 import { foldTag, occasionFromSlug } from "@shared/commerce/occasions";
 import { translate } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import { STATUS_LABEL, STATUS_TONE, SeasonPill } from "./Occasions";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 
@@ -60,7 +59,7 @@ type Chosen = { id: number; title: string; titleAr: string | null; vendorName: s
 const EMPTY: OccasionContent = { slug: "", title: "", titleAr: "", imageUrl: null, startsOn: null, endsOn: null, includeTagged: true };
 
 export default function AdminOccasionEditor() {
-  usePageMeta(privatePageMeta("Occasion"));
+  usePortalTitle("occasions.title");
   const [, params] = useRoute("/admin/occasions/:id");
   const raw = params?.id ?? "new";
   /* An address that cannot name a row names none: 0, which `Existing` reads as "not found" without asking. */

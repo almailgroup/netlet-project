@@ -15,12 +15,12 @@
  * can act on is an application that comes back unchanged.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
@@ -32,7 +32,6 @@ import {
   type MissingField,
 } from "@shared/inventory/sellerApplication";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import { Check, ExternalLink, FilePlus2, LoaderCircle, Paperclip, Upload, X } from "lucide-react";
 import { KIND_LABEL, STATUS_LABEL as DOCUMENT_STATUS_LABEL, STATUS_TONE, documentHref, useFileSize } from "@/components/account/DocumentUploads";
 import { DOCUMENT_KINDS, DOCUMENT_NOTE_MAX, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, currentByKind } from "@shared/inventory/applicationDocuments";
@@ -58,7 +57,7 @@ const STATUS_LABEL: Record<string, MessageKey> = {
 };
 
 export default function AdminApplications() {
-  usePageMeta(privatePageMeta("Seller applications"));
+  usePortalTitle("admin.applications");
   return <AdminShell need="stores.manage">{() => <Applications />}</AdminShell>;
 }
 

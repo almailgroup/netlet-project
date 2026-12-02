@@ -19,13 +19,13 @@
  * own money on a reduction the shop was giving away anyway.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useFeature } from "@/hooks/useFeature";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, Notice, PageHeader, Pill, SectionHeading, SkeletonRows, smallButtonClass, tableClass } from "@/components/admin/ui";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_CODE_REDEMPTIONS, MAX_PER_SHOPPER, VOUCHER_KINDS, codeLimitProblem, codeValueProblem, type VoucherKind } from "@shared/commerce/vouchers";
@@ -34,7 +34,6 @@ import { codeShapeProblem, type CodeFunder, type CodeScope } from "@shared/comme
 import { can, type Actor } from "@shared/inventory/permissions";
 import { kuwaitDay } from "@shared/kuwaitDay";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 import { Gift, LoaderCircle, Ticket } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -52,7 +51,7 @@ const EMPTY_CODE = {
 };
 
 export default function AdminPromotions() {
-  usePageMeta(privatePageMeta("Codes and gift cards"));
+  usePortalTitle("admin.promotions");
   /* NetLet's whole page, or a store's own codes for its owner or manager. */
   return <AdminShell need={["promotion.netlet", "promotion.manage"]}>{actor => <Promotions actor={actor} />}</AdminShell>;
 }

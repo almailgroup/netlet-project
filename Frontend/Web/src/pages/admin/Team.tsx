@@ -10,6 +10,7 @@
  * vendor is reasonable, changing it is not.
  */
 import { useState } from "react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -18,8 +19,6 @@ import { Card, EmptyState, fieldClass, isolate, Notice, PageHeader, Pill, Skelet
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
-import { privatePageMeta } from "@shared/seo";
 import { can, VENDOR_ROLES, type Actor, type VendorRole } from "@shared/inventory/permissions";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { Link } from "wouter";
@@ -38,7 +37,7 @@ const ROLE_NOTE: Record<VendorRole, MessageKey> = {
 };
 
 export default function AdminTeam() {
-  usePageMeta(privatePageMeta("Store team"));
+  usePortalTitle("admin.team");
   return <AdminShell need={"vendor.viewMembers"}>{actor => <Team actor={actor} />}</AdminShell>;
 }
 

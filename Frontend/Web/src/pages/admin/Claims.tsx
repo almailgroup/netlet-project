@@ -13,17 +13,16 @@
  * from the order desk, where the lines are, rather than from here.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SectionHeading, SkeletonRows, smallButtonClass, tableClass, textareaClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { CLAIM_WINDOW_DAYS, MAX_CLAIM_RESPONSE } from "@shared/commerce/damageClaims";
-import { privatePageMeta } from "@shared/seo";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { isMessageKey } from "@shared/i18n/dictionary";
 import { ExternalLink } from "lucide-react";
@@ -47,7 +46,7 @@ const FILED_BY: Record<string, MessageKey> = {
 };
 
 export default function AdminClaims() {
-  usePageMeta(privatePageMeta("Damage claims"));
+  usePortalTitle("admin.claims");
   return <AdminShell need={["delivery.view", "delivery.fileClaim"]}>{actor => <Claims actor={actor} />}</AdminShell>;
 }
 

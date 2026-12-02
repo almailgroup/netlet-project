@@ -14,14 +14,13 @@
  * database client this replaces.
  */
 import { AdminShell } from "@/components/admin/AdminShell";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Card, Field, PageHeader, PasswordBox, buttonClass, fieldClass } from "@/components/admin/ui";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { formatCount } from "@/lib/format";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
-import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
 import { MAX_STORE_DESCRIPTION, ibanReadAs, isValidIban, isValidKuwaitPhone, logoUrlProblem, storeSlug } from "@shared/inventory/storeProfile";
@@ -35,7 +34,7 @@ import { toast } from "sonner";
 import { Select } from "@/components/ui/Select";
 
 export default function AdminVendorNew() {
-  usePageMeta(privatePageMeta("New store"));
+  usePortalTitle("admin.openStoreButton");
   return <AdminShell need={"stores.manage"}>{() => <NewStore />}</AdminShell>;
 }
 

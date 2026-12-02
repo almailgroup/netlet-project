@@ -7,16 +7,15 @@
  * own page under Vendors, which is where this points an administrator.
  */
 import { Link } from "wouter";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { StorePayments } from "@/components/admin/StorePayments";
 import { Notice, PageHeader, smallButtonClass } from "@/components/admin/ui";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { Actor } from "@shared/inventory/permissions";
-import { privatePageMeta } from "@shared/seo";
 
 export default function AdminPaymentMethods() {
-  usePageMeta(privatePageMeta("Ways to pay"));
+  usePortalTitle("storePay.title");
   return <AdminShell need={"vendor.payments"}>{actor => <Page actor={actor} />}</AdminShell>;
 }
 

@@ -10,6 +10,7 @@
  * right to make it.
  */
 import { Check, LoaderCircle, X } from "lucide-react";
+import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -18,13 +19,11 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, fieldClass, isolate, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, tableClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { usePageMeta } from "@/hooks/usePageMeta";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { MAX_DECISION_NOTE } from "@shared/inventory/commissionProposals";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { privatePageMeta } from "@shared/seo";
 
 const STATUS: Record<string, { label: MessageKey; tone: "warning" | "good" | "danger" | "neutral" }> = {
   pending: { label: "commission.statusPending", tone: "warning" },
@@ -34,7 +33,7 @@ const STATUS: Record<string, { label: MessageKey; tone: "warning" | "good" | "da
 };
 
 export default function AdminCommission() {
-  usePageMeta(privatePageMeta("Commission"));
+  usePortalTitle("commission.deskTitle");
   return <AdminShell need="vendor.setCommission">{() => <Desk />}</AdminShell>;
 }
 
