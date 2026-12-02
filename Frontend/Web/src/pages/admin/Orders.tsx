@@ -38,8 +38,11 @@ import { mayMoveLine } from "@shared/commerce/netletFulfilment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
-import { Banknote, CalendarDays, ChevronDown, Mail, PackageCheck, Phone, Printer, Search, ShieldAlert, Warehouse, X } from "lucide-react";
+import { Banknote, CalendarDays, ChevronDown, Download, Mail, PackageCheck, Phone, Printer, Search, ShieldAlert, Warehouse, X } from "lucide-react";
 import { PackingSlip, slipLines, usePrintSlip } from "@/components/admin/PackingSlip";
+import { deskCsv, deskCsvName } from "@/lib/deskCsv";
+import { sendOnce } from "@/lib/pressGate";
+import { isStoreMethod, storeMethodKey } from "@shared/commerce/storePayments";
 import { displayNumber } from "@shared/commerce/contact";
 import { phoneLink, supportNumber } from "@shared/commerce/support";
 import { DESK_MOVES, DESK_STAGES, isDeskView, MAX_DESK_SEARCH, type DeskMove, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
@@ -205,7 +208,11 @@ function Orders({ actor }: { actor: Actor }) {
 
   return (
     <>
-      <PageHeader title={t("admin.orders")} description={t("admin.ordersNote")} />
+      <PageHeader
+        title={t("admin.orders")}
+        description={t("admin.ordersNote")}
+        actions={<DeskDownload actor={actor} view={view} term={term} />}
+      />
 
       {/* The search has a line of its own, so its hint is read whole, and the
           stages follow it — drawn from the start, their counts filling in, so
@@ -828,3 +835,62 @@ function TransitDamage({ orderId, lines }: { orderId: number; lines: { id: numbe
 }
 
 export { FULFILMENT_STATES };
+
+/**
+ * The orders the desk lists, as a CSV file for the accounts: the stage and
+ * the search as they stand, one row per item, newest first, never the
+ * shopper's name, address, phone or email (`orders.deskExport`). Built in
+ * the page's language, since it is the reader's own spreadsheet.
+ */
+function DeskDownload({ actor, view, term }: { actor: Actor; view: DeskView; term: string }) {
+  const { t, tError } = useTranslation();
+  const exported = trpc.orders.deskExport.useMutation({
+    onSuccess: answer => {
+      if (answer.orders.length === 0) {
+        toast(t("admin.deskExportNone"));
+        return;
+      }
+      const withStore = actor.kind === "admin";
+      const file = deskCsv(answer.orders, {
+        headers: [
+          t("admin.csvOrder"), t("admin.csvPlaced"), t("admin.csvStage"), t("admin.csvPayment"),
+          t("admin.csvItem"), t("admin.csvOption"), t("admin.csvSku"), t("admin.csvQuantity"),
+          t("admin.csvItemTotal"), t("admin.csvItemStatus"),
+          ...(withStore ? [t("admin.csvStore")] : []),
+        ],
+        stage: stage => (isDeskView(stage) ? t(DESK_LABEL[stage]) : stage),
+        payment: order => {
+          const method = order.paymentMethod && isStoreMethod(order.paymentMethod) ? t(storeMethodKey(order.paymentMethod)) : order.paymentMethod ?? "";
+          const state = PAYMENT_LABEL[order.status] ? t(PAYMENT_LABEL[order.status]) : order.status;
+          return method ? `${method} · ${state}` : state;
+        },
+        fulfilment: state => ((FULFILMENT_STATES as readonly string[]).includes(state) ? t(FULFILMENT_LABEL[state as FulfilmentState]) : state),
+        withStore,
+      });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(new Blob([file], { type: "text/csv;charset=utf-8" }));
+      link.href = url;
+      link.download = deskCsvName();
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(answer.capped
+        ? t("admin.deskExportCapped", { count: answer.orders.length })
+        : t("admin.deskExported", { count: answer.orders.length }));
+    },
+    onError: error => toast.error(tError(error.message)),
+  });
+  return (
+    <button
+      type="button"
+      /* Once a press, so a double-click downloads one file. */
+      onClick={() => sendOnce(exported, { view: view === "all" ? undefined : view, q: term || undefined })}
+      aria-busy={exported.isPending}
+      className={buttonClass.secondary}
+    >
+      <Download className="size-4" aria-hidden />
+      {exported.isPending ? t("admin.deskExporting") : t("admin.deskExport")}
+    </button>
+  );
+}

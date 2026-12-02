@@ -8978,6 +8978,22 @@ never. **The desk's search reads Arabic-Indic digits as digits**
 (`latinDigits`): a type="search" box is not a number box, so `typedDigits.ts`
 does not fold them, and a phone typed on an Arabic keyboard found nothing.
 
+**The desk downloads as a CSV, with no shopper's details in it**
+(`orders.deskExport`, `exportDeskOrders`; `lib/deskCsv.ts` builds the file).
+"Download CSV" beside the desk's title takes the orders the list shows — its
+stage and its search, through the one filter both read (`deskWhere`), newest
+first, at most `MAX_DESK_EXPORT` (2,000, said in the toast when reached) —
+one row per item: the reference, when it was placed on Kuwait's clock in a
+form a spreadsheet sorts, the stage, how it is paid, the item, its option (a
+lone "Default" left out), SKU, quantity, the item's frozen total, its state,
+and for NetLet the store. A store's file is its own lines alone, as its desk
+is. **No name, address, phone or email goes in it**: a file is passed round
+and kept where a screen is not, and the accounts it is for need what was
+sold. Headers and states are in the page's language; each cell is the payout
+file's `csvCell` (quoted, a formula's first character defused), after a
+byte-order mark so Arabic opens as Arabic. A mutation, so no cache keeps it;
+once a press (`sendOnce`). Website only, the packing slip's reason.
+
 **The products list filters on the server and acts in bulk.** Store,
 department and stock level (sold out; at or under its own threshold) are query
 parameters like the search, for the reason the search is. Tick boxes select

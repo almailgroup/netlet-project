@@ -1210,6 +1210,15 @@ themselves): clean but for one shift, below.
      lamp", and "sabah noura" nothing for Noura Al-Sabah. Every word now has
      to be found, in any order. A phone typed with its country code and
      spaces is still found. The three tests failed before the change.
+138. **The orders desk downloads as a spreadsheet** (website): "Download
+     CSV" beside the desk's title saves the orders the list shows (its
+     stage and its search), one row per item, with the order number, when
+     it was placed, its stage, how it is paid, the item, option, SKU,
+     quantity, total and state, and for NetLet the store. It holds no
+     shopper's name, address, phone or email, since a file gets passed
+     around. Headings are in the page's language; a store gets its own
+     items alone. Walked at 1440 for NetLet and at 390 in Arabic and 320
+     for a store.
 
 
 #### Left for the owner (found tonight, not changed)

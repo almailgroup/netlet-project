@@ -205,6 +205,33 @@ describe("the shopper's number on a store's desk", () => {
   });
 });
 
+describe("the desk's download", () => {
+  it("holds what the list shows, newest first, with each order's stage", async () => {
+    for (const [actor, request] of [[admin, {}], [acmeOwner, {}], [acmeOwner, { view: "toCollect" as const }], [admin, { q: "noura" }]] as const) {
+      const listed = await desk.listOrdersFor(actor(), { pageSize: 100, ...request });
+      const file = await desk.exportDeskOrders(actor(), request);
+      expect(file.capped).toBe(false);
+      expect(file.orders.map(order => order.reference)).toEqual(listed.rows.map(row => row.reference));
+      expect(file.orders.map(order => order.stage)).toEqual(listed.rows.map(row => row.stage));
+    }
+  });
+
+  it("gives a store its own lines alone, and NetLet every store's", async () => {
+    const acme = await desk.exportDeskOrders(acmeOwner());
+    const b = acme.orders.find(order => order.reference === "NL-20261201-BBBBB");
+    expect(b?.lines.map(line => line.vendorName)).toEqual(["acme"]);
+    const everything = await desk.exportDeskOrders(admin());
+    expect(everything.orders.find(order => order.reference === "NL-20261201-BBBBB")?.lines.map(line => line.vendorName).sort()).toEqual(["acme", "other"]);
+  });
+
+  it("never carries the shopper's name, address, phone or email", async () => {
+    const file = JSON.stringify(await desk.exportDeskOrders(admin()));
+    for (const personal of ["Noura", "5080", "noura@example", "contactName", "address", "email", "phone"]) {
+      expect(file, personal).not.toContain(personal);
+    }
+  });
+});
+
 describe("moving several orders along at once", () => {
   const made: Record<string, number> = {};
   let centre = 0;

@@ -79,6 +79,12 @@ export type DeskMove = (typeof DESK_MOVES)[number];
 /** At most this many orders move in one press. */
 export const MAX_DESK_MOVE = 50;
 
+/**
+ * At most this many orders go into one download of the desk, the newest
+ * first; the download says when it reached the ceiling.
+ */
+export const MAX_DESK_EXPORT = 2000;
+
 const ROAD: readonly string[] = ["pending", "preparing", "shipped", "delivered"];
 
 /**

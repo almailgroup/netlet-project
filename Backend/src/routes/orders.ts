@@ -21,6 +21,7 @@ import {
   deskCountsFor,
   listOrdersFor,
   moveOrdersAlong,
+  exportDeskOrders,
   listOrdersForUser,
   orderForShopper,
   OrderCancelRefused,
@@ -525,6 +526,19 @@ export const ordersRouter = router({
     }))
     .mutation(async ({ ctx, input }) => guard(async () =>
       moveOrdersAlong(await resolveActor(ctx.user), input.orderIds, input.to))),
+
+  /**
+   * The desk's orders for a file (its stage and search), never the shopper's
+   * details. A mutation, being a download made on a press: a query is a GET
+   * a cache could keep.
+   */
+  deskExport: protectedProcedure
+    .input(z.object({
+      view: z.enum(DESK_VIEWS).optional(),
+      q: z.string().max(400).optional(),
+    }).optional())
+    .mutation(async ({ ctx, input }) => guard(async () =>
+      exportDeskOrders(await resolveActor(ctx.user), input ?? {}))),
 
   /** How many orders are in each stage of the reader's desk: the overview's tiles. */
   deskCounts: protectedProcedure

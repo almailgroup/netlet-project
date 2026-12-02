@@ -715,6 +715,8 @@ function resolve(path: string, rawInput: unknown): unknown {
       return { rows: [], total: 0, page: 1, pageSize: DEFAULT_PAGE_SIZE, counts: { all: 0, toDo: 0, onTheWay: 0, toCollect: 0, done: 0, cancelled: 0 } };
     case "orders.moveMany":
       return { lines: 0, orders: 0, refused: [] };
+    case "orders.deskExport":
+      return { orders: [], capped: false };
     case "orders.deskCounts":
       return { all: 0, toDo: 0, onTheWay: 0, toCollect: 0, done: 0, cancelled: 0 };
     case "orders.forSellerDetail":

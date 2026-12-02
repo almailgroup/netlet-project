@@ -15,7 +15,7 @@ import { cleanParts, composeAddressLine, latinDigits, missingParts, partsProblem
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
 import { likeContains, searchWords } from "../../../Shared/likePattern.js";
-import { DESK_VIEWS, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
+import { DESK_VIEWS, MAX_DESK_EXPORT, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
 import {
   cartItemAddons,
   cartItems,
@@ -1596,6 +1596,23 @@ export async function deskCountsFor(actor: Actor, q?: string): Promise<Record<De
   return counts;
 }
 
+/**
+ * The orders a desk shows: the reader's own (a store's, or every one for
+ * NetLet), narrowed by the search and the stage. The list and the download
+ * read through this one filter, so the file holds what the screen listed.
+ */
+function deskWhere(db: Db, vendorId: number | null, request: { view?: DeskView; q?: string }) {
+  const term = request.q?.trim().slice(0, MAX_DESK_SEARCH);
+  const view = request.view && request.view !== "all" ? request.view : null;
+  const flags = deskFlags(db, vendorId);
+  const mine = and(
+    vendorId === null ? undefined : deskLines(vendorId, sql`true`),
+    term ? deskSearchSql(term, vendorId) : undefined,
+    view ? sql`${deskStageSql(flags)} = ${view}` : undefined,
+  );
+  return { flags, mine, term, view };
+}
+
 export async function listOrdersFor(
   actor: Actor,
   request: DeskRequest = {},
@@ -1606,14 +1623,7 @@ export async function listOrdersFor(
   if (!db) return { ...emptyPage<SellerOrderRow>(request.pageSize), counts: Object.fromEntries(DESK_VIEWS.map(view => [view, 0])) as Record<DeskView, number> };
 
   const vendorId = actor.kind === "vendor" ? actor.vendorId : null;
-  const term = request.q?.trim().slice(0, MAX_DESK_SEARCH);
-  const view = request.view && request.view !== "all" ? request.view : null;
-  const flags = deskFlags(db, vendorId);
-  const mine = and(
-    vendorId === null ? undefined : deskLines(vendorId, sql`true`),
-    term ? deskSearchSql(term, vendorId) : undefined,
-    view ? sql`${deskStageSql(flags)} = ${view}` : undefined,
-  );
+  const { flags, mine, term, view } = deskWhere(db, vendorId, request);
 
   const counts = await deskCountsFor(actor, term);
   const total = view ? counts[view] : counts.all;
@@ -1847,6 +1857,94 @@ export async function setLineFulfilment(
     else await tellOrderMoved(moved.orderId, fulfilment);
   }
   return moved;
+}
+
+/** One order in a download of the desk: what was sold, never who to. */
+export type DeskExportOrder = {
+  reference: string;
+  placedAt: Date;
+  status: string;
+  paymentMethod: string | null;
+  stage: DeskStage;
+  lines: {
+    productTitle: string;
+    variantTitle: string | null;
+    sku: string | null;
+    quantity: number;
+    lineTotal: string;
+    fulfilment: string;
+    vendorName: string | null;
+  }[];
+};
+
+/**
+ * The desk's orders as a file, for a store's or NetLet's accounts: the
+ * orders the list shows (its stage and its search), newest first, at most
+ * `MAX_DESK_EXPORT`, each with the reader's own lines — a store's alone, as
+ * on the desk. **No name, address, phone or email goes in it**: a file is
+ * passed around and kept where a screen is not, and the accounts it is for
+ * need what was sold and for how much, not who to.
+ */
+export async function exportDeskOrders(actor: Actor, request: { view?: DeskView; q?: string } = {}): Promise<{ orders: DeskExportOrder[]; capped: boolean }> {
+  assertCan(actor, "orders.view", actor.kind === "vendor" ? actor.vendorId : undefined);
+  const db = await getDb();
+  if (!db) return { orders: [], capped: false };
+  const vendorId = actor.kind === "vendor" ? actor.vendorId : null;
+  const { flags, mine } = deskWhere(db, vendorId, request);
+  const heads = await db
+    .select({ id: orders.id, reference: orders.reference, status: orders.status, paymentMethod: orders.paymentMethod, placedAt: orders.placedAt })
+    .from(orders)
+    .leftJoin(flags, eq(flags.orderId, orders.id))
+    .where(mine)
+    .orderBy(desc(orders.placedAt), desc(orders.id))
+    .limit(MAX_DESK_EXPORT + 1);
+  const capped = heads.length > MAX_DESK_EXPORT;
+  const kept = heads.slice(0, MAX_DESK_EXPORT);
+  if (kept.length === 0) return { orders: [], capped };
+
+  const lines = await db
+    .select({
+      orderId: orderItems.orderId,
+      vendorId: orderItems.vendorId,
+      vendorName: orderItems.vendorName,
+      productTitle: orderItems.productTitle,
+      variantTitle: orderItems.variantTitle,
+      sku: orderItems.sku,
+      quantity: orderItems.quantity,
+      lineTotal: orderItems.lineTotal,
+      fulfilment: orderItems.fulfilment,
+    })
+    .from(orderItems)
+    .where(and(
+      inArray(orderItems.orderId, kept.map(head => head.id)),
+      vendorId === null ? undefined : eq(orderItems.vendorId, vendorId),
+    ))
+    .orderBy(orderItems.orderId, orderItems.id);
+  const byOrder = new Map<number, typeof lines>();
+  for (const line of lines) byOrder.set(line.orderId, [...(byOrder.get(line.orderId) ?? []), line]);
+
+  return {
+    capped,
+    orders: kept.map(head => {
+      const own = byOrder.get(head.id) ?? [];
+      return {
+        reference: head.reference,
+        placedAt: head.placedAt,
+        status: head.status,
+        paymentMethod: head.paymentMethod,
+        stage: deskStage(head, own),
+        lines: own.map(line => ({
+          productTitle: line.productTitle,
+          variantTitle: line.variantTitle,
+          sku: line.sku,
+          quantity: line.quantity,
+          lineTotal: line.lineTotal,
+          fulfilment: line.fulfilment,
+          vendorName: line.vendorName,
+        })),
+      };
+    }),
+  };
 }
 
 /** What moving several orders along answered: how many items and orders moved, and what was refused. */
