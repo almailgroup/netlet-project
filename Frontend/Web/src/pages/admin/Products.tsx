@@ -35,7 +35,7 @@ import { DeleteProductDialog } from "@/components/admin/DeleteProductDialog";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { PageHeader, Segmented, SkeletonRows, buttonClass, fieldClass, smallButtonClass } from "@/components/admin/ui";
+import { PageHeader, Segmented, SkeletonRows, buttonClass, fieldClass, smallButtonClass, SearchBox } from "@/components/admin/ui";
 import { Thumb } from "@/components/product/Thumb";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -44,7 +44,7 @@ import { sendOnce } from "@/lib/pressGate";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { privatePageMeta } from "@shared/seo";
-import { Archive, Crop, FilePen, FolderInput, ImageDown, ImageOff, PackageCheck, PackagePlus, Percent, Receipt, Recycle, Search, Send, Tag, Trash2, Undo2, Upload, X } from "lucide-react";
+import { Archive, Crop, FilePen, FolderInput, ImageDown, ImageOff, PackageCheck, PackagePlus, Percent, Receipt, Recycle, Send, Tag, Trash2, Undo2, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -299,17 +299,15 @@ function ProductTable({ actor }: { actor: Actor }) {
           line. The search has a line of its own, so its hint is read whole
           rather than cut at "Name, Arabic". */}
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-        <div className="relative min-w-0 flex-1 lg:basis-full">
-          <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 ink-muted" aria-hidden />
-          <input
-            type="search"
-            value={search}
-            onChange={event => { setSearch(event.target.value); setPage(1); }}
-            aria-label={t("admin.searchProducts")}
-            placeholder={`${t("admin.searchProducts")} — ${t("admin.searchProductsHint")}`}
-            className={`${fieldClass} ps-10`}
-          />
-        </div>
+        {/* What it finds is a line under the box: in the placeholder it was
+            cut on a phone. */}
+        <SearchBox
+          className="flex-1 lg:basis-full"
+          value={search}
+          onChange={value => { setSearch(value); setPage(1); }}
+          label={t("admin.searchProducts")}
+          hint={t("admin.searchProductsHint")}
+        />
         {/* Drawn while the stores are read too: it arrived with them and
             pushed the status row onto a second line, and the list down 56px. */}
         {actor.kind === "admin" && (stores.isLoading || (stores.data?.rows.length ?? 0) > 1) ? (

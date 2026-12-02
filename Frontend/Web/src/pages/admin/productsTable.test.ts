@@ -25,7 +25,7 @@ describe("the portal's products table", () => {
   });
 
   it("is in a box that scrolls rather than clips", () => {
-    const box = /<div className=\{`hidden ([^`]*)md:block/.exec(source)?.[1] ?? "";
+    const box = /<div className=\{`(?:relative )?hidden ([^`]*)md:block/.exec(source)?.[1] ?? "";
     expect(box).toContain("overflow-x-auto");
     expect(box).not.toMatch(/(^|\s)overflow-hidden(\s|$)/);
   });

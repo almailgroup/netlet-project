@@ -9503,6 +9503,13 @@ not), and a SKU the new store already uses refuses it, as typing it would.
 
 ## One look across the portal
 
+**A portal search box is `SearchBox`** (`ui.tsx`): its name as the
+placeholder, and what it finds as a line under it, the box's description. Five
+said what they find in the placeholder and were cut on a phone — the orders
+desk's and the stores' even at 390 — which `.scratch/placeholders.mjs` found by
+measuring every box's placeholder against its room on every portal page at
+320 and 390 in both languages; none is cut now.
+
 **Every admin page is drawn from `components/admin/ui.tsx`** — `PageHeader`,
 `Card`, `Field`, `SectionHeading`, `Stat`/`StatGrid`, `Notice`, `Pill`,
 `Segmented`, `Toggle`, `EmptyState`, the skeletons, `tableClass` and the button

@@ -17,6 +17,8 @@ const ROOTS = ["../../pages/admin", "../../components/admin"].map(dir => path.re
 const LOCAL = new Set(["ProductViews.tsx"]);
 /* Asks when the search is sent, not as it is typed. */
 const ON_ENTER = new Set(["Invoices.tsx"]);
+/* The box itself (`SearchBox`): the page that draws it decides when to ask. */
+const THE_BOX = new Set(["ui.tsx"]);
 
 describe("the portal's search boxes", () => {
   it("ask the server once typing pauses", () => {
@@ -25,9 +27,9 @@ describe("the portal's search boxes", () => {
     for (const root of ROOTS) {
       for (const name of readdirSync(root).filter(file => file.endsWith(".tsx"))) {
         const source = readFileSync(path.join(root, name), "utf8");
-        if (!source.includes('type="search"')) continue;
+        if (!source.includes('type="search"') && !source.includes("<SearchBox")) continue;
         boxes.push(name);
-        if (LOCAL.has(name) || ON_ENTER.has(name)) continue;
+        if (LOCAL.has(name) || ON_ENTER.has(name) || THE_BOX.has(name)) continue;
         if (!/usePausedSearch\(|SEARCH_PAUSE_MS/.test(source)) asking.push(name);
       }
     }

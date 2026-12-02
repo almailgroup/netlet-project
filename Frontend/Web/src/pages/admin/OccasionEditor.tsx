@@ -19,13 +19,13 @@
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation, useRoute } from "wouter";
 import { rowIdFromAddress } from "@shared/rowId";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { BackLink, buttonClass, Card, Field, fieldClass, Notice, PageHeader, Pill, smallButtonClass, Toggle } from "@/components/admin/ui";
+import { BackLink, buttonClass, Card, Field, fieldClass, Notice, PageHeader, Pill, smallButtonClass, Toggle, SearchBox } from "@/components/admin/ui";
 import { Thumb } from "@/components/product/Thumb";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MIN_SHELF_PRODUCTS } from "@/content/homeLayout";
@@ -470,18 +470,15 @@ function ProductsCard({ chosen, onChange, children }: { chosen: Chosen[]; onChan
         </ol>
       )}
 
-      <div className="relative mt-4">
-        <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-[#6b7c93]" aria-hidden />
-        <input
-          type="search"
-          dir="auto"
-          value={typed}
-          onChange={event => setTyped(event.target.value)}
-          aria-label={t("occasions.productsSearch")}
-          placeholder={t("occasions.productsSearch")}
-          className={`${fieldClass} ps-10`}
-        />
-      </div>
+      {/* "Search products to add" was cut at 320 as the placeholder; it is the line under. */}
+      <SearchBox
+        className="mt-4"
+        dir="auto"
+        value={typed}
+        onChange={setTyped}
+        label={t("admin.searchProducts")}
+        hint={t("occasions.productsSearch")}
+      />
       <ul className="mt-2 max-h-80 divide-y divide-[#eef1f5] overflow-y-auto rounded-xl border border-[#e1e7ef] bg-white" aria-busy={found.isFetching}>
         {found.isLoading ? <li className="px-3 py-3"><LoaderCircle className="size-4 animate-spin ink-muted" aria-hidden /></li> : null}
         {!found.isLoading && (found.data?.rows.length ?? 0) === 0 ? <li className="px-3 py-3 text-[13px] ink-muted">{t("occasions.searchNone")}</li> : null}

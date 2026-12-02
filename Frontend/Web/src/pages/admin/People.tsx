@@ -16,7 +16,7 @@ import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
-import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
+import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, SkeletonRows, smallButtonClass, SearchBox } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 import { trpc } from "@/lib/trpc";
@@ -29,7 +29,7 @@ import { privatePageMeta } from "@shared/seo";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { can, VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
 import { Link } from "wouter";
-import { Search, ShieldCheck, ShieldOff, UserMinus, UserPlus, X } from "lucide-react";
+import { ShieldCheck, ShieldOff, UserMinus, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/Select";
@@ -135,18 +135,15 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
         onAdd={(vendorId, email, role) => addToVendor.mutate({ vendorId, email, role })}
       />
 
-      <div className="relative mt-6 max-w-md">
-        <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-[#536b8c]" aria-hidden />
-        <input
-          type="search"
-          dir="auto"
-          value={query}
-          onChange={event => { setQuery(event.target.value); setPage(1); }}
-          aria-label={t("admin.searchPeople")}
-          placeholder={t("admin.searchPeople")}
-          className={`${fieldClass} ps-10`}
-        />
-      </div>
+      {/* What it finds is a line under the box: in the placeholder it was cut at 320. */}
+      <SearchBox
+        className="mt-6 max-w-md"
+        dir="auto"
+        value={query}
+        onChange={value => { setQuery(value); setPage(1); }}
+        label={t("admin.searchPeopleShort")}
+        hint={t("admin.searchPeopleHint")}
+      />
 
       <div className="mt-4">
         {people.isLoading ? (

@@ -23,14 +23,14 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { StoreAvatar, StoreStatusPill } from "@/components/admin/StoreAvatar";
-import { PageHeader, Segmented, SkeletonRows, buttonClass, fieldClass } from "@/components/admin/ui";
+import { PageHeader, Segmented, SkeletonRows, buttonClass, SearchBox } from "@/components/admin/ui";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { trpc } from "@/lib/trpc";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { missingStoreDetails } from "@shared/inventory/storeProfile";
 import { privatePageMeta } from "@shared/seo";
-import { CheckCircle2, CircleAlert, Search, Store } from "lucide-react";
+import { CheckCircle2, CircleAlert, Store } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { failedToLoad } from "@/lib/queryState";
@@ -91,18 +91,16 @@ function VendorList() {
         }
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 ink-muted" aria-hidden />
-          <input
-            type="search"
-            value={search}
-            onChange={event => { setSearch(event.target.value); setPage(1); }}
-            aria-label={t("admin.searchStores")}
-            placeholder={`${t("admin.searchStores")} — ${t("admin.searchStoresHint")}`}
-            className={`${fieldClass} ps-10`}
-          />
-        </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        {/* What it finds is a line under the box: in the placeholder it was cut
+            on a phone, even at 390. */}
+        <SearchBox
+          className="flex-1"
+          value={search}
+          onChange={value => { setSearch(value); setPage(1); }}
+          label={t("admin.searchStores")}
+          hint={t("admin.searchStoresHint")}
+        />
         <Segmented
           label={t("admin.filterStatus")}
           value={filter}

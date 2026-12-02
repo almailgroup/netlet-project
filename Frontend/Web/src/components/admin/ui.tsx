@@ -13,7 +13,7 @@
  * 14px/500 is the storefront's and would flatten a portal heading.
  */
 import { useTranslation } from "@/hooks/useTranslation";
-import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, CircleAlert, Eye, EyeOff, Info } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, CircleAlert, Eye, EyeOff, Info, Search } from "lucide-react";
 import { Link } from "wouter";
 import { cloneElement, isValidElement, useId, useState, type ReactElement, type ReactNode } from "react";
 
@@ -478,6 +478,46 @@ export function SkeletonRows({ rows = 5, label }: { rows?: number; label: string
           <div className="portal-shimmer hidden h-3 w-16 rounded sm:block" />
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * A portal search box: the search icon, its name as the placeholder, and what
+ * it finds as a line under it. A placeholder is cut where a line wraps, and
+ * five said what they find in the placeholder and were cut on a phone — the
+ * orders desk's and the stores' even at 390 (`.scratch/placeholders.mjs`
+ * measured them). The line is the box's description to a screen reader.
+ */
+export function SearchBox({ value, onChange, onEnter, label, hint, maxLength, dir, className }: {
+  value: string;
+  onChange: (value: string) => void;
+  onEnter?: () => void;
+  label: string;
+  hint?: string;
+  maxLength?: number;
+  dir?: "auto";
+  className?: string;
+}) {
+  const hintId = useId();
+  return (
+    <div className={`min-w-0 ${className ?? ""}`}>
+      <div className="relative">
+        <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 ink-muted" aria-hidden />
+        <input
+          type="search"
+          dir={dir}
+          value={value}
+          maxLength={maxLength}
+          onChange={event => onChange(event.target.value)}
+          onKeyDown={onEnter ? event => { if (event.key === "Enter") onEnter(); } : undefined}
+          aria-label={label}
+          aria-describedby={hint ? hintId : undefined}
+          placeholder={label}
+          className={`${fieldClass} ps-10`}
+        />
+      </div>
+      {hint ? <p id={hintId} className="mt-1.5 px-1 text-[12px] leading-5 ink-muted">{hint}</p> : null}
     </div>
   );
 }

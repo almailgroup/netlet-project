@@ -1262,6 +1262,12 @@ themselves): clean but for one shift, below.
      dash's hidden words in the table pushed the Arabic page sideways at
      first, the trap CLAUDE.md names; every portal scroller is now made
      safe from it, and a test holds them to it.
+146. **Five portal search boxes cut their hint on a phone** (website): the
+     orders desk, products, stores, people and an occasion's products said
+     what they find inside the box, and it was cut off, the desk's and the
+     stores' even on a 390 phone. Each box now says its name inside and
+     what it finds on a line under it. Measured on every portal page at 320
+     and 390 in both languages: no placeholder is cut.
 
 
 #### Left for the owner (found tonight, not changed)

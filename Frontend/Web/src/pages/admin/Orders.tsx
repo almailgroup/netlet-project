@@ -23,7 +23,7 @@ import { useFeature } from "@/hooks/useFeature";
 import { AdminShell, FRAME_FRESH_MS } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, fieldClass, isolate, Notice, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, fieldClass, isolate, Notice, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, textareaClass, SearchBox } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
@@ -38,7 +38,7 @@ import { mayMoveLine } from "@shared/commerce/netletFulfilment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
-import { Banknote, CalendarDays, ChevronDown, Download, Mail, PackageCheck, Phone, Printer, Search, ShieldAlert, Warehouse, X } from "lucide-react";
+import { Banknote, CalendarDays, ChevronDown, Download, Mail, PackageCheck, Phone, Printer, ShieldAlert, Warehouse, X } from "lucide-react";
 import { PackingSlip, slipLines, usePrintSlip } from "@/components/admin/PackingSlip";
 import { deskCsv, deskCsvName } from "@/lib/deskCsv";
 import { sendOnce } from "@/lib/pressGate";
@@ -217,21 +217,16 @@ function Orders({ actor }: { actor: Actor }) {
           stages follow it — drawn from the start, their counts filling in, so
           the list does not move down when they arrive. */}
       <div className="mb-4 flex flex-col gap-3">
-        <div className="relative min-w-0">
-          <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 ink-muted" aria-hidden />
-          <input
-            type="search"
-            value={typed}
-            maxLength={MAX_DESK_SEARCH}
-            onChange={event => setTyped(event.target.value)}
-            onKeyDown={event => { if (event.key === "Enter") write({ q: typed }); }}
-            aria-label={t("admin.deskSearch")}
-            /* What it finds, alone: "Search orders — " before it cut the list at
-               "pro" on a phone, and the box's name already says it searches. */
-            placeholder={t(actor.kind === "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint")}
-            className={`${fieldClass} ps-10`}
-          />
-        </div>
+        {/* What it finds is a line under the box: as the placeholder it was
+            cut on a phone, NetLet's even at 390. */}
+        <SearchBox
+          value={typed}
+          maxLength={MAX_DESK_SEARCH}
+          onChange={setTyped}
+          onEnter={() => write({ q: typed })}
+          label={t("admin.deskSearch")}
+          hint={t(actor.kind === "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint")}
+        />
         <Segmented
           label={t("admin.deskStages")}
           value={view}
