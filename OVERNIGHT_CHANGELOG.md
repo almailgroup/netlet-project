@@ -1314,7 +1314,8 @@ themselves): clean but for one shift, below.
      delivery company saw less still. It now reads only the orders that can
      hold a parcel in the asked state (and, for a company, its own work), so
      the 300 are 300 that matter. A test places one waiting parcel behind
-     305 newer orders; before the fix the board was empty.
+     305 newer orders; before the fix the board was empty. The app's board
+     now says when it reached the 300, as the website's always did.
 154. **Finance, payouts and the dashboard summed whichever lines came first**
      (website and app, one fix on the server): each reads up to a ceiling of
      order lines and says "Showing the most recent lines only" when it

@@ -23,6 +23,9 @@ struct PortalDispatchView: View {
     private var mayAssign: Bool { actor?.can("delivery.assign") == true }
     private var mayMove: Bool { actor?.can("delivery.move") == true }
 
+    /** How many orders the board reads, for it to say so: the server's `ORDER_CEILING`, stated again as the web's `ORDER_CEILING_NOTE` is. */
+    private static let orderCeiling = 300
+
     private struct ScanFor: Identifiable {
         let id: Int
     }
@@ -38,6 +41,11 @@ struct PortalDispatchView: View {
                     PortalEmpty(text: l.t(actor?.kind == "courier" ? "dispatch.noneCourier" : "dispatch.none"))
                 } else {
                     ForEach(board.parcels) { parcel in parcelCard(parcel) }
+                }
+                /* The board reads at most this many orders with work of the
+                   tab's kind (`ORDER_CEILING`), and says so, as the web's does. */
+                if board.truncated {
+                    PortalNotice(text: l.t("dispatch.truncated", ["count": "\(Self.orderCeiling)"]), tone: .info)
                 }
             } else if let failed {
                 ErrorStateView(error: failed) { await load() }
