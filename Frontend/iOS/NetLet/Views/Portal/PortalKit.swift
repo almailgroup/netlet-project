@@ -404,6 +404,11 @@ func latin(_ text: String) -> String { "\u{2066}\(text)\u{2069}" }
 /// An account's email in a row, or nothing for one made with a phone alone.
 func latin(_ text: String?) -> String { text.map { "\u{2066}\($0)\u{2069}" } ?? "" }
 
+/// A merchant's or a shopper's words inside one of our sentences, in a
+/// first-strong isolate: it keeps its own direction, whichever script it is in,
+/// and cannot run together with what is beside it (the web's `isolate`).
+func firstStrong(_ text: String) -> String { "\u{2068}\(text)\u{2069}" }
+
 /// A line that says something about the page's state (`Notice`): good news
 /// in green, something to know in orange, a refusal in red, a fact in navy.
 struct PortalNotice: View {

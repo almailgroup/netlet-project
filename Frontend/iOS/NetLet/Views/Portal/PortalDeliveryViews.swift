@@ -69,7 +69,7 @@ struct PortalDispatchView: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(parcel.reference).font(.inter(14, .bold)).foregroundStyle(Brand.navy).environment(\.layoutDirection, .leftToRight)
-                    Text(l.t("dispatch.parcelOf", ["seller": parcel.vendorName ?? "—", "where": parcel.destination?.label ?? l.t("dispatch.toOrderAddress")]))
+                    Text(l.t("dispatch.parcelOf", ["seller": firstStrong(parcel.vendorName ?? "—"), "where": parcel.destination?.label.map(firstStrong) ?? l.t("dispatch.toOrderAddress")]))
                         .font(.inter(13)).foregroundStyle(Brand.body)
                 }
                 Spacer(minLength: 6)

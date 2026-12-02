@@ -25,7 +25,7 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { EmptyState, fieldClass, PageHeader, Pill, Segmented, SectionHeading, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
+import { EmptyState, fieldClass, isolate, PageHeader, Pill, Segmented, SectionHeading, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
@@ -139,9 +139,14 @@ function Dispatch({ actor }: { actor: Actor }) {
                               <bdi dir="ltr">{parcel.reference}</bdi>
                               <span className="ink-muted"> · </span>
                               <span className="font-semibold">
+                                {/* Each isolated: a Latin store and a Latin
+                                    address label ("Acme Home ← Home") ran
+                                    together on the Arabic board as one
+                                    left-to-right run, the arrow pointing the
+                                    wrong way. */}
                                 {t("dispatch.parcelOf", {
-                                  seller: parcel.vendorName ?? "—",
-                                  where: parcel.destination?.label ?? t("dispatch.toOrderAddress"),
+                                  seller: isolate(parcel.vendorName ?? "—"),
+                                  where: parcel.destination?.label ? isolate(parcel.destination.label) : t("dispatch.toOrderAddress"),
                                 })}
                               </span>
                             </p>

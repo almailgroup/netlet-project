@@ -1296,6 +1296,12 @@ themselves): clean but for one shift, below.
 150. **The portal holds long names**: a product and a store given very long
      unbroken names were measured on every portal page on a 320 phone, as a
      store and as NetLet, in both languages. Nothing ran off the screen.
+151. **A parcel's arrow pointed the wrong way on the Arabic dispatch board**
+     (website and app): "Acme Home ← Home", a Latin store and a Latin address
+     name, ran together as one left-to-right run, so the arrow pointed from
+     the address to the store. Each is set apart now. Found by reading every
+     Arabic portal page for English outside a name or an email: nothing else
+     was there.
 
 
 #### Left for the owner (found tonight, not changed)
