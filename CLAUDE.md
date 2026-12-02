@@ -8992,6 +8992,15 @@ never. **The desk's search reads Arabic-Indic digits as digits**
 (`latinDigits`): a type="search" box is not a number box, so `typedDigits.ts`
 does not fold them, and a phone typed on an Arabic keyboard found nothing.
 
+**A cancelled or sent-back order says what it was for, struck through**
+(`deskTotal` in `sellerDesk.ts`, the app's `DeskStages.total`): a row shows
+what is still the reader's, and once that is nothing it shows `placedTotal` —
+a store's own lines as placed, the whole order for NetLet — struck and in the
+muted ink, since "KWD 0" beside "Cancelled" read as an order that cost nothing
+(the shopper's list made the same change). An order placed at nothing — an
+exchange's replacement — still says KWD 0. `placedTotal` is optional, for a
+recording or a demo build from before it.
+
 **The desk downloads as a CSV, with no shopper's details in it**
 (`orders.deskExport`, `exportDeskOrders`; `lib/deskCsv.ts` builds the file).
 "Download CSV" beside the desk's title takes the orders the list shows — its

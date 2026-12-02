@@ -1238,6 +1238,11 @@ themselves): clean but for one shift, below.
      It now waits for typing to pause and drops the wait before, as the
      app's orders desk does. A check reads every app screen for the old
      shape; it failed on this one.
+142. **A cancelled order on the desk says what it was for** (website and
+     app): it read "KWD 0" beside "Cancelled", as though the order had cost
+     nothing. It now shows what it was placed at, struck through, as the
+     shoppers' own order list does: a store sees its own items' value,
+     NetLet the whole order's.
 
 
 #### Left for the owner (found tonight, not changed)

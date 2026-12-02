@@ -28,6 +28,9 @@ struct DeskOrder: Decodable, Identifiable, Hashable, Sendable {
     let stage: String?
     /// How many of the reader's lines are still to be packed.
     let toPack: Int?
+    /// What the order was placed at for the reader, whatever became of it
+    /// since (`placedTotal`). Nil from a server before it.
+    let placedTotal: Money?
 }
 
 /// A page of the desk, with how many orders are in each stage under the
@@ -61,6 +64,15 @@ enum DeskStages {
 
     /// Whether an order on the desk has anything still to go along.
     static func movable(_ stage: String?) -> Bool { stage == "toDo" || stage == "onTheWay" }
+
+    /// What a row says the order is worth (`deskTotal`): what is still the
+    /// reader's while it is something; once it came to nothing — cancelled or
+    /// sent back — what it was placed at, struck through, never "KWD 0"
+    /// beside "Cancelled". An order placed at nothing says nothing.
+    static func total(_ orderTotal: Money, placed: Money?) -> (amount: Money, struck: Bool) {
+        if orderTotal.isZero, let placed, !placed.isZero { return (placed, true) }
+        return (orderTotal, false)
+    }
 
     static func label(_ view: String) -> String {
         switch view {

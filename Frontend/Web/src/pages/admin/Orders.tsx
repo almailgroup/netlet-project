@@ -46,7 +46,7 @@ import { SEARCH_PAUSE_MS } from "@/hooks/usePausedSearch";
 import { isStoreMethod, storeMethodKey } from "@shared/commerce/storePayments";
 import { displayNumber } from "@shared/commerce/contact";
 import { phoneLink, supportNumber } from "@shared/commerce/support";
-import { DESK_MOVES, DESK_STAGES, isDeskView, MAX_DESK_SEARCH, type DeskMove, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
+import { DESK_MOVES, DESK_STAGES, deskTotal, isDeskView, MAX_DESK_SEARCH, type DeskMove, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
 import { useLocation, useSearch } from "wouter";
 import { useSlotWords } from "@/hooks/useSlotWords";
 import { CLAIM_WINDOW_DAYS, claimCeiling, MAX_CLAIM_DESCRIPTION } from "@shared/commerce/damageClaims";
@@ -347,6 +347,8 @@ type Row = {
   vendorCount: number;
   stage: DeskStage;
   toPack: number;
+  /** Optional: a demo build's rows carry none, and read as nothing struck. */
+  placedTotal?: string;
 };
 
 const SIGNAL_LABEL: Record<string, MessageKey> = {
@@ -390,6 +392,7 @@ function OrderRow({ row, risk, open, onToggle, choice }: {
   const { t } = useTranslation();
   const money = useMoney();
   const formatDate = useDateFormat();
+  const shown = deskTotal(row.orderTotal, row.placedTotal ?? row.orderTotal);
 
   return (
     <div className={`overflow-hidden rounded-2xl border bg-white ${open ? "border-[#0a285a]/30" : "border-[#e1e7ef]"}`}>
@@ -447,7 +450,11 @@ function OrderRow({ row, risk, open, onToggle, choice }: {
           ) : null}
         </span>
         <span className="flex shrink-0 items-center gap-2 text-[15px] font-bold text-[#0a285a]">
-          {money({ amount: row.orderTotal, currencyCode: "KWD" })}
+          {/* A cancelled or sent-back order says what it was for, struck
+              through, rather than "KWD 0" beside "Cancelled". */}
+          {shown.struck
+            ? <span className="font-semibold ink-muted line-through decoration-1">{money({ amount: shown.amount, currencyCode: "KWD" })}</span>
+            : money({ amount: shown.amount, currencyCode: "KWD" })}
           <ChevronDown className={`size-4 text-[#536b8c] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
         </span>
       </button>

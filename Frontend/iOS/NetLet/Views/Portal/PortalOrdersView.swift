@@ -260,7 +260,8 @@ private struct DeskOrderCard: View {
                     }
                     Spacer(minLength: 8)
                     HStack(spacing: 6) {
-                        Text(row.orderTotal.formatted(l.current)).font(.inter(15, .bold)).foregroundStyle(Brand.navy)
+                        // A cancelled or sent-back order says what it was for, struck through.
+                        totalText(row)
                         Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Brand.muted).rotationEffect(.degrees(open ? 180 : 0))
                     }
                 }
@@ -291,6 +292,16 @@ private struct DeskOrderCard: View {
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.surface))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(open ? Brand.navy.opacity(0.3) : Brand.cardLine, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// What the order is worth to the reader (`DeskStages.total`): struck
+    /// through, and quieter, once it came to nothing.
+    private func totalText(_ row: DeskOrder) -> some View {
+        let shown = DeskStages.total(row.orderTotal, placed: row.placedTotal)
+        return Text(shown.amount.formatted(l.current))
+            .font(.inter(15, shown.struck ? .semibold : .bold))
+            .strikethrough(shown.struck)
+            .foregroundStyle(shown.struck ? Brand.muted : Brand.navy)
     }
 }
 

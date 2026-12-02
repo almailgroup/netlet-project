@@ -123,6 +123,17 @@ describe("the desk's stages", () => {
     expect(acme.rows.find(row => row.reference === "NL-20261201-FFFFF")?.toPack).toBe(0);
   });
 
+  /* "KWD 0" beside "Cancelled" read as an order that cost nothing. */
+  it("say what a cancelled order was placed at, a store's own lines alone", async () => {
+    const acme = await desk.listOrdersFor(acmeOwner(), { pageSize: 100 });
+    const cancelled = acme.rows.find(row => row.reference === "NL-20261201-EEEEE");
+    expect(cancelled).toMatchObject({ orderTotal: "0.000", placedTotal: "5.000" });
+    /* B holds a line of Acme's and one of Other's: Acme was placed for its own. */
+    expect(acme.rows.find(row => row.reference === "NL-20261201-BBBBB")?.placedTotal).toBe("5.000");
+    const everything = await desk.listOrdersFor(admin(), { pageSize: 100 });
+    expect(everything.rows.find(row => row.reference === "NL-20261201-EEEEE")?.placedTotal).toBe("10.000");
+  });
+
   it("are what the overview's tiles count", async () => {
     expect(await desk.deskCountsFor(acmeOwner())).toEqual((await desk.listOrdersFor(acmeOwner(), {})).counts);
   });

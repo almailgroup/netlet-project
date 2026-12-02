@@ -1481,6 +1481,12 @@ export type SellerOrderRow = {
   stage: DeskStage;
   /** How many of the reader's lines are still to be packed. */
   toPack: number;
+  /**
+   * What the order was placed at for the reader — a store's own lines, every
+   * line for NetLet — whatever became of it since, so a cancelled order can
+   * say what it was for (`deskTotal`).
+   */
+  placedTotal: string;
 };
 
 /**
@@ -1677,6 +1683,7 @@ export async function listOrdersFor(
             : owed?.get(row.id)?.owed ?? row.grandTotal,
         stage: deskStage(row, seen),
         toPack: toPackCount(seen),
+        placedTotal: actor.kind === "vendor" ? addMoney(...seen.map(line => line.lineTotal)) : row.grandTotal,
       };
     }),
     total,

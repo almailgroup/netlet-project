@@ -22,6 +22,7 @@
  * can say the same words for the same orders.
  */
 import type { FulfilmentState } from "./fulfilment.js";
+import { toFils } from "../money.js";
 
 export const DESK_STAGES = ["toDo", "onTheWay", "toCollect", "done", "cancelled"] as const;
 export type DeskStage = (typeof DESK_STAGES)[number];
@@ -95,4 +96,18 @@ const ROAD: readonly string[] = ["pending", "preparing", "shipped", "delivered"]
 export function isBehind(fulfilment: string, to: DeskMove): boolean {
   const at = ROAD.indexOf(fulfilment);
   return at >= 0 && at < ROAD.indexOf(to);
+}
+
+/**
+ * What a desk row says an order is worth. What is still the reader's
+ * (`orderTotal`) while it is something; for an order that came to nothing —
+ * cancelled, or sent back — what it was placed at, struck through, since
+ * "KWD 0" beside "Cancelled" read as an order that cost nothing (the
+ * shopper's list made the same change). An order placed at nothing — an
+ * exchange's replacement — says nothing.
+ */
+export function deskTotal(orderTotal: string, placedTotal: string): { amount: string; struck: boolean } {
+  return toFils(orderTotal) === 0n && toFils(placedTotal) > 0n
+    ? { amount: placedTotal, struck: true }
+    : { amount: orderTotal, struck: false };
 }
