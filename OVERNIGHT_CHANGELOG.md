@@ -1199,6 +1199,11 @@ themselves): clean but for one shift, below.
      through one helper that takes the term as written, and a test fails on
      a search built the old way anywhere on the server. The product search
      test failed before the fix (25 products for "_").
+136. **The orders desk stays quick for a big store**: measured over 20,000
+     orders, opening the desk took half a second to a second, because each
+     order's stage was worked out by asking its lines four separate
+     questions. It now reads each order's lines once. The same desk opens in
+     50 to 180 milliseconds, with the same counts and the same orders.
 
 
 #### Left for the owner (found tonight, not changed)

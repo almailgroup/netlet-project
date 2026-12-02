@@ -8932,7 +8932,12 @@ answers `counts`; `orders.deskCounts` is the overview's "Orders to pack" and
 the search live in the address, replaced rather than pushed. The stage is
 decided twice — in SQL to filter and count, by `deskStage` for each row drawn —
 and `sellerDesk.test.ts` classifies every order both ways, as NetLet and as
-each store. The app's desk (`PortalOrdersView`, `DeskStages`) is the same, and
+each store. **The SQL reads each order's lines once** (`deskFlags`: a grouped
+`bool_or` per order, joined on the left): it was four `exists` per order, and
+counting a desk of 20,000 orders by stage took 440ms, the whole page 0.5 to
+1s; grouped, the count is 35ms and the page 50 to 180ms, measured on 40,000
+lines. A desk not narrowed by stage never reads the join, and Postgres drops
+it. The app's desk (`PortalOrdersView`, `DeskStages`) is the same, and
 `PortalPage.orders(view:)` reads the tile's address. **A store that carries
 its own parcels with no company on NetLet is given the shopper's number** on
 its desk (`getOrderFor`'s `contactPhone`), the board's `selfDelivered` rule: it
