@@ -14154,7 +14154,11 @@ type change at every use, not only where it is drawn**: the phone sign-up made
 and never reached TestFlight. The fix's own build then failed on two more
 (`shownName`'s `?? email`): **the Mac reports one file's errors and stops**, so
 a type change is audited by hand — every `.email`, and the bare `email` inside
-the types themselves — rather than one build per error. And **a helper in a
+the types themselves — rather than one build per error. **The tests are uses
+too**: the audit trail's `change` began answering an `AuditValue` rather than a
+string, the app built, and three old assertions in `NetworkingTests` compared
+it with a string, which only the test target's build caught — that push's iOS
+run failed and its TestFlight build never went. And **a helper in a
 `private extension` is its file's alone**: the portal's stock page reached for
 `Character.isASCIIDigit`, which `Money.swift` declares privately, and the
 redesign's first build failed on it — grep a helper's declaration before
