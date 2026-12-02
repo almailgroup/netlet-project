@@ -15,6 +15,8 @@ struct PortalProductsView: View {
     @State private var loading = false
     @State private var failed: APIError?
     @State private var search = ""
+    /* The search waiting for typing to pause, cancelled by the next letter. */
+    @State private var searching: Task<Void, Never>?
     @State private var status = "all"
     @State private var department: Int?
     /// "No department": what a spreadsheet or a maker's page left unfiled.
@@ -88,7 +90,17 @@ struct PortalProductsView: View {
             list
         }
         .task { await prepare() }
-        .onChange(of: search) { Task { try? await Task.sleep(for: .milliseconds(300)); await reload() } }
+        /* Asked once typing pauses, the wait before dropped: a reload per
+           letter read the box at its own moment, and an answer for "wir"
+           landing after "wireless" left the list on the shorter search. */
+        .onChange(of: search) {
+            searching?.cancel()
+            searching = Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+                await reload()
+            }
+        }
         .onChange(of: status) { Task { await reload() } }
         .onChange(of: department) { Task { await reload() } }
         .onChange(of: noDepartment) { Task { await reload() } }

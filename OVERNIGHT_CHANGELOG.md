@@ -1231,6 +1231,13 @@ themselves): clean but for one shift, below.
      typing pauses for a third of a second, and the pickers keep their
      list while the next answer comes. A test holds every portal search box
      to it; it failed on the old pages.
+141. **The app's product list could show an older search than the one
+     typed** (the iPhone's portal): it asked again after every letter and
+     never dropped the earlier requests, so an answer for "wir" arriving
+     after the one for "wireless" left the list showing the shorter search.
+     It now waits for typing to pause and drops the wait before, as the
+     app's orders desk does. A check reads every app screen for the old
+     shape; it failed on this one.
 
 
 #### Left for the owner (found tonight, not changed)

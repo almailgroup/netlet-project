@@ -8872,7 +8872,14 @@ was sixteen requests, each a function call on Vercel — and the placement,
 sponsored and code pickers, which kept no previous answer, emptied their list
 between letters (they keep it now). `portalSearchPause.test.ts` holds every
 portal search box to it, but one that narrows only what the page holds
-(Product views) and one that asks on Enter (invoices).
+(Product views) and one that asks on Enter (invoices). **The app's portal waits the
+same way, and drops the wait before**: its products list started a reload
+300ms after every letter and dropped none, each reading the box at its own
+moment, so an answer for "wir" landing after "wireless" left the list on the
+shorter search. A wait is `.task(id:)`, a kept Task cancelled by the next
+letter (`searching?.cancel()`), or a check that the term is unchanged after
+sleeping; `swiftSearchPause.test.ts` refuses an `.onChange` that only
+sleeps and acts.
 
 **A selected subquery names its outer column through `outer()`**
 (`Backend/src/services/sqlRefs.ts`). Drizzle writes a column bare in the
