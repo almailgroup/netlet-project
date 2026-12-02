@@ -1176,6 +1176,23 @@ themselves): clean but for one shift, below.
      order. Tested against a real database (a store moves only its own
      items, nothing moves twice, NetLet moves every item, the arrival day is
      stamped) and walked at 390 and 1440 in both languages.
+131. **A packing slip for each order** (website): "Print packing slip" on an
+     opened order prints what to pack and where it goes — items, options,
+     SKUs, quantities, extras, a box to tick for each, and the address — and
+     no prices, since a slip goes in the box and the box may be a present.
+     It prints alone, in the page's language; walked in both languages, a
+     store's and NetLet's.
+132. **NetLet's people see the shopper's email on an opened order**
+     (website and app), for answering them; a store is not given it.
+133. **The desk's search reads digits typed on an Arabic keyboard**: a
+     phone number or reference typed as ٥٠٨٠٨٦٠٦ found nothing. Found by
+     throwing odd searches at it (none of which broke anything); the test
+     failed before the fix.
+134. **A second sweep that opens things**: the first only loaded pages, so
+     it never saw what an opened order, return or store section draws. The
+     new one opens every expandable item on every portal page, as NetLet
+     and as a store, at 390 and 1440 in both languages. It found only the
+     headings in 129.
 
 
 #### Left for the owner (found tonight, not changed)

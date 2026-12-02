@@ -346,6 +346,14 @@ private struct DeskOrderDetailView: View {
                     }
                     .buttonStyle(.tap)
                 }
+                if detail.scope == "admin", let email = order.email, !email.isEmpty {
+                    Button {
+                        if let url = URL(string: "mailto:\(email)") { openURL(url) }
+                    } label: {
+                        Label(latin(email), systemImage: "envelope").font(.inter(14)).foregroundStyle(Brand.navy)
+                    }
+                    .buttonStyle(.tap)
+                }
                 Text(order.addressLine ?? l.t("admin.orderNoAddress")).font(.inter(14)).foregroundStyle(Brand.navy).fixedSize(horizontal: false, vertical: true)
                 if let notes = order.addressNotes, !notes.isEmpty {
                     Text(notes).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)

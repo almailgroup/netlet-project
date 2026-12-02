@@ -136,6 +136,8 @@ struct DeskOrderDetail: Decodable, Sendable {
         let contactName: String?
         /// The shopper's number: NetLet's, and a store's that carries its own parcels.
         let contactPhone: String?
+        /// Where the receipt went: NetLet's alone, a store is not given it.
+        let email: String?
         let paymentMethod: String?
         let addressLine: String?
         let addressNotes: String?

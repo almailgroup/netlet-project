@@ -11,7 +11,7 @@
  * inside `db.ts` call its module-local `getDb`, which nothing outside can
  * redirect, so they cannot be tested against a real database.
  */
-import { cleanParts, composeAddressLine, missingParts, partsProblems, type AddressParts } from "../../../Shared/commerce/kuwaitAddress.js";
+import { cleanParts, composeAddressLine, latinDigits, missingParts, partsProblems, type AddressParts } from "../../../Shared/commerce/kuwaitAddress.js";
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
 import { DESK_VIEWS, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, likeContains, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
@@ -1511,7 +1511,10 @@ function deskStageSql(vendorId: number | null) {
  * finds an order by the shopper's email or phone, which a customer calling in
  * gives; a store is not given those, so its search does not look in them.
  */
-function deskSearchSql(term: string, vendorId: number | null) {
+function deskSearchSql(typed: string, vendorId: number | null) {
+  /* Digits typed on an Arabic keyboard are digits: a reference and a phone
+     number are stored in Latin ones. */
+  const term = latinDigits(typed);
   const lowered = term.toLowerCase();
   const key = referenceKey(term);
   const digits = term.replace(/\D/g, "");

@@ -2815,3 +2815,20 @@ button.item-status:focus-visible {
 #admin-main table {
   overflow-wrap: normal;
 }
+
+/* A packing slip prints alone (`components/admin/PackingSlip.tsx`): portalled
+   beside the app, hidden on screen, and while it prints the app beside it is
+   hidden, so the desk on screen never changes under the print dialog. */
+.packing-slip {
+  display: none;
+}
+
+@media print {
+  body.printing-slip > :not(.packing-slip) {
+    display: none !important;
+  }
+
+  body.printing-slip > .packing-slip {
+    display: block;
+  }
+}

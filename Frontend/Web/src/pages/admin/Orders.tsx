@@ -38,7 +38,8 @@ import { mayMoveLine } from "@shared/commerce/netletFulfilment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { privatePageMeta } from "@shared/seo";
-import { Banknote, CalendarDays, ChevronDown, PackageCheck, Phone, Search, ShieldAlert, Warehouse, X } from "lucide-react";
+import { Banknote, CalendarDays, ChevronDown, Mail, PackageCheck, Phone, Printer, Search, ShieldAlert, Warehouse, X } from "lucide-react";
+import { PackingSlip, slipLines, usePrintSlip } from "@/components/admin/PackingSlip";
 import { displayNumber } from "@shared/commerce/contact";
 import { phoneLink, supportNumber } from "@shared/commerce/support";
 import { DESK_MOVES, DESK_STAGES, isDeskView, MAX_DESK_SEARCH, type DeskMove, type DeskStage, type DeskView } from "@shared/commerce/sellerDesk";
@@ -475,6 +476,7 @@ function OrderDetail({ orderId, reference }: { orderId: number; reference: strin
   const utils = trpc.useUtils();
   const [cancelling, setCancelling] = useState<{ lineId: number; title: string } | null>(null);
   const [collecting, setCollecting] = useState(false);
+  const slip = usePrintSlip();
 
   const refresh = () => {
     void utils.orders.forSellerDetail.invalidate({ orderId });
@@ -532,11 +534,37 @@ function OrderDetail({ orderId, reference }: { orderId: number; reference: strin
                         <br />
                       </>
                     ) : null}
+                    {/* The address the receipt went to, for NetLet's people
+                        answering a shopper; a store is not given it. */}
+                    {found.scope === "admin" && found.order.email ? (
+                      <>
+                        <a href={`mailto:${found.order.email}`} className="inline-flex items-center gap-1.5 underline decoration-[#0a285a]/30 underline-offset-4">
+                          <Mail className="size-3.5" aria-hidden /><bdi dir="ltr">{found.order.email}</bdi>
+                        </a>
+                        <br />
+                      </>
+                    ) : null}
                     <span dir="auto">{order.addressLine ?? t("admin.orderNoAddress")}</span>
                     {order.addressNotes ? <><br /><span dir="auto" className="ink-muted">{order.addressNotes}</span></> : null}
                   </p>
                   <p className="mt-1"><PinLink pin={order.deliveryPin} /></p>
                   {/* The day and time the shopper asked for (0085): a store sees its own. */}
+                  {/* What to pack and where it goes, on paper, with no price:
+                      a slip goes in the box, and the box may be a present. */}
+                  {slipLines(lines).length > 0 ? (
+                    <p className="mt-3">
+                      <button type="button" onClick={slip.print} className={smallButtonClass.secondary}>
+                        <Printer className="size-4" aria-hidden />{t("admin.printSlip")}
+                      </button>
+                    </p>
+                  ) : null}
+                  {slip.printing ? (
+                    <PackingSlip
+                      order={{ reference: order.reference, placedAt: order.placedAt, contactName: order.contactName, phone: callable(order.contactPhone), addressLine: order.addressLine, addressNotes: order.addressNotes }}
+                      lines={lines}
+                      slots={found.deliverySlots}
+                    />
+                  ) : null}
                   {found.deliverySlots.map(slot => (
                     <p key={`${slot.vendorId ?? "store"}-${slot.date}`} className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold text-[#0a285a]">
                       <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />

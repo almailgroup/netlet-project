@@ -155,6 +155,11 @@ describe("the desk's search", () => {
     expect(await found(acmeOwner(), "noura@example")).toEqual([]);
   });
 
+  it("reads digits typed on an Arabic keyboard as digits", async () => {
+    expect(await found(admin(), "٥٠٨٠٨٦٠٦")).toEqual(["NL-20261201-AAAAA"]);
+    expect(await found(admin(), "NL-٢٠٢٦١٢٠١-AAAAA")).toEqual(["NL-20261201-AAAAA"]);
+  });
+
   it("reads % and _ as themselves", async () => {
     expect(await found(admin(), "100%")).toEqual(["NL-20261201-JJJJJ"]);
     expect(await found(admin(), "_")).toEqual([]);

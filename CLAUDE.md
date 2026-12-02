@@ -8943,6 +8943,21 @@ ones and a closed order; a refusal comes back named by the order's reference
 and its reason, never thrown over the rest. At most `MAX_DESK_MOVE` (50) orders
 a press. The app's desk is the same (`DeskStages.moves`, `API.moveOrders`).
 
+**An opened order prints a packing slip, with no price on it**
+(`components/admin/PackingSlip.tsx`): what to pack and where it goes — each
+item with its option, SKU, quantity and extras, a box to tick, the name, the
+number where the reader is given it, the address, the day asked for — and never
+a figure, since a slip goes in the box and the box may be a present. A store's
+is its own lines; NetLet's is every store's, each under its name. Cancelled and
+returned items are not on it. **It prints alone**: portalled beside the app
+and hidden on screen, it is shown only while `body.printing-slip` is set, and
+`@media print` then hides everything beside it, so the desk under the print
+dialog never changes; `afterprint` takes it away. Website only — printing is a
+desk's job. NetLet's opened order also shows the shopper's email, a store's
+never. **The desk's search reads Arabic-Indic digits as digits**
+(`latinDigits`): a type="search" box is not a number box, so `typedDigits.ts`
+does not fold them, and a phone typed on an Arabic keyboard found nothing.
+
 **The products list filters on the server and acts in bulk.** Store,
 department and stock level (sold out; at or under its own threshold) are query
 parameters like the search, for the reason the search is. Tick boxes select
