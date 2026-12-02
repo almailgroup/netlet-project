@@ -9,7 +9,7 @@
  * inside it reach its module-local `getDb`, which nothing outside can
  * redirect, so anything living there cannot be tested against a real database.
  */
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { orderItems, orders } from "../../database/schema.js";
 import {
   COUNTED_STATUSES,
@@ -68,6 +68,8 @@ export async function financeLines(
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))
     .where(and(...filters))
+    /* Newest first, ending on the line, so the ceiling keeps the most recent lines — which is what the page says it shows. */
+    .orderBy(desc(orders.placedAt), desc(orderItems.id))
     .limit(LINE_CEILING + 1);
 
   return { lines: rows.slice(0, LINE_CEILING), truncated: rows.length > LINE_CEILING };

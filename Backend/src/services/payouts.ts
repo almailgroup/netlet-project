@@ -64,6 +64,8 @@ export async function payoutReport(
         range.to ? lte(orders.placedAt, range.to) : undefined,
       ),
     )
+    /* Newest first, ending on the line, so the ceiling keeps the most recent lines — which is what the page says it shows. */
+    .orderBy(desc(orders.placedAt), desc(orderItems.id))
     .limit(LINE_CEILING + 1);
 
   const truncated = rows.length > LINE_CEILING;

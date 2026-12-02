@@ -11,7 +11,7 @@
  * The three reads need nothing from each other and go together: each is a
  * round trip to a database that is not beside the function.
  */
-import { and, eq, gt, gte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, ne, sql } from "drizzle-orm";
 import { categories, orderItems, orders, products, productVariants, users } from "../../database/schema.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { kuwaitDay, KUWAIT_OFFSET_MS } from "../../../Shared/kuwaitDay.js";
@@ -87,6 +87,8 @@ export async function dashboard(actor: Actor, range: DashboardRange, now = new D
         gt(orderItems.lineTotal, "0"),
         vendorId === undefined ? undefined : eq(orderItems.vendorId, vendorId),
       ))
+      /* Newest first, ending on the line, so the ceiling keeps the most recent lines — which is what the page says it shows. */
+      .orderBy(desc(orders.placedAt), desc(orderItems.id))
       .limit(DASHBOARD_LINE_CEILING + 1),
     shelfOf(db, vendorId),
     admin

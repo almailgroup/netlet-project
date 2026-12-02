@@ -7446,6 +7446,16 @@ every recommendation is drawn from, so *which* hundred products the shop
 displayed could change between two page loads. A cap needs the tiebreak as much
 as a page does: paging repeats rows, but a cap decides membership.
 
+**Four capped reads had no ordering at all.** The finance report, the payout
+schedule and the dashboard read up to a ceiling of order lines (20,000, and
+60,000 for the dashboard) and said "Showing the most recent lines only" when
+they reached it, so which lines were summed was whatever Postgres handed back
+first; the subcategory counts were the same over products. Each ends on a
+newest-first ordering now (`desc(orders.placedAt), desc(orderItems.id)`), and
+`cappedReads.test.ts` fails on any `.limit(…CEILING…)` in `Backend/src` whose
+chain has no `.orderBy(` — it reads the source, because PGlite hands rows back
+in the order they were written whatever the query says.
+
 **The trail is read a page at a time, and narrowed three ways**
 (`inventory.auditPage`, `listAuditPage`): it was the newest hundred and said
 nothing, which on a busy shop is the last afternoon — the rule every other admin

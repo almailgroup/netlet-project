@@ -461,6 +461,8 @@ export async function publishedSubcategoryCounts(): Promise<Record<string, Recor
     .innerJoin(vendors, eq(products.vendorId, vendors.id))
     .innerJoin(categories, eq(products.categoryId, categories.id))
     .where(and(eq(products.status, "published"), eq(vendors.status, "approved"), newOnly()))
+    /* Ends on the id, so a shelf past the ceiling counts the same products on every read. */
+    .orderBy(desc(products.id))
     .limit(SUBCATEGORY_COUNT_CEILING);
   const counts: Record<string, Record<string, number>> = {};
   for (const row of rows) {
