@@ -691,7 +691,7 @@ function resolve(path: string, rawInput: unknown): unknown {
     case "orders.quoteVoucher":
       return { ok: false, reason: "voucher.unknown" };
     case "orders.vouchers":
-      return { codes: [], cards: [] };
+      return { codes: [], cards: [], codeCount: 0, cardCount: 0 };
     case "orders.saveDiscountCode":
     case "orders.createGiftCard":
       throw new Error("admin.saveFailed");

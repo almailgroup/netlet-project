@@ -175,6 +175,10 @@ struct GiftCardRow: Decodable, Identifiable, Hashable, Sendable {
 struct Vouchers: Decodable, Sendable {
     let codes: [DiscountCode]
     let cards: [GiftCardRow]
+    /// How many there are, matching the search: each list is the newest
+    /// hundred. Optional, for a recording from before they were sent.
+    var codeCount: Int? = nil
+    var cardCount: Int? = nil
 }
 
 struct MintedCard: Decodable, Sendable {
@@ -280,7 +284,12 @@ extension API {
 
     static let invoiceList = Procedure<InvoiceQuery, InvoicePage>(query: "invoices.list")
 
-    static let vouchers = Procedure<NoInput, Vouchers>(query: "orders.vouchers")
+    /// `q` finds a code by its letters, or a gift card by its code or note.
+    struct VoucherQuery: Encodable, Sendable {
+        var q: String?
+    }
+
+    static let vouchers = Procedure<VoucherQuery, Vouchers>(query: "orders.vouchers")
 
     struct DiscountCodeInput: Encodable, Sendable {
         let code: String

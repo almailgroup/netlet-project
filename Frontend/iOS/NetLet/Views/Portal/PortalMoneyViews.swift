@@ -301,6 +301,8 @@ struct PortalInvoicesView: View {
 struct PortalPromotionsView: View {
     @State private var vouchers: Vouchers?
     @State private var failed: APIError?
+    /// Searched on the server: each list is the newest hundred.
+    @State private var query = ""
     @State private var editing: String?
     @State private var code = ""
     @State private var kind = "percent"
@@ -378,18 +380,26 @@ struct PortalPromotionsView: View {
             } else {
                 PortalNotice(text: l.t("admin.cardsOff"), tone: .info)
             }
+            PortalSearchField(label: l.t(netlet ? "admin.codesSearch" : "admin.codesSearchStore"), text: $query,
+                              hint: l.t(netlet ? "admin.codesSearchHint" : "admin.codesSearchHintStore"))
             if let vouchers {
                 PortalSectionHeading(title: l.t("admin.codesTitle"))
                 if vouchers.codes.isEmpty {
-                    PortalEmpty(text: l.t("admin.codesEmpty"))
+                    PortalEmpty(text: searched.isEmpty ? l.t("admin.codesEmpty") : l.t("admin.codesNoMatch", ["query": searched]))
                 } else {
+                    if let total = vouchers.codeCount, total > vouchers.codes.count {
+                        cappedLine("admin.codesCapped", shown: vouchers.codes.count, total: total)
+                    }
                     ForEach(vouchers.codes) { row in codeRow(row) }
                 }
                 if netlet {
                     PortalSectionHeading(title: l.t("admin.cardsTitle"))
                     if vouchers.cards.isEmpty {
-                        PortalEmpty(text: l.t("admin.cardsEmpty"))
+                        PortalEmpty(text: searched.isEmpty ? l.t("admin.cardsEmpty") : l.t("admin.cardsNoMatch", ["query": searched]))
                     } else {
+                        if let total = vouchers.cardCount, total > vouchers.cards.count {
+                            cappedLine("admin.cardsCapped", shown: vouchers.cards.count, total: total)
+                        }
                         ForEach(vouchers.cards) { row in cardRow(row) }
                     }
                 }
@@ -399,10 +409,24 @@ struct PortalPromotionsView: View {
                 ProgressView().tint(Brand.navy).frame(maxWidth: .infinity, minHeight: 120)
             }
         }
-        .task {
-            if !netlet { scope = "store" }
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause.
+            if vouchers == nil {
+                if !netlet { scope = "store" }
+            } else {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+            }
             await load()
         }
+    }
+
+    /// The words searched for, as typed.
+    private var searched: String { query.trimmingCharacters(in: .whitespaces) }
+
+    private func cappedLine(_ key: String, shown: Int, total: Int) -> some View {
+        Text(l.t(key, ["shown": PointsFormat.count(shown, l.current), "total": PointsFormat.count(total, l.current)]))
+            .font(.inter(13)).foregroundStyle(Brand.body)
     }
 
     private var codeForm: some View {
@@ -574,7 +598,7 @@ struct PortalPromotionsView: View {
 
     private func load() async {
         do {
-            vouchers = try await app.services.api.call(API.vouchers)
+            vouchers = try await app.services.api.call(API.vouchers, .init(q: searched.isEmpty ? nil : searched))
             failed = nil
             if netlet, stores.isEmpty {
                 stores = (try? await app.services.api.call(API.vendorRows, .init(pageSize: 200)))?.rows ?? []

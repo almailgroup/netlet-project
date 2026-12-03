@@ -1368,6 +1368,14 @@ themselves): clean but for one shift, below.
      now named in the preview with what to shorten. Walked as a store's owner
      at 1440, 390 in Arabic and 320: three rows read, two named, three
      products made. Every case failed a test first.
+162. **The codes desk showed the newest hundred and said nothing** (website
+     and app): an older discount code or gift card could not be found at
+     all. It has a search now — a code by its letters however typed, a gift
+     card by its code or its note — and past a hundred it says how many
+     there are. A store searches only its own codes. A test against a real
+     database finds a code by its letters typed in lower case with dashes,
+     a card by its note, and a store never sees another store's code; walked
+     as NetLet and as a store's owner at 1440, 390 in Arabic and 320.
 
 
 #### Left for the owner (found tonight, not changed)

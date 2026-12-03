@@ -23,7 +23,7 @@ import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useFeature } from "@/hooks/useFeature";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, Card, EmptyState, Field, fieldClass, Notice, PageHeader, Pill, SectionHeading, SkeletonRows, smallButtonClass, tableClass } from "@/components/admin/ui";
+import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, Notice, PageHeader, Pill, SearchBox, SectionHeading, SkeletonRows, smallButtonClass, tableClass } from "@/components/admin/ui";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
@@ -66,7 +66,12 @@ function Promotions({ actor }: { actor: Actor }) {
   const cardsOn = useFeature("giftCards");
   const money = useMoney();
   const formatDate = useDateFormat();
-  const list = trpc.orders.vouchers.useQuery({});
+  /* Each list is the newest hundred; the search finds the rest, on the
+     server, and the answer says how many there are. */
+  const [search, setSearch] = useState("");
+  const asked = usePausedSearch(search);
+  const list = trpc.orders.vouchers.useQuery({ q: asked || undefined }, { placeholderData: previous => previous });
+  const lang = isArabic ? "ar" : "en";
   const utils = trpc.useUtils();
 
   const [code, setCode] = useState(fresh);
@@ -252,19 +257,32 @@ function Promotions({ actor }: { actor: Actor }) {
         )}
       </div>
 
+      <SearchBox
+        className="mt-8 max-w-xl"
+        dir="auto"
+        maxLength={200}
+        value={search}
+        onChange={setSearch}
+        label={t(netlet ? "admin.codesSearch" : "admin.codesSearchStore")}
+        hint={t(netlet ? "admin.codesSearchHint" : "admin.codesSearchHintStore")}
+      />
+
       {list.isLoading ? (
-        <div className="mt-8"><SkeletonRows label={t("admin.loading")} /></div>
+        <div className="mt-5"><SkeletonRows label={t("admin.loading")} /></div>
       ) : (
         <QueryGate queries={[list]}>
           {() => {
             const data = list.data;
             if (!data) return null;
             return (
-              <div className="mt-8 grid gap-8 xl:grid-cols-2">
+              <div className="mt-5 grid gap-8 xl:grid-cols-2">
                 <section aria-labelledby="codes-title" className="min-w-0">
                   <SectionHeading><span id="codes-title">{t("admin.codesTitle")}</span></SectionHeading>
+                  {data.codeCount > data.codes.length ? (
+                    <p className="mb-3 text-[13px] ink-muted">{t("admin.codesCapped", { shown: formatCount(data.codes.length, lang), total: formatCount(data.codeCount, lang) })}</p>
+                  ) : null}
                   {data.codes.length === 0 ? (
-                    <EmptyState title={t("admin.codesEmpty")} />
+                    <EmptyState title={asked ? t("admin.codesNoMatch", { query: isolate(asked) }) : t("admin.codesEmpty")} />
                   ) : (
                     <ul className="divide-y divide-[#eef1f5] overflow-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)]">
                       {data.codes.map(row => {
@@ -327,8 +345,11 @@ function Promotions({ actor }: { actor: Actor }) {
 
                 {netlet ? <section aria-labelledby="cards-title" className="min-w-0">
                   <SectionHeading><span id="cards-title">{t("admin.cardsTitle")}</span></SectionHeading>
+                  {data.cardCount > data.cards.length ? (
+                    <p className="mb-3 text-[13px] ink-muted">{t("admin.cardsCapped", { shown: formatCount(data.cards.length, lang), total: formatCount(data.cardCount, lang) })}</p>
+                  ) : null}
                   {data.cards.length === 0 ? (
-                    <EmptyState title={t("admin.cardsEmpty")} />
+                    <EmptyState title={asked ? t("admin.cardsNoMatch", { query: isolate(asked) }) : t("admin.cardsEmpty")} />
                   ) : (
                     <div className={tableClass.wrap}>
                       <table className={tableClass.table}>

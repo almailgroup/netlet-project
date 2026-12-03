@@ -5545,6 +5545,14 @@ order freezing each with the right commission and one use per code, the
 order box sending a product's code to its line, the store's page listing its
 own codes only; axe clean and no sideways scroll.
 
+**The desk is searched on the server and says when it is full**
+(`listVouchers`' `query`, `codeCount` and `cardCount`): it listed the newest
+hundred codes and cards and said nothing, so an older code was nowhere. A code
+is found by its letters however typed (`normaliseCode`), a gift card by its
+code or its note ("the card for Al-Mulla's order"), and past the hundred the
+desk says how many there are. A store searches only its own codes. The app's
+page is the same (`PortalPromotionsView`, `API.VoucherQuery`).
+
 ## Tax at checkout
 
 **A Tax line under the subtotal and delivery, off until NetLet turns it on,

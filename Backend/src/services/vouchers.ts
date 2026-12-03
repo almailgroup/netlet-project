@@ -10,7 +10,7 @@
  * outside can redirect, so anything living there cannot be tested against a
  * real database.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
 import { randomBytes } from "node:crypto";
 import { discountCodeProducts, discountCodes, discountRedemptions, giftCardUses, giftCards, vendors } from "../../database/schema.js";
@@ -34,6 +34,7 @@ import {
   type CodeScope,
 } from "../../../Shared/commerce/lineCodes.js";
 import { assertCan, can, type Actor } from "../../../Shared/inventory/permissions.js";
+import { likeContains, searchTerm } from "../../../Shared/likePattern.js";
 import { getDb } from "./db.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -377,19 +378,44 @@ export type VoucherListing = {
     expiresAt: Date | null;
     note: string | null;
   }[];
+  /**
+   * How many codes and cards there are (matching the search, when there is
+   * one): each list is the newest `limit`, and a desk that stopped there and
+   * said nothing hid every older code and card from the people paid to find
+   * them.
+   */
+  codeCount: number;
+  cardCount: number;
 };
 
 /**
  * Everything the promotions page shows: every code and card for NetLet, and
  * a store's own codes for its owner or manager — never NetLet's or another
  * store's, and no gift cards, which are NetLet's money.
+ *
+ * `query` finds a code by its letters however it was typed (`normaliseCode`:
+ * case, spaces and dashes), and a card by its code or its note — "the card
+ * for Al-Mulla's order" — which is how somebody asks about one.
  */
-export async function listVouchers(actor: Actor, limit = 100): Promise<VoucherListing> {
+export async function listVouchers(actor: Actor, limit = 100, query?: string): Promise<VoucherListing> {
   const netlet = can(actor, "promotion.netlet");
   if (!netlet) assertCan(actor, "promotion.manage");
   const own = !netlet && actor.kind === "vendor" ? actor.vendorId : null;
   const db = await getDb();
-  if (!db) return { codes: [], cards: [] };
+  if (!db) return { codes: [], cards: [], codeCount: 0, cardCount: 0 };
+
+  const term = searchTerm(query);
+  const letters = term ? normaliseCode(term) : "";
+  const codeWhere = and(
+    own === null ? undefined : eq(discountCodes.vendorId, own),
+    letters ? sql`${discountCodes.code} like ${likeContains(letters)}` : undefined,
+  );
+  const cardWhere = term
+    ? or(
+        letters ? sql`${giftCards.code} like ${likeContains(letters)}` : undefined,
+        sql`lower(coalesce(${giftCards.note}, '')) like ${likeContains(term)}`,
+      )
+    : undefined;
 
   const codes = await db
     .select({
@@ -410,9 +436,10 @@ export async function listVouchers(actor: Actor, limit = 100): Promise<VoucherLi
     })
     .from(discountCodes)
     .leftJoin(vendors, eq(vendors.id, discountCodes.vendorId))
-    .where(own === null ? undefined : eq(discountCodes.vendorId, own))
+    .where(codeWhere)
     .orderBy(desc(discountCodes.createdAt), desc(discountCodes.id))
     .limit(limit);
+  const [codeCount] = await db.select({ count: sql<number>`count(*)::int` }).from(discountCodes).where(codeWhere);
 
   const listed = codes.filter(row => row.scope === "products").map(row => row.id);
   const covered = listed.length
@@ -426,9 +453,13 @@ export async function listVouchers(actor: Actor, limit = 100): Promise<VoucherLi
     ? await db
         .select()
         .from(giftCards)
+        .where(cardWhere)
         .orderBy(desc(giftCards.createdAt), desc(giftCards.id))
         .limit(limit)
     : [];
+  const [cardCount] = netlet
+    ? await db.select({ count: sql<number>`count(*)::int` }).from(giftCards).where(cardWhere)
+    : [{ count: 0 }];
 
   return {
     codes: codes.map(row => ({
@@ -446,5 +477,7 @@ export async function listVouchers(actor: Actor, limit = 100): Promise<VoucherLi
       expiresAt: row.expiresAt,
       note: row.note,
     })),
+    codeCount: Number(codeCount?.count ?? 0),
+    cardCount: Number(cardCount?.count ?? 0),
   };
 }

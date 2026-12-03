@@ -244,3 +244,40 @@ describe("who makes a product code", () => {
     expect(whole).toMatchObject({ scope: "order", vendorId: null, value: "5.000" });
   });
 });
+
+/* The desk read the newest hundred codes and hundred cards and said nothing,
+   so an older code or a card sold last month could not be found on it. */
+describe("the codes desk", () => {
+  const admin = (): Actor => ({ kind: "admin", userId: ids.shopper });
+  const manager = (): Actor => ({ kind: "vendor", userId: ids.shopper, vendorId: ids.acme, role: "manager" });
+
+  it("finds a code by its letters however they are typed, and says how many there are", async () => {
+    await vouchers.saveDiscountCode(admin(), { code: "SUMMER-25", kind: "percent", value: "25" });
+    await vouchers.saveDiscountCode(admin(), { code: "WINTER25", kind: "percent", value: "25" });
+    const all = await vouchers.listVouchers(admin());
+    expect(all.codeCount).toBe(all.codes.length);
+    const found = await vouchers.listVouchers(admin(), 100, "summer 25");
+    expect(found.codes.map(code => code.code)).toEqual(["SUMMER25"]);
+    expect(found.codeCount).toBe(1);
+    /* A cap the list reached is a cap the count still sees past. */
+    const capped = await vouchers.listVouchers(admin(), 1);
+    expect(capped.codes).toHaveLength(1);
+    expect(capped.codeCount).toBe(all.codeCount);
+    /* "%" and "_" are themselves, not wildcards. */
+    expect((await vouchers.listVouchers(admin(), 100, "_")).codeCount).toBe(0);
+  });
+
+  it("finds a gift card by its code or its note, for NetLet alone", async () => {
+    const { code } = await vouchers.createGiftCard(admin(), { amount: "20.000", note: "Al-Mulla corporate order" });
+    await vouchers.createGiftCard(admin(), { amount: "5.000", note: null });
+    expect((await vouchers.listVouchers(admin(), 100, "mulla")).cards.map(card => card.code)).toEqual([code]);
+    expect((await vouchers.listVouchers(admin(), 100, code.slice(4, 10).toLowerCase())).cards.map(card => card.code)).toEqual([code]);
+    const capped = await vouchers.listVouchers(admin(), 1);
+    expect(capped.cards).toHaveLength(1);
+    expect(capped.cardCount).toBeGreaterThanOrEqual(2);
+    /* A store's owner or manager sees its own codes, and no cards or their count. */
+    const store = await vouchers.listVouchers(manager(), 100, "mulla");
+    expect(store.cards).toEqual([]);
+    expect(store.cardCount).toBe(0);
+  });
+});

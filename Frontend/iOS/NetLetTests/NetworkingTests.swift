@@ -1452,7 +1452,7 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(cashOuts.first?.value, Money(fils: 120))
         let invoices = try await client.call(API.invoiceList, .init())
         XCTAssertTrue(invoices.rows.contains { $0.kind == "credit_note" })
-        let vouchers = try await client.call(API.vouchers)
+        let vouchers = try await client.call(API.vouchers, .init())
         XCTAssertEqual(vouchers.codes.first?.code, "WELCOME10")
         XCTAssertEqual(vouchers.cards.count, 2)
         let affiliates = try await client.call(API.affiliateList, .init())

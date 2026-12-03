@@ -453,10 +453,12 @@ export const ordersRouter = router({
   /* ----------------------------------------------------------- minting --- */
 
   /** Every code and card, for the promotions page. Admin-only, guarded inside. */
+  /* `q` finds a code by its letters, or a card by its code or note; the
+     answer says how many there are, since each list is the newest hundred. */
   vouchers: protectedProcedure
-    .input(z.object({ limit: z.number().int().min(1).max(200).optional() }).optional())
+    .input(z.object({ limit: z.number().int().min(1).max(200).optional(), q: z.string().max(200).optional() }).optional())
     .query(async ({ ctx, input }) => guard(async () =>
-      listVouchers(await resolveActor(ctx.user), input?.limit ?? 100))),
+      listVouchers(await resolveActor(ctx.user), input?.limit ?? 100, input?.q))),
 
   /** Create or edit a discount code. Editing a live campaign is ordinary. */
   saveDiscountCode: protectedProcedure
