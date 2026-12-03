@@ -1397,6 +1397,15 @@ themselves): clean but for one shift, below.
      sellers can fill them. A phone sold in 128 GB and 256 GB variants is
      found by the Storage filter too. Tests hold the rules on both sides;
      walked at 320, 390 and 1440 in both languages, axe clean.
+165. **A department's page showed only the shop's newest products** (website).
+     It read the newest hundred products of the whole shop and kept those in
+     the department, so on a large shop Electronics showed a handful of its
+     143, and a department whose products were all older showed none. It now
+     asks the server for the department's own newest hundred, and says
+     "The newest 100 of 143 products" when there are more (everything says
+     "The newest 100 products"). A test failed on the old request; walked at
+     320, 390 and 1440 in both languages, axe clean. Left: a subcategory's
+     page still narrows its department's newest hundred.
 
 
 #### Left for the owner (found tonight, not changed)

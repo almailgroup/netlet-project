@@ -307,6 +307,9 @@ export const en = {
   "auth.captchaFailed": "The security check didn't go through. Tick the box again.",
   "auth.captchaUnavailable": "We couldn't run the security check just now. Try again in a moment.",
   "browse.countBestOf": "The best {count} of {total} products",
+  /* A department holding more than its page's hundred: which hundred, and how many there are. */
+  "browse.countNewestOf": "The newest {count} of {total} products",
+  "browse.countNewest": "The newest {count} products",
   "header.seeAllCountIn": "See all {count} results for “{query}” in {department}",
   "header.seeAllCount": "See all {count} results for “{query}”",
   "search.kindBrand": "Brand",
@@ -1812,6 +1815,8 @@ export const ar: Record<ShopMessageKey, string> = {
   "auth.captchaFailed": "لم ينجح التحقق الأمني. حدّد المربع مرة أخرى.",
   "auth.captchaUnavailable": "تعذّر إجراء التحقق الأمني الآن. حاول مرة أخرى بعد لحظات.",
   "browse.countBestOf": "أفضل {count} من {total} منتج",
+  "browse.countNewestOf": "أحدث {count} من {total} منتج",
+  "browse.countNewest": "أحدث {count} منتج",
   "header.seeAllCountIn": "عرض كل النتائج ({count}) لـ ”{query}“ في {department}",
   "header.seeAllCount": "عرض كل النتائج ({count}) لـ ”{query}“",
   "search.kindBrand": "علامة تجارية",

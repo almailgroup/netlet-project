@@ -10165,6 +10165,22 @@ own name and an empty state. A slug matching neither still falls back to the
 whole catalog. The heading is the department's name with the count under it —
 "No results for Beauty" read as a failed search.
 
+**A department's page asks the server for that department's shelf**
+(`useDepartmentShelf`, `departmentShelfInput` in `hooks/useCatalog.ts`: the
+newest `DEPARTMENT_SHELF` (100) with `collectionHandle`, the department's own
+read; `routeData` prefetches the same input). It read the shop's newest
+hundred and narrowed that in the browser, so on a shop of 1,800 products
+Electronics showed the few of its 143 that happened to be among the newest
+hundred, and a department whose products were all older showed none. A
+department holding more than its hundred says so — "The newest 100 of 143
+products" (`browse.countNewestOf`, the total from `departmentCounts`) — and
+everything says "The newest 100 products" (`browse.countNewest`), having no
+total of its own, since a product in no department counts toward none.
+**A subcategory's page still narrows its department's hundred**: the server
+has no subcategory read, so a phone older than Electronics' newest hundred is
+not on Mobile phones; a server-side subcategory filter is what would fix that.
+`departmentShelf.test.ts` failed on the old input.
+
 **Search ranks by where the words are, never by who sells it.**
 `Shared/commerce/search.ts` weighs a word found in the title above the brand row,
 the brand above the department (in both languages), tags, a variant's name and

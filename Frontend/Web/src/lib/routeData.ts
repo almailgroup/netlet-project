@@ -25,13 +25,13 @@ import { searchTermFrom } from "@shared/commerce/browse";
 import { PORTAL_SIDE } from "@/lib/portalHost";
 import { internalPath } from "@shared/portal";
 import { BASE_PATH } from "@/lib/basePath";
-import { catalogInput, productInput, refurbishedInput } from "@/hooks/useCatalog";
+import { catalogInput, departmentShelfInput, productInput } from "@/hooks/useCatalog";
 import type { LocaleCode } from "@shared/i18n/dictionary";
 
 /** What the header asks for on every shopping page: the shelf it suggests from. */
 export const HEADER_SHELF = 24;
 /** What a department and a search page read their facets from. */
-export const DEPARTMENT_SHELF = 100;
+export { DEPARTMENT_SHELF } from "@/hooks/useCatalog";
 /** How many a search page ranks. */
 export const SEARCH_LIMIT = 200;
 
@@ -77,13 +77,15 @@ export function prefetchRouteData(
     ask(utils.commerce.products.byHandle.prefetch(productInput(decodeURIComponent(product[1]), locale)));
     return;
   }
-  if (/^\/refurbished(\/[^/?#]+)?\/?$/.test(path)) {
-    ask(utils.commerce.products.list.prefetch(refurbishedInput(DEPARTMENT_SHELF, locale)));
+  const refurbishedPage = /^\/refurbished(?:\/([^/?#]+))?\/?$/.exec(path);
+  if (refurbishedPage) {
+    ask(utils.commerce.products.list.prefetch(departmentShelfInput(decodeURIComponent(refurbishedPage[1] ?? "all"), locale, true)));
     ask(utils.commerce.refurbishedSummary.prefetch());
     return;
   }
-  if (/^\/category\/[^/?#]+\/?$/.test(path) || /^\/search\/?$/.test(path)) {
-    ask(utils.commerce.products.list.prefetch(catalogInput(DEPARTMENT_SHELF, locale)));
+  const departmentPage = /^\/category\/([^/?#]+)\/?$/.exec(path);
+  if (departmentPage || /^\/search\/?$/.test(path)) {
+    ask(utils.commerce.products.list.prefetch(departmentShelfInput(departmentPage ? decodeURIComponent(departmentPage[1]) : "all", locale, false)));
     const term = searchTermFrom(location.search).trim();
     /* A department's own search depends on which department the slug names,
        which needs the catalogue; the results page searches them all. */

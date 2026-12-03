@@ -10,6 +10,7 @@
  * The department (`productType`) comes back as its canonical name either way:
  * it is the key pages filter and link on, and its label is the dictionary's.
  */
+import { SHOP_DEPARTMENTS } from "@shared/commerce/departments";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_PRODUCTS_BY_ID, type Product } from "@shared/commerce/types";
@@ -28,12 +29,36 @@ export const catalogInput = (first: number, locale: LocaleCode) => ({ first, loc
 export const refurbishedInput = (first: number, locale: LocaleCode) => ({ first, locale, condition: "refurbished" as const });
 export const productInput = (handle: string, locale: LocaleCode) => ({ handle, locale });
 
+/** How many a department's page holds: the server's own ceiling. */
+export const DEPARTMENT_SHELF = 100;
+
+/**
+ * What a department's page asks for: that department's own shelf
+ * (`collectionHandle`, which the server narrows by in the query), or the
+ * whole shop's for everything, a department the shop does not show and a
+ * merchant's own type. It asked for the shop's newest hundred and kept the
+ * department's among them in the browser, so on a shop of a thousand a
+ * department showed only what was among the newest hundred of all of them.
+ */
+export function departmentShelfInput(slug: string, locale: LocaleCode, refurbished: boolean) {
+  const base = refurbished ? refurbishedInput(DEPARTMENT_SHELF, locale) : catalogInput(DEPARTMENT_SHELF, locale);
+  const department = SHOP_DEPARTMENTS.some(entry => entry.slug === slug) ? slug : null;
+  return department ? { ...base, collectionHandle: department } : base;
+}
+
 /*
  * Half a minute before a read is asked again on its own: an answer that
  * landed while the page's code was still coming is the page's answer, and with
  * no grace the page asked again the moment it drew.
  */
 const FRESH_MS = 30_000;
+
+/** A department's page's shelf (`departmentShelfInput`). */
+export function useDepartmentShelf(slug: string, refurbished: boolean) {
+  const { locale } = useTranslation();
+  const query = trpc.commerce.products.list.useQuery(departmentShelfInput(slug, locale, refurbished), { staleTime: FRESH_MS });
+  return query;
+}
 
 export function useCatalog(first: number, options: { enabled?: boolean; staleTime?: number; refurbished?: boolean } = {}) {
   const { locale } = useTranslation();

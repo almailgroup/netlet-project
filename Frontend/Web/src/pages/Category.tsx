@@ -17,9 +17,9 @@
  */
 import { failedToLoad } from "@/lib/queryState";
 import { toastHeart } from "@/lib/heartToast";
-import { useCatalog, useRefurbishedSummary } from "@/hooks/useCatalog";
+import { DEPARTMENT_SHELF, useDepartmentShelf, useRefurbishedSummary } from "@/hooks/useCatalog";
 import { REFURBISHED_PATH, refurbishedPath } from "@/lib/refurbished";
-import { DEPARTMENT_SHELF, SEARCH_LIMIT } from "@/lib/routeData";
+import { SEARCH_LIMIT } from "@/lib/routeData";
 import { SponsoredShelf } from "@/components/product/SponsoredShelf";
 import { FilterSidebar } from "@/components/browse/FilterSidebar";
 import { DealShelves } from "@/components/browse/DealShelves";
@@ -121,7 +121,9 @@ export default function Category() {
   const [location, navigate] = useLocation();
   const { t, locale } = useTranslation();
   const { heartedIds, toggleSaved } = useCustomer();
-  const shelf = useCatalog(DEPARTMENT_SHELF, { refurbished });
+  const slug = onSearchPage ? "all" : refurbished ? refurbishedParams?.slug ?? "all" : params?.slug ?? "all";
+  /* The department's own shelf from the server (`departmentShelfInput`), never the shop's newest hundred narrowed here. */
+  const shelf = useDepartmentShelf(slug, refurbished);
   /* The departments the section holds, for its chips, counted by the server. */
   const refurbishedCounts = useRefurbishedSummary();
   const catalog = shelf.data ?? [];
@@ -134,7 +136,6 @@ export default function Category() {
   const sheetClose = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (sheet) sheetClose.current?.focus(); }, [sheet]);
 
-  const slug = onSearchPage ? "all" : refurbished ? refurbishedParams?.slug ?? "all" : params?.slug ?? "all";
   const basePath = onSearchPage ? "/search" : refurbished ? refurbishedPath(slug) : `/category/${slug}`;
   /* Grocery's old address is the whole shop, and says so in the address too:
      the shop shows no Grocery while it waits for NetLet Groceries, on the
@@ -344,6 +345,18 @@ export default function Category() {
   );
 
   const activeCount = activeFilterCount(shownFilters);
+  /*
+   * A department holding more than its page's hundred says which hundred and
+   * how many there are, rather than "100 products" over a shelf of 143 — the
+   * count is the server's (`departmentCounts`, the navigation's own).
+   */
+  const departmentTotals = trpc.commerce.departmentCounts.useQuery(undefined, { staleTime: 5 * 60_000 });
+  const departmentTotal = knownDepartment && !refurbished && !dealsPage && !searching && !onSearchPage ? departmentTotals.data?.[knownDepartment.slug] ?? 0 : 0;
+  const shelfCapped = departmentTotal > catalog.length && activeCount === 0 && !filters.sub && !occasionSlug ? departmentTotal : 0;
+  /* Everything has no count of its own to quote (a product in no department
+     counts toward none), so a full shelf says it is the newest ones. */
+  const everythingCapped = !knownDepartment && !refurbished && !dealsPage && !searching && !onSearchPage && activeCount === 0
+    && !filters.sub && !occasionSlug && catalog.length >= DEPARTMENT_SHELF;
   /* How many of this shelf's products each subcategory holds, and the chips worth a press. */
   const subCounts = useMemo(() => {
     const counted = new Map<string, number>();
@@ -562,6 +575,10 @@ export default function Category() {
                   ? t("browse.countOne")
                   : moreThanShown
                     ? t("browse.countBestOf", { count: results.length, total: moreThanShown })
+                    : shelfCapped
+                    ? t("browse.countNewestOf", { count: results.length, total: shelfCapped })
+                    : everythingCapped
+                    ? t("browse.countNewest", { count: results.length })
                     : t("browse.countMany", { count: results.length })}
             </span>
           }

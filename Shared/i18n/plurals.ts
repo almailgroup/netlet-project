@@ -245,6 +245,14 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
     param: "total",
     ar: { few: "أفضل {count} من {total} منتجات", many: "أفضل {count} من {total} منتجاً" },
   },
+  "browse.countNewestOf": {
+    param: "total",
+    ar: { few: "أحدث {count} من {total} منتجات", many: "أحدث {count} من {total} منتجاً" },
+  },
+  "browse.countNewest": {
+    param: "count",
+    ar: { few: "أحدث {count} منتجات", many: "أحدث {count} منتجاً" },
+  },
   "browse.showResults": {
     param: "count",
     en: { one: "Show 1 result" },
