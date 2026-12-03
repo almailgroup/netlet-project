@@ -599,6 +599,9 @@ final class BrowseModel {
                     occasionHidden = page?.hidden ?? false
                     chosen = page?.products ?? []
                     products = .loaded(all)
+                } else if let sub = filters.sub, let slug = department?.slug {
+                    // A subcategory's page: its own shelf over the department's whole one.
+                    products = .loaded(try await catalog.subcategoryProducts(first: Self.pageSize, department: slug, sub: sub, language: language))
                 } else {
                     // The server narrows by the category's slug, which is the department's.
                     products = .loaded(try await catalog.products(first: Self.pageSize, department: department?.slug, language: language))

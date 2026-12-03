@@ -11,6 +11,7 @@
  * it is the key pages filter and link on, and its label is the dictionary's.
  */
 import { SHOP_DEPARTMENTS } from "@shared/commerce/departments";
+import { findSubcategory } from "@shared/commerce/subcategories";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_PRODUCTS_BY_ID, type Product } from "@shared/commerce/types";
@@ -40,10 +41,15 @@ export const DEPARTMENT_SHELF = 100;
  * department's among them in the browser, so on a shop of a thousand a
  * department showed only what was among the newest hundred of all of them.
  */
-export function departmentShelfInput(slug: string, locale: LocaleCode, refurbished: boolean) {
+export function departmentShelfInput(slug: string, locale: LocaleCode, refurbished: boolean, sub?: string | null) {
   const base = refurbished ? refurbishedInput(DEPARTMENT_SHELF, locale) : catalogInput(DEPARTMENT_SHELF, locale);
   const department = SHOP_DEPARTMENTS.some(entry => entry.slug === slug) ? slug : null;
-  return department ? { ...base, collectionHandle: department } : base;
+  if (!department) return base;
+  /* A subcategory's page asks for that subcategory over the department's
+     whole shelf; it narrowed the department's newest hundred, so an older
+     product counted on the Categories page was on no page. */
+  const subcategory = !refurbished && sub && findSubcategory(department, sub) ? sub : null;
+  return subcategory ? { ...base, collectionHandle: department, subcategory } : { ...base, collectionHandle: department };
 }
 
 /*
@@ -54,9 +60,9 @@ export function departmentShelfInput(slug: string, locale: LocaleCode, refurbish
 const FRESH_MS = 30_000;
 
 /** A department's page's shelf (`departmentShelfInput`). */
-export function useDepartmentShelf(slug: string, refurbished: boolean) {
+export function useDepartmentShelf(slug: string, refurbished: boolean, sub?: string | null) {
   const { locale } = useTranslation();
-  const query = trpc.commerce.products.list.useQuery(departmentShelfInput(slug, locale, refurbished), { staleTime: FRESH_MS });
+  const query = trpc.commerce.products.list.useQuery(departmentShelfInput(slug, locale, refurbished, sub), { staleTime: FRESH_MS });
   return query;
 }
 

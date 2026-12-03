@@ -12,6 +12,8 @@ enum API {
         var locale: String?
         /// "refurbished" for the refurbished section; absent is the new shop.
         var condition: String?
+        /// One of the department's subcategories, read over its whole shelf.
+        var subcategory: String?
     }
 
     struct ProductHandle: Encodable, Sendable {

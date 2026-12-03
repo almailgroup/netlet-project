@@ -214,6 +214,16 @@ final class BrowseStoresTests: XCTestCase {
         await BrowseModel(source: .shelf(slug: "grocery", view: .all), catalog: catalog).loadStores(language: .en)
         XCTAssertEqual(catalog.storesAsked.count, 2, "everything, the Deals page, an occasion and Grocery ask nothing")
     }
+
+    /// A subcategory's page asks for its own shelf, over the department's
+    /// whole one; it read the department's newest hundred and narrowed it,
+    /// so an older phone was on no Mobile phones page.
+    func testASubcategoryAsksForItsOwnShelf() async {
+        let catalog = FakeCatalogService()
+        await BrowseModel(source: .shelf(slug: "electronics", view: .all), catalog: catalog, sub: "phones").load(language: .en)
+        await BrowseModel(source: .shelf(slug: "electronics", view: .all), catalog: catalog).load(language: .en)
+        XCTAssertEqual(catalog.shelvesAsked, ["electronics/phones", "electronics"])
+    }
 }
 
 @MainActor

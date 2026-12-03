@@ -82,6 +82,9 @@ export const commerceRouter = router({
           .object({
             first: z.number().int().min(1).max(100).optional(),
             collectionHandle: z.string().min(1).optional(),
+            /* One of that department's subcategories, read over its whole
+               shelf rather than its newest hundred. */
+            subcategory: z.string().min(1).max(64).optional(),
             locale: localeSchema,
             /* The refurbished section's own shelf; the new shop's when absent. */
             condition: z.enum(["new", "refurbished"]).optional(),

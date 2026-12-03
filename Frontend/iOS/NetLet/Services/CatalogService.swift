@@ -3,6 +3,10 @@ import Foundation
 /// The shop's shelves: products, one product, what each department holds, and search.
 protocol CatalogServicing: Sendable {
     func products(first: Int, department: String?, language: Language) async throws -> [Product]
+    /// A subcategory's own shelf, over its department's whole one — never
+    /// the department's newest narrowed on the phone, which left an older
+    /// product off the page the Categories page counted it on.
+    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product]
     /// The refurbished section's shelf (`condition: "refurbished"`), apart from the new shop.
     func refurbished(first: Int, department: String?, language: Language) async throws -> [Product]
     /// How many refurbished products there are, and in each department.
@@ -37,6 +41,9 @@ protocol CatalogServicing: Sendable {
 
 /// A stand-in remembers nothing, has curated no occasion and sells nothing refurbished.
 extension CatalogServicing {
+    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product] {
+        try await products(first: first, department: department, language: language)
+    }
     func refurbished(first: Int, department: String?, language: Language) async throws -> [Product] { [] }
     func refurbishedSummary() async throws -> RefurbishedSummary { .none }
     func liveOccasions(language: Language) async throws -> LiveOccasions { .empty }
@@ -60,6 +67,10 @@ struct CatalogService: CatalogServicing {
 
     func refurbished(first: Int, department: String?, language: Language) async throws -> [Product] {
         try await client.call(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue, condition: "refurbished"))
+    }
+
+    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product] {
+        try await client.call(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue, subcategory: sub))
     }
 
     func refurbishedSummary() async throws -> RefurbishedSummary {

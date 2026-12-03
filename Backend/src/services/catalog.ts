@@ -44,7 +44,7 @@ import {
 import { MAX_LINE_QUANTITY, type Cart, type CartItem, type CartStoreDelivery, type Collection, type Product } from "../../../Shared/commerce/types.js";
 import { maxQuantityFor } from "../../../Shared/commerce/preorder.js";
 import type { Measure } from "../../../Shared/commerce/units.js";
-import { publishedCatalog, publishedProduct } from "./inventory.js";
+import { publishedCatalog, publishedProduct, publishedSubcategoryIds } from "./inventory.js";
 import { getDb } from "./db.js";
 import { addMoney, compareMoney, multiplyMoney, subtractMoney, toFils } from "../../../Shared/money.js";
 import { codeByText, judgeLineCodes } from "./lineCodes.js";
@@ -63,7 +63,7 @@ import { memberPriceFor, waiveDelivery } from "../../../Shared/commerce/membersh
 import { discountAllowed } from "../../../Shared/inventory/discountLicence.js";
 import { isDeliverySpeed, speedForLine, type DeliverySpeed } from "../../../Shared/commerce/deliverySpeed.js";
 import { recentReviewsForStore, type StoreReview } from "./reviews.js";
-import { subcategoryFor } from "../../../Shared/commerce/subcategories.js";
+import { findSubcategory, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
 import { hiddenFromShop } from "../../../Shared/commerce/departments.js";
 import { valueOf } from "../../../Shared/commerce/attributeSchema.js";
 import { featureOn } from "./features.js";
@@ -505,24 +505,38 @@ function shape(
  * client, and for the same reason: an empty page reads as a broken site.
  */
 export async function listProducts(
-  options: { first?: number; collectionHandle?: string; locale?: LocalePick; condition?: Exclude<CatalogueCondition, "any"> } = {},
+  options: { first?: number; collectionHandle?: string; subcategory?: string; locale?: LocalePick; condition?: Exclude<CatalogueCondition, "any"> } = {},
 ): Promise<Product[]> {
   const db = await getDb();
   if (!db) return [];
 
-  let categoryId: number | undefined;
+  let department: { id: number; name: string } | undefined;
   /* A department the shop does not show (Grocery) is no department here: an
      address that names it reads as the whole shop, as an unknown one does. */
   if (options.collectionHandle && !hiddenFromShop(options.collectionHandle)) {
     const [row] = await db
-      .select({ id: categories.id })
+      .select({ id: categories.id, name: categories.name })
       .from(categories)
       .where(eq(categories.slug, options.collectionHandle))
       .limit(1);
-    categoryId = row?.id;
+    department = row;
   }
 
-  const rows = await publishedCatalog({ limit: options.first, categoryId, condition: options.condition ?? "new" });
+  const condition = options.condition ?? "new";
+  /* One of the department's subcategories, read over its whole shelf
+     (`publishedSubcategoryIds`); a subcategory it does not have narrows to
+     nothing, and one with no department named is not asked. */
+  const subcategory = options.subcategory && department ? options.subcategory : null;
+  if (subcategory && department) {
+    if (!findSubcategory(options.collectionHandle, subcategory)) return [];
+    const ids = await publishedSubcategoryIds({ categoryId: department.id, department: department.name, subcategory, limit: options.first ?? 100, condition });
+    if (!ids.length) return [];
+    const rows = await publishedCatalog({ ids, limit: ids.length, condition });
+    const { vendorById, categoryById, scoreById } = await contextFor(db, rows);
+    return rows.map(row => shape(row, vendorById, categoryById, options.locale ?? "en", scoreById));
+  }
+
+  const rows = await publishedCatalog({ limit: options.first, categoryId: department?.id, condition });
   const { vendorById, categoryById, scoreById } = await contextFor(db, rows);
   return rows.map(row => shape(row, vendorById, categoryById, options.locale ?? "en", scoreById));
 }

@@ -371,7 +371,16 @@ final class FakeCatalogService: CatalogServicing, @unchecked Sendable {
     var asked: [String] = []
     var delays: [String: Duration] = [:]
 
-    func products(first: Int, department: String?, language: Language) async throws -> [Product] { [] }
+    /// Each shelf asked for: `department` alone, or `department/sub` for a subcategory's own.
+    var shelvesAsked: [String] = []
+    func products(first: Int, department: String?, language: Language) async throws -> [Product] {
+        shelvesAsked.append(department ?? "")
+        return []
+    }
+    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product] {
+        shelvesAsked.append("\(department)/\(sub)")
+        return []
+    }
     func product(handle: String, language: Language) async throws -> Product? { nil }
     func departmentCounts() async throws -> [String: Int] { [:] }
     func bestsellers(language: Language) async throws -> [Product] { [] }

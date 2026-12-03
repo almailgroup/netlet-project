@@ -412,3 +412,31 @@ describe("which departments have something on sale", () => {
     expect(groceryShelf.map(product => product.handle).sort()).toEqual(shelf.map(product => product.handle).sort());
   });
 });
+
+/* A subcategory's page read its department's newest products and narrowed
+   them, so a phone older than Electronics' newest was on no Mobile phones
+   page, while the Categories page counted it. */
+describe("a subcategory's own shelf", () => {
+  it("finds every product filed under it, however old, and nothing else", async () => {
+    const [electronics] = await db.select().from(categories).where(eq(categories.slug, "electronics"));
+    const made = async (handle: string, title: string, updatedAt: Date) => {
+      const [row] = await db.insert(products).values({ vendorId: ids.acme, categoryId: electronics.id, handle, title, status: "published", updatedAt }).returning();
+      await db.insert(productVariants).values({ productId: row.id, title: "Default", sku: handle, price: "10.000", stock: 3 });
+    };
+    await made("old-galaxy-phone", "Galaxy phone", new Date("2025-01-01T00:00:00Z"));
+    await made("new-laptop", "Thin laptop", new Date("2026-11-01T00:00:00Z"));
+    await made("new-headphones", "Wireless headphones", new Date("2026-11-02T00:00:00Z"));
+    await made("draft-pixel-phone", "Pixel phone", new Date("2026-11-03T00:00:00Z"));
+    await db.update(products).set({ status: "draft" }).where(eq(products.handle, "draft-pixel-phone"));
+
+    /* The department's newest two hold no phone… */
+    const newest = await catalog.listProducts({ first: 2, collectionHandle: "electronics" });
+    expect(newest.map(product => product.handle)).toEqual(["new-headphones", "new-laptop"]);
+    /* …and its Mobile phones are the old phone, the draft left out. */
+    const phones = await catalog.listProducts({ first: 2, collectionHandle: "electronics", subcategory: "phones" });
+    expect(phones.map(product => product.handle)).toEqual(["old-galaxy-phone"]);
+    expect(phones[0]).toMatchObject({ subcategory: "phones" });
+    /* A subcategory the department does not have narrows to nothing. */
+    expect(await catalog.listProducts({ first: 2, collectionHandle: "electronics", subcategory: "skincare" })).toEqual([]);
+  });
+});

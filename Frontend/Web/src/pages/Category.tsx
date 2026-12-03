@@ -123,7 +123,9 @@ export default function Category() {
   const { heartedIds, toggleSaved } = useCustomer();
   const slug = onSearchPage ? "all" : refurbished ? refurbishedParams?.slug ?? "all" : params?.slug ?? "all";
   /* The department's own shelf from the server (`departmentShelfInput`), never the shop's newest hundred narrowed here. */
-  const shelf = useDepartmentShelf(slug, refurbished);
+  /* A subcategory's page reads its own shelf (`?sub=`), over the department's whole one. */
+  const addressSub = new URLSearchParams(useSearch()).get("sub");
+  const shelf = useDepartmentShelf(slug, refurbished, addressSub);
   /* The departments the section holds, for its chips, counted by the server. */
   const refurbishedCounts = useRefurbishedSummary();
   const catalog = shelf.data ?? [];
@@ -351,18 +353,29 @@ export default function Category() {
    * count is the server's (`departmentCounts`, the navigation's own).
    */
   const departmentTotals = trpc.commerce.departmentCounts.useQuery(undefined, { staleTime: 5 * 60_000 });
-  const departmentTotal = knownDepartment && !refurbished && !dealsPage && !searching && !onSearchPage ? departmentTotals.data?.[knownDepartment.slug] ?? 0 : 0;
-  const shelfCapped = departmentTotal > catalog.length && activeCount === 0 && !filters.sub && !occasionSlug ? departmentTotal : 0;
+  /* A subcategory's page says the same of its own shelf, and a full
+     department's chips count its whole shelf, from the Categories page's own
+     counts — asked only once a hundred is full, since under it the shelf is
+     every product and counts itself. */
+  const quotesTotal = Boolean(knownDepartment) && !refurbished && !dealsPage && !searching && !onSearchPage;
+  const shelfFull = quotesTotal && catalog.length >= DEPARTMENT_SHELF;
+  const subTotals = trpc.commerce.subcategoryCounts.useQuery(undefined, { staleTime: 5 * 60_000, enabled: shelfFull });
+  const departmentTotal = !quotesTotal || !knownDepartment ? 0
+    : filters.sub ? subTotals.data?.[knownDepartment.slug]?.[filters.sub] ?? 0
+    : departmentTotals.data?.[knownDepartment.slug] ?? 0;
+  const shelfCapped = departmentTotal > catalog.length && activeCount === 0 && !occasionSlug ? departmentTotal : 0;
   /* Everything has no count of its own to quote (a product in no department
      counts toward none), so a full shelf says it is the newest ones. */
   const everythingCapped = !knownDepartment && !refurbished && !dealsPage && !searching && !onSearchPage && activeCount === 0
     && !filters.sub && !occasionSlug && catalog.length >= DEPARTMENT_SHELF;
   /* How many of this shelf's products each subcategory holds, and the chips worth a press. */
+  const wholeShelfCounts = shelfFull && knownDepartment ? subTotals.data?.[knownDepartment.slug] : undefined;
   const subCounts = useMemo(() => {
+    if (wholeShelfCounts) return new Map(Object.entries(wholeShelfCounts));
     const counted = new Map<string, number>();
     for (const product of inCategory) if (product.subcategory) counted.set(product.subcategory, (counted.get(product.subcategory) ?? 0) + 1);
     return counted;
-  }, [inCategory]);
+  }, [inCategory, wholeShelfCounts]);
   const subChips = knownDepartment && !searching && !onSearchPage
     ? subcategoriesOf(knownDepartment.slug).filter(entry => (subCounts.get(entry.slug) ?? 0) > 0 || entry.slug === filters.sub)
     : [];
@@ -633,7 +646,8 @@ export default function Category() {
           >
             {[null, ...subChips].map(entry => {
               const pressed = (entry?.slug ?? null) === (filters.sub ?? null);
-              const count = entry ? subCounts.get(entry.slug) ?? 0 : inCategory.length;
+              const count = entry ? subCounts.get(entry.slug) ?? 0
+                : wholeShelfCounts && knownDepartment ? departmentTotals.data?.[knownDepartment.slug] ?? inCategory.length : inCategory.length;
               return (
                 <button
                   key={entry?.slug ?? "all"}

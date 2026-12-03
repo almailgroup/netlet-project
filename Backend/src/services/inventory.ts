@@ -485,6 +485,54 @@ export async function publishedSubcategoryCounts(): Promise<Record<string, Recor
 /** How many products the subcategory counts read at most — a ceiling on one read, far above this shop's shelf. */
 const SUBCATEGORY_COUNT_CEILING = 20_000;
 
+/**
+ * The ids of a department's products filed under one of its subcategories,
+ * newest first as `publishedCatalog` orders them, at most `limit` — what a
+ * subcategory's page shows.
+ *
+ * A subcategory is not a column: it is `subcategoryFor` over both titles, the
+ * tags and the seller's "Type", the rule the products carry and the counts
+ * use. So the department's published shelf is read in its light columns, up
+ * to the counts' own ceiling, and narrowed here, rather than its newest
+ * hundred narrowed on the page, which left any older product off the page
+ * the Categories page counted it on.
+ */
+export async function publishedSubcategoryIds(options: {
+  categoryId: number;
+  department: string;
+  subcategory: string;
+  limit: number;
+  condition?: Exclude<CatalogueCondition, "any">;
+}): Promise<number[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({ id: products.id, title: products.title, titleAr: products.titleAr, tags: products.tags, attributes: products.attributes })
+    .from(products)
+    .innerJoin(vendors, eq(products.vendorId, vendors.id))
+    .where(and(
+      eq(products.status, "published"),
+      eq(vendors.status, "approved"),
+      conditionWhere(options.condition ?? "new"),
+      eq(products.categoryId, options.categoryId),
+    ))
+    .orderBy(desc(products.updatedAt), desc(products.id))
+    .limit(SUBCATEGORY_COUNT_CEILING);
+  const ids: number[] = [];
+  for (const row of rows) {
+    const sub = subcategoryFor({
+      department: options.department,
+      titles: [row.title, row.titleAr],
+      tags: row.tags ?? [],
+      type: (row.attributes ?? []).find(attribute => attribute.namespace === "spec" && attribute.key === "type")?.value ?? null,
+    });
+    if (sub !== options.subcategory) continue;
+    ids.push(row.id);
+    if (ids.length >= options.limit) break;
+  }
+  return ids;
+}
+
 /** One published product by its slug, for the product page. */
 export async function publishedProduct(handle: string) {
   const db = await getDb();

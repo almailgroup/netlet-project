@@ -85,7 +85,7 @@ export function prefetchRouteData(
   }
   const departmentPage = /^\/category\/([^/?#]+)\/?$/.exec(path);
   if (departmentPage || /^\/search\/?$/.test(path)) {
-    ask(utils.commerce.products.list.prefetch(departmentShelfInput(departmentPage ? decodeURIComponent(departmentPage[1]) : "all", locale, false)));
+    ask(utils.commerce.products.list.prefetch(departmentShelfInput(departmentPage ? decodeURIComponent(departmentPage[1]) : "all", locale, false, new URLSearchParams(location.search).get("sub"))));
     const term = searchTermFrom(location.search).trim();
     /* A department's own search depends on which department the slug names,
        which needs the catalogue; the results page searches them all. */

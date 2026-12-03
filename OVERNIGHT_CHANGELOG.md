@@ -1404,8 +1404,16 @@ themselves): clean but for one shift, below.
      asks the server for the department's own newest hundred, and says
      "The newest 100 of 143 products" when there are more (everything says
      "The newest 100 products"). A test failed on the old request; walked at
-     320, 390 and 1440 in both languages, axe clean. Left: a subcategory's
-     page still narrows its department's newest hundred.
+     320, 390 and 1440 in both languages, axe clean.
+166. **A subcategory's page showed only its department's newest products**
+     (website and app). Mobile phones looked through Electronics' newest
+     hundred, so an older phone was on no page while the Categories page
+     counted it. The server now reads a subcategory over its department's
+     whole shelf by the same rule the counts use, the website and the app ask
+     for it, and a full department's chips count everything ("All 143",
+     "Mobile phones 3"). Tests on the server, the website and the app failed
+     on the old reads; walked at 320, 390 and 1440 in both languages, axe
+     clean.
 
 
 #### Left for the owner (found tonight, not changed)

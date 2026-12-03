@@ -10176,10 +10176,20 @@ department holding more than its hundred says so — "The newest 100 of 143
 products" (`browse.countNewestOf`, the total from `departmentCounts`) — and
 everything says "The newest 100 products" (`browse.countNewest`), having no
 total of its own, since a product in no department counts toward none.
-**A subcategory's page still narrows its department's hundred**: the server
-has no subcategory read, so a phone older than Electronics' newest hundred is
-not on Mobile phones; a server-side subcategory filter is what would fix that.
-`departmentShelf.test.ts` failed on the old input.
+**A subcategory's page asks for its own shelf too** (`subcategory` on
+`commerce.products.list`, `?sub=` sent by the page and the prefetch; the app's
+`subcategoryProducts`): a subcategory is not a column but `subcategoryFor`
+over the titles, the tags and the "Type", so `publishedSubcategoryIds` reads
+the department's published shelf in its light columns, up to the counts' own
+ceiling, keeps the subcategory's newest hundred and reads them whole — the
+rule the Categories page's counts use, so a count and its page agree. A
+subcategory the department has not got narrows to nothing; the refurbished
+section sends none. It read the department's hundred and narrowed it, so a
+phone older than Electronics' newest hundred was on no page. A full
+department's chips and its "All" count the whole shelf from
+`subcategoryCounts`, asked only once its hundred is full.
+`departmentShelf.test.ts`, `catalog.test.ts` ("a subcategory's own shelf") and
+the app's `testASubcategoryAsksForItsOwnShelf` failed on the old reads.
 
 **Search ranks by where the words are, never by who sells it.**
 `Shared/commerce/search.ts` weighs a word found in the title above the brand row,
