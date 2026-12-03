@@ -974,3 +974,20 @@ final class ProductDetailViewModel {
         }
     }
 }
+
+/// What a shelf's count line says: a full department shelf says which
+/// hundred it is and of how many (the departments' counts), everything that
+/// it is the newest — "100 products" over a department of 143 was not so;
+/// anything narrowed, searched or not full says how many it shows.
+enum ShelfCount: Equatable {
+    case plain(Int)
+    case newestOf(Int, total: Int)
+    case newest(Int)
+
+    nonisolated static func line(shown: Int, whole: Bool, department: String?, totals: [String: Int]?, page: Int = 100) -> ShelfCount {
+        guard whole, shown >= page else { return .plain(shown) }
+        guard let department else { return .newest(shown) }
+        if let total = totals?[department], total > shown { return .newestOf(shown, total: total) }
+        return .plain(shown)
+    }
+}

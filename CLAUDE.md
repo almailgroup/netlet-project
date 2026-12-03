@@ -10200,7 +10200,9 @@ hundred, and a department whose products were all older showed none. A
 department holding more than its hundred says so — "The newest 100 of 143
 products" (`browse.countNewestOf`, the total from `departmentCounts`) — and
 everything says "The newest 100 products" (`browse.countNewest`), having no
-total of its own, since a product in no department counts toward none.
+total of its own, since a product in no department counts toward none. The
+app's department page says the same (`ShelfCount.line`, from the home shelf's
+departments' counts), where it read "100 products" over a department of 143.
 **A subcategory's page asks for its own shelf too** (`subcategory` on
 `commerce.products.list`, `?sub=` sent by the page and the prefetch; the app's
 `subcategoryProducts`): a subcategory is not a column but `subcategoryFor`

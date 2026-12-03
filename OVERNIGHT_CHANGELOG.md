@@ -1404,7 +1404,8 @@ themselves): clean but for one shift, below.
      asks the server for the department's own newest hundred, and says
      "The newest 100 of 143 products" when there are more (everything says
      "The newest 100 products"). A test failed on the old request; walked at
-     320, 390 and 1440 in both languages, axe clean.
+     320, 390 and 1440 in both languages, axe clean. The app's department
+     page says the same now, where it read "100 products" over 143.
 166. **A subcategory's page showed only its department's newest products**
      (website and app). Mobile phones looked through Electronics' newest
      hundred, so an older phone was on no page while the Categories page

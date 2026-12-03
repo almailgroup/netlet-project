@@ -212,7 +212,14 @@ private struct BrowsePage: View {
         if model.isRefurbished, !term.isEmpty {
             return l.t("refurbished.searchShown", ["term": "\u{2068}\(term)\u{2069}", "count": "\(model.shown.count)"])
         }
-        return l.productCount(model.shown.count)
+        // A full shelf says which hundred it is, the website's rule.
+        let whole = model.query == nil && !model.isDealsPage && !model.isRefurbished && model.filters.activeCount == 0
+            && model.filters.sub == nil && model.filters.occasion == nil && term.isEmpty
+        switch ShelfCount.line(shown: model.shown.count, whole: whole, department: model.department?.slug, totals: app.shelf.counts) {
+        case .newestOf(let count, let total): return l.t("browse.countNewestOf", ["count": "\(count)", "total": "\(total)"])
+        case .newest(let count): return l.t("browse.countNewest", ["count": "\(count)"])
+        case .plain(let count): return l.productCount(count)
+        }
     }
 
     private var filtersLabel: String {

@@ -218,6 +218,18 @@ final class BrowseStoresTests: XCTestCase {
     /// A subcategory's page asks for its own shelf, over the department's
     /// whole one; it read the department's newest hundred and narrowed it,
     /// so an older phone was on no Mobile phones page.
+    /// A full department says "The newest 100 of 143"; everything "The
+    /// newest 100"; anything narrowed or not full, how many it shows.
+    func testAFullShelfSaysWhichHundredItIs() {
+        let totals = ["electronics": 143, "beauty": 100]
+        XCTAssertEqual(ShelfCount.line(shown: 100, whole: true, department: "electronics", totals: totals), .newestOf(100, total: 143))
+        XCTAssertEqual(ShelfCount.line(shown: 100, whole: true, department: nil, totals: totals), .newest(100))
+        XCTAssertEqual(ShelfCount.line(shown: 100, whole: true, department: "beauty", totals: totals), .plain(100))
+        XCTAssertEqual(ShelfCount.line(shown: 100, whole: false, department: "electronics", totals: totals), .plain(100))
+        XCTAssertEqual(ShelfCount.line(shown: 42, whole: true, department: "electronics", totals: totals), .plain(42))
+        XCTAssertEqual(ShelfCount.line(shown: 100, whole: true, department: "electronics", totals: nil), .plain(100))
+    }
+
     func testASubcategoryAsksForItsOwnShelf() async {
         let catalog = FakeCatalogService()
         await BrowseModel(source: .shelf(slug: "electronics", view: .all), catalog: catalog, sub: "phones").load(language: .en)
