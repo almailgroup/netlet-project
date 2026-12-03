@@ -451,7 +451,8 @@
       "restock",
       "department",
       "brand",
-      "tax"
+      "tax",
+      "subcategory"
     ],
     "limit": 100,
     "minPercent": -90,

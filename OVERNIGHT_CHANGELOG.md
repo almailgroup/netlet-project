@@ -1414,6 +1414,19 @@ themselves): clean but for one shift, below.
      "Mobile phones 3"). Tests on the server, the website and the app failed
      on the old reads; walked at 320, 390 and 1440 in both languages, axe
      clean.
+167. **The products list files products under a subcategory** (website and
+     app). A subcategory's page and its own filters show only what is filed
+     under it, and most products were filed by their words or not at all.
+     Ticking products and pressing "Set subcategory" offers the subcategories
+     of their departments and sets each product's Type; a product in another
+     department, or none, is named as refused. Tests on the rule and the
+     server; walked at 1440 in English, 390 in Arabic and 320 in English,
+     axe clean.
+168. **The products list's bulk bar covered two thirds of a phone**
+     (website). Eleven action buttons wrapped into a sticky bar 538px tall on
+     a 320 screen, over the very list it acts on. On a phone it is now the
+     count with Clear, and the actions in one row that scrolls sideways —
+     118px; from tablet width it is as it was.
 
 
 #### Left for the owner (found tonight, not changed)

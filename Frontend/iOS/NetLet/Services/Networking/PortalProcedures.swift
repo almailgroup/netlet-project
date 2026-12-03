@@ -141,6 +141,13 @@ extension API {
         var brand: String?
         /// For "tax" (0087, NetLet's alone): "taxed", "exempt" or "follow".
         var taxChoice: String?
+        /// For "subcategory": one of a department's subcategories, both by slug.
+        var subcategory: SubcategoryChoice?
+
+        struct SubcategoryChoice: Encodable, Hashable, Sendable {
+            let department: String
+            let sub: String
+        }
     }
 
     /// A product's tax as its editor shows it (0087).

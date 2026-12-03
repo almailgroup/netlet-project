@@ -16,7 +16,7 @@ import { openingSpecs, warrantyRequired } from "../../../Shared/inventory/produc
 import { merchantWarranty } from "../../../Shared/commerce/productDetail.js";
 import { stockMoveProblem, type StockReason } from "../../../Shared/inventory/stockMoves.js";
 import { optionPairs, optionPairsProblem, optionsRecord } from "../../../Shared/inventory/variantOptions.js";
-import { brandProblem, percentProblem, scalePrice, withBrand } from "../../../Shared/inventory/productBulk.js";
+import { brandProblem, percentProblem, scalePrice, withBrand, withType } from "../../../Shared/inventory/productBulk.js";
 import { conditionOf, withCondition, type CatalogueCondition, type ProductCondition } from "../../../Shared/commerce/condition.js";
 import { conditionWhere, newOnly, refurbishedOnly } from "./productCondition.js";
 import { normaliseIban } from "../../../Shared/inventory/storeProfile.js";
@@ -67,7 +67,7 @@ import { modelReviewAvailable, modelScreen } from "./productReview.js";
 import { takeHourlyAllowance } from "./rateLimit.js";
 import { MAX_LISTING_SCREENS_PER_HOUR, reviewProduct as triageListing } from "../../../Shared/inventory/productReview.js";
 import { kuwaitDay } from "../../../Shared/kuwaitDay.js";
-import { subcategoryFor } from "../../../Shared/commerce/subcategories.js";
+import { findSubcategory, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
 import { hiddenFromShop } from "../../../Shared/commerce/departments.js";
 import { productAddonFields, productAddonsBefore0083, warrantyLengthsReady, withoutLength } from "./warrantyLengths.js";
 import { teamReady, teamSeatOf } from "./teamSeats.js";
@@ -267,6 +267,28 @@ export async function setProductBrand(actor: Actor, productId: number, brand: st
   if (!row) throw new Error("NOT_FOUND");
   assertCan(actor, "product.edit", row.vendorId);
   await db.update(products).set({ attributes: withBrand(row.attributes ?? [], brand) }).where(eq(products.id, productId));
+}
+
+/**
+ * Files a product under one of its department's subcategories, by its Type
+ * row (`withType`), from the products list's "Set subcategory". The editor's
+ * own permission; a product in another department, or in none, is refused,
+ * since a subcategory is a department's.
+ */
+export async function setProductSubcategory(actor: Actor, productId: number, choice: { department: string; sub: string }): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+  const [row] = await db
+    .select({ vendorId: products.vendorId, attributes: products.attributes, department: categories.slug })
+    .from(products)
+    .leftJoin(categories, eq(products.categoryId, categories.id))
+    .where(eq(products.id, productId))
+    .limit(1);
+  if (!row) throw new Error("NOT_FOUND");
+  assertCan(actor, "product.edit", row.vendorId);
+  const entry = row.department === choice.department ? findSubcategory(row.department, choice.sub) : null;
+  if (!entry) throw new Error("admin.bulkSubcategoryElsewhere");
+  await db.update(products).set({ attributes: withType(row.attributes ?? [], entry.name) }).where(eq(products.id, productId));
 }
 
 /**

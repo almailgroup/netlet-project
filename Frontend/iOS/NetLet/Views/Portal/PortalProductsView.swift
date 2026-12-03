@@ -28,6 +28,8 @@ struct PortalProductsView: View {
     @State private var brandName = ""
     /// For "Set tax" (0087): taxed, not taxed, or back to the shop's setting.
     @State private var taxChoice = "taxed"
+    /// For "Set subcategory": one of the selected products' departments' subcategories.
+    @State private var subChoice: API.Bulk.SubcategoryChoice?
     @State private var stock: String?
     /// The list's order; nil is the server's default, recently changed.
     @State private var sort: String?
@@ -114,13 +116,13 @@ struct PortalProductsView: View {
         .sheet(item: $deleting) { product in
             DeleteProductSheet(product: product) { Task { await reload() } }
         }
-        .confirmationDialog(bulkTitle, isPresented: Binding(get: { bulk != nil && bulk != "reprice" && bulk != "restock" && bulk != "department" && bulk != "brand" && bulk != "tax" }, set: { if !$0 { bulk = nil } }), titleVisibility: .visible) {
+        .confirmationDialog(bulkTitle, isPresented: Binding(get: { bulk != nil && bulk != "reprice" && bulk != "restock" && bulk != "department" && bulk != "brand" && bulk != "tax" && bulk != "subcategory" }, set: { if !$0 { bulk = nil } }), titleVisibility: .visible) {
             Button(bulkConfirm) { Task { await runBulk() } }
             Button(l.t("common.cancel"), role: .cancel) { bulk = nil }
         } message: {
             Text(l.t("admin.bulkStatusBody"))
         }
-        .sheet(isPresented: Binding(get: { bulk == "reprice" || bulk == "restock" || bulk == "department" || bulk == "brand" || bulk == "tax" }, set: { if !$0 { bulk = nil } })) {
+        .sheet(isPresented: Binding(get: { bulk == "reprice" || bulk == "restock" || bulk == "department" || bulk == "brand" || bulk == "tax" || bulk == "subcategory" }, set: { if !$0 { bulk = nil } })) {
             bulkAmountSheet
         }
     }
@@ -286,6 +288,26 @@ struct PortalProductsView: View {
         }
     }
 
+    /// What "Set subcategory" offers: the subcategories of the selected
+    /// products' own departments, since a subcategory is a department's —
+    /// each named with its department when there are several.
+    private var subOptions: [SubOption] {
+        var seen: [Department] = []
+        for row in rows where selected.contains(row.id) {
+            guard let name = row.categoryName,
+                  let department = ReferenceData.shared.departments.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }),
+                  !(department.subcategories ?? []).isEmpty,
+                  !seen.contains(where: { $0.slug == department.slug }) else { continue }
+            seen.append(department)
+        }
+        return seen.flatMap { department in
+            (department.subcategories ?? []).map { entry in
+                SubOption(choice: API.Bulk.SubcategoryChoice(department: department.slug, sub: entry.slug),
+                          label: seen.count > 1 ? "\(l.t(department.label)) — \(entry.shown(l.current))" : entry.shown(l.current))
+            }
+        }
+    }
+
     private func departmentName(_ name: String) -> String {
         ReferenceData.shared.departments.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }.map { l.t($0.label) } ?? name
     }
@@ -302,6 +324,7 @@ struct PortalProductsView: View {
                 bulkButton("reprice", l.t("admin.bulkReprice"), "percent")
                 bulkButton("department", l.t("admin.bulkDepartment"), "folder")
                 bulkButton("brand", l.t("admin.bulkBrand"), "tag")
+                bulkButton("subcategory", l.t("admin.bulkSubcategory"), "square.grid.2x2")
                 if actor?.can("platform.configure") == true { bulkButton("tax", l.t("admin.bulkTax"), "receipt") }
                 if actor?.can("stock.adjust", vendorId: own) == true { bulkButton("restock", l.t("admin.bulkRestock"), "shippingbox") }
             }
@@ -320,6 +343,7 @@ struct PortalProductsView: View {
                 brandName = stores.count == 1 ? String((stores.first ?? "").prefix(PortalRules.shared.bulk?.maxBrand ?? 60)) : ""
             }
             if action == "tax" { taxChoice = "taxed" }
+            if action == "subcategory" { subChoice = nil }
             bulk = action
         } label: {
             Label(label, systemImage: symbol)
@@ -342,6 +366,7 @@ struct PortalProductsView: View {
         case "reprice": return l.t("admin.bulkRepriceTitle", count)
         case "department": return l.t("admin.bulkDepartmentTitle", count)
         case "brand": return l.t("admin.bulkBrandTitle", count)
+        case "subcategory": return l.t("admin.bulkSubcategoryTitle", count)
         case "tax": return l.t("admin.bulkTaxTitle")
         default: return l.t("admin.bulkRestockTitle", count)
         }
@@ -364,15 +389,30 @@ struct PortalProductsView: View {
         let moving = bulk == "department"
         let naming = bulk == "brand"
         let taxing = bulk == "tax"
+        let filing = bulk == "subcategory"
         let named = !brandName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let problem = taxing ? false : naming ? (rules?.brandProblem(brandName) ?? true)
+        let problem = taxing ? false : filing ? subChoice == nil : naming ? (rules?.brandProblem(brandName) ?? true)
             : moving ? moveTo == nil
             : repricing ? (rules?.percentProblem(percentValue) ?? true) : (rules?.restockProblem(amountValue) ?? true)
         return NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
                 Text(bulkTitle).font(.inter(18, .bold)).foregroundStyle(Brand.navy)
-                Text(l.t(taxing ? "admin.bulkTaxBody" : naming ? "admin.bulkBrandBody" : moving ? "admin.bulkDepartmentBody" : repricing ? "admin.bulkRepriceBody" : "admin.bulkRestockBody")).font(.inter(14)).foregroundStyle(Brand.body)
-                if taxing {
+                Text(l.t(filing ? (subOptions.isEmpty ? "admin.bulkSubcategoryNone" : "admin.bulkSubcategoryBody") : taxing ? "admin.bulkTaxBody" : naming ? "admin.bulkBrandBody" : moving ? "admin.bulkDepartmentBody" : repricing ? "admin.bulkRepriceBody" : "admin.bulkRestockBody")).font(.inter(14)).foregroundStyle(Brand.body)
+                if filing {
+                    if !subOptions.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(l.t("admin.bulkSubcategoryPick")).font(.inter(13, .semibold)).foregroundStyle(Brand.navy)
+                            Menu {
+                                ForEach(subOptions, id: \.self) { option in
+                                    Button(option.label) { subChoice = option.choice }
+                                }
+                            } label: {
+                                MenuField(text: subOptions.first { $0.choice == subChoice }?.label, placeholder: l.t("admin.bulkSubcategoryPick"))
+                            }
+                            .accessibilityLabel(l.t("admin.bulkSubcategoryPick"))
+                        }
+                    }
+                } else if taxing {
                     TaxChoicePicker(choice: $taxChoice)
                 } else if naming {
                     LabeledField(
@@ -426,6 +466,7 @@ struct PortalProductsView: View {
         if action == "department" { input.categoryId = moveTo }
         if action == "brand" { input.brand = brandName.trimmingCharacters(in: .whitespacesAndNewlines) }
         if action == "tax" { input.taxChoice = taxChoice }
+        if action == "subcategory" { input.subcategory = subChoice }
         bulk = nil
         var result: BulkResult?
         guard await app.attempt(fallback: "admin.saveFailed", { result = try await app.services.api.call(API.bulkProducts, input) }), let result else { return }
@@ -588,4 +629,11 @@ struct DeleteProductSheet: View {
             dismiss()
         }
     }
+}
+
+/// One choice of "Set subcategory": the department's and the subcategory's
+/// slugs, and how the menu names it.
+private struct SubOption: Hashable {
+    let choice: API.Bulk.SubcategoryChoice
+    let label: String
 }

@@ -446,6 +446,11 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
     en: { one: "Set the brand of 1 product" },
     ar: { one: "تحديد العلامة التجارية لمنتج واحد", two: "تحديد العلامة التجارية لمنتجين", many: "تحديد العلامة التجارية لـ {count} منتجاً", other: "تحديد العلامة التجارية لـ {count} منتج" },
   },
+  "admin.bulkSubcategoryTitle": {
+    param: "count",
+    en: { one: "Set the subcategory of 1 product" },
+    ar: { one: "تحديد الفئة الفرعية لمنتج واحد", two: "تحديد الفئة الفرعية لمنتجين", many: "تحديد الفئة الفرعية لـ {count} منتجاً", other: "تحديد الفئة الفرعية لـ {count} منتج" },
+  },
   "admin.bulkPhotosTitle": {
     param: "count",
     en: { one: "Copy 1 photo to NetLet" },

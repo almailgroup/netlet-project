@@ -9194,6 +9194,24 @@ app's portal list has it too (`maxBrand` and `brandProblem` in `portal.json`'s
 `bulk`). The filter row wraps from `lg` now: with a sixth filter, one line
 left the search box a sliver.
 
+**And it files products under a subcategory** (`subcategory`,
+`setProductSubcategory`, "Set subcategory"): a subcategory's page and its own
+filters (see Browsing) hold only what is filed under it, and most of a shop's
+products are filed by their words or not at all. `withType` writes the Type row
+`subcategoryFor` reads first — the subcategory's English name, as the editor
+stores it — replacing an earlier one and keeping every other row. The choice is
+a department's subcategory by both slugs (`{ department, sub }`, since a slug
+like "accessories" is in more than one department), offered from the selected
+products' own departments, each named with its department when there are
+several; a product in another department, or in none, is refused with
+`admin.bulkSubcategoryElsewhere` and named in the answer. The app's list has it
+too (`API.Bulk.SubcategoryChoice`).
+
+**On a phone the bulk bar is two rows**: the count with Clear, and the actions
+in one row that scrolls sideways (`sm:contents` from `sm`, where it wraps
+beside the count as before). Wrapped, eleven buttons made a sticky bar 538px
+tall on a 320 screen — two thirds of it — over the list it acts on; it is 118.
+
 `/admin` opens on counts rather than lists, because the first question on
 arriving is "is anything waiting for me". "Waiting on you" carries only what
 somebody must act on and hides a zero; standing totals sit below it. Every

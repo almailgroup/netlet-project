@@ -13,6 +13,7 @@ import { PhotoCopyRefused, putPhotoBack } from "../services/photoCopies.js";
 import { PRODUCT_CONDITIONS } from "../../../Shared/commerce/condition.js";
 import { arabicTitleAvailable, draftArabicTitle } from "../services/arabicTitle.js";
 import { salesSummary } from "../services/salesSummary.js";
+import { findSubcategory } from "../../../Shared/commerce/subcategories.js";
 import { BRAND_MAX, BULK_ACTIONS, BULK_LIMIT, BULK_TAX_CHOICES, MAX_PERCENT, MAX_RESTOCK, MIN_PERCENT, brandProblem, percentProblem, restockProblem } from "../../../Shared/inventory/productBulk.js";
 import { STOCK_REASONS } from "../../../Shared/inventory/stockMoves.js";
 import { TRPCError } from "@trpc/server";
@@ -67,6 +68,7 @@ import {
   myStore,
   setProductAttributes,
   setProductBrand,
+  setProductSubcategory,
   setProductDeliverySpeed,
   setProductSizeChart,
   setProductSizeClass,
@@ -925,6 +927,8 @@ export const inventoryRouter = router({
         brand: z.string().trim().max(BRAND_MAX).optional(),
         /** For `tax`: taxed, not taxed, or the shop's default (0087). */
         taxChoice: z.enum(BULK_TAX_CHOICES).optional(),
+        /** For `subcategory`: one of a department's subcategories, both by slug. */
+        subcategory: z.object({ department: z.string().min(1).max(64), sub: z.string().min(1).max(64) }).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const actor = await resolveActor(ctx.user);
@@ -933,6 +937,9 @@ export const inventoryRouter = router({
         }
         if (input.action === "brand" && (input.brand === undefined || brandProblem(input.brand))) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "admin.bulkBrandInvalid" });
+        }
+        if (input.action === "subcategory" && !findSubcategory(input.subcategory?.department, input.subcategory?.sub)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "admin.bulkSubcategoryInvalid" });
         }
         if (input.action === "tax" && input.taxChoice === undefined) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "admin.bulkTaxInvalid" });
@@ -956,6 +963,7 @@ export const inventoryRouter = router({
                 /* The editor's own save, so its guard and its department check apply to each. */
                 case "department": return updateProduct(actor, id, { categoryId: input.categoryId! });
                 case "brand": return setProductBrand(actor, id, input.brand!);
+                case "subcategory": return setProductSubcategory(actor, id, input.subcategory!);
                 /* NetLet's alone (`platform.configure`), as marking one product is. */
                 case "tax": return setProductTax(actor, id, input.taxChoice!);
                 case "restock": {

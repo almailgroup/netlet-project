@@ -297,6 +297,28 @@ describe("creating", () => {
     await expect(inv.setProductBrand(ownerActor(), made.id, "Call 99887766")).rejects.toThrow("admin.bulkBrandInvalid");
   });
 
+  /* The products list's "Set subcategory": the Type row subcategoryFor reads first, only in that subcategory's own department. */
+  it("files a product under one of its department's subcategories, and refuses another department's or none", async () => {
+    const { subcategoryFor } = await import("../../../Shared/commerce/subcategories");
+    const [electronics] = await db.insert(categories)
+      .values({ slug: "electronics", name: "Electronics", nameAr: "إلكترونيات", position: 0 })
+      .onConflictDoUpdate({ target: categories.slug, set: { name: "Electronics" } })
+      .returning({ id: categories.id });
+    const made = await inv.createProduct(ownerActor(), { vendorId: ids.acme, title: "Model X200", categoryId: electronics.id });
+    await inv.setProductSubcategory(ownerActor(), made.id, { department: "electronics", sub: "phones" });
+    const [saved] = await db.select().from(products).where(eq(products.id, made.id));
+    expect(saved.attributes.filter(row => row.key === "type")).toEqual([{ namespace: "spec", key: "type", label: "Type", value: "Mobile phones" }]);
+    expect(subcategoryFor({ department: "Electronics", titles: [saved.title], tags: [], type: "Mobile phones" })).toBe("phones");
+    /* Moved on: the row is replaced, not doubled. */
+    await inv.setProductSubcategory(ownerActor(), made.id, { department: "electronics", sub: "tablets" });
+    const [moved] = await db.select().from(products).where(eq(products.id, made.id));
+    expect(moved.attributes.filter(row => row.key === "type").map(row => row.value)).toEqual(["Tablets"]);
+    await expect(inv.setProductSubcategory(ownerActor(), made.id, { department: "beauty", sub: "skincare" })).rejects.toThrow("admin.bulkSubcategoryElsewhere");
+    const unfiled = await inv.createProduct(ownerActor(), { vendorId: ids.acme, title: "Loose item" });
+    await expect(inv.setProductSubcategory(ownerActor(), unfiled.id, { department: "electronics", sub: "phones" })).rejects.toThrow("admin.bulkSubcategoryElsewhere");
+    await expect(inv.setProductSubcategory(ownerActor(), ids.otherProduct, { department: "electronics", sub: "phones" })).rejects.toThrow(/FORBIDDEN/);
+  });
+
   /* What "Copy photos to NetLet" works through: a photo still on another site. */
   it("narrows the list to products with a photo on another site", async () => {
     const away = await inv.createProduct(ownerActor(), { vendorId: ids.acme, title: "Photo elsewhere" });

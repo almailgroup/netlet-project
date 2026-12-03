@@ -43,12 +43,13 @@ import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { Archive, Crop, FilePen, FolderInput, ImageDown, ImageOff, PackageCheck, PackagePlus, Percent, Receipt, Recycle, Send, Tag, Trash2, Undo2, Upload, X } from "lucide-react";
+import { Archive, Crop, FilePen, FolderInput, ImageDown, ImageOff, PackageCheck, PackagePlus, Percent, Receipt, Recycle, Send, Shapes, Tag, Trash2, Undo2, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice } from "@/components/admin/ui";
 import { departmentByName } from "@shared/commerce/departments";
+import { subcategoriesOf, subcategoryName } from "@shared/commerce/subcategories";
 import { isMessageKey } from "@shared/i18n/dictionary";
 import { BRAND_MAX, BULK_TAX_CHOICES, brandProblem, percentProblem, restockProblem, scalePrice, type BulkAction, type BulkTaxChoice } from "@shared/inventory/productBulk";
 import { isOffSite } from "@shared/commerce/media";
@@ -77,7 +78,7 @@ const FILTERS = ["all", "draft", "pending_review", "published", "archived"] as c
 type Filter = (typeof FILTERS)[number];
 
 function ProductTable({ actor }: { actor: Actor }) {
-  const { t, tError } = useTranslation();
+  const { t, tError, locale } = useTranslation();
   const money = useMoney();
   const [, navigate] = useLocation();
   /*
@@ -124,6 +125,8 @@ function ProductTable({ actor }: { actor: Actor }) {
   const [moveTo, setMoveTo] = useState("");
   /* For "Set brand": the name typed, started from the store's when every selected product is one store's. */
   const [brand, setBrand] = useState("");
+  /* For "Set subcategory": one of a department's subcategories, as "department/sub". */
+  const [subChoice, setSubChoice] = useState("");
   /* For "Set tax" (0087, NetLet's alone): taxed, not taxed, or back to the shop's setting. */
   const [taxChoice, setTaxChoice] = useState<BulkTaxChoice>("taxed");
   /* "Copy photos to NetLet": open, and how far a run has got. */
@@ -240,7 +243,22 @@ function ProductTable({ actor }: { actor: Actor }) {
   const percentValue = Number(percent.replace("−", "-"));
   const amountValue = Number(amount);
   const fieldProblem = bulk === "reprice" ? percentProblem(percentValue) : bulk === "restock" ? restockProblem(amountValue)
-    : bulk === "department" && !Number(moveTo) ? "admin.noSuchDepartment" : bulk === "brand" ? brandProblem(brand) : null;
+    : bulk === "department" && !Number(moveTo) ? "admin.noSuchDepartment" : bulk === "brand" ? brandProblem(brand)
+    : bulk === "subcategory" && !subChoice ? "admin.bulkSubcategoryInvalid" : null;
+  /* The subcategories "Set subcategory" offers: those of the selected products' own departments, since a subcategory is a department's. */
+  const subOptions = (() => {
+    const departments = new Map<string, { slug: string; label: MessageKey }>();
+    for (const row of rows) {
+      if (!selected.has(row.id) || !row.categoryName) continue;
+      const known = departmentByName(row.categoryName);
+      if (known && subcategoriesOf(known.slug).length) departments.set(known.slug, known);
+    }
+    const several = departments.size > 1;
+    return [...departments.values()].flatMap(department => subcategoriesOf(department.slug).map(entry => ({
+      value: `${department.slug}/${entry.slug}`,
+      label: several ? `${t(department.label)} — ${subcategoryName(entry, locale === "ar")}` : subcategoryName(entry, locale === "ar"),
+    })));
+  })();
   /* The gallery photos of what is selected that still live on another site. */
   const offSite = rows.filter(row => selected.has(row.id)).flatMap(row => row.images)
     .filter(image => image.kind !== "video" && isOffSite(image.url)).map(image => image.id);
@@ -300,6 +318,7 @@ function ProductTable({ actor }: { actor: Actor }) {
     ...(bulk === "department" ? { categoryId: Number(moveTo) } : {}),
     ...(bulk === "brand" ? { brand: brand.trim() } : {}),
     ...(bulk === "tax" ? { taxChoice } : {}),
+    ...(bulk === "subcategory" ? { subcategory: { department: subChoice.split("/")[0], sub: subChoice.split("/")[1] } } : {}),
   });
   const mayCreate = can(actor, "product.create", ownVendor);
 
@@ -406,25 +425,33 @@ function ProductTable({ actor }: { actor: Actor }) {
       </div>
 
       {mayBulk && selected.size > 0 ? (
-        <div role="region" aria-label={t("admin.bulkActions")} className="sticky top-2 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#cfd9e6] bg-white p-3 shadow-sm">
-          <p className="me-auto text-[14px] font-bold text-[#0a285a]">{t("admin.selectedCount", { count: selected.size })}</p>
-          <button type="button" onClick={() => setBulk("publish")} className={buttonClass.secondary}><Send className="size-4" aria-hidden />{t("admin.publish")}</button>
-          <button type="button" onClick={() => setBulk("archive")} className={buttonClass.secondary}><Archive className="size-4" aria-hidden />{t("admin.bulkArchive")}</button>
-          <button type="button" onClick={() => setBulk("draft")} className={buttonClass.secondary}><FilePen className="size-4" aria-hidden />{t("admin.bulkDraft")}</button>
-          <button type="button" onClick={() => setBulk("reprice")} className={buttonClass.secondary}><Percent className="size-4" aria-hidden />{t("admin.bulkReprice")}</button>
-          <button type="button" onClick={() => setBulk("department")} className={buttonClass.secondary}><FolderInput className="size-4 rtl:-scale-x-100" aria-hidden />{t("admin.bulkDepartment")}</button>
-          <button type="button" onClick={openBrand} className={buttonClass.secondary}><Tag className="size-4 rtl:-scale-x-100" aria-hidden />{t("admin.bulkBrand")}</button>
-          {can(actor, "platform.configure") ? (
-            <button type="button" onClick={() => { setTaxChoice("taxed"); setBulk("tax"); }} className={buttonClass.secondary}><Receipt className="size-4" aria-hidden />{t("admin.bulkTax")}</button>
-          ) : null}
-          <button type="button" onClick={() => setCopyOpen(true)} className={buttonClass.secondary}><ImageDown className="size-4" aria-hidden />{t("admin.bulkPhotos")}</button>
-          {drawingOn ? (
-            <button type="button" onClick={() => setSquareOpen(true)} className={buttonClass.secondary}><Crop className="size-4" aria-hidden />{t("admin.bulkSquare")}</button>
-          ) : null}
-          {can(actor, "stock.adjust", ownVendor) ? (
-            <button type="button" onClick={() => setBulk("restock")} className={buttonClass.secondary}><PackageCheck className="size-4" aria-hidden />{t("admin.bulkRestock")}</button>
-          ) : null}
-          <button type="button" onClick={() => setSelected(new Set())} aria-label={t("admin.bulkClear")} title={t("admin.bulkClear")} className="grid size-10 place-items-center rounded-lg text-[#536b8c] hover:bg-[#f0f2f5]"><X className="size-4" aria-hidden /></button>
+        <div role="region" aria-label={t("admin.bulkActions")} className="sticky top-2 z-20 mt-4 rounded-2xl border border-[#cfd9e6] bg-white p-3 shadow-sm sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          {/* On a phone the actions are one row that scrolls sideways under the
+              count: eleven buttons wrapped into a sticky bar covered two
+              thirds of a 320 screen, and the list it acts on with it. */}
+          <div className="flex items-center gap-2 sm:contents">
+            <p className="me-auto text-[14px] font-bold text-[#0a285a]">{t("admin.selectedCount", { count: selected.size })}</p>
+            <button type="button" onClick={() => setSelected(new Set())} aria-label={t("admin.bulkClear")} title={t("admin.bulkClear")} className="grid size-10 place-items-center rounded-lg text-[#536b8c] hover:bg-[#f0f2f5] sm:order-last"><X className="size-4" aria-hidden /></button>
+          </div>
+          <div className="relative -mx-3 mt-2 flex gap-2 overflow-x-auto overflow-y-hidden px-3 [scrollbar-width:none] sm:contents [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+            <button type="button" onClick={() => setBulk("publish")} className={buttonClass.secondary}><Send className="size-4" aria-hidden />{t("admin.publish")}</button>
+            <button type="button" onClick={() => setBulk("archive")} className={buttonClass.secondary}><Archive className="size-4" aria-hidden />{t("admin.bulkArchive")}</button>
+            <button type="button" onClick={() => setBulk("draft")} className={buttonClass.secondary}><FilePen className="size-4" aria-hidden />{t("admin.bulkDraft")}</button>
+            <button type="button" onClick={() => setBulk("reprice")} className={buttonClass.secondary}><Percent className="size-4" aria-hidden />{t("admin.bulkReprice")}</button>
+            <button type="button" onClick={() => setBulk("department")} className={buttonClass.secondary}><FolderInput className="size-4 rtl:-scale-x-100" aria-hidden />{t("admin.bulkDepartment")}</button>
+            <button type="button" onClick={openBrand} className={buttonClass.secondary}><Tag className="size-4 rtl:-scale-x-100" aria-hidden />{t("admin.bulkBrand")}</button>
+            <button type="button" onClick={() => { setSubChoice(""); setBulk("subcategory"); }} className={buttonClass.secondary}><Shapes className="size-4" aria-hidden />{t("admin.bulkSubcategory")}</button>
+            {can(actor, "platform.configure") ? (
+              <button type="button" onClick={() => { setTaxChoice("taxed"); setBulk("tax"); }} className={buttonClass.secondary}><Receipt className="size-4" aria-hidden />{t("admin.bulkTax")}</button>
+            ) : null}
+            <button type="button" onClick={() => setCopyOpen(true)} className={buttonClass.secondary}><ImageDown className="size-4" aria-hidden />{t("admin.bulkPhotos")}</button>
+            {drawingOn ? (
+              <button type="button" onClick={() => setSquareOpen(true)} className={buttonClass.secondary}><Crop className="size-4" aria-hidden />{t("admin.bulkSquare")}</button>
+            ) : null}
+            {can(actor, "stock.adjust", ownVendor) ? (
+              <button type="button" onClick={() => setBulk("restock")} className={buttonClass.secondary}><PackageCheck className="size-4" aria-hidden />{t("admin.bulkRestock")}</button>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -609,10 +636,11 @@ function ProductTable({ actor }: { actor: Actor }) {
             : bulk === "reprice" ? t("admin.bulkRepriceTitle", { count: selected.size })
             : bulk === "department" ? t("admin.bulkDepartmentTitle", { count: selected.size })
             : bulk === "brand" ? t("admin.bulkBrandTitle", { count: selected.size })
+            : bulk === "subcategory" ? t("admin.bulkSubcategoryTitle", { count: selected.size })
             : bulk === "tax" ? t("admin.bulkTaxTitle")
             : t("admin.bulkRestockTitle", { count: selected.size })
         }
-        body={bulk === "reprice" ? t("admin.bulkRepriceBody") : bulk === "restock" ? t("admin.bulkRestockBody") : bulk === "department" ? t("admin.bulkDepartmentBody") : bulk === "brand" ? t("admin.bulkBrandBody") : bulk === "tax" ? t("admin.bulkTaxBody") : t("admin.bulkStatusBody")}
+        body={bulk === "reprice" ? t("admin.bulkRepriceBody") : bulk === "restock" ? t("admin.bulkRestockBody") : bulk === "department" ? t("admin.bulkDepartmentBody") : bulk === "brand" ? t("admin.bulkBrandBody") : bulk === "subcategory" ? t(subOptions.length ? "admin.bulkSubcategoryBody" : "admin.bulkSubcategoryNone") : bulk === "tax" ? t("admin.bulkTaxBody") : t("admin.bulkStatusBody")}
         confirmLabel={bulk === "publish" ? t("admin.publish") : bulk === "archive" ? t("admin.bulkArchive") : bulk === "draft" ? t("admin.bulkDraft") : t("admin.bulkApply")}
         pending={runBulk.isPending}
         confirmDisabled={fieldProblem !== null}
@@ -649,6 +677,14 @@ function ProductTable({ actor }: { actor: Actor }) {
               {fieldProblem && brand.trim() ? t(fieldProblem) : t("admin.bulkBrandHint")}
             </span>
           </label>
+        ) : bulk === "subcategory" && subOptions.length ? (
+          <div>
+            <label htmlFor="bulk-subcategory" className="block text-[13px] font-semibold text-[#0a285a]">{t("admin.bulkSubcategoryPick")}</label>
+            <Select id="bulk-subcategory" value={subChoice} onChange={event => setSubChoice(event.target.value)} className={`${fieldClass} mt-1.5`}>
+              <option value="" disabled>{t("admin.bulkSubcategoryPick")}</option>
+              {subOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </Select>
+          </div>
         ) : bulk === "tax" ? (
           <fieldset>
             <legend className="text-[13px] font-semibold text-[#0a285a]">{t("tax.choiceLabel")}</legend>

@@ -696,6 +696,18 @@
       "other": "تحديد العلامة التجارية لـ {count} منتج"
     }
   },
+  "admin.bulkSubcategoryTitle": {
+    "param": "count",
+    "en": {
+      "one": "Set the subcategory of 1 product"
+    },
+    "ar": {
+      "one": "تحديد الفئة الفرعية لمنتج واحد",
+      "two": "تحديد الفئة الفرعية لمنتجين",
+      "many": "تحديد الفئة الفرعية لـ {count} منتجاً",
+      "other": "تحديد الفئة الفرعية لـ {count} منتج"
+    }
+  },
   "admin.bulkPhotosTitle": {
     "param": "count",
     "en": {

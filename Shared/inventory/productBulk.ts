@@ -12,7 +12,7 @@ import { fromFils, toFils } from "../money.js";
 import { SPEC_NAMESPACE, type Attribute } from "../commerce/attributeSchema.js";
 import { contactFindings } from "../commerce/contactFilter.js";
 
-export const BULK_ACTIONS = ["publish", "archive", "draft", "reprice", "restock", "department", "brand", "tax"] as const;
+export const BULK_ACTIONS = ["publish", "archive", "draft", "reprice", "restock", "department", "brand", "tax", "subcategory"] as const;
 
 /**
  * What `tax` sets on each product (migration 0087): taxed, not taxed, or back
@@ -73,4 +73,19 @@ export function withBrand(attributes: readonly Attribute[], brand: string): Attr
   if (at === -1) return [...attributes, row];
   return attributes.flatMap((attribute, index) =>
     index === at ? [row] : attribute.key === "brand" && attribute.namespace !== "reviews" ? [] : [attribute]);
+}
+
+/**
+ * A product's specification rows with its Type set to one of its
+ * department's subcategories — the row `subcategoryFor` reads first, so the
+ * product is on that subcategory's page and under its filters, and the
+ * editor's Type box shows it. The English name is stored, as the editor
+ * stores it; any earlier Type row is replaced, every other row kept.
+ */
+export function withType(attributes: readonly Attribute[], name: string): Attribute[] {
+  const row: Attribute = { namespace: SPEC_NAMESPACE, key: "type", label: "Type", value: name.trim() };
+  const at = attributes.findIndex(attribute => attribute.key === "type" && attribute.namespace === SPEC_NAMESPACE);
+  if (at === -1) return [...attributes, row];
+  return attributes.flatMap((attribute, index) =>
+    index === at ? [row] : attribute.key === "type" && attribute.namespace === SPEC_NAMESPACE ? [] : [attribute]);
 }

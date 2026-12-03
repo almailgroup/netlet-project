@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandProblem, percentProblem, restockProblem, scalePrice, withBrand } from "./productBulk";
+import { brandProblem, percentProblem, restockProblem, scalePrice, withBrand, withType } from "./productBulk";
 
 describe("bulk price changes", () => {
   it("move a price by a percentage to the fil, half up", () => {
@@ -51,5 +51,21 @@ describe("setting a brand on many products", () => {
     expect(brandProblem("x".repeat(61))).toBe("admin.bulkBrandInvalid");
     expect(brandProblem("Call 99887766")).toBe("admin.bulkBrandInvalid");
     expect(brandProblem("shop.example.com")).toBe("admin.bulkBrandInvalid");
+  });
+});
+
+describe("setting a subcategory on many products", () => {
+  it("sets the Type row the subcategory rule reads first, and replaces an earlier one", () => {
+    const rows = [
+      { namespace: "spec", key: "type", label: "Type", value: "Tablets" },
+      { namespace: "spec", key: "storage", label: "Storage", value: "128" },
+      { namespace: "custom", key: "type", label: "Type", value: "a seller's own row" },
+    ];
+    expect(withType(rows, " Mobile phones ")).toEqual([
+      { namespace: "spec", key: "type", label: "Type", value: "Mobile phones" },
+      { namespace: "spec", key: "storage", label: "Storage", value: "128" },
+      { namespace: "custom", key: "type", label: "Type", value: "a seller's own row" },
+    ]);
+    expect(withType([], "Audio")).toEqual([{ namespace: "spec", key: "type", label: "Type", value: "Audio" }]);
   });
 });
