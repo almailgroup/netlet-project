@@ -73,6 +73,18 @@ describe("owning a list", () => {
     expect(await asStranger().wishlists.findByPhone({ phone: "50123456" })).toEqual([]);
   });
 
+  it("is made public at once from the Public wishlists tile, with a link of its own", async () => {
+    const salem = asShopper("salem");
+    const id = await salem.wishlists.create({ title: "Eid", visibility: "public" });
+    const list = (await salem.wishlists.mine()).find((row: { id: number }) => row.id === id);
+    expect(list.visibility).toBe("public");
+    // A public list has a link to share from the first moment.
+    const token = await salem.wishlists.shareLink({ listId: id });
+    expect(typeof token).toBe("string");
+    expect((await asStranger().wishlists.byToken({ token }))?.title).toBe("Eid");
+    await salem.wishlists.remove({ listId: id });
+  });
+
   it("is findable once published, at any spelling of the number", async () => {
     const noura = asShopper("noura");
     const lists = await noura.wishlists.mine();

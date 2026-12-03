@@ -1804,6 +1804,7 @@ export const laterEn = {
   "wish.privateGroupNote": "Only you can see these.",
   "wish.noPublic": "No public wishlist yet. Press the heart on a product and choose Public.",
   "wish.noPrivate": "No private wishlist yet. Press the heart on a product and choose Private.",
+  "wish.listsNone": "No lists yet",
 
   /* The phone number friends and family type. It is optional, and the copy
      says why it exists rather than just asking for it. */
@@ -4060,6 +4061,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "wish.privateGroupNote": "أنت وحدك من يراها.",
   "wish.noPublic": "لا توجد قائمة أمنيات عامة بعد. اضغط القلب على أي منتج واختر «عامة».",
   "wish.noPrivate": "لا توجد قائمة أمنيات خاصة بعد. اضغط القلب على أي منتج واختر «خاصة».",
+  "wish.listsNone": "لا قوائم بعد",
 
   "wish.phoneHeading": "رقم قائمة أمنياتك",
   "wish.phoneNote": "يكتب الأهل والأصدقاء هذا الرقم للوصول إلى قوائمك المنشورة. لا يظهر عنك أي شيء آخر.",

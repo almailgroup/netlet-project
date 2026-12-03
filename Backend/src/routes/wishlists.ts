@@ -118,9 +118,11 @@ export const wishlistsRouter = router({
     .input(listId)
     .query(({ ctx, input }) => guard(() => shareTokenFor(ctx.user.id, input.listId))),
 
+  /* Made from the Public or the Private wishlists tile: that kind at once.
+     Absent, private — an older app's list, and the safe default. */
   create: protectedProcedure
-    .input(z.object({ title: z.string().trim().min(1).max(120) }))
-    .mutation(({ ctx, input }) => guard(() => createList(ctx.user.id, input.title))),
+    .input(z.object({ title: z.string().trim().min(1).max(120), visibility: z.enum(VISIBILITIES).optional() }))
+    .mutation(({ ctx, input }) => guard(() => createList(ctx.user.id, input.title, input.visibility ?? "private"))),
 
   update: protectedProcedure
     .input(listId.extend({

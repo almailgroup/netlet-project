@@ -1376,6 +1376,14 @@ themselves): clean but for one shift, below.
      database finds a code by its letters typed in lower case with dashes,
      a card by its note, and a store never sees another store's code; walked
      as NetLet and as a store's owner at 1440, 390 in Arabic and 320.
+163. **The Wishlists tab is two tiles, Public and Private** (website and app,
+     on the owner's word): each shows how many lists it holds and opens, under
+     the tiles, its own lists, the phone number family find the public ones
+     by, and a new list of that kind — a list made under Public is public at
+     once (the server now takes the kind when a list is made). One is open at
+     a time. A test against a real database makes a public list from the
+     tile and reads it by its link; walked at 1440, 390 in Arabic and 320,
+     axe clean, no sideways scroll.
 
 
 #### Left for the owner (found tonight, not changed)

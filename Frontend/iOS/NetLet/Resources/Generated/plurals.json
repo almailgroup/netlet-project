@@ -389,6 +389,18 @@
       "other": "{count} منتج محفوظ"
     }
   },
+  "wish.listsCount": {
+    "param": "count",
+    "en": {
+      "one": "1 list"
+    },
+    "ar": {
+      "one": "قائمة واحدة",
+      "two": "قائمتان",
+      "many": "{count} قائمة",
+      "other": "{count} قائمة"
+    }
+  },
   "wish.itemCount": {
     "param": "count",
     "en": {

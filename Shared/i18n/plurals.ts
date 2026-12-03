@@ -266,6 +266,11 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
     param: "count",
     ar: { two: "منتجان محفوظان", many: "{count} منتجاً محفوظاً", other: "{count} منتج محفوظ" },
   },
+  "wish.listsCount": {
+    param: "count",
+    en: { one: "1 list" },
+    ar: { one: "قائمة واحدة", two: "قائمتان", many: "{count} قائمة", other: "{count} قائمة" },
+  },
   "wish.itemCount": {
     param: "count",
     en: { one: "1 item" },

@@ -3295,6 +3295,21 @@ own name. While the lists are first read it is its outline
 (`AccountHome`'s saved ids are `SavedModel`'s hearts, its own and the
 wishlists', `testTheSavedTileHoldsTheWishlistsToo`).
 
+**The Wishlists tab is two tiles, Public and Private, on the owner's word**
+("it should be as 2 icons … when the user taps on, it will expand and show
+options for it"; `WishlistManager`, the app's `WishlistKindTile`): each its
+picture (a gift on green, a lock on navy), its name and how many lists it
+holds (`wish.listsCount`, counted by the plural forms), side by side, none
+open to start with and one at a time. A press opens that kind under the
+tiles (`Unfold`, `aria-expanded`; the app's spring) — who can see it, the
+number family find the public ones by (the phone card, which sat above
+everything), its lists or the line saying how to start one, and a new list
+**of that kind**: `wishlists.create` takes `visibility`, so a list made
+under Public is public at once, with its link; absent, private, as an older
+app's is. The finder for somebody else's list follows the tiles.
+`wishlists.test.ts` makes one from the Public tile; `WishlistTilesUITests`
+holds the app's in both languages.
+
 **Browsing history is a row of the account, less prominent than the home's
 shelf, on the owner's word** ("keep management in the account … view, remove
 individual, clear all"; `/account/history`, `AccountHistory`, the app's

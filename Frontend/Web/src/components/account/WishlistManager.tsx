@@ -18,7 +18,9 @@
  * **The heart fills them**, on the owner's word: pressing it asks whether
  * the product goes on the private or the public wishlist (`WishChooser`),
  * so the lists are grouped here the same way — public, then private, each
- * saying who can see it. A list can still be filled from Saved, and made
+ * saying who can see it. **They are two tiles, on the owner's word**, each
+ * opening its own lists, the number family find the public ones by, and a
+ * new list of that kind. A list can still be filled from Saved, and made
  * private or public afterwards.
  *
  * Nothing on this page says who claimed what, because the server never sends
@@ -27,6 +29,7 @@
  */
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { QueryGate } from "@/components/ui/QueryGate";
+import { Unfold } from "@/components/ui/Unfold";
 import { Thumb } from "@/components/product/Thumb";
 import { appPath } from "@/lib/basePath";
 import { formatMoney } from "@/lib/format";
@@ -38,7 +41,7 @@ import { useFeature } from "@/hooks/useFeature";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useProductsByIds } from "@/hooks/useCatalog";
 import { formatPhone, normalisePhone } from "@shared/commerce/wishlist";
-import { ArrowLeft, Check, Eye, Gift, Heart, Link2, Lock, Plus, Share2, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Eye, Gift, Heart, Link2, Lock, Plus, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import type { Product } from "@shared/commerce/types";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { useId, useState } from "react";
@@ -54,6 +57,8 @@ export function WishlistManager() {
      new ones and adding to them is what closes. */
   const on = useFeature("wishlists");
   const [openList, setOpenList] = useState<number | null>(null);
+  /* Which tile is open, kept across opening a list and coming back. */
+  const [openKind, setOpenKind] = useState<(typeof KINDS)[number] | null>(null);
 
   const lists = trpc.wishlists.mine.useQuery();
   const phone = trpc.wishlists.phone.useQuery();
@@ -66,15 +71,91 @@ export function WishlistManager() {
     <div className="space-y-5">
       <p className="max-w-prose text-sm leading-6 ink-muted">{t(on ? "wish.intro" : "wish.switchedOff")}</p>
 
-      <PhoneCard
-        current={phone.data === undefined ? undefined : phone.data ?? null}
-        failed={failedToLoad(phone)}
-        onRetry={() => void phone.refetch()}
-        onSaved={() => void phone.refetch()}
-      />
+      <QueryGate audience="shopper" queries={[lists]}>
+        {() => (
+          <div>
+            {/* Two tiles, Public and Private, on the owner's word — each
+                opens its own lists and what can be done with them, so the
+                page is two presses rather than a screen of both kinds. One
+                is open at a time, and none to start with. */}
+            <div className="grid grid-cols-2 gap-3">
+              {KINDS.map(kind => {
+                const isPublic = kind === "public";
+                const count = (lists.data ?? []).filter(list => list.visibility === kind).length;
+                const open = openKind === kind;
+                return (
+                  <button
+                    key={kind}
+                    id={`wish-tile-${kind}`}
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`wish-panel-${kind}`}
+                    onClick={() => setOpenKind(open ? null : kind)}
+                    className={`flex min-w-0 flex-col items-start gap-3 rounded-[1.35rem] border p-4 text-start transition-colors ${
+                      open ? "border-[#0a285a] bg-[#eef2f8] hover:bg-[#0a285a]/[.06]" : "border-[#e2e6ee] bg-white hover:bg-[#f0f2f5]"
+                    }`}
+                  >
+                    <span className="flex w-full items-start justify-between gap-2">
+                      <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${isPublic ? "bg-[#d8ead8] text-[#2f5d33]" : "bg-[#e7edf5] text-[#0a285a]"}`}>
+                        {isPublic ? <Gift className="size-6" aria-hidden /> : <Lock className="size-6" aria-hidden />}
+                      </span>
+                      <ChevronDown className={`mt-1 size-5 shrink-0 ink-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span id={`wish-name-${kind}`} className="block text-[15px] font-extrabold leading-5 text-[#0a285a]">{t(isPublic ? "wish.publicGroup" : "wish.privateGroup")}</span>
+                      <span className="mt-1 block text-[13px] leading-5 ink-muted">
+                        {count === 0 ? t("wish.listsNone") : t("wish.listsCount", { count })}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {KINDS.map(kind => {
+              const isPublic = kind === "public";
+              const group = (lists.data ?? []).filter(list => list.visibility === kind);
+              return (
+                <Unfold key={kind} open={openKind === kind} id={`wish-panel-${kind}`}>
+                  <section aria-labelledby={`wish-name-${kind}`} className="space-y-3 pt-3">
+                    <p className="max-w-prose text-sm leading-5 ink-muted">{t(isPublic ? "wish.publicGroupNote" : "wish.privateGroupNote")}</p>
+                    {/* The number family find the public lists by, with them. */}
+                    {isPublic ? (
+                      <PhoneCard
+                        current={phone.data === undefined ? undefined : phone.data ?? null}
+                        failed={failedToLoad(phone)}
+                        onRetry={() => void phone.refetch()}
+                        onSaved={() => void phone.refetch()}
+                      />
+                    ) : null}
+                    {group.length === 0 ? (
+                      <p className="rounded-[1.35rem] border border-dashed border-[#c3ccda] bg-[#fbfaf6] px-5 py-4 text-sm leading-5 ink-muted">
+                        {t(isPublic ? "wish.noPublic" : "wish.noPrivate")}
+                      </p>
+                    ) : (
+                      <ul className="space-y-3">
+                        {group.map(list => (
+                          <ListRow
+                            key={list.id}
+                            list={list}
+                            /* "Add a number" only once the account is known to hold none. */
+                            hasPhone={phone.data !== null}
+                            onOpen={() => setOpenList(list.id)}
+                            onChanged={() => void lists.refetch()}
+                          />
+                        ))}
+                      </ul>
+                    )}
+                    {on ? <NewList visibility={kind} onCreated={() => void lists.refetch()} /> : null}
+                  </section>
+                </Unfold>
+              );
+            })}
+          </div>
+        )}
+      </QueryGate>
 
-      {/* Somebody else's list, found by their number or the name on it — here,
-          on the owner's word, where the account's own lists are. */}
+      {/* Somebody else's list, found by their number or the name on it —
+          here, on the owner's word, where the account's own lists are. */}
       {on ? (
         <section aria-labelledby="find-a-list" className={`${CARD} p-4 sm:p-5`}>
           <h3 id="find-a-list" className="text-base font-extrabold text-[#0a285a]">{t("gift.heading")}</h3>
@@ -82,55 +163,12 @@ export function WishlistManager() {
           <div className="mt-3"><GiftFinder /></div>
         </section>
       ) : null}
-
-      <QueryGate audience="shopper" queries={[lists]}>
-        {() => (
-          <>
-            {/* Public first and private second, each under a heading that says
-                who can see it — the heart asks which, so the page answers the
-                same question in the same words. */}
-            {(["public", "private"] as const).map(visibility => {
-              const group = (lists.data ?? []).filter(list => list.visibility === visibility);
-              const isPublic = visibility === "public";
-              return (
-                <section key={visibility} aria-labelledby={`wish-group-${visibility}`} className="space-y-3">
-                  <div className="flex items-start gap-3">
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${isPublic ? "bg-[#d8ead8] text-[#2f5d33]" : "bg-[#e7edf5] text-[#0a285a]"}`}>
-                      {isPublic ? <Gift className="size-5" aria-hidden /> : <Lock className="size-5" aria-hidden />}
-                    </span>
-                    <div className="min-w-0">
-                      <h3 id={`wish-group-${visibility}`} className="text-base font-extrabold text-[#0a285a]">{t(isPublic ? "wish.publicGroup" : "wish.privateGroup")}</h3>
-                      <p className="mt-0.5 max-w-prose text-sm leading-5 ink-muted">{t(isPublic ? "wish.publicGroupNote" : "wish.privateGroupNote")}</p>
-                    </div>
-                  </div>
-                  {group.length === 0 ? (
-                    <p className="rounded-[1.35rem] border border-dashed border-[#c3ccda] bg-[#fbfaf6] px-5 py-4 text-sm leading-5 ink-muted">
-                      {t(isPublic ? "wish.noPublic" : "wish.noPrivate")}
-                    </p>
-                  ) : (
-                    <ul className="space-y-3">
-                      {group.map(list => (
-                        <ListRow
-                          key={list.id}
-                          list={list}
-                          /* "Add a number" only once the account is known to hold none. */
-                          hasPhone={phone.data !== null}
-                          onOpen={() => setOpenList(list.id)}
-                          onChanged={() => void lists.refetch()}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              );
-            })}
-            {on ? <NewList onCreated={() => void lists.refetch()} /> : null}
-          </>
-        )}
-      </QueryGate>
     </div>
   );
 }
+
+/** The two kinds of list, public first: the heart asks in this order. */
+const KINDS = ["public", "private"] as const;
 
 /**
  * The number friends and family type.
@@ -413,7 +451,7 @@ function ListRow({ list, hasPhone, onOpen, onChanged }: {
   );
 }
 
-function NewList({ onCreated }: { onCreated: () => void }) {
+function NewList({ visibility, onCreated }: { visibility: "public" | "private"; onCreated: () => void }) {
   const { t, tError } = useTranslation();
   const [title, setTitle] = useState("");
   /* An empty name is said under its box with the press: Create was greyed out with nothing beside it. */
@@ -431,7 +469,8 @@ function NewList({ onCreated }: { onCreated: () => void }) {
         event.preventDefault();
         if (!title.trim()) { setTitleMissing(true); document.getElementById(titleId)?.focus(); return; }
         if (!gate(create.isPending)) return;
-        create.mutate({ title: title.trim() }, {
+        /* Made under its tile, it is that kind at once. */
+        create.mutate({ title: title.trim(), visibility }, {
           onSuccess: () => { setTitle(""); onCreated(); },
           onError: error => toast.error(tError(error.message)),
         });

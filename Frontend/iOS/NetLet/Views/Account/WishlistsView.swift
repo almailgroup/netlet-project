@@ -11,8 +11,11 @@ import SwiftUI
 /// on this tab. A guest has no lists, so their tab offers the sign-in and the
 /// finder for somebody else's list, which needs no account.
 struct WishlistsTab: View {
+    /// Which tile is open, "public" or "private", or none.
+    @State private var openKind: String?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         if app.session.isSignedIn {
@@ -39,21 +42,31 @@ struct WishlistsTab: View {
                 .font(.inter(14))
                 .foregroundStyle(Brand.body)
                 .fixedSize(horizontal: false, vertical: true)
-            PhoneCard(model: model)
+            LoadStateView(state: model.lists.state, retry: { await model.load() }) { lists in
+                VStack(alignment: .leading, spacing: 12) {
+                    // Two tiles, Public and Private, on the owner's word —
+                    // each opens its own lists and what can be done with
+                    // them. One is open at a time, and none to start with.
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(WishlistKind.all, id: \.self) { kind in
+                            WishlistKindTile(kind: kind, count: lists.filter { $0.visibility == kind }.count, open: openKind == kind) {
+                                withAnimation(still ? nil : .spring(response: 0.38, dampingFraction: 0.86)) {
+                                    openKind = openKind == kind ? nil : kind
+                                }
+                            }
+                        }
+                    }
+                    if let openKind {
+                        VisibilityGroup(visibility: openKind, lists: lists.filter { $0.visibility == openKind }, model: model,
+                                        creates: app.features.isOn("wishlists"))
+                            .id(openKind)
+                            .transition(still ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                    }
+                }
+            }
             // Somebody else's list, found by their number or the name on it —
             // here, on the owner's word, where the account's own lists are.
             if app.features.isOn("wishlists") { finder }
-            LoadStateView(state: model.lists.state, retry: { await model.load() }) { lists in
-                VStack(alignment: .leading, spacing: 12) {
-                    // Public first and private second, each under a heading
-                    // saying who can see it — the heart asks which, so this
-                    // answers in the same words.
-                    ForEach(["public", "private"], id: \.self) { visibility in
-                        VisibilityGroup(visibility: visibility, lists: lists.filter { list in list.visibility == visibility }, model: model)
-                    }
-                    if app.features.isOn("wishlists") { NewListForm(model: model) }
-                }
-            }
         }
     }
 
@@ -117,8 +130,8 @@ final class WishlistsModel {
         phoneUnread = false
     }
 
-    func create(_ title: String) async throws {
-        _ = try await api.call(API.createWishlist, .init(title: title))
+    func create(_ title: String, visibility: String = "private") async throws {
+        _ = try await api.call(API.createWishlist, .init(title: title, visibility: visibility))
         await load()
     }
 
@@ -135,36 +148,83 @@ final class WishlistsModel {
     }
 }
 
-/// One kind of list under a heading that says who can see it, or a line
-/// saying how to start one.
+/// The two kinds of list, public first: the heart asks in this order.
+enum WishlistKind {
+    static let all = ["public", "private"]
+}
+
+/// One of the two tiles: the kind's picture, its name and how many lists it
+/// holds, with a chevron that turns as it opens.
+private struct WishlistKindTile: View {
+    let kind: String
+    let count: Int
+    let open: Bool
+    let action: () -> Void
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        let isPublic = kind == "public"
+        let name = l.t(isPublic ? "wish.publicGroup" : "wish.privateGroup")
+        let counted = count == 0 ? l.t("wish.listsNone") : l.t("wish.listsCount", ["count": "\(count)"])
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    Image(systemName: isPublic ? "gift" : "lock")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(isPublic ? Brand.success : Brand.navy)
+                        .frame(width: 48, height: 48)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isPublic ? Brand.successFill : Brand.tint))
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Brand.muted)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                        .padding(.top, 4)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name)
+                        .font(.inter(15, .heavy))
+                        .foregroundStyle(Brand.navy)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(counted)
+                        .font(.inter(13))
+                        .foregroundStyle(Brand.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(open ? Brand.tint : Brand.surface))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(open ? Brand.navy : Brand.cardLine, lineWidth: open ? 1.5 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(SpringPressStyle(cornerRadius: 20))
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(counted)")
+        .accessibilityValue(l.t(open ? "ios.a11y.expanded" : "ios.a11y.collapsed"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("wish-tile-\(kind)")
+    }
+}
+
+/// One kind of list once its tile is open: who can see it, the number family
+/// find the public ones by, the lists or a line saying how to start one, and
+/// a new list of that kind.
 private struct VisibilityGroup: View {
     let visibility: String
     let lists: [WishlistSummary]
     let model: WishlistsModel
+    var creates = true
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
         let isPublic = visibility == "public"
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isPublic ? "gift" : "lock")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(isPublic ? Brand.success : Brand.navy)
-                    .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isPublic ? Brand.successFill : Brand.tint))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(l.t(isPublic ? "wish.publicGroup" : "wish.privateGroup"))
-                        .font(.inter(16, .heavy))
-                        .foregroundStyle(Brand.navy)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(l.t(isPublic ? "wish.publicGroupNote" : "wish.privateGroupNote"))
-                        .font(.inter(13))
-                        .foregroundStyle(Brand.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.top, 6)
+            Text(l.t(isPublic ? "wish.publicGroupNote" : "wish.privateGroupNote"))
+                .font(.inter(13))
+                .foregroundStyle(Brand.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if isPublic { PhoneCard(model: model) }
             if lists.isEmpty {
                 Text(l.t(isPublic ? "wish.noPublic" : "wish.noPrivate"))
                     .font(.inter(13))
@@ -176,7 +236,9 @@ private struct VisibilityGroup: View {
             } else {
                 ForEach(lists) { list in ListRow(list: list, model: model) }
             }
+            if creates { NewListForm(model: model, visibility: visibility) }
         }
+        .padding(.top, 2)
     }
 }
 
@@ -366,6 +428,8 @@ private struct ListRow: View {
 
 private struct NewListForm: View {
     let model: WishlistsModel
+    /// Made under its tile, it is that kind at once.
+    let visibility: String
     @State private var title = ""
     @State private var creating = false
     /// An empty name is said under its box with the press, the web's rule:
@@ -385,7 +449,7 @@ private struct NewListForm: View {
                     creating = true
                     defer { creating = false }
                     let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if await app.attempt({ try await model.create(name) }) { title = "" }
+                    if await app.attempt({ try await model.create(name, visibility: visibility) }) { title = "" }
                 }
             } label: {
                 Label(l.t("wish.create"), systemImage: "plus")

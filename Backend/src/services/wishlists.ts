@@ -238,7 +238,7 @@ export async function itemsForOwner(userId: number, listId: number) {
   return { list, items: items.map(item => ({ ...item, giftFrom: from.get(item.id) ?? null })) };
 }
 
-export async function createList(userId: number, title: string): Promise<number> {
+export async function createList(userId: number, title: string, visibility: Visibility = "private"): Promise<number> {
   const database = await db();
   const [{ n }] = await database
     .select({ n: sql<number>`count(*)::int` })
@@ -248,7 +248,7 @@ export async function createList(userId: number, title: string): Promise<number>
 
   const [row] = await database
     .insert(wishlists)
-    .values({ userId, title, shareToken: newToken() })
+    .values({ userId, title, visibility, shareToken: newToken() })
     .returning({ id: wishlists.id });
   return row.id;
 }

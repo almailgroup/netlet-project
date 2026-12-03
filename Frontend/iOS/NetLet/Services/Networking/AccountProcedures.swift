@@ -114,6 +114,8 @@ extension API {
 
     struct ListTitle: Encodable, Sendable {
         let title: String
+        /// Made under the Public or the Private tile: that kind at once.
+        var visibility: String? = nil
     }
 
     /// A change to a list; only what is set is sent. An empty owner name is

@@ -1297,6 +1297,8 @@ export const en = {
      string here has to make that state obvious rather than merely accurate —
      somebody who cannot tell whether their list is visible will assume the
      wrong one. */
+  /* Under each Wishlists tile, how many lists it holds (plural forms in plurals.ts). */
+  "wish.listsCount": "{count} lists",
   "wish.itemCount": "{count} items",
   "wish.unwished": "{name} removed from your saved items and wishlists.",
 
@@ -2791,6 +2793,7 @@ export const ar: Record<ShopMessageKey, string> = {
   "review.previousPhoto": "الصورة السابقة",
   "review.nextPhoto": "الصورة التالية",
 
+  "wish.listsCount": "{count} قوائم",
   "wish.itemCount": "{count} منتجات",
   "wish.unwished": "تمت إزالة {name} من محفوظاتك وقوائم أمنياتك.",
 
