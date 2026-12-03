@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { departmentsFromModel, mapHeaders, parseCsv, planUpload, suggestDepartment, templateCsv } from "./bulkUpload.js";
+import { ar, en } from "../i18n/dictionary.js";
+import { BULK_LIMITS, departmentsFromModel, mapHeaders, parseCsv, planUpload, suggestDepartment, templateCsv } from "./bulkUpload.js";
 
 describe("reading what a spreadsheet actually exports", () => {
   /* Excel writes one, and an exact match on "title" fails on every file a
@@ -148,5 +149,110 @@ describe("the model's second pass", () => {
     expect(departmentsFromModel({ "12": "electronics", "13": "Grocery", "14": "Other", "99": "Beauty", "15": null, "x": "Style" }, [12, 13, 14, 15]))
       .toEqual({ 12: "Electronics", 13: "Grocery" });
     expect(departmentsFromModel(null, [12])).toEqual({});
+  });
+});
+
+/* Each of these was found by handing the importer a file a seller could
+   really send, and each failed before its fix. */
+describe("an awkward file", () => {
+  /* An inch mark in a name nobody quoted opened a quoted field that never
+     closed, so every row after it vanished into one cell — and nothing said
+     so but a bad price on the first. */
+  it("reads a quote in the middle of a field as a quote", () => {
+    const plan = planUpload('title,price,stock\nSamsung 27" monitor,49.900,5\nDesk lamp,12.500,3\nKettle,8.000,2\n');
+    expect(plan.problems).toEqual([]);
+    expect(plan.products.map(product => product.title)).toEqual(['Samsung 27" monitor', "Desk lamp", "Kettle"]);
+  });
+
+  it("still opens a quoted field that starts after a space", () => {
+    expect(parseCsv('title,description\nLamp, "Warm, brass"')[1]).toEqual(["Lamp", "Warm, brass"]);
+  });
+
+  /* The number is the spreadsheet's row, which counts a blank row too: a
+     seller told "line 3" looked at an empty row 3. */
+  it("keeps a row's number after a blank row", () => {
+    const plan = planUpload("title,price\nLamp,12.500\n\nKettle,\n");
+    expect(plan.problems).toEqual([{ line: 4, column: "price", reason: "bulk.badPrice" }]);
+    expect(plan.products.map(product => product.line)).toEqual([2]);
+  });
+
+  it("counts a quoted line break as one row, as a spreadsheet does", () => {
+    const plan = planUpload('title,price,description\nLamp,12.500,"Two\nlines"\nKettle,nope,\n');
+    expect(plan.problems).toEqual([{ line: 3, column: "price", reason: "bulk.badPrice" }]);
+  });
+
+  /* Excel saves a CSV with the computer's list separator, which on many
+     Arabic and European Windows setups is a semicolon; copied out of a sheet
+     it is a tab. Both read as "no title or price column" before. */
+  it("reads a file separated by semicolons", () => {
+    const plan = planUpload('title;price;description\nDesk lamp;12.500;"Warm; brass"\n');
+    expect(plan.problems).toEqual([]);
+    expect(plan.products[0]).toMatchObject({ title: "Desk lamp", price: "12.500", description: "Warm; brass" });
+  });
+
+  it("reads a file separated by tabs", () => {
+    const plan = planUpload("title\tprice\tstock\nDesk lamp\t12.500\t3\n");
+    expect(plan.products[0]).toMatchObject({ title: "Desk lamp", price: "12.500", stock: 3 });
+  });
+
+  it("keeps reading commas when a name holds a semicolon", () => {
+    expect(planUpload("title,price\nLamp; brass,12.500\n").products[0]).toMatchObject({ title: "Lamp; brass", price: "12.500" });
+  });
+
+  /* A price typed on an Arabic keyboard is a price. */
+  it("reads Arabic-Indic digits and the Arabic decimal point", () => {
+    const plan = planUpload("title,price,compareAtPrice,stock\nمصباح,١٢٫٥٠٠,۱۵٫۰۰۰,٣\n");
+    expect(plan.problems).toEqual([]);
+    expect(plan.products[0]).toMatchObject({ price: "12.500", compareAtPrice: "15.000", stock: 3 });
+  });
+
+  /* The server refuses a whole file for one cell over its limits, as "not
+     in the shape we expected", with no row named — so the plan says which
+     row, before the press. */
+  it("names a row the server would refuse for its size", () => {
+    const long = (count: number) => "x".repeat(count);
+    const plan = planUpload([
+      "title,sku,price,stock,description,imageUrl",
+      `${long(BULK_LIMITS.title + 1)},,1.000,1,,`,
+      `Lamp,${long(BULK_LIMITS.sku + 1)},1.000,1,,`,
+      `Lamp 2,,1.000,${BULK_LIMITS.stock + 1},,`,
+      `Lamp 3,,1.000,1,${long(BULK_LIMITS.description + 1)},`,
+      `Lamp 4,,1.000,1,,https://example.test/${long(BULK_LIMITS.imageUrl)}`,
+      `${long(BULK_LIMITS.title)},${long(BULK_LIMITS.sku)},1.000,${BULK_LIMITS.stock},${long(BULK_LIMITS.description)},`,
+    ].join("\n"));
+    expect(plan.problems).toEqual([
+      { line: 2, column: "title", reason: "bulk.longTitle" },
+      { line: 3, column: "sku", reason: "bulk.longSku" },
+      { line: 4, column: "stock", reason: "bulk.stockTooHigh" },
+      { line: 5, column: "description", reason: "bulk.longDescription" },
+      { line: 6, column: "imageUrl", reason: "bulk.longImage" },
+    ]);
+    expect(plan.products.map(product => product.line)).toEqual([7]);
+  });
+
+  /* A department name too long to be one is no department, as an unknown
+     one is; it is not a reason to refuse the row. */
+  it("files a row whose department is too long to be one as if none were typed", () => {
+    const plan = planUpload(`title,price,category\nWireless Headphones,10.000,${"x".repeat(BULK_LIMITS.category + 1)}\n`);
+    expect(plan.problems).toEqual([]);
+    expect(plan.products[0]).toMatchObject({ category: "Electronics", categoryGuessed: true });
+  });
+});
+
+/* A sentence that quotes a limit is right only while the limit is. */
+describe("the words for a row over a limit", () => {
+  it("quote the figure the plan refuses past, in both languages", () => {
+    const quoted = {
+      "bulk.longTitle": BULK_LIMITS.title,
+      "bulk.longSku": BULK_LIMITS.sku,
+      "bulk.longDescription": BULK_LIMITS.description,
+      "bulk.longImage": BULK_LIMITS.imageUrl,
+      "bulk.stockTooHigh": BULK_LIMITS.stock,
+    } as const;
+    for (const [key, limit] of Object.entries(quoted) as [keyof typeof quoted, number][]) {
+      const written = limit.toLocaleString("en-US");
+      expect(en[key], key).toContain(written);
+      expect(ar[key], key).toContain(written);
+    }
   });
 });

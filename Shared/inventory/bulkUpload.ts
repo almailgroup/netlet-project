@@ -23,6 +23,20 @@
  *   split on `,` turns one Arabic description into four broken columns.
  * - **Line endings are CRLF**, and a trailing `\r` silently becomes part of
  *   the last column's value — a price of `"12.000\r"` parses as NaN.
+
+And four that a seller's own file found, each of which made rows vanish or
+refused a good file before it was handled:
+
+ * - **A quote opens a quoted field only at the field's start.** A name typed
+ *   `Samsung 27" monitor` with nobody quoting it opened a field that never
+ *   closed, and every row after it disappeared into one cell.
+ * - **The separator is read off the header line**: a comma, or a semicolon
+ *   (Excel's Save As on a computer whose list separator is one — many Arabic
+ *   and European Windows setups) or a tab (rows copied out of a sheet).
+ * - **A row keeps its spreadsheet's number**, blank rows counted, so "line 4"
+ *   is the row a seller sees as 4.
+ * - **Digits typed on an Arabic keyboard are digits**, and `٫` is the decimal
+ *   point, in the price, the was-price and the stock.
  *
  * ## Nothing is created from a file that contradicts itself
  *
@@ -41,6 +55,7 @@
  * "Other" is a department containing everything.
  */
 import { DEPARTMENTS } from "../commerce/departments.js";
+import { latinDigits } from "../commerce/typedQuantity.js";
 
 /**
  * The most rows one upload may carry.
@@ -53,25 +68,46 @@ import { DEPARTMENTS } from "../commerce/departments.js";
  */
 export const BULK_UPLOAD_LIMIT = 1000;
 
+/**
+ * What one row's cells may hold, which the server's `bulkCreate` refuses past.
+ *
+ * Its own schema reads these, so the two cannot drift: a cell over one of them
+ * used to pass the preview and then have the whole file refused as "not in the
+ * shape we expected", with no row named. The plan names the row instead.
+ */
+export const BULK_LIMITS = {
+  title: 255,
+  sku: 64,
+  description: 20_000,
+  imageUrl: 2000,
+  category: 120,
+  stock: 1_000_000,
+} as const;
+
 /* ------------------------------------------------------------------ csv --- */
 
-/**
- * A spreadsheet's rows, from its text.
- *
- * Written out rather than pulled in: the grammar is small, the edge cases
- * above are the whole job, and a parser whose failure mode is "one seller's
- * catalog is silently wrong" is worth being able to read.
- */
-export function parseCsv(text: string): string[][] {
-  /* Excel's BOM. Stripped once, here, so no column name ever carries it. */
-  const body = text.replace(/^﻿/, "");
+/** What separates a file's fields. */
+export type CsvSeparator = "," | ";" | "\t";
 
+const SEPARATORS: readonly CsvSeparator[] = [",", ";", "\t"];
+
+/** A spreadsheet row, with the number the spreadsheet gives it. */
+export type CsvRecord = { line: number; cells: string[] };
+
+/**
+ * Every record of a file, blank ones included, read with one separator.
+ *
+ * A quote opens a quoted field only where the field starts (after any spaces,
+ * which go): one in the middle of a field — an inch mark, a nickname — is a
+ * quote, as a spreadsheet would show it.
+ */
+function records(body: string, separator: CsvSeparator, most = Infinity): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
   let quoted = false;
 
-  for (let index = 0; index < body.length; index += 1) {
+  for (let index = 0; index < body.length && rows.length < most; index += 1) {
     const character = body[index];
 
     if (quoted) {
@@ -82,19 +118,59 @@ export function parseCsv(text: string): string[][] {
       continue;
     }
 
-    if (character === '"') { quoted = true; continue; }
-    if (character === ",") { row.push(field); field = ""; continue; }
+    if (character === '"' && field.trim() === "") { field = ""; quoted = true; continue; }
+    if (character === separator) { row.push(field); field = ""; continue; }
     if (character === "\r") continue;
     if (character === "\n") { row.push(field); rows.push(row); row = []; field = ""; continue; }
     field += character;
   }
 
-  row.push(field);
-  rows.push(row);
+  if (rows.length < most) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
 
-  /* A file ending in a newline leaves one empty row; so does a blank line
-     somebody left between blocks. Neither is a product. */
-  return rows.filter(cells => cells.some(cell => cell.trim() !== ""));
+const withoutMark = (text: string) => text.replace(/^\uFEFF/, "");
+
+/**
+ * The separator the header line uses: whichever splits it into the most
+ * columns, a comma when none does better. Read with quoting, so a header
+ * cell like "Price; KWD" in quotes does not count.
+ */
+export function csvSeparator(text: string): CsvSeparator {
+  const body = withoutMark(text);
+  let best: CsvSeparator = ",";
+  let most = 0;
+  for (const separator of SEPARATORS) {
+    const count = records(body, separator, 1)[0]?.length ?? 0;
+    if (count > most) { best = separator; most = count; }
+  }
+  return best;
+}
+
+/**
+ * A spreadsheet's rows with their numbers, blank rows left out.
+ *
+ * Written out rather than pulled in: the grammar is small, the edge cases
+ * above are the whole job, and a parser whose failure mode is "one seller's
+ * catalog is silently wrong" is worth being able to read.
+ */
+export function readCsv(text: string): CsvRecord[] {
+  /* Excel's BOM. Stripped once, here, so no column name ever carries it. */
+  const body = withoutMark(text);
+  return records(body, csvSeparator(body))
+    .map((cells, index) => ({ line: index + 1, cells }))
+    /* A file ending in a newline leaves one empty row; so does a blank line
+       somebody left between blocks. Neither is a product — but the rows after
+       it keep the numbers the spreadsheet gives them. */
+    .filter(record => record.cells.some(cell => cell.trim() !== ""));
+}
+
+/** A spreadsheet's rows, from its text, blank ones left out. */
+export function parseCsv(text: string): string[][] {
+  return readCsv(text).map(record => record.cells);
 }
 
 /* -------------------------------------------------------------- columns --- */
@@ -160,7 +236,12 @@ export type RowProblem = {
     | "bulk.badPrice"
     | "bulk.badStock"
     | "bulk.duplicateSku"
-    | "bulk.missingColumns";
+    | "bulk.missingColumns"
+    | "bulk.longTitle"
+    | "bulk.longSku"
+    | "bulk.longDescription"
+    | "bulk.longImage"
+    | "bulk.stockTooHigh";
 };
 
 export type UploadPlan = {
@@ -175,6 +256,9 @@ const MONEY = /^\d{1,9}(\.\d{1,3})?$/;
 
 const cell = (row: string[], at: number) => (at >= 0 ? (row[at] ?? "").trim() : "");
 
+/** A figure as a seller may type it: Arabic-Indic digits are digits and ٫ is the point. */
+const figure = (text: string) => latinDigits(text).replace(/\u066B/g, ".");
+
 /**
  * Turn a file into a plan, or into the reasons there is no plan.
  *
@@ -183,52 +267,57 @@ const cell = (row: string[], at: number) => (at >= 0 ? (row[at] ?? "").trim() : 
  * decided a column meant.
  */
 export function planUpload(text: string, categories: string[] = DEPARTMENTS.map(d => d.name)): UploadPlan {
-  const rows = parseCsv(text);
+  const rows = readCsv(text);
   if (rows.length < 2) {
     return { products: [], problems: [{ line: 1, column: null, reason: "bulk.missingColumns" }], guessed: 0 };
   }
 
-  const header = mapHeaders(rows[0]);
+  const header = mapHeaders(rows[0].cells);
   /* Title and price are the two a product cannot exist without — one is what
      it is, the other is what it costs, and `assertPriced` refuses to publish
      anything at zero anyway. */
   if (header.title < 0 || header.price < 0) {
-    return { products: [], problems: [{ line: 1, column: null, reason: "bulk.missingColumns" }], guessed: 0 };
+    return { products: [], problems: [{ line: rows[0].line, column: null, reason: "bulk.missingColumns" }], guessed: 0 };
   }
 
   const products: DraftProduct[] = [];
   const problems: RowProblem[] = [];
   const seenSkus = new Set<string>();
+  const refuse = (line: number, column: ColumnName, reason: RowProblem["reason"]) => { problems.push({ line, column, reason }); };
 
-  for (let index = 1; index < rows.length; index += 1) {
-    const row = rows[index];
-    const line = index + 1;
-
+  for (const { line, cells: row } of rows.slice(1)) {
     const title = cell(row, header.title);
-    if (!title) { problems.push({ line, column: "title", reason: "bulk.noTitle" }); continue; }
+    if (!title) { refuse(line, "title", "bulk.noTitle"); continue; }
+    if (title.length > BULK_LIMITS.title) { refuse(line, "title", "bulk.longTitle"); continue; }
 
-    const price = cell(row, header.price);
-    if (!MONEY.test(price)) { problems.push({ line, column: "price", reason: "bulk.badPrice" }); continue; }
+    const price = figure(cell(row, header.price));
+    if (!MONEY.test(price)) { refuse(line, "price", "bulk.badPrice"); continue; }
 
-    const stockText = cell(row, header.stock);
+    const stockText = figure(cell(row, header.stock));
     const stock = stockText === "" ? 0 : Number(stockText);
-    if (!Number.isInteger(stock) || stock < 0) {
-      problems.push({ line, column: "stock", reason: "bulk.badStock" });
-      continue;
-    }
+    if (!Number.isInteger(stock) || stock < 0) { refuse(line, "stock", "bulk.badStock"); continue; }
+    if (stock > BULK_LIMITS.stock) { refuse(line, "stock", "bulk.stockTooHigh"); continue; }
 
     const sku = cell(row, header.sku) || null;
+    if (sku && sku.length > BULK_LIMITS.sku) { refuse(line, "sku", "bulk.longSku"); continue; }
     if (sku && seenSkus.has(sku.toLowerCase())) {
       /* A file naming one code twice contradicts itself, and picking either
          row is choosing for the seller. */
-      problems.push({ line, column: "sku", reason: "bulk.duplicateSku" });
+      refuse(line, "sku", "bulk.duplicateSku");
       continue;
     }
+
+    const description = cell(row, header.description);
+    if (description.length > BULK_LIMITS.description) { refuse(line, "description", "bulk.longDescription"); continue; }
+    const imageUrl = cell(row, header.imageUrl) || null;
+    if (imageUrl && imageUrl.length > BULK_LIMITS.imageUrl) { refuse(line, "imageUrl", "bulk.longImage"); continue; }
     if (sku) seenSkus.add(sku.toLowerCase());
 
-    const compareAt = cell(row, header.compareAtPrice);
-    const description = cell(row, header.description);
-    const typed = cell(row, header.category);
+    const compareAt = figure(cell(row, header.compareAtPrice));
+    /* A department name too long to be one names nothing, as a misspelt one
+       does, so it is read as none typed and guessed like an empty cell. */
+    const written = cell(row, header.category);
+    const typed = written.length > BULK_LIMITS.category ? "" : written;
     const guess = typed ? null : suggestDepartment(`${title} ${description}`, categories);
 
     products.push({
@@ -241,7 +330,7 @@ export function planUpload(text: string, categories: string[] = DEPARTMENTS.map(
       category: typed || guess,
       categoryGuessed: !typed && guess !== null,
       description,
-      imageUrl: cell(row, header.imageUrl) || null,
+      imageUrl,
     });
   }
 

@@ -1355,6 +1355,19 @@ themselves): clean but for one shift, below.
      Try again refused the same way. It says "Product not found" with the way
      back to Products now. Found by sweeping the portal as the second store's
      owner.
+161. **The spreadsheet import lost rows and refused good files** (website
+     and app). Handed files a seller could really send: an inch mark in a
+     name nobody quoted (`Samsung 27" monitor`) swallowed every row after it,
+     saying only "bad price" on the first; a file saved by Excel with
+     semicolons, or rows copied out of a sheet with tabs, read as "no title
+     or price column"; prices and stock typed in Arabic digits were refused;
+     a blank row shifted every later row's number, so "Line 3" pointed at an
+     empty row; and a name over 255 characters, a code over 64 or a stock
+     over a million passed the preview and then the server refused the whole
+     file without naming a row. Each is fixed, and the row over a limit is
+     now named in the preview with what to shorten. Walked as a store's owner
+     at 1440, 390 in Arabic and 320: three rows read, two named, three
+     products made. Every case failed a test first.
 
 
 #### Left for the owner (found tonight, not changed)

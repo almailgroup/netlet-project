@@ -8,9 +8,20 @@ struct WarehouseRules: Decodable, Sendable {
         let columns: [String: [String]]
         let departmentWords: [String: [String]]
         let limit: Int
+        /// What one row's cells may hold before the server refuses the file (`BULK_LIMITS`).
+        let limits: Limits
         /// How many unplaced rows the model files in one call (`MAX_CATEGORISE_ROWS`).
         let categoriseBatch: Int
         let template: String
+
+        struct Limits: Decodable, Sendable {
+            let title: Int
+            let sku: Int
+            let description: Int
+            let imageUrl: Int
+            let category: Int
+            let stock: Int
+        }
     }
 
     struct Inbound: Decodable, Sendable {
@@ -42,7 +53,9 @@ struct WarehouseRules: Decodable, Sendable {
     }()
 
     static let fallback = WarehouseRules(
-        upload: .init(columns: [:], departmentWords: [:], limit: 1000, categoriseBatch: 100, template: ""),
+        upload: .init(columns: [:], departmentWords: [:], limit: 1000,
+                      limits: .init(title: 255, sku: 64, description: 20_000, imageUrl: 2000, category: 120, stock: 1_000_000),
+                      categoriseBatch: 100, template: ""),
         inbound: .init(maxLines: 50, maxUnits: 10_000),
         maxClaimResponse: 2000,
         ads: .init(slots: [], rates: [:], capacity: [:], maxDays: 30, maxLeadDays: 90, headlineMax: 80, noteMax: 400, bannerAspect: 3, bannerMinWidth: 900, bannerMaxWidth: 2400)
@@ -108,16 +121,18 @@ struct UploadPlan: Sendable {
         return next
     }
 
-    static func parseCsv(_ text: String) -> [[String]] {
+    /// Every record of a file, blank ones included, read with one separator.
+    /// A quote opens a quoted field only where the field starts, after any
+    /// spaces: one in the middle of a field — `Samsung 27" monitor` — is a
+    /// quote (`bulkUpload.ts`'s rule; unquoted, it used to swallow every row
+    /// after it).
+    private static func records(_ characters: [Character], separator: Character, most: Int = .max) -> [[String]] {
         var rows: [[String]] = []
         var row: [String] = []
         var field = ""
         var quoted = false
-        var characters = Array(text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text)
         var index = 0
-        // A Windows line end is one line end, whichever the file used.
-        characters = characters.flatMap { $0 == "\r\n" ? ["\n"] : [$0] }
-        while index < characters.count {
+        while index < characters.count && rows.count < most {
             let character = characters[index]
             if quoted {
                 if character != "\"" {
@@ -128,9 +143,10 @@ struct UploadPlan: Sendable {
                 } else {
                     quoted = false
                 }
-            } else if character == "\"" {
+            } else if character == "\"" && field.trimmingCharacters(in: .whitespaces).isEmpty {
+                field = ""
                 quoted = true
-            } else if character == "," {
+            } else if character == separator {
                 row.append(field)
                 field = ""
             } else if character == "\n" {
@@ -143,46 +159,98 @@ struct UploadPlan: Sendable {
             }
             index += 1
         }
-        row.append(field)
-        rows.append(row)
-        return rows.filter { $0.contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
+        if rows.count < most {
+            row.append(field)
+            rows.append(row)
+        }
+        return rows
+    }
+
+    private static func characters(_ text: String) -> [Character] {
+        let body = Array(text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text)
+        // A Windows line end is one line end, whichever the file used.
+        return body.flatMap { $0 == "\r\n" ? ["\n"] : [$0] }
+    }
+
+    /// The separator the header line uses (`csvSeparator`): whichever splits it
+    /// into the most columns — a semicolon from Excel on a computer whose list
+    /// separator is one, a tab from rows copied out of a sheet — else a comma.
+    static func separator(_ text: String) -> Character {
+        let body = characters(text)
+        var best: Character = ","
+        var most = 0
+        for candidate in [",", ";", "\t"] as [Character] {
+            let count = records(body, separator: candidate, most: 1).first?.count ?? 0
+            if count > most { best = candidate; most = count }
+        }
+        return best
+    }
+
+    /// A spreadsheet's rows with the numbers the spreadsheet gives them, blank
+    /// rows counted and then left out (`readCsv`).
+    static func readCsv(_ text: String) -> [(line: Int, cells: [String])] {
+        let body = characters(text)
+        return records(body, separator: separator(text)).enumerated()
+            .map { (line: $0.offset + 1, cells: $0.element) }
+            .filter { $0.cells.contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
+    }
+
+    static func parseCsv(_ text: String) -> [[String]] {
+        readCsv(text).map(\.cells)
+    }
+
+    /// A figure as a seller may type it: Arabic-Indic digits are digits and ٫ is the point.
+    static func figure(_ text: String) -> String {
+        PhoneNumber.foldDigits(text).replacingOccurrences(of: "\u{066B}", with: ".")
     }
 
     static func plan(_ text: String, rules: WarehouseRules.Upload = WarehouseRules.shared.upload,
                      departments: [Department] = ReferenceData.shared.departments) -> UploadPlan {
-        let rows = parseCsv(text)
+        let rows = readCsv(text)
         guard rows.count >= 2 else { return UploadPlan(problems: [Problem(line: 1, reason: "bulk.missingColumns")]) }
         let normalise = { (value: String) in value.trimmingCharacters(in: .whitespaces).lowercased().filter { !" _-".contains($0) } }
-        let headers = rows[0].map(normalise)
+        let headers = rows[0].cells.map(normalise)
         func column(_ name: String) -> Int {
             let aliases = rules.columns[name] ?? []
             return headers.firstIndex { aliases.contains($0) } ?? -1
         }
         let title = column("title"), price = column("price"), stock = column("stock"), sku = column("sku")
         let compareAt = column("compareAtPrice"), category = column("category"), description = column("description"), image = column("imageUrl")
-        guard title >= 0, price >= 0 else { return UploadPlan(problems: [Problem(line: 1, reason: "bulk.missingColumns")]) }
+        guard title >= 0, price >= 0 else { return UploadPlan(problems: [Problem(line: rows[0].line, reason: "bulk.missingColumns")]) }
         func cell(_ row: [String], _ at: Int) -> String { at >= 0 && at < row.count ? row[at].trimmingCharacters(in: .whitespaces) : "" }
+        // The server counts a cell's length in UTF-16 units, as zod does.
+        func longer(_ text: String, than limit: Int) -> Bool { text.utf16.count > limit }
+        let limits = rules.limits
         var plan = UploadPlan()
         var seen = Set<String>()
-        for (index, row) in rows.enumerated().dropFirst() {
-            let line = index + 1
+        for (line, row) in rows.dropFirst() {
+            func refuse(_ reason: String) { plan.problems.append(Problem(line: line, reason: reason)) }
             let name = cell(row, title)
-            guard !name.isEmpty else { plan.problems.append(Problem(line: line, reason: "bulk.noTitle")); continue }
-            let amount = cell(row, price)
-            guard isAmount(amount) else { plan.problems.append(Problem(line: line, reason: "bulk.badPrice")); continue }
-            let stockText = cell(row, stock)
-            guard let units = stockText.isEmpty ? 0 : Int(stockText), units >= 0 else { plan.problems.append(Problem(line: line, reason: "bulk.badStock")); continue }
+            guard !name.isEmpty else { refuse("bulk.noTitle"); continue }
+            guard !longer(name, than: limits.title) else { refuse("bulk.longTitle"); continue }
+            let amount = figure(cell(row, price))
+            guard isAmount(amount) else { refuse("bulk.badPrice"); continue }
+            let stockText = figure(cell(row, stock))
+            guard let units = stockText.isEmpty ? 0 : Int(stockText), units >= 0 else { refuse("bulk.badStock"); continue }
+            guard units <= limits.stock else { refuse("bulk.stockTooHigh"); continue }
             let code = cell(row, sku)
+            guard !longer(code, than: limits.sku) else { refuse("bulk.longSku"); continue }
             // A file naming one code twice contradicts itself.
-            if !code.isEmpty, !seen.insert(code.lowercased()).inserted { plan.problems.append(Problem(line: line, reason: "bulk.duplicateSku")); continue }
+            guard code.isEmpty || !seen.contains(code.lowercased()) else { refuse("bulk.duplicateSku"); continue }
             let about = cell(row, description)
-            let typed = cell(row, category)
+            guard !longer(about, than: limits.description) else { refuse("bulk.longDescription"); continue }
+            let photo = cell(row, image)
+            guard !longer(photo, than: limits.imageUrl) else { refuse("bulk.longImage"); continue }
+            if !code.isEmpty { seen.insert(code.lowercased()) }
+            // A department name too long to be one names nothing, so it is read as none typed.
+            let written = cell(row, category)
+            let typed = longer(written, than: limits.category) ? "" : written
             let guess = typed.isEmpty ? suggestDepartment("\(name) \(about)", rules: rules, departments: departments) : nil
-            let was = cell(row, compareAt)
+            let was = figure(cell(row, compareAt))
             plan.products.append(Product(
                 line: line, title: name, sku: code.isEmpty ? nil : code, price: amount, compareAtPrice: isAmount(was) ? was : nil, stock: units,
                 category: typed.isEmpty ? guess : typed, categoryGuessed: typed.isEmpty && guess != nil, description: about,
-                imageUrl: cell(row, image).isEmpty ? nil : cell(row, image)
+                imageUrl: photo.isEmpty ? nil : photo
             ))
         }
         return plan

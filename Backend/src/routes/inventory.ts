@@ -114,7 +114,7 @@ import {
 import { deleteProduct, deletionCheck } from "../services/productDeletion.js";
 import { moveProductToVendor } from "../services/productMove.js";
 import { productTaxStatus, setProductTax } from "../services/tax.js";
-import { BULK_UPLOAD_LIMIT, MAX_CATEGORISE_ROWS } from "../../../Shared/inventory/bulkUpload.js";
+import { BULK_LIMITS, BULK_UPLOAD_LIMIT, MAX_CATEGORISE_ROWS } from "../../../Shared/inventory/bulkUpload.js";
 import { categoriseRows } from "../services/importCategories.js";
 import { MAX_SIZE_LABEL, MAX_SIZES, MEASURES, type BodyMeasure, type SizeChart } from "../../../Shared/commerce/sizeGuide.js";
 import { cashOffLeavesNothing } from "../services/storePayments.js";
@@ -630,14 +630,16 @@ export const inventoryRouter = router({
       .input(z.object({
         vendorId: rowId,
         rows: z.array(z.object({
-          title: z.string().trim().min(1).max(255),
-          sku: z.string().trim().max(64).nullable(),
+          /* The plan names a row over these before anything is sent
+             (`BULK_LIMITS`), so a refusal here is a client that did not ask. */
+          title: z.string().trim().min(1).max(BULK_LIMITS.title),
+          sku: z.string().trim().max(BULK_LIMITS.sku).nullable(),
           price: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/),
           compareAtPrice: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/).nullable(),
-          stock: z.number().int().min(0).max(1_000_000),
-          category: z.string().trim().max(120).nullable(),
-          description: z.string().max(20000),
-          imageUrl: z.string().trim().max(2000).nullable(),
+          stock: z.number().int().min(0).max(BULK_LIMITS.stock),
+          category: z.string().trim().max(BULK_LIMITS.category).nullable(),
+          description: z.string().max(BULK_LIMITS.description),
+          imageUrl: z.string().trim().max(BULK_LIMITS.imageUrl).nullable(),
         }))
           /* A ceiling, because one request writes every row inside a single
              transaction: a file of fifty thousand lines would hold a

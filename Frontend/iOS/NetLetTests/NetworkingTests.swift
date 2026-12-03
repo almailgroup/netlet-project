@@ -1178,6 +1178,48 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertFalse(WarehouseRules.shared.upload.template.isEmpty)
     }
 
+    /// The files `bulkUpload.test.ts` reads as "an awkward file", read the same
+    /// way on the phone: each failed on the parser before them.
+    func testAnAwkwardSpreadsheetIsReadAsTheWebsiteReadsIt() {
+        // An inch mark nobody quoted no longer swallows every row after it.
+        let inches = UploadPlan.plan("title,price,stock\nSamsung 27\" monitor,49.900,5\nDesk lamp,12.500,3\nKettle,8.000,2\n")
+        XCTAssertEqual(inches.problems, [])
+        XCTAssertEqual(inches.products.map(\.title), ["Samsung 27\" monitor", "Desk lamp", "Kettle"])
+        XCTAssertEqual(UploadPlan.parseCsv("title,description\nLamp, \"Warm, brass\"")[1], ["Lamp", "Warm, brass"])
+        // A row keeps the spreadsheet's number after a blank row.
+        let gap = UploadPlan.plan("title,price\nLamp,12.500\n\nKettle,\n")
+        XCTAssertEqual(gap.problems, [UploadPlan.Problem(line: 4, reason: "bulk.badPrice")])
+        // Semicolons and tabs, and a semicolon inside a comma file's name.
+        let semicolons = UploadPlan.plan("title;price;description\nDesk lamp;12.500;\"Warm; brass\"\n")
+        XCTAssertEqual(semicolons.products.first?.description, "Warm; brass")
+        XCTAssertEqual(UploadPlan.plan("title\tprice\tstock\nDesk lamp\t12.500\t3\n").products.first?.stock, 3)
+        XCTAssertEqual(UploadPlan.plan("title,price\nLamp; brass,12.500\n").products.first?.title, "Lamp; brass")
+        // Digits typed on an Arabic keyboard.
+        let arabic = UploadPlan.plan("title,price,compareAtPrice,stock\nمصباح,١٢٫٥٠٠,۱۵٫۰۰۰,٣\n")
+        XCTAssertEqual(arabic.products.first?.price, "12.500")
+        XCTAssertEqual(arabic.products.first?.compareAtPrice, "15.000")
+        XCTAssertEqual(arabic.products.first?.stock, 3)
+        // A row over the server's limits is named, not sent.
+        let limits = WarehouseRules.shared.upload.limits
+        XCTAssertEqual(limits.title, 255, "portal.json carries BULK_LIMITS")
+        let long = { (count: Int) in String(repeating: "x", count: count) }
+        let big = UploadPlan.plan([
+            "title,sku,price,stock,description,imageUrl",
+            "\(long(limits.title + 1)),,1.000,1,,",
+            "Lamp,\(long(limits.sku + 1)),1.000,1,,",
+            "Lamp 2,,1.000,\(limits.stock + 1),,",
+            "Lamp 3,,1.000,1,\(long(limits.description + 1)),",
+            "Lamp 4,,1.000,1,,https://example.test/\(long(limits.imageUrl))",
+            "\(long(limits.title)),\(long(limits.sku)),1.000,\(limits.stock),\(long(limits.description)),",
+        ].joined(separator: "\n"))
+        XCTAssertEqual(big.problems.map(\.reason), ["bulk.longTitle", "bulk.longSku", "bulk.stockTooHigh", "bulk.longDescription", "bulk.longImage"])
+        XCTAssertEqual(big.problems.map(\.line), [2, 3, 4, 5, 6])
+        XCTAssertEqual(big.products.map(\.line), [7])
+        let department = UploadPlan.plan("title,price,category\nWireless Headphones,10.000,\(long(limits.category + 1))\n")
+        XCTAssertEqual(department.products.first?.category, "Electronics")
+        XCTAssertEqual(department.products.first?.categoryGuessed, true)
+    }
+
     func testWarehouseAndBannerRules() {
         let rules = WarehouseRules.shared
         XCTAssertEqual(rules.inboundProblem([]), "fulfilment.noLines")

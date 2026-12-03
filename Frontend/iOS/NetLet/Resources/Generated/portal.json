@@ -1595,6 +1595,14 @@
       ]
     },
     "limit": 1000,
+    "limits": {
+      "title": 255,
+      "sku": 64,
+      "description": 20000,
+      "imageUrl": 2000,
+      "category": 120,
+      "stock": 1000000
+    },
     "categoriseBatch": 100,
     "template": "title,sku,price,compareatprice,stock,category,description,imageurl\nBrass Reading Lamp,LAMP-01,24.500,31.000,12,,A warm brass lamp for a side table,https://example.com/lamp.jpg\n"
   },

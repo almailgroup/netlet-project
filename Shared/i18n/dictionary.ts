@@ -161,6 +161,12 @@ export const en = {
   "bulk.badStock": "The stock must be a whole number, or empty for none",
   "bulk.duplicateSku": "This code appears on an earlier row too",
   "bulk.missingColumns": "The file needs a title column and a price column",
+  /* Each holds the figure in `BULK_LIMITS`; bulkUpload.test.ts keeps them in step. */
+  "bulk.longTitle": "The product name is longer than 255 characters",
+  "bulk.longSku": "The code is longer than 64 characters",
+  "bulk.longDescription": "The description is longer than 20,000 characters",
+  "bulk.longImage": "The photo's address is longer than 2,000 characters",
+  "bulk.stockTooHigh": "The stock can be at most 1,000,000",
   /* The seller's order desk (3.2.8), and the cash collection 3.2.2 had no
      way to record. */
   "admin.orders": "Orders",
@@ -1663,6 +1669,11 @@ export const ar: Record<ShopMessageKey, string> = {
   "bulk.badStock": "المخزون يجب أن يكون رقماً صحيحاً، أو فارغاً إن لم يوجد",
   "bulk.duplicateSku": "هذا الرمز مذكور في صف سابق أيضاً",
   "bulk.missingColumns": "يحتاج الملف عمود اسم وعمود سعر",
+  "bulk.longTitle": "عدد أحرف اسم المنتج يتجاوز 255",
+  "bulk.longSku": "عدد أحرف الرمز يتجاوز 64",
+  "bulk.longDescription": "عدد أحرف الوصف يتجاوز 20,000",
+  "bulk.longImage": "عدد أحرف عنوان الصورة يتجاوز 2,000",
+  "bulk.stockTooHigh": "أقصى مخزون يمكن إدخاله 1,000,000",
   /* مكتب طلبات البائع، وتسجيل تحصيل المندوب. */
   "admin.orders": "الطلبات",
   "admin.orderSellers": "{count} بائعين",

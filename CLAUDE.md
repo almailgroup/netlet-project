@@ -6886,6 +6886,26 @@ about, so the model picks among the shop's departments and cannot add one; its
 answers are tagged as guesses like the words', and no model leaves the rows as
 they were.
 
+**The importer reads the file a seller really has** (`readCsv` in
+`Shared/inventory/bulkUpload.ts`; `UploadPlan.readCsv` in the app, on the same
+cases). Five things found by handing it one, each failing a test before its
+fix: **a quote opens a quoted field only at the field's start** — a name typed
+`Samsung 27" monitor` with nobody quoting it opened a field that never closed,
+and every row after it vanished into one cell with only a bad price said;
+**the separator is read off the header line** (`csvSeparator`: whichever of a
+comma, a semicolon or a tab splits it into the most columns), since Excel's
+Save As writes the computer's list separator, a semicolon on many Arabic and
+European setups, and rows copied out of a sheet are tabs; **a row keeps its
+spreadsheet's number**, blank rows counted, where "Line 3" pointed at an empty
+row; **Arabic-Indic digits and `٫` are a figure** in the price, the was-price
+and the stock; and **a cell over what `bulkCreate` takes is named on its row**
+(`BULK_LIMITS`, which the server's schema reads, so the two cannot drift:
+`bulk.longTitle`, `longSku`, `longDescription`, `longImage`,
+`stockTooHigh`, each sentence quoting its figure, which a test holds) — it
+passed the preview and the server refused the whole file as "not in the shape
+we expected", naming no row. A department name too long to be one is read as
+none typed and guessed, as a misspelt one is.
+
 **A product's photos can be copied onto NetLet after the fact, on the owner's
 word** — the live shop drew every jewellery card from the seller's own
 server, 0.6 to 1.4 MB a photo, sent whole to a phone. "Copy photos to NetLet"
