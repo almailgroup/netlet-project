@@ -1427,6 +1427,12 @@ themselves): clean but for one shift, below.
      a 320 screen, over the very list it acts on. On a phone it is now the
      count with Clear, and the actions in one row that scrolls sideways —
      118px; from tablet width it is as it was.
+169. **Five filter boxes stood between a phone and the products list**
+     (website). On a phone they now fold behind a "Filters" button that says
+     how many are in use, so the first product shows on the first screen; on
+     a wide screen they are as before, and the order's box is wide enough for
+     "Price, high to low" in Arabic. Walked at 320, 390, 1024 and 1440 in
+     both languages, axe clean, nothing cut.
 
 
 #### Left for the owner (found tonight, not changed)

@@ -9211,6 +9211,13 @@ too (`API.Bulk.SubcategoryChoice`).
 in one row that scrolls sideways (`sm:contents` from `sm`, where it wraps
 beside the count as before). Wrapped, eleven buttons made a sticky bar 538px
 tall on a 320 screen — two thirds of it — over the list it acts on; it is 118.
+**And below `lg` the list's dropdowns fold behind "Filters"** (the store, the
+department, the stock, the photos and the order; `aria-expanded`, and the
+number of them in use on the button, `filtersInUse`), the search and the
+status row staying out: one under another they were 280px before the first
+product, and two to a row cut the longer values ("Recently changed", Arabic
+departments). From `lg` they are in the row as before (`lg:contents`), the
+order's box 240px wide, where 208 cut "السعر، من الأعلى إلى الأقل" at 1024.
 
 `/admin` opens on counts rather than lists, because the first question on
 arriving is "is anything waiting for me". "Waiting on you" carries only what

@@ -43,7 +43,7 @@ import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
-import { Archive, Crop, FilePen, FolderInput, ImageDown, ImageOff, PackageCheck, PackagePlus, Percent, Receipt, Recycle, Send, Shapes, Tag, Trash2, Undo2, Upload, X } from "lucide-react";
+import { Archive, ChevronDown, Crop, FilePen, FolderInput, ImageDown, ImageOff, PackageCheck, PackagePlus, Percent, Receipt, Recycle, Send, Shapes, SlidersHorizontal, Tag, Trash2, Undo2, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -125,6 +125,8 @@ function ProductTable({ actor }: { actor: Actor }) {
   const [moveTo, setMoveTo] = useState("");
   /* For "Set brand": the name typed, started from the store's when every selected product is one store's. */
   const [brand, setBrand] = useState("");
+  /* A phone's "Filters": the dropdowns folded until asked for. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
   /* For "Set subcategory": one of a department's subcategories, as "department/sub". */
   const [subChoice, setSubChoice] = useState("");
   /* For "Set tax" (0087, NetLet's alone): taxed, not taxed, or back to the shop's setting. */
@@ -170,6 +172,8 @@ function ProductTable({ actor }: { actor: Actor }) {
   const stores = trpc.inventory.vendors.list.useQuery({ pageSize: 200 }, { enabled: actor.kind === "admin" });
   /* A store the address names, or every store when what it carries cannot be an id. */
   const storeId = rowIdFromAddress(storeFilter) ?? undefined;
+  /* How many of the folded dropdowns narrow or order the list, said on a phone's "Filters". */
+  const filtersInUse = [storeId, department, stockFilter, photoFilter].filter(Boolean).length + (sort === DEFAULT_PRODUCT_SORT ? 0 : 1);
   /*
    * A link that names its products (`?ids=12,40,51`) opens those alone, on one
    * page, and with `&square=1` arrives with them chosen and "Make photos
@@ -348,7 +352,10 @@ function ProductTable({ actor }: { actor: Actor }) {
 
       {/* Wraps from lg: six filters and the status row no longer fit one
           line. The search has a line of its own, so its hint is read whole
-          rather than cut at "Name, Arabic". */}
+          rather than cut at "Name, Arabic". Below lg the dropdowns fold
+          behind "Filters", saying how many are in use: one under another
+          they were 280px before the first product on a phone, and two to a
+          row cut what each one says. */}
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
         {/* What it finds is a line under the box: in the placeholder it was
             cut on a phone. */}
@@ -359,6 +366,19 @@ function ProductTable({ actor }: { actor: Actor }) {
           label={t("admin.searchProducts")}
           hint={t("admin.searchProductsHint")}
         />
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="product-filters"
+          onClick={() => setFiltersOpen(open => !open)}
+          className={`${buttonClass.secondary} self-start lg:hidden`}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden />
+          {t("browse.filters")}
+          {filtersInUse ? <span className="grid min-w-5 place-items-center rounded-full bg-[#0a285a] px-1.5 text-[12px] font-bold leading-5 text-white">{filtersInUse}</span> : null}
+          <ChevronDown className={`size-4 transition-transform ${filtersOpen ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+        <div id="product-filters" className={`${filtersOpen ? "flex" : "hidden"} flex-col gap-3 lg:contents`}>
         {/* Drawn while the stores are read too: it arrived with them and
             pushed the status row onto a second line, and the list down 56px. */}
         {actor.kind === "admin" && (stores.isLoading || (stores.data?.rows.length ?? 0) > 1) ? (
@@ -407,10 +427,11 @@ function ProductTable({ actor }: { actor: Actor }) {
           value={sort}
           onChange={event => writeList({ sort: event.target.value })}
           aria-label={t("admin.productSort")}
-          className={`${fieldClass} lg:w-52`}
+          className={`${fieldClass} lg:w-60`}
         >
           {PRODUCT_SORTS.map(option => <option key={option} value={option}>{t(`admin.productSort.${option}` as MessageKey)}</option>)}
         </Select>
+        </div>
         {/* A segmented control rather than a dropdown: five states read at a
             glance, and the one in force is visible without opening anything. */}
         <Segmented
