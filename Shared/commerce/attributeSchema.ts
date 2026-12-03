@@ -31,7 +31,8 @@
  */
 
 import { isConditionRow } from "./condition.js";
-import { typeOptions } from "./subcategories.js";
+import { subcategoriesOf, typeOptions } from "./subcategories.js";
+import { SUBCATEGORY_FIELDS, subcategoryFields } from "./subcategoryFields.js";
 
 /** One row a department expects. */
 export type AttributeField = {
@@ -48,6 +49,12 @@ export type AttributeField = {
    * an Arabic editor show. The English is what is stored, a stable key.
    */
   optionsAr?: string[];
+  /**
+   * Other names a seller gives the same thing as a variant's option — "Color"
+   * for Colour, "Capacity" for Storage — read as this row by the filters
+   * (`specValuesOf`). The label in either language and the key count already.
+   */
+  aliases?: string[];
 };
 
 /**
@@ -168,10 +175,36 @@ export const SPEC_NAMESPACE = "spec";
 
 export type Attribute = { namespace: string; key: string; label: string; value: string };
 
-/** The rows this department expects. Empty for one with no schema, which is fine. */
-export function fieldsFor(departmentSlug: string | null | undefined): AttributeField[] {
+/**
+ * The rows this department expects, and with a subcategory, that
+ * subcategory's own after them (`subcategoryFields.ts`) — what the product
+ * editor offers once the product's Type names it. Empty for a department with
+ * no schema, which is fine.
+ */
+export function fieldsFor(departmentSlug: string | null | undefined, subSlug?: string | null): AttributeField[] {
   if (!departmentSlug) return [];
-  return ATTRIBUTE_SCHEMA[departmentSlug] ?? [];
+  const own = ATTRIBUTE_SCHEMA[departmentSlug] ?? [];
+  const extra = subcategoryFields(departmentSlug, subSlug).filter(field => !own.some(row => row.key === field.key));
+  return extra.length ? [...own, ...extra] : own;
+}
+
+/**
+ * The subcategory a Type answer names, by its slug — the editor's question
+ * that files a product, in either language — or null.
+ */
+export function subOfType(departmentSlug: string | null | undefined, type: string | null | undefined): string | null {
+  const wanted = type?.trim().toLowerCase();
+  if (!wanted) return null;
+  return subcategoriesOf(departmentSlug).find(entry => entry.name.toLowerCase() === wanted || entry.nameAr === type?.trim())?.slug ?? null;
+}
+
+/**
+ * The filters a subcategory's page offers, in its order: its own rows, each
+ * as the department defines it where the department asks it too, so a
+ * department's row and a subcategory's are one filter.
+ */
+export function filterFieldsFor(departmentSlug: string | null | undefined, subSlug: string | null | undefined): AttributeField[] {
+  return subcategoryFields(departmentSlug, subSlug).map(field => fieldFor(departmentSlug, field.key) ?? field);
 }
 
 /** What the seller recorded for one schema field, or "". */
@@ -187,8 +220,8 @@ export function valueOf(attributes: Attribute[], key: string): string {
  * first save is one nobody uses twice. The review score is excluded — it lives
  * in the same column and is not a specification.
  */
-export function freeFormRows(attributes: Attribute[], departmentSlug: string | null | undefined): Attribute[] {
-  const known = new Set(fieldsFor(departmentSlug).map(field => field.key));
+export function freeFormRows(attributes: Attribute[], departmentSlug: string | null | undefined, subSlug?: string | null): Attribute[] {
+  const known = new Set(fieldsFor(departmentSlug, subSlug).map(field => field.key));
   return attributes.filter(row =>
     row.namespace !== "reviews" && !isConditionRow(row) && !(row.namespace === SPEC_NAMESPACE && known.has(row.key)));
 }
@@ -204,9 +237,10 @@ export function mergeAttributes(
   attributes: Attribute[],
   departmentSlug: string | null | undefined,
   values: Record<string, string>,
+  subSlug?: string | null,
 ): Attribute[] {
-  const fields = fieldsFor(departmentSlug);
-  const rest = freeFormRows(attributes, departmentSlug);
+  const fields = fieldsFor(departmentSlug, subSlug);
+  const rest = freeFormRows(attributes, departmentSlug, subSlug);
   /* The score and the condition are kept as they were: neither is a row the
      specification form draws, and the condition has a control of its own. */
   const reviews = attributes.filter(row => row.namespace === "reviews" || isConditionRow(row));
@@ -226,12 +260,21 @@ export function mergeAttributes(
   return [...reviews, ...filled, ...rest];
 }
 
-/** The department's field for a key, if its schema has one. */
+/**
+ * The department's field for a key, if it or one of its subcategories asks
+ * it — a key means one thing inside a department, so a product page labels a
+ * phone's screen size without knowing it is a phone. A department's own row
+ * takes a subcategory's other names for it (`aliases`).
+ */
 export function fieldFor(departmentSlug: string | null | undefined, key: string): AttributeField | null {
-  return fieldsFor(departmentSlug).find(field => field.key === key) ?? null;
+  if (!departmentSlug) return null;
+  const own = (ATTRIBUTE_SCHEMA[departmentSlug] ?? []).find(field => field.key === key) ?? null;
+  const sub = Object.values(SUBCATEGORY_FIELDS[departmentSlug] ?? {}).flat().find(field => field.key === key) ?? null;
+  if (own && sub?.aliases && !own.aliases) return { ...own, aliases: sub.aliases };
+  return own ?? sub;
 }
 
 /** The unit to print after a value, if the field declares one. */
 export function unitFor(departmentSlug: string | null | undefined, key: string): string | null {
-  return fieldsFor(departmentSlug).find(field => field.key === key)?.unit ?? null;
+  return fieldFor(departmentSlug, key)?.unit ?? null;
 }

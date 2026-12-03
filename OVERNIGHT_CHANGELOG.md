@@ -1384,6 +1384,19 @@ themselves): clean but for one shift, below.
      a time. A test against a real database makes a public list from the
      tile and reads it by its link; walked at 1440, 390 in Arabic and 320,
      axe clean, no sideways scroll.
+164. **The filter chips are two compact rows, and a subcategory has its own
+     filters** (website and app, on the owner's word from three screenshots).
+     Under a title: one line that scrolls sideways — a department's
+     subcategories, or on a subcategory's page its own filters — and under
+     it always Store, Brand and Price. A subcategory now opens as a page of
+     its own (Back returns to the department). Each subcategory of every
+     department has its own filters (a phone's storage, memory, screen size,
+     operating system, network and colour; a camera's type; a fragrance's
+     concentration…), shown even before anything is on its shelf, and the
+     product editor offers those rows once a product's Type is chosen so
+     sellers can fill them. A phone sold in 128 GB and 256 GB variants is
+     found by the Storage filter too. Tests hold the rules on both sides;
+     walked at 320, 390 and 1440 in both languages, axe clean.
 
 
 #### Left for the owner (found tonight, not changed)

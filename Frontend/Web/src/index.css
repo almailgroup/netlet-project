@@ -1667,6 +1667,21 @@ html[dir="rtl"] .nav-progress {
     transform: none;
   }
 }
+/*
+ * The compact chips under a department's or a subcategory's title, on the
+ * owner's word ("compact, in one line"): drawn 34 or 36px tall, they answer a
+ * thumb over 44 — the row's own padding holds the extra, so nothing clips it.
+ */
+.compact-chip {
+  position: relative;
+}
+.compact-chip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -5px;
+  bottom: -5px;
+}
 
 /*
  * The notification badges (`CountBadge`, `NoticeDot`): a flat 2D badge drawn

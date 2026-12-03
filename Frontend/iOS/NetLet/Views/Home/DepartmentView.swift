@@ -222,64 +222,135 @@ private struct BrowsePage: View {
 
     // MARK: Sort and filter
 
-    /// The filter groups as chips, the owner's reference: each opens its own
-    /// group, and one with something ticked says how many.
+    /// The two rows of chips under the title, on the owner's word ("compact,
+    /// in one line, where you can scroll through them horizontally. And
+    /// there should be 3 options below them. Store, Brand and price. And in
+    /// any subcategory, it must show filter options specific to that
+    /// category only"): above, a subcategory's own filters or elsewhere the
+    /// other groups, compact in one sideways line (a department's
+    /// subcategories are its row, `subcategoryRow`); below, always Store,
+    /// Brand and Price, three equal chips — `FilterGroups.rows`.
     @ViewBuilder
     private var filterChips: some View {
         let groups = FilterGroups.of(model.facets, model.shownFilters)
-        if !groups.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                GlassGroup {
-                    HStack(spacing: 8) {
-                        ForEach(groups) { group in filterChip(group) }
+        let page: FilterGroups.Page = !model.pageFields.isEmpty ? .subcategory
+            : (model.query == nil && model.filters.sub == nil && !(model.department?.subs ?? []).isEmpty && !model.isRefurbished) ? .department : .other
+        let rows = FilterGroups.rows(groups, model.shownFilters, page: page)
+        VStack(alignment: .leading, spacing: 0) {
+            if !rows.top.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    GlassGroup {
+                        HStack(spacing: 8) {
+                            ForEach(rows.top) { group in topChip(group) }
+                        }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 2)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 2)
+                .glassRow()
+                .padding(.horizontal, -16)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(page == .subcategory ? l.t("browse.subFilters", ["name": title]) : l.t("browse.moreFilters"))
             }
-            .glassRow()
-            .padding(.horizontal, -16)
-            .padding(.top, 16)
+            GlassGroup {
+                HStack(spacing: 8) {
+                    ForEach(rows.main) { group in mainChip(group) }
+                }
+            }
+            .padding(.vertical, 2)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(l.t("browse.filterBy"))
         }
+        .padding(.top, 9)
     }
 
-    private func filterChip(_ group: FilterGroups.Group) -> some View {
+    /// A chip of the row above: compact, its name, how many are ticked and a
+    /// chevron, opening its own group.
+    private func topChip(_ group: FilterGroups.Group) -> some View {
         let on = group.active > 0
-        let name = group.key.chipLabel(l)
+        let name = group.key.chipLabel(l, fields: model.pageFields)
         return Button {
             sheet = .filters(group.key)
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: group.key.symbol)
-                    .font(.system(size: 14, weight: .semibold))
-                    .accessibilityHidden(true)
+            HStack(spacing: 6) {
                 Text(name).lineLimit(1)
-                if on {
-                    Text("\(group.active)")
-                        .font(.inter(12, .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .frame(minWidth: 20, minHeight: 20)
-                        .background(Capsule().fill(Brand.navyFill))
-                }
+                if on { countDot(group.active) }
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Brand.muted)
                     .accessibilityHidden(true)
             }
-            .font(.inter(14, on ? .bold : .semibold))
+            .font(.inter(13, on ? .bold : .semibold))
             .foregroundStyle(Brand.navy)
-            .padding(.leading, 14)
-            .padding(.trailing, 12)
-            .frame(minHeight: 44)
-            // A chip of Liquid Glass; one with something ticked keeps its navy rim.
+            .padding(.leading, 12)
+            .padding(.trailing, 10)
+            .frame(minHeight: 34)
             .liquidGlass(.clear)
             .overlay(Capsule().strokeBorder(Brand.navy, lineWidth: 1.5).opacity(on ? 1 : 0))
+            // Drawn 34 points tall, it answers a thumb over 44.
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(SpringPressStyle(cornerRadius: 22))
+        .buttonStyle(SpringPressStyle(cornerRadius: 17))
         .accessibilityLabel(on ? "\(name), \(group.active)" : name)
+        .accessibilityIdentifier("filter-chip-\(group.key.id)")
+    }
+
+    /// Store, Brand or Price: a third of the row each, its picture where the
+    /// row has room for it.
+    private func mainChip(_ group: FilterGroups.Group) -> some View {
+        let on = group.active > 0
+        let name = group.key.chipLabel(l, fields: model.pageFields)
+        return Button {
+            sheet = .filters(group.key)
+        } label: {
+            ViewThatFits(in: .horizontal) {
+                mainChipFace(group, name: name, icon: true)
+                mainChipFace(group, name: name, icon: false)
+            }
+            .font(.inter(13, on ? .bold : .semibold))
+            .foregroundStyle(Brand.navy)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .liquidGlass(.clear)
+            .overlay(Capsule().strokeBorder(Brand.navy, lineWidth: 1.5).opacity(on ? 1 : 0))
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SpringPressStyle(cornerRadius: 18))
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel(on ? "\(name), \(group.active)" : name)
+        .accessibilityIdentifier("filter-chip-\(group.key.id)")
+    }
+
+    /// What a main chip says: its picture where the row has room, its name,
+    /// and how many are ticked or a chevron.
+    private func mainChipFace(_ group: FilterGroups.Group, name: String, icon: Bool) -> some View {
+        HStack(spacing: 6) {
+            if icon {
+                Image(systemName: group.key.symbol)
+                    .font(.system(size: 13, weight: .semibold))
+                    .accessibilityHidden(true)
+            }
+            Text(name).lineLimit(1)
+            if group.active > 0 {
+                countDot(group.active)
+            } else {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Brand.muted)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func countDot(_ count: Int) -> some View {
+        Text("\(count)")
+            .font(.inter(11, .bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Capsule().fill(Brand.navyFill))
     }
 
     /// Sort and Filter, one navy pill over the tab bar, riding down with it
@@ -375,6 +446,13 @@ private struct BrowsePage: View {
                 chips.append(Chip(id: "option:\(name):\(value)", label: value) { $0.options[name]?.remove(value) })
             }
         }
+        for (key, values) in filters.specs.sorted(by: { $0.key < $1.key }) {
+            let field = model.pageFields.first { $0.key == key }
+            for value in values.sorted() {
+                let label = field.map { "\($0.shown(l.current)): \(SpecShown.value($0, value, l.current))" } ?? value
+                chips.append(Chip(id: "spec:\(key):\(value)", label: label) { $0.specs[key]?.remove(value) })
+            }
+        }
         if let stars = filters.minRating {
             chips.append(Chip(id: "rating", label: l.t("browse.ratingAndUp", ["stars": "\(stars)"])) { $0.minRating = nil })
         }
@@ -443,7 +521,8 @@ private struct BrowsePage: View {
     @ViewBuilder
     private var subcategoryRow: some View {
         let counts = model.subcategoryCounts
-        let subs = (model.query == nil ? model.department?.subs ?? [] : [])
+        // On a subcategory's own page its row is its own filters (`filterChips`).
+        let subs = (model.query == nil && (model.filters.sub == nil || model.isRefurbished) ? model.department?.subs ?? [] : [])
             .filter { (counts[$0.slug] ?? 0) > 0 || $0.slug == model.filters.sub }
         if !subs.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -460,26 +539,37 @@ private struct BrowsePage: View {
             }
             .glassRow()
             .padding(.horizontal, -16)
-            .padding(.top, 14)
+            .padding(.top, 9)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(l.t("categories.subcategories"))
         }
     }
 
+    /// A subcategory, compact (on the owner's word: "compact, in one line,
+    /// where you can scroll through them"): a press opens it as a page of its
+    /// own, with its own filters, and Back comes back to the department.
     private func subChip(title: String, count: Int, slug: String?) -> some View {
         let pressed = model.filters.sub == slug
         return Button {
-            withAnimation(still ? nil : .snappy(duration: 0.2)) { model.filters.sub = slug }
+            guard !pressed else { return }
+            if model.isRefurbished || slug == nil {
+                withAnimation(still ? nil : .snappy(duration: 0.2)) { model.filters.sub = slug }
+            } else if let department = model.department?.slug, let slug {
+                app.push(.subcategory(department: department, sub: slug))
+            }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Text(title).lineLimit(1)
                 Text("\(count)").foregroundStyle(pressed ? Color.white.opacity(0.8) : Brand.muted)
             }
-            .font(.inter(14, .semibold))
+            .font(.inter(13, .semibold))
             .foregroundStyle(pressed ? Color.white : Brand.navy)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 40)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 34)
             .glassChip(chosen: pressed)
+            // Drawn 34 points tall, it answers a thumb over 44.
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.tap)
         .accessibilityAddTraits(pressed ? .isSelected : [])
@@ -583,27 +673,30 @@ private struct BrowsePage: View {
 }
 
 extension FilterGroupKey {
-    /// What its chip says — short where the group's own name is long.
+    /// What its chip says — short where the group's own name is long; a
+    /// subcategory's own row by its name in the page's language.
     @MainActor
-    func chipLabel(_ l: LanguageSettings) -> String {
+    func chipLabel(_ l: LanguageSettings, fields: [ListingRules.Field] = []) -> String {
         switch self {
         case .offers: return l.t("browse.chipOffers")
-        case .brand: return l.t("browse.brand")
+        case .brand: return l.t("browse.chipBrand")
         case .price: return l.t("browse.price")
         case .rating: return l.t("browse.chipRating")
         case .seller: return l.t("browse.seller")
         case .speed: return l.t("browse.deliverySpeed")
+        case .spec(let key): return fields.first { $0.key == key }?.shown(l.current) ?? key
         case .option(let name): return name
         }
     }
 
     /// Its full name, over its sheet and its part of every filter's sheet.
     @MainActor
-    func title(_ l: LanguageSettings) -> String {
+    func title(_ l: LanguageSettings, fields: [ListingRules.Field] = []) -> String {
         switch self {
         case .offers: return l.t("browse.offers")
         case .rating: return l.t("browse.rating")
-        default: return chipLabel(l)
+        case .brand: return l.t("browse.brand")
+        default: return chipLabel(l, fields: fields)
         }
     }
 
@@ -616,8 +709,19 @@ extension FilterGroupKey {
         case .rating: return "star"
         case .seller: return "storefront"
         case .speed: return "box.truck"
-        case .option: return "slider.horizontal.3"
+        case .spec, .option: return "slider.horizontal.3"
         }
+    }
+}
+
+/// A row's value as a page prints it — one of its answers in the page's
+/// language, and its unit after a number (the web's `specShown`).
+enum SpecShown {
+    @MainActor
+    static func value(_ field: ListingRules.Field, _ value: String, _ language: Language) -> String {
+        let shown = field.shownOption(value, language)
+        guard let unit = field.unit, value.last?.isNumber == true else { return shown }
+        return "\(shown) \(unit)"
     }
 }
 
@@ -711,11 +815,20 @@ private struct FilterSheet: View {
     var body: some View {
         let facets = model.facets
         let groups = FilterGroups.of(facets, model.shownFilters)
-        let shown = only.map { key in groups.filter { $0.key == key } } ?? groups
+        // Store, Brand and Price are always offered, and a subcategory's own
+        // filters always drawn, so their sheets open on something to say.
+        let shown = only.map { key in
+            let found = groups.filter { $0.key == key }
+            if !found.isEmpty { return found }
+            switch key {
+            case .seller, .brand, .price, .spec: return [FilterGroups.Group(key: key, active: 0)]
+            default: return []
+            }
+        } ?? groups
         let ticked = shown.reduce(0) { $0 + $1.active }
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text(only?.title(l) ?? l.t("browse.filters"))
+                Text(only?.title(l, fields: model.pageFields) ?? l.t("browse.filters"))
                     .font(.inter(17, .heavy))
                     .foregroundStyle(Brand.navy)
                     .lineLimit(1)
@@ -751,7 +864,7 @@ private struct FilterSheet: View {
                         }
                     } else {
                         ForEach(shown) { group in
-                            section(group.key.title(l)) { content(group.key, facets: facets) }
+                            section(group.key.title(l, fields: model.pageFields)) { content(group.key, facets: facets) }
                         }
                     }
                 }
@@ -782,8 +895,22 @@ private struct FilterSheet: View {
             }
         case .brand:
             values(facets.brands, selected: $model.filters.brands)
+            if facets.brands.isEmpty { nothing(l.t("browse.nothingToChoose")) }
         case .seller:
             values(facets.sellers, selected: $model.filters.sellers)
+            if facets.sellers.isEmpty { nothing(l.t("browse.nothingToChoose")) }
+        case .spec(let key):
+            let spec = facets.specs.first { $0.field.key == key }
+            let selected = model.filters.specs[key] ?? []
+            let known = spec?.values ?? []
+            if known.isEmpty && selected.isEmpty {
+                let name = spec?.field.shown(l.current) ?? key
+                nothing(l.t("browse.specNone", ["name": l.current == .ar ? name : name.lowercased()]))
+            } else {
+                values(known.isEmpty ? selected.sorted().map { FacetValue(value: $0, count: 0) } : known, selected: specBinding(key)) { value in
+                    spec.map { SpecShown.value($0.field, value, l.current) } ?? value
+                }
+            }
         case .speed:
             values(facets.speeds, selected: $model.filters.speeds) { l.t("speed.\($0)") }
         case .price:
@@ -801,6 +928,22 @@ private struct FilterSheet: View {
             let selected = model.filters.options[name] ?? []
             values(known.isEmpty ? selected.sorted().map { FacetValue(value: $0, count: 0) } : known, selected: optionBinding(name))
         }
+    }
+
+    private func specBinding(_ key: String) -> Binding<Set<String>> {
+        Binding(
+            get: { model.filters.specs[key] ?? [] },
+            set: { model.filters.specs[key] = $0.isEmpty ? nil : $0 }
+        )
+    }
+
+    /// A line saying a group has nothing to choose from yet.
+    private func nothing(_ text: String) -> some View {
+        Text(text)
+            .font(.inter(14))
+            .foregroundStyle(Brand.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 8)
     }
 
     private func optionBinding(_ name: String) -> Binding<Set<String>> {

@@ -34,7 +34,7 @@ import { memberPriceProblem } from "@shared/commerce/membership";
 import { isValidMeasure, SELL_UNITS, unitPrice, type SellUnit } from "@shared/commerce/units";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySpeed";
 import { SIZE_CLASSES, vehicleFor, type SizeClass } from "@shared/commerce/vehicle";
-import { fieldsFor, freeFormRows, mergeAttributes, shownOption } from "@shared/commerce/attributeSchema";
+import { fieldsFor, freeFormRows, mergeAttributes, shownOption, subOfType } from "@shared/commerce/attributeSchema";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
@@ -271,8 +271,12 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
    * attribute keys themselves exist to make.
    */
   const departmentSlug = (categories.data ?? []).find(c => String(c.id) === String(row.categoryId))?.slug ?? null;
-  const schemaFields = fieldsFor(departmentSlug);
-  const extraRows = freeFormRows(row.attributes ?? [], departmentSlug);
+  /* The Type chosen names the subcategory, whose own rows follow the
+     department's — a phone's screen size, a camera's type — and are what its
+     page filters by (`subcategoryFields.ts`). */
+  const typeSub = subOfType(departmentSlug, specs.type ?? null);
+  const schemaFields = fieldsFor(departmentSlug, typeSub);
+  const extraRows = freeFormRows(row.attributes ?? [], departmentSlug, typeSub);
   const mayPublish = can(actor, "product.publish", row.vendorId);
   const mayStock = can(actor, "stock.adjust", row.vendorId);
   /* No vendor rank reaches this, so the whole panel is absent for one rather
@@ -796,7 +800,7 @@ function Editor({ actor, productId }: { actor: Actor; productId: number }) {
               ) : null}
               {mayEdit ? (
                 <div className="mt-4 flex justify-end">
-                  {saveButton(saveSpecs.isPending, () => saveSpecs.mutate({ id: row.id, attributes: mergeAttributes(row.attributes ?? [], departmentSlug, specs) }))}
+                  {saveButton(saveSpecs.isPending, () => saveSpecs.mutate({ id: row.id, attributes: mergeAttributes(row.attributes ?? [], departmentSlug, specs, typeSub) }))}
                 </div>
               ) : null}
             </div>

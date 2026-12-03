@@ -68,6 +68,9 @@ struct BrowseFilters: Equatable {
     /// The seller's shipping bands ticked (`speeds`).
     var speeds: Set<String> = []
     var options: [String: Set<String>] = [:]
+    /// A subcategory page's own filters, by the row's key (`specs`): a row's
+    /// value and a variant option of the same name are one filter.
+    var specs: [String: Set<String>] = [:]
     /// A price range in dinars, either end open.
     var minPrice: Double?
     var maxPrice: Double?
@@ -84,7 +87,7 @@ struct BrowseFilters: Equatable {
 
     /// How many are on, for "Filters (3)" and the corner button's badge.
     var activeCount: Int {
-        brands.count + sellers.count + speeds.count + options.values.reduce(0) { $0 + $1.count }
+        brands.count + sellers.count + speeds.count + options.values.reduce(0) { $0 + $1.count } + specs.values.reduce(0) { $0 + $1.count }
             + (minPrice == nil && maxPrice == nil ? 0 : 1)
             + (minRating == nil ? 0 : 1) + (inStock ? 1 : 0) + (onOffer ? 1 : 0) + (express ? 1 : 0)
     }
@@ -99,6 +102,13 @@ struct BrowseFilters: Equatable {
         for (name, wanted) in options where !wanted.isEmpty {
             let values = product.options.first { $0.name == name }?.values ?? []
             if !values.contains(where: { wanted.contains($0) }) { return false }
+        }
+        for (key, wanted) in specs where !wanted.isEmpty {
+            // A key the product's department does not know is read as a bare row, never as everything.
+            let department = product.specsFrom ?? ReferenceData.shared.department(named: product.productType)?.slug
+            let field = ListingRules.shared.field(department, key: key)
+                ?? ListingRules.Field(key: key, label: key, labelAr: key, unit: nil, options: nil, optionsAr: nil)
+            if !SpecValues.of(product, field).contains(where: { wanted.contains($0) }) { return false }
         }
         if !speeds.isEmpty {
             guard let speed = product.deliverySpeed, speeds.contains(speed) else { return false }
@@ -119,6 +129,60 @@ struct BrowseFilters: Equatable {
     }
 }
 
+/// A product's answer for a specification row — `specValue` and
+/// `specValuesOf` in `browse.ts`, rule for rule: digits read as digits, one of
+/// the field's own answers in any case or in Arabic as that answer, a number
+/// written with the field's unit as the number alone; and a variant option
+/// named for the field (its label in either language, its key, or one of its
+/// other names) read as the row.
+enum SpecValues {
+    nonisolated static func value(_ field: ListingRules.Field, _ raw: String) -> String? {
+        var value = PhoneNumber.foldDigits(raw).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !value.isEmpty else { return nil }
+        if let options = field.options, !options.isEmpty {
+            if let english = options.firstIndex(where: { $0.lowercased() == value.lowercased() }) { return options[english] }
+            if let arabic = field.optionsAr?.firstIndex(of: value), arabic < options.count { return options[arabic] }
+        }
+        if let unit = field.unit?.lowercased(), value.lowercased().hasSuffix(unit) {
+            let number = String(value.dropLast(unit.count)).trimmingCharacters(in: .whitespaces)
+            if number.last?.isNumber == true { value = number }
+        }
+        return value
+    }
+
+    nonisolated static func fold(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespaces).lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    nonisolated static func names(_ field: ListingRules.Field) -> Set<String> {
+        Set(([field.key, field.label, field.labelAr] + (field.aliases ?? [])).map(fold))
+    }
+
+    nonisolated static func of(_ product: Product, _ field: ListingRules.Field) -> [String] {
+        var values: [String] = []
+        func add(_ raw: String) {
+            if let value = value(field, raw), !values.contains(value) { values.append(value) }
+        }
+        for row in product.attributes where row.namespace == "spec" && row.key == field.key { add(row.value) }
+        let named = names(field)
+        for option in product.options where named.contains(fold(option.name)) { option.values.forEach(add) }
+        return values
+    }
+
+    /// A field's values as a shopper reads them: its own answers' order, the
+    /// numbers rising, or the most common first.
+    nonisolated static func ordered(_ field: ListingRules.Field, _ values: [FacetValue]) -> [FacetValue] {
+        let options = field.options ?? []
+        let numeric = !values.isEmpty && values.allSatisfy { Double($0.value) != nil && $0.value.allSatisfy { $0.isNumber || $0 == "." } }
+        return values.sorted { left, right in
+            let a = options.firstIndex(of: left.value), b = options.firstIndex(of: right.value)
+            if a != nil || b != nil { return (a ?? options.count) < (b ?? options.count) }
+            if numeric { return (Double(left.value) ?? 0) < (Double(right.value) ?? 0) }
+            return left.count != right.count ? left.count > right.count : left.value.localizedCompare(right.value) == .orderedAscending
+        }
+    }
+}
+
 /// One value a filter can take and how many products carry it.
 struct FacetValue: Hashable, Identifiable {
     let value: String
@@ -135,12 +199,22 @@ struct Facets {
         var id: String { name }
     }
 
+    /// One specification row a subcategory filters by, with what its products say.
+    struct Spec: Identifiable {
+        let field: ListingRules.Field
+        let values: [FacetValue]
+        var id: String { field.key }
+    }
+
     let total: Int
     let brands: [FacetValue]
     let sellers: [FacetValue]
     /// The shipping bands on the page, fastest first.
     let speeds: [FacetValue]
     let options: [Option]
+    /// A subcategory's own filters, every one in its order whether or not
+    /// anything on the page says it yet. Empty outside a subcategory.
+    let specs: [Spec]
     /// The page's cheapest and dearest, whole dinars, for the price range's hint.
     let priceBounds: (min: Int, max: Int)?
     let ratings: [FacetValue]
@@ -148,7 +222,7 @@ struct Facets {
     let onOffer: Int
     let express: Int
 
-    init(_ products: [Product]) {
+    init(_ products: [Product], fields: [ListingRules.Field] = []) {
         func tally(_ values: [String]) -> [FacetValue] {
             var counts: [String: Int] = [:]
             for value in values { counts[value, default: 0] += 1 }
@@ -167,10 +241,19 @@ struct Facets {
         } else {
             priceBounds = nil
         }
+        // An option one of the page's fields reads is that field's filter, not a second chip.
+        let fieldNames = fields.reduce(into: Set<String>()) { $0.formUnion(SpecValues.names($1)) }
         var names: [String] = []
-        for product in products { for option in product.options where !names.contains(option.name) { names.append(option.name) } }
+        for product in products {
+            for option in product.options where !names.contains(option.name) && !fieldNames.contains(SpecValues.fold(option.name)) {
+                names.append(option.name)
+            }
+        }
         options = names.map { name in
             Option(name: name, values: tally(products.flatMap { product in Array(Set(product.options.first { $0.name == name }?.values ?? [])) }))
+        }
+        specs = fields.map { field in
+            Spec(field: field, values: SpecValues.ordered(field, tally(products.flatMap { SpecValues.of($0, field) })))
         }
         let count = products.count
         ratings = [4, 3, 2, 1]
@@ -198,6 +281,8 @@ struct Facets {
 /// pages never narrow by.
 enum FilterGroupKey: Hashable, Identifiable {
     case offers, brand, price, rating, seller, speed
+    /// One of a subcategory's own rows, by its key.
+    case spec(String)
     case option(String)
 
     /// A key from its `id`, the screenshots' hook names a group by.
@@ -210,6 +295,10 @@ enum FilterGroupKey: Hashable, Identifiable {
         case "seller": self = .seller
         case "speed": self = .speed
         default:
+            if id.hasPrefix("spec:") {
+                self = .spec(String(id.dropFirst("spec:".count)))
+                return
+            }
             guard id.hasPrefix("option:") else { return nil }
             self = .option(String(id.dropFirst("option:".count)))
         }
@@ -223,6 +312,7 @@ enum FilterGroupKey: Hashable, Identifiable {
         case .rating: return "rating"
         case .seller: return "seller"
         case .speed: return "speed"
+        case .spec(let key): return "spec:" + key
         case .option(let name): return "option:" + name
         }
     }
@@ -260,6 +350,10 @@ enum FilterGroups {
         if !filters.speeds.isEmpty || facets.narrows(facets.speeds) {
             groups.append(Group(key: .speed, active: filters.speeds.count))
         }
+        // A subcategory's own filters, every one, so its page shows them all.
+        var keys = facets.specs.map(\.field.key)
+        for (key, values) in filters.specs.sorted(by: { $0.key < $1.key }) where !values.isEmpty && !keys.contains(key) { keys.append(key) }
+        for key in keys { groups.append(Group(key: .spec(key), active: filters.specs[key]?.count ?? 0)) }
         var names = facets.options.filter { facets.narrows($0.values) || !(filters.options[$0.name] ?? []).isEmpty }.map(\.name)
         for (name, values) in filters.options.sorted(by: { $0.key < $1.key }) where !values.isEmpty && !names.contains(name) {
             names.append(name)
@@ -282,7 +376,43 @@ enum FilterGroups {
         case .rating: filters.minRating = nil
         case .seller: filters.sellers = []
         case .speed: filters.speeds = []
+        case .spec(let key): filters.specs[key] = nil
         case .option(let name): filters.options[name] = nil
+        }
+    }
+
+    /// Store, Brand and Price, always, in that order — `MAIN_FILTER_GROUPS`.
+    static let main: [FilterGroupKey] = [.seller, .brand, .price]
+
+    enum Page { case subcategory, department, other }
+
+    /// The two rows of chips under a page's title — `chipRows`, rule for
+    /// rule: `main` is always Store, Brand and Price, whether or not they can
+    /// narrow yet; `top` is a subcategory's own filters and the sellers'
+    /// options on its page, nothing on a department's (its subcategories are
+    /// that row), and the other groups elsewhere.
+    static func rows(_ groups: [Group], _ filters: BrowseFilters, page: Page) -> (top: [Group], main: [Group]) {
+        let main = Self.main.map { key in
+            groups.first { $0.key == key } ?? Group(key: key, active: {
+                switch key {
+                case .seller: return filters.sellers.count
+                case .brand: return filters.brands.count
+                case .price: return filters.minPrice == nil && filters.maxPrice == nil ? 0 : 1
+                default: return 0
+                }
+            }())
+        }
+        let rest = groups.filter { !Self.main.contains($0.key) }
+        switch page {
+        case .department: return ([], main)
+        case .subcategory:
+            return (rest.filter { group in
+                switch group.key {
+                case .spec, .option: return true
+                default: return false
+                }
+            }, main)
+        case .other: return (rest, main)
         }
     }
 }
@@ -558,7 +688,15 @@ final class BrowseModel {
         var all = pool
         if isDealsPage { all = all.filter(\.isOnOffer) }
         guard let sub = filters.sub else { return Facets(all) }
-        return Facets(all.filter { $0.subcategory == sub })
+        return Facets(all.filter { $0.subcategory == sub }, fields: pageFields)
+    }
+
+    /// A subcategory's own filters, on the owner's word ("in any subcategory,
+    /// it must show filter options specific to that category only"): its rows
+    /// in `subcategoryFields.ts`, every one — none outside a subcategory.
+    var pageFields: [ListingRules.Field] {
+        guard query == nil, let sub = filters.sub else { return [] }
+        return ListingRules.shared.filterFields(department?.slug, sub: sub)
     }
 
     /// How many of the shelf's products each subcategory holds — the chips under the title.

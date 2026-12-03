@@ -13,6 +13,9 @@ struct ListingRules: Decodable, Sendable {
         let options: [String]?
         /// The same answers in Arabic, in the same order; the English is stored.
         let optionsAr: [String]?
+        /// Other names a seller gives the same thing as a variant's option —
+        /// "Color" for Colour, "Capacity" for Storage — read as this row.
+        var aliases: [String]? = nil
 
         func shown(_ language: Language) -> String { language == .ar ? labelAr : label }
 
@@ -32,6 +35,10 @@ struct ListingRules: Decodable, Sendable {
     }
 
     let attributeSchema: [String: [Field]]
+    /// Each subcategory's own rows, by department and subcategory slug
+    /// (`subcategoryFields.ts`): what the editor adds once the Type names it,
+    /// and the filters its page offers. Optional, for an older `portal.json`.
+    var subcategorySchema: [String: [String: [Field]]]? = nil
     let sellUnits: [String]
     let basePerUnit: [String: Int]
     let dimensionOf: [String: String]
@@ -67,26 +74,57 @@ struct ListingRules: Decodable, Sendable {
 
     // MARK: Specification rows (`attributeSchema.ts`)
 
-    func fields(_ departmentSlug: String?) -> [Field] {
+    /// The department's rows, and with a subcategory that subcategory's own
+    /// after them — `fieldsFor(department, sub)`.
+    func fields(_ departmentSlug: String?, sub: String? = nil) -> [Field] {
         guard let departmentSlug else { return [] }
-        return attributeSchema[departmentSlug] ?? []
+        let own = attributeSchema[departmentSlug] ?? []
+        guard let sub, let extra = subcategorySchema?[departmentSlug]?[sub] else { return own }
+        return own + extra.filter { field in !own.contains { $0.key == field.key } }
+    }
+
+    /// The department's field for a key, its own or one of its
+    /// subcategories', the department's taking their other names — `fieldFor`.
+    func field(_ departmentSlug: String?, key: String) -> Field? {
+        guard let departmentSlug else { return nil }
+        let own = (attributeSchema[departmentSlug] ?? []).first { $0.key == key }
+        let sub = (subcategorySchema?[departmentSlug] ?? [:]).keys.sorted()
+            .lazy.compactMap { self.subcategorySchema?[departmentSlug]?[$0]?.first { $0.key == key } }.first
+        if var own, own.aliases == nil, let aliases = sub?.aliases {
+            own.aliases = aliases
+            return own
+        }
+        return own ?? sub
+    }
+
+    /// A subcategory page's own filters, in its order — `filterFieldsFor`.
+    func filterFields(_ departmentSlug: String?, sub: String?) -> [Field] {
+        guard let departmentSlug, let sub, let rows = subcategorySchema?[departmentSlug]?[sub] else { return [] }
+        return rows.map { field(departmentSlug, key: $0.key) ?? $0 }
+    }
+
+    /// The subcategory a Type answer names, in either language — `subOfType`.
+    func subOfType(_ departmentSlug: String?, _ type: String?) -> String? {
+        let wanted = (type ?? "").trimmingCharacters(in: .whitespaces)
+        guard !wanted.isEmpty, let department = ReferenceData.shared.department(slug: departmentSlug) else { return nil }
+        return department.subs.first { $0.name.lowercased() == wanted.lowercased() || $0.nameAr == wanted }?.slug
     }
 
     /// Rows that are not part of this department's schema, kept and shown: a
     /// schema that deletes merchant data on first save is one nobody uses twice.
-    func freeFormRows(_ attributes: [ProductAttribute], departmentSlug: String?) -> [ProductAttribute] {
-        let known = Set(fields(departmentSlug).map(\.key))
+    func freeFormRows(_ attributes: [ProductAttribute], departmentSlug: String?, sub: String? = nil) -> [ProductAttribute] {
+        let known = Set(fields(departmentSlug, sub: sub).map(\.key))
         return attributes.filter { $0.namespace != "reviews" && !$0.isConditionRow && !($0.namespace == "spec" && known.contains($0.key)) }
     }
 
     /// The schema values written back, everything else exactly as it was; a
     /// blank clears its row rather than storing "".
-    func mergeAttributes(_ attributes: [ProductAttribute], departmentSlug: String?, values: [String: String]) -> [ProductAttribute] {
-        let rest = freeFormRows(attributes, departmentSlug: departmentSlug)
+    func mergeAttributes(_ attributes: [ProductAttribute], departmentSlug: String?, values: [String: String], sub: String? = nil) -> [ProductAttribute] {
+        let rest = freeFormRows(attributes, departmentSlug: departmentSlug, sub: sub)
         /* The review score and the condition are kept as they were: neither is
            the specification form's to write (the condition has its own control). */
         let reviews = attributes.filter { $0.namespace == "reviews" || $0.isConditionRow }
-        let filled = fields(departmentSlug).compactMap { field -> ProductAttribute? in
+        let filled = fields(departmentSlug, sub: sub).compactMap { field -> ProductAttribute? in
             let value = (values[field.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             return value.isEmpty ? nil : ProductAttribute(namespace: "spec", key: field.key, label: field.label, value: value)
         }

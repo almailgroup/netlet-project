@@ -910,8 +910,11 @@ private struct ShippingSection: View {
     private var rules: ListingRules { .shared }
 
     var body: some View {
-        let fields = rules.fields(departmentSlug)
-        let kept = rules.freeFormRows(product.attributes ?? [], departmentSlug: departmentSlug)
+        // The Type chosen names the subcategory, whose own rows follow the
+        // department's — what its page filters by (`subcategoryFields.ts`).
+        let typeSub = rules.subOfType(departmentSlug, specs["type"])
+        let fields = rules.fields(departmentSlug, sub: typeSub)
+        let kept = rules.freeFormRows(product.attributes ?? [], departmentSlug: departmentSlug, sub: typeSub)
         VStack(alignment: .leading, spacing: 12) {
             // A seller's band, or the store's when it says nothing: NetLet
             // promises nothing for a seller.
@@ -947,7 +950,7 @@ private struct ShippingSection: View {
                 if mayEdit {
                     SectionSave(pending: saving) {
                         Task {
-                            let merged = rules.mergeAttributes(product.attributes ?? [], departmentSlug: departmentSlug, values: specs)
+                            let merged = rules.mergeAttributes(product.attributes ?? [], departmentSlug: departmentSlug, values: specs, sub: typeSub)
                             await run { try await $0.call(API.saveProductAttributes, .init(id: product.id, attributes: merged)) }
                         }
                     }

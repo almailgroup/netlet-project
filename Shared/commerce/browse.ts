@@ -19,6 +19,9 @@ import type { Product } from "./types.js";
 import { withPlacement } from "./placement.js";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "./deliverySpeed.js";
 import { brandOf, cleanSearchTerm } from "./search.js";
+import { SPEC_NAMESPACE, fieldFor, type AttributeField } from "./attributeSchema.js";
+import { departmentSlugOf } from "./subcategories.js";
+import { latinDigits } from "./typedQuantity.js";
 
 /* The search itself lives in `search.ts`; re-exported for the callers that
    have always taken it from here. */
@@ -39,6 +42,13 @@ export type BrowseFilters = {
   speeds: DeliverySpeed[];
   /** Selected values per product option, e.g. { Colour: ["Charcoal"] }. */
   options: Record<string, string[]>;
+  /**
+   * Selected values per specification row a subcategory's page filters by,
+   * by the row's key — `{ storage: ["128", "256"] }` (`subcategoryFields.ts`).
+   * A row's value and a variant's option of the same name are one filter
+   * (`specValuesOf`).
+   */
+  specs: Record<string, string[]>;
   minPrice: number | null;
   maxPrice: number | null;
   /** Minimum star rating, e.g. 4 for "4 and up". */
@@ -68,6 +78,7 @@ export const EMPTY_FILTERS: BrowseFilters = {
   sellers: [],
   speeds: [],
   options: {},
+  specs: {},
   minPrice: null,
   maxPrice: null,
   minRating: null,
@@ -191,6 +202,89 @@ function optionPairs(product: Product): [string, string][] {
   );
 }
 
+/* ---------------------------------------------------- specification rows --- */
+
+/** The department whose rows a product's own follow, shown or not. */
+function departmentOfProduct(product: Product): string | null {
+  return product.specsFrom ?? departmentSlugOf(product.productType);
+}
+
+/** A name compared as a seller might have spelled it: case and spaces aside. */
+function foldName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * A recorded answer as a filter groups it: spaces tidied and Arabic-Indic
+ * digits read as digits; one of the field's own answers, typed in any case or
+ * in Arabic, as that answer; and a number given with the field's unit written
+ * after it ("128GB", "128 gb") as the number alone, which is how the editor
+ * records it — so a row's "128" and a variant's "128 GB" are one value. Null
+ * for nothing.
+ */
+export function specValue(field: AttributeField, raw: string): string | null {
+  let value = latinDigits(raw).replace(/\s+/g, " ").trim();
+  if (!value) return null;
+  if (field.options?.length) {
+    const lower = value.toLowerCase();
+    const english = field.options.findIndex(option => option.toLowerCase() === lower);
+    if (english >= 0) return field.options[english];
+    const arabic = field.optionsAr?.findIndex(option => option === value) ?? -1;
+    if (arabic >= 0) return field.options[arabic] ?? value;
+  }
+  if (field.unit) {
+    const unit = field.unit.toLowerCase();
+    if (value.toLowerCase().endsWith(unit)) {
+      const number = value.slice(0, value.length - unit.length).trim();
+      if (/\d$/.test(number)) value = number;
+    }
+  }
+  return value;
+}
+
+/**
+ * What a product says for a field: its specification row, and any variant
+ * option named for the field (its label in either language, its key, or one
+ * of its other names) — so a phone that keeps its storage as variants is
+ * found by the Storage filter as one that keeps it as a row.
+ */
+export function specValuesOf(product: Product, field: AttributeField): string[] {
+  const values = new Set<string>();
+  for (const row of product.attributes) {
+    if (row.namespace !== SPEC_NAMESPACE || row.key !== field.key) continue;
+    const value = specValue(field, row.value);
+    if (value) values.add(value);
+  }
+  const names = new Set([field.key, field.label, field.labelAr, ...(field.aliases ?? [])].map(foldName));
+  for (const option of product.options) {
+    if (!names.has(foldName(option.name))) continue;
+    for (const raw of option.values) {
+      const value = specValue(field, raw);
+      if (value) values.add(value);
+    }
+  }
+  return Array.from(values);
+}
+
+/** Whether a variant option is one of these fields, and so drawn as it. */
+function optionIsField(name: string, fields: AttributeField[]): boolean {
+  const folded = foldName(name);
+  return fields.some(field => [field.key, field.label, field.labelAr, ...(field.aliases ?? [])].some(other => foldName(other) === folded));
+}
+
+/** A field's values in the order a shopper reads them: its own answers', or the numbers' rising, or the most common first. */
+function orderSpecValues(field: AttributeField, values: FacetValue[]): FacetValue[] {
+  const options = field.options ?? [];
+  const numeric = values.length > 0 && values.every(entry => /^\d+(\.\d+)?$/.test(entry.value));
+  return values.slice().sort((left, right) => {
+    const a = options.indexOf(left.value);
+    const b = options.indexOf(right.value);
+    if (a >= 0 || b >= 0) return (a < 0 ? options.length : a) - (b < 0 ? options.length : b);
+    if (numeric) return Number(left.value) - Number(right.value);
+    return right.count - left.count || left.value.localeCompare(right.value);
+  });
+}
+
 /* --------------------------------------------------------------- facets --- */
 
 /**
@@ -203,6 +297,8 @@ export function facetNarrows(values: FacetValue[], total: number): boolean {
 
 export type FacetValue = { value: string; count: number };
 export type OptionFacet = { name: string; values: FacetValue[] };
+/** One specification row a subcategory filters by, with what its products say. */
+export type SpecFacet = { field: AttributeField; values: FacetValue[] };
 
 export type Facets = {
   /** How many products the facets were counted over, so a page can tell whether one value narrows anything. */
@@ -212,6 +308,12 @@ export type Facets = {
   sellers: FacetValue[];
   speeds: FacetValue[];
   options: OptionFacet[];
+  /**
+   * The subcategory's own filters, every one of them in its order whether or
+   * not anything on the page says it yet — on the owner's word, "it should
+   * show all the filters for mobile phones". Empty outside a subcategory.
+   */
+  specs: SpecFacet[];
   /** Absent when nothing is priced, so the page can hide the control. */
   priceBounds: { min: number; max: number } | null;
   ratings: FacetValue[];
@@ -238,13 +340,15 @@ function tally(values: string[]): FacetValue[] {
  * A facet with only one value is dropped: offering "Brand: Sony (12)" on a page
  * where every product is a Sony is a control that cannot change anything.
  */
-export function facetsFor(products: Product[]): Facets {
+export function facetsFor(products: Product[], fields: AttributeField[] = []): Facets {
   const optionValues = new Map<string, string[]>();
   for (const product of products) {
     for (const [name, value] of optionPairs(product)) {
       // A product with nothing to choose has no option dimensions at all, so
       // there is no placeholder name to skip here — see optionsFromVariants.
       if (!name) continue;
+      /* An option one of the page's fields reads is that field's filter, not a second chip. */
+      if (optionIsField(name, fields)) continue;
       optionValues.set(name, [...(optionValues.get(name) ?? []), value]);
     }
   }
@@ -263,6 +367,10 @@ export function facetsFor(products: Product[]): Facets {
       .map(([name, values]) => ({ name, values: tally(values) }))
       .filter((facet) => facet.values.length > 1)
       .sort((left, right) => left.name.localeCompare(right.name)),
+    specs: fields.map((field) => ({
+      field,
+      values: orderSpecValues(field, tally(products.flatMap((product) => specValuesOf(product, field)))),
+    })),
     priceBounds: prices.length ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) } : null,
     // Cumulative — "4 and up" includes the fives — and dropped when the
     // threshold matches everything on the page. A row that cannot remove a
@@ -306,6 +414,13 @@ export function applyFilters(products: Product[], filters: BrowseFilters): Produ
       if (!wanted.length) continue;
       const has = optionPairs(product).some(([optionName, value]) => optionName === name && wanted.includes(value));
       if (!has) return false;
+    }
+
+    for (const [key, wanted] of Object.entries(filters.specs ?? {})) {
+      if (!wanted.length) continue;
+      /* A key the product's department does not know is read as a bare row, never as everything. */
+      const field = fieldFor(departmentOfProduct(product), key) ?? { key, label: key, labelAr: key };
+      if (!specValuesOf(product, field).some((value) => wanted.includes(value))) return false;
     }
 
     const price = priceOf(product);
@@ -372,6 +487,7 @@ export function activeFilterCount(filters: BrowseFilters): number {
     filters.sellers.length +
     filters.speeds.length +
     Object.values(filters.options).reduce((total, values) => total + values.length, 0) +
+    Object.values(filters.specs ?? {}).reduce((total, values) => total + values.length, 0) +
     (filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0) +
     (filters.minRating !== null ? 1 : 0) +
     Number(filters.inStock) +
@@ -383,7 +499,7 @@ export function activeFilterCount(filters: BrowseFilters): number {
 /* --------------------------------------------------------------- groups --- */
 
 /** A group of filters: what one chip in the phone's row names and its sheet draws. */
-export type FilterGroupKey = "offers" | "brand" | "price" | "category" | "rating" | "seller" | "speed" | `option:${string}`;
+export type FilterGroupKey = "offers" | "brand" | "price" | "category" | "rating" | "seller" | "speed" | `spec:${string}` | `option:${string}`;
 
 export type FilterGroup = { key: FilterGroupKey; active: number };
 
@@ -420,6 +536,14 @@ export function filterGroups(facets: Facets, filters: BrowseFilters): FilterGrou
   if (filters.speeds.length || facetNarrows(facets.speeds, facets.total)) {
     groups.push({ key: "speed", active: filters.speeds.length });
   }
+  /* A subcategory's own filters, every one, so its page shows them all. */
+  const specKeys = facets.specs.map(spec => spec.field.key);
+  for (const key of Object.keys(filters.specs ?? {})) {
+    if (filters.specs[key]?.length && !specKeys.includes(key)) specKeys.push(key);
+  }
+  for (const key of specKeys) {
+    groups.push({ key: `spec:${key}`, active: filters.specs?.[key]?.length ?? 0 });
+  }
   const optionNames = [...facets.options.map(option => option.name)];
   for (const name of Object.keys(filters.options)) {
     if (filters.options[name].length && !optionNames.includes(name)) optionNames.push(name);
@@ -441,12 +565,55 @@ export function clearFilterGroup(filters: BrowseFilters, key: FilterGroupKey): B
     case "seller": return { ...filters, sellers: [] };
     case "speed": return { ...filters, speeds: [] };
     default: {
+      if (key.startsWith("spec:")) {
+        const specs = { ...(filters.specs ?? {}) };
+        delete specs[key.slice("spec:".length)];
+        return { ...filters, specs };
+      }
       const name = key.slice("option:".length);
       const options = { ...filters.options };
       delete options[name];
       return { ...filters, options };
     }
   }
+}
+
+/**
+ * The three the owner asked to always find under the page's own row —
+ * "Store, Brand and price" — in that order.
+ */
+export const MAIN_FILTER_GROUPS: readonly FilterGroupKey[] = ["seller", "brand", "price"];
+
+/** How many of a group's values are ticked, whether or not the page can narrow by it. */
+function activeIn(filters: BrowseFilters, key: FilterGroupKey): number {
+  switch (key) {
+    case "seller": return filters.sellers.length;
+    case "brand": return filters.brands.length;
+    case "price": return filters.minPrice !== null || filters.maxPrice !== null ? 1 : 0;
+    default: return 0;
+  }
+}
+
+/**
+ * The phone's two rows of chips under a page's title, on the owner's word:
+ * "compact, in one line … and there should be 3 options below them. Store,
+ * Brand and price. And in any subcategory, it must show filter options
+ * specific to that category only."
+ *
+ * `main` is always Store, Brand and Price, each with how many are ticked,
+ * whether or not the page can narrow by it yet. `top` is the row above
+ * them: on a subcategory's page its own filters (`spec:` groups) and the
+ * sellers' own options it has; on a department's page nothing — the
+ * department's subcategories are that row, which the page draws itself; and
+ * elsewhere (a search, the whole shop, the Deals page) the groups that are
+ * not the main three. Everything is still in the Filter pill's sheet.
+ */
+export function chipRows(groups: FilterGroup[], filters: BrowseFilters, page: "subcategory" | "department" | "other"): { top: FilterGroup[]; main: FilterGroup[] } {
+  const main = MAIN_FILTER_GROUPS.map(key => groups.find(group => group.key === key) ?? { key, active: activeIn(filters, key) });
+  const rest = groups.filter(group => !MAIN_FILTER_GROUPS.includes(group.key));
+  if (page === "department") return { top: [], main };
+  if (page === "subcategory") return { top: rest.filter(group => group.key.startsWith("spec:") || group.key.startsWith("option:")), main };
+  return { top: rest, main };
 }
 
 /* ------------------------------------------------------------------ url --- */
@@ -462,6 +629,7 @@ export function clearFilterGroup(filters: BrowseFilters, key: FilterGroupKey): B
  * "sort" or "brand" cannot collide with the reserved keys.
  */
 const OPTION_PREFIX = "opt.";
+const SPEC_PREFIX = "spec.";
 
 function positiveNumber(raw: string | null): number | null {
   if (raw === null || raw.trim() === "") return null;
@@ -474,7 +642,14 @@ export function filtersFromSearch(search: string, category = "all"): BrowseFilte
   const list = (key: string) => params.getAll(key).flatMap((value) => value.split(",")).filter(Boolean);
 
   const options: Record<string, string[]> = {};
+  const specs: Record<string, string[]> = {};
   for (const [key, value] of Array.from(params.entries())) {
+    if (key.startsWith(SPEC_PREFIX)) {
+      /* A row's key and nothing else: it is matched against the field's own, never shown. */
+      const rowKey = key.slice(SPEC_PREFIX.length);
+      if (/^[a-z0-9]{1,40}$/.test(rowKey)) specs[rowKey] = [...(specs[rowKey] ?? []), ...value.split(",").filter(Boolean)];
+      continue;
+    }
     if (!key.startsWith(OPTION_PREFIX)) continue;
     const name = key.slice(OPTION_PREFIX.length);
     if (!name) continue;
@@ -490,6 +665,7 @@ export function filtersFromSearch(search: string, category = "all"): BrowseFilte
     sellers: list("seller"),
     speeds: list("speed").filter((value): value is DeliverySpeed => (DELIVERY_SPEEDS as readonly string[]).includes(value)),
     options,
+    specs,
     minPrice: positiveNumber(params.get("min")),
     maxPrice: positiveNumber(params.get("max")),
     minRating: rating,
@@ -518,6 +694,9 @@ export function searchFromFilters(filters: BrowseFilters): string {
   if (filters.speeds.length) params.set("speed", filters.speeds.join(","));
   for (const [name, values] of Object.entries(filters.options)) {
     if (values.length) params.set(`${OPTION_PREFIX}${name}`, values.join(","));
+  }
+  for (const [key, values] of Object.entries(filters.specs ?? {})) {
+    if (values.length) params.set(`${SPEC_PREFIX}${key}`, values.join(","));
   }
   if (filters.minPrice !== null) params.set("min", String(filters.minPrice));
   if (filters.maxPrice !== null) params.set("max", String(filters.maxPrice));

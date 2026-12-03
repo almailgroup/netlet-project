@@ -14,7 +14,8 @@
  */
 import { FilterCheckbox, FilterGroup, CollapsibleList } from "./FilterGroup";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
-import { categorySlug, filterGroups, type BrowseFilters, type Facets, type FacetValue, type FilterGroupKey } from "@shared/commerce/browse";
+import { MAIN_FILTER_GROUPS, categorySlug, filterGroups, type BrowseFilters, type Facets, type FacetValue, type FilterGroupKey } from "@shared/commerce/browse";
+import { shownOption } from "@shared/commerce/attributeSchema";
 import { categoryMessageKey } from "@/content/homeLayout";
 import type { DeliverySpeed } from "@shared/commerce/deliverySpeed";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -29,7 +30,7 @@ export function FilterSidebar({ facets, filters, currency, onChange, onSelectCat
   /** One group alone, without its heading — the sheet a chip opens is named for it. */
   only?: FilterGroupKey;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const money = useMoney();
 
   // Price is typed, so it is held locally until it is applied — re-filtering on
@@ -65,8 +66,10 @@ export function FilterSidebar({ facets, filters, currency, onChange, onSelectCat
     return key ? t(key) : value;
   };
 
-  /** One checkbox list of plain values. */
-  const valueList = (values: FacetValue[], selected: string[], set: (next: string[]) => void, label: (value: string) => string = value => value) => (
+  /** One checkbox list of plain values, or a line saying there is nothing to choose yet. */
+  const valueList = (values: FacetValue[], selected: string[], set: (next: string[]) => void, label: (value: string) => string = value => value, empty?: string) => values.length === 0 ? (
+    <p className="py-1 text-[13px] leading-5 ink-muted">{empty ?? t("browse.nothingToChoose")}</p>
+  ) : (
     <CollapsibleList moreLabel={count => t("browse.showAll", { count })} fewerLabel={t("browse.showFewer")}>
       {values.map(entry => (
         <FilterCheckbox
@@ -196,6 +199,22 @@ export function FilterSidebar({ facets, filters, currency, onChange, onSelectCat
           ),
         };
       default: {
+        /* A subcategory's own row (`subcategoryFields.ts`): what its products
+           say, row or variant option, in the field's own words and unit. */
+        if (key.startsWith("spec:")) {
+          const rowKey = key.slice("spec:".length);
+          const spec = facets.specs.find(entry => entry.field.key === rowKey);
+          const selected = filters.specs[rowKey] ?? [];
+          const name = spec ? (locale === "ar" ? spec.field.labelAr : spec.field.label) : rowKey;
+          const values = spec?.values.length ? spec.values : selected.map(value => ({ value, count: 0 }));
+          const shown = (value: string) => spec
+            ? `${shownOption(spec.field, value, locale === "ar")}${spec.field.unit && /\d$/.test(value) ? ` ${spec.field.unit}` : ""}`
+            : value;
+          return {
+            title: name,
+            body: valueList(values, selected, next => onChange({ specs: { ...filters.specs, [rowKey]: next } }), shown, t("browse.specNone", { name: name.toLowerCase() })),
+          };
+        }
         /* Merchant-configured product options — Colour, Size, Ram Size — which
            is where a catalog's genuinely specific filters come from. */
         const name = key.slice("option:".length);
@@ -213,13 +232,23 @@ export function FilterSidebar({ facets, filters, currency, onChange, onSelectCat
 
   const groups = filterGroups(facets, filters).map(group => group.key);
   if (only) {
-    const one = groups.includes(only) ? section(only) : null;
+    /* Store, Brand and Price are always offered, and a subcategory's own
+       filters always drawn, so their sheets open on something to say even
+       where nothing narrows yet. */
+    const always = MAIN_FILTER_GROUPS.includes(only) || only.startsWith("spec:");
+    const one = groups.includes(only) || always ? section(only) : null;
     return one ? <div className="py-3 text-[#0a285a]">{one.body}</div> : null;
   }
   /* The rail keeps its own order: the department first, as a search's
-     results are most often narrowed by it, then what is in each product. */
+     results are most often narrowed by it, then a subcategory's own
+     filters, then what is in each product. */
   const RAIL: FilterGroupKey[] = ["category", "offers", "brand", "seller", "speed", "price", "rating"];
-  const ordered = [...RAIL.filter(key => groups.includes(key)), ...groups.filter(key => key.startsWith("option:"))];
+  const ordered = [
+    ...groups.filter(key => key === "category"),
+    ...groups.filter(key => key.startsWith("spec:")),
+    ...RAIL.filter(key => key !== "category" && groups.includes(key)),
+    ...groups.filter(key => key.startsWith("option:")),
+  ];
   return (
     <div className="text-[#0a285a]">
       {ordered.map(key => {

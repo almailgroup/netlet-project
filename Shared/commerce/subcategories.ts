@@ -174,7 +174,7 @@ export const SUBCATEGORIES: Record<string, Subcategory[]> = {
 };
 
 /** The department's slug for its catalogue name (`productType`), or null. */
-function departmentSlugOf(productType: string | null | undefined): string | null {
+export function departmentSlugOf(productType: string | null | undefined): string | null {
   const name = productType?.trim().toLowerCase();
   if (!name) return null;
   return DEPARTMENTS.find(department => department.name.toLowerCase() === name)?.slug ?? null;

@@ -4,6 +4,7 @@ import {
   applyFilters,
   browse,
   categoryFromSlug,
+  chipRows,
   categorySlug,
   clearFilterGroup,
   EMPTY_FILTERS,
@@ -14,8 +15,10 @@ import {
   searchFromFilters,
   searchTermFrom,
   sortProducts,
+  specValuesOf,
   type BrowseFilters,
 } from "./browse.js";
+import { filterFieldsFor } from "./attributeSchema.js";
 import { MAX_SEARCH_TERM, cleanSearchTerm } from "./search.js";
 import type { Product, ProductVariant } from "./types.js";
 
@@ -241,6 +244,7 @@ describe("filters in the URL", () => {
       sellers: ["Lumen", "Brew"],
       speeds: ["same_day", "next_day"],
       options: { Colour: ["Silver", "Black"], "Ram Size": ["16 GB"] },
+      specs: { storage: ["128", "256"], os: ["iOS"] },
       minPrice: 10,
       maxPrice: 250,
       minRating: 4,
@@ -428,5 +432,91 @@ describe("the term an address carries", () => {
     const term = cleanSearchTerm("😀".repeat(100));
     expect(term.length).toBeLessThanOrEqual(MAX_SEARCH_TERM);
     expect([...term].every(character => character === "😀")).toBe(true);
+  });
+});
+
+describe("a subcategory's own filters", () => {
+  const phones = filterFieldsFor("electronics", "phones");
+  const iphone = product({
+    id: "iphone",
+    productType: "Electronics",
+    vendor: "Gadget Hub",
+    attributes: [
+      { namespace: "spec", key: "os", label: "Operating system", value: "iOS" },
+      { namespace: "spec", key: "network", label: "Network", value: "5g" },
+    ],
+    // Storage kept as variants, written with its unit.
+    options: [{ name: "Capacity", values: ["128GB", "256 GB"] }, { name: "Colour", values: ["Black"] }],
+  });
+  const galaxy = product({
+    id: "galaxy",
+    productType: "Electronics",
+    vendor: "Acme",
+    attributes: [
+      { namespace: "spec", key: "storage", label: "Storage", value: "٢٥٦" },
+      { namespace: "spec", key: "os", label: "Operating system", value: "Android" },
+    ],
+  });
+
+  it("are the subcategory's own rows, every one, in its order", () => {
+    expect(phones.map(field => field.key)).toEqual(["storage", "ram", "screen", "os", "network", "colour"]);
+    const facets = facetsFor([iphone, galaxy], phones);
+    expect(facets.specs.map(spec => spec.field.key)).toEqual(["storage", "ram", "screen", "os", "network", "colour"]);
+    // Even with nothing on the shelf, the filters are all there.
+    expect(facetsFor([], phones).specs.map(spec => spec.field.key)).toEqual(["storage", "ram", "screen", "os", "network", "colour"]);
+    expect(filterGroups(facetsFor([], phones), EMPTY_FILTERS).filter(group => group.key.startsWith("spec:")).map(group => group.key))
+      .toEqual(["spec:storage", "spec:ram", "spec:screen", "spec:os", "spec:network", "spec:colour"]);
+  });
+
+  it("read a row and a variant option of the same thing as one value, its unit and digits aside", () => {
+    const storage = facetsFor([iphone, galaxy], phones).specs.find(spec => spec.field.key === "storage")!;
+    expect(storage.values).toEqual([{ value: "128", count: 1 }, { value: "256", count: 2 }]);
+    expect(specValuesOf(iphone, phones.find(field => field.key === "network")!)).toEqual(["5G"]);
+    // The option read as Storage is not drawn as a chip of its own; Colour is the colour filter.
+    expect(facetsFor([iphone, galaxy], phones).options.map(option => option.name)).toEqual([]);
+  });
+
+  it("narrow by what a product says, row or option", () => {
+    const filters: BrowseFilters = { ...EMPTY_FILTERS, specs: { storage: ["128"] } };
+    expect(applyFilters([iphone, galaxy], filters).map(p => p.id)).toEqual(["iphone"]);
+    expect(applyFilters([iphone, galaxy], { ...EMPTY_FILTERS, specs: { storage: ["256"], os: ["Android"] } }).map(p => p.id)).toEqual(["galaxy"]);
+    expect(activeFilterCount({ ...EMPTY_FILTERS, specs: { storage: ["128", "256"], os: ["iOS"] } })).toBe(3);
+    expect(clearFilterGroup({ ...EMPTY_FILTERS, specs: { storage: ["128"], os: ["iOS"] } }, "spec:storage").specs).toEqual({ os: ["iOS"] });
+  });
+
+  it("live in the address as spec.<key>, and only a row's key is read", () => {
+    const query = searchFromFilters({ ...EMPTY_FILTERS, sub: "phones", specs: { storage: ["128", "256"] } });
+    expect(query).toBe("?sub=phones&spec.storage=128%2C256");
+    expect(filtersFromSearch(query).specs).toEqual({ storage: ["128", "256"] });
+    expect(filtersFromSearch("?spec.%3Cb%3E=1&spec.os=iOS").specs).toEqual({ os: ["iOS"] });
+  });
+});
+
+describe("the phone's two rows of chips", () => {
+  const facets = facetsFor(catalog);
+  const groups = filterGroups(facets, EMPTY_FILTERS);
+
+  it("always has Store, Brand and Price below, in that order, whether or not they can narrow", () => {
+    for (const page of ["department", "subcategory", "other"] as const) {
+      expect(chipRows(groups, EMPTY_FILTERS, page).main.map(group => group.key)).toEqual(["seller", "brand", "price"]);
+    }
+    const nothing = filterGroups(facetsFor([]), EMPTY_FILTERS);
+    expect(chipRows(nothing, { ...EMPTY_FILTERS, sellers: ["Acme"] }, "other").main).toEqual([
+      { key: "seller", active: 1 },
+      { key: "brand", active: 0 },
+      { key: "price", active: 0 },
+    ]);
+  });
+
+  it("leaves a department's top row to its subcategories, and gives a subcategory its own filters", () => {
+    expect(chipRows(groups, EMPTY_FILTERS, "department").top).toEqual([]);
+    const phones = filterGroups(facetsFor([], filterFieldsFor("electronics", "phones")), EMPTY_FILTERS);
+    expect(chipRows(phones, EMPTY_FILTERS, "subcategory").top.map(group => group.key))
+      .toEqual(["spec:storage", "spec:ram", "spec:screen", "spec:os", "spec:network", "spec:colour"]);
+    // Elsewhere, the groups that are not the main three.
+    const top = chipRows(groups, EMPTY_FILTERS, "other").top.map(group => group.key);
+    expect(top).not.toContain("seller");
+    expect(top).not.toContain("brand");
+    expect(top).not.toContain("price");
   });
 });

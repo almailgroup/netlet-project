@@ -50,6 +50,7 @@ import {
   productsInCategory,
   BROWSE_SORTS,
   clearFilterGroup,
+  chipRows,
   filterGroups,
   type BrowseFilters,
   type BrowseSort,
@@ -60,6 +61,7 @@ import { ALL_DEPARTMENTS, SHOP_DEPARTMENTS, hiddenFromShop } from "@shared/comme
 import { categoryMessageKey } from "@/content/homeLayout";
 import { departmentMeta, privatePageMeta, refurbishedMeta } from "@shared/seo";
 import { findSubcategory, subcategoriesOf, subcategoryName } from "@shared/commerce/subcategories";
+import { filterFieldsFor, shownOption, type AttributeField } from "@shared/commerce/attributeSchema";
 import { occasionFromSlug, productsForOccasion } from "@shared/commerce/occasions";
 import { curatedProducts, occasionName } from "@shared/commerce/occasionDesk";
 import { OccasionBanner } from "@/components/home/ProductShelf";
@@ -90,7 +92,7 @@ const SORT_LABELS: Record<BrowseSort, MessageKey> = {
 
 /* Each filter group's picture on its chip, after the owner's reference: a
    tag for brands, a note for price, a badge for offers. */
-const GROUP_ICONS: Record<Exclude<FilterGroupKey, `option:${string}`>, LucideIcon> = {
+const GROUP_ICONS: Record<Exclude<FilterGroupKey, `option:${string}` | `spec:${string}`>, LucideIcon> = {
   offers: BadgePercent,
   brand: Tag,
   price: Banknote,
@@ -240,9 +242,22 @@ export default function Category() {
    */
   const dealsPage = onDeals;
   const shownFilters = useMemo(() => (dealsPage ? { ...filters, onOffer: false } : filters), [dealsPage, filters]);
+  /*
+   * A subcategory's own filters, on the owner's word ("in any subcategory, it
+   * must show filter options specific to that category only"): its rows in
+   * `subcategoryFields.ts`, every one whether or not a product says it yet.
+   */
+  const subDepartment = SHOP_DEPARTMENTS.find(entry => entry.slug === slug)?.slug ?? null;
+  const pageFields = useMemo<AttributeField[]>(
+    () => (!onSearchPage && !searching && filters.sub ? filterFieldsFor(subDepartment, filters.sub) : []),
+    [onSearchPage, searching, filters.sub, subDepartment],
+  );
+  /* A row's value as a page prints it: one of its answers in the page's language, and its unit after a number. */
+  const specShown = (field: AttributeField, value: string) =>
+    `${shownOption(field, value, locale === "ar")}${field.unit && /\d$/.test(value) ? ` ${field.unit}` : ""}`;
   const facets = useMemo(
-    () => facetsFor(searching ? matched : dealsPage ? applyFilters(inPage, { ...EMPTY_FILTERS, onOffer: true }) : inPage),
-    [searching, matched, inPage, dealsPage],
+    () => facetsFor(searching ? matched : dealsPage ? applyFilters(inPage, { ...EMPTY_FILTERS, onOffer: true }) : inPage, pageFields),
+    [searching, matched, inPage, dealsPage, pageFields],
   );
 
   /*
@@ -353,6 +368,18 @@ export default function Category() {
     setQueryString(query);
   };
 
+  /*
+   * A subcategory is a page of its own, with its own filters: a press on one
+   * goes there as a new page, so Back comes back to the department, and the
+   * rows the last subcategory filtered by do not follow it.
+   */
+  const openSub = (sub: string | null) => {
+    if ((sub ?? null) === (filters.sub ?? null)) return;
+    const query = searchWithTerm({ ...filters, sub, specs: {} }, term);
+    navigate(`${basePath}${query}`);
+    setQueryString(query);
+  };
+
   const selectCategory = (nextCategory: string) => {
     // Switching department drops the old one's filters: a brand that existed in
     // Electronics rarely exists in Grocery, and carrying it over lands the
@@ -398,6 +425,14 @@ export default function Category() {
       label: `${name}: ${value}`,
       clear: () => setFilters({ options: { ...filters.options, [name]: values.filter(entry => entry !== value) } }),
     }))),
+    ...Object.entries(filters.specs).flatMap(([key, values]) => {
+      const field = facets.specs.find(spec => spec.field.key === key)?.field ?? null;
+      return values.map(value => ({
+        key: `spec-${key}-${value}`,
+        label: field ? `${locale === "ar" ? field.labelAr : field.label}: ${specShown(field, value)}` : value,
+        clear: () => setFilters({ specs: { ...filters.specs, [key]: values.filter(entry => entry !== value) } }),
+      }));
+    }),
     ...(filters.minPrice !== null || filters.maxPrice !== null ? [{
       key: "price",
       label: filters.minPrice !== null && filters.maxPrice !== null
@@ -439,18 +474,32 @@ export default function Category() {
   const chipLabel = (key: FilterGroupKey) => {
     switch (key) {
       case "offers": return t("browse.chipOffers");
-      case "brand": return t("browse.brand");
+      case "brand": return t("browse.chipBrand");
       case "price": return t("browse.price");
       case "category": return t("browse.category");
       case "rating": return t("browse.chipRating");
       case "seller": return t("browse.seller");
       case "speed": return t("browse.deliverySpeed");
-      default: return key.slice("option:".length);
+      default: {
+        if (key.startsWith("spec:")) {
+          const field = facets.specs.find(spec => `spec:${spec.field.key}` === key)?.field;
+          return field ? (locale === "ar" ? field.labelAr : field.label) : key.slice("spec:".length);
+        }
+        return key.slice("option:".length);
+      }
     }
   };
   /* A sheet's title is the group's full name where the chip's is short. */
   const groupTitle = (key: FilterGroupKey) =>
-    key === "offers" ? t("browse.offers") : key === "rating" ? t("browse.rating") : chipLabel(key);
+    key === "offers" ? t("browse.offers") : key === "rating" ? t("browse.rating") : key === "brand" ? t("browse.brand") : chipLabel(key);
+  /*
+   * The phone's two rows, on the owner's word: on a department's page its
+   * subcategories, compact and in one line that scrolls; on a subcategory's
+   * its own filters; and always Store, Brand and Price under them.
+   */
+  const onSubPage = pageFields.length > 0;
+  const pageKind = onSubPage ? "subcategory" : subChips.length && !filters.sub ? "department" : "other";
+  const rows = chipRows(groups, shownFilters, pageKind);
   const openGroup = sheet?.kind === "filters" ? sheet.group : null;
   const openGroupActive = openGroup ? groups.find(group => group.key === openGroup)?.active ?? 0 : 0;
   const sortSelect = (className: string) => (
@@ -555,14 +604,15 @@ export default function Category() {
           </nav>
         ) : null}
 
-        {/* The department's subcategories, on the owner's word: the ones with
-            something on this shelf, and the one the address names — a press
-            narrows the page to it and "All" widens it again. */}
-        {subChips.length ? (
+        {/* The department's subcategories, on the owner's word ("compact, in
+            one line, where you can scroll through them"): the ones with
+            something on this shelf. A press opens the subcategory as a page of
+            its own, with its own filters, and Back comes back here. */}
+        {subChips.length && !filters.sub ? (
           <div
             role="group"
             aria-label={t("categories.subcategories")}
-            className="-mx-4 -mt-2 mb-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            className="-mx-4 -mt-2 mb-1 flex gap-2 overflow-x-auto overflow-y-hidden px-4 py-1.5 [scrollbar-width:none] lg:mx-0 lg:px-0"
           >
             {[null, ...subChips].map(entry => {
               const pressed = (entry?.slug ?? null) === (filters.sub ?? null);
@@ -572,12 +622,12 @@ export default function Category() {
                   key={entry?.slug ?? "all"}
                   type="button"
                   aria-pressed={pressed}
-                  onClick={() => setFilters({ sub: entry?.slug ?? null })}
-                  className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[14px] font-semibold ${
+                  onClick={() => openSub(entry?.slug ?? null)}
+                  className={`compact-chip flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold ${
                     pressed ? "border-[#0a285a] bg-[#0a285a] text-white hover:bg-[#0d3372]" : "border-[#d5dfeb] bg-white text-[#0a285a] hover:bg-[#f0f2f5]"
                   }`}
                 >
-                  {entry ? subcategoryName(entry, locale === "ar") : t("categories.allSub")}
+                  <span className="whitespace-nowrap">{entry ? subcategoryName(entry, locale === "ar") : t("categories.allSub")}</span>
                   <span className={pressed ? "text-white/80" : "ink-muted"}>{count}</span>
                 </button>
               );
@@ -585,33 +635,64 @@ export default function Category() {
           </div>
         ) : null}
 
-        {/* The filter groups as chips, the owner's reference: each opens its
-            own group, and one with something ticked says how many. */}
-        {!wide && groups.length ? (
+        {/* The row above Store, Brand and Price: a subcategory's own filters,
+            or elsewhere the groups that are not those three — compact, one
+            line, each opening its own group. */}
+        {!wide && rows.top.length ? (
           <div
             role="group"
-            aria-label={t("browse.filterBy")}
-            className="-mx-4 -mt-1 mb-1 flex gap-2 overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none]"
+            aria-label={onSubPage ? t("browse.subFilters", { name: title }) : t("browse.moreFilters")}
+            className="-mx-4 -mt-2 mb-1 flex gap-2 overflow-x-auto overflow-y-hidden px-4 py-1.5 [scrollbar-width:none]"
           >
-            {groups.map(group => {
-              const Icon = group.key.startsWith("option:") ? SlidersHorizontal : GROUP_ICONS[group.key as keyof typeof GROUP_ICONS];
+            {rows.top.map(group => {
               const on = group.active > 0;
               return (
                 <button
                   key={group.key}
                   type="button"
                   aria-haspopup="dialog"
+                  aria-label={on ? `${chipLabel(group.key)}, ${group.active}` : undefined}
                   onClick={() => setSheet({ kind: "filters", group: group.key })}
-                  className={`filter-chip flex h-11 shrink-0 items-center gap-2 rounded-full border ps-3.5 pe-3 text-[14px] text-[#0a285a] ${
+                  className={`filter-chip compact-chip flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border ps-3 pe-2.5 text-[13px] text-[#0a285a] ${
                     on ? "border-[#0a285a] bg-[#eef2f8] font-bold hover:bg-[#0a285a]/[.06]" : "border-[#d5dfeb] bg-white font-semibold hover:bg-[#f0f2f5]"
                   }`}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden />
                   <span dir="auto" className="whitespace-nowrap">{chipLabel(group.key)}</span>
                   {on ? (
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#0a285a] px-1.5 text-[12px] font-bold text-white">{group.active}</span>
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#0a285a] px-1.5 text-[11px] font-bold text-white">{group.active}</span>
                   ) : null}
-                  <ChevronDown className="size-4 shrink-0 ink-muted" aria-hidden />
+                  <ChevronDown className="size-3.5 shrink-0 ink-muted" aria-hidden />
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Store, Brand and Price, always, on the owner's word: three equal
+            chips under the row above, each opening its own group. */}
+        {!wide ? (
+          <div role="group" aria-label={t("browse.filterBy")} className="mb-1 grid grid-cols-3 gap-2 py-1.5">
+            {rows.main.map(group => {
+              const Icon = GROUP_ICONS[group.key as keyof typeof GROUP_ICONS];
+              const on = group.active > 0;
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={on ? `${chipLabel(group.key)}, ${group.active}` : undefined}
+                  onClick={() => setSheet({ kind: "filters", group: group.key })}
+                  className={`filter-chip compact-chip flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-[13px] text-[#0a285a] ${
+                    on ? "border-[#0a285a] bg-[#eef2f8] font-bold hover:bg-[#0a285a]/[.06]" : "border-[#d5dfeb] bg-white font-semibold hover:bg-[#f0f2f5]"
+                  }`}
+                >
+                  <Icon className="size-3.5 shrink-0 max-[359px]:hidden" aria-hidden />
+                  <span className="truncate">{chipLabel(group.key)}</span>
+                  {on ? (
+                    <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[#0a285a] px-1.5 text-[11px] font-bold text-white">{group.active}</span>
+                  ) : (
+                    <ChevronDown className="size-3.5 shrink-0 ink-muted" aria-hidden />
+                  )}
                 </button>
               );
             })}

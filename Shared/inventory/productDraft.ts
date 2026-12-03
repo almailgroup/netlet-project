@@ -11,7 +11,7 @@
  * looking for which of nine boxes is wrong.
  */
 import { acceptableImageUrl } from "../commerce/media.js";
-import { SPEC_NAMESPACE, fieldFor, mergeAttributes, type Attribute } from "../commerce/attributeSchema.js";
+import { SPEC_NAMESPACE, fieldFor, mergeAttributes, subOfType, type Attribute } from "../commerce/attributeSchema.js";
 import type { MessageKey } from "../i18n/dictionary.js";
 
 /** Three decimal places, because the dinar has three. Matches the router. */
@@ -200,7 +200,8 @@ export function openingSpecs(
   }
   const stated = (warranty ?? "").trim();
   if (stated) values.warranty = stated;
-  const rows = mergeAttributes([], departmentSlug, values);
+  /* A row the product's Type's subcategory asks — a phone's screen size — is kept as its schema's. */
+  const rows = mergeAttributes([], departmentSlug, values, subOfType(departmentSlug, values.type));
   if (stated && !fieldFor(departmentSlug, "warranty")) {
     rows.push({ namespace: SPEC_NAMESPACE, key: "warranty", label: "Warranty", value: stated });
   }

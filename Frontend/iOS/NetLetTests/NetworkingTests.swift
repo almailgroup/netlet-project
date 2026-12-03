@@ -294,6 +294,54 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(filters.activeCount, 2)
     }
 
+    /// A subcategory's own filters and the two rows of chips — `browse.ts`'s
+    /// `filterFieldsFor`, `specValue` and `chipRows`, on its cases: every row
+    /// in its order whether or not a product says it yet, one value for a row
+    /// and a variant written with its unit or in Arabic digits, and Store,
+    /// Brand and Price always under the row above.
+    func testASubcategoryHasItsOwnFiltersAndTheThreeBelow() async throws {
+        let phones = ListingRules.shared.filterFields("electronics", sub: "phones")
+        XCTAssertEqual(phones.map(\.key), ["storage", "ram", "screen", "os", "network", "colour"])
+        XCTAssertTrue(phones.first?.aliases?.contains("Capacity") == true, "the department's storage takes the subcategory's other names")
+        XCTAssertEqual(ListingRules.shared.subOfType("electronics", "Mobile phones"), "phones")
+        XCTAssertEqual(ListingRules.shared.subOfType("electronics", "الهواتف"), "phones")
+        XCTAssertTrue(ListingRules.shared.fields("electronics", sub: "phones").contains { $0.key == "screen" })
+        XCTAssertFalse(ListingRules.shared.fields("electronics").contains { $0.key == "screen" })
+
+        let storage = try XCTUnwrap(phones.first { $0.key == "storage" })
+        let network = try XCTUnwrap(phones.first { $0.key == "network" })
+        XCTAssertEqual(SpecValues.value(storage, "128GB"), "128")
+        XCTAssertEqual(SpecValues.value(storage, "256 gb"), "256")
+        XCTAssertEqual(SpecValues.value(storage, "٢٥٦"), "256")
+        XCTAssertEqual(SpecValues.value(network, "5g"), "5G")
+        XCTAssertNil(SpecValues.value(storage, "   "))
+        XCTAssertTrue(SpecValues.names(storage).contains("capacity"))
+        let ordered = SpecValues.ordered(storage, [FacetValue(value: "256", count: 2), FacetValue(value: "128", count: 1)])
+        XCTAssertEqual(ordered.map(\.value), ["128", "256"], "numbers rise")
+
+        // Even with nothing on the shelf, every filter is there.
+        let empty = Facets([], fields: phones)
+        XCTAssertEqual(empty.specs.map(\.field.key), ["storage", "ram", "screen", "os", "network", "colour"])
+        let groups = FilterGroups.of(empty, BrowseFilters())
+        let rows = FilterGroups.rows(groups, BrowseFilters(), page: .subcategory)
+        XCTAssertEqual(rows.top.map(\.key.id), ["spec:storage", "spec:ram", "spec:screen", "spec:os", "spec:network", "spec:colour"])
+        XCTAssertEqual(rows.main.map(\.key), [.seller, .brand, .price], "Store, Brand and Price, always")
+
+        let products = try await client.call(API.products, .init(first: 24))
+        let shelf = FilterGroups.of(Facets(products), BrowseFilters())
+        XCTAssertEqual(FilterGroups.rows(shelf, BrowseFilters(), page: .department).top, [], "a department's row is its subcategories")
+        XCTAssertFalse(FilterGroups.rows(shelf, BrowseFilters(), page: .other).top.contains { [.seller, .brand, .price].contains($0.key) })
+
+        var filters = BrowseFilters()
+        filters.specs["storage"] = ["128", "256"]
+        filters.sellers = ["Acme"]
+        XCTAssertEqual(filters.activeCount, 3)
+        XCTAssertEqual(FilterGroups.rows(FilterGroups.of(empty, filters), filters, page: .subcategory).main.first?.active, 1)
+        FilterGroups.clear(.spec("storage"), in: &filters)
+        XCTAssertNil(filters.specs["storage"])
+        XCTAssertEqual(FilterGroupKey(id: "spec:storage"), .spec("storage"))
+    }
+
     /// The pieces the PDF audit added: fraud watch, the placement calendar,
     /// the model's import filing, past sizes and "Find similar".
     func testTheRequirementFixesDecode() async throws {

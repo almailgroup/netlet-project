@@ -99,6 +99,7 @@ import { MAX_PHOTO_CHARS, PHOTO_MAX_EDGE } from "../../../Shared/commerce/photoS
 import { FULFILMENT_STATES, nextStates } from "../../../Shared/commerce/fulfilment.js";
 import { MAX_BANK_REFERENCE } from "../../../Shared/commerce/payoutRuns.js";
 import { ATTRIBUTE_SCHEMA } from "../../../Shared/commerce/attributeSchema.js";
+import { SUBCATEGORY_FIELDS } from "../../../Shared/commerce/subcategoryFields.js";
 import { BASE_PER_UNIT, CANONICAL, DIMENSION_OF, SELL_UNITS } from "../../../Shared/commerce/units.js";
 import { STOCK_REASONS } from "../../../Shared/inventory/stockMoves.js";
 import { BY_CLASS, SIZE_CLASSES } from "../../../Shared/commerce/vehicle.js";
@@ -423,7 +424,7 @@ export function buildResources(): Record<string, string> {
          plans' lengths and the ceilings, and the size
          chart's measures with their bounds. */
       editor: {
-        attributeSchema: ATTRIBUTE_SCHEMA, sellUnits: SELL_UNITS, basePerUnit: BASE_PER_UNIT, dimensionOf: DIMENSION_OF,
+        attributeSchema: ATTRIBUTE_SCHEMA, subcategorySchema: SUBCATEGORY_FIELDS, sellUnits: SELL_UNITS, basePerUnit: BASE_PER_UNIT, dimensionOf: DIMENSION_OF,
         canonical: CANONICAL, stockReasons: STOCK_REASONS, sizeClasses: SIZE_CLASSES, vehicleByClass: BY_CLASS,
         deliverySpeeds: DELIVERY_SPEEDS, addonKinds: ADDON_KINDS, warrantyMonths: WARRANTY_MONTHS, maxAddons: MAX_ADDONS, addonNameMax: ADDON_NAME_MAX, optionNameMax: OPTION_NAME_MAX, optionValueMax: OPTION_VALUE_MAX,
         measures: MEASURES, measureBounds: MEASURE_BOUNDS, maxSizes: MAX_SIZES, maxSizeLabel: MAX_SIZE_LABEL,

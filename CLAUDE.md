@@ -10721,6 +10721,55 @@ own group with focus on its Close, a ticked seller counting on its chip and
 lighting the dot, Sort writing `?sort=` and closing, the pill 12px over the
 tab bar, axe clean with each sheet open, no sideways scroll.
 
+**The chips are two compact rows now, and a subcategory has filters of its
+own — on the owner's word** (three screenshots of the app: "Filter option
+should be compact, it should be in one line, where you can scroll through
+them horizontally. And there should be 3 options below them. Store, Brand and
+price. And in any subcategory, it must show filter options specific to that
+category only. So for mobile phones … it should show all the filters for
+mobile phones"). `chipRows` (`browse.ts`; the app's `FilterGroups.rows`) is
+the rule: **below**, always Store, Brand and Price, three equal chips, each
+with how many are ticked, whether or not the page can narrow by it yet
+(`MAIN_FILTER_GROUPS`; their sheets say "Nothing to choose from here yet"
+rather than opening empty). **Above**, one line that scrolls sideways, 34px
+chips answering a thumb over 44 (`.compact-chip`; the app's padding): on a
+department's page its subcategories, a press opening the subcategory **as a
+page of its own** (pushed, so Back returns to the department; the app pushes
+`.subcategory`); on a subcategory's page its own filters and none of its
+siblings; elsewhere — a search, the whole shop, Deals — the groups that are
+not the three. Everything is still in the Filter pill's sheet and the wide
+screen's sidebar, where a subcategory's own filters follow the department.
+"Seller" reads "Store" (`browse.seller`), and the Brand chip "الماركة" in
+Arabic (`browse.chipBrand`) so three fit at 320.
+
+**A subcategory's own filters are rows in `subcategoryFields.ts`**, a few
+for every subcategory of every department — a phone's storage, memory,
+screen size, operating system, network and colour; a camera's type,
+megapixels and connection; a fragrance's concentration — each with both
+labels, a unit or its answers in both languages where they are few. Its page
+draws every one in that order, even with nothing on the shelf, which is how
+the owner found Mobile phones. **The product editor offers them once the
+product's Type names the subcategory** (`fieldsFor(department, sub)`,
+`subOfType`, both editors and `openingSpecs`), or the filters would have
+nothing to read. A key means one thing inside a department, a department's
+row and a subcategory's alike (`fieldFor` finds either, so a product page
+labels a phone's screen size without knowing it is a phone;
+`subcategoryFields.test.ts` holds it). **A variant's option counts as the
+row it names** (`specValuesOf`: the option named the field's label in either
+language, its key or one of its `aliases` — "Capacity", "Color"), so a phone
+sold in 128 and 256 GB is found by the Storage filter, and no second chip is
+drawn for the option; a value is read as the editor records it — "128GB",
+"128 gb" and "١٢٨" are 128, "5g" is 5G. The filters live in the address
+(`spec.<key>`, a row's key and nothing else). The app reads the table from
+`portal.json` (`ListingRules.subcategorySchema`, `SpecValues`, on the
+TypeScript's cases in `testASubcategoryHasItsOwnFiltersAndTheThreeBelow`),
+and `BrowseChipsUITests` opens Mobile phones with nothing on its shelf in
+both languages. Walked at 320 and 390 in both languages and 1440: the
+department's one line of subcategories, a press opening Mobile phones as a
+page with its six filters over Store, Brand and Price, Back returning, the
+Store sheet listing its stores, the wide sidebar leading with the
+subcategory's filters, axe clean and no sideways scroll.
+
 **The Deals tab opens the Deals page, drawn after the owner's picture** ("add
 a new deals page just like shown in the image"): the whole shop narrowed to
 what is on offer (`/category/all?offer=1`, the address the footer's "On offer"

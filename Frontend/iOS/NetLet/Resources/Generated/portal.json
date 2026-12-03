@@ -1113,6 +1113,2268 @@
         }
       ]
     },
+    "subcategorySchema": {
+      "electronics": {
+        "phones": [
+          {
+            "key": "storage",
+            "label": "Storage",
+            "labelAr": "السعة التخزينية",
+            "unit": "GB",
+            "aliases": [
+              "Capacity",
+              "السعة",
+              "التخزين"
+            ]
+          },
+          {
+            "key": "ram",
+            "label": "Memory",
+            "labelAr": "الذاكرة",
+            "unit": "GB",
+            "aliases": [
+              "RAM",
+              "Ram Size",
+              "الرام"
+            ]
+          },
+          {
+            "key": "screen",
+            "label": "Screen size",
+            "labelAr": "حجم الشاشة",
+            "unit": "in",
+            "aliases": [
+              "Screen",
+              "Display",
+              "الشاشة"
+            ]
+          },
+          {
+            "key": "os",
+            "label": "Operating system",
+            "labelAr": "نظام التشغيل",
+            "aliases": [
+              "OS"
+            ]
+          },
+          {
+            "key": "network",
+            "label": "Network",
+            "labelAr": "الشبكة",
+            "options": [
+              "4G",
+              "5G"
+            ],
+            "optionsAr": [
+              "4G",
+              "5G"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "tablets": [
+          {
+            "key": "storage",
+            "label": "Storage",
+            "labelAr": "السعة التخزينية",
+            "unit": "GB",
+            "aliases": [
+              "Capacity",
+              "السعة",
+              "التخزين"
+            ]
+          },
+          {
+            "key": "ram",
+            "label": "Memory",
+            "labelAr": "الذاكرة",
+            "unit": "GB",
+            "aliases": [
+              "RAM",
+              "Ram Size",
+              "الرام"
+            ]
+          },
+          {
+            "key": "screen",
+            "label": "Screen size",
+            "labelAr": "حجم الشاشة",
+            "unit": "in",
+            "aliases": [
+              "Screen",
+              "Display",
+              "الشاشة"
+            ]
+          },
+          {
+            "key": "os",
+            "label": "Operating system",
+            "labelAr": "نظام التشغيل",
+            "aliases": [
+              "OS"
+            ]
+          },
+          {
+            "key": "cellular",
+            "label": "Connection",
+            "labelAr": "الاتصال",
+            "options": [
+              "Wi-Fi only",
+              "Wi-Fi + Cellular"
+            ],
+            "optionsAr": [
+              "واي فاي فقط",
+              "واي فاي وشبكة خلوية"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "computers": [
+          {
+            "key": "processor",
+            "label": "Processor",
+            "labelAr": "المعالج",
+            "aliases": [
+              "CPU"
+            ]
+          },
+          {
+            "key": "ram",
+            "label": "Memory",
+            "labelAr": "الذاكرة",
+            "unit": "GB",
+            "aliases": [
+              "RAM",
+              "Ram Size",
+              "الرام"
+            ]
+          },
+          {
+            "key": "storage",
+            "label": "Storage",
+            "labelAr": "السعة التخزينية",
+            "unit": "GB",
+            "aliases": [
+              "Capacity",
+              "السعة",
+              "التخزين"
+            ]
+          },
+          {
+            "key": "screen",
+            "label": "Screen size",
+            "labelAr": "حجم الشاشة",
+            "unit": "in",
+            "aliases": [
+              "Screen",
+              "Display",
+              "الشاشة"
+            ]
+          },
+          {
+            "key": "os",
+            "label": "Operating system",
+            "labelAr": "نظام التشغيل",
+            "aliases": [
+              "OS"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "audio": [
+          {
+            "key": "connection",
+            "label": "Connection",
+            "labelAr": "التوصيل",
+            "options": [
+              "Wired",
+              "Wireless"
+            ],
+            "optionsAr": [
+              "سلكي",
+              "لاسلكي"
+            ]
+          },
+          {
+            "key": "anc",
+            "label": "Noise cancelling",
+            "labelAr": "عزل الضوضاء",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "optionsAr": [
+              "نعم",
+              "لا"
+            ]
+          },
+          {
+            "key": "battery",
+            "label": "Battery life",
+            "labelAr": "عمر البطارية",
+            "unit": "h"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "wearables": [
+          {
+            "key": "workswith",
+            "label": "Works with",
+            "labelAr": "يعمل مع",
+            "options": [
+              "iPhone",
+              "Android",
+              "iPhone and Android"
+            ],
+            "optionsAr": [
+              "آيفون",
+              "أندرويد",
+              "آيفون وأندرويد"
+            ]
+          },
+          {
+            "key": "screen",
+            "label": "Screen size",
+            "labelAr": "حجم الشاشة",
+            "unit": "in",
+            "aliases": [
+              "Screen",
+              "Display",
+              "الشاشة"
+            ]
+          },
+          {
+            "key": "battery",
+            "label": "Battery life",
+            "labelAr": "عمر البطارية",
+            "unit": "h"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "tv": [
+          {
+            "key": "screen",
+            "label": "Screen size",
+            "labelAr": "حجم الشاشة",
+            "unit": "in",
+            "aliases": [
+              "Screen",
+              "Display",
+              "الشاشة"
+            ]
+          },
+          {
+            "key": "resolution",
+            "label": "Resolution",
+            "labelAr": "الدقة",
+            "options": [
+              "HD",
+              "Full HD",
+              "4K",
+              "8K"
+            ],
+            "optionsAr": [
+              "HD",
+              "Full HD",
+              "4K",
+              "8K"
+            ]
+          },
+          {
+            "key": "smarttv",
+            "label": "Smart TV",
+            "labelAr": "تلفاز ذكي",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "optionsAr": [
+              "نعم",
+              "لا"
+            ]
+          }
+        ],
+        "cameras": [
+          {
+            "key": "cameratype",
+            "label": "Camera type",
+            "labelAr": "نوع الكاميرا",
+            "options": [
+              "Mirrorless",
+              "DSLR",
+              "Compact",
+              "Action",
+              "Instant",
+              "Security",
+              "Drone"
+            ],
+            "optionsAr": [
+              "بدون مرآة",
+              "DSLR",
+              "مدمجة",
+              "رياضية",
+              "فورية",
+              "مراقبة",
+              "درون"
+            ]
+          },
+          {
+            "key": "megapixels",
+            "label": "Megapixels",
+            "labelAr": "الميغابكسل",
+            "unit": "MP"
+          },
+          {
+            "key": "connection",
+            "label": "Connection",
+            "labelAr": "التوصيل",
+            "options": [
+              "Wired",
+              "Wireless"
+            ],
+            "optionsAr": [
+              "سلكي",
+              "لاسلكي"
+            ]
+          }
+        ],
+        "gaming": [
+          {
+            "key": "platform",
+            "label": "Platform",
+            "labelAr": "المنصة",
+            "options": [
+              "PlayStation",
+              "Xbox",
+              "Nintendo Switch",
+              "PC"
+            ],
+            "optionsAr": [
+              "بلايستيشن",
+              "إكس بوكس",
+              "نينتندو سويتش",
+              "الحاسوب"
+            ]
+          },
+          {
+            "key": "storage",
+            "label": "Storage",
+            "labelAr": "السعة التخزينية",
+            "unit": "GB",
+            "aliases": [
+              "Capacity",
+              "السعة",
+              "التخزين"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "accessories": [
+          {
+            "key": "compatible",
+            "label": "Compatible with",
+            "labelAr": "متوافق مع"
+          },
+          {
+            "key": "connector",
+            "label": "Connector",
+            "labelAr": "المنفذ",
+            "options": [
+              "USB-C",
+              "Lightning",
+              "Micro-USB",
+              "USB-A",
+              "Wireless"
+            ],
+            "optionsAr": [
+              "USB-C",
+              "Lightning",
+              "Micro-USB",
+              "USB-A",
+              "لاسلكي"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ]
+      },
+      "home-and-kitchen": {
+        "kitchen-appliances": [
+          {
+            "key": "power",
+            "label": "Power",
+            "labelAr": "القدرة",
+            "unit": "W"
+          },
+          {
+            "key": "capacity",
+            "label": "Capacity",
+            "labelAr": "السعة",
+            "unit": "L"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "cookware": [
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "pieces",
+            "label": "Pieces",
+            "labelAr": "عدد القطع"
+          },
+          {
+            "key": "dishwasher",
+            "label": "Dishwasher safe",
+            "labelAr": "آمن في غسالة الصحون",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "optionsAr": [
+              "نعم",
+              "لا"
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "assembly",
+            "label": "Assembly",
+            "labelAr": "التركيب",
+            "options": [
+              "Assembled",
+              "Needs assembly"
+            ],
+            "optionsAr": [
+              "مركّب",
+              "يحتاج إلى تركيب"
+            ]
+          }
+        ],
+        "decor": [
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "room",
+            "label": "Room",
+            "labelAr": "الغرفة",
+            "options": [
+              "Living room",
+              "Bedroom",
+              "Kitchen",
+              "Bathroom",
+              "Outdoor"
+            ],
+            "optionsAr": [
+              "غرفة المعيشة",
+              "غرفة النوم",
+              "المطبخ",
+              "الحمّام",
+              "الخارج"
+            ]
+          }
+        ],
+        "bedding": [
+          {
+            "key": "bedsize",
+            "label": "Bed size",
+            "labelAr": "مقاس السرير",
+            "options": [
+              "Single",
+              "Double",
+              "Queen",
+              "King"
+            ],
+            "optionsAr": [
+              "مفرد",
+              "مزدوج",
+              "كوين",
+              "كينج"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "home-appliances": [
+          {
+            "key": "power",
+            "label": "Power",
+            "labelAr": "القدرة",
+            "unit": "W"
+          },
+          {
+            "key": "capacity",
+            "label": "Capacity",
+            "labelAr": "السعة",
+            "unit": "L"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "cleaning": [
+          {
+            "key": "capacity",
+            "label": "Capacity",
+            "labelAr": "السعة",
+            "unit": "L"
+          },
+          {
+            "key": "scent",
+            "label": "Scent",
+            "labelAr": "الرائحة"
+          }
+        ]
+      },
+      "beauty": {
+        "skincare": [
+          {
+            "key": "skintype",
+            "label": "Skin type",
+            "labelAr": "نوع البشرة"
+          },
+          {
+            "key": "concern",
+            "label": "Concern",
+            "labelAr": "المشكلة",
+            "options": [
+              "Dryness",
+              "Oiliness",
+              "Acne",
+              "Ageing",
+              "Dark spots",
+              "Sensitivity"
+            ],
+            "optionsAr": [
+              "الجفاف",
+              "الدهون",
+              "حب الشباب",
+              "علامات التقدم في السن",
+              "البقع الداكنة",
+              "الحساسية"
+            ]
+          },
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "ml"
+          }
+        ],
+        "makeup": [
+          {
+            "key": "shade",
+            "label": "Shade",
+            "labelAr": "الدرجة"
+          },
+          {
+            "key": "finish",
+            "label": "Finish",
+            "labelAr": "اللمسة النهائية",
+            "options": [
+              "Matte",
+              "Satin",
+              "Glossy",
+              "Natural"
+            ],
+            "optionsAr": [
+              "مطفي",
+              "ساتان",
+              "لامع",
+              "طبيعي"
+            ]
+          },
+          {
+            "key": "skintype",
+            "label": "Skin type",
+            "labelAr": "نوع البشرة"
+          }
+        ],
+        "haircare": [
+          {
+            "key": "hairtype",
+            "label": "Hair type",
+            "labelAr": "نوع الشعر",
+            "options": [
+              "Straight",
+              "Wavy",
+              "Curly",
+              "All hair types"
+            ],
+            "optionsAr": [
+              "ناعم",
+              "مموج",
+              "مجعد",
+              "جميع أنواع الشعر"
+            ]
+          },
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "ml"
+          }
+        ],
+        "fragrance": [
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          },
+          {
+            "key": "concentration",
+            "label": "Concentration",
+            "labelAr": "التركيز",
+            "options": [
+              "Eau de parfum",
+              "Eau de toilette",
+              "Parfum",
+              "Oil",
+              "Bakhoor"
+            ],
+            "optionsAr": [
+              "أو دو بارفان",
+              "أو دو تواليت",
+              "بارفان",
+              "دهن",
+              "بخور"
+            ]
+          },
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "ml"
+          }
+        ],
+        "personal-care": [
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          },
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "ml"
+          }
+        ]
+      },
+      "style": {
+        "women": [
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "fit",
+            "label": "Fit",
+            "labelAr": "القَصّة",
+            "options": [
+              "Regular",
+              "Slim",
+              "Relaxed",
+              "Oversized"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ],
+        "men": [
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "fit",
+            "label": "Fit",
+            "labelAr": "القَصّة",
+            "options": [
+              "Regular",
+              "Slim",
+              "Relaxed",
+              "Oversized"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ],
+        "kids": [
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          },
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "shoes": [
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          }
+        ],
+        "bags": [
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          }
+        ],
+        "accessories": [
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          }
+        ],
+        "sportswear": [
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          }
+        ]
+      },
+      "grocery": {
+        "fresh": [
+          {
+            "key": "origin",
+            "label": "Country of origin",
+            "labelAr": "بلد المنشأ"
+          },
+          {
+            "key": "organic",
+            "label": "Organic",
+            "labelAr": "عضوي",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "optionsAr": [
+              "نعم",
+              "لا"
+            ]
+          }
+        ],
+        "pantry": [
+          {
+            "key": "origin",
+            "label": "Country of origin",
+            "labelAr": "بلد المنشأ"
+          },
+          {
+            "key": "packsize",
+            "label": "Pack size",
+            "labelAr": "حجم العبوة"
+          },
+          {
+            "key": "organic",
+            "label": "Organic",
+            "labelAr": "عضوي",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "optionsAr": [
+              "نعم",
+              "لا"
+            ]
+          }
+        ],
+        "dairy": [
+          {
+            "key": "storage",
+            "label": "Storage",
+            "labelAr": "طريقة الحفظ",
+            "options": [
+              "Ambient",
+              "Chilled",
+              "Frozen"
+            ]
+          },
+          {
+            "key": "origin",
+            "label": "Country of origin",
+            "labelAr": "بلد المنشأ"
+          }
+        ],
+        "bakery": [
+          {
+            "key": "storage",
+            "label": "Storage",
+            "labelAr": "طريقة الحفظ",
+            "options": [
+              "Ambient",
+              "Chilled",
+              "Frozen"
+            ]
+          },
+          {
+            "key": "origin",
+            "label": "Country of origin",
+            "labelAr": "بلد المنشأ"
+          }
+        ],
+        "snacks": [
+          {
+            "key": "origin",
+            "label": "Country of origin",
+            "labelAr": "بلد المنشأ"
+          },
+          {
+            "key": "packsize",
+            "label": "Pack size",
+            "labelAr": "حجم العبوة"
+          }
+        ],
+        "beverages": [
+          {
+            "key": "packsize",
+            "label": "Pack size",
+            "labelAr": "حجم العبوة"
+          },
+          {
+            "key": "origin",
+            "label": "Country of origin",
+            "labelAr": "بلد المنشأ"
+          }
+        ],
+        "meat": [
+          {
+            "key": "storage",
+            "label": "Storage",
+            "labelAr": "طريقة الحفظ",
+            "options": [
+              "Ambient",
+              "Chilled",
+              "Frozen"
+            ]
+          },
+          {
+            "key": "origin",
+            "label": "Country of origin",
+            "labelAr": "بلد المنشأ"
+          }
+        ]
+      },
+      "health-and-wellness": {
+        "vitamins": [
+          {
+            "key": "form",
+            "label": "Form",
+            "labelAr": "الشكل",
+            "options": [
+              "Tablets",
+              "Capsules",
+              "Powder",
+              "Liquid",
+              "Gummies"
+            ],
+            "optionsAr": [
+              "أقراص",
+              "كبسولات",
+              "بودرة",
+              "سائل",
+              "حلوى مضغ"
+            ]
+          },
+          {
+            "key": "count",
+            "label": "Pack size",
+            "labelAr": "عدد الحبات"
+          }
+        ],
+        "sports-nutrition": [
+          {
+            "key": "form",
+            "label": "Form",
+            "labelAr": "الشكل",
+            "options": [
+              "Tablets",
+              "Capsules",
+              "Powder",
+              "Liquid",
+              "Gummies"
+            ],
+            "optionsAr": [
+              "أقراص",
+              "كبسولات",
+              "بودرة",
+              "سائل",
+              "حلوى مضغ"
+            ]
+          },
+          {
+            "key": "flavour",
+            "label": "Flavour",
+            "labelAr": "النكهة",
+            "aliases": [
+              "Flavor"
+            ]
+          },
+          {
+            "key": "netweight",
+            "label": "Net weight",
+            "labelAr": "الوزن الصافي",
+            "unit": "g"
+          }
+        ],
+        "medical-devices": [
+          {
+            "key": "powersource",
+            "label": "Power source",
+            "labelAr": "مصدر الطاقة",
+            "options": [
+              "Battery",
+              "Mains",
+              "Rechargeable"
+            ],
+            "optionsAr": [
+              "بطارية",
+              "كهرباء",
+              "قابل للشحن"
+            ]
+          }
+        ],
+        "first-aid": [
+          {
+            "key": "count",
+            "label": "Pack size",
+            "labelAr": "عدد الحبات"
+          }
+        ],
+        "eye-care": [
+          {
+            "key": "count",
+            "label": "Pack size",
+            "labelAr": "عدد الحبات"
+          }
+        ],
+        "wellness": [
+          {
+            "key": "powersource",
+            "label": "Power source",
+            "labelAr": "مصدر الطاقة",
+            "options": [
+              "Battery",
+              "Mains",
+              "Rechargeable"
+            ],
+            "optionsAr": [
+              "بطارية",
+              "كهرباء",
+              "قابل للشحن"
+            ]
+          },
+          {
+            "key": "scent",
+            "label": "Scent",
+            "labelAr": "الرائحة"
+          }
+        ]
+      },
+      "baby": {
+        "diapers": [
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "count",
+            "label": "Pack size",
+            "labelAr": "عدد القطع"
+          }
+        ],
+        "feeding": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ],
+        "strollers": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "weightlimit",
+            "label": "Up to",
+            "labelAr": "حتى وزن",
+            "unit": "kg"
+          },
+          {
+            "key": "foldable",
+            "label": "Foldable",
+            "labelAr": "قابل للطي",
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "optionsAr": [
+              "نعم",
+              "لا"
+            ]
+          }
+        ],
+        "nursery": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "bath-and-care": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "ml"
+          }
+        ],
+        "baby-clothing": [
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          }
+        ]
+      },
+      "toys-and-games": {
+        "dolls": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "for",
+            "label": "For",
+            "labelAr": "لمن",
+            "options": [
+              "Women",
+              "Men",
+              "Unisex",
+              "Girls",
+              "Boys"
+            ],
+            "optionsAr": [
+              "نساء",
+              "رجال",
+              "للجنسين",
+              "بنات",
+              "أولاد"
+            ],
+            "aliases": [
+              "Gender",
+              "الجنس"
+            ]
+          }
+        ],
+        "building": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "pieces",
+            "label": "Pieces",
+            "labelAr": "عدد القطع"
+          }
+        ],
+        "board-games": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "players",
+            "label": "Players",
+            "labelAr": "عدد اللاعبين"
+          }
+        ],
+        "outdoor-play": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "remote-control": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "batteries",
+            "label": "Batteries",
+            "labelAr": "البطاريات",
+            "options": [
+              "Not needed",
+              "Included",
+              "Not included"
+            ],
+            "optionsAr": [
+              "لا تحتاج",
+              "مرفقة",
+              "غير مرفقة"
+            ]
+          }
+        ],
+        "learning": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "batteries",
+            "label": "Batteries",
+            "labelAr": "البطاريات",
+            "options": [
+              "Not needed",
+              "Included",
+              "Not included"
+            ],
+            "optionsAr": [
+              "لا تحتاج",
+              "مرفقة",
+              "غير مرفقة"
+            ]
+          }
+        ]
+      },
+      "sports-and-outdoors": {
+        "fitness": [
+          {
+            "key": "weight",
+            "label": "Weight",
+            "labelAr": "الوزن",
+            "unit": "kg"
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ],
+        "cycling": [
+          {
+            "key": "wheel",
+            "label": "Wheel size",
+            "labelAr": "مقاس العجلة",
+            "unit": "in"
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "camping": [
+          {
+            "key": "sleeps",
+            "label": "Sleeps",
+            "labelAr": "يتسع لـ"
+          },
+          {
+            "key": "weight",
+            "label": "Weight",
+            "labelAr": "الوزن",
+            "unit": "kg"
+          }
+        ],
+        "team-sports": [
+          {
+            "key": "sport",
+            "label": "Sport",
+            "labelAr": "الرياضة",
+            "options": [
+              "Football",
+              "Basketball",
+              "Volleyball",
+              "Padel",
+              "Tennis"
+            ],
+            "optionsAr": [
+              "كرة القدم",
+              "كرة السلة",
+              "الكرة الطائرة",
+              "البادل",
+              "التنس"
+            ]
+          },
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          }
+        ],
+        "water-sports": [
+          {
+            "key": "size",
+            "label": "Size",
+            "labelAr": "المقاس",
+            "aliases": [
+              "Sizes",
+              "المقاسات",
+              "مقاس"
+            ]
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ],
+        "fishing": [
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          },
+          {
+            "key": "weight",
+            "label": "Weight",
+            "labelAr": "الوزن",
+            "unit": "kg"
+          }
+        ]
+      },
+      "automotive": {
+        "car-accessories": [
+          {
+            "key": "fits",
+            "label": "Fits",
+            "labelAr": "يناسب"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "car-care": [
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "L"
+          }
+        ],
+        "car-electronics": [
+          {
+            "key": "fits",
+            "label": "Fits",
+            "labelAr": "يناسب"
+          },
+          {
+            "key": "voltage",
+            "label": "Voltage",
+            "labelAr": "الجهد",
+            "unit": "V"
+          }
+        ],
+        "parts": [
+          {
+            "key": "fits",
+            "label": "Fits",
+            "labelAr": "يناسب"
+          },
+          {
+            "key": "tyresize",
+            "label": "Tyre size",
+            "labelAr": "مقاس الإطار"
+          }
+        ],
+        "oils": [
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "L"
+          },
+          {
+            "key": "viscosity",
+            "label": "Viscosity",
+            "labelAr": "اللزوجة"
+          }
+        ]
+      },
+      "tools-and-home-improvement": {
+        "power-tools": [
+          {
+            "key": "power",
+            "label": "Power",
+            "labelAr": "القدرة",
+            "unit": "W"
+          },
+          {
+            "key": "voltage",
+            "label": "Voltage",
+            "labelAr": "الجهد",
+            "unit": "V"
+          },
+          {
+            "key": "powersource",
+            "label": "Power source",
+            "labelAr": "مصدر الطاقة",
+            "options": [
+              "Corded",
+              "Cordless"
+            ],
+            "optionsAr": [
+              "سلكي",
+              "لاسلكي"
+            ]
+          }
+        ],
+        "hand-tools": [
+          {
+            "key": "pieces",
+            "label": "Pieces",
+            "labelAr": "عدد القطع"
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ],
+        "garden": [
+          {
+            "key": "power",
+            "label": "Power",
+            "labelAr": "القدرة",
+            "unit": "W"
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ],
+        "electrical": [
+          {
+            "key": "power",
+            "label": "Power",
+            "labelAr": "القدرة",
+            "unit": "W"
+          },
+          {
+            "key": "voltage",
+            "label": "Voltage",
+            "labelAr": "الجهد",
+            "unit": "V"
+          },
+          {
+            "key": "light",
+            "label": "Light colour",
+            "labelAr": "لون الإضاءة",
+            "options": [
+              "Warm white",
+              "Cool white",
+              "Daylight",
+              "Colour"
+            ],
+            "optionsAr": [
+              "أبيض دافئ",
+              "أبيض بارد",
+              "ضوء النهار",
+              "ملوّن"
+            ]
+          }
+        ],
+        "paint": [
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "finish",
+            "label": "Finish",
+            "labelAr": "اللمسة النهائية",
+            "options": [
+              "Matte",
+              "Satin",
+              "Gloss"
+            ],
+            "optionsAr": [
+              "مطفي",
+              "ساتان",
+              "لامع"
+            ]
+          },
+          {
+            "key": "volume",
+            "label": "Volume",
+            "labelAr": "الحجم",
+            "unit": "L"
+          }
+        ],
+        "safety": [
+          {
+            "key": "material",
+            "label": "Material",
+            "labelAr": "الخامة"
+          }
+        ]
+      },
+      "pet-supplies": {
+        "cats": [
+          {
+            "key": "lifestage",
+            "label": "Life stage",
+            "labelAr": "المرحلة العمرية",
+            "options": [
+              "Young",
+              "Adult",
+              "Senior",
+              "All ages"
+            ],
+            "optionsAr": [
+              "صغير",
+              "بالغ",
+              "كبير السن",
+              "جميع الأعمار"
+            ]
+          },
+          {
+            "key": "weight",
+            "label": "Weight",
+            "labelAr": "الوزن",
+            "unit": "kg"
+          },
+          {
+            "key": "flavour",
+            "label": "Flavour",
+            "labelAr": "النكهة",
+            "aliases": [
+              "Flavor"
+            ]
+          }
+        ],
+        "dogs": [
+          {
+            "key": "lifestage",
+            "label": "Life stage",
+            "labelAr": "المرحلة العمرية",
+            "options": [
+              "Young",
+              "Adult",
+              "Senior",
+              "All ages"
+            ],
+            "optionsAr": [
+              "صغير",
+              "بالغ",
+              "كبير السن",
+              "جميع الأعمار"
+            ]
+          },
+          {
+            "key": "breedsize",
+            "label": "Breed size",
+            "labelAr": "حجم السلالة",
+            "options": [
+              "Small",
+              "Medium",
+              "Large"
+            ],
+            "optionsAr": [
+              "صغير",
+              "متوسط",
+              "كبير"
+            ]
+          },
+          {
+            "key": "weight",
+            "label": "Weight",
+            "labelAr": "الوزن",
+            "unit": "kg"
+          }
+        ],
+        "birds": [
+          {
+            "key": "weight",
+            "label": "Weight",
+            "labelAr": "الوزن",
+            "unit": "kg"
+          }
+        ],
+        "fish": [
+          {
+            "key": "tanksize",
+            "label": "Tank size",
+            "labelAr": "حجم الحوض",
+            "unit": "L"
+          }
+        ],
+        "small-animals": [
+          {
+            "key": "weight",
+            "label": "Weight",
+            "labelAr": "الوزن",
+            "unit": "kg"
+          }
+        ]
+      },
+      "books-and-stationery": {
+        "books": [
+          {
+            "key": "language",
+            "label": "Language",
+            "labelAr": "اللغة",
+            "options": [
+              "Arabic",
+              "English",
+              "Arabic and English"
+            ],
+            "optionsAr": [
+              "العربية",
+              "الإنجليزية",
+              "العربية والإنجليزية"
+            ]
+          },
+          {
+            "key": "author",
+            "label": "Author",
+            "labelAr": "المؤلف"
+          },
+          {
+            "key": "genre",
+            "label": "Genre",
+            "labelAr": "التصنيف",
+            "options": [
+              "Fiction",
+              "Non-fiction",
+              "Religion",
+              "History",
+              "Self-help",
+              "Cooking",
+              "Business"
+            ],
+            "optionsAr": [
+              "روايات",
+              "كتب غير روائية",
+              "دين",
+              "تاريخ",
+              "تطوير الذات",
+              "طبخ",
+              "أعمال"
+            ]
+          }
+        ],
+        "kids-books": [
+          {
+            "key": "language",
+            "label": "Language",
+            "labelAr": "اللغة",
+            "options": [
+              "Arabic",
+              "English",
+              "Arabic and English"
+            ],
+            "optionsAr": [
+              "العربية",
+              "الإنجليزية",
+              "العربية والإنجليزية"
+            ]
+          },
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          }
+        ],
+        "school": [
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          }
+        ],
+        "office": [
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ],
+        "pens-and-notebooks": [
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          },
+          {
+            "key": "pages",
+            "label": "Pages",
+            "labelAr": "عدد الصفحات"
+          }
+        ],
+        "art-and-craft": [
+          {
+            "key": "age",
+            "label": "Age range",
+            "labelAr": "العمر المناسب",
+            "aliases": [
+              "Age",
+              "العمر"
+            ]
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "labelAr": "اللون",
+            "aliases": [
+              "Color",
+              "Colors",
+              "Colours",
+              "لون",
+              "الألوان"
+            ]
+          }
+        ]
+      }
+    },
     "sellUnits": [
       "each",
       "g",
