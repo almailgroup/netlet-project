@@ -6080,7 +6080,11 @@ that adds to `stock`, not by the walk.
 
 `Shared/commerce/membership.ts` is the rule, pure; `Backend/src/services/membership.ts` the
 database half; `/admin/membership` NetLet's desk. It is 4.1: every benefit
-exists, NetLet grants months by email, queued end to end, and **a shopper buys
+exists, NetLet grants months by an account's email — or by its Kuwaiti mobile,
+for an account made with a phone alone, which has no email to find it by
+(`accountTyped`; the desk names such a grant by its number and name, and finds
+any by email, name or number, counting Current and All over the words) —
+queued end to end, and **a shopper buys
 them with NetLet points, on the owner's word** ("with NetLet points", offered
 beside waiting for a card service).
 

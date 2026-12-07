@@ -849,7 +849,8 @@ struct PortalMembershipView: View {
     @State private var currentOnly = true
     @State private var page = 1
     @State private var failed: APIError?
-    @State private var email = ""
+    @State private var account = ""
+    @State private var query = ""
     @State private var months = 3
     @State private var note = ""
     @State private var ending: MembershipGrant?
@@ -866,7 +867,7 @@ struct PortalMembershipView: View {
     }
 
     var body: some View {
-        PortalScreen(title: l.t("membership.title"), intro: l.t("membership.adminNote"), refresh: { await load() }) {
+        PortalScreen(title: l.t("membership.title"), intro: l.t("membership.adminNoteWithPoints"), refresh: { await load() }) {
             if let report {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     PortalStat(label: l.t("membership.reportMembers"), value: "\(report.members)")
@@ -882,11 +883,19 @@ struct PortalMembershipView: View {
             grantList
         }
         .task { await load() }
+        .task(id: query) {
+            // A search waits for typing to pause, and starts at the first page.
+            guard grants != nil else { return }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            page = 1
+            await loadGrants()
+        }
         .onChange(of: currentOnly) {
             page = 1
             Task { await loadGrants() }
         }
-        .confirmationDialog(ending.map { l.t("membership.endTitle", ["email": $0.email ?? ""]) } ?? "",
+        .confirmationDialog(ending.map { l.t("membership.endTitle", ["email": $0.who]) } ?? "",
                             isPresented: Binding(get: { ending != nil }, set: { if !$0 { ending = nil } }), titleVisibility: .visible) {
             Button(l.t("membership.end"), role: .destructive) {
                 if let row = ending { Task { await end(row) } }
@@ -900,10 +909,10 @@ struct PortalMembershipView: View {
     private var grantForm: some View {
         PortalCard {
             Text(l.t("membership.grantTitle")).font(.inter(16, .bold)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
-            Text(l.t("membership.grantNote")).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
-            LabeledField(label: l.t("membership.email"), text: $email,
-                         problem: grantTried ? Validation.portalEmailProblem(email).map { l.t($0) } : nil,
-                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            Text(l.t("membership.grantNoteByPhone")).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+            LabeledField(label: l.t("membership.account"), text: $account,
+                         problem: grantTried ? Validation.membershipAccountProblem(account).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, leftToRight: true)
             ChoiceField(label: l.t("membership.months"), current: "\(months)", placeholder: l.t("membership.months"),
                         options: (1...(PortalRules.shared.money?.maxGrantMonths ?? 12)).map { ("\($0)", "\($0)") }) { months = Int($0 ?? "3") ?? 3 }
             LabeledField(label: l.t("membership.why"), text: Binding(get: { note }, set: { note = String($0.prefix(PortalRules.shared.money?.maxGrantNote ?? 300)) }))
@@ -911,7 +920,7 @@ struct PortalMembershipView: View {
                 Spacer()
                 Button(l.t("membership.grant")) {
                     grantTried = true
-                    guard Validation.portalEmailProblem(email) == nil else { return }
+                    guard Validation.membershipAccountProblem(account) == nil else { return }
                     Task { await grant() }
                 }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))
@@ -957,10 +966,11 @@ struct PortalMembershipView: View {
     @ViewBuilder
     private var grantList: some View {
         PortalSectionHeading(title: l.t("membership.grantsTitle"))
-        PortalSegmented(label: l.t("membership.grantsTitle"), value: $currentOnly, options: [(true, l.t("membership.filterCurrent")), (false, l.t("support.filterAll"))])
+        PortalSearchField(label: l.t("membership.search"), text: $query, hint: l.t("membership.searchHint"))
+        PortalSegmented(label: l.t("membership.grantsTitle"), value: $currentOnly, options: grantViews)
         if let grants {
             if grants.rows.isEmpty {
-                PortalEmpty(text: l.t("membership.none"))
+                PortalEmpty(text: l.t(trimmedQuery.isEmpty ? "membership.none" : "membership.noMatch"))
             } else {
                 ForEach(grants.rows) { row in grantRow(row) }
                 PortalPager(page: grants.page, pageSize: grants.pageSize, total: grants.total) { next in
@@ -971,12 +981,24 @@ struct PortalMembershipView: View {
         }
     }
 
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Current and all, each counted over the words once the server has said.
+    private var grantViews: [(Bool, String)] {
+        let current = l.t("membership.filterCurrent")
+        let all = l.t("support.filterAll")
+        guard let counts = grants?.counts else { return [(true, current), (false, all)] }
+        return [(true, "\(current) \(counts.current)"), (false, "\(all) \(counts.all)")]
+    }
+
     private func grantRow(_ row: MembershipGrant) -> some View {
         let state = row.state()
+        let showsName = (row.email ?? "").isEmpty && row.phone != nil && !(row.name ?? "").isEmpty
         return PortalCard {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(latin(row.email)).font(.inter(14, .bold)).foregroundStyle(Brand.navy)
+                    Text(latin(row.who)).font(.inter(14, .bold)).foregroundStyle(Brand.navy)
+                    if showsName, let name = row.name { Text(name).font(.inter(12)).foregroundStyle(Brand.body) }
                     Text(l.t("membership.span", ["from": OrderWording.date(row.startsAt, language: l.current), "to": OrderWording.date(row.endsAt, language: l.current)]))
                         .font(.inter(12)).foregroundStyle(Brand.muted)
                     if let note = row.note, !note.isEmpty { Text(note).font(.inter(12)).foregroundStyle(Brand.body) }
@@ -1016,7 +1038,8 @@ struct PortalMembershipView: View {
     }
 
     private func loadGrants() async {
-        grants = (try? await app.services.api.call(API.membershipList, .init(current: currentOnly, page: page))) ?? grants
+        let words = trimmedQuery
+        grants = (try? await app.services.api.call(API.membershipList, .init(current: currentOnly, query: words.isEmpty ? nil : words, page: page))) ?? grants
     }
 
     private func grant() async {
@@ -1025,10 +1048,10 @@ struct PortalMembershipView: View {
         let trimmed = note.trimmingCharacters(in: .whitespaces)
         var granted: GrantedMembership?
         guard await app.attempt(fallback: "admin.saveFailed", {
-            granted = try await app.services.api.call(API.grantMembership, .init(email: email.trimmingCharacters(in: .whitespaces), months: months, note: trimmed.isEmpty ? nil : trimmed))
+            granted = try await app.services.api.call(API.grantMembership, .init(account: account.trimmingCharacters(in: .whitespaces), months: months, note: trimmed.isEmpty ? nil : trimmed))
         }), let granted else { return }
         app.toast(l.t("membership.granted", ["until": OrderWording.date(granted.endsAt, language: l.current)]))
-        email = ""
+        account = ""
         note = ""
         grantTried = false
         await load()

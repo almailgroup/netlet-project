@@ -22,6 +22,8 @@ import {
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
 import { KUWAIT_OFFSET_MS } from "../../../Shared/kuwaitDay.js";
+import { kuwaitMobile } from "../../../Shared/auth/phone.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { recordAudit } from "./audit.js";
 import { getDb } from "./db.js";
 import { auditActor } from "./inventory.js";
@@ -146,12 +148,26 @@ export async function buyMembership(userId: number, months: number, now = new Da
  * lock on the account's row, so two grants pressed at once queue rather than
  * both starting today.
  */
-export async function grantMembership(actor: Actor, input: { email: string; months: number; note?: string | null }, now = new Date()): Promise<{ id: number; startsAt: Date; endsAt: Date }> {
+/**
+ * The account a grant is for, as NetLet's people type it: an email, or a
+ * Kuwaiti mobile in any spelling for an account made with a phone alone
+ * (migration 0077), which has no email to find it by. A number that is not a
+ * Kuwaiti mobile is read as an email and so names nobody.
+ */
+function accountTyped(typed: string) {
+  const phone = typed.includes("@") ? null : kuwaitMobile(typed);
+  return phone ? eq(users.phone, phone) : eq(users.email, typed.trim().toLowerCase());
+}
+
+export async function grantMembership(actor: Actor, input: { account?: string; email?: string; months: number; note?: string | null }, now = new Date()): Promise<{ id: number; startsAt: Date; endsAt: Date }> {
   assertCan(actor, "membership.manage");
   if (!validMonths(input.months)) throw new MembershipRefused("membership.badMonths");
+  /* `email` is what an older app sends. */
+  const typed = (input.account ?? input.email ?? "").trim();
+  if (!typed) throw new MembershipRefused("membership.noSuchAccount");
   const db = await handle();
   return db.transaction(async tx => {
-    const [user] = await tx.select({ id: users.id }).from(users).where(eq(users.email, input.email.trim().toLowerCase())).limit(1).for("update");
+    const [user] = await tx.select({ id: users.id }).from(users).where(accountTyped(typed)).limit(1).for("update");
     if (!user) throw new MembershipRefused("membership.noSuchAccount");
     const window = grantWindow(await rowsFor(tx, user.id), input.months, now);
     const [row] = await tx
@@ -174,18 +190,54 @@ export async function endMembership(actor: Actor, id: number, now = new Date()):
   if (!row) throw new MembershipRefused("membership.notFound");
 }
 
-export type MembershipListRow = { id: number; email: string | null; startsAt: Date; endsAt: Date; cancelledAt: Date | null; source: string; note: string | null; active: boolean };
+export type MembershipListRow = {
+  id: number;
+  email: string | null;
+  /** Who it is for when there is no email to say it: the account's name and number. */
+  name: string | null;
+  phone: string | null;
+  startsAt: Date;
+  endsAt: Date;
+  cancelledAt: Date | null;
+  source: string;
+  note: string | null;
+  active: boolean;
+};
 
-/** Every grant, newest first, paged; `current` narrows to the ones not yet over. */
-export async function listMemberships(actor: Actor, request: { current?: boolean; page?: number; pageSize?: number } = {}, now = new Date()): Promise<Page<MembershipListRow>> {
+/**
+ * Every grant, newest first, paged; `current` narrows to the ones not yet
+ * over, and `query` to the accounts whose email, name or number holds every
+ * word. `counts` are both views over the words, so the filter can say how
+ * many each holds.
+ */
+export async function listMemberships(
+  actor: Actor,
+  request: { current?: boolean; query?: string; page?: number; pageSize?: number } = {},
+  now = new Date(),
+): Promise<Page<MembershipListRow> & { counts: { current: number; all: number } }> {
   assertCan(actor, "membership.manage");
   const db = await handle();
-  const where = request.current ? and(isNull(memberships.cancelledAt), gte(memberships.endsAt, now)) : undefined;
+  const isCurrent = and(isNull(memberships.cancelledAt), gte(memberships.endsAt, now));
+  const words = searchWords(request.query);
+  /* A number typed whole, in any spelling, is that number; anything with a
+     letter in it is words. */
+  const typedPhone = request.query && /^[\d\s+()\-\u0660-\u0669\u06f0-\u06f9]+$/.test(request.query) ? kuwaitMobile(request.query) : null;
+  const searched = words.length
+    ? typedPhone
+      ? eq(users.phone, typedPhone)
+      : and(...words.map(word => sql`(lower(coalesce(${users.email}, '')) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)} or coalesce(${users.phone}, '') like ${likeContains(word)})`))
+    : undefined;
+  const where = and(searched, request.current ? isCurrent : undefined);
   const pageSize = clampPageSize(request.pageSize ?? 25);
-  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(memberships).where(where);
+  const [counted] = await db
+    .select({ all: sql<number>`count(*)::int`, current: sql<number>`(count(*) filter (where ${isCurrent}))::int` })
+    .from(memberships)
+    .innerJoin(users, eq(memberships.userId, users.id))
+    .where(searched);
+  const total = request.current ? counted.current : counted.all;
   const page = clampPage(request.page ?? 1, total, pageSize);
   const rows = await db
-    .select({ row: memberships, email: users.email })
+    .select({ row: memberships, email: users.email, name: users.name, phone: users.phone })
     .from(memberships)
     .innerJoin(users, eq(memberships.userId, users.id))
     .where(where)
@@ -193,9 +245,11 @@ export async function listMemberships(actor: Actor, request: { current?: boolean
     .limit(pageSize)
     .offset(offsetFor(page, pageSize));
   return {
-    rows: rows.map(({ row, email }) => ({
+    rows: rows.map(({ row, email, name, phone }) => ({
       id: row.id,
       email,
+      name,
+      phone,
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       cancelledAt: row.cancelledAt,
@@ -206,6 +260,7 @@ export async function listMemberships(actor: Actor, request: { current?: boolean
     total,
     page,
     pageSize,
+    counts: { current: counted.current, all: counted.all },
   };
 }
 

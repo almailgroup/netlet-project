@@ -1487,6 +1487,16 @@ themselves): clean but for one shift, below.
      waiting ones while there are any), each with its count. Tested against
      a real Postgres; walked at 320, 390 and 1440 in both languages, axe
      clean.
+177. **A phone-only account could not be given a membership, and its grant
+     showed a blank** (website and app). The desk found accounts by email
+     alone, and an account made with a phone has none (0077), so it could
+     never be granted months, and a grant to one drew an empty line where
+     the email goes and "End the membership for ?" when ended. The box takes
+     an email or a Kuwaiti mobile in any spelling, such a grant is named by
+     its number and name, and the grants are searched by email, name or
+     number with Current and All counted. The page's note no longer says
+     buying waits on payments — shoppers buy with points. Tested against a
+     real Postgres; walked at 320, 390 and 1440 in both languages, axe clean.
 
 
 #### Left for the owner (found tonight, not changed)

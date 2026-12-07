@@ -6,6 +6,8 @@
           {
             "id": 1,
             "email": "noura@shop.test",
+            "name": "Noura Al-Sabah",
+            "phone": null,
             "startsAt": "2026-10-05T10:17:50.819Z",
             "endsAt": "2027-01-05T10:17:50.819Z",
             "cancelledAt": "2026-10-05T10:21:27.840Z",
@@ -16,7 +18,11 @@
         ],
         "total": 1,
         "page": 1,
-        "pageSize": 25
+        "pageSize": 25,
+        "counts": {
+          "current": 0,
+          "all": 1
+        }
       },
       "meta": {
         "values": {

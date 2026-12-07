@@ -29,7 +29,13 @@ export const membershipRouter = router({
 
   /* Over the rule's own ceiling, so the rule — not zod — names the problem. */
   grant: protectedProcedure
-    .input(z.object({ email: z.string().trim().min(3).max(320), months: z.number().int().min(0).max(MAX_GRANT_MONTHS + 1), note: z.string().max(MAX_GRANT_NOTE).nullish() }))
+    /* `account` is an email or a Kuwaiti mobile; `email` is what an older app sends. */
+    .input(z.object({
+      account: z.string().trim().min(3).max(320).optional(),
+      email: z.string().trim().min(3).max(320).optional(),
+      months: z.number().int().min(0).max(MAX_GRANT_MONTHS + 1),
+      note: z.string().max(MAX_GRANT_NOTE).nullish(),
+    }))
     .mutation(async ({ ctx, input }) => guard(async () => grantMembership(await resolveActor(ctx.user), input))),
 
   end: protectedProcedure
@@ -37,7 +43,7 @@ export const membershipRouter = router({
     .mutation(async ({ ctx, input }) => guard(async () => endMembership(await resolveActor(ctx.user), input.id))),
 
   list: protectedProcedure
-    .input(z.object({ current: z.boolean().optional(), page: z.number().int().min(1).max(10_000).optional() }).optional())
+    .input(z.object({ current: z.boolean().optional(), query: z.string().trim().max(160).optional(), page: z.number().int().min(1).max(10_000).optional() }).optional())
     .query(async ({ ctx, input }) => guard(async () => listMemberships(await resolveActor(ctx.user), input ?? {}))),
 
   terms: protectedProcedure.query(async ({ ctx }) => guard(async () => getTerms(await resolveActor(ctx.user)))),

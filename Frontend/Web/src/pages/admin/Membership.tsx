@@ -11,18 +11,39 @@ import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, Segmented, smallButtonClass, Stat, StatGrid } from "@/components/admin/ui";
+import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, SearchBox, Segmented, smallButtonClass, Stat, StatGrid } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { emailProblem } from "@/components/admin/emailProblem";
+import { EMAIL_SHAPE } from "@/lib/emailShape";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_GRANT_MONTHS, MAX_GRANT_NOTE, pointsPriceOf } from "@shared/commerce/membership";
 import { latinDigits } from "@shared/commerce/kuwaitAddress";
+import { kuwaitMobile, shownPhone } from "@shared/auth/phone";
 import { Select } from "@/components/ui/Select";
 
 const AMOUNT = /^\d{1,9}(\.\d{1,3})?$/;
+
+/**
+ * Who a grant is for, as NetLet's people type it: an account's email, or the
+ * Kuwaiti mobile of an account made with a phone alone, which has no email.
+ * The server's own reading (`accountTyped`) is the last word.
+ */
+function accountProblem(value: string): "membership.accountRequired" | "membership.accountInvalid" | null {
+  const typed = value.trim();
+  if (!typed) return "membership.accountRequired";
+  if (typed.includes("@")) return EMAIL_SHAPE.test(typed) ? null : "membership.accountInvalid";
+  return kuwaitMobile(typed) ? null : "membership.accountInvalid";
+}
+
+/** How a grant names its account: the email, or else the number and name. */
+function whoFor(row: { email: string | null; phone?: string | null; name?: string | null }): string {
+  if (row.email) return row.email;
+  if (row.phone) return shownPhone(row.phone);
+  return row.name ?? "";
+}
 
 export default function AdminMembership() {
   usePortalTitle("membership.title");
@@ -33,7 +54,7 @@ function Desk() {
   const { t } = useTranslation();
   return (
     <>
-      <PageHeader title={t("membership.title")} description={t("membership.adminNote")} />
+      <PageHeader title={t("membership.title")} description={t("membership.adminNoteWithPoints")} />
       <div className="space-y-5">
         <Report />
         <div className="grid gap-5 lg:grid-cols-2">
@@ -148,28 +169,28 @@ function Grant() {
   const { t, tError } = useTranslation();
   const formatDate = useDateFormat();
   const utils = trpc.useUtils();
-  const [email, setEmail] = useState("");
+  const [account, setAccount] = useState("");
   const [months, setMonths] = useState(3);
   const [note, setNote] = useState("");
-  const check = useFormProblems({ email: emailProblem(email) }, { email: "membership-email" });
+  const check = useFormProblems({ account: accountProblem(account) }, { account: "membership-account" });
   const grant = trpc.membership.grant.useMutation({
     onSuccess: row => {
       toast.success(t("membership.granted", { until: formatDate(row.endsAt) }));
-      setEmail(""); setNote(""); check.reset();
+      setAccount(""); setNote(""); check.reset();
       void utils.membership.list.invalidate(); void utils.membership.report.invalidate();
     },
     onError: error => toast.error(tError(error.message)),
   });
   return (
-    <form noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) grant.mutate({ email: email.trim(), months, note: note || null }); }}>
+    <form noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) grant.mutate({ account: account.trim(), months, note: note || null }); }}>
       <Card
         title={t("membership.grantTitle")}
-        description={t("membership.grantNote")}
+        description={t("membership.grantNoteByPhone")}
         footer={<button type="submit" disabled={grant.isPending} className={buttonClass.primary}>{t("membership.grant")}</button>}
       >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
-          <Field label={t("membership.email")} error={check.shown("email") ? t(check.shown("email")!) : undefined}>
-            <input id="membership-email" dir="ltr" type="email" autoComplete="off" value={email} onChange={event => setEmail(event.target.value)} className={fieldClass} />
+          <Field label={t("membership.account")} error={check.shown("account") ? t(check.shown("account")!) : undefined}>
+            <input id="membership-account" dir="ltr" type="text" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={account} onChange={event => setAccount(event.target.value)} className={fieldClass} />
           </Field>
           <Field label={t("membership.months")}>
             <Select value={months} onChange={event => setMonths(Number(event.target.value))} className={fieldClass}>
@@ -191,7 +212,10 @@ function Grants() {
   const utils = trpc.useUtils();
   const [current, setCurrent] = useState<"current" | "all">("current");
   const [page, setPage] = useState(1);
-  const list = trpc.membership.list.useQuery({ current: current === "current", page }, { placeholderData: previous => previous });
+  const [typed, setTyped] = useState("");
+  const query = usePausedSearch(typed).trim();
+  const list = trpc.membership.list.useQuery({ current: current === "current", query: query || undefined, page }, { placeholderData: previous => previous });
+  const counts = list.data?.counts;
   const [ending, setEnding] = useState<{ id: number; email: string } | null>(null);
   const end = trpc.membership.end.useMutation({
     onSuccess: () => { setEnding(null); toast.success(t("membership.ended")); void utils.membership.list.invalidate(); void utils.membership.report.invalidate(); },
@@ -200,17 +224,27 @@ function Grants() {
   const now = new Date();
   return (
     <Card title={t("membership.grantsTitle")}>
+      <SearchBox
+        label={t("membership.search")}
+        hint={t("membership.searchHint")}
+        value={typed}
+        onChange={value => { setTyped(value); setPage(1); }}
+        className="mb-3"
+      />
       <Segmented
         label={t("membership.grantsTitle")}
         className="mb-4 w-fit"
         value={current}
         onChange={value => { setCurrent(value); setPage(1); }}
-        options={[{ value: "current", label: t("membership.filterCurrent") }, { value: "all", label: t("support.filterAll") }]}
+        options={[
+          { value: "current", label: t("membership.filterCurrent"), count: counts?.current },
+          { value: "all", label: t("support.filterAll"), count: counts?.all },
+        ]}
       />
       <QueryGate queries={[list]}>
         {() => {
           const result = list.data!;
-          if (result.rows.length === 0) return <EmptyState title={t("membership.none")} />;
+          if (result.rows.length === 0) return <EmptyState title={t(query ? "membership.noMatch" : "membership.none")} />;
           return (
             <>
               <ul className="divide-y divide-[#eef1f5] rounded-xl border border-[#e1e7ef]">
@@ -219,7 +253,8 @@ function Grants() {
                   return (
                     <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                       <div className="min-w-0">
-                        <p className="truncate text-[14px] font-semibold text-[#0a285a]"><bdi dir="ltr">{row.email}</bdi></p>
+                        <p className="truncate text-[14px] font-semibold text-[#0a285a]"><bdi dir={row.email || row.phone ? "ltr" : "auto"}>{whoFor(row)}</bdi></p>
+                        {!row.email && row.phone && row.name ? <p className="mt-0.5 truncate text-[13px] text-[#3d5376]"><bdi>{row.name}</bdi></p> : null}
                         <p className="mt-0.5 text-[13px] ink-muted">{t("membership.span", { from: formatDate(row.startsAt), to: formatDate(row.endsAt) })}</p>
                         {row.note ? <p dir="auto" className="mt-0.5 text-[13px] text-[#3d5376]">{row.note}</p> : null}
                       </div>
@@ -228,7 +263,7 @@ function Grants() {
                           {t(state === "ended" ? "membership.statusEnded" : state === "active" ? "membership.statusActive" : state === "queued" ? "membership.statusQueued" : "membership.statusOver")}
                         </Pill>
                         {!row.cancelledAt && new Date(row.endsAt) > now ? (
-                          <button type="button" onClick={() => setEnding({ id: row.id, email: row.email ?? "" })} className={smallButtonClass.quietDanger}>{t("membership.end")}</button>
+                          <button type="button" onClick={() => setEnding({ id: row.id, email: whoFor(row) })} className={smallButtonClass.quietDanger}>{t("membership.end")}</button>
                         ) : null}
                       </div>
                     </li>

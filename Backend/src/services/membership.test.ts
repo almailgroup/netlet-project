@@ -231,3 +231,42 @@ describe("buying with points", () => {
     expect((await membership.myMembership(buyer)).points).toBe(0);
   });
 });
+
+describe("the desk", () => {
+  it("grants to an account made with a phone alone, by its number typed any way", async () => {
+    const [phoned] = await db.insert(users).values({ email: null, phone: "+96566112233", name: "Dalal Al-Ali" }).returning();
+    await membership.grantMembership(admin(), { account: "6611 2233", months: 2 });
+    await membership.grantMembership(admin(), { account: "٠٠٩٦٥٦٦١١٢٢٣٣", months: 1 });
+    expect(await db.select().from(memberships).where(eq(memberships.userId, phoned.id))).toHaveLength(2);
+    /* A number that is not a Kuwaiti mobile, and one nobody has, are refused alike. */
+    await expect(membership.grantMembership(admin(), { account: "2222 3333", months: 1 })).rejects.toMatchObject({ reason: "membership.noSuchAccount" });
+    await expect(membership.grantMembership(admin(), { account: "5555 0000", months: 1 })).rejects.toMatchObject({ reason: "membership.noSuchAccount" });
+    /* An older app's `email` still grants. */
+    await membership.grantMembership(admin(), { email: "fahad@shop.test", months: 1 });
+  });
+
+  it("says who a grant is for without an email, and finds it by email, name or number, counting each view", async () => {
+    const all = await membership.listMemberships(admin(), {});
+    const dalal = all.rows.find(row => row.name === "Dalal Al-Ali");
+    expect(dalal).toMatchObject({ email: null, phone: "+96566112233" });
+
+    const byName = await membership.listMemberships(admin(), { query: "dalal" });
+    expect(byName.rows.map(row => row.name)).toEqual(["Dalal Al-Ali", "Dalal Al-Ali"]);
+    expect(byName.counts).toEqual({ current: 2, all: 2 });
+    const byNumber = await membership.listMemberships(admin(), { query: "6611 2233" });
+    expect(byNumber.total).toBe(2);
+    expect((await membership.listMemberships(admin(), { query: "+965 ٦٦١١ ٢٢٣٣" })).total).toBe(2);
+    expect((await membership.listMemberships(admin(), { query: "6611" })).total).toBe(2);
+    const byEmail = await membership.listMemberships(admin(), { query: "fahad@shop" });
+    expect(byEmail.rows.every(row => row.email === "fahad@shop.test")).toBe(true);
+    expect(byEmail.total).toBeGreaterThan(0);
+    const nobody = await membership.listMemberships(admin(), { query: "zz-nobody" });
+    expect(nobody).toMatchObject({ total: 0, counts: { current: 0, all: 0 } });
+    /* A `%` is the letter, not a wildcard. */
+    expect((await membership.listMemberships(admin(), { query: "%" })).total).toBe(0);
+    /* The counts are over the search, whichever view is shown. */
+    const current = await membership.listMemberships(admin(), { current: true });
+    expect(current.counts.all).toBe(all.total);
+    expect(current.counts.current).toBe(current.total);
+  });
+});

@@ -221,11 +221,22 @@ struct MembershipGrant: Decodable, Identifiable, Hashable, Sendable {
     let id: Int
     /// Nil for an account made with a phone alone (migration 0077).
     let email: String?
+    /// Who it is for when there is no email to say it; absent from an older server.
+    var name: String? = nil
+    var phone: String? = nil
     let startsAt: Date
     let endsAt: Date
     var cancelledAt: Date? = nil
     var note: String? = nil
     let active: Bool
+
+    /// How the desk names the account: its email, or else its number as
+    /// people read one (`shownPhone`), or else its name.
+    var who: String {
+        if let email, !email.isEmpty { return email }
+        if let phone, !phone.isEmpty { return "+\(PhoneNumber.countryCode) \(PhoneNumber.display(phone))" }
+        return name ?? ""
+    }
 
     /// ended, active, queued or over.
     func state(now: Date = Date()) -> String {
@@ -240,6 +251,13 @@ struct MembershipPage: Decodable, Sendable {
     let total: Int
     let page: Int
     let pageSize: Int
+    /// How many grants each view holds over the words typed; absent from an older server.
+    var counts: MembershipCounts? = nil
+}
+
+struct MembershipCounts: Decodable, Sendable {
+    let current: Int
+    let all: Int
 }
 
 struct MembershipTerms: Decodable, Sendable {
@@ -340,6 +358,7 @@ extension API {
 
     struct MembershipQuery: Encodable, Sendable {
         let current: Bool
+        var query: String? = nil
         var page: Int?
     }
 
@@ -364,7 +383,8 @@ extension API {
     static let setMembershipPointsPrice = Procedure<PointsPrice, PointsPriceSet>(mutation: "membership.setPointsPrice")
 
     struct Grant: Encodable, Sendable {
-        let email: String
+        /// An account's email, or its Kuwaiti mobile.
+        let account: String
         let months: Int
         let note: String?
     }
