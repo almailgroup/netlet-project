@@ -5767,6 +5767,14 @@ on a sofa and not on batteries needs both. Turning it on for a store is
 their inbox — while answering is `offer.answer` at `manager`, since quoting a
 price is a pricing decision and `staff` moves stock.
 
+**The inbox is searched on the server and counts what it holds**
+(`listOffersForVendor`'s `query`, `counts`): it was every request, newest
+first, a page at a time, so a shopper who rang about the sofa they asked
+about meant paging until it turned up. Every word typed must be in the
+product's name as asked about or its option, and for NetLet the store's name
+in either language; Open and All each say how many over the words. The app's
+inbox is the same (`PortalOffersView`, `PriceAskPage`).
+
 **One open request per shopper per variant, enforced by a partial unique
 index.** Two browser tabs are enough to beat a read-then-insert check, and a
 seller reading the same question twice is how they stop reading the inbox at
@@ -10877,6 +10885,18 @@ department's one line of subcategories, a press opening Mobile phones as a
 page with its six filters over Store, Brand and Price, Back returning, the
 Store sheet listing its stores, the wide sidebar leading with the
 subcategory's filters, axe clean and no sideways scroll.
+**A sideways chip row opens on its first chip, in either language**
+(`StartingRow` in `Glass.swift`, both of a browse page's chip rows). The
+first run that reached `BrowseChipsUITests` (iOS run 47863517477) found the
+Arabic Mobile phones page drawing its own filters from Screen size, with
+Storage and Memory, the first two, past the screen's right edge: the row had
+opened at its far end. The recording showed it so from the first frame; why
+SwiftUI laid it out there is not known, so the row no longer trusts its own
+starting place — it asks to bring its first chip into view as it appears and
+whenever its chips change, centred, which cannot scroll past the row's start,
+whichever side the language puts that on. The test now fails if Storage is
+not on screen before it is pressed. Not yet seen on a phone from this
+sandbox.
 
 **The Deals tab opens the Deals page, drawn after the owner's picture** ("add
 a new deals page just like shown in the image"): the whole shop narrowed to

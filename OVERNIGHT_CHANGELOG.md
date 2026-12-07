@@ -1516,6 +1516,15 @@ themselves): clean but for one shift, below.
      now searches a listing's name or SKU and, for NetLet, narrows to one
      store, both in the address. Walked at 320, 390 and 1440 in both
      languages, axe clean.
+180. **The price requests inbox could not be searched** (website and app).
+     It was every request a page at a time; it now finds one by the
+     product's name or option (and, for NetLet, the store's name in either
+     language), and Open and All say how many each holds.
+181. **On the Arabic app, a phone's own filter row opened at its far end**,
+     so Storage and Memory, the first two filters, were off the screen's
+     right edge (found by the Mac's UI test on its first run). Both chip
+     rows on a browse page now open on their first chip in either
+     language, and the test checks it is on screen.
 
 
 #### Left for the owner (found tonight, not changed)

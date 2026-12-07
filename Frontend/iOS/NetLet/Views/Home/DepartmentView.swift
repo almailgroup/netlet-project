@@ -245,10 +245,10 @@ private struct BrowsePage: View {
         let rows = FilterGroups.rows(groups, model.shownFilters, page: page)
         VStack(alignment: .leading, spacing: 0) {
             if !rows.top.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
+                StartingRow(first: rows.top.first?.id, ids: rows.top.map(\.id)) {
                     GlassGroup {
                         HStack(spacing: 8) {
-                            ForEach(rows.top) { group in topChip(group) }
+                            ForEach(rows.top) { group in topChip(group).id(group.id) }
                         }
                     }
                     .padding(.horizontal, 16)
@@ -532,12 +532,12 @@ private struct BrowsePage: View {
         let subs = (model.query == nil && (model.filters.sub == nil || model.isRefurbished) ? model.department?.subs ?? [] : [])
             .filter { (counts[$0.slug] ?? 0) > 0 || $0.slug == model.filters.sub }
         if !subs.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
+            StartingRow(first: "all", ids: ["all"] + subs.map(\.slug)) {
                 GlassGroup {
                     HStack(spacing: 8) {
-                        subChip(title: l.t("categories.allSub"), count: model.products.value?.count ?? 0, slug: nil)
+                        subChip(title: l.t("categories.allSub"), count: model.products.value?.count ?? 0, slug: nil).id("all")
                         ForEach(subs) { entry in
-                            subChip(title: entry.shown(l.current), count: counts[entry.slug] ?? 0, slug: entry.slug)
+                            subChip(title: entry.shown(l.current), count: counts[entry.slug] ?? 0, slug: entry.slug).id(entry.slug)
                         }
                     }
                 }

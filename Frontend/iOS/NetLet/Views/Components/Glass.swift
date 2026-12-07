@@ -413,3 +413,32 @@ extension View {
         scrollClipDisabled()
     }
 }
+
+/// A sideways row of chips that opens on its first chip, in either language.
+/// A department's Mobile phones page drew its own filters with Storage and
+/// Memory, the first two, past the screen's right edge on the Arabic page —
+/// the row had opened at its far end, and a tap on Storage found nothing to
+/// press (iOS run 47863517477). Asking the scroll view to bring the first
+/// chip into view, as it appears and whenever the chips change, cannot
+/// scroll past the row's start, so the row starts where its first chip is:
+/// the left in English, the right in Arabic. Centring rather than `.leading`,
+/// because the start is the first chip pulled as far in as the row allows,
+/// whichever side the language puts it on. Each chip carries its id.
+struct StartingRow<Content: View>: View {
+    let first: String?
+    let ids: [String]
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) { content }
+                .onAppear { toStart(proxy) }
+                .onChange(of: ids) { toStart(proxy) }
+        }
+    }
+
+    private func toStart(_ proxy: ScrollViewProxy) {
+        guard let first else { return }
+        proxy.scrollTo(first, anchor: .center)
+    }
+}

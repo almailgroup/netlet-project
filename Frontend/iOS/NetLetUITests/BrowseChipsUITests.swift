@@ -28,6 +28,12 @@ final class BrowseChipsUITests: XCTestCase {
             XCTAssertTrue(app.buttons["filter-chip-\(key)"].exists, "Mobile phones does not offer its \(key) filter.", file: file, line: line)
         }
         XCTAssertTrue(storageChip.label.contains(storage), "The Storage chip reads \"\(storageChip.label)\".", file: file, line: line)
+        // The row opens on its first chip, at the right on the Arabic page:
+        // it opened at its far end there, Storage and Memory past the screen's
+        // edge (iOS run 47863517477).
+        let screen = app.windows.firstMatch.frame
+        XCTAssertTrue(screen.contains(storageChip.frame),
+                      "Storage, the row's first filter, is off the screen at \(storageChip.frame) on a screen \(screen.width) wide.", file: file, line: line)
 
         let seller = app.buttons["filter-chip-seller"]
         let brand = app.buttons["filter-chip-brand"]
