@@ -8993,6 +8993,11 @@ freely between two queries, so offset paging over an unstable sort repeats rows
 on the next page and skips others. That one was found in the browser, not in a
 test — the fixtures were too small to tie.
 
+**The review queue is searched and narrowed by store** (`?q=`, `?vendor=`,
+the products list's own `query` and `vendorId` over `pending_review`; the
+app's `PortalReviewView` the same): one store's import of two hundred
+listings put every other store's behind it, a page at a time.
+
 **A raw `sql` fragment carrying `or` brackets itself.** Drizzle's `and(a, b)`
 wraps the whole but not each condition, so `and(scope, sql\`x or y\`)` reads
 "scope and x, or y". `/admin/stock` did exactly that and showed a vendor every

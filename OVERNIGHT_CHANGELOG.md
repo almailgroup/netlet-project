@@ -1510,6 +1510,12 @@ themselves): clean but for one shift, below.
      cannot receive, and a delivery company's own number is written as it is
      read out. Tested against a real Postgres (the three new tests failed on
      the old code); walked at 320, 390 and 1440 in both languages, axe clean.
+179. **The listing review queue could not be narrowed** (website and app).
+     Every store's waiting listings came in one queue, so one store's import
+     of two hundred listings put every other store's behind it. The queue
+     now searches a listing's name or SKU and, for NetLet, narrows to one
+     store, both in the address. Walked at 320, 390 and 1440 in both
+     languages, axe clean.
 
 
 #### Left for the owner (found tonight, not changed)

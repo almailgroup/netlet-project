@@ -11,7 +11,11 @@ import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useAddressPage } from "@/hooks/useAddressPage";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
-import { buttonClass, EmptyState, PageHeader, Pill, ProblemLine, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, fieldClass, PageHeader, Pill, ProblemLine, SearchBox, SkeletonRows, smallButtonClass, textareaClass } from "@/components/admin/ui";
+import { Select } from "@/components/ui/Select";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { rowIdFromAddress } from "@shared/rowId";
+import type { Actor } from "@shared/inventory/permissions";
 import { Thumb } from "@/components/product/Thumb";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
@@ -23,17 +27,17 @@ import { useFileSize } from "@/lib/fileSize";
 import { CATALOGUE_NOTE_MAX, catalogueName } from "@shared/inventory/productCatalogues";
 import type { Flag } from "@shared/inventory/productReview";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { useState } from "react";
-import { Link } from "wouter";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 import { failedToLoad } from "@/lib/queryState";
 
 export default function AdminReview() {
   usePortalTitle("admin.review");
-  return <AdminShell need={"product.review"}>{() => <Queue />}</AdminShell>;
+  return <AdminShell need={"product.review"}>{actor => <Queue actor={actor} />}</AdminShell>;
 }
 
-function Queue() {
+function Queue({ actor }: { actor: Actor }) {
   const { t, tError } = useTranslation();
   const money = useMoney();
   const formatDate = useDateFormat();
@@ -45,13 +49,44 @@ function Queue() {
   /* In the address, so Back from a product returns to the same page. */
   const [page, setPage] = useAddressPage();
   /*
+   * Narrowed by the listing's name or SKU and, for NetLet, by store, both in
+   * the address beside the page: a store's import of two hundred listings
+   * buried every other store's under it, a page at a time.
+   */
+  const [location, navigate] = useLocation();
+  const address = useSearch();
+  const listParams = new URLSearchParams(address);
+  const storeFilter = rowIdFromAddress(listParams.get("vendor"));
+  const writeList = (patch: { vendor?: number | null; q?: string }) => {
+    const next = new URLSearchParams(address);
+    next.delete("page");
+    if (patch.vendor !== undefined) {
+      if (patch.vendor) next.set("vendor", String(patch.vendor));
+      else next.delete("vendor");
+    }
+    if (patch.q !== undefined) {
+      if (patch.q) next.set("q", patch.q);
+      else next.delete("q");
+    }
+    const tail = next.toString();
+    navigate(`${location}${tail ? `?${tail}` : ""}`, { replace: true });
+  };
+  const [search, setSearch] = useState(listParams.get("q") ?? "");
+  const term = usePausedSearch(search).trim();
+  useEffect(() => {
+    if (term !== (listParams.get("q") ?? "")) writeList({ q: term });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term]);
+  const stores = trpc.inventory.vendors.list.useQuery({ pageSize: 200 }, { enabled: actor.kind === "admin" });
+  const narrowed = Boolean(term || storeFilter);
+  /*
    * The queue asks the server for what is waiting, rather than fetching a page
    * of products and filtering it: with paging the second would show the
    * pending items that happened to land on page one and report the queue empty
    * once it grew past that.
    */
   const products = trpc.inventory.products.list.useQuery(
-    { status: "pending_review", page },
+    { status: "pending_review", page, query: term || undefined, vendorId: storeFilter ?? undefined },
     { placeholderData: previous => previous },
   );
 
@@ -89,12 +124,40 @@ function Queue() {
         description={t("admin.reviewIntro")}
         meta={products.data && products.data.total > 0 ? <Pill tone="warning">{t("admin.reviewWaiting", { count: products.data.total })}</Pill> : null}
       />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+        <SearchBox
+          className="flex-1"
+          value={search}
+          onChange={setSearch}
+          label={t("admin.searchProducts")}
+          hint={t("admin.searchProductsHint")}
+        />
+        {/* Drawn while the stores are read too, so the queue does not move
+            down when they arrive. */}
+        {actor.kind === "admin" && (stores.isLoading || (stores.data?.rows.length ?? 0) > 1) ? (
+          <Select
+            value={storeFilter ? String(storeFilter) : ""}
+            onChange={event => writeList({ vendor: rowIdFromAddress(event.target.value) })}
+            aria-label={t("admin.filterStore")}
+            disabled={stores.isLoading}
+            className={`${fieldClass} sm:w-56`}
+          >
+            <option value="">{t("admin.statusAllStores")}</option>
+            {(stores.data?.rows ?? []).map(store => <option key={store.id} value={store.id}>{store.name}</option>)}
+          </Select>
+        ) : null}
+      </div>
       {products.isLoading ? (
         <SkeletonRows rows={3} label={t("admin.loading")} />
       ) : failedToLoad(products) ? (
         <QueryGate queries={[products]}>{() => null}</QueryGate>
       ) : waiting.length === 0 ? (
-        <EmptyState title={t("admin.nothingToReview")} />
+        narrowed ? (
+          <EmptyState
+            title={t("admin.reviewNoMatch")}
+            action={<button type="button" onClick={() => { setSearch(""); writeList({ vendor: null, q: "" }); }} className={buttonClass.secondary}>{t("admin.reviewShowAll")}</button>}
+          />
+        ) : <EmptyState title={t("admin.nothingToReview")} />
       ) : (
         <>
           <ul className="space-y-4">
