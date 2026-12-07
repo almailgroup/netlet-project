@@ -9,6 +9,13 @@ extension API {
     /// A page of a desk. The server scopes it to who is asking, so there is
     /// no store to name here (`iosRequests.test.ts` refused a `vendorId` the
     /// server dropped).
+    /// The stock page's list: one state of it alone, nil for all three, and the words it is narrowed by.
+    struct LowStockQuery: Encodable, Sendable {
+        var page: Int?
+        var state: String? = nil
+        var query: String? = nil
+    }
+
     struct DeskPage: Encodable, Sendable {
         var page: Int?
         /// A stage of the desk (`sellerDesk.ts`); nil is every order.
@@ -59,7 +66,7 @@ extension API {
 
     // MARK: Stock
 
-    static let lowStock = Procedure<DeskPage, PortalPageOf<LowStockRow>>(query: "inventory.lowStock")
+    static let lowStock = Procedure<LowStockQuery, LowStockPage>(query: "inventory.lowStock")
     static let stockHistory = Procedure<Limit, [StockMove]>(query: "inventory.stockHistory")
 
     // MARK: Price requests

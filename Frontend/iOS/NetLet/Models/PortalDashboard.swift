@@ -112,6 +112,9 @@ enum ShelfState: String, CaseIterable, Sendable {
         }
     }
 
+    /// The states the stock page's list holds, in the order its filter offers them (`ATTENTION_STATES`).
+    static let attention: [ShelfState] = [.out, .preorder, .low]
+
     var label: String {
         switch self {
         case .healthy: return "dashboard.stockHealthy"

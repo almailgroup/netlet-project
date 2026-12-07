@@ -1434,6 +1434,24 @@ themselves): clean but for one shift, below.
      a wide screen they are as before, and the order's box is wide enough for
      "Price, high to low" in Arabic. Walked at 320, 390, 1024 and 1440 in
      both languages, axe clean, nothing cut.
+170. **The stock page's list could not be narrowed** (website and app). It
+     listed everything sold out and running low in one order, so a store with
+     forty things sold out could not find the three running low, nor one
+     product by its name. `inventory.lowStock` takes a `state` (sold out,
+     pre-order only, running low — `stockState`'s rule in SQL) and a `query`
+     (the product's name in either language, the option, the SKU, and for
+     NetLet the store), and answers how many are in each state over the
+     words. The page draws the search and the four choices with their
+     counts, keeps both in the address, and says when nothing matches with
+     "Show every shelf"; the app's stock page is the same. Tested against a
+     real Postgres (a state, the SKU, a `%`, another store's name for NetLet
+     and not for a store), walked at 320, 390 and 1440 in both languages,
+     axe clean.
+171. **The stock page's counts broke on a phone.** Two to a row at 320,
+     a store's "1226 In stock" read "122" over "6": each tile left its
+     figure about fifty pixels beside its icon. Below `sm` the icon stands
+     over the figure, and a figure never breaks (`stockTiles.test.ts`,
+     which failed on the old tile).
 
 
 #### Left for the owner (found tonight, not changed)

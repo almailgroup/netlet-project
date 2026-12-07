@@ -79,7 +79,7 @@ import { COPILOT_TURNS } from "../../../Shared/ai/copilot.js";
 import { dashboard, stockHealth } from "../services/dashboard.js";
 import { productViewsReport } from "../services/productViews.js";
 import { DEFAULT_VIEW_RANGE } from "../../../Shared/commerce/productViews.js";
-import { DEFAULT_DASHBOARD_RANGE } from "../../../Shared/commerce/dashboard.js";
+import { ATTENTION_STATES, DEFAULT_DASHBOARD_RANGE } from "../../../Shared/commerce/dashboard.js";
 import { assertCan, GRANTABLE, VENDOR_ROLES, type Capability } from "../../../Shared/inventory/permissions.js";
 import { PRODUCT_SORTS } from "../../../Shared/inventory/productSort.js";
 import { GrantRefused, setGrant } from "../services/grants.js";
@@ -1146,6 +1146,8 @@ export const inventoryRouter = router({
     .input(z.object({
         page: z.number().int().min(1).max(100_000).optional(),
         pageSize: z.number().int().min(1).max(200).optional(),
+        state: z.enum(ATTENTION_STATES).optional(),
+        query: z.string().trim().max(160).optional(),
     }).optional())
     .query(async ({ ctx, input }) => {
       const actor = await resolveActor(ctx.user);

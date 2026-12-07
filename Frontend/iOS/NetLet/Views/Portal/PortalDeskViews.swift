@@ -14,7 +14,12 @@ import SwiftUI
 /// stands, through the procedures the web's stock page calls.
 struct PortalStockView: View {
     @State private var page = 1
-    @State private var low: PortalPageOf<LowStockRow>?
+    /// One state of the list alone, nil for all three, and the words it is
+    /// narrowed by — the web's `?state=` and `?q=`: a store with forty things
+    /// sold out could not find the three running low, nor one by its name.
+    @State private var state: ShelfState?
+    @State private var query = ""
+    @State private var low: LowStockPage?
     @State private var shelf: ShelfHealth?
     @State private var moves: [StockMove]?
     @State private var failed: APIError?
@@ -57,9 +62,22 @@ struct PortalStockView: View {
                 }
             }
             PortalSectionHeading(title: l.t("admin.lowStockTitle"), note: l.t("admin.lowStockNote"))
+            PortalSearchField(label: l.t("stock.searchLabel"), text: $query,
+                              hint: l.t(app.session.seller?.kind == "admin" ? "stock.searchHintNetlet" : "stock.searchHint"))
+            PortalSegmented(label: l.t("stock.filterLabel"), value: $state, options: stateOptions)
             if let low {
                 if low.rows.isEmpty {
-                    PortalEmpty(text: l.t("admin.nothingLow"))
+                    if narrowed {
+                        PortalEmpty(text: l.t("stock.nothingMatches"))
+                        Button(l.t("stock.showAll")) {
+                            state = nil
+                            query = ""
+                        }
+                        .buttonStyle(PortalSmallButtonStyle())
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        PortalEmpty(text: l.t("admin.nothingLow"))
+                    }
                 } else {
                     ForEach(low.rows) { row in lowRow(row) }
                     PortalPager(page: low.page, pageSize: low.pageSize, total: low.total) { next in
@@ -87,14 +105,44 @@ struct PortalStockView: View {
                 }
             }
         }
-        .task {
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause,
+            // and starts again at the first page.
+            if low != nil {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+                page = 1
+            }
             await load()
+        }
+        .task {
+            // Kept current while the page is open.
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.live)
                 if Task.isCancelled { break }
                 await load()
             }
         }
+        .onChange(of: state) {
+            page = 1
+            Task { await load() }
+        }
+    }
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var narrowed: Bool { state != nil || !trimmedQuery.isEmpty }
+
+    /// All, then each state the list holds, each with how many are in it once the server has said.
+    private var stateOptions: [(ShelfState?, String)] {
+        let counts: AttentionCounts? = low?.counts
+        let allWord = l.t("stock.filterAll")
+        var options: [(ShelfState?, String)] = [(nil, counts.map { "\(allWord) \($0.all)" } ?? allWord)]
+        for option in ShelfState.attention {
+            let word = l.t(option.label)
+            let shown: String = counts.map { "\(word) \($0.count(option))" } ?? word
+            options.append((option, shown))
+        }
+        return options
     }
 
     /// One of the shelf's four states, counted, with its icon and word.
@@ -333,7 +381,7 @@ struct PortalStockView: View {
         async let history = try? api.call(API.stockHistory, .init(limit: 30))
         async let health = try? api.call(API.shelfHealth)
         do {
-            low = try await api.call(API.lowStock, .init(page: page))
+            low = try await api.call(API.lowStock, .init(page: page, state: state?.rawValue, query: trimmedQuery.isEmpty ? nil : trimmedQuery))
             failed = nil
             heard = Date()
         } catch {

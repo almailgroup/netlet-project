@@ -158,7 +158,13 @@ function shelfOf(rows: LowRow[], variants: number): StockHealth {
 
 function lowPage(rows: LowRow[]) {
   const sorted = [...rows].sort((a, b) => a.stock - (a.lowStockAt ?? 0) - (b.stock - (b.lowStockAt ?? 0)) || a.variantId - b.variantId);
-  return { rows: sorted, total: sorted.length, page: 1, pageSize: 50 };
+  /* How many are in each state, as the server answers beside the page. */
+  const counts = { out: 0, preorder: 0, low: 0 };
+  for (const row of sorted) {
+    const state = stockState(row);
+    if (state !== "healthy") counts[state] += 1;
+  }
+  return { rows: sorted, total: sorted.length, page: 1, pageSize: 50, counts };
 }
 
 function factsFor(actor: Actor, board: Dashboard, rows: LowRow[], waiting: CopilotFacts["waiting"]): CopilotFacts {

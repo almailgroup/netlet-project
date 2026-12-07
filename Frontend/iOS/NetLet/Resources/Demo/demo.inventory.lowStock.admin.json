@@ -81,7 +81,12 @@
         ],
         "total": 5,
         "page": 1,
-        "pageSize": 50
+        "pageSize": 50,
+        "counts": {
+          "out": 1,
+          "preorder": 1,
+          "low": 3
+        }
       }
     }
   }

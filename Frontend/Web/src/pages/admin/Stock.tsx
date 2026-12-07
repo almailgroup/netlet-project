@@ -31,19 +31,20 @@ import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useAddressPage } from "@/hooks/useAddressPage";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, compactFieldClass, EmptyState, PageHeader, Pill, SectionHeading, SkeletonRows, smallButtonClass, surfaceClass, tableClass } from "@/components/admin/ui";
+import { buttonClass, compactFieldClass, EmptyState, PageHeader, Pill, SearchBox, SectionHeading, Segmented, SkeletonRows, smallButtonClass, surfaceClass, tableClass } from "@/components/admin/ui";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { SHOP_TIME_ZONE, useDateTimeFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { reorderFor } from "@shared/ai/copilot";
-import { daysOfCover, stockState, type StockHealth, type StockState } from "@shared/commerce/dashboard";
+import { ATTENTION_STATES, daysOfCover, stockState, type AttentionState, type StockHealth, type StockState } from "@shared/commerce/dashboard";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { can, type Actor } from "@shared/inventory/permissions";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, PackagePlus, RefreshCw, XCircle } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Link } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { failedToLoad } from "@/lib/queryState";
 import { Thumb } from "@/components/product/Thumb";
 import { Package } from "lucide-react";
@@ -68,8 +69,45 @@ function Stock({ actor }: { actor: Actor }) {
   const when = useDateTimeFormat();
   /* In the address, so Back from a product returns to the same page. */
   const [page, setPage] = useAddressPage();
+  /*
+   * Which state the list shows and the words it is narrowed by, in the
+   * address beside the page: a store with forty things sold out could not
+   * find the three running low, nor one product by its name. A change starts
+   * at the first page, or a narrowed list would open on one that is gone.
+   */
+  const [location, navigate] = useLocation();
+  const address = useSearch();
+  const listParams = new URLSearchParams(address);
+  const askedState = listParams.get("state") ?? "";
+  const state: AttentionState | "all" = (ATTENTION_STATES as readonly string[]).includes(askedState) ? askedState as AttentionState : "all";
+  const writeList = (patch: { state?: AttentionState | "all"; q?: string }) => {
+    const next = new URLSearchParams(address);
+    next.delete("page");
+    if (patch.state !== undefined) {
+      if (patch.state === "all") next.delete("state");
+      else next.set("state", patch.state);
+    }
+    if (patch.q !== undefined) {
+      if (patch.q) next.set("q", patch.q);
+      else next.delete("q");
+    }
+    const tail = next.toString();
+    navigate(`${location}${tail ? `?${tail}` : ""}`, { replace: true });
+  };
+  const [search, setSearch] = useState(listParams.get("q") ?? "");
+  /* Asked once typing pauses, not on every letter. */
+  const term = usePausedSearch(search).trim();
+  useEffect(() => {
+    if (term !== (listParams.get("q") ?? "")) writeList({ q: term });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term]);
+  const narrowed = state !== "all" || term !== "";
   const health = trpc.inventory.stockHealth.useQuery(undefined, { refetchInterval: LIVE_MS });
-  const low = trpc.inventory.lowStock.useQuery({ page }, { placeholderData: previous => previous, refetchInterval: LIVE_MS });
+  const low = trpc.inventory.lowStock.useQuery(
+    { page, state: state === "all" ? undefined : state, query: term || undefined },
+    { placeholderData: previous => previous, refetchInterval: LIVE_MS },
+  );
+  const counts = low.data?.counts;
   const history = trpc.inventory.stockHistory.useQuery({ limit: 30 }, { refetchInterval: LIVE_MS });
   const lowRows = low.data?.rows ?? [];
   const moves = history.data ?? [];
@@ -129,12 +167,42 @@ function Stock({ actor }: { actor: Actor }) {
 
       <section aria-labelledby="low-stock" className="mt-8">
         <SectionHeading description={t("admin.lowStockNote")}><span id="low-stock">{t("admin.lowStockTitle")}</span></SectionHeading>
+        {/* Drawn from the start, so the list under them does not move when the counts come. */}
+        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-start">
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            label={t("stock.searchLabel")}
+            hint={actor.kind === "admin" ? t("stock.searchHintNetlet") : t("stock.searchHint")}
+            maxLength={160}
+            dir="auto"
+            className="lg:w-80 lg:shrink-0"
+          />
+          <Segmented
+            label={t("stock.filterLabel")}
+            value={state}
+            onChange={option => writeList({ state: option })}
+            options={[
+              { value: "all" as const, label: t("stock.filterAll"), count: counts ? counts.out + counts.preorder + counts.low : null },
+              ...ATTENTION_STATES.map(option => ({ value: option, label: t(STATE_LOOK[option].label), count: counts ? counts[option] : null })),
+            ]}
+          />
+        </div>
         {low.isLoading ? (
           <SkeletonRows label={t("admin.loading")} />
         ) : low.isError && !low.data ? (
           <QueryGate queries={[low]}>{() => null}</QueryGate>
         ) : lowRows.length === 0 ? (
-          <EmptyState title={t("admin.nothingLow")} />
+          narrowed ? (
+            <EmptyState
+              title={t("stock.nothingMatches")}
+              action={(
+                <button type="button" className={buttonClass.secondary} onClick={() => { setSearch(""); writeList({ state: "all", q: "" }); }}>
+                  {t("stock.showAll")}
+                </button>
+              )}
+            />
+          ) : <EmptyState title={t("admin.nothingLow")} />
         ) : (
           <>
             <ul className="space-y-2 md:hidden">
@@ -303,11 +371,11 @@ export function StatusTiles({ health }: { health: StockHealth | undefined }) {
       {(Object.keys(STATE_LOOK) as StockState[]).map(state => {
         const look = STATE_LOOK[state];
         return (
-          <li key={state} className={`flex items-center gap-3 p-4 ${surfaceClass}`}>
+          <li key={state} className={`flex flex-col items-start gap-2 p-3.5 sm:flex-row sm:items-center sm:gap-3 sm:p-4 ${surfaceClass}`}>
             <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-xl ${look.plate} ${look.ink} [&_svg]:size-5`}>{look.icon}</span>
             <span className="min-w-0">
               {health
-                ? <span className="block text-[22px] leading-7 font-extrabold tabular-nums text-[#0a285a]"><bdi dir="ltr">{health[state]}</bdi></span>
+                ? <span className="block text-[22px] leading-7 font-extrabold tabular-nums text-[#0a285a]"><bdi dir="ltr" className="whitespace-nowrap">{health[state]}</bdi></span>
                 : <span aria-hidden className="block h-7 py-1"><span className="block h-5 w-10 animate-pulse rounded-md bg-[#e9edf4]" /></span>}
               <span className="block text-[13px] leading-4 font-semibold ink-muted">{t(look.label)}</span>
             </span>

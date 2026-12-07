@@ -9922,7 +9922,18 @@ variant was low only at zero. `inventory.variants.setReorderPoint`
 (`setReorderPoint`, `stock.adjust`, 0 to 100,000 or none) writes it and is on
 the trail (`stock.setReorderPoint`); the page suggests two weeks of sales
 (`reorderFor`). A delivery is the ordinary `adjustStock` with the reason
-"received".
+"received". **The list narrows by state and by words** (`lowStock`'s `state`
+and `query`; `?state=` and `?q=`, replaced rather than pushed): All, Sold out,
+Pre-order only or Running low (`ATTENTION_STATES`, each `stockState`'s rule
+written in SQL, so a filter and a row's pill cannot disagree), each with how
+many are in it over the words typed (`counts`, which add up to All), and the
+product's name in either language, the option's name or its SKU — the store's
+name too for NetLet, never for a store; a store with forty things sold out
+could not find the three running low, nor one product by its name. Nothing
+matching says so with "Show every shelf". The app's stock page is the same
+(`LowStockQuery`, `LowStockPage`). **On a phone each count's icon stands over
+its figure, which never breaks** (`stockTiles.test.ts`): two to a row at 320,
+a store's "1226 In stock" read "122" over "6".
 
 **The co-pilot** (`Shared/ai/copilot.ts` the rule, `services/copilot.ts` the
 server, `CopilotPanel` the page): a panel at the page's end — beside a page

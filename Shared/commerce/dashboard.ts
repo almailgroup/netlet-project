@@ -58,6 +58,13 @@ export type DashboardLine = {
 export type StockHealth = { healthy: number; low: number; out: number; preorder: number };
 export type StockState = keyof StockHealth;
 
+/**
+ * The states the stock page's "needs attention" list holds, in the order its
+ * filter offers them — every state but healthy, which the list never shows.
+ */
+export const ATTENTION_STATES = ["out", "preorder", "low"] as const satisfies readonly StockState[];
+export type AttentionState = (typeof ATTENTION_STATES)[number];
+
 export type Change = { current: string; previous: string; change: number | null };
 export type CountChange = { current: number; previous: number; change: number | null };
 

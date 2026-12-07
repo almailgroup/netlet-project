@@ -881,6 +881,46 @@ describe("the admin portal's reports", () => {
     expect(Object.keys(row ?? {})).not.toContain("userId");
   });
 
+  /* A store with many products sold out could not find the few running low
+     among them, nor one product by name: the list was one order and one
+     filter. It narrows by `stockState`'s own answer now, and by words. */
+  it("narrows the list to one state and by words, and counts each state", async () => {
+    const [out] = await db.insert(productVariants).values({ productId: ids.acmeProduct, title: "Teal", sku: "TEAL-1", price: "1.000", stock: 0 }).returning();
+    const [pre] = await db.insert(productVariants).values({ productId: ids.acmeProduct, title: "Amber", price: "1.000", stock: 0, preorderStock: 5 }).returning();
+    const [low] = await db.insert(productVariants).values({ productId: ids.acmeProduct, title: "Coral", price: "1.000", stock: 2, lowStockAt: 6 }).returning();
+
+    const all = await inv.lowStock(ownerActor(), { pageSize: 200 });
+    expect(all.counts.out + all.counts.preorder + all.counts.low).toBe(all.total);
+
+    const soldOut = await inv.lowStock(ownerActor(), { pageSize: 200, state: "out" });
+    expect(soldOut.rows.map(row => row.variantId)).toContain(out.id);
+    expect(soldOut.rows.map(row => row.variantId)).not.toContain(pre.id);
+    expect(soldOut.rows.map(row => row.variantId)).not.toContain(low.id);
+    expect(soldOut.total).toBe(all.counts.out);
+    expect((await inv.lowStock(ownerActor(), { pageSize: 200, state: "preorder" })).rows.map(row => row.variantId)).toEqual(
+      expect.arrayContaining([pre.id]),
+    );
+    const running = await inv.lowStock(ownerActor(), { pageSize: 200, state: "low" });
+    expect(running.rows.map(row => row.variantId)).toContain(low.id);
+    expect(running.rows.every(row => row.stock > 0)).toBe(true);
+
+    const bySku = await inv.lowStock(ownerActor(), { query: "teal-1" });
+    expect(bySku.rows.map(row => row.variantId)).toEqual([out.id]);
+    expect(bySku.counts).toEqual({ out: 1, preorder: 0, low: 0 });
+    expect((await inv.lowStock(ownerActor(), { query: "coral" })).rows.map(row => row.variantId)).toEqual([low.id]);
+    /* "%" is a percent sign, not a wildcard. */
+    expect((await inv.lowStock(ownerActor(), { query: "%" })).total).toBe(0);
+  });
+
+  it("finds another store's shelf by the store's name for NetLet, and never for a store", async () => {
+    const [theirs] = await db.insert(productVariants).values({ productId: ids.otherProduct, title: "Theirs, out", price: "1.000", stock: 0 }).returning();
+    /* A word in the store's Arabic name alone, so nothing else on the row could be what matched. */
+    await db.update(vendors).set({ nameAr: "متجر الغلاية" }).where(eq(vendors.id, ids.other));
+    const word = "الغلاية";
+    expect((await inv.lowStock(adminActor(), { query: word, pageSize: 200 })).rows.map(row => row.variantId)).toContain(theirs.id);
+    expect((await inv.lowStock(ownerActor(), { query: word, pageSize: 200 })).rows.map(row => row.variantId)).not.toContain(theirs.id);
+  });
+
   it("lists a variant at zero even when it declares no threshold", async () => {
     const [empty] = await db.insert(productVariants).values({
       productId: ids.acmeProduct, title: "Nothing left", price: "1.000", stock: 0, lowStockAt: null,

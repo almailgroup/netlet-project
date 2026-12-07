@@ -229,6 +229,36 @@ struct LowStockRow: Decodable, Identifiable, Hashable, Sendable {
     var suggestedReorderAt: Int? { DashboardRules.reorderFor(soldLast28: soldLately ?? 0) }
 }
 
+/// The stock page's list (`inventory.lowStock`): a page of it, and how many
+/// of its shelves are in each state over the words typed, so the filter's
+/// counts add up to what "All" lists.
+struct LowStockPage: Decodable, Sendable {
+    let rows: [LowStockRow]
+    let total: Int
+    let page: Int
+    let pageSize: Int
+    /// Absent from an older server.
+    let counts: AttentionCounts?
+}
+
+/// Each state the stock page's list holds, counted (`ATTENTION_STATES`).
+struct AttentionCounts: Decodable, Hashable, Sendable {
+    let out: Int
+    let preorder: Int
+    let low: Int
+
+    var all: Int { out + preorder + low }
+
+    func count(_ state: ShelfState) -> Int {
+        switch state {
+        case .out: return out
+        case .preorder: return preorder
+        case .low: return low
+        case .healthy: return 0
+        }
+    }
+}
+
 /// One recorded change to a shelf, and why (`inventory.stockHistory`).
 struct StockMove: Decodable, Identifiable, Hashable, Sendable {
     let id: Int

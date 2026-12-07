@@ -22,7 +22,8 @@ import { conditionWhere, newOnly, refurbishedOnly } from "./productCondition.js"
 import { normaliseIban } from "../../../Shared/inventory/storeProfile.js";
 import { maskIban } from "../../../Shared/commerce/payoutRuns.js";
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
+import type { AttentionState } from "../../../Shared/commerce/dashboard.js";
 import { outer } from "./sqlRefs.js";
 import { DEFAULT_PRODUCT_SORT, type ProductSort } from "../../../Shared/inventory/productSort.js";
 import {
@@ -2125,12 +2126,27 @@ export type LowStockRow = {
  * something that reorders at twenty is the emergency. Sorting by raw stock
  * would put them the wrong way round.
  */
-export async function lowStock(actor: Actor, request: PageRequest = {}, now = new Date()) {
+export type LowStockRequest = PageRequest & {
+  /** One state of the list alone (`stockState`'s answer); absent, all three. */
+  state?: AttentionState;
+  /** Words found in the product's name in either language, the option's name, its SKU or — for NetLet — the store's name. */
+  query?: string;
+};
+
+/** Each state's condition, `stockState`'s rule written in SQL, so a filter and the row's pill cannot disagree. */
+const ATTENTION_SQL: Record<AttentionState, SQL> = {
+  out: sql`(${productVariants.stock} <= 0 and ${productVariants.preorderStock} <= 0)`,
+  preorder: sql`(${productVariants.stock} <= 0 and ${productVariants.preorderStock} > 0)`,
+  low: sql`(${productVariants.stock} > 0 and ${productVariants.lowStockAt} is not null and ${productVariants.stock} <= ${productVariants.lowStockAt})`,
+};
+
+export async function lowStock(actor: Actor, request: LowStockRequest = {}, now = new Date()) {
   assertCan(actor, "product.view", scopeOf(actor));
   const db = await getDb();
-  if (!db) return emptyPage<LowStockRow>(request);
+  if (!db) return { ...emptyPage<LowStockRow>(request), counts: { out: 0, preorder: 0, low: 0 } };
   const vendorId = scopeOf(actor);
   const mine = vendorId ? eq(products.vendorId, vendorId) : undefined;
+  const words = searchWords(request.query);
   /* Parenthesised, and that is the whole safety property: drizzle's `and`
      does not wrap the conditions it joins, so without the brackets this read
      "this store's AND at zero, OR under threshold anywhere" and listed every
@@ -2143,14 +2159,26 @@ export async function lowStock(actor: Actor, request: PageRequest = {}, now = ne
        co-pilot could ask for an archived product to be restocked. */
     eq(products.status, "published"),
     sql`(${productVariants.stock} <= 0 or (${productVariants.lowStockAt} is not null and ${productVariants.stock} <= ${productVariants.lowStockAt}))`,
+    /* Each word somewhere, in any order: the products list's rule. The
+       store's name only for NetLet, who sees every store's shelf. */
+    ...words.map(word => sql`(lower(${products.title}) like ${likeContains(word)} or lower(coalesce(${products.titleAr}, '')) like ${likeContains(word)} or lower(${productVariants.title}) like ${likeContains(word)} or lower(coalesce(${productVariants.sku}, '')) like ${likeContains(word)}${vendorId ? sql`` : sql` or lower(${vendors.name}) like ${likeContains(word)} or lower(coalesce(${vendors.nameAr}, '')) like ${likeContains(word)}`})`),
   );
+  const listed = request.state ? and(isLow, ATTENTION_SQL[request.state]) : isLow;
 
+  /* How many are in each state, over the search but not the state chosen,
+     so the filter's counts add up to what "All" lists. */
   const [counted] = await db
-    .select({ n: sql<number>`count(*)::int` })
+    .select({
+      out: sql<number>`count(*) filter (where ${ATTENTION_SQL.out})::int`,
+      preorder: sql<number>`count(*) filter (where ${ATTENTION_SQL.preorder})::int`,
+      low: sql<number>`count(*) filter (where ${ATTENTION_SQL.low})::int`,
+    })
     .from(productVariants)
     .innerJoin(products, eq(productVariants.productId, products.id))
+    .innerJoin(vendors, eq(products.vendorId, vendors.id))
     .where(isLow);
-  const total = counted?.n ?? 0;
+  const counts = { out: counted?.out ?? 0, preorder: counted?.preorder ?? 0, low: counted?.low ?? 0 };
+  const total = request.state ? counts[request.state] : counts.out + counts.preorder + counts.low;
   const { page, pageSize, offset } = windowFor(request, total);
 
   const rows = await db
@@ -2170,7 +2198,7 @@ export async function lowStock(actor: Actor, request: PageRequest = {}, now = ne
     .from(productVariants)
     .innerJoin(products, eq(productVariants.productId, products.id))
     .innerJoin(vendors, eq(products.vendorId, vendors.id))
-    .where(isLow)
+    .where(listed)
     .orderBy(sql`${productVariants.stock} - coalesce(${productVariants.lowStockAt}, 0) asc`, asc(productVariants.id))
     .limit(pageSize)
     .offset(offset);
@@ -2184,6 +2212,7 @@ export async function lowStock(actor: Actor, request: PageRequest = {}, now = ne
     total,
     page,
     pageSize,
+    counts,
   };
 }
 
