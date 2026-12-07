@@ -34,7 +34,7 @@ import { MAX_SUBSCRIPTION_PERCENT } from "@shared/commerce/subscriptions";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
-import { kuwaitDeliveryZones } from "@shared/customer";
+import { kuwaitDeliveryZones, zoneLabel } from "@shared/customer";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySpeed";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { discountAllowed } from "@shared/inventory/discountLicence";
@@ -374,7 +374,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                 <Field label={t("admin.governorate")}>
                   <Select value={draft.governorate} onChange={e => set("governorate", e.target.value)} className={fieldClass}>
                     <option value="">{t("admin.notSet")}</option>
-                    {kuwaitDeliveryZones.map(zone => <option key={zone.id} value={zone.id}>{zone.label}</option>)}
+                    {kuwaitDeliveryZones.map(zone => <option key={zone.id} value={zone.id}>{zoneLabel(zone.id, isArabic)}</option>)}
                   </Select>
                 </Field>
                 <Field label={t("admin.addressLine")}>

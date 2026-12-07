@@ -231,6 +231,11 @@ struct PendingApplication: Decodable, Identifiable, Hashable, Sendable {
     let createdAt: Date
     var applicantEmail: String? = nil
     var documentsWaiting: Int = 0
+    /// NetLet's last word to the applicant, whichever answer it was.
+    var rejectionReason: String? = nil
+    var reviewedAt: Date? = nil
+    /// The store an approved application became.
+    var vendorId: Int? = nil
 
     /// What approving still needs, as the form's labels (`missingFromApplication`):
     /// the agreement accepted to *this* version, since a term added since is
@@ -260,6 +265,27 @@ struct ApplicationPage: Decodable, Sendable {
     let total: Int
     let page: Int
     let pageSize: Int
+    /// How many are in each of the desk's views over the words typed, by
+    /// state ("submitted", "more_needed", "approved", "rejected"); absent from
+    /// an older server.
+    var counts: [String: Int]? = nil
+}
+
+/// The applications desk's views, in the order it offers them — the web's
+/// `APPLICATION_DESK_VIEWS`: what waits on NetLet, what went back to the
+/// applicant, then what was decided.
+enum ApplicationDesk {
+    static let views = ["submitted", "more_needed", "approved", "rejected"]
+
+    static func label(_ status: String) -> String {
+        switch status {
+        case "draft": return "admin.applicationStatusDraft"
+        case "approved": return "admin.applicationStatusApproved"
+        case "rejected": return "admin.applicationStatusRejected"
+        case "more_needed": return "admin.applicationStatusMoreNeeded"
+        default: return "admin.applicationStatusSubmitted"
+        }
+    }
 }
 
 // MARK: - The review queue
@@ -403,6 +429,8 @@ extension API {
 
     struct ApplicationQuery: Encodable, Sendable {
         var status: String?
+        /// The store's name in either language, the applicant's name or email, or the store's email.
+        var query: String? = nil
         var page: Int?
     }
 

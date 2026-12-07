@@ -345,6 +345,19 @@ final class FixtureDecodingTests: XCTestCase {
 
     /// The pieces the PDF audit added: fraud watch, the placement calendar,
     /// the model's import filing, past sizes and "Find similar".
+    /// The applications desk's views, in the web's order, each counted by
+    /// the server over the words typed — and a page from a server that sent
+    /// no counts still decodes.
+    func testTheApplicationsDeskCountsEachView() throws {
+        XCTAssertEqual(ApplicationDesk.views, ["submitted", "more_needed", "approved", "rejected"])
+        let json = #"{"rows":[],"total":0,"page":1,"pageSize":20,"counts":{"submitted":1,"more_needed":2,"approved":3,"rejected":4}}"#
+        let page = try JSONDecoder().decode(ApplicationPage.self, from: Data(json.utf8))
+        XCTAssertEqual(ApplicationDesk.views.map { page.counts?[$0] ?? -1 }, [1, 2, 3, 4])
+        let older = try JSONDecoder().decode(ApplicationPage.self, from: Data(#"{"rows":[],"total":0,"page":1,"pageSize":20}"#.utf8))
+        XCTAssertNil(older.counts)
+        XCTAssertEqual(ApplicationDesk.label("more_needed"), "admin.applicationStatusMoreNeeded")
+    }
+
     func testTheRequirementFixesDecode() async throws {
         let reviews = try await client.call(API.reviewWatch)
         XCTAssertFalse(reviews.isEmpty)

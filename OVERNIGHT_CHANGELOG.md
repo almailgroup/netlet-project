@@ -1463,6 +1463,19 @@ themselves): clean but for one shift, below.
      sheet's body became plain functions, a test's array literal got its
      type, and the wishlist tiles' UI test finds a list by its label, since
      the name is its row's button and never a bare text.
+173. **The applications desk showed only what was waiting** (website and
+     app). An applicant who rang about an application NetLet had sent back
+     or turned down was nowhere on it. It now offers Waiting, More documents
+     asked for, Approved and Rejected with their counts, and searches the
+     store's name in either language and the applicant's name and email; a
+     decided one says when it was reviewed, NetLet's note, and opens its
+     store if approved. Tested against a real Postgres; walked at 320, 390
+     and 1440 in both languages, axe clean.
+174. **A governorate was printed by its key on the applications desk**
+     ("ahmadi"), and a store's page and the new-store form offered the
+     governorates in English on the Arabic portal. One `zoneLabel` names it
+     in the page's language (`portalGovernorates.test.ts`, which failed on
+     all three). A long IBAN on the desk wraps rather than being cut.
 
 
 #### Left for the owner (found tonight, not changed)

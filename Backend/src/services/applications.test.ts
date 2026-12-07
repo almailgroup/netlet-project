@@ -133,6 +133,31 @@ describe("reviewing", () => {
     await expect(apps.listApplications(shopperActor())).rejects.toThrow("FORBIDDEN:stores.manage");
   });
 
+  /* The desk listed what was waiting and nothing else, so an applicant who
+     rang about the application NetLet sent back or turned down was nowhere to
+     be found. It shows each view and searches them, and says how many are in
+     each over the words typed. */
+  it("finds an application in any of the desk's views by what somebody calls about", async () => {
+    const row = await waiting();
+    await apps.rejectApplication(adminActor(), row.id, "The trade licence has expired.");
+
+    const rejected = await apps.listApplications(adminActor(), { status: "rejected" });
+    expect(rejected.rows.map(entry => entry.id)).toEqual([row.id]);
+    expect(rejected.rows[0].rejectionReason).toBe("The trade licence has expired.");
+    expect(rejected.counts).toMatchObject({ submitted: 0, rejected: 1 });
+    expect((await apps.listApplications(adminActor(), { status: "submitted" })).total).toBe(0);
+
+    for (const words of ["harbour", "LIGHTING harbour", "hello@harbour", "seller@harbour.test"]) {
+      const found = await apps.listApplications(adminActor(), { status: "rejected", query: words });
+      expect(found.rows.map(entry => entry.id), words).toEqual([row.id]);
+    }
+    const none = await apps.listApplications(adminActor(), { status: "rejected", query: "souq" });
+    expect(none.total).toBe(0);
+    expect(none.counts.rejected).toBe(0);
+    /* A percent sign is a percent sign. */
+    expect((await apps.listApplications(adminActor(), { query: "%" })).total).toBe(0);
+  });
+
   /* Approving is what creates the store — there is no second step, because a
      vendor left `pending` is one somebody has to clear later. */
   it("opens the store and makes the applicant its owner", async () => {

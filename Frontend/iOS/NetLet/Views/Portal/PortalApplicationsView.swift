@@ -2,22 +2,46 @@ import QuickLook
 import UniformTypeIdentifiers
 import SwiftUI
 
-/// Seller applications waiting on NetLet — the web's `/admin/applications`.
-/// Each card is what the applicant gave, their papers to accept or turn down
-/// one by one, the rate the administrator sets (the standard one unless they
-/// change it), and approving, which waits on every detail and every paper.
+/// Seller applications — the web's `/admin/applications`. Each card is what
+/// the applicant gave, their papers to accept or turn down one by one, the
+/// rate the administrator sets (the standard one unless they change it), and
+/// approving, which waits on every detail and every paper. The desk shows
+/// what was sent back or decided too, and searches them all: an applicant who
+/// rang about one NetLet turned down was nowhere on a desk of the waiting.
 struct PortalApplicationsView: View {
     @State private var page = 1
+    @State private var view = "submitted"
+    @State private var query = ""
     @State private var list: ApplicationPage?
     @State private var failed: APIError?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Each view, with how many are in it once the server has said.
+    private var viewOptions: [(String, String)] {
+        var options: [(String, String)] = []
+        for status in ApplicationDesk.views {
+            let word = l.t(ApplicationDesk.label(status))
+            let shown: String = list?.counts?[status].map { "\(word) \($0)" } ?? word
+            options.append((status, shown))
+        }
+        return options
+    }
+
+    private var emptyKey: String {
+        if !trimmedQuery.isEmpty { return "admin.applicationsNoMatch" }
+        return view == "submitted" ? "admin.applicationsEmpty" : "admin.applicationsNoneHere"
+    }
+
     var body: some View {
         PortalScreen(title: l.t("admin.applications"), intro: l.t("admin.applicationsNote"), refresh: { await load() }) {
+            PortalSearchField(label: l.t("admin.applicationsSearch"), text: $query, hint: l.t("admin.applicationsSearchHint"))
+            PortalSegmented(label: l.t("admin.applicationsView"), value: $view, options: viewOptions)
             if let list {
                 if list.rows.isEmpty {
-                    PortalEmpty(text: l.t("admin.applicationsEmpty"))
+                    PortalEmpty(text: l.t(emptyKey))
                 } else {
                     ForEach(list.rows) { row in
                         ApplicationCard(row: row) { await load() }
@@ -33,12 +57,25 @@ struct PortalApplicationsView: View {
                 ProgressView().tint(Brand.navy).frame(maxWidth: .infinity, minHeight: 120)
             }
         }
-        .task { await load() }
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause,
+            // and starts again at the first page.
+            if list != nil {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+                page = 1
+            }
+            await load()
+        }
+        .onChange(of: view) {
+            page = 1
+            Task { await load() }
+        }
     }
 
     private func load() async {
         do {
-            list = try await app.services.api.call(API.pendingApplications, .init(status: "submitted", page: page))
+            list = try await app.services.api.call(API.pendingApplications, .init(status: view, query: trimmedQuery.isEmpty ? nil : trimmedQuery, page: page))
             failed = nil
         } catch {
             let failure = APIError.from(error)
@@ -71,7 +108,6 @@ private struct ApplicationCard: View {
     }
 
     var body: some View {
-        let missing = row.missing(currentAgreement: Self.agreement)
         PortalCard {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -80,63 +116,94 @@ private struct ApplicationCard: View {
                         .font(.inter(12)).foregroundStyle(Brand.muted)
                 }
                 Spacer(minLength: 6)
-                StatusPill(label: l.t(statusKey), tone: .preparing)
+                StatusPill(label: l.t(ApplicationDesk.label(row.status)), tone: statusTone)
             }
             details
             links
-            DocumentReviewSection(applicationId: row.id, documents: $documents) { await changed() }
             if let version = row.agreementVersion {
                 Text(l.t("admin.applicationAgreed", ["version": OrderWording.day(version, language: l.current)]) + (version != Self.agreement ? " ⚠" : ""))
                     .font(.inter(12)).foregroundStyle(version != Self.agreement ? Brand.accentInk : Brand.muted)
             }
-            commission
-            if !missing.isEmpty {
-                PortalNotice(text: l.t("admin.applicationMissing", ["fields": missing.map { l.t($0) }.joined(separator: l.current == .ar ? "، " : ", ")]), tone: .danger)
-            }
-            if row.documentsWaiting > 0 {
-                PortalNotice(text: l.t("admin.applicationDocsWaiting", ["count": "\(row.documentsWaiting)"]), tone: .warning)
-            }
-            Divider()
-            LabeledField(label: l.t("admin.applicationReason"), text: Binding(get: { reason }, set: { reason = String($0.prefix(400)) }),
-                         problem: unsaid && reason.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.applicationNeedReason") : nil)
-            // Hands it back for more papers, with the same note: an
-            // application short of one document is not a refusal (3.3.1). A
-            // row of its own, because three buttons do not fit a phone's.
-            Button {
-                guard !reason.trimmingCharacters(in: .whitespaces).isEmpty else { unsaid = true; return }
-                Task { await askForMore() }
-            } label: { Label(l.t("admin.applicationAskMore"), systemImage: "doc.badge.plus") }
-                .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
-                .disabled(deciding)
-            HStack(spacing: 8) {
-                Button {
-                    guard !reason.trimmingCharacters(in: .whitespaces).isEmpty else { unsaid = true; return }
-                    Task { await reject() }
-                } label: { Label(l.t("admin.applicationReject"), systemImage: "xmark") }
-                    .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                    .disabled(deciding)
-                Spacer()
-                Button {
-                    Task { await approve() }
-                } label: {
-                    HStack(spacing: 6) {
-                        if deciding { ProgressView().tint(.white) } else { Image(systemName: "checkmark") }
-                        Text(l.t("admin.applicationApprove"))
-                    }
-                }
-                .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                .disabled(deciding || !missing.isEmpty || row.documentsWaiting > 0)
+            if row.status == "submitted" {
+                review
+            } else {
+                decided
             }
         }
     }
 
-    private var statusKey: String {
+    private var statusTone: OrderTone {
         switch row.status {
-        case "draft": return "admin.applicationStatusDraft"
-        case "approved": return "admin.applicationStatusApproved"
-        case "rejected": return "admin.applicationStatusRejected"
-        case "more_needed": return "admin.applicationStatusMoreNeeded"
-        default: return "admin.applicationStatusSubmitted"
+        case "approved": return .done
+        case "rejected": return .stopped
+        case "more_needed": return .shipped
+        default: return .preparing
+        }
+    }
+
+    /// What became of a decided one, and NetLet's last word to the applicant.
+    private var decided: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let reviewed = row.reviewedAt {
+                Text(l.t("admin.applicationReviewedOn", ["date": OrderWording.date(reviewed, language: l.current)]))
+                    .font(.inter(12)).foregroundStyle(Brand.muted)
+            }
+            if let note = row.rejectionReason, !note.isEmpty {
+                Text(l.t("admin.applicationNoteSent")).font(.inter(13, .semibold)).foregroundStyle(Brand.navy)
+                Text("“\(note)”").font(.inter(13)).foregroundStyle(Brand.body).fixedSize(horizontal: false, vertical: true)
+            }
+            if row.status == "approved", let vendorId = row.vendorId {
+                Button(l.t("admin.applicationOpenStore")) { app.open(.portal("/admin/vendors/\(vendorId)")) }
+                    .buttonStyle(PortalSmallButtonStyle())
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.tint))
+    }
+
+    /// A waiting one: its papers, the rate, and the three answers.
+    @ViewBuilder
+    private var review: some View {
+        let missing = row.missing(currentAgreement: Self.agreement)
+        DocumentReviewSection(applicationId: row.id, documents: $documents) { await changed() }
+        commission
+        if !missing.isEmpty {
+            PortalNotice(text: l.t("admin.applicationMissing", ["fields": missing.map { l.t($0) }.joined(separator: l.current == .ar ? "، " : ", ")]), tone: .danger)
+        }
+        if row.documentsWaiting > 0 {
+            PortalNotice(text: l.t("admin.applicationDocsWaiting", ["count": "\(row.documentsWaiting)"]), tone: .warning)
+        }
+        Divider()
+        LabeledField(label: l.t("admin.applicationReason"), text: Binding(get: { reason }, set: { reason = String($0.prefix(400)) }),
+                     problem: unsaid && reason.trimmingCharacters(in: .whitespaces).isEmpty ? l.t("admin.applicationNeedReason") : nil)
+        // Hands it back for more papers, with the same note: an
+        // application short of one document is not a refusal (3.3.1). A
+        // row of its own, because three buttons do not fit a phone's.
+        Button {
+            guard !reason.trimmingCharacters(in: .whitespaces).isEmpty else { unsaid = true; return }
+            Task { await askForMore() }
+        } label: { Label(l.t("admin.applicationAskMore"), systemImage: "doc.badge.plus") }
+            .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
+            .disabled(deciding)
+        HStack(spacing: 8) {
+            Button {
+                guard !reason.trimmingCharacters(in: .whitespaces).isEmpty else { unsaid = true; return }
+                Task { await reject() }
+            } label: { Label(l.t("admin.applicationReject"), systemImage: "xmark") }
+                .buttonStyle(PortalSmallButtonStyle(kind: .danger))
+                .disabled(deciding)
+            Spacer()
+            Button {
+                Task { await approve() }
+            } label: {
+                HStack(spacing: 6) {
+                    if deciding { ProgressView().tint(.white) } else { Image(systemName: "checkmark") }
+                    Text(l.t("admin.applicationApprove"))
+                }
+            }
+            .buttonStyle(PortalSmallButtonStyle(kind: .primary))
+            .disabled(deciding || !missing.isEmpty || row.documentsWaiting > 0)
         }
     }
 

@@ -7920,6 +7920,22 @@ theirs to edit; once submitted, nothing under the reviewer changes. An
 application that gave links before uploads existed keeps them, and the form
 shows the link boxes only to it.
 
+**The desk shows what was sent back and decided too, and searches them**
+(`listApplications`' `query` and `counts`; `APPLICATION_DESK_VIEWS`): it
+listed what was waiting and nothing else, so an applicant who rang about an
+application NetLet had sent back or turned down was nowhere on it. Waiting,
+More documents asked for, Approved and Rejected, each with how many are in it
+over the words typed — the store's name in either language, the applicant's
+name or email, or the store's contact email — kept in the address (`?view=`,
+`?q=`). A decided application says when it was reviewed and NetLet's note to
+the applicant, and an approved one opens its store; only a waiting one offers
+its papers, the rate and the three answers. Its governorate is named in the
+page's language (`zoneLabel` in `Shared/customer.ts`, which the store's page
+and the new-store form now use too — they offered the governorates in English
+on the Arabic portal, and the desk printed the key, "ahmadi";
+`portalGovernorates.test.ts`), and a long IBAN wraps rather than being cut.
+The app's desk is the same (`ApplicationDesk`, `PortalApplicationsView`).
+
 ## Store documents
 
 **A store's own papers are kept with the store, on the owner's word** ("for

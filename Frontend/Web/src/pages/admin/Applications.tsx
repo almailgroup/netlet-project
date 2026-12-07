@@ -18,7 +18,9 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
+import { buttonClass, EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, SearchBox, Segmented, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
+import { useAddressPage } from "@/hooks/useAddressPage";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
@@ -26,16 +28,20 @@ import { listText } from "@/lib/listText";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { DEFAULT_COMMISSION_PERCENT } from "@shared/inventory/commission";
+import { zoneLabel } from "@shared/customer";
 import {
   AGREEMENT_VERSION,
+  APPLICATION_DESK_VIEWS,
   missingFromApplication,
+  type ApplicationDeskView,
   type MissingField,
 } from "@shared/inventory/sellerApplication";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { Check, ExternalLink, FilePlus2, LoaderCircle, Paperclip, Upload, X } from "lucide-react";
 import { KIND_LABEL, STATUS_LABEL as DOCUMENT_STATUS_LABEL, STATUS_TONE, documentHref, useFileSize } from "@/components/account/DocumentUploads";
 import { DOCUMENT_KINDS, DOCUMENT_NOTE_MAX, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, currentByKind } from "@shared/inventory/applicationDocuments";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 
 const MISSING_LABEL: Record<MissingField, MessageKey> = {
@@ -56,6 +62,14 @@ const STATUS_LABEL: Record<string, MessageKey> = {
   more_needed: "admin.applicationStatusMoreNeeded",
 };
 
+const STATUS_TONE_OF: Record<string, "warning" | "navy" | "good" | "danger" | "neutral"> = {
+  submitted: "warning",
+  more_needed: "navy",
+  approved: "good",
+  rejected: "danger",
+  draft: "neutral",
+};
+
 export default function AdminApplications() {
   usePortalTitle("admin.applications");
   return <AdminShell need="stores.manage">{() => <Applications />}</AdminShell>;
@@ -65,7 +79,39 @@ function Applications() {
   const { t, tError, locale } = useTranslation();
   const money = useMoney();
   const formatDate = useDateFormat();
-  const [page, setPage] = useState(1);
+  /*
+   * Which of the desk's views and the words it is narrowed by, in the address
+   * beside the page: it listed what was waiting and nothing else, so an
+   * applicant who rang about an application NetLet had sent back or turned
+   * down was nowhere to be found. A change starts at the first page.
+   */
+  const [page, setPage] = useAddressPage();
+  const [location, navigate] = useLocation();
+  const address = useSearch();
+  const params = new URLSearchParams(address);
+  const askedView = params.get("view") ?? "";
+  const view: ApplicationDeskView = (APPLICATION_DESK_VIEWS as readonly string[]).includes(askedView) ? askedView as ApplicationDeskView : "submitted";
+  const writeDesk = (patch: { view?: ApplicationDeskView; q?: string }) => {
+    const next = new URLSearchParams(address);
+    next.delete("page");
+    if (patch.view !== undefined) {
+      if (patch.view === "submitted") next.delete("view");
+      else next.set("view", patch.view);
+    }
+    if (patch.q !== undefined) {
+      if (patch.q) next.set("q", patch.q);
+      else next.delete("q");
+    }
+    const tail = next.toString();
+    navigate(`${location}${tail ? `?${tail}` : ""}`, { replace: true });
+  };
+  const [search, setSearch] = useState(params.get("q") ?? "");
+  /* Asked once typing pauses, not on every letter. */
+  const term = usePausedSearch(search).trim();
+  useEffect(() => {
+    if (term !== (params.get("q") ?? "")) writeDesk({ q: term });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term]);
   const [reasons, setReasons] = useState<Record<number, string>>({});
   /* The row whose Reject or Ask for more was pressed over an empty reason:
      said under the box and the box focused, where both greyed out. */
@@ -79,9 +125,10 @@ function Applications() {
      of everything: with paging the second reports an empty queue the moment it
      grows past one page — the mistake the product review queue already fixed. */
   const list = trpc.inventory.applications.list.useQuery(
-    { status: "submitted", page },
+    { status: view, query: term || undefined, page },
     { placeholderData: previous => previous },
   );
+  const counts = list.data?.counts;
   const utils = trpc.useUtils();
   const refresh = () => {
     void utils.inventory.applications.list.invalidate();
@@ -114,13 +161,34 @@ function Applications() {
     <>
       <PageHeader title={t("admin.applications")} description={t("admin.applicationsNote")} />
 
+      {/* Drawn from the start, so the list under them does not move when the counts come. */}
+      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-start">
+        <SearchBox
+          value={search}
+          onChange={setSearch}
+          label={t("admin.applicationsSearch")}
+          hint={t("admin.applicationsSearchHint")}
+          maxLength={160}
+          dir="auto"
+          className="lg:w-80 lg:shrink-0"
+        />
+        <Segmented
+          label={t("admin.applicationsView")}
+          value={view}
+          onChange={option => writeDesk({ view: option })}
+          options={APPLICATION_DESK_VIEWS.map(option => ({ value: option, label: t(STATUS_LABEL[option]), count: counts ? counts[option] : null }))}
+        />
+      </div>
+
       {list.isLoading ? (
         <SkeletonCards count={2} label={t("admin.loading")} />
       ) : (
         <QueryGate queries={[list]}>
           {() => {
             const rows = list.data?.rows ?? [];
-            if (rows.length === 0) return <EmptyState title={t("admin.applicationsEmpty")} />;
+            if (rows.length === 0) {
+              return <EmptyState title={t(term ? "admin.applicationsNoMatch" : view === "submitted" ? "admin.applicationsEmpty" : "admin.applicationsNoneHere")} />;
+            }
             return (
               <>
                 <ul className="space-y-4">
@@ -140,13 +208,13 @@ function Applications() {
                                 <bdi dir="ltr">{row.applicantEmail}</bdi> · {formatDate(row.createdAt)}
                               </p>
                             </div>
-                            <Pill tone="warning">{t(STATUS_LABEL[row.status] ?? "admin.applicationStatusSubmitted")}</Pill>
+                            <Pill tone={STATUS_TONE_OF[row.status] ?? "warning"}>{t(STATUS_LABEL[row.status] ?? "admin.applicationStatusSubmitted")}</Pill>
                           </div>
 
                           <dl className="mt-4 grid gap-x-6 gap-y-2 text-[14px] sm:grid-cols-2">
                             <Row label={t("sell.fieldEmail")} value={row.contactEmail} ltr />
                             <Row label={t("sell.fieldPhone")} value={row.contactPhone} ltr />
-                            <Row label={t("sell.fieldGovernorate")} value={row.governorate} />
+                            <Row label={t("sell.fieldGovernorate")} value={zoneLabel(row.governorate, locale === "ar")} />
                             <Row label={t("sell.fieldAddress")} value={row.addressLine} />
                             <Row
                               label={t("sell.fieldLicence")}
@@ -175,7 +243,7 @@ function Applications() {
                             </p>
                           ) : null}
 
-                          <DocumentReview applicationId={row.id} />
+                          {row.status === "submitted" ? <DocumentReview applicationId={row.id} /> : null}
 
                           {row.agreementVersion ? (
                             <p className="mt-3 text-[13px] ink-muted">
@@ -184,6 +252,24 @@ function Applications() {
                             </p>
                           ) : null}
 
+                          {row.status !== "submitted" ? (
+                            /* What became of it, and NetLet's last word to the
+                               applicant: the note rides in `rejection_reason`
+                               whichever answer it was. */
+                            <div className="mt-4 rounded-xl border border-[#e1e7ef] bg-[#fafbfd] p-3.5 text-[13px]">
+                              {row.reviewedAt ? <p className="ink-muted">{t("admin.applicationReviewedOn", { date: formatDate(row.reviewedAt) })}</p> : null}
+                              {row.rejectionReason ? (
+                                <>
+                                  <p className="mt-1 font-semibold text-[#0a285a]">{t("admin.applicationNoteSent")}</p>
+                                  <p dir="auto" className="mt-0.5 leading-5 text-[#0a285a]">“{row.rejectionReason}”</p>
+                                </>
+                              ) : null}
+                              {row.status === "approved" && row.vendorId ? (
+                                <Link href={`/admin/vendors/${row.vendorId}`} className={`${smallButtonClass.secondary} mt-3`}>{t("admin.applicationOpenStore")}</Link>
+                              ) : null}
+                            </div>
+                          ) : (
+                          <>
                           {/* The rate is NetLet's decision, taken here, with the
                               applicant's proposal and reason beside it — and the
                               standard rate unless somebody changes it, so approving
@@ -250,8 +336,11 @@ function Applications() {
                           {row.documentsWaiting > 0 ? (
                             <Notice tone="warning" className="mt-4">{t("admin.applicationDocsWaiting", { count: row.documentsWaiting })}</Notice>
                           ) : null}
+                          </>
+                          )}
                         </div>
 
+                        {row.status === "submitted" ? (
                         <div className="border-t border-[#eef1f5] bg-[#fafbfd] px-4 py-4 sm:px-5">
                           <label htmlFor={reasonId} className="block text-[13px] font-semibold text-[#0a285a]">{t("admin.applicationReason")}</label>
                           <input
@@ -302,6 +391,7 @@ function Applications() {
                             </button>
                           </div>
                         </div>
+                        ) : null}
                       </li>
                     );
                   })}
@@ -453,7 +543,9 @@ function Row({ label, value, ltr }: { label: string; value: string | null; ltr?:
       <dt className="shrink-0 font-semibold text-[#536b8c]">{label}</dt>
       {/* A value that is always Latin gets `bdi`, never `dir` on the block:
           the characters read left to right, the line belongs on its own side. */}
-      <dd className="min-w-0 truncate text-[#0a285a]">
+      {/* Broken where it must rather than cut: an IBAN read with its end
+          missing cannot be checked against the bank's letter. */}
+      <dd className="min-w-0 text-[#0a285a] [overflow-wrap:anywhere]">
         {ltr ? <bdi dir="ltr">{value}</bdi> : <span dir="auto">{value}</span>}
       </dd>
     </div>

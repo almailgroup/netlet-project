@@ -75,6 +75,14 @@ export const AGREEMENT_VERSION = "2026-10-26";
 export const APPLICATION_STATES = ["draft", "submitted", "more_needed", "approved", "rejected"] as const;
 export type ApplicationState = (typeof APPLICATION_STATES)[number];
 
+/**
+ * What the applications desk can show, in the order it offers them: what
+ * waits on NetLet first, then what went back to the applicant, then what was
+ * decided. A draft is the applicant's own unfinished work and is never shown.
+ */
+export const APPLICATION_DESK_VIEWS = ["submitted", "more_needed", "approved", "rejected"] as const satisfies readonly ApplicationState[];
+export type ApplicationDeskView = (typeof APPLICATION_DESK_VIEWS)[number];
+
 export type SellerApplication = {
   storeName: string;
   storeNameAr?: string | null;

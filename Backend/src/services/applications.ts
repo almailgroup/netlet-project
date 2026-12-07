@@ -15,6 +15,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { users, vendorApplications, vendorMembers, vendors } from "../../database/schema.js";
 import {
   AGREEMENT_VERSION,
+  APPLICATION_DESK_VIEWS,
+  type ApplicationDeskView,
   applicationProblems,
   editableByApplicant,
   readyToApprove,
@@ -26,6 +28,7 @@ import {
 import { normaliseIban, storeSlug } from "../../../Shared/inventory/storeProfile.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { getDb } from "./db.js";
 import { recordAudit } from "./audit.js";
 import { auditActor } from "./inventory.js";
@@ -165,21 +168,46 @@ export type ApplicationRow = Row & {
   documentsWaiting: number;
 };
 
-/** The queue. Admin-only, and the guard is beside the query. */
+/** How many applications are in each of the desk's views, over the words typed. */
+export type ApplicationCounts = Record<ApplicationDeskView, number>;
+
+const NO_APPLICATIONS: ApplicationCounts = { submitted: 0, more_needed: 0, approved: 0, rejected: 0 };
+
+/**
+ * The queue, and what was decided before it. Admin-only, and the guard is
+ * beside the query.
+ *
+ * A status narrows it; words narrow it by the store's name in either
+ * language, the applicant's name or email, or the email the store gave —
+ * what somebody calls about ("I applied last week as Harbour Lighting").
+ * `counts` says how many are in each of the desk's views over those words,
+ * so the desk can say where an application went.
+ */
 export async function listApplications(
   actor: Actor,
-  request: { status?: ApplicationState; page?: number; pageSize?: number } = {},
-): Promise<Page<ApplicationRow>> {
+  request: { status?: ApplicationState; query?: string; page?: number; pageSize?: number } = {},
+): Promise<Page<ApplicationRow> & { counts: ApplicationCounts }> {
   assertCan(actor, "stores.manage");
   const db = await getDb();
-  if (!db) return { rows: [], total: 0, page: 1, pageSize: clampPageSize(request.pageSize) };
+  if (!db) return { rows: [], total: 0, page: 1, pageSize: clampPageSize(request.pageSize), counts: { ...NO_APPLICATIONS } };
 
-  const scope = request.status ? eq(vendorApplications.status, request.status) : undefined;
-  const [counted] = await db
-    .select({ n: sql<number>`count(*)::int` })
+  const words = searchWords(request.query);
+  const matching = and(...words.map(word => sql`(lower(${vendorApplications.storeName}) like ${likeContains(word)} or lower(coalesce(${vendorApplications.storeNameAr}, '')) like ${likeContains(word)} or lower(coalesce(${vendorApplications.contactEmail}, '')) like ${likeContains(word)} or lower(coalesce(${users.email}, '')) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)})`));
+  const scope = and(request.status ? eq(vendorApplications.status, request.status) : undefined, matching);
+
+  const counted = await db
+    .select({ status: vendorApplications.status, n: sql<number>`count(*)::int` })
     .from(vendorApplications)
-    .where(scope);
-  const total = counted?.n ?? 0;
+    .innerJoin(users, eq(users.id, vendorApplications.userId))
+    .where(matching)
+    .groupBy(vendorApplications.status);
+  const counts = { ...NO_APPLICATIONS };
+  for (const row of counted) {
+    if ((APPLICATION_DESK_VIEWS as readonly string[]).includes(row.status)) counts[row.status as ApplicationDeskView] = row.n;
+  }
+  const total = request.status
+    ? counted.find(row => row.status === request.status)?.n ?? 0
+    : counted.reduce((sum, row) => sum + row.n, 0);
 
   const pageSize = clampPageSize(request.pageSize);
   const page = clampPage(request.page ?? 1, total, pageSize);
@@ -211,6 +239,7 @@ export async function listApplications(
     total,
     page,
     pageSize,
+    counts,
   };
 }
 

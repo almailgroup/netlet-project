@@ -23,6 +23,13 @@ export const kuwaitDeliveryZones: DeliveryZone[] = [
   { id: "mubarak-al-kabeer", label: "Mubarak Al-Kabeer", labelAr: "مبارك الكبير", configured: false, estimateLabel: "Estimate awaiting setup" },
 ];
 
+/** A governorate's name in the page's language, from its key; an unknown key as it is. */
+export function zoneLabel(id: string | null | undefined, arabic: boolean): string | null {
+  if (!id) return null;
+  const zone = kuwaitDeliveryZones.find(entry => entry.id === id);
+  return zone ? (arabic ? zone.labelAr : zone.label) : id;
+}
+
 export const notificationKinds = ["price_drop", "bag_reminder", "new_arrival", "delivery_update"] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 

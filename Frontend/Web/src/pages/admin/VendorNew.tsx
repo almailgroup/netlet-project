@@ -26,7 +26,7 @@ import { VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
 import { MAX_STORE_DESCRIPTION, ibanReadAs, isValidIban, isValidKuwaitPhone, logoUrlProblem, storeSlug } from "@shared/inventory/storeProfile";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
 import { DEFAULT_COMMISSION_PERCENT } from "@shared/inventory/commission";
-import { kuwaitDeliveryZones } from "@shared/customer";
+import { kuwaitDeliveryZones, zoneLabel } from "@shared/customer";
 import { ArrowLeft, LoaderCircle, Store } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -71,7 +71,7 @@ const EMPTY: Draft = {
 };
 
 function NewStore() {
-  const { t, locale } = useTranslation();
+  const { t, locale, isArabic } = useTranslation();
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -200,7 +200,7 @@ function NewStore() {
             <Field label={t("admin.governorate")}>
               <Select value={draft.governorate} onChange={e => set("governorate", e.target.value)} className={fieldClass}>
                 <option value="">{t("admin.notSet")}</option>
-                {kuwaitDeliveryZones.map(zone => <option key={zone.id} value={zone.id}>{zone.label}</option>)}
+                {kuwaitDeliveryZones.map(zone => <option key={zone.id} value={zone.id}>{zoneLabel(zone.id, isArabic)}</option>)}
               </Select>
             </Field>
             <Field label={t("admin.addressLine")}>

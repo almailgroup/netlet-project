@@ -482,6 +482,7 @@ export const inventoryRouter = router({
     list: protectedProcedure
       .input(z.object({
         status: z.enum(APPLICATION_STATES).optional(),
+        query: z.string().trim().max(160).optional(),
         page: z.number().int().min(1).optional(),
         pageSize: z.number().int().min(1).max(100).optional(),
       }).optional())
