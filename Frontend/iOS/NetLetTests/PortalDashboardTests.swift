@@ -31,11 +31,11 @@ final class PortalDashboardTests: XCTestCase {
         XCTAssertEqual(low.rows.filter { $0.state == .out }.count, shelf.out)
         XCTAssertEqual(low.rows.filter { $0.state == .low }.count, shelf.low)
         // The filter's counts are the list's own, state by state, and add up to "All".
-        let counts = try XCTUnwrap(low.counts)
+        let byState = try XCTUnwrap(low.counts)
         for state in ShelfState.attention {
-            XCTAssertEqual(counts.count(state), low.rows.filter { $0.state == state }.count, "\(state)")
+            XCTAssertEqual(byState.count(state), low.rows.filter { $0.state == state }.count, "\(state)")
         }
-        XCTAssertEqual(counts.all, low.total)
+        XCTAssertEqual(byState.all, low.total)
         XCTAssertEqual(ShelfState.attention.map(\.rawValue), ["out", "preorder", "low"], "the server's ATTENTION_STATES, in its order")
         let watch = try XCTUnwrap(low.rows.first { $0.productTitle == "Smart watch" })
         XCTAssertEqual(watch.daysOfCover, 5, "two left at eleven a month lasts about five days")
