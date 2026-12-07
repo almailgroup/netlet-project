@@ -27,6 +27,7 @@ import {
 import { resolveActor } from "../services/inventory.js";
 import { checkSharerLookupAllowed, recordSharerLookup } from "../services/rateLimit.js";
 import { rowId } from "../core/schemas.js";
+import { AFFILIATE_STATUSES } from "../../../Shared/commerce/affiliate.js";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 
 async function guard<T>(work: () => Promise<T>): Promise<T> {
@@ -78,7 +79,11 @@ export const affiliatesRouter = router({
       return guard(() => setProductAffiliate(actor, input.productId, input.percent));
     }),
   list: protectedProcedure
-    .input(z.object({ page: z.number().int().min(1).max(100_000).optional() }).optional())
+    .input(z.object({
+      page: z.number().int().min(1).max(100_000).optional(),
+      status: z.enum(AFFILIATE_STATUSES).optional(),
+      query: z.string().trim().max(160).optional(),
+    }).optional())
     .query(async ({ ctx, input }) => {
       const actor = await resolveActor(ctx.user);
       return guard(() => listAffiliates(actor, input ?? {}));

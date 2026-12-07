@@ -1476,6 +1476,17 @@ themselves): clean but for one shift, below.
      governorates in English on the Arabic portal. One `zoneLabel` names it
      in the page's language (`portalGovernorates.test.ts`, which failed on
      all three). A long IBAN on the desk wraps rather than being cut.
+175. **The app's tests did not build on main (739678a8).** A test I wrote
+     declared `counts` beside an older one's in the same function. Renamed,
+     and `swiftRedeclared.test.ts` now reads the app and its tests for a name
+     declared twice in one scope; it fails on the line that broke the build.
+176. **The affiliates desk could not find a member** (website and app). It
+     was every member, newest first, a page at a time. It now searches the
+     name a member is shown by, the account's name and email, and a share
+     code, and narrows to members or suspended ones (and the old review's
+     waiting ones while there are any), each with its count. Tested against
+     a real Postgres; walked at 320, 390 and 1440 in both languages, axe
+     clean.
 
 
 #### Left for the owner (found tonight, not changed)

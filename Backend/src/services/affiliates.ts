@@ -21,6 +21,7 @@ import { and, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
 import { affiliates, orderItems, orders, pointEntries, productImages, products, productVariants, users, vendors } from "../../database/schema.js";
 import {
+  AFFILIATE_STATUSES,
   canPayOut,
   DEFAULT_AFFILIATE_PERCENT,
   lineShareFils,
@@ -36,6 +37,7 @@ import { referralCodeFor } from "../../../Shared/commerce/referral.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { fromFils } from "../../../Shared/money.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { describeError, violatesUnique } from "../core/describeError.js";
 import { recordAudit } from "./audit.js";
 import { auditActor } from "./inventory.js";
@@ -471,13 +473,38 @@ export type AffiliateAdminRow = {
 };
 
 /** Every member, newest first (an application still waiting under the old review first of all). Admin-only. */
-export async function listAffiliates(actor: Actor, request: { page?: number; pageSize?: number } = {}): Promise<Page<AffiliateAdminRow>> {
+/**
+ * The programme's members, waiting ones first. A state narrows it; words
+ * narrow it by the name members are shown by, the account's name or email,
+ * or their share code (`NL…`, or an old `AF…`), read back to the account it
+ * names — the code is what a store or a shopper quotes when they ask about a
+ * member. `counts` says how many are in each state over those words.
+ */
+export async function listAffiliates(
+  actor: Actor,
+  request: { page?: number; pageSize?: number; status?: AffiliateStatus; query?: string } = {},
+): Promise<Page<AffiliateAdminRow> & { counts: Record<AffiliateStatus, number> }> {
   assertCan(actor, "affiliate.manage");
   const db = await handle();
   const pageSize = clampPageSize(request.pageSize);
-  const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(affiliates);
-  const total = counted?.n ?? 0;
+  const words = searchWords(request.query);
+  const matching = and(...words.map(word => {
+    /* Only a word shaped like a code is read as one: "brass" is made of the
+       code's own letters and would otherwise name somebody. */
+    const named = /^(nl|af)/i.test(word) ? sharerIdFromCode(word) : null;
+    return sql`(lower(${affiliates.displayName}) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)} or lower(coalesce(${users.email}, '')) like ${likeContains(word)}${named ? sql` or ${affiliates.userId} = ${named}` : sql``})`;
+  }));
+  const counted = await db
+    .select({ status: affiliates.status, n: sql<number>`count(*)::int` })
+    .from(affiliates)
+    .innerJoin(users, eq(users.id, affiliates.userId))
+    .where(matching)
+    .groupBy(affiliates.status);
+  const counts: Record<AffiliateStatus, number> = { pending: 0, active: 0, suspended: 0 };
+  for (const row of counted) if ((AFFILIATE_STATUSES as readonly string[]).includes(row.status)) counts[row.status as AffiliateStatus] = row.n;
+  const total = request.status ? counts[request.status] : counted.reduce((sum, row) => sum + row.n, 0);
   const page = clampPage(request.page ?? 1, total, pageSize);
+  const scope = and(matching, request.status ? eq(affiliates.status, request.status) : undefined);
   const rows = await db
     .select({
       id: affiliates.id,
@@ -494,6 +521,7 @@ export async function listAffiliates(actor: Actor, request: { page?: number; pag
     })
     .from(affiliates)
     .innerJoin(users, eq(users.id, affiliates.userId))
+    .where(scope)
     .orderBy(sql`case when ${affiliates.status} = 'pending' then 0 else 1 end`, desc(affiliates.createdAt), desc(affiliates.id))
     .limit(pageSize)
     .offset(offsetFor(page, pageSize));
@@ -514,6 +542,7 @@ export async function listAffiliates(actor: Actor, request: { page?: number; pag
     total,
     page,
     pageSize,
+    counts,
   };
 }
 

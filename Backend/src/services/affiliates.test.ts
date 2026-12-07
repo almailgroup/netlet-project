@@ -178,6 +178,24 @@ describe("joining", () => {
     expect((await as("admin").affiliates.list()).rows).toEqual([expect.objectContaining({ status: "suspended", points: 0, code: referralCodeFor(people.creator.id) })]);
   });
 
+  /* The desk was every member in one list: a member a store asked about by
+     their code, or a shopper by their name, meant paging until they turned up. */
+  it("finds a member by their name, email or code, in one state, counting each", async () => {
+    const { id } = await member();
+    const code = referralCodeFor(people.creator.id);
+    for (const words of ["noura", "REVIEWS noura", people.creator.email, code, code.toLowerCase()]) {
+      const found = await as("admin").affiliates.list({ query: words });
+      expect(found.rows.map(row => row.id), words).toEqual([id]);
+      expect(found.counts).toEqual({ pending: 0, active: 1, suspended: 0 });
+    }
+    expect((await as("admin").affiliates.list({ query: "nobody here" })).total).toBe(0);
+    /* A word made of the code's letters is not a code unless it is shaped like one. */
+    expect((await as("admin").affiliates.list({ query: code.slice(2) })).total).toBe(0);
+    await as("admin").affiliates.update({ affiliateId: id, status: "suspended" });
+    expect((await as("admin").affiliates.list({ status: "active" })).total).toBe(0);
+    expect((await as("admin").affiliates.list({ status: "suspended" })).rows.map(row => row.id)).toEqual([id]);
+  });
+
   it("names a member to a shopper by either code, and nobody who is not one", async () => {
     const guest = appRouter.createCaller(contextFor(null));
     expect(await guest.affiliates.sharers({ codes: [referralCodeFor(people.creator.id)] })).toEqual([]);

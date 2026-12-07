@@ -45,7 +45,12 @@
         ],
         "total": 3,
         "page": 1,
-        "pageSize": 50
+        "pageSize": 50,
+        "counts": {
+          "pending": 1,
+          "active": 2,
+          "suspended": 0
+        }
       },
       "meta": {
         "values": {

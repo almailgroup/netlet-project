@@ -210,6 +210,9 @@ struct AffiliatePage: Decodable, Sendable {
     let total: Int
     let page: Int
     let pageSize: Int
+    /// How many members are in each state ("pending", "active", "suspended")
+    /// over the words typed; absent from an older server.
+    var counts: [String: Int]? = nil
 }
 
 // MARK: - Membership
@@ -317,7 +320,16 @@ extension API {
 
     static let createGiftCard = Procedure<GiftCardInput, MintedCard>(mutation: "orders.createGiftCard")
 
-    static let affiliateList = Procedure<PageOnly, AffiliatePage>(query: "affiliates.list")
+    /// The programme's members: one state of them, nil for all, and the
+    /// words they are narrowed by — the name a member is shown by, the
+    /// account's name or email, or a share code.
+    struct AffiliateQuery: Encodable, Sendable {
+        var page: Int?
+        var status: String? = nil
+        var query: String? = nil
+    }
+
+    static let affiliateList = Procedure<AffiliateQuery, AffiliatePage>(query: "affiliates.list")
 
     struct AffiliateUpdate: Encodable, Sendable {
         let affiliateId: Int

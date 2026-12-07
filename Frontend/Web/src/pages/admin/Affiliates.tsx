@@ -9,13 +9,16 @@
  * no per-member rate here. Every change is on the audit trail with the chain,
  * because it is who NetLet pays.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useSearch } from "wouter";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Pager } from "@/components/ui/Pager";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { EmptyState, PageHeader, Pill, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
+import { EmptyState, PageHeader, Pill, SearchBox, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
+import { useAddressPage } from "@/hooks/useAddressPage";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { formatCount } from "@/lib/format";
@@ -39,13 +42,74 @@ export default function AdminAffiliates() {
   return <AdminShell need="affiliate.manage">{() => <Affiliates />}</AdminShell>;
 }
 
+type View = "all" | "active" | "suspended" | "pending";
+
 function Affiliates() {
   const { t } = useTranslation();
-  const [page, setPage] = useState(1);
-  const list = trpc.affiliates.list.useQuery({ page }, { placeholderData: previous => previous });
+  /*
+   * Which members and the words they are narrowed by, in the address beside
+   * the page: a member a store asked about by their code, or a shopper by
+   * their name, meant paging until they turned up.
+   */
+  const [page, setPage] = useAddressPage();
+  const [location, navigate] = useLocation();
+  const address = useSearch();
+  const params = new URLSearchParams(address);
+  const askedView = params.get("view") ?? "";
+  const view: View = askedView === "active" || askedView === "suspended" || askedView === "pending" ? askedView : "all";
+  const writeDesk = (patch: { view?: View; q?: string }) => {
+    const next = new URLSearchParams(address);
+    next.delete("page");
+    if (patch.view !== undefined) {
+      if (patch.view === "all") next.delete("view");
+      else next.set("view", patch.view);
+    }
+    if (patch.q !== undefined) {
+      if (patch.q) next.set("q", patch.q);
+      else next.delete("q");
+    }
+    const tail = next.toString();
+    navigate(`${location}${tail ? `?${tail}` : ""}`, { replace: true });
+  };
+  const [search, setSearch] = useState(params.get("q") ?? "");
+  /* Asked once typing pauses, not on every letter. */
+  const term = usePausedSearch(search).trim();
+  useEffect(() => {
+    if (term !== (params.get("q") ?? "")) writeDesk({ q: term });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term]);
+  const list = trpc.affiliates.list.useQuery(
+    { page, status: view === "all" ? undefined : view, query: term || undefined },
+    { placeholderData: previous => previous },
+  );
+  const counts = list.data?.counts;
+  /* Waiting is the old review's, offered only while somebody is still in it. */
+  const views: View[] = counts?.pending || view === "pending" ? ["all", "active", "suspended", "pending"] : ["all", "active", "suspended"];
   return (
     <>
       <PageHeader title={t("admin.affiliates")} description={t("admin.affiliatesNote", { ceiling: String(MAX_AFFILIATE_PERCENT) })} />
+      {/* Drawn from the start, so the list under them does not move when the counts come. */}
+      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-start">
+        <SearchBox
+          value={search}
+          onChange={setSearch}
+          label={t("admin.affiliatesSearch")}
+          hint={t("admin.affiliatesSearchHint")}
+          maxLength={160}
+          dir="auto"
+          className="lg:w-80 lg:shrink-0"
+        />
+        <Segmented
+          label={t("admin.affiliatesView")}
+          value={view}
+          onChange={option => writeDesk({ view: option })}
+          options={views.map(option => ({
+            value: option,
+            label: option === "all" ? t("admin.statusAll") : t(STATUS[option].label),
+            count: counts ? (option === "all" ? counts.pending + counts.active + counts.suspended : counts[option]) : null,
+          }))}
+        />
+      </div>
       {list.isLoading ? (
         <SkeletonRows label={t("admin.loading")} />
       ) : (
@@ -53,7 +117,7 @@ function Affiliates() {
           {() => {
             const result = list.data;
             const rows = result?.rows ?? [];
-            if (rows.length === 0) return <EmptyState title={t("admin.affiliatesNone")} />;
+            if (rows.length === 0) return <EmptyState title={t(term || view !== "all" ? "admin.affiliatesNoMatch" : "admin.affiliatesNone")} />;
             return (
               <>
                 <ul className="space-y-3">

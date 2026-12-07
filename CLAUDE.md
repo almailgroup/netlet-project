@@ -7671,7 +7671,14 @@ a list of members a loop could walk. The one-code `affiliates.lookup` beside
 it had no caller left and went. A suspended member stops earning and can still convert or be paid what
 they earned — suspension closes the door; it does not keep their money.
 `/admin/affiliates` lists members with their points and suspends or restores
-them; there is no rate to set per member any more.
+them; there is no rate to set per member any more. **It is searched and
+narrowed on the server** (`listAffiliates`' `query` and `status`, the address's
+`?q=` and `?view=`): every word in the name a member is shown by or the
+account's name or email, and a word shaped like a share code (`NL…`, or an old
+`AF…`) also finds the member it names; Members and Suspended each say how many
+over the words typed, and the old review's waiting ones are offered only while
+there are any. The app's desk is the same (`AffiliateQuery`,
+`PortalAffiliatesView`).
 
 **Joining reads the member's code again** (`affiliates.code`, kept five
 minutes for every Share and for "Share and earn points"): it read only the

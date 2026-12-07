@@ -680,6 +680,11 @@ struct DayField: View {
 /// approving and suspending; each store sets its own rate (3.7.1).
 struct PortalAffiliatesView: View {
     @State private var page = 1
+    /// One state, "" for all, and the words the members are narrowed by — the
+    /// web's `?view=` and `?q=`: a member a store asked about by their code
+    /// meant paging until they turned up.
+    @State private var view = ""
+    @State private var query = ""
     @State private var list: AffiliatePage?
     @State private var failed: APIError?
     @Environment(AppModel.self) private var app
@@ -692,9 +697,11 @@ struct PortalAffiliatesView: View {
 
     var body: some View {
         PortalScreen(title: l.t("admin.affiliates"), intro: l.t("admin.affiliatesNote", ["ceiling": ceiling]), refresh: { await load() }) {
+            PortalSearchField(label: l.t("admin.affiliatesSearch"), text: $query, hint: l.t("admin.affiliatesSearchHint"))
+            PortalSegmented(label: l.t("admin.affiliatesView"), value: $view, options: viewOptions)
             if let list {
                 if list.rows.isEmpty {
-                    PortalEmpty(text: l.t("admin.affiliatesNone"))
+                    PortalEmpty(text: l.t(trimmedQuery.isEmpty && view.isEmpty ? "admin.affiliatesNone" : "admin.affiliatesNoMatch"))
                 } else {
                     ForEach(list.rows) { row in
                         AffiliateCard(row: row, ceiling: ceiling) { await load() }
@@ -710,12 +717,44 @@ struct PortalAffiliatesView: View {
                 ProgressView().tint(Brand.navy).frame(maxWidth: .infinity, minHeight: 120)
             }
         }
-        .task { await load() }
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause,
+            // and starts again at the first page.
+            if list != nil {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+                page = 1
+            }
+            await load()
+        }
+        .onChange(of: view) {
+            page = 1
+            Task { await load() }
+        }
+    }
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// All, member, suspended — and waiting, the old review's, only while
+    /// somebody is still in it — each counted once the server has said.
+    private var viewOptions: [(String, String)] {
+        let counts: [String: Int] = list?.counts ?? [:]
+        let known = list?.counts != nil
+        var states: [String] = ["active", "suspended"]
+        if (counts["pending"] ?? 0) > 0 || view == "pending" { states.append("pending") }
+        let allWord = l.t("admin.statusAll")
+        let total = counts.values.reduce(0, +)
+        var options: [(String, String)] = [("", known ? "\(allWord) \(total)" : allWord)]
+        for state in states {
+            let word = l.t(AffiliateCard.statusKey(state))
+            options.append((state, known ? "\(word) \(counts[state] ?? 0)" : word))
+        }
+        return options
     }
 
     private func load() async {
         do {
-            list = try await app.services.api.call(API.affiliateList, .init(page: page))
+            list = try await app.services.api.call(API.affiliateList, .init(page: page, status: view.isEmpty ? nil : view, query: trimmedQuery.isEmpty ? nil : trimmedQuery))
             failed = nil
         } catch {
             let failure = APIError.from(error)
@@ -774,8 +813,11 @@ private struct AffiliateCard: View {
         }
     }
 
-    private var statusKey: String {
-        switch row.status {
+    private var statusKey: String { Self.statusKey(row.status) }
+
+    /// A member's state in words, for the card and the desk's filter alike.
+    static func statusKey(_ status: String) -> String {
+        switch status {
         case "active": return "affiliate.statusActive"
         case "suspended": return "affiliate.statusSuspended"
         default: return "affiliate.statusPending"
