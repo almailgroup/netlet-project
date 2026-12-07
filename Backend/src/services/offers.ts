@@ -16,6 +16,7 @@
  * `Backend/src/services/inventory.ts` makes, and the same `assertCan` throwing
  * `FORBIDDEN:<capability>` for the router to turn into a 403.
  */
+import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { priceOffers, products, productVariants, vendors } from "../../database/schema.js";
 import {
@@ -417,33 +418,44 @@ export async function withdrawOffer(userId: number, offerId: number): Promise<vo
  */
 export async function listOffersForVendor(
   actor: Actor,
-  request: { page?: number; pageSize?: number; open?: boolean } = {},
-): Promise<Page<OfferView>> {
+  request: { page?: number; pageSize?: number; open?: boolean; query?: string } = {},
+): Promise<Page<OfferView> & { counts: { open: number; all: number } }> {
   assertCan(actor, "offer.answer", actor.kind === "vendor" ? actor.vendorId : undefined);
 
   const pageSize = clampPageSize(request.pageSize);
   const db = await getDb();
-  if (!db) return { rows: [], total: 0, page: 1, pageSize };
+  if (!db) return { rows: [], total: 0, page: 1, pageSize, counts: { open: 0, all: 0 } };
 
-  const scope = and(
-    actor.kind === "vendor" ? eq(priceOffers.vendorId, actor.vendorId) : undefined,
-    /*
-     * "Open" is pending *and* unexpired, worked out in SQL rather than by
-     * fetching everything and filtering — the same reason the product search
-     * moved to the server: a filter applied to the page you happen to be on
-     * reports "nothing waiting" for a request on page two.
-     */
-    request.open
-      ? and(
-          eq(priceOffers.status, "pending"),
-          isNull(priceOffers.usedOnOrderId),
-          sql`(${priceOffers.expiresAt} is null or ${priceOffers.expiresAt} > now())`,
-        )
-      : undefined,
+  /*
+   * "Open" is pending *and* unexpired, worked out in SQL rather than by
+   * fetching everything and filtering — the same reason the product search
+   * moved to the server: a filter applied to the page you happen to be on
+   * reports "nothing waiting" for a request on page two.
+   */
+  const isOpen = and(
+    eq(priceOffers.status, "pending"),
+    isNull(priceOffers.usedOnOrderId),
+    sql`(${priceOffers.expiresAt} is null or ${priceOffers.expiresAt} > now())`,
   );
+  /* Every word in the product's name as asked about or its option — and the
+     store's name for NetLet, who sees every store's. */
+  const words = searchWords(request.query);
+  const searched = words.length
+    ? and(...words.map(word => actor.kind === "vendor"
+        ? sql`(lower(${priceOffers.productTitle}) like ${likeContains(word)} or lower(coalesce(${productVariants.title}, '')) like ${likeContains(word)})`
+        : sql`(lower(${priceOffers.productTitle}) like ${likeContains(word)} or lower(coalesce(${productVariants.title}, '')) like ${likeContains(word)} or lower(coalesce(${vendors.name}, '')) like ${likeContains(word)} or lower(coalesce(${vendors.nameAr}, '')) like ${likeContains(word)})`))
+    : undefined;
+  const reach = and(actor.kind === "vendor" ? eq(priceOffers.vendorId, actor.vendorId) : undefined, searched);
+  const scope = and(reach, request.open ? isOpen : undefined);
 
-  const [counted] = await db.select({ n: sql<number>`count(*)::int` }).from(priceOffers).where(scope);
-  const total = counted?.n ?? 0;
+  const [counted] = await db
+    .select({ all: sql<number>`count(*)::int`, open: sql<number>`(count(*) filter (where ${isOpen}))::int` })
+    .from(priceOffers)
+    .leftJoin(productVariants, eq(priceOffers.variantId, productVariants.id))
+    .leftJoin(vendors, eq(priceOffers.vendorId, vendors.id))
+    .where(reach);
+  const counts = { open: counted?.open ?? 0, all: counted?.all ?? 0 };
+  const total = request.open ? counts.open : counts.all;
   const page = clampPage(request.page ?? 1, total, pageSize);
 
   const ready = await offerStartsReady(db);
@@ -468,7 +480,7 @@ export async function listOffersForVendor(
     .offset(offsetFor(page, pageSize));
 
   const now = new Date();
-  return { rows: rows.map(row => viewOf(row, now)), total, page, pageSize };
+  return { rows: rows.map(row => viewOf(row, now)), total, page, pageSize, counts };
 }
 
 /** The row, with the actor's scope checked against the vendor that owns it. */

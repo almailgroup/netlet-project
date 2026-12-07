@@ -142,6 +142,8 @@ export const offersRouter = router({
       pageSize: z.number().int().min(1).max(100).optional(),
       open: z.boolean().optional(),
       vendorId: rowId.optional(),
+      /** Every word in the product's name or option, and the store's for NetLet. */
+      query: z.string().trim().max(160).optional(),
     }).optional())
     .query(({ ctx, input }) => guard(async () =>
       listOffersForVendor(await resolveActor(ctx.user, input?.vendorId), input ?? {})),

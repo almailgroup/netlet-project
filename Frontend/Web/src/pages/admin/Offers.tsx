@@ -27,7 +27,8 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Pager } from "@/components/ui/Pager";
-import { EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, Segmented, SkeletonRows, smallButtonClass, Toggle } from "@/components/admin/ui";
+import { EmptyState, fieldClass, Notice, PageHeader, Pill, ProblemLine, SearchBox, Segmented, SkeletonRows, smallButtonClass, Toggle } from "@/components/admin/ui";
+import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { can, type Actor } from "@shared/inventory/permissions";
@@ -96,13 +97,17 @@ function Inbox({ actor }: { actor: Actor }) {
   const utils = trpc.useUtils();
   const [page, setPage] = useState(1);
   const [openOnly, setOpenOnly] = useState<"open" | "all">("open");
+  /* The product a shopper asked about — and the store, for NetLet. */
+  const [typed, setTyped] = useState("");
+  const query = usePausedSearch(typed).trim();
   const [prices, setPrices] = useState<Record<number, string>>({});
   const [notes, setNotes] = useState<Record<number, string>>({});
   /* The request whose Send was pressed over an empty price: said under it. */
   const [unpriced, setUnpriced] = useState<number | null>(null);
 
   const vendorId = actor.kind === "vendor" ? actor.vendorId : undefined;
-  const inbox = trpc.offers.inbox.useQuery({ page, open: openOnly === "open" }, { placeholderData: previous => previous });
+  const inbox = trpc.offers.inbox.useQuery({ page, open: openOnly === "open", query: query || undefined }, { placeholderData: previous => previous });
+  const counts = inbox.data?.counts;
   const storeOpen = trpc.offers.storeOpen.useQuery({ vendorId }, { enabled: vendorId !== undefined });
 
   const refresh = () => {
@@ -142,12 +147,22 @@ function Inbox({ actor }: { actor: Actor }) {
         />
       ) : null}
 
+      <SearchBox
+        className="mb-3"
+        value={typed}
+        onChange={value => { setTyped(value); setPage(1); }}
+        label={t("admin.offersSearch")}
+        hint={t(vendorId === undefined ? "admin.offersSearchHintNetlet" : "admin.offersSearchHint")}
+      />
       <Segmented
         label={t("admin.offersTitle")}
         className="mb-4 w-fit"
         value={openOnly}
         onChange={value => { setOpenOnly(value); setPage(1); }}
-        options={[{ value: "open", label: t("admin.offersOpenOnly") }, { value: "all", label: t("admin.offersAll") }]}
+        options={[
+          { value: "open", label: t("admin.offersOpenOnly"), count: counts?.open },
+          { value: "all", label: t("admin.offersAll"), count: counts?.all },
+        ]}
       />
 
       {inbox.isLoading ? (
@@ -156,7 +171,7 @@ function Inbox({ actor }: { actor: Actor }) {
         <QueryGate queries={[inbox]}>
           {() => {
             const rows = inbox.data?.rows ?? [];
-            if (!rows.length) return <EmptyState title={t("admin.offersEmpty")} />;
+            if (!rows.length) return <EmptyState title={t(query ? "admin.offersNoMatch" : "admin.offersEmpty")} />;
             return (
               <>
                 <ul className="space-y-3">

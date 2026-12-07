@@ -420,7 +420,9 @@ struct PortalOffersView: View {
     @State private var inCarts = false
     @State private var page = 1
     @State private var openOnly = true
-    @State private var inbox: PortalPageOf<PriceAsk>?
+    /// The product a shopper asked about — and the store, for NetLet.
+    @State private var query = ""
+    @State private var inbox: PriceAskPage?
     @State private var failed: APIError?
     @State private var takes: Bool?
     @State private var prices: [Int: String] = [:]
@@ -448,11 +450,29 @@ struct PortalOffersView: View {
                 requests
             }
         }
-        .task { await load() }
+        .task(id: query) {
+            // The first load is at once; a search waits for typing to pause,
+            // and starts again at the first page.
+            if inbox != nil {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+                page = 1
+            }
+            await load()
+        }
         .onChange(of: openOnly) {
             page = 1
             Task { await load() }
         }
+    }
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Open and All, each with how many it holds over the words typed.
+    private var inboxViews: [(Bool, String)] {
+        let open = l.t("admin.offersOpenOnly"), all = l.t("admin.offersAll")
+        guard let counts = inbox?.counts else { return [(true, open), (false, all)] }
+        return [(true, "\(open) \(counts.open)"), (false, "\(all) \(counts.all)")]
     }
 
     @ViewBuilder
@@ -467,10 +487,12 @@ struct PortalOffersView: View {
                 .tint(Brand.navy)
                 .card(padding: 14)
             }
-            PortalSegmented(label: l.t("admin.offersTitle"), value: $openOnly, options: [(true, l.t("admin.offersOpenOnly")), (false, l.t("admin.offersAll"))])
+            PortalSearchField(label: l.t("admin.offersSearch"), text: $query,
+                              hint: l.t(vendorId == nil ? "admin.offersSearchHintNetlet" : "admin.offersSearchHint"))
+            PortalSegmented(label: l.t("admin.offersTitle"), value: $openOnly, options: inboxViews)
             if let inbox {
                 if inbox.rows.isEmpty {
-                    PortalEmpty(text: l.t("admin.offersEmpty"))
+                    PortalEmpty(text: l.t(trimmedQuery.isEmpty ? "admin.offersEmpty" : "admin.offersNoMatch"))
                 } else {
                     ForEach(inbox.rows) { row in askCard(row) }
                     PortalPager(page: inbox.page, pageSize: inbox.pageSize, total: inbox.total) { next in
@@ -569,7 +591,7 @@ struct PortalOffersView: View {
         let api = app.services.api
         if let vendorId, takes == nil { takes = try? await api.call(API.storeTakesAsks, .init(vendorId: vendorId)) }
         do {
-            inbox = try await api.call(API.askInbox, .init(page: page, open: openOnly))
+            inbox = try await api.call(API.askInbox, .init(page: page, open: openOnly, query: trimmedQuery.isEmpty ? nil : trimmedQuery))
             failed = nil
         } catch {
             let failure = APIError.from(error)

@@ -1062,6 +1062,8 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(low.total, low.rows.count)
         let asks = try await client.call(API.askInbox, .init(page: 1, open: false))
         XCTAssertEqual(asks.rows.first?.askedPrice, Money(fils: 7500))
+        XCTAssertEqual(asks.counts?.all, asks.total)
+        XCTAssertEqual(asks.counts?.open, 0)
         let returns = try await client.call(API.deskReturns, .init(open: false))
         XCTAssertFalse(returns.isEmpty)
         let members = try await client.call(API.storeMembers, .init(vendorId: 2))

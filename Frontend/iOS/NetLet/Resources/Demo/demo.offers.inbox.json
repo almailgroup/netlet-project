@@ -26,7 +26,11 @@
         ],
         "total": 1,
         "page": 1,
-        "pageSize": 50
+        "pageSize": 50,
+        "counts": {
+          "open": 0,
+          "all": 1
+        }
       },
       "meta": {
         "values": {

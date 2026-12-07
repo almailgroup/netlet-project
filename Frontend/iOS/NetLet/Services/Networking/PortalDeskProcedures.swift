@@ -74,6 +74,8 @@ extension API {
     struct AskInbox: Encodable, Sendable {
         let page: Int
         let open: Bool
+        /// Words in the product asked about (and the store, for NetLet).
+        var query: String? = nil
     }
 
     struct CartInterestRequest: Encodable, Sendable {
@@ -105,7 +107,7 @@ extension API {
         let accepts: Bool
     }
 
-    static let askInbox = Procedure<AskInbox, PortalPageOf<PriceAsk>>(query: "offers.inbox")
+    static let askInbox = Procedure<AskInbox, PriceAskPage>(query: "offers.inbox")
     static let cartInterest = Procedure<CartInterestRequest, CartInterestPage>(query: "offers.cartInterest")
     static let cartInterestCount = Procedure<VendorScope, Int>(query: "offers.cartInterestCount")
     static let sendCartPrice = Procedure<CartPriceSend, SentCartPrice>(mutation: "offers.sendToCart")

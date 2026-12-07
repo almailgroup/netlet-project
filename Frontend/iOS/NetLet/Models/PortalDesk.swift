@@ -277,6 +277,22 @@ struct StockMove: Decodable, Identifiable, Hashable, Sendable {
 
 // MARK: Price requests
 
+/// A page of the price requests inbox (`offers.inbox`), with how many are
+/// open and how many in all over the words typed.
+struct PriceAskPage: Decodable, Sendable {
+    let rows: [PriceAsk]
+    let total: Int
+    let page: Int
+    let pageSize: Int
+    /// Absent from an older server.
+    var counts: PriceAskCounts? = nil
+}
+
+struct PriceAskCounts: Decodable, Sendable {
+    let open: Int
+    let all: Int
+}
+
 /// A shopper's request for a special price, as the seller answers it (`offers.inbox`).
 struct PriceAsk: Decodable, Identifiable, Hashable, Sendable {
     let id: Int

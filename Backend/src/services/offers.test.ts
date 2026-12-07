@@ -53,7 +53,7 @@ beforeAll(async () => {
   const [stranger] = await db.insert(users).values({ email: "stranger@example.test" }).returning();
 
   const [acme] = await db.insert(vendors).values({
-    slug: "acme", name: "Acme", status: "approved", acceptsOffers: true,
+    slug: "acme", name: "Acme", nameAr: "أكمي", status: "approved", acceptsOffers: true,
   }).returning();
   const [other] = await db.insert(vendors).values({
     slug: "other", name: "Other", status: "approved", acceptsOffers: false,
@@ -276,6 +276,34 @@ describe("the inbox", () => {
     const open = await offers.listOffersForVendor(acmeManager(), { open: true });
     expect(open.total).toBe(1);
     expect(open.rows[0].state).toBe("pending");
+  });
+
+  /*
+   * A busy store's inbox was every request, newest first, a page at a time:
+   * a shopper who rang about the sofa they asked about meant paging until it
+   * turned up. It searches the product's name now, and says how many are
+   * open and how many in all over the words.
+   */
+  it("finds a request by its product, counting open and all over the search", async () => {
+    const one = await ask();
+    await offers.requestOffer({ userId: ids.stranger, variantId: ids.variant, askedPrice: "70.000", quantity: 1 });
+    await offers.answerOffer(acmeManager(), { offerId: one.id, offeredPrice: "85.000" });
+    await offers.requestOffer({ userId: ids.stranger, variantId: ids.otherVariant, askedPrice: "20.000", quantity: 1 });
+
+    const sofas = await offers.listOffersForVendor(acmeManager(), { query: "velvet sofa" });
+    expect(sofas.rows.map(row => row.productTitle)).toEqual(["Velvet Sofa", "Velvet Sofa"]);
+    expect(sofas.counts).toEqual({ open: 1, all: 2 });
+    expect((await offers.listOffersForVendor(acmeManager(), { query: "velvet", open: true })).total).toBe(1);
+    expect((await offers.listOffersForVendor(acmeManager(), { query: "nothing like it" })).counts).toEqual({ open: 0, all: 0 });
+    /* A store never finds another store's request by searching for it. */
+    const otherTitle = (await offers.listOffersForVendor(adminActor(), {})).rows.find(row => row.productTitle !== "Velvet Sofa")!.productTitle;
+    expect((await offers.listOffersForVendor(acmeManager(), { query: otherTitle })).total).toBe(0);
+    expect((await offers.listOffersForVendor(adminActor(), { query: otherTitle })).total).toBe(1);
+    expect((await offers.listOffersForVendor(acmeManager(), { query: "%" })).total).toBe(0);
+    /* NetLet finds a store's requests by the store's name in either language;
+       a store's own search never needs it. */
+    expect((await offers.listOffersForVendor(adminActor(), { query: "أكمي" })).counts.all).toBe(2);
+    expect((await offers.listOffersForVendor(adminActor(), { query: "acme sofa" })).counts.all).toBe(2);
   });
 });
 
