@@ -887,20 +887,21 @@ private struct StoreTeamSection: View {
                 .disabled(busy)
             Divider()
             Text(l.t("admin.addExisting")).font(.inter(14, .bold)).foregroundStyle(Brand.ink)
-            LabeledField(label: l.t("admin.emailAddress"), text: $existingEmail,
-                         problem: existingTried ? Validation.portalEmailProblem(existingEmail).map { l.t($0) } : nil,
-                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            // An email, or the number of an account made with a phone.
+            LabeledField(label: l.t("admin.accountField"), text: $existingEmail,
+                         problem: existingTried ? Validation.accountProblem(existingEmail).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, leftToRight: true)
             ChoiceField(label: l.t("admin.memberRole"), current: existingRole, placeholder: l.t("admin.memberRole"), options: roleOptions) { existingRole = $0 ?? "manager" }
             Button {
                 existingTried = true
-                guard Validation.portalEmailProblem(existingEmail) == nil else { return }
+                guard Validation.accountProblem(existingEmail) == nil else { return }
                 Task { await addExisting() }
             } label: { Label(l.t("admin.addMember"), systemImage: "person.badge.plus") }
                 .buttonStyle(PortalSmallButtonStyle())
                 .disabled(busy)
         }
         .task { await load() }
-        .confirmationDialog(removing.map { l.t("admin.removeMemberTitle", ["name": $0.email ?? ""]) } ?? "",
+        .confirmationDialog(removing.map { l.t("admin.removeMemberTitle", ["name": $0.shownName]) } ?? "",
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
             Button(l.t("admin.removeMember"), role: .destructive) {
                 if let member = removing { Task { await remove(member) } }
@@ -919,7 +920,10 @@ private struct StoreTeamSection: View {
 
     private func row(_ member: StoreMember) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(latin(member.email)).font(.inter(14, .semibold)).foregroundStyle(Brand.ink).lineLimit(1).truncationMode(.middle)
+            Text(latin(member.contact ?? member.shownName)).font(.inter(14, .semibold)).foregroundStyle(Brand.ink).lineLimit(1).truncationMode(.middle)
+            if member.email == nil, let name = member.name, !name.isEmpty {
+                Text(name).font(.inter(13)).foregroundStyle(Brand.body)
+            }
             Text(l.t(StoreRules.roleWhat(member.role))).font(.inter(12)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
             ChoiceField(label: l.t("admin.memberRole"), current: member.role, placeholder: l.t("admin.memberRole"),
                         options: ["staff", "manager", "owner"].map { ($0, l.t(TeamWords.role($0))) }, enabled: !busy) { role in
@@ -927,8 +931,12 @@ private struct StoreTeamSection: View {
                 Task { await act(done: "admin.saved") { try await $0.call(API.setMemberRole, .init(vendorId: vendorId, userId: member.userId, role: role)) } }
             }
             FlowLayout(spacing: 8) {
-                Button { Task { await sendReset(member) } } label: { Label(l.t("admin.sendReset"), systemImage: "key") }
-                    .buttonStyle(PortalSmallButtonStyle())
+                // An account made with a phone has no password to reset and
+                // no address to send a link to.
+                if member.email != nil {
+                    Button { Task { await sendReset(member) } } label: { Label(l.t("admin.sendReset"), systemImage: "key") }
+                        .buttonStyle(PortalSmallButtonStyle())
+                }
                 Button { removing = member } label: { Label(l.t("admin.removeMember"), systemImage: "trash") }
                     .buttonStyle(PortalSmallButtonStyle(kind: .danger))
             }
@@ -973,7 +981,7 @@ private struct StoreTeamSection: View {
     }
 
     private func addExisting() async {
-        let request = API.AddByEmail(vendorId: vendorId, email: existingEmail.trimmingCharacters(in: .whitespaces), role: existingRole)
+        let request = API.AddByEmail(vendorId: vendorId, account: existingEmail.trimmingCharacters(in: .whitespaces), role: existingRole)
         if await act(done: "admin.memberAdded", { try await $0.call(API.addToVendor, request) }) {
             existingEmail = ""
             existingRole = "manager"

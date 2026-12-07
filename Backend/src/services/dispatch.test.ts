@@ -495,6 +495,14 @@ describe("a company's logins", () => {
     expect(after.map(row => row.email)).toEqual(["driver@swift.test", "shopper@example.test"]);
   });
 
+  it("attaches a driver who signed up with a phone, by the number", async () => {
+    const [phoned] = await db.insert(users).values({ email: null, phone: "+96566554433", name: "Driver Phone" }).returning();
+    await dispatch.addCourierMember(adminActor(), ids.swift, "6655 4433");
+    const after = await dispatch.listCourierMembers(adminActor(), ids.swift);
+    expect(after.find(row => row.userId === phoned.id)).toMatchObject({ email: null, phone: "+96566554433", name: "Driver Phone" });
+    await expect(dispatch.addCourierMember(adminActor(), ids.swift, "6655 0000")).rejects.toThrow("admin.noSuchAccount");
+  });
+
   it("names an address nobody registered rather than failing on the insert", async () => {
     await expect(dispatch.addCourierMember(adminActor(), ids.swift, "nobody@example.test")).rejects.toThrow("admin.noSuchAccount");
   });

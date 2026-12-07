@@ -36,6 +36,7 @@ import type { AppRouter } from "../../../../../Backend/src/routes";
 import { checkPassword } from "@shared/auth/passwordStrength";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { roleName, roleProblems, TEAM_AREAS, type TeamArea } from "@shared/inventory/team";
+import { accountName, accountProblem, contactLine } from "@/components/admin/account";
 
 type Desk = inferRouterOutputs<AppRouter>["team"]["desk"];
 type Role = Desk["roles"][number];
@@ -131,7 +132,7 @@ function People({ desk }: { desk: Desk }) {
         <h2 id="team-members" className="text-[16px] leading-6 font-bold text-[#0a285a]">{t("team.membersTitle")}</h2>
         <ul className={`mt-3 divide-y divide-[#eef1f5] overflow-hidden ${surfaceClass}`}>
           {desk.members.map(member => {
-            const name = member.name || member.email || "";
+            const name = accountName(member);
             const role = roleOf(member.roleId);
             return (
               <li key={member.userId} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 p-4 sm:px-5">
@@ -142,7 +143,7 @@ function People({ desk }: { desk: Desk }) {
                     <Pill tone={role ? "neutral" : "navy"}>{roleTitle(role)}</Pill>
                     {member.you ? <span className="text-[12px] font-semibold ink-muted">{t("team.you")}</span> : null}
                   </p>
-                  {member.email && member.name ? <p className="mt-0.5 truncate text-[13px] ink-muted"><bdi dir="ltr">{member.email}</bdi></p> : null}
+                  {contactLine(member) && member.name ? <p className="mt-0.5 truncate text-[13px] ink-muted"><bdi dir="ltr">{contactLine(member)}</bdi></p> : null}
                   <p className="mt-1.5 text-[13px] leading-5 text-[#3d5376]">
                     {role ? t("team.opens", { areas: areaNames(role.areas) }) : t("team.fullAdminNote")}
                   </p>
@@ -252,7 +253,11 @@ function AddMember({ desk }: { desk: Desk }) {
 
   const roleId = choice === FULL ? null : Number(choice);
   const chosen = roleId === null ? null : desk.roles.find(role => role.id === roleId) ?? null;
-  const emailProblem = /^\S+@\S+\.\S+$/.test(email.trim()) ? null : t("team.emailNeeded");
+  /* Somebody who already has an account is found by its email or, for an
+     account made with a phone, its number; a new login needs an email. */
+  const emailProblem = mode === "existing"
+    ? (accountProblem(email) ? t(accountProblem(email)!) : null)
+    : /^\S+@\S+\.\S+$/.test(email.trim()) ? null : t("team.emailNeeded");
   const passwordProblem = mode === "new" && !checkPassword(password).acceptable ? t("team.passwordNeeded") : null;
 
   const submit = (event: FormEvent) => {
@@ -263,7 +268,7 @@ function AddMember({ desk }: { desk: Desk }) {
       document.getElementById(emailProblem ? `${formId}-email` : `${formId}-password`)?.focus();
       return;
     }
-    if (mode === "existing") add.mutate({ email: email.trim(), roleId });
+    if (mode === "existing") add.mutate({ account: email.trim(), roleId });
     else create.mutate({ email: email.trim(), password, name: name.trim() || null, roleId });
   };
 
@@ -280,10 +285,13 @@ function AddMember({ desk }: { desk: Desk }) {
           ]}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("team.email")} error={tried ? emailProblem : null}>
+          <Field label={t(mode === "existing" ? "admin.accountField" : "team.email")} error={tried ? emailProblem : null}>
             <input
               id={`${formId}-email`}
-              type="email"
+              type={mode === "existing" ? "text" : "email"}
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
               dir="ltr"
               autoComplete="off"
               value={email}

@@ -1074,6 +1074,18 @@ password reset an administrator sends is refused with `admin.noEmailToReset`,
 the account home's line under the name reads the number (`shownPhone`), an invoice
 draws no email line, and every portal list the app decodes takes a missing
 email (`String?`), or one phone account would have failed the whole list.
+**And the portal finds and adds such an account by its number**
+(`services/accountLookup.ts`): People searched the email and the name, and a
+store, a delivery company, NetLet's team and the membership desk added
+somebody by email alone, so a driver or a shop assistant who signed up by
+phone could be neither found nor taken on, and their row printed a blank
+where the address goes. `accountTyped` reads what is typed as an email or a
+Kuwaiti mobile in any spelling, `accountsMatching` searches email, name and
+number (a number typed whole is that number), and the four add procedures
+take `account` (`accountFields`, `email` still read from an older app). The
+rows name such an account by its number (`contactLine` and `accountName` in
+`components/admin/account.ts`, the app's `AccountNaming`), and a store's
+member with no email is not offered a password reset it cannot receive.
 
 The sign-in page carries what the account does, never seller counts or
 testimonials — invented numbers on a sign-in wall are checked once and never

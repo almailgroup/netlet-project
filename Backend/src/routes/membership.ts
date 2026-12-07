@@ -8,7 +8,7 @@ import { TRPCError } from "@trpc/server";
 import { MAX_GRANT_MONTHS, MAX_GRANT_NOTE, MAX_POINTS_PER_MONTH } from "../../../Shared/commerce/membership.js";
 import { MembershipRefused, buyMembership, endMembership, getTerms, grantMembership, listMemberships, myMembership, programmeReport, setPointsPrice, setTerms } from "../services/membership.js";
 import { resolveActor } from "../services/inventory.js";
-import { rowId } from "../core/schemas.js";
+import { accountFields, rowId } from "../core/schemas.js";
 import { protectedProcedure, router } from "../core/trpc.js";
 
 async function guard<T>(work: () => Promise<T>): Promise<T> {
@@ -31,8 +31,7 @@ export const membershipRouter = router({
   grant: protectedProcedure
     /* `account` is an email or a Kuwaiti mobile; `email` is what an older app sends. */
     .input(z.object({
-      account: z.string().trim().min(3).max(320).optional(),
-      email: z.string().trim().min(3).max(320).optional(),
+      ...accountFields,
       months: z.number().int().min(0).max(MAX_GRANT_MONTHS + 1),
       note: z.string().max(MAX_GRANT_NOTE).nullish(),
     }))

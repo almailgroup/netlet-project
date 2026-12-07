@@ -188,6 +188,17 @@ describe("who may move whom", () => {
     await expect(team.setTeamRole(hr, people.finance.id, null)).rejects.toThrow("team.fullOnly");
   });
 
+  it("puts an account made with a phone on the team by its number, and the desk says the number", async () => {
+    const [phoned] = await db.insert(users).values({ email: null, phone: "+96550443322", name: "Phone Hire", role: "user" }).returning();
+    const hr = await actorOf(people.hr);
+    await team.addToTeam(hr, { account: "5044 3322", roleId: await roleId("marketing") });
+    expect((await fresh(phoned)).role).toBe("admin");
+    const desk = await team.teamDesk(await actorOf(people.boss));
+    expect(desk.members.find(member => member.userId === phoned.id)).toMatchObject({ email: null, phone: "+96550443322" });
+    await expect(team.addToTeam(hr, { account: "5044 0000", roleId: await roleId("marketing") })).rejects.toThrow("team.noSuchAccount");
+    await team.removeFromTeam(hr, phoned.id);
+  });
+
   it("lets HR change a member's role and take them off, which makes the account a shopper's", async () => {
     const hr = await actorOf(people.hr);
     await team.setTeamRole(hr, people.finance.id, await roleId("operations"));

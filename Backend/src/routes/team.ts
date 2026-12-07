@@ -9,7 +9,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "../../../Shared/auth/passwordStrength.js";
 import { ROLE_NAME_MAX, TEAM_AREAS } from "../../../Shared/inventory/team.js";
-import { rowId } from "../core/schemas.js";
+import { accountFields, accountTypedIn, rowId } from "../core/schemas.js";
 import { protectedProcedure, router } from "../core/trpc.js";
 import { resolveActor } from "../services/inventory.js";
 import {
@@ -60,12 +60,12 @@ export const teamRouter = router({
     return guard(() => teamDesk(actor));
   }),
 
-  /** Somebody who already has an account, put on the team. */
+  /** Somebody who already has an account, put on the team — by its email or, for an account made with a phone, its number. */
   add: protectedProcedure
-    .input(z.object({ email: z.string().trim().email().max(320), roleId: roleChoice }))
+    .input(z.object({ ...accountFields, roleId: roleChoice }))
     .mutation(async ({ ctx, input }) => {
       const actor = await resolveActor(ctx.user);
-      return guard(() => addToTeam(actor, input));
+      return guard(() => addToTeam(actor, { account: accountTypedIn(input), roleId: input.roleId }));
     }),
 
   /** A new account made for a new member, with the password they sign in with. */

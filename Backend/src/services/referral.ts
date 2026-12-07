@@ -521,6 +521,8 @@ export type CashOutRow = {
   userId: number;
   name: string | null;
   email: string | null;
+  /** Who it is when there is no address: an account made with a phone. */
+  phone: string | null;
   /** Referral points, or an affiliate's commission (3.7) — paid at different rates. */
   pot: Pot;
   points: number;
@@ -546,6 +548,7 @@ export async function pendingCashOuts(actor: Actor, limit = 200): Promise<CashOu
       userId: pointEntries.userId,
       name: users.name,
       email: users.email,
+      phone: users.phone,
       points: pointEntries.points,
       pot: pointEntries.pot,
       createdAt: pointEntries.createdAt,
@@ -561,6 +564,7 @@ export async function pendingCashOuts(actor: Actor, limit = 200): Promise<CashOu
     userId: row.userId,
     name: row.name,
     email: row.email,
+    phone: row.phone,
     pot: row.pot as Pot,
     points: -row.points,
     /* An affiliate's pot is fils at face value; points pay face value less the 10% fee. */

@@ -870,7 +870,7 @@ struct PortalCouriersView: View {
                     .font(.inter(15, .bold))
                     .foregroundStyle(Brand.navy)
                     .fixedSize(horizontal: false, vertical: true)
-                let contact = [company.contactPhone, company.contactEmail].compactMap { $0 }.filter { !$0.isEmpty }
+                let contact = [company.contactPhone.map(AccountNaming.readable), company.contactEmail].compactMap { $0 }.filter { !$0.isEmpty }
                 if !contact.isEmpty {
                     Text(contact.map(latin).joined(separator: " · ")).font(.inter(12)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
                 }
@@ -980,7 +980,9 @@ private struct CourierMembersSection: View {
                         HStack(spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 if let name = member.name, !name.isEmpty { Text(name).font(.inter(14, .semibold)).foregroundStyle(Brand.ink) }
-                                Text(latin(member.email)).font(.inter(12)).foregroundStyle(Brand.muted).lineLimit(1).truncationMode(.middle)
+                                if let contact = member.contact {
+                                    Text(latin(contact)).font(.inter(12)).foregroundStyle(Brand.muted).lineLimit(1).truncationMode(.middle)
+                                }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             Button { removing = member } label: {
@@ -988,26 +990,27 @@ private struct CourierMembersSection: View {
                             }
                             .buttonStyle(.tap)
                             .disabled(busy)
-                            .accessibilityLabel(l.t("dispatch.removeMember", ["id": member.name?.isEmpty == false ? member.name! : member.email ?? ""]))
+                            .accessibilityLabel(l.t("dispatch.removeMember", ["id": member.shownName]))
                         }
                     }
                 }
             } else {
                 ProgressView().tint(Brand.navy)
             }
-            LabeledField(label: l.t("dispatch.memberId"), text: $email, hint: l.t("dispatch.addMemberNote"),
-                         problem: tried ? Validation.portalEmailProblem(email).map { l.t($0) } : nil,
-                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            // An email, or the number of a driver who signed up by phone.
+            LabeledField(label: l.t("admin.accountField"), text: $email, hint: l.t("dispatch.addMemberNoteNumber"),
+                         problem: tried ? Validation.accountProblem(email).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, leftToRight: true)
             Button {
                 tried = true
-                guard Validation.portalEmailProblem(email) == nil else { return }
+                guard Validation.accountProblem(email) == nil else { return }
                 Task { await add() }
             } label: { Label(l.t("dispatch.addMember"), systemImage: "person.badge.plus") }
                 .buttonStyle(PortalSmallButtonStyle())
                 .disabled(busy)
         }
         .task { await load() }
-        .confirmationDialog(removing.map { l.t("dispatch.removeMemberTitle", ["name": $0.name?.isEmpty == false ? $0.name! : $0.email ?? ""]) } ?? "",
+        .confirmationDialog(removing.map { l.t("dispatch.removeMemberTitle", ["name": $0.shownName]) } ?? "",
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
             Button(l.t("admin.removeMember"), role: .destructive) {
                 if let member = removing { Task { await remove(member) } }
@@ -1027,7 +1030,7 @@ private struct CourierMembersSection: View {
         defer { busy = false }
         let address = email.trimmingCharacters(in: .whitespaces)
         if await app.attempt(done: "dispatch.memberAdded", fallback: "admin.saveFailed", {
-            _ = try await app.services.api.call(API.addCourierMember, .init(courierId: courierId, email: address))
+            _ = try await app.services.api.call(API.addCourierMember, .init(courierId: courierId, account: address))
         }) {
             email = ""
             tried = false

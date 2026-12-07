@@ -348,6 +348,21 @@ final class FixtureDecodingTests: XCTestCase {
     /// The applications desk's views, in the web's order, each counted by
     /// the server over the words typed — and a page from a server that sent
     /// no counts still decodes.
+    /// An account made with a phone alone has no email (0077): the portal's
+    /// rows printed a blank where the address goes. Its number says who it is.
+    func testAnAccountMadeWithAPhoneIsNamedByItsNumber() {
+        XCTAssertEqual(AccountNaming.contact(email: nil, phone: "+96599887766"), "+965 9988 7766")
+        XCTAssertEqual(AccountNaming.contact(email: "noura@shop.test", phone: "+96599887766"), "noura@shop.test")
+        XCTAssertNil(AccountNaming.contact(email: "", phone: nil))
+        XCTAssertEqual(AccountNaming.name("", email: nil, phone: "+96599887766"), "+965 9988 7766")
+        XCTAssertEqual(AccountNaming.name("Bader", email: nil, phone: "+96599887766"), "Bader")
+        let member = StoreMember(id: 1, userId: 7, role: "staff", email: nil, name: nil, phone: "+96599887766")
+        XCTAssertEqual(member.shownName, "+965 9988 7766")
+        XCTAssertEqual(member.contact, "+965 9988 7766")
+        XCTAssertEqual(AccountNaming.readable("+96550001111"), "+965 5000 1111", "a company's number as it is read out")
+        XCTAssertEqual(AccountNaming.readable("ext. 12"), "ext. 12")
+    }
+
     func testTheApplicationsDeskCountsEachView() throws {
         XCTAssertEqual(ApplicationDesk.views, ["submitted", "more_needed", "approved", "rejected"])
         let json = #"{"rows":[],"total":0,"page":1,"pageSize":20,"counts":{"submitted":1,"more_needed":2,"approved":3,"rejected":4}}"#
@@ -1529,10 +1544,10 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(grants.rows.first?.who, "noura@shop.test")
         let phoned = MembershipGrant(id: 9, email: nil, name: "Dalal", phone: "+96566112233", startsAt: Date(), endsAt: Date(), active: true)
         XCTAssertEqual(phoned.who, "+965 6611 2233", "an account made with a phone is named by its number")
-        XCTAssertNil(Validation.membershipAccountProblem("noura@shop.test"))
-        XCTAssertNil(Validation.membershipAccountProblem("٦٦١١ ٢٢٣٣"))
-        XCTAssertEqual(Validation.membershipAccountProblem("2222 3333"), "membership.accountInvalid", "a landline cannot be an account")
-        XCTAssertEqual(Validation.membershipAccountProblem(" "), "membership.accountRequired")
+        XCTAssertNil(Validation.accountProblem("noura@shop.test"))
+        XCTAssertNil(Validation.accountProblem("٦٦١١ ٢٢٣٣"))
+        XCTAssertEqual(Validation.accountProblem("2222 3333"), "admin.accountInvalid", "a landline cannot be an account")
+        XCTAssertEqual(Validation.accountProblem(" "), "admin.accountRequired")
         let terms = try await client.call(API.membershipTerms)
         XCTAssertNil(terms.freeDeliveryOver)
         _ = try await client.call(API.membershipReport)

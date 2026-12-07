@@ -32,6 +32,7 @@ import { useFormProblems } from "@/hooks/useFormProblems";
 import { formatCount } from "@/lib/format";
 import { MAX_SUBSCRIPTION_PERCENT } from "@shared/commerce/subscriptions";
 import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
+import { accountName, accountProblem, contactLine } from "@/components/admin/account";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { kuwaitDeliveryZones, zoneLabel } from "@shared/customer";
@@ -669,7 +670,7 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
     toast.error(isMessageKey(error.message) ? t(error.message) : t("admin.forbidden"));
 
   const addExisting = trpc.inventory.people.addToVendor.useMutation({
-    onSuccess: () => { refresh(); toast.success(t("admin.memberAdded")); setExisting({ email: "", role: "manager" }); existingCheck.reset(); },
+    onSuccess: () => { refresh(); toast.success(t("admin.memberAdded")); setExisting({ account: "", role: "manager" }); existingCheck.reset(); },
     onError: fail,
   });
   const addNew = trpc.inventory.vendors.addNewMember.useMutation({
@@ -694,7 +695,7 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
     onError: fail,
   });
 
-  const [existing, setExisting] = useState<{ email: string; role: VendorRole }>({ email: "", role: "manager" });
+  const [existing, setExisting] = useState<{ account: string; role: VendorRole }>({ account: "", role: "manager" });
   const [fresh, setFresh] = useState<{ name: string; email: string; password: string; role: VendorRole }>(
     { name: "", email: "", password: "", role: "manager" },
   );
@@ -706,7 +707,7 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
     email: emailProblem(fresh.email),
     password: checkPassword(fresh.password).acceptable ? null : "admin.formNeedPassword",
   }, { email: `store-${vendorId}-new-email`, password: `store-${vendorId}-new-password` });
-  const existingCheck = useFormProblems({ email: emailProblem(existing.email) }, { email: `store-${vendorId}-existing-email` });
+  const existingCheck = useFormProblems({ account: accountProblem(existing.account) }, { account: `store-${vendorId}-existing-account` });
 
   const rows = members.data ?? [];
 
@@ -721,7 +722,8 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
           {rows.map(member => (
             <li key={member.userId} className="flex flex-wrap items-center gap-3 p-3.5">
               <div className="min-w-0 flex-1 basis-56">
-                <p className="truncate text-[14px] font-semibold text-[#0a285a]"><bdi dir="ltr">{member.email}</bdi></p>
+                <p className="truncate text-[14px] font-semibold text-[#0a285a]"><bdi dir={contactLine(member) ? "ltr" : "auto"}>{contactLine(member) ?? accountName(member)}</bdi></p>
+                {!member.email && member.name ? <p className="truncate text-[13px] text-[#3d5376]"><bdi>{member.name}</bdi></p> : null}
                 <p className="mt-0.5 text-[12px] leading-5 ink-muted">{t(ROLE_WHAT[member.role as VendorRole])}</p>
               </div>
               <Select
@@ -732,10 +734,14 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
               >
                 {VENDOR_ROLES.map(role => <option key={role} value={role}>{t(ROLE_LABEL[role])}</option>)}
               </Select>
-              <button type="button" onClick={() => sendOnce(sendReset, { userId: member.userId, locale })} disabled={sendReset.isPending} className={buttonClass.secondary}>
-                <KeyRound className="size-4" aria-hidden />{t("admin.sendReset")}
-              </button>
-              <button type="button" onClick={() => setRemoving({ userId: member.userId, email: member.email ?? "" })} disabled={remove.isPending} className={buttonClass.quietDanger}>
+              {/* An account made with a phone has no password to reset and no
+                  address to send a link to. */}
+              {member.email ? (
+                <button type="button" onClick={() => sendOnce(sendReset, { userId: member.userId, locale })} disabled={sendReset.isPending} className={buttonClass.secondary}>
+                  <KeyRound className="size-4" aria-hidden />{t("admin.sendReset")}
+                </button>
+              ) : null}
+              <button type="button" onClick={() => setRemoving({ userId: member.userId, email: accountName(member) })} disabled={remove.isPending} className={buttonClass.quietDanger}>
                 <Trash2 className="size-4" aria-hidden />{t("admin.removeMember")}
               </button>
             </li>
@@ -777,11 +783,11 @@ function VendorTeam({ vendorId }: { vendorId: number }) {
         <form
           className="min-w-0 space-y-3"
           noValidate
-          onSubmit={event => { event.preventDefault(); if (existingCheck.passes()) addExisting.mutate({ vendorId, email: existing.email.trim(), role: existing.role }); }}
+          onSubmit={event => { event.preventDefault(); if (existingCheck.passes()) addExisting.mutate({ vendorId, account: existing.account.trim(), role: existing.role }); }}
         >
           <h3 className="text-[14px] font-bold text-[#0a285a]">{t("admin.addExisting")}</h3>
-          <Field label={t("admin.emailAddress")} error={existingCheck.shown("email") ? t(existingCheck.shown("email")!) : undefined}>
-            <input id={`store-${vendorId}-existing-email`} dir="ltr" type="email" value={existing.email} onChange={e => setExisting({ ...existing, email: e.target.value })} className={fieldClass} />
+          <Field label={t("admin.accountField")} error={existingCheck.shown("account") ? t(existingCheck.shown("account")!) : undefined}>
+            <input id={`store-${vendorId}-existing-account`} dir="ltr" type="text" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={existing.account} onChange={e => setExisting({ ...existing, account: e.target.value })} className={fieldClass} />
           </Field>
           <Field label={t("admin.memberRole")}>
             <Select value={existing.role} onChange={e => setExisting({ ...existing, role: e.target.value as VendorRole })} className={fieldClass}>

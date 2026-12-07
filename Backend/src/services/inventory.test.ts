@@ -687,6 +687,28 @@ describe("who reaches the admin panel", () => {
     expect(people.map(person => person.email)).toEqual(["staff@acme.test"]);
   });
 
+  /*
+   * An account made with a phone alone has no email (0077). People searched
+   * the email and the name, so a driver or a shop assistant who signed up by
+   * phone could not be found by the number they gave, their row printed a
+   * blank where the address goes, and a store could not take them on: the
+   * add took an email and nothing else.
+   */
+  it("finds an account made with a phone by its number, says the number, and adds it to a store by it", async () => {
+    const [phoned] = await db.insert(users).values({ email: null, phone: "+96599887766", name: "Bader Phone" }).returning();
+    for (const query of ["9988 7766", "+965 ٩٩٨٨ ٧٧٦٦", "99887766", "7766", "bader"]) {
+      const { rows } = await inv.listPeople(adminActor(), { query });
+      expect(rows.map(row => row.id), query).toContain(phoned.id);
+      expect(rows.find(row => row.id === phoned.id)).toMatchObject({ email: null, phone: "+96599887766" });
+    }
+    await inv.addMemberByEmail(adminActor(), ids.acme, "٩٩٨٨ ٧٧٦٦", "staff");
+    const members = await inv.listMembers(adminActor(), ids.acme);
+    expect(members.find(member => member.userId === phoned.id)).toMatchObject({ role: "staff", phone: "+96599887766" });
+    /* A landline, or a number nobody has, names nobody. */
+    await expect(inv.addMemberByEmail(adminActor(), ids.acme, "2222 3333", "staff")).rejects.toThrow("NO_SUCH_ACCOUNT");
+    await expect(inv.addMemberByEmail(adminActor(), ids.acme, "5555 0001", "staff")).rejects.toThrow("NO_SUCH_ACCOUNT");
+  });
+
   // The escalation this blocks: a vendor owner reading, and then editing, the
   // list of who administers the platform.
   it("refuses a vendor owner entirely", async () => {

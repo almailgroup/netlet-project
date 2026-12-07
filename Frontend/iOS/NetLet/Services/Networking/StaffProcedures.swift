@@ -31,6 +31,8 @@ struct TeamMemberRow: Decodable, Sendable, Identifiable, Hashable {
     let userId: Int
     let name: String?
     let email: String?
+    /// Who it is when there is no email; absent from an older server.
+    var phone: String? = nil
     let roleId: Int?
     let owner: Bool
     let you: Bool
@@ -42,7 +44,8 @@ struct TeamMemberRow: Decodable, Sendable, Identifiable, Hashable {
     let mayMakeFull: Bool
 
     var id: Int { userId }
-    var shownName: String { name.flatMap { $0.isEmpty ? nil : $0 } ?? email ?? "#\(userId)" }
+    var shownName: String { AccountNaming.name(name, email: email, phone: phone) ?? "#\(userId)" }
+    var contact: String? { AccountNaming.contact(email: email, phone: phone) }
 }
 
 /// NetLet's team page — `team.desk`. `ready` false before migration 0090.
@@ -66,7 +69,8 @@ struct TeamRoleMade: Decodable, Sendable {
 
 extension API {
     struct TeamAdd: Encodable, Sendable {
-        let email: String
+        /// An email, or a Kuwaiti mobile for an account made with a phone.
+        let account: String
         /// Null makes a full administrator.
         let roleId: OrNull<Int>
     }

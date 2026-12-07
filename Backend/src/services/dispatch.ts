@@ -38,6 +38,7 @@ import {
 } from "../../../Shared/commerce/parcels.js";
 import type { FulfilmentState } from "../../../Shared/commerce/fulfilment.js";
 import { assertCan, readableCouriers, type Actor } from "../../../Shared/inventory/permissions.js";
+import { accountTyped } from "./accountLookup.js";
 import { getDb } from "./db.js";
 import { slotsForOrders } from "./deliverySlots.js";
 import { stillOwedFor } from "./owed.js";
@@ -149,7 +150,7 @@ export async function listCourierMembers(actor: Actor, courierId: number) {
   assertCan(actor, "delivery.assign");
   const db = await handle();
   return db
-    .select({ id: courierMembers.id, userId: courierMembers.userId, courierId: courierMembers.courierId, email: users.email, name: users.name })
+    .select({ id: courierMembers.id, userId: courierMembers.userId, courierId: courierMembers.courierId, email: users.email, name: users.name, phone: users.phone })
     .from(courierMembers)
     .innerJoin(users, eq(users.id, courierMembers.userId))
     .where(eq(courierMembers.courierId, courierId))
@@ -177,11 +178,10 @@ export async function addCourierMember(actor: Actor, courierId: number, email: s
   const [company] = await db.select({ id: couriers.id }).from(couriers).where(eq(couriers.id, courierId)).limit(1);
   if (!company) throw new DispatchError("dispatch.unknownCourier");
 
-  const [account] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, email.trim().toLowerCase()))
-    .limit(1);
+  /* An email, or the Kuwaiti mobile of a driver who signed up by phone. */
+  const [account] = email.trim()
+    ? await db.select({ id: users.id }).from(users).where(accountTyped(email)).limit(1)
+    : [];
   if (!account) throw new DispatchError("admin.noSuchAccount");
 
   await db.insert(courierMembers).values({ courierId, userId: account.id }).onConflictDoNothing();

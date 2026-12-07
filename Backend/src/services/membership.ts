@@ -22,11 +22,10 @@ import {
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
 import { KUWAIT_OFFSET_MS } from "../../../Shared/kuwaitDay.js";
-import { kuwaitMobile } from "../../../Shared/auth/phone.js";
-import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { recordAudit } from "./audit.js";
 import { getDb } from "./db.js";
 import { auditActor } from "./inventory.js";
+import { accountsMatching, accountTyped } from "./accountLookup.js";
 import { balanceFor } from "./referral.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -148,17 +147,6 @@ export async function buyMembership(userId: number, months: number, now = new Da
  * lock on the account's row, so two grants pressed at once queue rather than
  * both starting today.
  */
-/**
- * The account a grant is for, as NetLet's people type it: an email, or a
- * Kuwaiti mobile in any spelling for an account made with a phone alone
- * (migration 0077), which has no email to find it by. A number that is not a
- * Kuwaiti mobile is read as an email and so names nobody.
- */
-function accountTyped(typed: string) {
-  const phone = typed.includes("@") ? null : kuwaitMobile(typed);
-  return phone ? eq(users.phone, phone) : eq(users.email, typed.trim().toLowerCase());
-}
-
 export async function grantMembership(actor: Actor, input: { account?: string; email?: string; months: number; note?: string | null }, now = new Date()): Promise<{ id: number; startsAt: Date; endsAt: Date }> {
   assertCan(actor, "membership.manage");
   if (!validMonths(input.months)) throw new MembershipRefused("membership.badMonths");
@@ -218,15 +206,7 @@ export async function listMemberships(
   assertCan(actor, "membership.manage");
   const db = await handle();
   const isCurrent = and(isNull(memberships.cancelledAt), gte(memberships.endsAt, now));
-  const words = searchWords(request.query);
-  /* A number typed whole, in any spelling, is that number; anything with a
-     letter in it is words. */
-  const typedPhone = request.query && /^[\d\s+()\-\u0660-\u0669\u06f0-\u06f9]+$/.test(request.query) ? kuwaitMobile(request.query) : null;
-  const searched = words.length
-    ? typedPhone
-      ? eq(users.phone, typedPhone)
-      : and(...words.map(word => sql`(lower(coalesce(${users.email}, '')) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)} or coalesce(${users.phone}, '') like ${likeContains(word)})`))
-    : undefined;
+  const searched = accountsMatching(request.query);
   const where = and(searched, request.current ? isCurrent : undefined);
   const pageSize = clampPageSize(request.pageSize ?? 25);
   const [counted] = await db

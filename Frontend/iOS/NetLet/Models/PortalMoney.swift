@@ -84,6 +84,8 @@ struct CashOut: Decodable, Identifiable, Hashable, Sendable {
     var name: String? = nil
     /// Nil for an account made with a phone alone (migration 0077).
     let email: String?
+    /// Who it is when there is no email; absent from an older server.
+    var phone: String? = nil
     /// "points" or "affiliate", paid at different rates.
     let pot: String
     let points: Int
@@ -192,6 +194,8 @@ struct AffiliateRow: Decodable, Identifiable, Hashable, Sendable {
     /// Nil for an account made with a phone alone (migration 0077).
     let email: String?
     var name: String? = nil
+    /// Who it is when there is no email; absent from an older server.
+    var phone: String? = nil
     let code: String
     let displayName: String
     var channel: String? = nil
@@ -232,11 +236,7 @@ struct MembershipGrant: Decodable, Identifiable, Hashable, Sendable {
 
     /// How the desk names the account: its email, or else its number as
     /// people read one (`shownPhone`), or else its name.
-    var who: String {
-        if let email, !email.isEmpty { return email }
-        if let phone, !phone.isEmpty { return "+\(PhoneNumber.countryCode) \(PhoneNumber.display(phone))" }
-        return name ?? ""
-    }
+    var who: String { AccountNaming.contact(email: email, phone: phone) ?? name ?? "" }
 
     /// ended, active, queued or over.
     func state(now: Date = Date()) -> String {

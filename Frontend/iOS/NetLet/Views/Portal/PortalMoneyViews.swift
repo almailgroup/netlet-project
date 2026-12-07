@@ -155,7 +155,9 @@ struct PortalFinanceView: View {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
                                 if let name = row.name, !name.isEmpty { Text(name).font(.inter(14, .bold)).foregroundStyle(Brand.navy) }
-                                Text(latin(row.email)).font(.inter(12)).foregroundStyle(Brand.muted)
+                                if let contact = AccountNaming.contact(email: row.email, phone: row.phone) {
+                                    Text(latin(contact)).font(.inter(12)).foregroundStyle(Brand.muted)
+                                }
                             }
                             Spacer()
                             Text(amount(row.value)).font(.inter(15, .bold)).foregroundStyle(Brand.navy)
@@ -786,7 +788,7 @@ private struct AffiliateCard: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     (Text(row.displayName).font(.inter(15, .bold)).foregroundColor(Brand.navy) + Text("  \(latin(row.code))").font(.system(size: 12, design: .monospaced)).foregroundColor(Brand.muted))
-                    Text([row.name, row.email.map { latin($0) }, OrderWording.date(row.createdAt, language: l.current)].compactMap { $0 }.joined(separator: " · "))
+                    Text([row.name, AccountNaming.contact(email: row.email, phone: row.phone).map { latin($0) }, OrderWording.date(row.createdAt, language: l.current)].compactMap { $0 }.joined(separator: " · "))
                         .font(.inter(12)).foregroundStyle(Brand.muted)
                 }
                 Spacer(minLength: 6)
@@ -911,7 +913,7 @@ struct PortalMembershipView: View {
             Text(l.t("membership.grantTitle")).font(.inter(16, .bold)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
             Text(l.t("membership.grantNoteByPhone")).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
             LabeledField(label: l.t("membership.account"), text: $account,
-                         problem: grantTried ? Validation.membershipAccountProblem(account).map { l.t($0) } : nil,
+                         problem: grantTried ? Validation.accountProblem(account).map { l.t($0) } : nil,
                          keyboard: .emailAddress, leftToRight: true)
             ChoiceField(label: l.t("membership.months"), current: "\(months)", placeholder: l.t("membership.months"),
                         options: (1...(PortalRules.shared.money?.maxGrantMonths ?? 12)).map { ("\($0)", "\($0)") }) { months = Int($0 ?? "3") ?? 3 }
@@ -920,7 +922,7 @@ struct PortalMembershipView: View {
                 Spacer()
                 Button(l.t("membership.grant")) {
                     grantTried = true
-                    guard Validation.membershipAccountProblem(account) == nil else { return }
+                    guard Validation.accountProblem(account) == nil else { return }
                     Task { await grant() }
                 }
                     .buttonStyle(PortalSmallButtonStyle(kind: .primary))

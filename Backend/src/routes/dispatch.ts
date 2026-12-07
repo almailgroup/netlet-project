@@ -12,7 +12,7 @@
  */
 import { z } from "zod";
 import { mySharing, sharePosition, stopSharing, TrackingError } from "../services/tracking.js";
-import { rowId } from "../core/schemas.js";
+import { accountFields, accountTypedIn, rowId } from "../core/schemas.js";
 import { TRPCError } from "@trpc/server";
 import {
   DispatchError,
@@ -269,10 +269,11 @@ export const dispatchRouter = router({
         return guard(() => listCourierMembers(actor, input.courierId));
       }),
     addMember: protectedProcedure
-      .input(z.object({ courierId: rowId, email: z.string().trim().email().max(320) }))
+      /* `account` is an email or a Kuwaiti mobile: a driver who signed up by phone has no email. */
+      .input(z.object({ courierId: rowId, ...accountFields }))
       .mutation(async ({ ctx, input }) => {
         const actor = await resolveActor(ctx.user);
-        await guard(() => addCourierMember(actor, input.courierId, input.email));
+        await guard(() => addCourierMember(actor, input.courierId, accountTypedIn(input)));
         return { success: true } as const;
       }),
     removeMember: protectedProcedure

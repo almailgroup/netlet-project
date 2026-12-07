@@ -23,6 +23,7 @@ import { can, VENDOR_ROLES, type Actor, type VendorRole } from "@shared/inventor
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { Link } from "wouter";
 import { Select } from "@/components/ui/Select";
+import { accountName, contactLine } from "@/components/admin/account";
 
 const ROLE_LABEL: Record<VendorRole, MessageKey> = {
   staff: "admin.roleStaff",
@@ -97,10 +98,10 @@ function Team({ actor }: { actor: Actor }) {
                   <li key={member.id} className="flex flex-wrap items-center gap-3 p-4">
                     <div className="min-w-0 flex-1 basis-48">
                       <p className="truncate text-[14px] font-bold text-[#0a285a]">
-                        <bdi>{member.name || member.email}</bdi>
+                        <bdi>{accountName(member)}</bdi>
                         {self ? <span className="ms-2 text-[12px] font-semibold ink-muted">{t("admin.you")}</span> : null}
                       </p>
-                      <p className="mt-0.5 truncate text-[13px] ink-muted"><bdi dir="ltr">{member.email}</bdi></p>
+                      {contactLine(member) ? <p className="mt-0.5 truncate text-[13px] ink-muted"><bdi dir="ltr">{contactLine(member)}</bdi></p> : null}
                     </div>
                     {mayManage ? (
                       <div className="flex items-center gap-2">
@@ -115,8 +116,8 @@ function Team({ actor }: { actor: Actor }) {
                         </Select>
                         <button
                           type="button"
-                          onClick={() => setRemoving({ userId: member.userId, name: member.name || member.email || "" })}
-                          aria-label={`${t("admin.remove")}: ${member.name || member.email}`}
+                          onClick={() => setRemoving({ userId: member.userId, name: accountName(member) })}
+                          aria-label={`${t("admin.remove")}: ${accountName(member)}`}
                           className={`${smallButtonClass.quietDanger} w-9 px-0`}
                         >
                           <Trash2 className="size-4" aria-hidden />

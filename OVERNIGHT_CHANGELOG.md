@@ -1497,6 +1497,19 @@ themselves): clean but for one shift, below.
      number with Current and All counted. The page's note no longer says
      buying waits on payments — shoppers buy with points. Tested against a
      real Postgres; walked at 320, 390 and 1440 in both languages, axe clean.
+178. **An account made with a phone could not be found or taken on anywhere in
+     the portal** (website and app). People searched the email and the name,
+     and a store, a delivery company and NetLet's team added somebody by
+     email alone — so a driver who signed up by phone could not join their
+     company — and every list printed a blank where the address goes (People,
+     a store's team, a company's logins, NetLet's team, affiliates,
+     cash-outs). One rule now reads what is typed as an email or a Kuwaiti
+     mobile in any spelling, People finds an account by its number, the four
+     add forms take either, and the rows name such an account by its number.
+     A store's member with no email is no longer offered a password reset it
+     cannot receive, and a delivery company's own number is written as it is
+     read out. Tested against a real Postgres (the three new tests failed on
+     the old code); walked at 320, 390 and 1440 in both languages, axe clean.
 
 
 #### Left for the owner (found tonight, not changed)

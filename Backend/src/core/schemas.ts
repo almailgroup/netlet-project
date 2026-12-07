@@ -116,3 +116,18 @@ export const addressPartsInput = z.object({
  * not have is ignored by the rule, so a stale list costs nothing.
  */
 export const skipInput = z.array(z.string().trim().min(1).max(64)).max(MAX_SKIPPED_LINES).optional().default([]);
+
+/**
+ * Who to find, as NetLet's people type it: `account`, an email or a Kuwaiti
+ * mobile for an account made with a phone alone (0077). `email` is what an
+ * older app sends, and is read the same way. `accountTypedIn` is the one
+ * that was given, or "" for neither, which names nobody.
+ */
+export const accountFields = {
+  account: z.string().trim().min(3).max(320).optional(),
+  email: z.string().trim().min(3).max(320).optional(),
+};
+
+export function accountTypedIn(input: { account?: string; email?: string }): string {
+  return (input.account ?? input.email ?? "").trim();
+}

@@ -20,7 +20,7 @@ import { TRPCError } from "@trpc/server";
 import { MAX_STORE_DESCRIPTION, isGovernorate, isValidIban, isValidKuwaitPhone, logoUrlProblem } from "../../../Shared/inventory/storeProfile.js";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "../../../Shared/auth/passwordStrength.js";
 import { z } from "zod";
-import { lastDay, percentSchema, rowId } from "../core/schemas.js";
+import { accountFields, accountTypedIn, lastDay, percentSchema, rowId } from "../core/schemas.js";
 import { MAX_SUBSCRIPTION_PERCENT } from "../../../Shared/commerce/subscriptions.js";
 import { acceptableImageUrl } from "../../../Shared/commerce/media.js";
 import { MAX_PHOTOS, MAX_TAG, MAX_TAGS } from "../../../Shared/inventory/productDraft.js";
@@ -1274,15 +1274,16 @@ export const inventoryRouter = router({
         return guard(() => setUserAdmin(actor, input.userId, input.isAdmin));
       }),
 
+    /* `account` is an email or a Kuwaiti mobile (an account made with a phone). */
     addToVendor: protectedProcedure
       .input(z.object({
         vendorId: rowId,
-        email: z.string().trim().email().max(320),
+        ...accountFields,
         role: z.enum(VENDOR_ROLES),
       }))
       .mutation(async ({ ctx, input }) => {
         const actor = await resolveActor(ctx.user);
-        return guard(() => addMemberByEmail(actor, input.vendorId, input.email, input.role));
+        return guard(() => addMemberByEmail(actor, input.vendorId, accountTypedIn(input), input.role));
       }),
 
     removeFromVendor: protectedProcedure

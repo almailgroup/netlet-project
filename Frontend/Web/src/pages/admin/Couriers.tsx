@@ -23,7 +23,8 @@ import { QueryGate } from "@/components/ui/QueryGate";
 import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, Pill, ProblemLine, SkeletonCards, smallButtonClass } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { emailProblem, optionalEmailProblem } from "@/components/admin/emailProblem";
+import { optionalEmailProblem } from "@/components/admin/emailProblem";
+import { accountName, accountProblem, contactLine, readableNumber } from "@/components/admin/account";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { can, type Actor } from "@shared/inventory/permissions";
@@ -92,7 +93,7 @@ function Couriers({ actor }: { actor: Actor }) {
                         </h2>
                         {company.contactPhone || company.contactEmail ? (
                           <p className="mt-0.5 text-[13px] text-[#536b8c]">
-                            {[company.contactPhone, company.contactEmail].filter(Boolean).map((part, index) => (
+                            {[company.contactPhone ? readableNumber(company.contactPhone) : null, company.contactEmail].filter(Boolean).map((part, index) => (
                               <span key={index}>
                                 {index > 0 ? " · " : null}
                                 {/* Latin values on an Arabic page: isolated, never given
@@ -185,23 +186,24 @@ function Couriers({ actor }: { actor: Actor }) {
 
 /**
  * The logins on one company, by name and address, attached by the address the
- * person registered with.
+ * person registered with — or by the number, for a driver who signed up with
+ * a phone and has no address.
  */
 function Members({ courierId }: { courierId: number }) {
   const { t, tError } = useTranslation();
   const members = trpc.dispatch.couriers.members.useQuery({ courierId });
   const utils = trpc.useUtils();
-  const [email, setEmail] = useState("");
+  const [account, setAccount] = useState("");
   const [removing, setRemoving] = useState<{ userId: number; name: string } | null>(null);
-  const inputId = `courier-${courierId}-email`;
-  const memberCheck = useFormProblems({ email: emailProblem(email) }, { email: inputId });
-  const emailShown = memberCheck.shown("email");
+  const inputId = `courier-${courierId}-account`;
+  const memberCheck = useFormProblems({ account: accountProblem(account) }, { account: inputId });
+  const accountShown = memberCheck.shown("account");
 
   const refresh = () => void utils.dispatch.couriers.members.invalidate({ courierId });
   const refused = (error: { message: string }) => toast.error(tError(error.message));
 
   const add = trpc.dispatch.couriers.addMember.useMutation({
-    onSuccess: () => { toast.success(t("dispatch.memberAdded")); setEmail(""); memberCheck.reset(); refresh(); },
+    onSuccess: () => { toast.success(t("dispatch.memberAdded")); setAccount(""); memberCheck.reset(); refresh(); },
     onError: refused,
   });
   const remove = trpc.dispatch.couriers.removeMember.useMutation({
@@ -222,13 +224,13 @@ function Members({ courierId }: { courierId: number }) {
             <li key={row.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
               <div className="min-w-0">
                 {row.name ? <p dir="auto" className="truncate text-[14px] font-semibold text-[#0a285a]">{row.name}</p> : null}
-                <p className="truncate text-[13px] ink-muted"><bdi dir="ltr">{row.email}</bdi></p>
+                {contactLine(row) ? <p className="truncate text-[13px] ink-muted"><bdi dir="ltr">{contactLine(row)}</bdi></p> : null}
               </div>
               <button
                 type="button"
-                aria-label={t("dispatch.removeMember", { id: isolate(row.name || row.email || "") })}
+                aria-label={t("dispatch.removeMember", { id: isolate(accountName(row)) })}
                 disabled={remove.isPending}
-                onClick={() => setRemoving({ userId: row.userId, name: row.name || row.email || "" })}
+                onClick={() => setRemoving({ userId: row.userId, name: accountName(row) })}
                 className={`${smallButtonClass.quietDanger} w-9 px-0`}
               >
                 <Trash2 className="size-4" aria-hidden />
@@ -242,28 +244,32 @@ function Members({ courierId }: { courierId: number }) {
         noValidate
         onSubmit={event => {
           event.preventDefault();
-          if (memberCheck.passes()) add.mutate({ courierId, email: email.trim() });
+          if (memberCheck.passes()) add.mutate({ courierId, account: account.trim() });
         }}
         className="mt-3 flex flex-wrap items-end gap-2"
       >
         <div className="min-w-0 flex-1 basis-56">
-          <label htmlFor={inputId} className="block text-[13px] font-semibold text-[#0a285a]">{t("dispatch.memberId")}</label>
+          <label htmlFor={inputId} className="block text-[13px] font-semibold text-[#0a285a]">{t("admin.accountField")}</label>
           <input
             id={inputId}
-            type="email"
-            value={email}
+            type="text"
+            inputMode="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={account}
             dir="ltr"
-            aria-invalid={emailShown ? true : undefined}
-            aria-describedby={emailShown ? `${inputId}-problem ${inputId}-hint` : `${inputId}-hint`}
-            onChange={event => setEmail(event.target.value)}
+            aria-invalid={accountShown ? true : undefined}
+            aria-describedby={accountShown ? `${inputId}-problem ${inputId}-hint` : `${inputId}-hint`}
+            onChange={event => setAccount(event.target.value)}
             className={`${fieldClass} mt-1.5`}
           />
         </div>
         <button type="submit" disabled={add.isPending} className={buttonClass.secondary}>
           <UserPlus className="size-4" aria-hidden />{t("dispatch.addMember")}
         </button>
-        {emailShown ? <ProblemLine id={`${inputId}-problem`} className="basis-full">{t(emailShown)}</ProblemLine> : null}
-        <p id={`${inputId}-hint`} className="basis-full text-[12px] ink-muted">{t("dispatch.addMemberNote")}</p>
+        {accountShown ? <ProblemLine id={`${inputId}-problem`} className="basis-full">{t(accountShown)}</ProblemLine> : null}
+        <p id={`${inputId}-hint`} className="basis-full text-[12px] ink-muted">{t("dispatch.addMemberNoteNumber")}</p>
       </form>
 
       <ConfirmDialog

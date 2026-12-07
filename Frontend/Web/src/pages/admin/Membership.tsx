@@ -15,35 +15,15 @@ import { buttonClass, Card, EmptyState, Field, fieldClass, isolate, PageHeader, 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { EMAIL_SHAPE } from "@/lib/emailShape";
+import { accountName, accountProblem, contactLine } from "@/components/admin/account";
 import { usePausedSearch } from "@/hooks/usePausedSearch";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_GRANT_MONTHS, MAX_GRANT_NOTE, pointsPriceOf } from "@shared/commerce/membership";
 import { latinDigits } from "@shared/commerce/kuwaitAddress";
-import { kuwaitMobile, shownPhone } from "@shared/auth/phone";
 import { Select } from "@/components/ui/Select";
 
 const AMOUNT = /^\d{1,9}(\.\d{1,3})?$/;
-
-/**
- * Who a grant is for, as NetLet's people type it: an account's email, or the
- * Kuwaiti mobile of an account made with a phone alone, which has no email.
- * The server's own reading (`accountTyped`) is the last word.
- */
-function accountProblem(value: string): "membership.accountRequired" | "membership.accountInvalid" | null {
-  const typed = value.trim();
-  if (!typed) return "membership.accountRequired";
-  if (typed.includes("@")) return EMAIL_SHAPE.test(typed) ? null : "membership.accountInvalid";
-  return kuwaitMobile(typed) ? null : "membership.accountInvalid";
-}
-
-/** How a grant names its account: the email, or else the number and name. */
-function whoFor(row: { email: string | null; phone?: string | null; name?: string | null }): string {
-  if (row.email) return row.email;
-  if (row.phone) return shownPhone(row.phone);
-  return row.name ?? "";
-}
 
 export default function AdminMembership() {
   usePortalTitle("membership.title");
@@ -253,7 +233,7 @@ function Grants() {
                   return (
                     <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                       <div className="min-w-0">
-                        <p className="truncate text-[14px] font-semibold text-[#0a285a]"><bdi dir={row.email || row.phone ? "ltr" : "auto"}>{whoFor(row)}</bdi></p>
+                        <p className="truncate text-[14px] font-semibold text-[#0a285a]"><bdi dir={contactLine(row) ? "ltr" : "auto"}>{contactLine(row) ?? accountName(row)}</bdi></p>
                         {!row.email && row.phone && row.name ? <p className="mt-0.5 truncate text-[13px] text-[#3d5376]"><bdi>{row.name}</bdi></p> : null}
                         <p className="mt-0.5 text-[13px] ink-muted">{t("membership.span", { from: formatDate(row.startsAt), to: formatDate(row.endsAt) })}</p>
                         {row.note ? <p dir="auto" className="mt-0.5 text-[13px] text-[#3d5376]">{row.note}</p> : null}
@@ -263,7 +243,7 @@ function Grants() {
                           {t(state === "ended" ? "membership.statusEnded" : state === "active" ? "membership.statusActive" : state === "queued" ? "membership.statusQueued" : "membership.statusOver")}
                         </Pill>
                         {!row.cancelledAt && new Date(row.endsAt) > now ? (
-                          <button type="button" onClick={() => setEnding({ id: row.id, email: whoFor(row) })} className={smallButtonClass.quietDanger}>{t("membership.end")}</button>
+                          <button type="button" onClick={() => setEnding({ id: row.id, email: accountName(row) })} className={smallButtonClass.quietDanger}>{t("membership.end")}</button>
                         ) : null}
                       </div>
                     </li>

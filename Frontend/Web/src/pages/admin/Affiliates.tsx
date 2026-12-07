@@ -28,6 +28,7 @@ import { MAX_AFFILIATE_PERCENT } from "@shared/commerce/affiliate";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
+import { contactLine } from "@/components/admin/account";
 
 type Row = inferRouterOutputs<AppRouter>["affiliates"]["list"]["rows"][number];
 
@@ -153,7 +154,7 @@ function AffiliateCard({ row }: { row: Row }) {
             <span className="ms-2 rounded-md bg-[#eef1f5] px-1.5 py-0.5 text-[12px] font-semibold text-[#3d5376]"><bdi dir="ltr">{row.code}</bdi></span>
           </p>
           <p className="mt-1 text-[13px] leading-5 ink-muted">
-            {row.name ? <><bdi>{row.name}</bdi> · </> : null}<bdi dir="ltr">{row.email}</bdi> · {formatDate(row.createdAt)}
+            {row.name ? <><bdi>{row.name}</bdi> · </> : null}{contactLine(row) ? <><bdi dir="ltr">{contactLine(row)}</bdi> · </> : null}{formatDate(row.createdAt)}
           </p>
         </div>
         <Pill tone={status.tone}>{t(status.label)}</Pill>

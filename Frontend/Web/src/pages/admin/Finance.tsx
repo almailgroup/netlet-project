@@ -33,6 +33,7 @@ import { trpc } from "@/lib/trpc";
 import { Banknote, Coins, RotateCcw, Store, Wallet } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { contactLine } from "@/components/admin/account";
 
 export default function AdminFinance() {
   usePortalTitle("admin.finance");
@@ -412,7 +413,7 @@ function CashOuts() {
                       <tr key={row.id} className="border-b border-[#f0f2f6] last:border-0">
                         <th scope="row" className={`${cell} text-start font-bold text-[#0a285a]`}>
                           <span dir="auto">{row.name ?? ""}</span>{" "}
-                          <bdi dir="ltr" className="font-normal ink-muted">{row.email}</bdi>
+                          <bdi dir="ltr" className="font-normal ink-muted">{contactLine(row)}</bdi>
                         </th>
                         <td className={`${cell} text-end text-[#536b8c]`}>
                           {/* Two pots, two rates (3.7): an affiliate's commission is

@@ -191,6 +191,11 @@ struct CourierMember: Decodable, Identifiable, Hashable, Sendable {
     /// Nil for an account made with a phone alone (migration 0077).
     let email: String?
     var name: String? = nil
+    /// Who it is when there is no email: a driver who signed up by phone.
+    var phone: String? = nil
+
+    var contact: String? { AccountNaming.contact(email: email, phone: phone) }
+    var shownName: String { AccountNaming.name(name, email: email, phone: phone) ?? "" }
 }
 
 extension API {
@@ -271,7 +276,8 @@ extension API {
 
     struct CourierEmail: Encodable, Sendable {
         let courierId: Int
-        let email: String
+        /// An email, or a Kuwaiti mobile for a driver who signed up by phone.
+        let account: String
     }
 
     static let addCourierMember = Procedure<CourierEmail, Acknowledged>(mutation: "dispatch.couriers.addMember")

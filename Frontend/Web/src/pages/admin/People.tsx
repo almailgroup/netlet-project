@@ -24,7 +24,7 @@ import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
-import { emailProblem } from "@/components/admin/emailProblem";
+import { accountName, accountProblem, contactLine } from "@/components/admin/account";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { can, VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
 import { Link } from "wouter";
@@ -131,7 +131,7 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
         vendors={vendorRows}
         loading={vendors.isLoading}
         pending={addToVendor.isPending}
-        onAdd={(vendorId, email, role) => addToVendor.mutate({ vendorId, email, role })}
+        onAdd={(vendorId, account, role) => addToVendor.mutate({ vendorId, account, role })}
       />
 
       {/* What it finds is a line under the box: in the placeholder it was cut at 320. */}
@@ -141,7 +141,7 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
         value={query}
         onChange={value => { setQuery(value); setPage(1); }}
         label={t("admin.searchPeopleShort")}
-        hint={t("admin.searchPeopleHint")}
+        hint={t("admin.searchPeopleHintNumber")}
       />
 
       <div className="mt-4">
@@ -155,7 +155,7 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
           <>
             <ul className="divide-y divide-[#eef1f5] overflow-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)]">
               {rows.map(person => {
-                const name = person.name || person.email || "";
+                const name = accountName(person);
                 const self = person.id === selfId;
                 return (
                   <li key={person.id} className="p-4 sm:px-5">
@@ -170,7 +170,7 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
                         {/* An address is an address in any language — isolated so it
                             reads left-to-right, inside a line that still takes the
                             page's side. */}
-                        <p className="mt-0.5 truncate text-[13px] ink-muted"><bdi dir="ltr">{person.email}</bdi></p>
+                        {contactLine(person) ? <p className="mt-0.5 truncate text-[13px] ink-muted"><bdi dir="ltr">{contactLine(person)}</bdi></p> : null}
                         {/* When an account appeared, and whether it is in use. An
                             administrator granting access wants to know they are looking
                             at the colleague who just registered, not a dormant account
@@ -315,21 +315,21 @@ function AddToVendor({ vendors, loading, pending, onAdd }: {
    *  yet, or it arrived with them and pushed the list of people 245px down. */
   loading: boolean;
   pending: boolean;
-  onAdd: (vendorId: number, email: string, role: VendorRole) => void;
+  onAdd: (vendorId: number, account: string, role: VendorRole) => void;
 }) {
   const { t } = useTranslation();
-  const [email, setEmail] = useState("");
+  const [account, setAccount] = useState("");
   const [vendorId, setVendorId] = useState("");
   const [role, setRole] = useState<VendorRole>("staff");
   const check = useFormProblems(
-    { email: emailProblem(email), store: vendorId ? null : "admin.formNeedStore" },
-    { email: "add-to-store-email", store: "add-to-store-store" },
+    { account: accountProblem(account), store: vendorId ? null : "admin.formNeedStore" },
+    { account: "add-to-store-account", store: "add-to-store-store" },
   );
 
   if (!vendors.length && !loading) return null;
 
   return (
-    <form noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) onAdd(Number(vendorId), email.trim(), role); }}>
+    <form noValidate onSubmit={event => { event.preventDefault(); if (check.passes()) onAdd(Number(vendorId), account.trim(), role); }}>
       <Card
         title={t("admin.addToVendor")}
         footer={
@@ -339,8 +339,8 @@ function AddToVendor({ vendors, loading, pending, onAdd }: {
         }
       >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem]">
-          <Field label={t("admin.emailAddress")} error={check.shown("email") ? t(check.shown("email")!) : undefined}>
-            <input id="add-to-store-email" dir="ltr" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder={t("admin.emailPlaceholder")} className={fieldClass} />
+          <Field label={t("admin.accountField")} error={check.shown("account") ? t(check.shown("account")!) : undefined}>
+            <input id="add-to-store-account" dir="ltr" type="text" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={account} onChange={event => setAccount(event.target.value)} className={fieldClass} />
           </Field>
           <Field label={t("admin.newStore")} error={check.shown("store") ? t(check.shown("store")!) : undefined}>
             <Select id="add-to-store-store" value={vendorId} onChange={event => setVendorId(event.target.value)} className={fieldClass}>

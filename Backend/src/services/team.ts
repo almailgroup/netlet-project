@@ -24,6 +24,7 @@
  * `ready: false` and every move refuses with `team.unavailable`, while every
  * administrator keeps the full rights they had.
  */
+import { accountTyped } from "./accountLookup.js";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { teamMembers, teamRoles, users } from "../../database/schema.js";
 import { assertCan, can, fullAdmin, type Actor } from "../../../Shared/inventory/permissions.js";
@@ -157,6 +158,8 @@ export type TeamMemberView = {
   userId: number;
   name: string | null;
   email: string | null;
+  /** Who it is when there is no address: an account made with a phone. */
+  phone: string | null;
   /** The role held, or null for a full administrator. */
   roleId: number | null;
   owner: boolean;
@@ -193,7 +196,7 @@ export async function teamDesk(actor: Actor): Promise<TeamDesk> {
     db.select().from(teamRoles).orderBy(sql`${teamRoles.slug} is null`, asc(teamRoles.id)),
     db.select({ roleId: teamMembers.roleId, n: sql<number>`count(*)::int` }).from(teamMembers).groupBy(teamMembers.roleId),
     db
-      .select({ id: users.id, name: users.name, email: users.email, lastSignedIn: users.lastSignedIn })
+      .select({ id: users.id, name: users.name, email: users.email, phone: users.phone, lastSignedIn: users.lastSignedIn })
       .from(users)
       .where(eq(users.role, "admin"))
       .orderBy(asc(users.name), asc(users.id)),
@@ -203,7 +206,7 @@ export async function teamDesk(actor: Actor): Promise<TeamDesk> {
   const seatOf = new Map(seats.map(row => [row.userId, row]));
   const adders = [...new Set(seats.map(row => row.addedBy).filter((id): id is number => id !== null))];
   const adderNames = adders.length
-    ? new Map((await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, adders))).map(row => [row.id, row.name || row.email]))
+    ? new Map((await db.select({ id: users.id, name: users.name, email: users.email, phone: users.phone }).from(users).where(inArray(users.id, adders))).map(row => [row.id, row.name || row.email || row.phone]))
     : new Map<number, string | null>();
 
   const members: TeamMemberView[] = admins.map(admin => {
@@ -216,6 +219,7 @@ export async function teamDesk(actor: Actor): Promise<TeamDesk> {
       userId: admin.id,
       name: admin.name,
       email: admin.email,
+      phone: admin.phone,
       roleId: seat?.roleId ?? null,
       owner: isOwnerEmail(admin.email),
       you: admin.id === actor.userId,
@@ -248,11 +252,14 @@ export async function teamDesk(actor: Actor): Promise<TeamDesk> {
 /* -------------------------------------------------------- the members --- */
 
 /** Somebody who already has an account, put on the team with a role — or as a full administrator (`roleId` null). */
-export async function addToTeam(actor: Actor, input: { email: string; roleId: number | null }): Promise<{ userId: number }> {
+export async function addToTeam(actor: Actor, input: { account?: string; email?: string; roleId: number | null }): Promise<{ userId: number }> {
   assertCan(actor, "team.manage");
   const db = await open();
-  const email = input.email.trim().toLowerCase();
-  const [target] = await db.select({ id: users.id, email: users.email, role: users.role }).from(users).where(eq(users.email, email)).limit(1);
+  /* An email, or the Kuwaiti mobile of an account made with a phone; `email` is an older app's. */
+  const typed = (input.account ?? input.email ?? "").trim();
+  const [target] = typed
+    ? await db.select({ id: users.id, email: users.email, role: users.role }).from(users).where(accountTyped(typed)).limit(1)
+    : [];
   if (!target) throw new TeamRefused("team.noSuchAccount");
   refuse(actor, target, { kind: "add", to: input.roleId === null ? "full" : "role" });
   if (target.role === "admin") throw new TeamRefused("team.alreadyOn");

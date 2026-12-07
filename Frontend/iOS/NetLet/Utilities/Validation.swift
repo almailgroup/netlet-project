@@ -22,14 +22,14 @@ enum Validation {
         return looksLikeEmail(value) ? nil : "auth.emailInvalid"
     }
 
-    /// Who a membership is granted to, as NetLet's people type it — the web
-    /// desk's `accountProblem`: an account's email, or the Kuwaiti mobile of
-    /// an account made with a phone alone, which has no email.
-    static func membershipAccountProblem(_ typed: String) -> String? {
+    /// An account as NetLet's people type it into a portal box — the web's
+    /// `accountProblem`: an email, or the Kuwaiti mobile of an account made
+    /// with a phone alone, which has no email.
+    static func accountProblem(_ typed: String) -> String? {
         let value = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.isEmpty { return "membership.accountRequired" }
-        if value.contains("@") { return looksLikeEmail(value) ? nil : "membership.accountInvalid" }
-        return PhoneNumber.kuwaitMobile(value) == nil ? "membership.accountInvalid" : nil
+        if value.isEmpty { return "admin.accountRequired" }
+        if value.contains("@") { return looksLikeEmail(value) ? nil : "admin.accountInvalid" }
+        return PhoneNumber.kuwaitMobile(value) == nil ? "admin.accountInvalid" : nil
     }
 
     /// What is wrong with an address a portal form may leave out, or nil.

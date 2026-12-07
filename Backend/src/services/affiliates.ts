@@ -459,6 +459,8 @@ export type AffiliateAdminRow = {
   id: number;
   email: string | null;
   name: string | null;
+  /** Who it is when there is no address: an account made with a phone. */
+  phone: string | null;
   code: string;
   displayName: string;
   channel: string | null;
@@ -492,7 +494,7 @@ export async function listAffiliates(
     /* Only a word shaped like a code is read as one: "brass" is made of the
        code's own letters and would otherwise name somebody. */
     const named = /^(nl|af)/i.test(word) ? sharerIdFromCode(word) : null;
-    return sql`(lower(${affiliates.displayName}) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)} or lower(coalesce(${users.email}, '')) like ${likeContains(word)}${named ? sql` or ${affiliates.userId} = ${named}` : sql``})`;
+    return sql`(lower(${affiliates.displayName}) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)} or lower(coalesce(${users.email}, '')) like ${likeContains(word)} or coalesce(${users.phone}, '') like ${likeContains(word)}${named ? sql` or ${affiliates.userId} = ${named}` : sql``})`;
   }));
   const counted = await db
     .select({ status: affiliates.status, n: sql<number>`count(*)::int` })
@@ -511,6 +513,7 @@ export async function listAffiliates(
       userId: affiliates.userId,
       email: users.email,
       name: users.name,
+      phone: users.phone,
       displayName: affiliates.displayName,
       channel: affiliates.channel,
       status: affiliates.status,
@@ -530,6 +533,7 @@ export async function listAffiliates(
       id: row.id,
       email: row.email,
       name: row.name,
+      phone: row.phone,
       code: referralCodeFor(row.userId),
       displayName: row.displayName,
       channel: row.channel,

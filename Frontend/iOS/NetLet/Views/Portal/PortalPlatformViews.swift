@@ -929,7 +929,7 @@ struct PortalPeopleView: View {
             }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Brand.muted)
-                TextField(l.t("admin.searchPeople"), text: $query)
+                TextField(l.t("admin.searchPeopleNumber"), text: $query)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.search)
@@ -986,7 +986,9 @@ struct PortalPeopleView: View {
                         if person.owner == true { StatusPill(label: l.t("admin.ownerBadge"), tone: .shipped) }
                         if isSelf { Text(l.t("admin.you")).font(.inter(12, .semibold)).foregroundStyle(Brand.muted) }
                     }
-                    Text(latin(person.email)).font(.inter(13)).foregroundStyle(Brand.body).lineLimit(1).truncationMode(.middle)
+                    if let contact = person.contact {
+                        Text(latin(contact)).font(.inter(13)).foregroundStyle(Brand.body).lineLimit(1).truncationMode(.middle)
+                    }
                     Text([
                         "\(l.t("admin.joined")) \(OrderWording.date(person.createdAt, language: l.current))",
                         person.lastSignedIn.map { "\(l.t("admin.lastSeen")) \(OrderWording.date($0, language: l.current))" },
@@ -1147,9 +1149,10 @@ private struct AddToStoreForm: View {
     var body: some View {
         PortalCard {
             Text(l.t("admin.addToVendor")).font(.inter(16, .bold)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
-            LabeledField(label: l.t("admin.emailAddress"), text: $email, placeholder: l.t("admin.emailPlaceholder"),
-                         problem: tried ? Validation.portalEmailProblem(email).map { l.t($0) } : nil,
-                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            // An email, or the number of an account made with a phone.
+            LabeledField(label: l.t("admin.accountField"), text: $email,
+                         problem: tried ? Validation.accountProblem(email).map { l.t($0) } : nil,
+                         keyboard: .emailAddress, leftToRight: true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(l.t("admin.newStore")).font(.subheadline.weight(.semibold))
                 Menu {
@@ -1181,7 +1184,7 @@ private struct AddToStoreForm: View {
             }
             Button {
                 tried = true
-                guard Validation.portalEmailProblem(email) == nil, vendorId != nil else { return }
+                guard Validation.accountProblem(email) == nil, vendorId != nil else { return }
                 Task { await add() }
             } label: {
                 HStack(spacing: 8) {
@@ -1200,7 +1203,7 @@ private struct AddToStoreForm: View {
         defer { busy = false }
         let address = email.trimmingCharacters(in: .whitespaces)
         if await app.attempt(done: "admin.saved", fallback: "admin.saveFailed", {
-            _ = try await app.services.api.call(API.addToVendor, .init(vendorId: vendorId, email: address, role: role))
+            _ = try await app.services.api.call(API.addToVendor, .init(vendorId: vendorId, account: address, role: role))
         }) {
             email = ""
             tried = false

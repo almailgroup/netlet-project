@@ -183,6 +183,8 @@ struct PortalPerson: Decodable, Identifiable, Hashable, Sendable {
     /// Nil for an account made with a phone alone (migration 0077).
     let email: String?
     var name: String? = nil
+    /// Who it is when there is no email; absent from an older server.
+    var phone: String? = nil
     /// "admin" or "user".
     let role: String
     var lastSignedIn: Date? = nil
@@ -196,7 +198,9 @@ struct PortalPerson: Decodable, Identifiable, Hashable, Sendable {
 
     /// The name, else the email, else the account's number — an account made
     /// with a phone alone may have neither of the first two.
-    var shownName: String { (name?.isEmpty == false ? name : nil) ?? email ?? "#\(id)" }
+    var shownName: String { AccountNaming.name(name, email: email, phone: phone) ?? "#\(id)" }
+    /// How to reach it: the email, else the mobile number.
+    var contact: String? { AccountNaming.contact(email: email, phone: phone) }
 }
 
 struct PeoplePage: Decodable, Sendable {
@@ -405,7 +409,8 @@ extension API {
 
     struct AddByEmail: Encodable, Sendable {
         let vendorId: Int
-        let email: String
+        /// An email, or a Kuwaiti mobile for an account made with a phone.
+        let account: String
         let role: String
     }
 

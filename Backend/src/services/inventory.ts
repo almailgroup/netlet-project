@@ -48,6 +48,7 @@ import { DEFAULT_COMMISSION_PERCENT } from "../../../Shared/inventory/commission
 import { addonProblems, storedAddon, type AddonKind } from "../../../Shared/commerce/addons.js";
 import { discountAllowed, isOffer } from "../../../Shared/inventory/discountLicence.js";
 import { violatesUnique } from "../core/describeError.js";
+import { accountsMatching, accountTyped } from "./accountLookup.js";
 import { recordAudit } from "./audit.js";
 import { standingWarnings } from "./warnings.js";
 import { memberPriceProblem } from "../../../Shared/commerce/membership.js";
@@ -1892,6 +1893,8 @@ export async function listMembers(actor: Actor, vendorId: number) {
       role: vendorMembers.role,
       email: users.email,
       name: users.name,
+      /* Who it is when there is no address: an account made with a phone. */
+      phone: users.phone,
     })
     .from(vendorMembers)
     .innerJoin(users, eq(vendorMembers.userId, users.id))
@@ -2299,8 +2302,10 @@ export async function stockHistory(actor: Actor, options: { variantId?: number; 
 /** One row of `listPeople`, named so an empty page types the same as a full one. */
 export type PersonRow = {
   id: number;
-  email: string;
+  /** Null for an account made with a phone alone (0077), which `phone` then names. */
+  email: string | null;
   name: string | null;
+  phone: string | null;
   role: string;
   lastSignedIn: Date;
   createdAt: Date;
@@ -2318,11 +2323,10 @@ export async function listPeople(actor: Actor, options: { query?: string } & Pag
   const db = await getDb();
   if (!db) return emptyPage<PersonRow>(options);
 
-  /* Every word, each in the address or the name: "owner bright" finds Bright Owner. */
-  const words = searchWords(options.query);
-  const matching = words.length
-    ? and(...words.map(word => sql`(lower(${users.email}) like ${likeContains(word)} or lower(coalesce(${users.name}, '')) like ${likeContains(word)})`))
-    : undefined;
+  /* Every word, each in the address, the name or the number: "owner bright"
+     finds Bright Owner, and a number typed whole finds the account made with
+     it, which has no address (`accountsMatching`). */
+  const matching = accountsMatching(options.query);
 
   // This list is everyone with an account, shoppers included, so it is the one
   // that outgrows a fixed ceiling first — and deciding who administers NetLet
@@ -2336,6 +2340,7 @@ export async function listPeople(actor: Actor, options: { query?: string } & Pag
       id: users.id,
       email: users.email,
       name: users.name,
+      phone: users.phone,
       role: users.role,
       lastSignedIn: users.lastSignedIn,
       createdAt: users.createdAt,
@@ -2455,7 +2460,8 @@ export async function addMemberByEmail(
   if (!db) throw new Error("Database is not configured");
   await assertStore(db, vendorId);
 
-  const target = (await db.select().from(users).where(eq(users.email, email.trim().toLowerCase())).limit(1))[0];
+  /* An email, or the Kuwaiti mobile of an account made with a phone. */
+  const target = email.trim() ? (await db.select().from(users).where(accountTyped(email)).limit(1))[0] : undefined;
   if (!target) throw new Error("NO_SUCH_ACCOUNT");
 
   const [existing] = await db

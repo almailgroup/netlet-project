@@ -85,8 +85,8 @@ struct PortalStaffView: View {
                     if member.owner { StatusPill(label: l.t("team.owner"), tone: .portal("good")) }
                     if member.you { StatusPill(label: l.t("team.you"), tone: .portal("neutral")) }
                 }
-                if let email = member.email, email != member.shownName {
-                    Text(latin(email)).font(.inter(13)).foregroundStyle(Brand.body).lineLimit(1).truncationMode(.middle)
+                if let contact = member.contact, contact != member.shownName {
+                    Text(latin(contact)).font(.inter(13)).foregroundStyle(Brand.body).lineLimit(1).truncationMode(.middle)
                 }
                 Text(l.t("team.opens", ["areas": opens(role?.areas)]))
                     .font(.inter(13)).foregroundStyle(Brand.body)
@@ -265,8 +265,10 @@ private struct AddToTeamCard: View {
             Text(l.t("team.signInNote", ["portal": portalHost])).font(.inter(13)).foregroundStyle(Brand.muted)
                 .fixedSize(horizontal: false, vertical: true)
             PortalSegmented(label: l.t("team.addTitle"), value: $fresh, options: [(false, l.t("team.addHas")), (true, l.t("team.addNew"))])
-            LabeledField(label: l.t("team.email"), text: $email, problem: problems["email"].map { l.t($0) },
-                         keyboard: .emailAddress, content: .emailAddress, leftToRight: true)
+            // Somebody who has an account is found by its email or, for one
+            // made with a phone, its number; a new login needs an email.
+            LabeledField(label: l.t(fresh ? "team.email" : "admin.accountField"), text: $email, problem: problems["email"].map { l.t($0) },
+                         keyboard: .emailAddress, leftToRight: true)
             if fresh {
                 LabeledField(label: "\(l.t("team.name")) (\(l.t("admin.optional")))", text: $name, content: .name)
                 LabeledField(label: l.t("team.password"), text: $password, problem: problems["password"].map { l.t($0) },
@@ -327,7 +329,11 @@ private struct AddToTeamCard: View {
     private func add() async {
         var found: [String: String] = [:]
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        if address.isEmpty || Validation.emailProblem(address) != nil { found["email"] = "team.emailNeeded" }
+        if fresh {
+            if address.isEmpty || Validation.emailProblem(address) != nil { found["email"] = "team.emailNeeded" }
+        } else if let problem = Validation.accountProblem(address) {
+            found["email"] = problem
+        }
         if fresh && !Validation.checkPassword(password).acceptable { found["password"] = "team.passwordNeeded" }
         problems = found
         refusal = nil
@@ -339,7 +345,7 @@ private struct AddToTeamCard: View {
             if fresh {
                 _ = try await app.services.api.call(API.teamCreate, .init(email: address, password: password, name: .text(name), roleId: role))
             } else {
-                _ = try await app.services.api.call(API.teamAdd, .init(email: address, roleId: role))
+                _ = try await app.services.api.call(API.teamAdd, .init(account: address, roleId: role))
             }
             Haptics.succeeded()
             app.toast(l.t("team.added"))
