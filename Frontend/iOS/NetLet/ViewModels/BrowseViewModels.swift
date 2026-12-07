@@ -381,6 +381,17 @@ enum FilterGroups {
         }
     }
 
+    /// How many of one of the three always-drawn groups are ticked, for one
+    /// the shelf cannot narrow by yet.
+    private static func ticked(_ key: FilterGroupKey, _ filters: BrowseFilters) -> Int {
+        switch key {
+        case .seller: return filters.sellers.count
+        case .brand: return filters.brands.count
+        case .price: return filters.minPrice == nil && filters.maxPrice == nil ? 0 : 1
+        default: return 0
+        }
+    }
+
     /// Store, Brand and Price, always, in that order — `MAIN_FILTER_GROUPS`.
     static let main: [FilterGroupKey] = [.seller, .brand, .price]
 
@@ -392,15 +403,9 @@ enum FilterGroups {
     /// options on its page, nothing on a department's (its subcategories are
     /// that row), and the other groups elsewhere.
     static func rows(_ groups: [Group], _ filters: BrowseFilters, page: Page) -> (top: [Group], main: [Group]) {
-        let main = Self.main.map { key in
-            groups.first { $0.key == key } ?? Group(key: key, active: {
-                switch key {
-                case .seller: return filters.sellers.count
-                case .brand: return filters.brands.count
-                case .price: return filters.minPrice == nil && filters.maxPrice == nil ? 0 : 1
-                default: return 0
-                }
-            }())
+        var main: [Group] = []
+        for key in Self.main {
+            main.append(groups.first { $0.key == key } ?? Group(key: key, active: ticked(key, filters)))
         }
         let rest = groups.filter { !Self.main.contains($0.key) }
         switch page {

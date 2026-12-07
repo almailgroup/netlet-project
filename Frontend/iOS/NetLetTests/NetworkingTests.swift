@@ -330,7 +330,8 @@ final class FixtureDecodingTests: XCTestCase {
         let products = try await client.call(API.products, .init(first: 24))
         let shelf = FilterGroups.of(Facets(products), BrowseFilters())
         XCTAssertEqual(FilterGroups.rows(shelf, BrowseFilters(), page: .department).top, [], "a department's row is its subcategories")
-        XCTAssertFalse(FilterGroups.rows(shelf, BrowseFilters(), page: .other).top.contains { [.seller, .brand, .price].contains($0.key) })
+        let alwaysBelow: [FilterGroupKey] = [.seller, .brand, .price]
+        XCTAssertFalse(FilterGroups.rows(shelf, BrowseFilters(), page: .other).top.contains { alwaysBelow.contains($0.key) })
 
         var filters = BrowseFilters()
         filters.specs["storage"] = ["128", "256"]

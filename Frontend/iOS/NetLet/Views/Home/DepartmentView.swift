@@ -822,16 +822,7 @@ private struct FilterSheet: View {
     var body: some View {
         let facets = model.facets
         let groups = FilterGroups.of(facets, model.shownFilters)
-        // Store, Brand and Price are always offered, and a subcategory's own
-        // filters always drawn, so their sheets open on something to say.
-        let shown = only.map { key in
-            let found = groups.filter { $0.key == key }
-            if !found.isEmpty { return found }
-            switch key {
-            case .seller, .brand, .price, .spec: return [FilterGroups.Group(key: key, active: 0)]
-            default: return []
-            }
-        } ?? groups
+        let shown = Self.shown(groups, only: only)
         let ticked = shown.reduce(0) { $0 + $1.active }
         VStack(spacing: 0) {
             HStack(spacing: 12) {
@@ -934,6 +925,19 @@ private struct FilterSheet: View {
             let known = facets.options.first { $0.name == name }?.values ?? []
             let selected = model.filters.options[name] ?? []
             values(known.isEmpty ? selected.sorted().map { FacetValue(value: $0, count: 0) } : known, selected: optionBinding(name))
+        }
+    }
+
+    /// The groups the sheet draws: every one, or the one its chip opened.
+    /// Store, Brand and Price are always offered, and a subcategory's own
+    /// filters always drawn, so their sheets open on something to say.
+    private static func shown(_ groups: [FilterGroups.Group], only: FilterGroupKey?) -> [FilterGroups.Group] {
+        guard let key = only else { return groups }
+        let found = groups.filter { $0.key == key }
+        if !found.isEmpty { return found }
+        switch key {
+        case .seller, .brand, .price, .spec: return [FilterGroups.Group(key: key, active: 0)]
+        default: return []
         }
     }
 

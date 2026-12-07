@@ -27,7 +27,8 @@ final class WishlistTilesUITests: XCTestCase {
         XCTAssertTrue(privateTile.exists, "The Private wishlists tile is not there.", file: file, line: line)
         XCTAssertEqual(abs(publicTile.frame.minY - privateTile.frame.minY), 0, accuracy: 1, "The two tiles are not side by side.", file: file, line: line)
 
-        let list = app.staticTexts["Noura's birthday"]
+        // The list's name is its row's button, so it is found by its label whatever kind of element it is.
+        let list = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Noura's birthday")).firstMatch
         XCTAssertFalse(list.exists, "A list was shown before its tile was pressed.", file: file, line: line)
 
         publicTile.tap()

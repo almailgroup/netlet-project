@@ -14370,7 +14370,14 @@ the line nor the cause. `swiftDangling.test.ts` reads every Swift file for a
 modifier straight after the `}` of an `if`, `else`, `for`, `switch`, `guard`
 or `while`, which is the one of these a Linux check can see; and what a box
 says once its button is pressed is a small typed function (`urlSaid(index)`),
-never a ternary of optionals inside a body. None of these shows anywhere but on macOS, so a push is not done until its iOS run is
+never a ternary of optionals inside a body. **Nor a long chain of
+comparisons against string literals**: the products list's
+`bulk != nil && bulk != "reprice" && …` compiled with six literals, and the
+seventh, for "Set subcategory", made Swift give up type-checking the
+products list's body (iOS run 47850903899, which cost that push its build).
+The actions that open a sheet are a `Set` now and `contains` asks it;
+`swiftLongChains.test.ts` fails on more than four literal comparisons on one
+line. None of these shows anywhere but on macOS, so a push is not done until its iOS run is
 green. After the tests the same job installs the app and photographs
 every screen the workflow names, the portal's desks included, in both languages (`-NetLetOpen`, `-NetLetDemoAs shopper`,
 Debug only) as the `ios-previews` artifact. Run by hand with `share`, it also

@@ -1452,6 +1452,17 @@ themselves): clean but for one shift, below.
      figure about fifty pixels beside its icon. Below `sm` the icon stands
      over the figure, and a figure never breaks (`stockTiles.test.ts`,
      which failed on the old tile).
+172. **The app did not build on main (43e00344).** "Set subcategory" made
+     the products list's dialog-or-sheet test a chain of seven
+     `bulk != "…"` comparisons, and Swift gave up type-checking the page's
+     body, so that push reached no phone. The actions that open a sheet are
+     a `Set` now; `swiftLongChains.test.ts` reads every Swift file for more
+     than four literal comparisons on a line (it failed on the two chains).
+     Every other Swift change in that push was read again for the same kind
+     of trouble: an immediately-called closure and a multi-line closure in a
+     sheet's body became plain functions, a test's array literal got its
+     type, and the wishlist tiles' UI test finds a list by its label, since
+     the name is its row's button and never a bare text.
 
 
 #### Left for the owner (found tonight, not changed)

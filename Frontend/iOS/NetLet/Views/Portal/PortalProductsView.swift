@@ -58,6 +58,14 @@ struct PortalProductsView: View {
     private var mayBulk: Bool { actor?.can("product.edit", vendorId: own) == true }
     private var mayCreate: Bool { actor?.can("product.create", vendorId: own) == true }
 
+    /// The bulk actions that ask for something first — a figure, a department,
+    /// a brand, a subcategory — in a sheet; the rest are a yes in a dialog. A
+    /// set rather than a chain of `bulk == "…"`: the seventh term of that
+    /// chain made Swift give up type-checking the body (iOS run 47850903899).
+    private static let sheetActions: Set<String> = ["reprice", "restock", "department", "brand", "tax", "subcategory"]
+    private var asksInASheet: Bool { bulk.map { Self.sheetActions.contains($0) } ?? false }
+    private var asksToConfirm: Bool { bulk.map { !Self.sheetActions.contains($0) } ?? false }
+
     var body: some View {
         PortalScreen(title: l.t("admin.products"), refresh: { await reload() }) {
             if mayCreate {
@@ -116,13 +124,13 @@ struct PortalProductsView: View {
         .sheet(item: $deleting) { product in
             DeleteProductSheet(product: product) { Task { await reload() } }
         }
-        .confirmationDialog(bulkTitle, isPresented: Binding(get: { bulk != nil && bulk != "reprice" && bulk != "restock" && bulk != "department" && bulk != "brand" && bulk != "tax" && bulk != "subcategory" }, set: { if !$0 { bulk = nil } }), titleVisibility: .visible) {
+        .confirmationDialog(bulkTitle, isPresented: Binding(get: { asksToConfirm }, set: { if !$0 { bulk = nil } }), titleVisibility: .visible) {
             Button(bulkConfirm) { Task { await runBulk() } }
             Button(l.t("common.cancel"), role: .cancel) { bulk = nil }
         } message: {
             Text(l.t("admin.bulkStatusBody"))
         }
-        .sheet(isPresented: Binding(get: { bulk == "reprice" || bulk == "restock" || bulk == "department" || bulk == "brand" || bulk == "tax" || bulk == "subcategory" }, set: { if !$0 { bulk = nil } })) {
+        .sheet(isPresented: Binding(get: { asksInASheet }, set: { if !$0 { bulk = nil } })) {
             bulkAmountSheet
         }
     }
