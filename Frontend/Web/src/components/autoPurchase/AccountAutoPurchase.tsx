@@ -32,7 +32,7 @@ import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
 import { PAYMENT_WORDS } from "./AutoPurchasePanel";
-import { REPEAT_WORDS, ScheduleFields, planTitle, useSlotLabel, type Schedule } from "./ScheduleFields";
+import { REPEAT_WORDS, ScheduleFields, itemTitle, leftOutTitle, planTitle, useSlotLabel, type Schedule } from "./ScheduleFields";
 
 type Plans = inferRouterOutputs<AppRouter>["autoPurchase"]["mine"];
 type Plan = Plans["plans"][number];
@@ -93,7 +93,7 @@ export function AccountAutoPurchase() {
 }
 
 function PlanCard({ plan, payment, highlighted }: { plan: Plan; payment: string | null; highlighted: boolean }) {
-  const { t, tError } = useTranslation();
+  const { t, tError, isArabic } = useTranslation();
   const money = useMoney();
   const slotLabel = useSlotLabel();
   const utils = trpc.useUtils();
@@ -101,7 +101,7 @@ function PlanCard({ plan, payment, highlighted }: { plan: Plan; payment: string 
   const [deleting, setDeleting] = useState(false);
   const cardId = `auto-plan-${plan.id}`;
   const amount = (value: string) => money({ amount: value, currencyCode: "KWD" });
-  const title = planTitle(plan, t);
+  const title = planTitle(plan, t, isArabic);
 
   useEffect(() => {
     if (highlighted) document.getElementById(cardId)?.scrollIntoView({ block: "start" });
@@ -159,7 +159,7 @@ function PlanCard({ plan, payment, highlighted }: { plan: Plan; payment: string 
                   <ul className="ms-4 list-disc ink-muted">
                     {run.skipped.map(entry => (
                       <li key={`${entry.item}-${entry.reason}`}>
-                        {t("auto.run.leftOut", { title: isolate(entry.title), reason: SHORT[entry.reason] ? t(SHORT[entry.reason]) : tError(entry.reason) })}
+                        {t("auto.run.leftOut", { title: isolate(leftOutTitle(plan, entry, isArabic)), reason: SHORT[entry.reason] ? t(SHORT[entry.reason]) : tError(entry.reason) })}
                       </li>
                     ))}
                   </ul>
@@ -206,7 +206,8 @@ function PlanCard({ plan, payment, highlighted }: { plan: Plan; payment: string 
 }
 
 function ItemRow({ item, lastOne }: { item: Item; lastOne: boolean }) {
-  const { t, tError } = useTranslation();
+  const { t, tError, isArabic } = useTranslation();
+  const name = itemTitle(item, isArabic);
   const money = useMoney();
   const ask = useConfirmRemoval();
   const utils = trpc.useUtils();
@@ -221,8 +222,8 @@ function ItemRow({ item, lastOne }: { item: Item; lastOne: boolean }) {
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-extrabold">
           {item.productHandle
-            ? <Link href={`/products/${item.productHandle}`} className="underline underline-offset-2"><bdi>{item.title}</bdi></Link>
-            : <bdi>{item.title}</bdi>}
+            ? <Link href={`/products/${item.productHandle}`} className="underline underline-offset-2"><bdi>{name}</bdi></Link>
+            : <bdi>{name}</bdi>}
           {item.variantTitle && !isDefaultVariantTitle(item.variantTitle) ? <span className="font-bold ink-muted"> · <bdi>{item.variantTitle}</bdi></span> : null}
         </p>
         <p className="mt-0.5 ink-muted">
@@ -232,7 +233,7 @@ function ItemRow({ item, lastOne }: { item: Item; lastOne: boolean }) {
         </p>
         {item.leftOut ? <p className="mt-0.5 font-bold text-[#8c2f22]">{t(WHY[item.leftOut])}</p> : null}
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={t("auto.quantityOf", { name: item.title })}>
+          <div role="group" aria-label={t("auto.quantityOf", { name })}>
           <QuantityStepper
             size="compact"
             value={item.quantity}
@@ -251,9 +252,9 @@ function ItemRow({ item, lastOne }: { item: Item; lastOne: boolean }) {
           {!lastOne ? (
             <button
               type="button"
-              aria-label={t("auto.remove", { name: item.title })}
+              aria-label={t("auto.remove", { name })}
               onClick={async () => {
-                if (await ask({ title: t("auto.removeTitle"), body: t("auto.removeBody", { name: isolate(item.title) }) })) {
+                if (await ask({ title: t("auto.removeTitle"), body: t("auto.removeBody", { name: isolate(name) }) })) {
                   sendOnce(change, { id: item.id, change: { action: "remove" } });
                 }
               }}

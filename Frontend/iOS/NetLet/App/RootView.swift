@@ -330,6 +330,7 @@ private struct RouteDestination: View {
         case .payments: PaymentMethodsView()
         case .affiliate: AffiliateView()
         case .subscriptions: SubscriptionsView()
+        case .autoPurchase: AutoPurchasesView()
         case .helpCentre: HelpCentreView()
         case .returnsPolicy: ReturnsPolicyView()
         case .legal(let document): LegalView(document: document)

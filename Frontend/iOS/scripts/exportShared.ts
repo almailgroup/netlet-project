@@ -68,6 +68,7 @@ import { CLAIM_HOLD_DAYS, GIVER_NAME_MAX, MAX_ITEMS_PER_LIST, MAX_LISTS_PER_SHOP
 import { ONLINE_CHECKOUT_LIVE, STORE_METHODS } from "../../../Shared/commerce/storePayments.js";
 import { ASK_WINDOW_DAYS, CART_INTEREST_DAYS, MAX_NOTE as MAX_OFFER_NOTE, OFFER_WINDOW_DAYS } from "../../../Shared/commerce/priceOffers.js";
 import { SUBSCRIPTION_INTERVALS } from "../../../Shared/commerce/subscriptions.js";
+import { AUTO_NAME_MAX, AUTO_REPEATS, MAX_AUTO_AHEAD_DAYS, MAX_AUTO_QUANTITY } from "../../../Shared/commerce/autoPurchase.js";
 import { FOLD_FROM, FOLD_MARKS, FOLD_TO, MAX_QUERY_WORDS, MAX_SEARCH_TERM } from "../../../Shared/commerce/search.js";
 import { SYNONYM_GROUPS } from "../../../Shared/commerce/searchSynonyms.js";
 import { HELP_GROUPS, MAX_HELP_QUESTION } from "../../../Shared/commerce/helpArticles.js";
@@ -303,6 +304,11 @@ export function buildResources(): Record<string, string> {
         maxOfferNote: MAX_OFFER_NOTE,
         cartInterestDays: CART_INTEREST_DAYS,
         subscriptionIntervals: SUBSCRIPTION_INTERVALS,
+        /* Auto purchase (`autoPurchase.ts`): the repeats offered and the limits the form holds to. */
+        autoRepeats: AUTO_REPEATS,
+        maxAutoQuantity: MAX_AUTO_QUANTITY,
+        maxAutoAheadDays: MAX_AUTO_AHEAD_DAYS,
+        autoNameMax: AUTO_NAME_MAX,
         /* What a shopper is told, in the five groups the settings draw (`noticeCategories.ts`). */
         noticeCategories: NOTICE_CATEGORIES.map(category => ({
           id: category.id,

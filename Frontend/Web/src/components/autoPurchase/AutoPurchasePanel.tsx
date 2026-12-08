@@ -51,7 +51,7 @@ export function AutoPurchasePanel({ product, variant, quantity }: { product: Pro
 }
 
 function Panel({ product, variant, quantity }: { product: Product; variant: ProductVariant; quantity: number }) {
-  const { t, tError } = useTranslation();
+  const { t, tError, isArabic } = useTranslation();
   const money = useMoney();
   const slotLabel = useSlotLabel();
   const { isAuthenticated } = useAuth();
@@ -100,7 +100,7 @@ function Panel({ product, variant, quantity }: { product: Product; variant: Prod
   const add = trpc.autoPurchase.add.useMutation({
     onSuccess: () => {
       const plan = plans.find(row => String(row.id) === target);
-      done(t("auto.added", { plan: plan?.name ?? plan?.items[0]?.title ?? product.title }));
+      done(t("auto.added", { plan: plan ? planTitle(plan, t, isArabic) : product.title }));
     },
     onError: refused,
   });
@@ -161,7 +161,7 @@ function Panel({ product, variant, quantity }: { product: Product; variant: Prod
                 <option value={NEW}>{t("auto.newPlan")}</option>
                 {plans.map(plan => (
                   <option key={plan.id} value={String(plan.id)}>
-                    {planTitle(plan, t)}
+                    {planTitle(plan, t, isArabic)}
                   </option>
                 ))}
               </Select>

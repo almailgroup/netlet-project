@@ -63,6 +63,8 @@ enum Route: Hashable {
     case payments
     case affiliate
     case subscriptions
+    /// Auto purchase (0095) — the web's `/account/auto-purchase`.
+    case autoPurchase
     // The pages the footer leads to.
     case helpCentre
     case returnsPolicy
@@ -159,6 +161,7 @@ enum Route: Hashable {
             case "payments": return .payments
             case "affiliate": return .affiliate
             case "subscriptions": return .subscriptions
+            case "auto-purchase": return .autoPurchase
             case "selling": return .portal("/admin")
             default: return nil
             }
@@ -651,6 +654,9 @@ final class AppModel {
         case "frequent":
             selectedTab = .account
             accountPath = NavigationPath([Route.frequent])
+        case "autoPurchase":
+            selectedTab = .account
+            accountPath = NavigationPath([Route.autoPurchase])
         case "helpIssue":
             // The help sheet with "Damaged or defective" chosen: the answer from the order and its act.
             guard let value else { return }
@@ -813,7 +819,7 @@ final class AppModel {
     func open(_ route: Route) {
         switch route {
         case .orders, .order, .profile, .addresses, .preferences, .notifications, .wishlists, .wishlist, .offers,
-             .reviews, .help, .supportThread, .wallet, .payments, .affiliate, .subscriptions, .invoice, .frequent:
+             .reviews, .help, .supportThread, .wallet, .payments, .affiliate, .subscriptions, .autoPurchase, .invoice, .frequent:
             if session.isSignedIn { push(route) } else { openAccount(route) }
         case .listings, .newListing, .portal:
             if selectedTab == .account { accountPath.append(route) } else { openAccount(route) }

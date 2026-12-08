@@ -439,6 +439,11 @@ struct Rules: Decodable, Sendable {
         /// How far back a store's list of its products in carts reaches (`CART_INTEREST_DAYS`).
         var cartInterestDays: Int? = nil
         let subscriptionIntervals: [Int]
+        /// Auto purchase's repeats and limits (`autoPurchase.ts`); the fallback's until the file is read.
+        var autoRepeats: [String]? = nil
+        var maxAutoQuantity: Int? = nil
+        var maxAutoAheadDays: Int? = nil
+        var autoNameMax: Int? = nil
         /// In the order they are listed; empty before the file is read.
         var accountPlaces: [Place]? = nil
 

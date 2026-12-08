@@ -44,11 +44,29 @@ export function useSlotLabel() {
     });
 }
 
+type Named = { title: string; titleAr?: string | null };
+
+/** A product in a plan by its title in the page's language, the English where there is no Arabic. */
+export function itemTitle(item: Named, isArabic: boolean): string {
+  return (isArabic && item.titleAr?.trim()) || item.title;
+}
+
+/**
+ * What a run left out, named as the plan's item is now, in the page's
+ * language — a run keeps only the English title it had then, for an item
+ * since taken out of the plan.
+ */
+export function leftOutTitle(plan: { items: readonly (Named & { id: number })[] }, entry: { item: number; title: string }, isArabic: boolean): string {
+  const item = plan.items.find(row => row.id === entry.item);
+  return item ? itemTitle(item, isArabic) : entry.title;
+}
+
 /** What a plan is called: its name, else its product, else its first and "and more". */
-export function planTitle(plan: { name: string | null; items: readonly { title: string }[] }, t: (key: MessageKey, values?: Record<string, string>) => string): string {
+export function planTitle(plan: { name: string | null; items: readonly Named[] }, t: (key: MessageKey, values?: Record<string, string>) => string, isArabic: boolean): string {
   if (plan.name) return plan.name;
   if (!plan.items.length) return t("auto.title");
-  return plan.items.length === 1 ? plan.items[0].title : t("auto.untitled", { product: plan.items[0].title });
+  const first = itemTitle(plan.items[0], isArabic);
+  return plan.items.length === 1 ? first : t("auto.untitled", { product: first });
 }
 
 /** Today in Kuwait, and the last day a plan may start on. */

@@ -832,7 +832,8 @@ export async function autoPurchaseOverview(now = new Date()) {
     .select({
       active: sql<number>`count(*) filter (where ${autoPurchases.status} = 'active')::int`,
       paused: sql<number>`count(*) filter (where ${autoPurchases.status} = 'paused')::int`,
-      due: sql<number>`count(*) filter (where ${autoPurchases.status} = 'active' and ${autoPurchases.nextRunAt} <= ${now})::int`,
+      /* `lte`, never the Date in the fragment: postgres.js refuses a Date there. */
+      due: sql<number>`count(*) filter (where ${autoPurchases.status} = 'active' and ${lte(autoPurchases.nextRunAt, now)})::int`,
     })
     .from(autoPurchases);
   return { ready: true, active: row?.active ?? 0, paused: row?.paused ?? 0, due: row?.due ?? 0, lastTick: await lastTick() };

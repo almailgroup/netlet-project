@@ -238,6 +238,12 @@ function fieldStruct(type: string, owner: string, structs: Map<string, SwiftStru
 const WRITTEN_BY_HAND = new Map([
   // { id, change: { action, price? } } — subscriptions.change's `change` union.
   ["StandingOrderChange", "id and a change of { action } or { action: acceptPrice, price }"],
+  // { id, change: { action, … } } — autoPurchase.change's `change` union:
+  // pause, resume, skip and delete alone; rename with a nullable name;
+  // address with addressId; schedule with repeat (the Swift `cadence`), day and hour.
+  ["AutoPlanChange", "id and a change of { action } or rename's name, address's addressId, schedule's repeat, day and hour"],
+  // { id, change: { action, … } } — autoPurchase.changeItem's: quantity, acceptPrice with price, remove.
+  ["AutoItemChange", "id and a change of { action: quantity, quantity } or { action: acceptPrice, price } or { action: remove }"],
 ]);
 
 const SET_ON_EVERY_SEND = new Map([

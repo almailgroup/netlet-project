@@ -68,7 +68,7 @@ struct AccountView: View {
     /// them two be connected together").
     private static let cards: [[String]] = [
         ["addresses", "payments"],
-        ["offers", "subscriptions"],
+        ["offers", "subscriptions", "auto-purchase"],
         // Browsing history, less prominent than the home's own shelf, on the owner's word.
         ["preferences", "history"],
     ]
@@ -481,6 +481,7 @@ struct AccountView: View {
             switch entry.id {
             case "selling": return app.session.seller?.inPortal == true
             case "subscriptions": return app.features.isOn("subscriptions") || holdings.subscriptions
+            case "auto-purchase": return app.features.isOn("autoPurchase")
             case "affiliate": return app.features.isOn("affiliates") || holdings.affiliate
             default: return true
             }
@@ -605,6 +606,7 @@ struct AccountEntry: Identifiable, Hashable {
         AccountEntry(id: "returns", label: "account.sectionReturns", hint: "account.hint.returns", symbol: "arrow.uturn.backward", group: "account.groupShopping"),
         AccountEntry(id: "frequent", label: "frequent.section", hint: "account.hint.frequent", symbol: "arrow.clockwise.circle", group: "account.groupShopping"),
         AccountEntry(id: "subscriptions", label: "subscriptions.section", hint: "account.hint.subscriptions", symbol: "repeat", group: "account.groupShopping"),
+        AccountEntry(id: "auto-purchase", label: "auto.section", hint: "account.hint.auto", symbol: "calendar.badge.clock", group: "account.groupShopping"),
         AccountEntry(id: "saved", label: "saved.andWishlists", hint: "account.hint.saved", symbol: "heart", group: "account.groupShopping"),
         AccountEntry(id: "wishlists", label: "account.sectionWishlists", hint: "account.hint.wishlists", symbol: "gift", group: "account.groupShopping"),
         AccountEntry(id: "offers", label: "offers.mine", hint: "account.hint.offers", symbol: "tag", group: "account.groupShopping"),
@@ -628,6 +630,7 @@ struct AccountEntry: Identifiable, Hashable {
         case "returns": return .returns
         case "frequent": return .frequent
         case "subscriptions": return .subscriptions
+        case "auto-purchase": return .autoPurchase
         case "saved": return .saved
         case "wishlists": return .wishlists
         case "offers": return .offers

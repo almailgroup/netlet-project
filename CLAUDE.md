@@ -7172,6 +7172,99 @@ handler, which hung the request and could take the process with it.
 `Backend/src/core/cron.test.ts` sends exactly that. Every other async route in
 `app.ts` is wrapped in its own try/catch for the same reason.
 
+## Auto purchase
+
+**A shopper chooses products to be ordered for them at a Kuwaiti hour, once
+or repeating, paid the account's default way, on the owner's word** ("the
+user can set what they want to auto purchase at a given time, with their
+default payment method"; migration 0095, `auto_purchases`,
+`auto_purchase_items`, `auto_purchase_runs`, approved as shown).
+`Shared/commerce/autoPurchase.ts` is the rule, pure;
+`Backend/src/services/autoPurchase.ts` the database half; `autoPurchase.*`
+the API. The owner's four answers shape it:
+
+- **A feature of its own, not Subscribe & Save**: any product a shopper can
+  buy, several to a plan (`MAX_AUTO_ITEMS`), no store opting in and no
+  saving; at most `MAX_AUTO_PURCHASES` plans an account, counted under a lock
+  on the account's row.
+- **Once, or every day, week, two weeks or month** (`AUTO_REPEATS`); a month
+  keeps its first day, the last of a shorter month standing in
+  (`nextSlotAfter`). An hour missed — the scheduler down, a plan resumed —
+  places one order, never one per hour missed, and the next is the first
+  slot after now.
+- **An exact hour**: a Kuwaiti day and hour (`slotAt`, UTC+3 fixed), at
+  least the next hour and at most `MAX_AUTO_AHEAD_DAYS` ahead
+  (`scheduleProblem`, asked on the page, in the app and by the server).
+  **The hour is kept by the AI gateway's Worker**: its cron trigger runs at
+  five past every hour and asks `/api/cron/auto-purchase` with
+  `NETLET_CRON_SECRET` (`Backend/gateway/src/hourly.ts`), which must be the
+  same value as Vercel's `CRON_SECRET` and is set in Cloudflare by the owner;
+  Vercel's daily `/api/cron/subscriptions` places what is due too, so without
+  the Worker's secret a plan runs once a day. The last hourly call is kept
+  (`platform_settings`, `autoPurchase:lastTick`) and the standing orders
+  desk says which is running (`features.why.autoDaily` on the features page).
+- **Never above the price agreed, and the rest still ordered**: each item
+  keeps the price of one the page showed (`expectPrice`, refused as
+  `auto.priceMoved` if it had moved). At the run, an item that left the
+  shop, sold out, now costs more, or whose store does not take the way to
+  pay is left out (`judgeItem`, `LEFT_OUT_REASONS`); the rest are ordered
+  and the shopper is told what and why (`auto_purchase_left_out`), and with
+  nothing to order nothing is placed (`auto_purchase_not_placed`). A rise is
+  accepted from the plan ("Accept KWD 2.250"), which is the new ceiling.
+  An address deleted, or no way to pay the shop takes, pauses the plan and
+  says so (`auto_purchase_paused`). All three notices are never silenced.
+
+**A run is an ordinary order**: claimed first by an `UPDATE` whose predicate
+is the plan still active at the hour read — **a range of that one
+millisecond, never `eq`** (`stillAt`): the column keeps microseconds and a
+JavaScript `Date` milliseconds, so `eq` on a `next_run_at` that `now()`
+wrote matched nothing and no plan ever ran (found walking it; the test that
+failed is "claims an hour stored finer than JavaScript keeps it"). A unique
+`(plan_id, due_at)` on the runs is the second guard. Then a throwaway cart
+and `placeOrder`, with the account's default way to pay
+(`customer.defaults`; cash on delivery is the only one choosable today) and
+the plan's address in its parts, so the order is every other order's: the
+order's notice, the driver's figure, the invoice and the payout. A refusal
+that says an item sold out in between is tried once more without it; any
+other is recorded as `refused` with its message key and told.
+
+**The pages**: the product page's panel (`AutoPurchasePanel` on both, for
+something in stock and not a pre-order: a new plan or one the shopper has,
+the day, hour, repeat, address and name, the way to pay said and never
+asked), the account's section (`/account/auto-purchase`,
+`AccountAutoPurchase`, the app's `AutoPurchasesView`: each plan, its next
+run, its items with the price now against the price agreed and why the next
+run would leave one out, its last `AUTO_RUNS_SHOWN` runs with their orders,
+and pause, resume, skip, a new time, another address, a new name and delete,
+which asks first, as removing an item does), and the standing orders desk's
+overview (counts, the scheduler, "Run due auto purchases now"). **A plan and
+its items are named in the page's language** (`itemTitle`, `planTitle`,
+`leftOutTitle`; the app's `shownTitle`, `leftOutTitle`): the server sends
+each item's Arabic title, and the first draw read only the English. The
+`autoPurchase` switch stops new plans only. **Closed, not broken, until 0095
+is pasted**: `to_regclass` (asked again a minute later while missing) and
+`ready: false`, the pages saying it is not open yet.
+
+**A raw SQL fragment never carries a JavaScript `Date`** — now held by a
+guard. The desk's count of what is due wrote `${now}` into a fragment, which
+PGlite takes and postgres.js refuses ("Received an instance of Date"), so it
+answered a 500 against a real Postgres with every test green; found by
+recording the app's demo answers off a local server. `sqlFragments.test.ts`
+reads every fragment's interpolations and fails on a name the same file
+declares a Date (it failed on this one); use `lt`, `lte` and the rest, which
+map a Date through the column.
+
+`autoPurchase.test.ts` (both halves) and `hourly.test.ts` hold the rules and
+a real Postgres. Walked on a production build against a local Postgres at
+1440 in English, 390 in Arabic and 320 in English: the panel's problems
+under their boxes with focus, a plan made, paused and resumed, rescheduled,
+the hourly call placing its order, the call without the secret a 404, delete
+asking first; axe clean, no sideways scroll. The app's answers were recorded
+off that server (`demo.autoPurchase.*`), `AutoPurchaseTests` holds the rule
+on the TypeScript's cases and decodes them, `AutoPurchaseUITests` reads the
+plans in both languages, and the CI photographs them (`124-auto-purchase`).
+Not yet seen on a phone from this sandbox.
+
 ## Paid placements
 
 `Shared/commerce/adBookings.ts` is the rule, pure; `Backend/src/services/adBookings.ts` the

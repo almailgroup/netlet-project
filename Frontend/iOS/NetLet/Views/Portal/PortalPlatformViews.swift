@@ -36,6 +36,7 @@ struct PortalSubscriptionsView: View {
             } else {
                 ProgressView().tint(Brand.navy).frame(maxWidth: .infinity, minHeight: 120)
             }
+            PortalAutoPurchaseOverview()
         }
         .task { await load() }
     }
@@ -58,6 +59,71 @@ struct PortalSubscriptionsView: View {
             summary = try await app.services.api.call(API.runDueSubscriptions)
         }), let summary else { return }
         app.toast(l.t("subscriptions.ran", ["placed": "\(summary.placed)", "outOfStock": "\(summary.outOfStock)", "paused": "\(summary.paused)"]))
+        await load()
+    }
+}
+
+/// Auto purchase (0095) beside the standing orders — the web's
+/// `AutoPurchaseOverview`: whether the hourly scheduler is calling, what is
+/// on, paused and due, and the same "run now".
+private struct PortalAutoPurchaseOverview: View {
+    @State private var overview: AutoPurchaseOverview?
+    @State private var failed: APIError?
+    @State private var running = false
+    @Environment(AppModel.self) private var app
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(l.t("auto.adminTitle")).font(.inter(17, .heavy)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader).padding(.top, 12)
+            Text(l.t("auto.adminNote")).font(.inter(13)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
+            if let overview {
+                if !overview.ready {
+                    PortalNotice(text: l.t("auto.adminNotOpen"), tone: .warning)
+                } else {
+                    let hourly = overview.lastTick.map { Date().timeIntervalSince($0) <= 2 * 3600 } ?? false
+                    PortalNotice(text: hourly ? l.t("auto.adminHourly", ["when": OrderWording.dateTime(overview.lastTick ?? Date(), language: l.current)]) : l.t("auto.adminDaily"), tone: hourly ? .success : .warning)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        PortalStat(label: l.t("auto.countActive"), value: "\(overview.active)")
+                        PortalStat(label: l.t("auto.countPaused"), value: "\(overview.paused)")
+                        PortalStat(label: l.t("auto.countDue"), value: "\(overview.due)")
+                    }
+                    Button {
+                        Task { await run() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if running { ProgressView().tint(Brand.navy) }
+                            Text(l.t("auto.adminRunNow"))
+                        }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(running)
+                }
+            } else if let failed {
+                ErrorStateView(error: failed) { await load() }
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        do {
+            overview = try await app.services.api.call(API.autoPurchaseOverview)
+            failed = nil
+        } catch {
+            let failure = APIError.from(error)
+            if failure != .cancelled, overview == nil { failed = failure }
+        }
+    }
+
+    private func run() async {
+        running = true
+        defer { running = false }
+        var summary: AutoPurchaseRun?
+        guard await app.attempt(fallback: "admin.saveFailed", {
+            summary = try await app.services.api.call(API.runDueAutoPurchases)
+        }), let summary else { return }
+        app.toast(l.t("auto.adminRan", ["due": "\(summary.due)", "placed": "\(summary.placed)", "partial": "\(summary.partial)", "skipped": "\(summary.skipped)", "paused": "\(summary.paused)"]))
         await load()
     }
 }
@@ -844,6 +910,7 @@ enum FeatureWords {
         case "affiliates": return "features.affiliates"
         case "ads": return "features.ads"
         case "subscriptions": return "features.subscriptions"
+        case "autoPurchase": return "features.autoPurchase"
         case "testPayments": return "features.testPayments"
         case "tax": return "features.tax"
         case "taxAllProducts": return "features.taxAllProducts"
@@ -873,6 +940,7 @@ enum FeatureWords {
         case "affiliates": return "features.affiliatesOff"
         case "ads": return "features.adsOff"
         case "subscriptions": return "features.subscriptionsOff"
+        case "autoPurchase": return "features.autoPurchaseOff"
         case "testPayments": return "features.testPaymentsOff"
         case "tax": return "features.taxOff"
         case "taxAllProducts": return "features.taxAllProductsOff"

@@ -1,0 +1,21 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "ready": true,
+        "active": 1,
+        "paused": 1,
+        "due": 0,
+        "lastTick": "2026-12-08T20:39:40.725Z",
+        "scheduled": true
+      },
+      "meta": {
+        "values": {
+          "lastTick": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

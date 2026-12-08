@@ -36,6 +36,7 @@ struct AccountSearchResults: View {
         "addresses": (.addresses, "mappin.and.ellipse"),
         "offers": (.offers, "tag"),
         "subscriptions": (.subscriptions, "repeat"),
+        "auto-purchase": (.autoPurchase, "calendar.badge.clock"),
         "preferences": (.preferences, "slider.horizontal.3"),
         "noticeSettings": (.preferences, "bell.badge"),
         "storage": (.preferences, "internaldrive"),

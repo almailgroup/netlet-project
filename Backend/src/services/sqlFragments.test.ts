@@ -163,3 +163,68 @@ describe("selected subqueries", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/*
+ * A raw fragment never carries a JavaScript Date. Drizzle's column helpers
+ * (`lt`, `lte`, `gte`…) map a Date through the column's own encoder; a value
+ * written straight into `sql\`…\`` goes to the driver as it is, and
+ * postgres.js refuses a Date there ("The "string" argument must be of type
+ * string … Received an instance of Date") while PGlite, which every test here
+ * runs on, takes it. So a claim on a wishlist 500ed on the live site with
+ * every test green, and the auto purchase desk's count of what is due did the
+ * same against the local Postgres. This reads every fragment's interpolations
+ * and fails on one the same file declares as a Date.
+ */
+function fragmentExpressions(text: string): string[] {
+  const found: string[] = [];
+  for (const match of text.matchAll(/\bsql(?:<[^`\n]*>)?`/g)) {
+    let i = (match.index ?? 0) + match[0].length;
+    while (i < text.length && text[i] !== "`") {
+      if (text[i] === "\\") { i += 2; continue; }
+      if (text[i] === "$" && text[i + 1] === "{") {
+        const end = skipExpression(text, i + 2);
+        found.push(text.slice(i + 2, end - 1).trim());
+        i = end;
+        continue;
+      }
+      i += 1;
+    }
+  }
+  return found;
+}
+
+/** Names the file declares as a Date: typed so, or made with `new Date(`. */
+function dateNames(text: string): Set<string> {
+  const names = new Set<string>();
+  for (const match of text.matchAll(/\b(\w+)\s*\??:\s*Date\b(?!\w)/g)) names.add(match[1]);
+  for (const match of text.matchAll(/\b(\w+)\s*(?::\s*\w+\s*)?=\s*new Date\(/g)) names.add(match[1]);
+  return names;
+}
+
+function datesInFragments(text: string): string[] {
+  const dates = dateNames(text);
+  return fragmentExpressions(text).filter(expression => dates.has(expression) || /^new Date\(/.test(expression));
+}
+
+describe("dates in raw fragments", () => {
+  it("are found when the file declares the value a Date", () => {
+    expect(datesInFragments("async function f(now = new Date()) { return sql`${t.at} <= ${now}`; }")).toEqual(["now"]);
+    expect(datesInFragments("function f(since: Date) { return sql`${t.at} > ${since}`; }")).toEqual(["since"]);
+    expect(datesInFragments("const x = sql`${t.at} < ${new Date()}`;")).toEqual(["new Date()"]);
+    expect(datesInFragments("function f(day: string) { return sql`${t.day} < ${day}::date`; }")).toEqual([]);
+    expect(datesInFragments("function f(now = new Date()) { return and(lte(t.at, now), sql`${t.status} = 'active'`); }")).toEqual([]);
+  });
+
+  it("never carry a Date", () => {
+    const offenders: string[] = [];
+    let read = 0;
+    for (const file of sources(ROOT)) {
+      const text = readFileSync(file, "utf-8");
+      read += fragmentExpressions(text).length;
+      for (const expression of datesInFragments(text)) offenders.push(`${path.relative(ROOT, file)}: \${${expression}}`);
+    }
+    /* A guard that finds nothing passes, so it counts what it read. */
+    expect(read).toBeGreaterThan(500);
+    expect(offenders).toEqual([]);
+  });
+});

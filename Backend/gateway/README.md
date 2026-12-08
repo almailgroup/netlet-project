@@ -138,6 +138,25 @@ the same value as `SHIPLEE_AI_SECRET` and this Worker's address as
 `SHIPLEE_AI_URL` (that repository's `README.md`). Unset, the door answers
 `not_configured` and NetLet's routes are untouched.
 
+## The hourly scheduler (Auto purchase)
+
+The Worker's `[triggers]` in `wrangler.toml` run it at five past every hour,
+and each run asks NetLet's `/api/cron/auto-purchase` to place the auto
+purchases whose Kuwaiti hour has come (`src/hourly.ts`). It sends
+**`NETLET_CRON_SECRET`** as a bearer token, which must be the same value as
+the `CRON_SECRET` in NetLet's Vercel project:
+
+```sh
+npx wrangler@4 secret put NETLET_CRON_SECRET   # the same value as Vercel's CRON_SECRET
+```
+
+or in the dashboard: the Worker → Settings → Variables and Secrets → Add →
+*Secret*. `NETLET_ORIGIN` (a plain variable, `https://netlet.net`) is where
+it calls. Unset, the scheduled run does nothing and Vercel's daily call is
+the only one, which places each plan once a day; the standing orders desk in
+NetLet's portal says whether the hourly call has arrived in the last two
+hours. A run never throws, and a slow NetLet is given 50 seconds.
+
 ## Changing things
 
 - **The prompts** are in `src/prompts.ts`. The chat's facts come from the help

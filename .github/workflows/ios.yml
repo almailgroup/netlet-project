@@ -337,6 +337,8 @@ jobs:
             shot 122-widgets "$lang" widgetProbe ""
             # NetLet Groceries, switched to by the home page's grocery button.
             shot 123-groceries "$lang" groceries ""
+            # Auto purchase: a weekly plan whose last run left the eggs out at a higher price, and a paused one.
+            shot 124-auto-purchase "$lang" autoPurchase shopper
           done
           # Dark mode (Preferences' Appearance): a screen of each kind in the
           # dark colours, every one in English and the busiest in Arabic, so

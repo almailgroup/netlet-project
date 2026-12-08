@@ -1,0 +1,14 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "due": 0,
+        "placed": 0,
+        "partial": 0,
+        "skipped": 0,
+        "refused": 0,
+        "paused": 0
+      }
+    }
+  }
+}

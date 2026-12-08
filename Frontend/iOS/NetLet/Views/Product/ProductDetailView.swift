@@ -266,6 +266,11 @@ private struct ProductPage: View {
                    product.subscription != nil, app.features.isOn("subscriptions") {
                     SubscribePanel(product: product, variant: variant, quantity: model.quantity)
                 }
+                // Auto purchase (0095): this, ordered at an hour the shopper
+                // chooses, once or repeating, paid their default way.
+                if let variant = model.variant, variant.availableForSale, variant.preorder == nil, app.features.isOn("autoPurchase") {
+                    AutoPurchasePanel(product: product, variant: variant, quantity: model.quantity)
+                }
                 FollowButton(product: product)
                 FrequentProductButton(product: product, variant: model.variant ?? product.leadVariant, quantity: model.quantity)
                 if let variant = model.variant ?? product.leadVariant {

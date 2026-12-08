@@ -1543,6 +1543,37 @@ themselves): clean but for one shift, below.
      Its recording showed the page turned a second after the swipe; the
      test gave it four seconds while each read of the screen took 1.5 to 4.
      Every wait in that file is twenty seconds now, as CLAUDE.md asks.
+184. **Auto purchase** (on the owner's word: "the user can set what they want
+     to auto purchase at a given time, with their default payment method";
+     migration 0095, approved as shown). A shopper chooses products, a
+     Kuwaiti day and hour, and once, every day, week, two weeks or month; at
+     that hour NetLet places an ordinary order for them, paid the account's
+     default way, to the address chosen. Never above the price agreed: an
+     item whose price rose, sold out, left the shop or whose store will not
+     take the way to pay is left out, the rest ordered, and the shopper told
+     why. On the product page ("Set up auto purchase"), in the account
+     (each plan, its next run, its items with the price now against the
+     agreed one, Accept new price, pause, skip, a new time or address,
+     delete), and on the standing orders desk. The hour is kept by the AI
+     gateway's Cloudflare Worker, which asks every hour once the owner adds
+     `NETLET_CRON_SECRET` there (the same value as Vercel's `CRON_SECRET`);
+     Vercel's daily call is the backstop, and the desk says which is
+     running. The website and the app both. Tested against a real Postgres
+     (the run, the claim, the price ceiling, a sold-out item, a missed hour
+     placing one order, the address gone) and walked at 320, 390 and 1440
+     in both languages.
+185. **The auto purchase desk's count of what is due answered a 500 on a
+     real Postgres**: it wrote a JavaScript date straight into a raw SQL
+     fragment, which PGlite (every test's database) accepts and postgres.js
+     refuses. Found by recording the app's demo answers off a local server.
+     A guard now reads every raw fragment in the server and fails on a date
+     written into one (`sqlFragments.test.ts`; it failed on this before the
+     fix), and the count uses the column's own comparison.
+186. **A plan named its products in English on the Arabic page**: the
+     server sends each item's Arabic title and the first draw read only the
+     English, in the plan's name, its items and what a run left out. Both
+     sides now name them in the page's language. Tests: `planTitle.test.ts`,
+     `AutoPurchaseTests`, `AutoPurchaseUITests`.
 
 
 #### Left for the owner (found tonight, not changed)

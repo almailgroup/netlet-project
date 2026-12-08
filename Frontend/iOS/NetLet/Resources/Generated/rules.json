@@ -119,6 +119,16 @@
       4,
       8
     ],
+    "autoRepeats": [
+      "once",
+      "daily",
+      "weekly",
+      "biweekly",
+      "monthly"
+    ],
+    "maxAutoQuantity": 20,
+    "maxAutoAheadDays": 90,
+    "autoNameMax": 80,
     "noticeCategories": [
       {
         "id": "orders",
