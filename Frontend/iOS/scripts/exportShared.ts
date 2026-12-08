@@ -25,6 +25,7 @@
  *     pnpm ios:resources            # write the files
  *     pnpm ios:resources --check    # fail when they are stale
  */
+import { PORTAL_SEARCH_KINDS, PORTAL_SEARCH_MAX, PORTAL_SEARCH_MIN, PORTAL_SEARCH_NEEDS } from "../../../Shared/inventory/portalSearch.js";
 import { RETURN_DESK_PAGE } from "../../../Shared/commerce/returnRequests.js";
 import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
 import { PRODUCT_SORTS } from "../../../Shared/inventory/productSort.js";
@@ -408,6 +409,9 @@ export function buildResources(): Record<string, string> {
       auditAreas: AUDIT_AREAS,
       /* The orders the products list can be read in (`PRODUCT_SORTS`), the first its default. */
       productSorts: PRODUCT_SORTS,
+      /* The portal's search (`portalSearch.ts`): what it finds, what each kind's
+         desk asks of whoever searches it, and how much has to be typed. */
+      search: { kinds: PORTAL_SEARCH_KINDS, needs: PORTAL_SEARCH_NEEDS, minimum: PORTAL_SEARCH_MIN, maximum: PORTAL_SEARCH_MAX },
       /* How many requests the returns desk reads at once, which it says when reached. */
       returnDeskPage: RETURN_DESK_PAGE,
       warrantyDeskPage: WARRANTY_DESK_PAGE,

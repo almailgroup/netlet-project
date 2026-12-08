@@ -909,7 +909,7 @@ struct PortalPeopleView: View {
         }
     }
 
-    @State private var query = ""
+    @State private var query: String
     @State private var page = 1
     @State private var people: PeoplePage?
     @State private var stores: [StoreRow] = []
@@ -918,6 +918,11 @@ struct PortalPeopleView: View {
     @State private var busy = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    /// `?q=` — the account a press in the portal's search pointed at.
+    init(initialQuery: String? = nil) {
+        _query = State(initialValue: initialQuery ?? "")
+    }
 
     var body: some View {
         PortalScreen(title: l.t("admin.people"), intro: l.t("admin.adminNote"), refresh: { await load() }) {

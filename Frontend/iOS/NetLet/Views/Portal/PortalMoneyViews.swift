@@ -304,7 +304,7 @@ struct PortalPromotionsView: View {
     @State private var vouchers: Vouchers?
     @State private var failed: APIError?
     /// Searched on the server: each list is the newest hundred.
-    @State private var query = ""
+    @State private var query: String
     @State private var editing: String?
     @State private var code = ""
     @State private var kind = "percent"
@@ -327,6 +327,11 @@ struct PortalPromotionsView: View {
     @State private var cardTried = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    /// `?q=` — the code a press in the portal's search pointed at.
+    init(initialQuery: String? = nil) {
+        _query = State(initialValue: initialQuery ?? "")
+    }
 
     /// What each box of the code holds wrong, or nil — the web's own rules.
     private var codeProblem: String? { code.trimmingCharacters(in: .whitespaces).count >= 3 ? nil : "admin.codeNeedCode" }

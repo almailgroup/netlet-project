@@ -13,6 +13,7 @@
  * at any level — otherwise a vendor owner could promote themselves.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { useLinkedSearch } from "@/hooks/useLinkedSearch";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -72,7 +73,8 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
   const ask = useConfirmRemoval();
   const formatDate = useDateFormat();
   const utils = trpc.useUtils();
-  const [query, setQuery] = useState("");
+  /* A link from the portal's search brings the account's address or number. */
+  const [query, setQuery] = useLinkedSearch();
   /* Asked once typing pauses, not on every letter. */
   const asked = usePausedSearch(query);
   const [page, setPage] = useState(1);

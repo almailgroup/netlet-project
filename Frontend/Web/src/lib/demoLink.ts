@@ -24,6 +24,7 @@ import { TRPCClientError, type TRPCLink } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import type { AppRouter } from "../../../../Backend/src/routes";
 import { summarise } from "@shared/commerce/salesSummary";
+import { asksServer, hitPath, PORTAL_SEARCH_PER_KIND, portalSearchTerm, seeAllPath, type PortalHit } from "@shared/inventory/portalSearch";
 import { demoCategories, demoHealth, demoInventoryActor, demoInventoryProducts, demoLowStock, demoOverview, demoStockHealth, demoStockHistory } from "@/lib/demoInventory";
 import { buildDashboard, DEFAULT_DASHBOARD_RANGE, type DashboardRange } from "@shared/commerce/dashboard";
 import { buildViewsReport, DEFAULT_VIEW_RANGE, type ViewRange } from "@shared/commerce/productViews";
@@ -1243,6 +1244,19 @@ function resolve(path: string, rawInput: unknown): unknown {
       return demoInventoryActor;
     case "inventory.categories":
       return demoCategories;
+    /* The portal's search, over the invented shelf the demo store holds: its
+       products by their names, the one desk it has records for. */
+    case "portal.search": {
+      const query = portalSearchTerm((input as { q?: string } | undefined)?.q);
+      if (!asksServer(query)) return { query, sections: [] };
+      const words = query.toLowerCase().split(" ");
+      const found = demoInventoryProducts.filter(row => words.every(word => `${row.title} ${row.variants.map(variant => variant.sku ?? "").join(" ")}`.toLowerCase().includes(word)));
+      const hits: PortalHit[] = found.slice(0, PORTAL_SEARCH_PER_KIND).map(row => ({
+        kind: "product", id: row.id, path: hitPath("product", row.id, String(row.id)), title: row.title, titleAr: row.titleAr,
+        detail: row.variants[0]?.sku ?? null, photoUrl: null, status: row.status, amount: row.variants[0]?.price ?? null, struck: false, date: null,
+      }));
+      return { query, sections: found.length ? [{ kind: "product", total: found.length, hits, seeAll: seeAllPath("product", query) }] : [] };
+    }
     case "inventory.products.list":
       return onePage(demoInventoryProducts.filter(row =>
         !(input as { status?: string })?.status || row.status === (input as { status?: string }).status));

@@ -1,6 +1,6 @@
 /**
- * The portal's frame pieces: the side menu, the bar above the page and the
- * page jump.
+ * The portal's frame pieces: the side menu and the drawer it is on a phone.
+ * The bar's search is `PortalSearch`.
  *
  * **The menu is always there on a wide screen, and folds to its icons.** A
  * deep navy column at the page's start, one group per kind of work, the page
@@ -9,11 +9,6 @@
  * tooltip still say what it opens), remembered on the device. Below `lg` it
  * is a drawer from the same edge, over a dimmed page, a modal there
  * (`useOverlay`): Escape, the dim or a link closes it.
- *
- * **The page jump is the menu typed.** Twenty-eight pages are a lot to scan;
- * Ctrl or ⌘ with K (or the bar's search button) opens a box that narrows the
- * same list, `can()` and all, as it is typed — the WAI-ARIA combobox, focus in
- * the box and the highlighted page named by `aria-activedescendant`.
  */
 import { useTranslation } from "@/hooks/useTranslation";
 import { useOverlay } from "@/hooks/useOverlay";
@@ -21,8 +16,8 @@ import { appPath } from "@/lib/basePath";
 import { footerLogoImage } from "@/lib/brandAssets";
 import { readStored, writeStored } from "@/lib/browserStore";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { ChevronsLeft, CornerDownLeft, Search, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronsLeft, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "wouter";
 
@@ -153,124 +148,7 @@ export function MenuDrawer({ groups, open, onClose }: { groups: FrameGroup[]; op
   );
 }
 
-/** The bar's button that opens the page jump, with the shortcut where there is a keyboard to press it on. */
-export function JumpButton({ onOpen }: { onOpen: () => void }) {
-  const { t } = useTranslation();
-  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-      className="flex h-10 min-w-0 items-center gap-2.5 rounded-xl border border-[#dfe5ee] bg-[#f6f8fb] px-3 text-[14px] text-[#536b8c] hover:border-[#c9d3e1] tint-on-hover sm:w-64"
-    >
-      <Search className="size-4 shrink-0" aria-hidden />
-      <span className="hidden truncate sm:inline">{t("shell.jumpTo")}</span>
-      <span className="sr-only sm:hidden">{t("shell.jumpTo")}</span>
-      <kbd aria-hidden className="ms-auto hidden rounded-md border border-[#dfe5ee] bg-white px-1.5 py-0.5 font-sans text-[11px] font-semibold text-[#536b8c] pointer-fine:sm:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
-    </button>
-  );
-}
-
-/** Folds Arabic's spellings and case so "مخزون" and "Stock" are found however typed. */
-function fold(text: string): string {
-  return text.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْـ]/g, "").trim();
-}
-
-/** The page jump: the menu, narrowed as it is typed. */
-export function PageJump({ groups, open, onClose }: { groups: FrameGroup[]; open: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
-  const [, navigate] = useLocation();
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const listId = useId();
-  const input = useRef<HTMLInputElement>(null);
-  useOverlay(open, onClose);
-  useEffect(() => {
-    if (!open) return;
-    setQuery("");
-    setActive(0);
-    input.current?.focus();
-  }, [open]);
-
-  const all = useMemo(
-    () => groups.flatMap(group => group.links.map(link => ({ ...link, group: group.label ? t(group.label) : null, name: t(link.label) }))),
-    [groups, t],
-  );
-  const found = useMemo(() => {
-    const words = fold(query).split(/\s+/).filter(Boolean);
-    if (words.length === 0) return all;
-    return all.filter(link => words.every(word => fold(`${link.name} ${link.group ?? ""}`).includes(word)));
-  }, [all, query]);
-  useEffect(() => setActive(0), [query]);
-
-  if (!open) return null;
-  const go = (href: string) => {
-    onClose();
-    navigate(href);
-  };
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
-      <button type="button" aria-label={t("common.close")} tabIndex={-1} onClick={onClose} className="sheet-scrim absolute inset-0 bg-[#06142e]/45" />
-      <div role="dialog" aria-modal="true" aria-label={t("shell.jumpTo")} className="portal-pop relative w-full max-w-lg overflow-hidden rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_24px_60px_-20px_rgba(10,40,90,0.45)]">
-        <div className="flex items-center gap-3 border-b border-[#eef1f6] px-4">
-          <Search className="size-5 shrink-0 text-[#536b8c]" aria-hidden />
-          <input
-            ref={input}
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={found[active] ? `${listId}-${active}` : undefined}
-            aria-label={t("shell.jumpTo")}
-            placeholder={t("shell.jumpPlaceholder")}
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                setActive(index => Math.min(found.length - 1, index + 1));
-              } else if (event.key === "ArrowUp") {
-                event.preventDefault();
-                setActive(index => Math.max(0, index - 1));
-              } else if (event.key === "Enter" && found[active]) {
-                event.preventDefault();
-                go(found[active].href);
-              }
-            }}
-            className="h-14 min-w-0 flex-1 bg-transparent text-[16px] text-[#0a285a] outline-none placeholder:text-[#6b7c93]"
-          />
-        </div>
-        <ul id={listId} role="listbox" aria-label={t("shell.jumpPages")} className="max-h-[50vh] overflow-y-auto p-2">
-          {found.length === 0 ? (
-            <li role="presentation" className="px-3 py-6 text-center text-[14px] ink-muted">{t("shell.jumpNone")}</li>
-          ) : found.map((link, index) => (
-            <li
-              key={link.href}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === active}
-              onMouseEnter={() => setActive(index)}
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => go(link.href)}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ${index === active ? "bg-[#eef2fb] text-[#0a285a]" : "text-[#3d5376]"}`}
-            >
-              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#f1f4f9] text-[#0a285a] [&_svg]:size-4">{link.icon}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold">{link.name}</span>
-                {link.group ? <span className="block truncate text-[12px] ink-muted">{link.group}</span> : null}
-              </span>
-              {index === active ? <CornerDownLeft aria-hidden className="size-4 shrink-0 text-[#536b8c] rtl:-scale-x-100" /> : null}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-/** Ctrl or ⌘ with K opens the page jump from anywhere in the portal. */
+/** Ctrl or ⌘ with K opens the portal's search (`PortalSearch`) from anywhere in the portal. */
 export function useJumpShortcut(onOpen: () => void) {
   const open = useRef(onOpen);
   open.current = onOpen;

@@ -79,6 +79,15 @@ struct PortalRules: Decodable, Sendable {
     var auditAreas: [String]?
     /// The orders the products list can be read in (`PRODUCT_SORTS`), the first its default.
     var productSorts: [String]?
+    /// The portal's search: what it finds and what each kind's desk asks (`portalSearch.ts`).
+    var search: SearchRules?
+
+    struct SearchRules: Decodable, Sendable {
+        let kinds: [String]
+        let needs: [String: [String]]
+        let minimum: Int
+        let maximum: Int
+    }
     /// How many requests the returns desk reads at once (`RETURN_DESK_PAGE`).
     var returnDeskPage: Int?
     /// How many claims the warranty desk reads at once (`WARRANTY_DESK_PAGE`).
@@ -166,6 +175,12 @@ struct PortalRules: Decodable, Sendable {
         }
     }
 
+    /// `searchableKinds`: what this person's search finds, in the order drawn.
+    func searchableKinds(_ actor: SellerIdentity) -> [String] {
+        guard let search else { return [] }
+        return search.kinds.filter { canAny(actor, search.needs[$0] ?? []) }
+    }
+
     func canAny(_ actor: SellerIdentity, _ capabilities: [String]) -> Bool {
         let own = actor.kind == "vendor" ? actor.vendorId : nil
         return capabilities.contains { can(actor, $0, vendorId: own) }
@@ -187,16 +202,18 @@ struct PortalRules: Decodable, Sendable {
 /// address the app does not draw is nil, and nothing offers it.
 enum PortalPage: Hashable, Sendable {
     case home
-    case products(vendorId: Int?)
+    /// `query` is the words a search result brought (`?q=`), here and on the desks below.
+    case products(vendorId: Int?, query: String? = nil)
     case newProduct(vendorId: Int?)
     case product(Int)
-    /// The orders desk; `view` is a stage to open on (`?view=toDo`, `sellerDesk.ts`).
-    case orders(view: String?)
+    /// The orders desk; `view` is a stage to open on (`?view=toDo`, `sellerDesk.ts`),
+    /// and `open` an order to open on it (`?open=`, the portal search's press).
+    case orders(view: String?, query: String? = nil, open: Int? = nil)
     case stock
     /// How many opened each product, in the app or on the website (migration 0084).
     case views
     case offers
-    case returns
+    case returns(query: String? = nil)
     /// Warranty claims on things that stopped working (migration 0072).
     case warranty
     case team
@@ -211,18 +228,18 @@ enum PortalPage: Hashable, Sendable {
     case sponsored
     case review
     case applications
-    case people
+    case people(query: String? = nil)
     /// The trail, narrowed to one store when a store's page opened it (`?vendor=`).
     case audit(vendorId: Int?)
     case fraud
     case features
     case subscriptions
-    case vendors
+    case vendors(query: String? = nil)
     case newVendor
     case vendor(Int)
     case finance
     case invoices
-    case promotions
+    case promotions(query: String? = nil)
     case affiliates
     /// Stores' rates and their proposals (3.3.2, 3.3.9).
     case commission
@@ -265,9 +282,11 @@ enum PortalPage: Hashable, Sendable {
         guard segments.first == "admin" else { return nil }
         let rest = Array(segments.dropFirst())
         let vendor = query["vendor"].flatMap(Int.init)
+        /* Words a search result brought, trimmed; none is no search. */
+        let words = query["q"].map { $0.replacingOccurrences(of: "+", with: " ").trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 }
         switch rest.count {
         case 0: self = .home
-        case 1 where rest[0] == "products": self = .products(vendorId: vendor)
+        case 1 where rest[0] == "products": self = .products(vendorId: vendor, query: words)
         case 2 where rest[0] == "products" && rest[1] == "new": self = .newProduct(vendorId: vendor)
         case 2 where rest[0] == "products":
             guard let id = Int(rest[1]) else { return nil }
@@ -289,11 +308,11 @@ enum PortalPage: Hashable, Sendable {
             self = .guide(id)
         case 1:
             switch rest[0] {
-            case "orders": self = .orders(view: query["view"])
+            case "orders": self = .orders(view: query["view"], query: words, open: query["open"].flatMap(Int.init))
             case "stock": self = .stock
             case "views": self = .views
             case "offers": self = .offers
-            case "returns": self = .returns
+            case "returns": self = .returns(query: words)
             case "warranty": self = .warranty
             case "team": self = .team
             case "payouts": self = .payouts
@@ -306,15 +325,15 @@ enum PortalPage: Hashable, Sendable {
             case "sponsored": self = .sponsored
             case "review": self = .review
             case "applications": self = .applications
-            case "people": self = .people
+            case "people": self = .people(query: words)
             case "audit": self = .audit(vendorId: vendor)
             case "fraud": self = .fraud
             case "features": self = .features
             case "subscriptions": self = .subscriptions
-            case "vendors": self = .vendors
+            case "vendors": self = .vendors(query: words)
             case "finance": self = .finance
             case "invoices": self = .invoices
-            case "promotions": self = .promotions
+            case "promotions": self = .promotions(query: words)
             case "affiliates": self = .affiliates
             case "commission": self = .commission
             case "membership": self = .membership

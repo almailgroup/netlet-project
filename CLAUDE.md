@@ -9894,12 +9894,53 @@ the page you are on a lighter plate with an orange edge, and a press at its
 foot folding it to a 76px rail of icons (each still named — `sr-only` words,
 a `title` for the pointer), remembered on the device (`portal:rail`). Below
 `lg` it is a drawer from the same edge (`MenuDrawer`, a modal by `useOverlay`).
-The bar above the page is white: the page jump, the co-pilot, back to the
+The bar above the page is white: the search, the co-pilot, back to the
 store, who is signed in and their rank, and Sign out on a portal's address.
-**The page jump** is the menu typed (`PageJump`, Ctrl or ⌘ with K, or the
-bar's box): the WAI-ARIA combobox over the links `can()` allows, folded for
-Arabic's spellings. The frame's hooks sit above every early return in
-`AdminLayout`, `hookOrder.test.ts`'s rule.
+The frame's hooks sit above every early return in `AdminLayout`,
+`hookOrder.test.ts`'s rule.
+
+**The search finds the things, not only the pages, on the owner's word**
+("when you search for anything, it would show it to you and when clicked on,
+will re-direct you"; `PortalSearch` in `components/admin/PortalSearch.tsx`,
+Ctrl or ⌘ with K or the bar's box; `Shared/inventory/portalSearch.ts` the
+rule, `Backend/src/services/portalSearch.ts` and `portal.search` the server).
+It was the menu typed and nothing else. Now the menu's pages narrow at once
+as they are typed (the WAI-ARIA combobox, folded for Arabic's spellings) and,
+once typing pauses (`usePausedSearch`), from two letters, every desk this
+person opens is searched on the server at once: products, orders, stores,
+people, returns and codes. **It is each desk's own search, asked at once**
+(`listProductsFor`, `listOrdersFor`, `listVendors`, `listPeople`,
+`listReturns`, `listVouchers`), so the words find what the desk would and a
+store finds only its own; a kind is asked only of a person whose role opens
+it (`searchableKinds`, `PORTAL_SEARCH_NEEDS`), and a kind whose search fails
+is left out rather than failing the rest. The first `PORTAL_SEARCH_PER_KIND`
+(5) of each come under its name with how many there are, each with its
+picture (a product's photo, a store's logo, else the kind's mark), its name
+with the words found in bold (`highlightParts`), a line under it (the store,
+an email, the order's number, a date), its status in the desk's own words
+and its money — a cancelled order's struck, the desk's `deskTotal` — and
+"See all" opens the desk with the words in its search (`seeAllPath`). **A
+press opens the thing itself** (`hitPath`): a product's or a store's page;
+an order on the orders desk searched for its number and opened there
+(`?open=`, scrolled into view); People, Returns (on every request, a finished
+one included) and the codes desk searched for it, each taking its words from
+the address (`useLinkedSearch`). Every result is a link, so Ctrl, ⌘ or a
+middle press opens it in a tab. The box says what it finds for this person
+("Search pages, products, orders, returns, codes" for a store), and on a
+phone it is the whole screen. **The app's is the same search**
+(`PortalSearchSheet` in `PortalFrame.swift`, the bar's magnifying glass): the
+pages, then the server's sections, a press opening the path the server built
+through `PortalPage`, which now carries `?q=` to the products, orders,
+stores, people, returns and codes desks and `?open=` to the orders desk. The
+kinds and their needs are exported in `portal.json` (`search`). Walked at
+320, 390 and 1440 in both languages as NetLet and as a store
+(`.scratch/portal-search-walk.mjs`): sections, the arrows and Enter opening
+the first record, an order opened on its desk, People opened searched for a
+phone number, a page found by its Arabic name, Escape, nothing found said,
+axe clean with the box open, no sideways scroll. The app's answers were
+recorded off a clean copy of the seeded database (`demo.portal.search.json`,
+`.admin.json`); `testThePortalSearchDecodesAndOpensWhatItFound` and
+`PortalSearchUITests` hold it. Not yet seen on a phone from this sandbox.
 
 **The look is the kit's**, so every desk took it at once: the cool ground
 (`#f4f6fb`), `surfaceClass` (white, one hairline, a lift so faint it reads as
@@ -10014,8 +10055,8 @@ redesign for the iOS app's portal"). A phone has no side column, so the
 portal's front page is the dashboard with the grouped menu under it, each
 link on an icon plate (`PortalIcons`, the system's nearest symbol to the
 web's `MENU_ICONS`, one per address; `PortalDashboardTests` fails on a menu
-page without one that draws). Every portal page has the page jump
-(`PortalJumpSheet`, the menu typed, folded as the shop's search folds) and
+page without one that draws). Every portal page has the search
+(`PortalSearchSheet`, see "The search finds the things" above) and
 the co-pilot (`CopilotSheet`) at the end of its bar, and wears the cool ground
 and the kit's surface (`PortalLook`, `portalSurface`). **The dashboard**
 (`PortalDashboardViews.swift`) is the web's card for card in Swift Charts:
@@ -10072,7 +10113,7 @@ comparison was cut and "Down 12%" broke over two lines.
 
 Measured on a production build against a local Postgres seeded with two
 months of orders, at 320, 390 and 1440 in both languages: the dashboard, the
-co-pilot open (focus in, Escape back to its button), the page jump to Stock,
+co-pilot open (focus in, Escape back to its button), the search to Stock,
 the stock page, the rail and the drawer — axe clean on each, no sideways
 scroll, no page errors. The co-pilot's `<header>` was a second page banner
 to a screen reader until it was a plain block; found by the walk.

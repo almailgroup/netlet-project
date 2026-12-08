@@ -1,0 +1,58 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "query": "baby",
+        "sections": [
+          {
+            "kind": "product",
+            "total": 1,
+            "seeAll": "/admin/products?q=baby",
+            "hits": [
+              {
+                "kind": "product",
+                "path": "/admin/products/17",
+                "struck": false,
+                "id": 17,
+                "title": "Baby stroller",
+                "titleAr": "عربة أطفال",
+                "detail": "BABY-STROL-0",
+                "photoUrl": "/media/4f3f0ba3bdada5915123343ec6aad471.jpg",
+                "status": "published",
+                "amount": "75.000",
+                "date": null
+              }
+            ]
+          },
+          {
+            "kind": "order",
+            "total": 1,
+            "seeAll": "/admin/orders?q=baby",
+            "hits": [
+              {
+                "kind": "order",
+                "path": "/admin/orders?q=NL-20261129-GDW82&open=4",
+                "struck": false,
+                "id": 4,
+                "title": "NL-20261129-GDW82",
+                "titleAr": null,
+                "detail": "Noura Al-Sabah",
+                "photoUrl": null,
+                "status": "done",
+                "amount": "150.000",
+                "date": "2026-11-29T18:40:40.969Z"
+              }
+            ]
+          }
+        ]
+      },
+      "meta": {
+        "values": {
+          "sections.1.hits.0.date": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

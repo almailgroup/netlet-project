@@ -36,12 +36,17 @@ private func rateText(_ percent: String) -> String { latin("\(ApplicationModel.t
 /// and each row its shelf, its team, its rate and what it still lacks.
 struct PortalStoresView: View {
     @State private var page = 1
-    @State private var search = ""
+    @State private var search: String
     @State private var filter = "all"
     @State private var list: StoreListPage?
     @State private var failed: APIError?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    /// `?q=` — the portal's search's "See all".
+    init(initialQuery: String? = nil) {
+        _search = State(initialValue: initialQuery ?? "")
+    }
 
     var body: some View {
         PortalScreen(title: l.t("admin.vendors"), intro: l.t("admin.vendorsIntro"), refresh: { await load() }) {

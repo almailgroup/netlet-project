@@ -127,7 +127,7 @@ struct PortalScreen<Content: View>: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let seller = app.session.seller, seller.inPortal, seller.adminLocked != true {
                     Button { jumpOpen = true } label: { Image(systemName: "magnifyingglass") }
-                        .accessibilityLabel(l.t("shell.jumpTo"))
+                        .accessibilityLabel(l.t("portalSearch.label"))
                     if seller.kind != "courier", seller.can("product.view", vendorId: seller.ownVendor) {
                         Button { copilotOpen = true } label: { Image(systemName: "sparkles") }
                             .accessibilityLabel(l.t("shell.copilot"))
@@ -136,7 +136,7 @@ struct PortalScreen<Content: View>: View {
             }
         }
         .sheet(isPresented: $jumpOpen) {
-            if let seller = app.session.seller { PortalJumpSheet(actor: seller).languageDirection() }
+            if let seller = app.session.seller { PortalSearchSheet(actor: seller).languageDirection() }
         }
         .sheet(isPresented: $copilotOpen) {
             CopilotSheet().languageDirection()

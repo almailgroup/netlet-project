@@ -480,6 +480,40 @@
     "priceHigh",
     "stockLow"
   ],
+  "search": {
+    "kinds": [
+      "product",
+      "order",
+      "store",
+      "person",
+      "return",
+      "code"
+    ],
+    "needs": {
+      "product": [
+        "product.view"
+      ],
+      "order": [
+        "orders.view"
+      ],
+      "store": [
+        "stores.view"
+      ],
+      "person": [
+        "stores.manage",
+        "team.manage"
+      ],
+      "return": [
+        "returns.handle"
+      ],
+      "code": [
+        "promotion.netlet",
+        "promotion.manage"
+      ]
+    },
+    "minimum": 2,
+    "maximum": 120
+  },
   "returnDeskPage": 100,
   "warrantyDeskPage": 100,
   "claimPage": 100,

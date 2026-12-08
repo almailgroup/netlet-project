@@ -1525,6 +1525,20 @@ themselves): clean but for one shift, below.
      right edge (found by the Mac's UI test on its first run). Both chip
      rows on a browse page now open on their first chip in either
      language, and the test checks it is on screen.
+182. **The portal's search finds the things, not only the pages** (website
+     and app, on the owner's word: "when you search for anything, it would
+     show it to you and when clicked on, will re-direct you"). The bar's box
+     searched the menu's page names and nothing else. It now searches, as
+     typing pauses, every desk the person opens — products, orders, stores,
+     people, returns and codes — each desk's own search, so a store finds
+     only its own and nobody sees a row their desk would not show. The first
+     five of each come under its name with how many there are, and "See
+     all" opens the desk searched. A press opens the thing: a product's or a
+     store's page, an order opened on the orders desk, People, Returns or
+     the codes desk searched for it. Tested against a real Postgres (scope by
+     role, Arabic names, a phone number, an order's number however typed);
+     walked at 320, 390 and 1440 in both languages as NetLet and as a store,
+     axe clean, no sideways scroll.
 
 
 #### Left for the owner (found tonight, not changed)

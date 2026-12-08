@@ -108,6 +108,14 @@ extension API {
     }
 
     static let askInbox = Procedure<AskInbox, PriceAskPage>(query: "offers.inbox")
+
+    /// What was typed into the portal's search; the server cuts it to its length.
+    struct PortalSearchQuery: Encodable, Sendable {
+        let q: String
+    }
+
+    /// Every desk this person opens, searched at once (`portal.search`).
+    static let portalSearch = Procedure<PortalSearchQuery, PortalSearchAnswer>(query: "portal.search")
     static let cartInterest = Procedure<CartInterestRequest, CartInterestPage>(query: "offers.cartInterest")
     static let cartInterestCount = Procedure<VendorScope, Int>(query: "offers.cartInterestCount")
     static let sendCartPrice = Procedure<CartPriceSend, SentCartPrice>(mutation: "offers.sendToCart")

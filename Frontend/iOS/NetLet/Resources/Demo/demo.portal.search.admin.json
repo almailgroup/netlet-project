@@ -1,0 +1,191 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "query": "example",
+        "sections": [
+          {
+            "kind": "order",
+            "total": 4,
+            "seeAll": "/admin/orders?q=example",
+            "hits": [
+              {
+                "kind": "order",
+                "path": "/admin/orders?q=NL-20261129-GDW82&open=4",
+                "struck": false,
+                "id": 4,
+                "title": "NL-20261129-GDW82",
+                "titleAr": null,
+                "detail": "Noura Al-Sabah",
+                "photoUrl": null,
+                "status": "done",
+                "amount": "162.500",
+                "date": "2026-11-29T18:40:40.969Z"
+              },
+              {
+                "kind": "order",
+                "path": "/admin/orders?q=NL-20261129-R7GKA&open=3",
+                "struck": false,
+                "id": 3,
+                "title": "NL-20261129-R7GKA",
+                "titleAr": null,
+                "detail": "Noura Al-Sabah",
+                "photoUrl": null,
+                "status": "toDo",
+                "amount": "16.500",
+                "date": "2026-11-29T18:40:40.869Z"
+              },
+              {
+                "kind": "order",
+                "path": "/admin/orders?q=NL-20261129-PACRP&open=2",
+                "struck": false,
+                "id": 2,
+                "title": "NL-20261129-PACRP",
+                "titleAr": null,
+                "detail": "Noura Al-Sabah",
+                "photoUrl": null,
+                "status": "toDo",
+                "amount": "67.400",
+                "date": "2026-11-29T18:40:40.775Z"
+              },
+              {
+                "kind": "order",
+                "path": "/admin/orders?q=NL-20261129-UDACF&open=1",
+                "struck": false,
+                "id": 1,
+                "title": "NL-20261129-UDACF",
+                "titleAr": null,
+                "detail": "Noura Al-Sabah",
+                "photoUrl": null,
+                "status": "done",
+                "amount": "18.400",
+                "date": "2026-11-29T18:40:40.661Z"
+              }
+            ]
+          },
+          {
+            "kind": "store",
+            "total": 2,
+            "seeAll": "/admin/vendors?q=example",
+            "hits": [
+              {
+                "kind": "store",
+                "path": "/admin/vendors/34",
+                "struck": false,
+                "id": 34,
+                "title": "Acme Home",
+                "titleAr": "أكمي للمنزل",
+                "detail": "acme@example.test",
+                "photoUrl": null,
+                "status": "approved",
+                "amount": null,
+                "date": null
+              },
+              {
+                "kind": "store",
+                "path": "/admin/vendors/35",
+                "struck": false,
+                "id": 35,
+                "title": "Gadget Hub",
+                "titleAr": "غادجت هب",
+                "detail": "gadget-hub@example.test",
+                "photoUrl": null,
+                "status": "approved",
+                "amount": null,
+                "date": null
+              }
+            ]
+          },
+          {
+            "kind": "person",
+            "total": 6,
+            "seeAll": "/admin/people?q=example",
+            "hits": [
+              {
+                "kind": "person",
+                "path": "/admin/people?q=shopper2%40example.test",
+                "struck": false,
+                "id": 6,
+                "title": "Second Shopper",
+                "titleAr": null,
+                "detail": "shopper2@example.test",
+                "photoUrl": null,
+                "status": "shopper",
+                "amount": null,
+                "date": null
+              },
+              {
+                "kind": "person",
+                "path": "/admin/people?q=seller2%40example.test",
+                "struck": false,
+                "id": 5,
+                "title": "Gadget Owner",
+                "titleAr": null,
+                "detail": "seller2@example.test",
+                "photoUrl": null,
+                "status": "store",
+                "amount": null,
+                "date": null
+              },
+              {
+                "kind": "person",
+                "path": "/admin/people?q=staff%40example.test",
+                "struck": false,
+                "id": 4,
+                "title": "Staff Person",
+                "titleAr": null,
+                "detail": "staff@example.test",
+                "photoUrl": null,
+                "status": "store",
+                "amount": null,
+                "date": null
+              },
+              {
+                "kind": "person",
+                "path": "/admin/people?q=seller%40example.test",
+                "struck": false,
+                "id": 3,
+                "title": "Salem Store",
+                "titleAr": null,
+                "detail": "seller@example.test",
+                "photoUrl": null,
+                "status": "store",
+                "amount": null,
+                "date": null
+              },
+              {
+                "kind": "person",
+                "path": "/admin/people?q=shopper%40example.test",
+                "struck": false,
+                "id": 2,
+                "title": "Noura Al-Sabah",
+                "titleAr": null,
+                "detail": "shopper@example.test",
+                "photoUrl": null,
+                "status": "shopper",
+                "amount": null,
+                "date": null
+              }
+            ]
+          }
+        ]
+      },
+      "meta": {
+        "values": {
+          "sections.0.hits.0.date": [
+            "Date"
+          ],
+          "sections.0.hits.1.date": [
+            "Date"
+          ],
+          "sections.0.hits.2.date": [
+            "Date"
+          ],
+          "sections.0.hits.3.date": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

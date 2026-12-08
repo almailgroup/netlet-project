@@ -41,9 +41,11 @@ import { togetherRouter } from "./together.js";
 import { wishlistsRouter } from "./wishlists.js";
 import { mapsRouter } from "./maps.js";
 import { aiRouter } from "./ai.js";
+import { portalRouter } from "./portal.js";
 
 export const appRouter = router({
   ads: adsRouter,
+  portal: portalRouter,
   sponsor: sponsorRouter,
   media: mediaRouter,
   subscriptions: subscriptionsRouter,

@@ -13,7 +13,7 @@ struct PortalOrdersView: View {
     @State private var failed: APIError?
     @State private var open: Int?
     @State private var view: String
-    @State private var search = ""
+    @State private var search: String
     /// The Kuwaiti days an order was placed between, for a month's accounts.
     @State private var from: Date?
     @State private var to: Date?
@@ -26,9 +26,13 @@ struct PortalOrdersView: View {
     @State private var refused: [DeskMoveResult.Refusal] = []
 
     /// `initialView` is a stage to open on, from the address
-    /// (`/admin/orders?view=toDo`): an overview tile's way in.
-    init(initialView: String? = nil) {
+    /// (`/admin/orders?view=toDo`): an overview tile's way in. `initialQuery`
+    /// and `openOrder` are the portal search's press — the order's number in
+    /// the desk's search and that order opened (`?q=…&open=`).
+    init(initialView: String? = nil, initialQuery: String? = nil, openOrder: Int? = nil) {
         _view = State(initialValue: initialView.flatMap { DeskStages.views.contains($0) ? $0 : nil } ?? "all")
+        _search = State(initialValue: initialQuery ?? "")
+        _open = State(initialValue: openOrder)
     }
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l

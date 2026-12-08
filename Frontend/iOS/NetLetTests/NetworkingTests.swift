@@ -1032,6 +1032,7 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(tiles["toDo"], orders.counts?["toDo"])
         XCTAssertEqual(PortalPage("/admin/orders?view=toDo"), .orders(view: "toDo"))
         XCTAssertEqual(PortalPage("/admin/orders"), .orders(view: nil))
+        XCTAssertEqual(PortalPage("/admin/orders?q=NL-20261129-GDW82&open=4"), .orders(view: nil, query: "NL-20261129-GDW82", open: 4))
         XCTAssertEqual(DeskStages.dialable("50001234"), "96550001234")
         XCTAssertEqual(DeskStages.dialable("+965 5000 1234"), "96550001234")
         XCTAssertNil(DeskStages.dialable("1234"))
@@ -1816,6 +1817,54 @@ final class FixtureDecodingTests: XCTestCase {
     /// A store's documents, as a real server listed them for the store's
     /// owner and for NetLet: the owner is never sent a file kept for NetLet
     /// alone, may remove only the store's own, and NetLet may remove any.
+    /// The portal's search (`portal.search`), as a real server answered a store
+    /// and NetLet: every section a kind the person may search, every address
+    /// one the app draws, and a press on an order opening it on the desk.
+    func testThePortalSearchDecodesAndOpensWhatItFound() async throws {
+        let mine = try await client.call(API.portalSearch, .init(q: "baby"))
+        XCTAssertEqual(mine.sections.map(\.kind), ["product", "order"])
+        let product = try XCTUnwrap(mine.sections.first?.hits.first)
+        XCTAssertEqual(product.titleAr, "عربة أطفال")
+        XCTAssertEqual(PortalPage(product.path), .product(product.id))
+
+        let admin = TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "admin"))
+        let theirs = try await admin.call(API.portalSearch, .init(q: "example"))
+        XCTAssertEqual(theirs.sections.map(\.kind), ["order", "store", "person"])
+        for section in theirs.sections {
+            XCTAssertTrue(PortalPage.draws(section.seeAll), "See all opens \(section.seeAll), which the app does not draw")
+            XCTAssertTrue(section.hits.allSatisfy { PortalPage.draws($0.path) })
+            XCTAssertTrue(section.hits.allSatisfy { PortalSearchWords.status($0) != nil }, "every status has words")
+            XCTAssertTrue(section.hits.compactMap { PortalSearchWords.status($0)?.key }.allSatisfy { Phrasebook.shared.has($0) })
+        }
+        let order = try XCTUnwrap(theirs.sections.first { $0.kind == "order" }?.hits.first)
+        XCTAssertNotNil(order.date)
+        XCTAssertEqual(PortalPage(order.path), .orders(view: nil, query: order.title, open: order.id))
+        let people = try XCTUnwrap(theirs.sections.first { $0.kind == "person" })
+        XCTAssertEqual(people.total, 6)
+        XCTAssertEqual(PortalPage(people.seeAll), .people(query: "example"))
+        XCTAssertEqual(PortalPage(people.hits[0].path), .people(query: people.hits[0].detail))
+        XCTAssertEqual(PortalPage("/admin/vendors?q=acme+home"), .vendors(query: "acme home"))
+        XCTAssertEqual(PortalPage("/admin/returns?q=NL-1"), .returns(query: "NL-1"))
+        XCTAssertEqual(PortalPage("/admin/promotions"), .promotions(query: nil))
+        XCTAssertEqual(PortalPage("/admin/products?q=%20lamp%20"), .products(vendorId: nil, query: "lamp"))
+
+        // What each person searches: what their desks open (`searchableKinds`).
+        let rules = PortalRules.shared
+        XCTAssertEqual(rules.searchableKinds(SellerIdentity(kind: "admin", userId: 1, vendorId: nil, role: nil)),
+                       ["product", "order", "store", "person", "return", "code"])
+        XCTAssertEqual(rules.searchableKinds(SellerIdentity(kind: "vendor", userId: 5, vendorId: 2, role: "owner")),
+                       ["product", "order", "return", "code"])
+        XCTAssertFalse(rules.searchableKinds(SellerIdentity(kind: "vendor", userId: 6, vendorId: 2, role: "staff")).contains("code"))
+        XCTAssertTrue(rules.searchableKinds(SellerIdentity(kind: "admin", userId: 1, vendorId: nil, role: nil)).allSatisfy {
+            Phrasebook.shared.has("portalSearch.thing.\($0)") && Phrasebook.shared.has("portalSearch.section.\($0)")
+        })
+        // What is typed: inner spaces made one, and two letters at least.
+        XCTAssertEqual(PortalSearchRules.term("  brass   lamp "), "brass lamp")
+        XCTAssertFalse(PortalSearchRules.asksServer(" l "))
+        XCTAssertTrue(PortalSearchRules.asksServer("la"))
+        XCTAssertEqual(PortalSearchRules.term(String(repeating: "x", count: 400)).count, PortalSearchRules.maximum)
+    }
+
     func testAStoresDocumentsDecode() async throws {
         let mine = try await client.call(API.storeDocuments, .init(vendorId: 2))
         XCTAssertTrue(mine.ready)

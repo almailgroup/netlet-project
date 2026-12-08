@@ -18,7 +18,7 @@
  */
 import { Sparkles } from "lucide-react";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -27,6 +27,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { useLinkedSearch } from "@/hooks/useLinkedSearch";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
@@ -84,11 +85,16 @@ export default function AdminReturns() {
 
 function Returns({ actor }: { actor: Actor }) {
   const { t } = useTranslation();
-  const [openOnly, setOpenOnly] = useState<"open" | "all">("open");
   /* Searched on the server, so an older request is found by the order's
      number, the item, the shopper's name or the store — what somebody calls
-     about — rather than scrolled for past the hundred the desk reads. */
-  const [search, setSearch] = useState("");
+     about — rather than scrolled for past the hundred the desk reads. A link
+     from the portal's search brings the order's number, and opens on every
+     request, a finished one included, since that is what it found. */
+  const [search, setSearch, linked] = useLinkedSearch();
+  const [openOnly, setOpenOnly] = useState<"open" | "all">(linked ? "all" : "open");
+  useEffect(() => {
+    if (linked) setOpenOnly("all");
+  }, [linked]);
   const term = usePausedSearch(search);
   const list = trpc.returns.list.useQuery(
     { open: openOnly === "open", query: term || undefined },

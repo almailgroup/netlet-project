@@ -19,6 +19,7 @@
  * own money on a reduction the shop was giving away anyway.
  */
 import { usePausedSearch } from "@/hooks/usePausedSearch";
+import { useLinkedSearch } from "@/hooks/useLinkedSearch";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useFeature } from "@/hooks/useFeature";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -68,7 +69,8 @@ function Promotions({ actor }: { actor: Actor }) {
   const formatDate = useDateFormat();
   /* Each list is the newest hundred; the search finds the rest, on the
      server, and the answer says how many there are. */
-  const [search, setSearch] = useState("");
+  /* A link from the portal's search brings the code. */
+  const [search, setSearch] = useLinkedSearch();
   const asked = usePausedSearch(search);
   const list = trpc.orders.vouchers.useQuery({ q: asked || undefined }, { placeholderData: previous => previous });
   const lang = isArabic ? "ar" : "en";

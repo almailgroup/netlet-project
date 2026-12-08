@@ -52,6 +52,7 @@ import { useLocation, useSearch } from "wouter";
 import { useSlotWords } from "@/hooks/useSlotWords";
 import { CLAIM_WINDOW_DAYS, claimCeiling, MAX_CLAIM_DESCRIPTION } from "@shared/commerce/damageClaims";
 import { useEffect, useState } from "react";
+import { rowIdFromAddress } from "@shared/rowId";
 import { toast } from "sonner";
 import { PinLink } from "@/components/map/PinLink";
 import { useAlertsRead } from "@/hooks/useAlertsRead";
@@ -142,6 +143,8 @@ function Orders({ actor }: { actor: Actor }) {
      day that is not one is no day. */
   const from = isCalendarDay(params.get("from")) ? params.get("from")! : "";
   const to = isCalendarDay(params.get("to")) ? params.get("to")! : "";
+  /* The order the portal's search pressed (`?open=`), opened where it is listed. */
+  const openAsked = rowIdFromAddress(params.get("open"));
   const write = (next: { view?: DeskView; q?: string; from?: string; to?: string }) => {
     const query = new URLSearchParams();
     const nextView = next.view ?? view;
@@ -176,6 +179,14 @@ function Orders({ actor }: { actor: Actor }) {
     { page, view: view === "all" ? undefined : view, q: term || undefined, from: from || undefined, to: to || undefined },
     { placeholderData: previous => previous },
   );
+  /* Opened once it is on the page, and brought into view: the search's press
+     lands on the order itself rather than on a list to find it in. */
+  const listedOpen = openAsked !== null && (list.data?.rows ?? []).some(row => row.id === openAsked) && !list.isPlaceholderData;
+  useEffect(() => {
+    if (!listedOpen || openAsked === null) return;
+    setOpen(openAsked);
+    requestAnimationFrame(() => document.getElementById(`desk-order-${openAsked}`)?.scrollIntoView({ block: "start", behavior: "instant" as ScrollBehavior }));
+  }, [listedOpen, openAsked]);
   const counts = list.data?.counts;
   /* What is chosen is what is on screen: a new page, stage or search starts again. */
   useEffect(() => setChosen(new Set()), [page, view, term, from, to]);
@@ -306,7 +317,7 @@ function Orders({ actor }: { actor: Actor }) {
                 ) : null}
                 <ul className="space-y-2">
                   {rows.map(row => (
-                    <li key={row.id}>
+                    <li key={row.id} id={`desk-order-${row.id}`} className="scroll-mt-24">
                       <OrderRow
                         row={row}
                         risk={riskFor(row.id)}

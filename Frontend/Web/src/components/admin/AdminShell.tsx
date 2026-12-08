@@ -35,7 +35,8 @@ import { roleName } from "@shared/inventory/team";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { menuFor } from "@/content/adminMenu";
 import { ArrowLeft, LogOut, BadgeCheck, Eye, BookOpen, Boxes, Building2, CalendarHeart, ClipboardCheck, ClipboardList, Coins, FileText, FolderLock, Gauge, Images, Handshake, Landmark, LayoutGrid, LifeBuoy, Megaphone, Menu, MonitorSmartphone, PackageSearch, Percent, Receipt, Repeat, Rocket, RotateCcw, ScanEye, ScrollText, ShieldAlert, ShieldCheck, Sparkles, Store, Ticket, ToggleRight, Truck, Upload, UserCog, Users, Wallet, Warehouse } from "lucide-react";
-import { isActiveHref, JumpButton, MenuDrawer, PageJump, Sidebar, useJumpShortcut, useRail, type FrameGroup } from "@/components/admin/frame";
+import { isActiveHref, MenuDrawer, Sidebar, useJumpShortcut, useRail, type FrameGroup } from "@/components/admin/frame";
+import { PortalSearch, PortalSearchButton } from "@/components/admin/PortalSearch";
 import { CopilotPanel } from "@/components/admin/CopilotPanel";
 import { usePageEntrance } from "@/hooks/usePageEntrance";
 import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -169,7 +170,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   /* The frame outlives the page now, so a phone's open menu closes on any
      move, not only on a press inside it. */
   useEffect(() => setMenuOpen(false), [location]);
-  /* The wide menu folded to its icons, the page jump and the co-pilot. Asked
+  /* The wide menu folded to its icons, the search and the co-pilot. Asked
      here, above every early return, so the frame's hooks never change in
      number between renders. */
   const [folded, setFolded] = useRail();
@@ -332,7 +333,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       </a>
       <Sidebar groups={groups} folded={folded} onFold={setFolded} />
       <MenuDrawer groups={groups} open={menuOpen} onClose={() => setMenuOpen(false)} />
-      <PageJump groups={groups} open={jumpOpen} onClose={() => setJumpOpen(false)} />
+      <PortalSearch actor={actor} groups={groups} open={jumpOpen} onClose={() => setJumpOpen(false)} />
 
       <div className={`portal-column min-w-0 flex-1 ${copilotOpen ? "lg:pe-[400px]" : ""}`}>
         <header className="sticky top-0 z-30 border-b border-[#e3e8f0] bg-white">
@@ -348,7 +349,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             </button>
             {/* The page a phone is on, beside the menu that would change it. */}
             <p className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0a285a] sm:hidden">{current ? t(current.label) : t("admin.title")}</p>
-            <JumpButton onOpen={() => setJumpOpen(true)} />
+            <PortalSearchButton actor={actor} onOpen={() => setJumpOpen(true)} />
             <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
               {copilot ? (
                 <button

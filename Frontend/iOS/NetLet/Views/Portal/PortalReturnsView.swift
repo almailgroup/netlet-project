@@ -5,14 +5,21 @@ import SwiftUI
 /// back, and each card offers only the acts the server says come next.
 /// Receiving is the refund or the exchange, so it asks first.
 struct PortalReturnsView: View {
-    @State private var openOnly = true
+    @State private var openOnly: Bool
     /// Searched on the server: an older request is found by the order's number,
     /// the item, the shopper's name or the store, not scrolled for.
-    @State private var query = ""
+    @State private var query: String
     @State private var rows: [ReturnCase]?
     @State private var failed: APIError?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+
+    /// `?q=` — the order a press in the portal's search pointed at, found among
+    /// every request, a finished one included, since that is what it found.
+    init(initialQuery: String? = nil) {
+        _query = State(initialValue: initialQuery ?? "")
+        _openOnly = State(initialValue: initialQuery == nil)
+    }
 
     private var deskPage: Int { PortalRules.shared.returnDeskPage ?? 100 }
     private var admin: Bool { app.session.seller?.kind == "admin" }

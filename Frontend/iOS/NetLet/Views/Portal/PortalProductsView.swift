@@ -48,9 +48,11 @@ struct PortalProductsView: View {
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
-    /// `?vendor=` — an administrator arriving from a store's "See its products".
-    init(vendorId: Int? = nil) {
+    /// `?vendor=` — an administrator arriving from a store's "See its products";
+    /// `?q=` — the portal's search's "See all".
+    init(vendorId: Int? = nil, initialQuery: String? = nil) {
         _store = State(initialValue: vendorId)
+        _search = State(initialValue: initialQuery ?? "")
     }
 
     private var actor: SellerIdentity? { app.session.seller }
