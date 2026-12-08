@@ -14521,7 +14521,13 @@ helper on a main-actor type that something nonisolated calls is marked
 round, a model's method that asks `LanguageSettings` for words is marked
 `@MainActor` (`CartDeliveryLine.label`, `TeamRoleRow.shownName`): the settings
 are main-actor and a `Decodable` struct is not, and the team's first build
-failed on exactly that. And **no
+failed on exactly that. **So is a plain enum or struct that calls a
+`@MainActor` enum** (`OrderWording`, `RemovalQuestion`): Auto purchase's
+`AutoWording` called `OrderWording.isolated` and its first build failed
+(iOS run 48158432182); `AutoWording` is `@MainActor` now, and
+`swiftIsolation.test.ts` reads every top-level enum or struct that is not a
+view or marked `@MainActor` for a call into one (it failed on this, and on
+nothing else in the app). And **no
 `await` inside an XCTest assertion**: `XCTUnwrap` and `XCTAssert…` take
 autoclosures, which cannot be async, so the value is awaited first. And
 **`API` is one namespace across every file that extends it**:

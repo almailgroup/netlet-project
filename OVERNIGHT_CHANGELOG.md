@@ -1574,6 +1574,11 @@ themselves): clean but for one shift, below.
      English, in the plan's name, its items and what a run left out. Both
      sides now name them in the page's language. Tests: `planTitle.test.ts`,
      `AutoPurchaseTests`, `AutoPurchaseUITests`.
+187. **The app's first Auto purchase build failed**: a plain enum that
+     writes a plan's hours called a main-actor one, which Swift refuses, so
+     that push reached no phone. It is on the main actor now, and a new
+     guard (`swiftIsolation.test.ts`) reads the app for the same shape; it
+     failed on these two lines and nothing else.
 
 
 #### Left for the owner (found tonight, not changed)

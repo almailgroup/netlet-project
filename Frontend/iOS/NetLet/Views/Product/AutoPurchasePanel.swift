@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// How Auto purchase's hours and days are written: on Kuwait's clock and
-/// calendar, in the app's language, whatever the phone's own zone.
+/// calendar, in the app's language, whatever the phone's own zone. On the
+/// main actor, as `OrderWording`, whose isolating it borrows, is.
+@MainActor
 enum AutoWording {
     /// "10:00" for an hour of a Kuwaiti day.
     static func hour(day: String, hour: Int, language: Language) -> String {

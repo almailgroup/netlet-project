@@ -302,7 +302,8 @@ private struct AutoRescheduleSheet: View {
     init(plan: AutoPlan, save: @escaping (String, String, Int) async -> Bool) {
         self.plan = plan
         self.save = save
-        let ahead = plan.nextRunAt.flatMap { $0 > Date() ? AutoSchedule.slotOf($0) : nil }
+        var ahead: (day: String, hour: Int)?
+        if let next = plan.nextRunAt, next > Date() { ahead = AutoSchedule.slotOf(next) }
         let start = ahead ?? AutoSchedule.suggested()
         _cadence = State(initialValue: plan.cadence)
         _day = State(initialValue: AutoSchedule.slotAt(day: start.day, hour: 12) ?? Date())
