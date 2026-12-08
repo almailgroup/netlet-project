@@ -57,6 +57,9 @@ describe("dictionary completeness", () => {
       // Names the variable an administrator sets in the deployment's settings,
       // which is spelled the same in every language — the `https` reason.
       "features.why.noGateway",
+      // The secret to add to the AI gateway, by its own name, in Cloudflare's
+      // dashboard, which is named as Cloudflare names it — the same reason.
+      "features.why.autoDaily", "auto.adminDaily", "auto.adminNote",
       // The model and the company that runs it, named as their makers name
       // them on an Arabic phone — the maps' reason.
       "search.photoConsent", "privacy.who.ai",

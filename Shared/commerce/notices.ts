@@ -74,6 +74,9 @@ export const NOTICE_KINDS = [
   "offer_from_store",
   "account_password_changed",
   "account_email_changed",
+  "auto_purchase_left_out",
+  "auto_purchase_not_placed",
+  "auto_purchase_paused",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -175,6 +178,13 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
      learns that a password they did not change was changed. */
   account_password_changed: { audience: "shopper", preference: null, email: true, key: "notice.accountPasswordChanged" },
   account_email_changed: { audience: "shopper", preference: null, email: true, key: "notice.accountEmailChanged" },
+  /* An auto purchase (0095) that left something out, placed nothing this
+     time, or is waiting for the shopper. Never silenced: each is an order the
+     shopper set up and is counting on. A run that placed everything says so
+     with the order's own confirmation, so it has no notice of its own. */
+  auto_purchase_left_out: { audience: "shopper", preference: null, email: true, key: "notice.autoPurchaseLeftOut" },
+  auto_purchase_not_placed: { audience: "shopper", preference: null, email: true, key: "notice.autoPurchaseNotPlaced" },
+  auto_purchase_paused: { audience: "shopper", preference: null, email: true, key: "notice.autoPurchasePaused" },
 };
 
 /** One thing to tell one person. */

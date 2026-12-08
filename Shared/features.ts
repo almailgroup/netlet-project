@@ -58,6 +58,7 @@ export const FEATURE_KEYS = [
   "affiliates",
   "ads",
   "subscriptions",
+  "autoPurchase",
   "fulfilment",
   "membership",
   "voiceSearch",
@@ -125,6 +126,11 @@ export const FEATURES: Record<FeatureKey, FeatureDefinition> = {
   /* Subscribe & Save (3.1.19): off stops new standing orders. Those already
      standing keep running and can be paused or cancelled. */
   subscriptions: { entries: ["subscriptions.create"], audience: "shopper", defaultOn: false },
+  /* Auto purchase (0095): off stops new plans and new items in them. A plan
+     already set up keeps placing its orders and can be paused or deleted.
+     On by default: any product can be put in one, and with no scheduler but
+     Vercel's daily one the plans still run, once a day. */
+  autoPurchase: { entries: ["autoPurchase.create", "autoPurchase.add"], audience: "shopper", defaultOn: true },
   /* Fulfilled by NetLet (4.2): off stops sellers announcing new shipments.
      What is already on its way is still counted in, what NetLet holds still
      sells, and sold lines are still picked and packed. */

@@ -39,6 +39,7 @@ import { AccountHistory } from "@/components/account/AccountHistory";
 import { AccountPreferences } from "@/components/account/AccountPreferences";
 import { AddressBook } from "@/components/account/AddressBook";
 import { AccountSubscriptions } from "@/components/account/AccountSubscriptions";
+import { AccountAutoPurchase } from "@/components/autoPurchase/AccountAutoPurchase";
 import { AccountSupport } from "@/components/account/AccountSupport";
 import { AccountOffers } from "@/components/account/AccountOffers";
 import { AccountWallet } from "@/components/account/AccountWallet";
@@ -81,6 +82,7 @@ const ENTRIES: Entry[] = [
   { id: "orders", label: "account.sectionOrders", hint: "account.hint.orders" },
   { id: "frequent", label: "frequent.section", hint: "account.hint.frequent" },
   { id: "subscriptions", label: "subscriptions.section", hint: "account.hint.subscriptions" },
+  { id: "auto-purchase", label: "auto.section", hint: "account.hint.auto" },
   { id: "saved", label: "saved.andWishlists", hint: "account.hint.saved", href: "/saved" },
   { id: "offers", label: "offers.mine", hint: "account.hint.offers" },
   { id: "notifications", label: "notices.title", hint: "notices.tile" },
@@ -120,6 +122,7 @@ function SectionBody({ id, user }: { id: string; user: NonNullable<ReturnType<ty
     case "orders": return <AccountOrders />;
     case "frequent": return <AccountFrequent />;
     case "subscriptions": return <AccountSubscriptions />;
+    case "auto-purchase": return <AccountAutoPurchase />;
     case "offers": return <AccountOffers />;
     case "notifications": return <AccountNotifications />;
     case "help": return <AccountSupport />;
@@ -177,6 +180,11 @@ export default function Account() {
   const hidden = new Set<string>();
   if (!isSeller) hidden.add("selling");
   if (!subscriptionsOn && !(mySubscriptions.data?.length)) hidden.add("subscriptions");
+  /* Auto purchase: offered while it is on, and to anybody who already has a
+     plan whatever the switch says — a switch closes the door. */
+  const autoOn = useFeature("autoPurchase");
+  const myAuto = trpc.autoPurchase.mine.useQuery(undefined, { enabled: isAuthenticated && !autoOn, retry: false });
+  if (!autoOn && !(myAuto.data?.plans.length)) hidden.add("auto-purchase");
   if (!affiliatesOn && !myAffiliate.data) hidden.add("affiliate");
   const entries = ENTRIES.filter(entry => !hidden.has(entry.id));
   /*

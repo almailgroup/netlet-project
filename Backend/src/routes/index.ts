@@ -2,6 +2,7 @@ import { adsRouter } from "./ads.js";
 import { sponsorRouter } from "./sponsor.js";
 import { mediaRouter } from "./media.js";
 import { subscriptionsRouter } from "./subscriptions.js";
+import { autoPurchaseRouter } from "./autoPurchase.js";
 import { supportRouter } from "./support.js";
 import { notificationsRouter } from "./notifications.js";
 import { devicesRouter } from "./devices.js";
@@ -49,6 +50,7 @@ export const appRouter = router({
   sponsor: sponsorRouter,
   media: mediaRouter,
   subscriptions: subscriptionsRouter,
+  autoPurchase: autoPurchaseRouter,
   support: supportRouter,
   notifications: notificationsRouter,
   devices: devicesRouter,

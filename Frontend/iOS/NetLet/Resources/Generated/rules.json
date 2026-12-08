@@ -324,6 +324,15 @@
         "needs": "subscriptions"
       },
       {
+        "id": "auto-purchase",
+        "label": "auto.section",
+        "within": null,
+        "words": [
+          "account.hint.auto"
+        ],
+        "needs": "auto-purchase"
+      },
+      {
         "id": "country",
         "label": "quick.country",
         "within": "quick.settingsTitle",

@@ -35,6 +35,7 @@ import { portalDomain, portalSideOfHost } from "../../../Shared/portal.js";
 import { timingSafeEqual } from "node:crypto";
 import { ENV } from "./env.js";
 import { runDueSubscriptions } from "../services/subscriptions.js";
+import { runDueAutoPurchases } from "../services/autoPurchase.js";
 import { MediaError, readMedia, saveReviewPhoto, saveUpload } from "../services/media.js";
 import { ProfilePhotoError, readProfilePhoto, setProfilePhoto } from "../services/profilePhoto.js";
 import { attachContract, DocumentRefused, readDocument, uploadDocument } from "../services/applicationDocuments.js";
@@ -766,9 +767,34 @@ export function createApp(): Express {
       return;
     }
     try {
-      res.json(await runDueSubscriptions());
+      const standing = await runDueSubscriptions();
+      /* Vercel's one daily call is also auto purchase's backstop: a plan whose
+         hour came while the hourly scheduler was not calling is placed here,
+         once, rather than never. */
+      const auto = await runDueAutoPurchases();
+      res.json({ ...standing, autoPurchase: auto });
     } catch (error) {
       console.error(`[cron] subscriptions failed: ${describeError(error)}`);
+      res.status(500).json({ error: "run failed" });
+    }
+  });
+
+  /**
+   * Auto purchase's hour (migration 0095): place every plan whose hour has
+   * come. The AI gateway's Cloudflare Worker calls it a few minutes past
+   * every hour with the same secret (`NETLET_CRON_SECRET` there), because
+   * Vercel's own scheduler runs once a day on this plan. Each call is noted,
+   * so the features page can say whether it is calling.
+   */
+  app.get("/api/cron/auto-purchase", async (req, res) => {
+    if (!fromScheduler(req)) {
+      res.status(404).type("text/plain").send("Not found");
+      return;
+    }
+    try {
+      res.json(await runDueAutoPurchases(new Date(), 200, { tick: true }));
+    } catch (error) {
+      console.error(`[cron] auto purchase failed: ${describeError(error)}`);
       res.status(500).json({ error: "run failed" });
     }
   });

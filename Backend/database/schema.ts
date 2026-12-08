@@ -3375,6 +3375,93 @@ export const subscriptions = pgTable(
 );
 
 /**
+ * An auto purchase (migration 0095): products a shopper chose, ordered for
+ * them at a Kuwaiti hour, once or repeating, paid the way the account pays
+ * by default. The rules are `Shared/commerce/autoPurchase.ts`.
+ *
+ * `next_run_at` is the instant of the next hour it runs, null once a one-off
+ * has run (`done`); `run_hour` and `anchor_day` are what the next is worked
+ * out from — the hour in Kuwait and the day of the month a monthly plan keeps.
+ * The address is a reference, the standing order's rule: a plan goes wherever
+ * the shopper's "Home" is now, and each order it places freezes it.
+ */
+export const autoPurchases = pgTable(
+  "auto_purchases",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 80 }),
+    repeat: varchar("repeat", { length: 12 }).notNull(),
+    runHour: smallint("run_hour").notNull(),
+    anchorDay: smallint("anchor_day").notNull(),
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+    addressId: integer("address_id").references(() => customerAddresses.id, { onDelete: "set null" }),
+    status: varchar("status", { length: 12 }).notNull().default("active"),
+    /** Why it is paused, from `AUTO_PAUSE_REASONS`; null otherwise. */
+    pausedReason: varchar("paused_reason", { length: 24 }),
+    lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  table => [
+    check("auto_purchases_repeat_known", sql`${table.repeat} in ('once', 'daily', 'weekly', 'biweekly', 'monthly')`),
+    check("auto_purchases_status_known", sql`${table.status} in ('active', 'paused', 'done')`),
+    check("auto_purchases_hour", sql`${table.runHour} between 0 and 23`),
+    check("auto_purchases_day", sql`${table.anchorDay} between 1 and 31`),
+    index("auto_purchases_due_idx").on(table.nextRunAt).where(sql`${table.status} = 'active'`),
+    index("auto_purchases_user_idx").on(table.userId, table.id),
+  ],
+);
+
+/**
+ * One product in an auto purchase. `price_ceiling` is the price of one the
+ * shopper saw when they added it; a run never charges above it and leaves the
+ * item out instead. The titles are copies, so a plan still says what it held
+ * after the product has gone.
+ */
+export const autoPurchaseItems = pgTable(
+  "auto_purchase_items",
+  {
+    id: serial("id").primaryKey(),
+    planId: integer("plan_id").notNull().references(() => autoPurchases.id, { onDelete: "cascade" }),
+    variantId: integer("variant_id").references(() => productVariants.id, { onDelete: "set null" }),
+    productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
+    productTitle: varchar("product_title", { length: 255 }).notNull(),
+    variantTitle: varchar("variant_title", { length: 255 }),
+    quantity: smallint("quantity").notNull(),
+    priceCeiling: numeric("price_ceiling", { precision: 12, scale: 3 }).notNull(),
+    position: smallint("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [
+    check("auto_purchase_items_quantity", sql`${table.quantity} between 1 and 20`),
+    uniqueIndex("auto_purchase_items_one_variant").on(table.planId, table.variantId),
+  ],
+);
+
+/**
+ * What one run of an auto purchase did: the order it placed, and what it left
+ * out and why (`skipped`, `[{ item, title, reason }]`). One row per plan and
+ * hour, by the unique index — the second guard behind the claim on the plan.
+ */
+export const autoPurchaseRuns = pgTable(
+  "auto_purchase_runs",
+  {
+    id: serial("id").primaryKey(),
+    planId: integer("plan_id").notNull().references(() => autoPurchases.id, { onDelete: "cascade" }),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    ranAt: timestamp("ran_at", { withTimezone: true }).notNull().defaultNow(),
+    outcome: varchar("outcome", { length: 16 }).notNull(),
+    orderId: integer("order_id").references((): AnyPgColumn => orders.id, { onDelete: "set null" }),
+    skipped: jsonb("skipped").$type<{ item: number; title: string; reason: string }[]>().notNull().default(sql`'[]'::jsonb`),
+  },
+  table => [
+    check("auto_purchase_runs_outcome_known", sql`${table.outcome} in ('placed', 'partial', 'skipped', 'refused')`),
+    uniqueIndex("auto_purchase_runs_one_per_slot").on(table.planId, table.dueAt),
+  ],
+);
+
+/**
  * A seller's booked placement (3.3.15): one product, one place, a run of
  * Kuwaiti days. The rules are `Shared/commerce/adBookings.ts`.
  *

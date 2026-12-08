@@ -53,6 +53,7 @@ export const ACCOUNT_PLACES: readonly AccountPlace[] = [
   place("addresses", "address.book", null, ["account.hint.addresses"]),
   place("offers", "offers.mine", null, ["account.hint.offers"], "offers"),
   place("subscriptions", "subscriptions.section", null, ["account.hint.subscriptions"], "subscriptions"),
+  place("auto-purchase", "auto.section", null, ["account.hint.auto"], "auto-purchase"),
   place("country", "quick.country", QUICK),
   place("currency", "currency.title", QUICK),
   place("language", "account.language", QUICK),

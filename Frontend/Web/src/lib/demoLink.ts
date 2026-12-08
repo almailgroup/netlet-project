@@ -909,6 +909,16 @@ function resolve(path: string, rawInput: unknown): unknown {
     case "dispatch.sharePosition":
     case "dispatch.stopSharing":
       throw new Error("tracking.notDriver");
+    case "autoPurchase.mine":
+      return { ready: true, payment: "cod", plans: [] };
+    case "autoPurchase.overview":
+      return { ready: true, active: 0, paused: 0, due: 0, lastTick: null, scheduled: false };
+    case "autoPurchase.create":
+    case "autoPurchase.add":
+    case "autoPurchase.change":
+    case "autoPurchase.changeItem":
+    case "autoPurchase.runDue":
+      throw new Error("auto.notOpen");
     case "subscriptions.mine":
       return [];
     case "subscriptions.overview":

@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { buttonClass, Notice, PageHeader, Stat, StatGrid } from "@/components/admin/ui";
+import { buttonClass, Notice, PageHeader, SectionHeading, Stat, StatGrid } from "@/components/admin/ui";
+import { useDateTimeFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
@@ -62,6 +63,59 @@ function Overview() {
           );
         }}
       </QueryGate>
+      <AutoPurchaseOverview />
     </>
+  );
+}
+
+/**
+ * Auto purchase (0095) beside the standing orders: whether the hourly
+ * scheduler is calling — the AI gateway's Worker, a few minutes past every
+ * hour — and what is on, paused and due, with the same "run now".
+ */
+function AutoPurchaseOverview() {
+  const { t, tError } = useTranslation();
+  const when = useDateTimeFormat();
+  const overview = trpc.autoPurchase.overview.useQuery();
+  const utils = trpc.useUtils();
+  const run = trpc.autoPurchase.runDue.useMutation({
+    onSuccess: summary => {
+      toast.success(t("auto.adminRan", { due: String(summary.due), placed: String(summary.placed), partial: String(summary.partial), skipped: String(summary.skipped), paused: String(summary.paused) }));
+      void utils.autoPurchase.overview.invalidate();
+    },
+    onError: error => toast.error(tError(error.message)),
+  });
+  return (
+    <section className="mt-8 max-w-3xl space-y-5">
+      <SectionHeading
+        description={t("auto.adminNote")}
+        actions={
+          <button type="button" onClick={() => sendOnce(run, undefined)} disabled={run.isPending || !overview.data?.ready} className={buttonClass.secondary}>
+            {t("auto.adminRunNow")}
+          </button>
+        }
+      >
+        {t("auto.adminTitle")}
+      </SectionHeading>
+      <QueryGate queries={[overview]}>
+        {() => {
+          const data = overview.data!;
+          if (!data.ready) return <Notice tone="warning">{t("auto.adminNotOpen")}</Notice>;
+          const hourly = data.lastTick && Date.now() - new Date(data.lastTick).getTime() <= 2 * 60 * 60 * 1000;
+          return (
+            <>
+              <Notice tone={hourly ? "success" : "warning"}>
+                {hourly ? t("auto.adminHourly", { when: when(data.lastTick!) }) : t("auto.adminDaily")}
+              </Notice>
+              <StatGrid className="sm:grid-cols-3 lg:grid-cols-3">
+                <Stat label={t("auto.countActive")} value={<bdi dir="ltr">{data.active}</bdi>} />
+                <Stat label={t("auto.countPaused")} value={<bdi dir="ltr">{data.paused}</bdi>} />
+                <Stat label={t("auto.countDue")} value={<bdi dir="ltr">{data.due}</bdi>} tone={data.due > 0 ? "warning" : "normal"} />
+              </StatGrid>
+            </>
+          );
+        }}
+      </QueryGate>
+    </section>
   );
 }

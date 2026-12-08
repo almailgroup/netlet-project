@@ -107,6 +107,18 @@ async function readinessOf(enabled: (key: FeatureKey) => boolean): Promise<Parti
     }
   }
   if (!enabled("tax")) out.taxAllProducts = { kind: "note", reason: "features.why.taxOff" };
+  /* Auto purchase (0095): waiting for the paste, and — once pasted — whether
+     the hourly scheduler is calling, or plans run only once a day. */
+  if (db) {
+    /* Imported here: the plans read the account's defaults, which read the
+       switches, so a static import would be a cycle. */
+    const { autoPurchaseReady, lastTick } = await import("./autoPurchase.js");
+    if (!(await autoPurchaseReady(db))) out.autoPurchase = { kind: "blocked", reason: "features.why.autoNotReady" };
+    else {
+      const tick = await lastTick();
+      if (!tick || Date.now() - tick.getTime() > 2 * 60 * 60 * 1000) out.autoPurchase = { kind: "note", reason: "features.why.autoDaily" };
+    }
+  }
   if (db) {
     const baskets = await db
       .select({ orderId: orderItems.orderId })

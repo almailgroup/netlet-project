@@ -10,6 +10,7 @@ import { useCatalog, useProductByHandle } from "@/hooks/useCatalog";
 import { SizeGuide } from "@/components/product/SizeGuide";
 import { TryOn } from "@/components/product/TryOn";
 import { SubscribePanel } from "@/components/product/SubscribePanel";
+import { AutoPurchasePanel } from "@/components/autoPurchase/AutoPurchasePanel";
 import { PriceOfferPanel } from "@/components/product/PriceOfferPanel";
 import { ProductInfo } from "@/components/product/ProductInfo";
 import { ProductCatalogues } from "@/components/product/ProductCatalogues";
@@ -1244,6 +1245,10 @@ export default function ProductDetail() {
             {/* Standing orders (3.1.19), under the one-off buy: buying once is
                 the ordinary act, and a schedule is the considered one. */}
             <SubscribePanel product={product} variant={selectedVariant} quantity={quantity} />
+
+            {/* Auto purchase (0095): this, ordered for the shopper at an hour
+                they choose, once or again and again, paid their default way. */}
+            <AutoPurchasePanel product={product} variant={selectedVariant} quantity={quantity} />
 
             <div className="mt-3"><FollowProduct product={product} compact /></div>
 

@@ -5,10 +5,15 @@
 #   AI_GATEWAY_SECRET   32+ random characters, the same value as NetLet's
 #                       own AI_GATEWAY_SECRET — it signs the tokens browsers
 #                       present here
-# and a third for ShipLee AI (the parcel-tracking site in almailgroup/shiplee), which
+# a third for ShipLee AI (the parcel-tracking site in almailgroup/shiplee), which
 # opens /api/shiplee/generate and nothing else:
 #   SHIPLEE_GATEWAY_SECRET  32+ random characters, the same value as ShipLee's
 #                           own SHIPLEE_AI_SECRET; never NetLet's secret
+# and a fourth, optional, for NetLet's hourly call (src/hourly.ts), which places
+# the auto purchases whose hour has come:
+#   NETLET_CRON_SECRET  the same value as NetLet's own CRON_SECRET on Vercel;
+#                       unset, the Worker calls nothing and plans run once a
+#                       day from Vercel's own scheduler
 name = "netlet-ai-gateway"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
@@ -24,6 +29,14 @@ preview_urls = false
 # business spending the key.
 ALLOWED_ORIGINS = "https://netlet.net,https://www.netlet.net,https://admin.netlet.net,https://vendor.netlet.net"
 GEMINI_MODEL = "gemini-2.5-flash"
+# Where NetLet is served, for the hourly call.
+NETLET_ORIGIN = "https://netlet.net"
+
+# NetLet's hourly call: five minutes past every hour (src/hourly.ts). Cron
+# triggers are UTC, and Kuwait is a whole number of hours from it, so this is
+# five past every Kuwaiti hour too.
+[triggers]
+crons = ["5 * * * *"]
 
 # Ceilings, counted by Cloudflare at the edge. A period is 10 or 60 seconds.
 # Each namespace_id is any positive integer, unique within the account.

@@ -666,6 +666,13 @@
       "when": 1795811681481,
       "tag": "0094_price_offers_started_by",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796760308085,
+      "tag": "0095_auto_purchase",
+      "breakpoints": true
     }
   ]
 }

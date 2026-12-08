@@ -82,6 +82,7 @@ import {
   Bell,
   Cake,
   Camera,
+  CalendarClock,
   ChevronRight,
   Coins,
   CreditCard,
@@ -140,6 +141,7 @@ const CARDS: Row[][] = [
   [
     { id: "offers", label: "offers.mine", icon: Tag },
     { id: "subscriptions", label: "subscriptions.section", icon: Repeat },
+    { id: "auto-purchase", label: "auto.section", icon: CalendarClock },
   ],
   [
     { id: "preferences", label: "account.sectionPreferences", icon: SlidersHorizontal },
@@ -387,6 +389,7 @@ const PLACE_OPENS: Record<string, { href: string; icon: ComponentType<{ classNam
   addresses: { href: "/account/addresses", icon: MapPin },
   offers: { href: "/account/offers", icon: Tag },
   subscriptions: { href: "/account/subscriptions", icon: Repeat },
+  "auto-purchase": { href: "/account/auto-purchase", icon: CalendarClock },
   preferences: { href: "/account/preferences", icon: SlidersHorizontal },
   noticeSettings: { href: "/account/preferences", icon: Bell },
   storage: { href: "/account/preferences", icon: HardDrive },

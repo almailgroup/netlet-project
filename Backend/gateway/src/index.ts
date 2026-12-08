@@ -59,11 +59,12 @@ import { contactFindings } from "../../../Shared/commerce/contactFilter.js";
 import { GeminiFailure, generateJson, generateParts, streamText, type GeminiPart, type StreamPiece } from "./gemini.js";
 import { catalogContents, catalogSystem, chatContents, chatSystem } from "./prompts.js";
 import { SHIPLEE_ROUTE, verifyShipLeeToken } from "./shiplee.js";
+import { callHourly, type HourlyEnv } from "./hourly.js";
 
 /** Cloudflare's rate-limiting binding, as much of it as this uses. */
 export type RateLimiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 
-export interface Env {
+export interface Env extends HourlyEnv {
   /** Secret: the Gemini API key. `wrangler secret put GEMINI_API_KEY`. */
   GEMINI_API_KEY?: string;
   /** Secret: shared with NetLet's server, which signs the tokens. `wrangler secret put AI_GATEWAY_SECRET`. */
@@ -360,8 +361,15 @@ export async function handle(request: Request, env: Env, seams: Seams = {}): Pro
   return generate(body.body, claims.sub, env, headers, seams);
 }
 
+/** As much of Cloudflare's execution context as the cron trigger uses. */
+type WaitsUntil = { waitUntil(promise: Promise<unknown>): void };
+
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
     return handle(request, env);
+  },
+  /* The cron trigger in `wrangler.toml`: NetLet's hourly call (`hourly.ts`). */
+  scheduled(_controller: unknown, env: Env, context: WaitsUntil): void {
+    context.waitUntil(callHourly(env));
   },
 };
