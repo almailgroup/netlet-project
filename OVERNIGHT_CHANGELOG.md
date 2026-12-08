@@ -1539,6 +1539,10 @@ themselves): clean but for one shift, below.
      role, Arabic names, a phone number, an order's number however typed);
      walked at 320, 390 and 1440 in both languages as NetLet and as a store,
      axe clean, no sideways scroll.
+183. **The app's tutorial swipe test failed on a slow Mac, not on the app.**
+     Its recording showed the page turned a second after the swipe; the
+     test gave it four seconds while each read of the screen took 1.5 to 4.
+     Every wait in that file is twenty seconds now, as CLAUDE.md asks.
 
 
 #### Left for the owner (found tonight, not changed)
