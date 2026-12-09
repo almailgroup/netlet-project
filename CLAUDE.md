@@ -15569,6 +15569,23 @@ over temporary rows on a local server, deleted after
 (`.scratch/android-offers-record.mjs`, `demo.offers.inbox.shopper.json`); the
 carts are the iPhone's recording.
 
+**Payouts are the iPhone's** (`PortalPayouts.kt`, the iPhone's
+`PortalPayoutsView`; `/admin/payouts`, `PortalPage.Payouts`): what is ready to
+pay each store (its lines, a placement or packing fee and anything clawed
+back tagged, a store that nets negative saying what it owes), when each
+order's money comes (`PayoutWords.dueState`, the schedule's own wording, on
+its cases; no figure before the money exists), and what was prepared and
+sent, each opened to its lines. NetLet's view adds preparing (one store or
+every payable one), the transfers waiting to be sent with the bank's
+reference typed before Mark sent (said under the box with the press) and
+Void, and the bank files with their ISO 20022 and CSV downloads, **handed to
+the phone's share sheet** (`shareFile`: the cache's `shared/` folder through
+a `FileProvider`, `res/xml/shared_files.xml`, read-only for that one send).
+Every act on the money asks first. **Who is asking can arrive after the page
+opens**, so the page is read again once it is known (`admin` is one of its
+effect's keys): without it NetLet's sections were never read, which the
+NetLet screen test caught.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

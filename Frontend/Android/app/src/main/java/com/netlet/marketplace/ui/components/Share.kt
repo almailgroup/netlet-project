@@ -48,6 +48,27 @@ fun shareProduct(context: Context, sheetTitle: String, title: String, link: Stri
     context.startActivity(Intent.createChooser(send, sheetTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
+/**
+ * A file the app made, handed to the phone's share sheet — to the bank's app,
+ * to Files, to mail; the page never decides where. It is written to the
+ * cache's `shared/` folder, which only the file provider hands out, and only
+ * for that send.
+ */
+fun shareFile(context: Context, sheetTitle: String, filename: String, mimeType: String, content: String): Boolean = runCatching {
+    val folder = java.io.File(context.cacheDir, "shared").apply { mkdirs() }
+    // A name from the server is a name, never a path.
+    val safe = filename.replace(Regex("[^A-Za-z0-9._-]"), "-").ifBlank { "netlet-file" }
+    val file = java.io.File(folder, safe)
+    file.writeText(content, Charsets.UTF_8)
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = mimeType.ifBlank { "application/octet-stream" }
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, sheetTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}.isSuccess
+
 /** The share disc on a product's photo, beside the heart: the arrow out of a tray, the iPhone's share mark. */
 @Composable
 fun ShareDisc(handle: String, title: String, modifier: Modifier = Modifier, size: Dp = 42.dp) {

@@ -175,3 +175,117 @@ object CartInterestRules {
         return fils in 1 until listed.fils
     }
 }
+
+/**
+ * What is ready to pay a store (`finance.payoutBatches`): every order the
+ * schedule says has come due and has not been paid, less placement and
+ * packing fees and anything clawed back. Nobody assembles it by hand.
+ */
+@Serializable
+data class PayoutBatch(
+    val vendorId: Int,
+    val vendorName: String,
+    val iban: String? = null,
+    val total: Money,
+    val payable: Boolean,
+    val lines: List<Line> = emptyList(),
+) {
+    @Serializable data class Line(val orderId: Int? = null, val reference: String, val amount: Money, val kind: String = "payout")
+}
+
+/** A transfer frozen before the money moves (`finance.preparedPayouts`): never recomputed after. */
+@Serializable
+data class PreparedRun(
+    val id: Int,
+    val vendorName: String,
+    val total: Money,
+    val iban: String? = null,
+    val preparedAt: String? = null,
+    val fileReference: String? = null,
+)
+
+@Serializable
+data class PreparedRuns(val rows: List<PreparedRun>, val total: Int, val page: Int, val pageSize: Int, val unfiled: Int = 0)
+
+/** A bank file of prepared transfers (`finance.payoutFiles`). */
+@Serializable
+data class BankFile(val id: Int, val reference: String, val createdAt: String, val waiting: Int, val sent: Int, val cancelled: Int, val total: Money)
+
+@Serializable
+data class BankFiles(
+    val rows: List<BankFile>,
+    val total: Int,
+    val page: Int,
+    val pageSize: Int,
+    /** Why the ISO 20022 file cannot be made, when it cannot (a message key). */
+    val pain001: String? = null,
+)
+
+/** A payout already sent or being sent (`finance.payoutHistory`). */
+@Serializable
+data class PayoutRun(
+    val id: Int,
+    val vendorName: String,
+    val total: Money,
+    val status: String,
+    val bankReference: String? = null,
+    val iban: String? = null,
+    val preparedAt: String? = null,
+    val paidAt: String? = null,
+    val lines: List<Line> = emptyList(),
+) {
+    @Serializable data class Line(val reference: String, val amount: Money)
+}
+
+@Serializable
+data class PayoutRunPage(val rows: List<PayoutRun>, val total: Int, val page: Int, val pageSize: Int)
+
+/** When an order's money comes to its seller (`finance.payoutsDue`, `payoutSchedule.ts`). */
+@Serializable
+data class PayoutDue(
+    val orderId: Int,
+    val reference: String,
+    val vendorId: Int,
+    val vendorName: String,
+    val owed: Money,
+    val paid: Money,
+    val sending: Money,
+    val due: Due,
+) {
+    @Serializable data class Due(val state: String, val window: Window? = null, val overdue: Boolean? = null)
+    @Serializable data class Window(val from: String, val to: String)
+}
+
+@Serializable data class PreparedAll(val prepared: Int, val skipped: List<String> = emptyList())
+@Serializable data class PreparedOne(val total: Money)
+@Serializable data class MadeFile(val reference: String, val transfers: Int)
+@Serializable data class MarkedSent(val runs: Int)
+/** A bank file's contents, to hand to the bank (`finance.downloadPayoutFile`). */
+@Serializable data class PayoutFileContent(val filename: String, val mimeType: String, val content: String)
+
+/** How an order's payout is said on the schedule — the iPhone's `dueState`, the web's `PayoutsDue`. */
+object PayoutWords {
+    /** What the line says, and how loud: `tone` is "muted", "body", "navy" or "danger". */
+    data class Said(val key: String, val params: Map<String, String> = emptyMap(), val tone: String, val loud: Boolean = false, val overdue: Boolean = false)
+
+    fun dueState(row: PayoutDue, date: (String) -> String): Said {
+        val paid = row.paid.fils
+        val sending = row.sending.fils
+        val owed = row.owed.fils
+        if (paid > 0 && paid >= owed) return Said("admin.payoutSent", tone = "muted")
+        if (sending > 0 && paid + sending >= owed) return Said("admin.payoutBeingSent", tone = "navy")
+        if (row.due.state == "refunded") return Said("admin.payoutRefunded", tone = "muted")
+        // A due order whose every line came back owes nothing; "Overdue" against KWD 0 would say otherwise.
+        if (row.due.state == "due" && owed <= 0 && paid == 0L && sending == 0L) return Said("admin.payoutNothingOwed", tone = "muted")
+        if (row.due.state == "unpaid") return Said("admin.payoutUnpaid", tone = "muted")
+        val window = row.due.window ?: return Said("admin.payoutUnpaid", tone = "muted")
+        val from = date(window.from)
+        if (row.due.state == "held") return Said("admin.payoutHeld", mapOf("from" to from), tone = "body")
+        val said = if (window.from == window.to) Said("admin.payoutDueOn", mapOf("from" to from), tone = "navy")
+        else Said("admin.payoutDueBetween", mapOf("from" to from, "to" to date(window.to)), tone = "navy")
+        return if (row.due.overdue == true) said.copy(tone = "danger", loud = true, overdue = true) else said
+    }
+
+    /** No figure before the money exists (`owedIsKnown`): "KWD 0" over "Waiting on payment" read as owed nothing. */
+    fun owedIsKnown(row: PayoutDue) = row.due.state != "unpaid"
+}

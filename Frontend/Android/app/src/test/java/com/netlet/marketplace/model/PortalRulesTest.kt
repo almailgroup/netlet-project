@@ -63,7 +63,7 @@ class PortalRulesTest {
         assertEquals(PortalPage.Home, PortalPage.parse("/admin"))
         assertEquals(PortalPage.Orders(view = "toDo", query = "NL 1", open = 43), PortalPage.parse("/admin/orders?view=toDo&q=NL+1&open=43"))
         assertEquals("a stage the desk has not got opens on every order", PortalPage.Orders(), PortalPage.parse("/admin/orders?view=bogus"))
-        assertNull("a page the app does not draw yet", PortalPage.parse("/admin/payouts"))
+        assertNull("a page the app does not draw yet", PortalPage.parse("/admin/finance"))
         assertEquals(PortalPage.Products(vendorId = 2, query = "lamp"), PortalPage.parse("/admin/products?vendor=2&q=lamp"))
         assertEquals(PortalPage.Stock, PortalPage.parse("/admin/stock"))
         assertEquals(PortalPage.Editor(10), PortalPage.parse("/admin/products/10"))
@@ -73,6 +73,7 @@ class PortalRulesTest {
         assertEquals(PortalPage.Returns(), PortalPage.parse("/admin/returns"))
         assertEquals("a search the portal's search pointed at", PortalPage.Returns(query = "NL-1"), PortalPage.parse("/admin/returns?q=NL-1"))
         assertEquals(PortalPage.Offers(), PortalPage.parse("/admin/offers"))
+        assertEquals(PortalPage.Payouts, PortalPage.parse("/admin/payouts"))
         assertEquals("a notice about a cart opens on the carts", PortalPage.Offers(inCarts = true), PortalPage.parse("/admin/offers?view=carts"))
     }
 
@@ -144,6 +145,31 @@ class PortalRulesTest {
         assertFalse(CartInterestRules.acceptable("", listed))
         val waiting = waitingTiles(owner, null, emptyMap(), rules, mapOf("offers" to 2, "returns" to 1))
         assertEquals(listOf("admin.offersWaiting", "admin.returnsWaiting"), waiting.map { it.label })
+    }
+
+    /** When an order's money comes, said as the schedule reads it (`PayoutsDue`); no figure before the money exists. */
+    @Test fun anOrdersPayoutIsSaidAsTheScheduleReadsIt() {
+        fun due(state: String, owed: Long = 10_000, paid: Long = 0, sending: Long = 0, from: String = "2026-12-10", to: String = from, overdue: Boolean? = null) = PayoutDue(
+            orderId = 1, reference = "NL-1", vendorId = 2, vendorName = "Acme", owed = Money(owed), paid = Money(paid), sending = Money(sending),
+            due = PayoutDue.Due(state, PayoutDue.Window(from, to), overdue),
+        )
+        val day: (String) -> String = { it }
+        assertEquals("admin.payoutSent", PayoutWords.dueState(due("due", paid = 10_000), day).key)
+        assertEquals("admin.payoutBeingSent", PayoutWords.dueState(due("due", sending = 10_000), day).key)
+        assertEquals("admin.payoutRefunded", PayoutWords.dueState(due("refunded"), day).key)
+        assertEquals("a due order whose every line came back owes nothing", "admin.payoutNothingOwed", PayoutWords.dueState(due("due", owed = 0), day).key)
+        assertEquals("admin.payoutUnpaid", PayoutWords.dueState(due("unpaid", owed = 0), day).key)
+        assertFalse("no figure before the money exists", PayoutWords.owedIsKnown(due("unpaid", owed = 0)))
+        assertEquals("admin.payoutHeld", PayoutWords.dueState(due("held"), day).key)
+        assertEquals("admin.payoutDueOn", PayoutWords.dueState(due("due"), day).key)
+        val between = PayoutWords.dueState(due("due", to = "2026-12-12"), day)
+        assertEquals("admin.payoutDueBetween", between.key)
+        assertEquals(mapOf("from" to "2026-12-10", "to" to "2026-12-12"), between.params)
+        val late = PayoutWords.dueState(due("due", overdue = true), day)
+        assertTrue(late.overdue && late.loud)
+        assertEquals("danger", late.tone)
+        assertEquals(14, rules.settlementCod)
+        assertEquals(80, rules.maxBankReference)
     }
 
     /** `sellerProposal` and where a return is collected from, the server's own rules. */

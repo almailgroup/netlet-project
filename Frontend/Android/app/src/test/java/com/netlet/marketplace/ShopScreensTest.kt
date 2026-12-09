@@ -455,6 +455,37 @@ class ShopScreensTest {
 
     @Test fun portalOffersAr() = priceRequestsDesk(Language.AR)
 
+    /** Payouts as a store sees them: what is ready, when the rest comes due, and what was sent. */
+    @Test fun portalPayoutsEn() = shoot("55-portal-payouts", Language.EN, "portal?path=/admin/payouts", "admin.payoutsDue", variant = "shopper")
+
+    @Test fun portalPayoutsAr() = shoot("55-portal-payouts", Language.AR, "portal?path=/admin/payouts", "admin.payoutsDue", variant = "shopper")
+
+    /**
+     * Payouts as NetLet sees them: a transfer waiting to be sent asks for the
+     * bank's reference under its box before anything moves, and preparing a
+     * store's payout asks first.
+     */
+    private fun payoutsAsNetLet(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/payouts") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.payoutsWaiting")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.payoutPrepare")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/56-portal-payouts-netlet-${language.code}.png")
+        compose.onAllNodesWithText(app.t("admin.payoutPrepare"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.payoutPrepareBody")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("common.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        swipeUntilComposed(app.t("admin.payoutMarkSent"))
+        compose.onAllNodesWithText(app.t("admin.payoutMarkSent"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.payoutNeedReference")), timeoutMillis = 20_000)
+        assertEquals("nothing is asked before the reference is typed", 0, compose.onAllNodesWithText(app.t("admin.payoutMarkSentBody", "reference" to "")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun portalPayoutsNetLetEn() = payoutsAsNetLet(Language.EN)
+
+    @Test fun portalPayoutsNetLetAr() = payoutsAsNetLet(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

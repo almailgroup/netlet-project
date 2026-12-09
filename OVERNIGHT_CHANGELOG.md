@@ -1872,6 +1872,14 @@ those wait for the owner.
     store can send a price below the listed one to. The front page counts
     requests waiting. 236 Android tests pass.
 
+221. **NetLet for Android: payouts.** The portal's payouts page: what is
+    ready to pay each store, when each order's money comes, and what has
+    been sent. NetLet also prepares transfers, records them sent with the
+    bank's reference (asked for under its box), voids one, and hands a bank
+    file to the phone's share sheet, each asked first. Fixed on the way:
+    NetLet's sections stayed empty when the page opened before the app knew
+    who was asking. 242 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

@@ -69,6 +69,12 @@ class PortalRules(
     val fulfilment: Map<String, List<String>> = emptyMap(),
     /** How many requests the returns desk reads at once (`RETURN_DESK_PAGE`). */
     val returnDeskPage: Int = 100,
+    /** When a seller is paid: days after a cash order is collected, and the window after a card one (`payoutSchedule.ts`). */
+    val settlementCod: Int = 14,
+    val settlementCardMin: Int = 1,
+    val settlementCardMax: Int = 3,
+    /** The longest bank reference a transfer takes. */
+    val maxBankReference: Int = 80,
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -139,6 +145,10 @@ class PortalRules(
                 areaCapabilities = (team?.get("capabilities") as? JsonObject)?.mapValues { strings(it.value).toSet() }.orEmpty(),
                 fulfilment = (root["fulfilment"] as? JsonObject)?.mapValues { strings(it.value) }.orEmpty(),
                 returnDeskPage = (root["returnDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
+                settlementCod = ((root["settlement"] as? JsonObject)?.get("cod") as? JsonPrimitive)?.intOrNull ?: 14,
+                settlementCardMin = ((root["settlement"] as? JsonObject)?.get("cardMin") as? JsonPrimitive)?.intOrNull ?: 1,
+                settlementCardMax = ((root["settlement"] as? JsonObject)?.get("cardMax") as? JsonPrimitive)?.intOrNull ?: 3,
+                maxBankReference = (root["maxBankReference"] as? JsonPrimitive)?.intOrNull ?: 80,
             )
         }
     }
@@ -165,6 +175,8 @@ sealed class PortalPage {
     data class Returns(val query: String? = null) : PortalPage()
     /** Price requests (`/admin/offers`); `?view=carts` opens on the store's products in shoppers' carts. */
     data class Offers(val inCarts: Boolean = false) : PortalPage()
+    /** What each store is owed and when (`/admin/payouts`); NetLet also prepares, files and records. */
+    data object Payouts : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -184,6 +196,7 @@ sealed class PortalPage {
                 "/admin/products/new" -> NewProduct(vendorId = query["vendor"]?.toIntOrNull())
                 "/admin/returns" -> Returns(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/offers" -> Offers(inCarts = query["view"] == "carts")
+                "/admin/payouts" -> Payouts
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

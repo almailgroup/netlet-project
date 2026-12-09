@@ -50,6 +50,9 @@ class AppModel(
     fun t(key: String, vararg params: Pair<String, Any>): String =
         book.text(key, language, params.associate { (name, value) -> name to value.toString() })
 
+    /** A list inside a sentence, joined with the page's own comma (`listText`). */
+    fun list(items: List<String>): String = items.joinToString(if (language == com.netlet.marketplace.core.Language.AR) "، " else ", ")
+
     /** Whether a stored string is one of the dictionary's keys, or somebody's own words. */
     fun isWord(key: String): Boolean = book.has(key)
 

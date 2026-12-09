@@ -1,6 +1,16 @@
 package com.netlet.marketplace.net
 
+import com.netlet.marketplace.model.BankFiles
 import com.netlet.marketplace.model.CartInterestPage
+import com.netlet.marketplace.model.MadeFile
+import com.netlet.marketplace.model.MarkedSent
+import com.netlet.marketplace.model.PayoutBatch
+import com.netlet.marketplace.model.PayoutDue
+import com.netlet.marketplace.model.PayoutFileContent
+import com.netlet.marketplace.model.PayoutRunPage
+import com.netlet.marketplace.model.PreparedAll
+import com.netlet.marketplace.model.PreparedOne
+import com.netlet.marketplace.model.PreparedRuns
 import com.netlet.marketplace.model.PriceAskPage
 import com.netlet.marketplace.model.ReturnCase
 import com.netlet.marketplace.model.ReturnReading
@@ -61,4 +71,25 @@ object DeskApi {
     /** The store's products in signed-in shoppers' carts, naming nobody (`offers.cartInterest`). */
     val cartInterest = Procedure.query("offers.cartInterest", CartPage.serializer(), CartInterestPage.serializer())
     val sendCartPrice = Procedure.mutation("offers.sendToCart", CartPriceSend.serializer(), SentCartPrice.serializer())
+
+    // Payouts
+
+    @Serializable data class PageOnly(val page: Int? = null)
+    @Serializable data class StoreId(val vendorId: Int)
+    @Serializable data class RunId(val runId: Int)
+    /** A run or a whole file marked sent, with the bank's reference. */
+    @Serializable data class RunSent(val runId: Int? = null, val fileId: Int? = null, val bankReference: String)
+    @Serializable data class FileFormat(val fileId: Int, val format: String)
+
+    val payoutBatches = Procedure.query("finance.payoutBatches", ListSerializer(PayoutBatch.serializer()))
+    val preparedPayouts = Procedure.query("finance.preparedPayouts", PageOnly.serializer(), PreparedRuns.serializer())
+    val payoutFiles = Procedure.query("finance.payoutFiles", PageOnly.serializer(), BankFiles.serializer())
+    val payoutHistory = Procedure.query("finance.payoutHistory", PageOnly.serializer(), PayoutRunPage.serializer())
+    val payoutsDue = Procedure.query("finance.payoutsDue", PageOnly.serializer(), ListSerializer(PayoutDue.serializer()))
+    val prepareAllPayouts = Procedure.mutation("finance.prepareAllPayouts", PreparedAll.serializer())
+    val preparePayout = Procedure.mutation("finance.preparePayout", StoreId.serializer(), PreparedOne.serializer())
+    val makePayoutFile = Procedure.mutation("finance.makePayoutFile", MadeFile.serializer())
+    val cancelPayout = Procedure.mutation("finance.cancelPayout", RunId.serializer(), JsonElement.serializer())
+    val markPayoutSent = Procedure.mutation("finance.markPayoutSent", RunSent.serializer(), MarkedSent.serializer())
+    val downloadPayoutFile = Procedure.mutation("finance.downloadPayoutFile", FileFormat.serializer(), PayoutFileContent.serializer())
 }

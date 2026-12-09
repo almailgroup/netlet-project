@@ -344,6 +344,18 @@ class RecordingsDecodeTest {
         decode(desk.sendCartPrice)
     }
 
+    /** The payouts page's recordings, as NetLet recorded them. */
+    @Test fun thePayoutsRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        val batch = decode(desk.payoutBatches).single()
+        assertTrue(batch.payable)
+        assertEquals("fee", batch.lines.last().kind)
+        assertEquals("payouts.noDebtorName", decode(desk.payoutFiles).pain001)
+        assertEquals(0, decode(desk.preparedPayouts).unfiled)
+        assertTrue(decode(desk.payoutHistory).rows.all { it.status == "sent" })
+        assertEquals("unpaid", decode(desk.payoutsDue).first().due.state)
+    }
+
     /** A message is said wrong with the press: empty, or past what the server takes. */
     @Test fun aMessageIsHeldToTheServersRule() {
         val rule = com.netlet.marketplace.net.SupportApi
