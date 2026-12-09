@@ -2281,6 +2281,20 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 274 — Android: where one item goes, and a better price for it
+
+- **Each item's "⋯" menu in the cart now has "Where it goes"** for somebody
+  signed in: the order's main address (ticked while the item goes there),
+  any saved address, or adding one. The choice is saved at once, and the
+  item then says "Going to …".
+- **And "Ask for a better price"**, only where the seller takes price
+  requests on that item: the item, what it is listed at, and the price
+  request form, always open. A guest is offered the sign-in.
+- The "Going to …" and agreed-price badges under an item open the same
+  sheets.
+- Tests check the address is sent as empty when the item goes back to the
+  order's address, and open both sheets in both languages.
+
 ### 273 — Android: each store's delivery, its day and its time
 
 - **Under each store's items, one line says how they travel**: where they

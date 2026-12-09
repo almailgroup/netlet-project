@@ -89,6 +89,16 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
     }
 
     /**
+     * Sends one line to a saved address, or back where the order goes with
+     * null (the web's `LineDestination`); each store's delivery is then priced
+     * per door. Whether it took.
+     */
+    suspend fun setDestination(lineId: String, addressId: Int?): Boolean {
+        val id = cartId ?: return false
+        return change { client.call(Api.setLineDestination, Api.lineDestinationInput(id, lineId, addressId)) }.isSuccess
+    }
+
+    /**
      * One store's delivery: its type, its door, a day and time (migration
      * 0085), through the same lock as every other change, so the fees, free
      * delivery and the total are the server's again a moment later. Null when

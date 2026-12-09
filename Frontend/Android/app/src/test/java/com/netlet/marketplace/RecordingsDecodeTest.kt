@@ -986,6 +986,15 @@ class RecordingsDecodeTest {
         assertNull(both.slot)
     }
 
+    /** A line sent back where the order goes says so with null, never by leaving the address out. */
+    @Test fun aLinesDoorIsSentAsNullForTheOrdersOwn() {
+        assertEquals("""{"cartId":"bag","lineId":"149","addressId":null}""", Api.lineDestinationInput("bag", "149", null).toString())
+        assertEquals("""{"cartId":"bag","lineId":"149","addressId":7}""", Api.lineDestinationInput("bag", "149", 7).toString())
+        val answered = decode(Api.setLineDestination, "demo.commerce.cart.setDestination.full.json")!!
+        assertEquals(listOf("149", "150"), answered.items.map { it.lineId })
+        assertNull(answered.items.first().destination)
+    }
+
     /** The slowest of a store's bands is when its parcel is complete; a band nobody stated counts for nothing. */
     @Test fun theSlowestBandIsTheParcels() {
         val words = com.netlet.marketplace.ui.cart.SlotWords

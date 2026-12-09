@@ -107,6 +107,20 @@ object Api {
      * address of null is the order's own and no slot is a slot taken off,
      * both different from leaving them out.
      */
+    /**
+     * Where one line goes: a saved address, or back to the order's own with
+     * null, which has to be sent as null — built by hand, since the client
+     * leaves a null out.
+     */
+    val setLineDestination = Procedure.mutation("commerce.cart.setDestination", kotlinx.serialization.json.JsonObject.serializer(), Cart.serializer().nullable)
+
+    fun lineDestinationInput(cartId: String, lineId: String, addressId: Int?): kotlinx.serialization.json.JsonObject =
+        kotlinx.serialization.json.buildJsonObject {
+            put("cartId", kotlinx.serialization.json.JsonPrimitive(cartId))
+            put("lineId", kotlinx.serialization.json.JsonPrimitive(lineId))
+            put("addressId", addressId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        }
+
     val setStoreDelivery = Procedure.mutation("commerce.cart.setStoreDelivery", kotlinx.serialization.json.JsonObject.serializer(), Cart.serializer().nullable)
 
     fun storeDeliveryInput(cartId: String, vendorId: Int, change: com.netlet.marketplace.model.StoreDeliveryChange): kotlinx.serialization.json.JsonObject =

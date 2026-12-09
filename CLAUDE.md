@@ -16586,6 +16586,23 @@ keeps each parcel's line. `SlotWords` says a day on Kuwait's calendar
 local server as a guest, as the full bag was
 (`demo.commerce.cart.setStoreDelivery.full.json`), the bag then deleted.
 
+**A cart line's own door and a better price are rows of its menu**, as on
+the iPhone (`LineDestinationSheet` and `LinePriceSheet` in
+`ui/cart/CartParts.kt`, the iPhone's `lineAddressPicker` and
+`linePricePicker`): "Where it goes" for somebody signed in, since a guest has
+no address book — the order's main address first and ticked while the line
+goes there, the account's saved addresses (`Cart.addresses`), Add an
+address, a choice sent at once (`CartModel.setDestination`,
+`commerce.cart.setDestination`, its null sent as null, `lineDestinationInput`);
+and "Ask for a better price" only where the seller takes requests on that
+option (`offers.openOn`, asked per line while `priceOffers` is on) — the
+price request (`PriceRequestPanel`'s `embedded`, always open, with no card of
+its own) under the line's photo, name and what it is listed at. The line's
+"Going to …" and agreed-price badges open the same sheets. The demo's
+answers were recorded off the local server as a guest
+(`demo.commerce.cart.setDestination.full.json`,
+`demo.offers.openOn.full.json`, `demo.offers.mine.full.json`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

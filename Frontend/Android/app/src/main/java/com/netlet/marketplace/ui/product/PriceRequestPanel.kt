@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
  * waiting on, with Withdraw. A guest is offered the sign-in.
  */
 @Composable
-fun PriceRequestPanel(variant: ProductVariant) {
+fun PriceRequestPanel(variant: ProductVariant, embedded: Boolean = false, onSignIn: (() -> Unit)? = null) {
     val app = LocalApp.current
     val go = LocalGo.current
     val scope = rememberCoroutineScope()
@@ -79,6 +79,19 @@ fun PriceRequestPanel(variant: ProductVariant) {
     if (!open || variantId == null) return
 
     val standing = signedIn && held?.settled == false
+    // Inside a bag line's own sheet: always open, with no heading or card of its own.
+    if (embedded) {
+        when {
+            !signedIn -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(app.t("offers.signInFirst"), style = inter(14.sp, 700, Brand.ink))
+                Text(app.t("offers.signInWhy"), style = inter(13.sp, 400, Brand.body))
+                OutlineButton(app.t("header.signIn")) { onSignIn?.invoke() ?: go?.tab(Tab.PROFILE) }
+            }
+            standing -> StandingRequest(held!!) { scope.launch { load() } }
+            else -> AskForm(variantId, variant, held) { scope.launch { load() } }
+        }
+        return
+    }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Brand.surface)
             .border(1.dp, Brand.line, RoundedCornerShape(14.dp)).padding(14.dp).animateContentSize(),

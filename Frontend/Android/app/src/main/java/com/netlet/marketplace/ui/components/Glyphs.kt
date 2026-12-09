@@ -136,3 +136,16 @@ fun BoltGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size
     }
     drawPath(path, tint)
 }
+
+/** A price tag: asking for a better price. */
+@Composable
+fun TagGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) {
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Canvas(Modifier.size(size).scale(if (mirrored) -1f else 1f, 1f)) {
+        val path = Path().apply {
+            moveTo(u(3f), u(4.5f)); lineTo(u(3f), u(11f)); lineTo(u(13f), u(21f)); lineTo(u(21f), u(13f)); lineTo(u(11f), u(3f)); lineTo(u(4.5f), u(3f)); close()
+        }
+        drawPath(path, tint, style = line())
+        drawCircle(tint, radius = u(1.6f), center = Offset(u(7.5f), u(7.5f)))
+    }
+}

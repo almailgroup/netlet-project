@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,7 +62,9 @@ import com.netlet.marketplace.ui.components.PinGlyph
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.ShareGlyph
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.components.TagGlyph
 import com.netlet.marketplace.ui.components.TickGlyph
+import com.netlet.marketplace.ui.components.TruckGlyph
 import com.netlet.marketplace.ui.components.productLink
 import com.netlet.marketplace.ui.components.shareProduct
 import com.netlet.marketplace.ui.theme.Brand
@@ -181,7 +185,15 @@ internal fun DeliveryAddressCard(go: Go) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LineMenu(line: CartItem, title: String, onClose: () -> Unit, onRemove: () -> Unit, go: Go) {
+internal fun LineMenu(
+    line: CartItem,
+    title: String,
+    onClose: () -> Unit,
+    onRemove: () -> Unit,
+    go: Go,
+    onAddress: (() -> Unit)? = null,
+    onPrice: (() -> Unit)? = null,
+) {
     val app = LocalApp.current
     val context = LocalContext.current
     var wishing by remember { mutableStateOf(false) }
@@ -235,12 +247,103 @@ internal fun LineMenu(line: CartItem, title: String, onClose: () -> Unit, onRemo
             Spacer(Modifier.height(6.dp))
             if (productId != null) MenuRow({ BookmarkGlyph() }, app.t("cart.saveForLater")) { onClose(); later() }
             if (productId != null && app.session.user != null && app.isOn("wishlists")) MenuRow({ GiftGlyph() }, app.t("cart.moveToWishlist")) { wishing = true }
+            // Where this line goes, for somebody with an address book; a better price, where the seller takes requests.
+            onAddress?.let { open -> MenuRow({ TruckGlyph(18.dp, Brand.navy) }, app.t("address.lineShort")) { onClose(); open() } }
+            onPrice?.let { open -> MenuRow({ TagGlyph() }, app.t("offers.heading")) { onClose(); open() } }
             MenuRow({ ShareGlyph(Modifier.size(20.dp)) }, app.t("cart.shareItem")) {
                 onClose()
                 shareProduct(context, app.t("product.share", "name" to title), title, productLink(line.productHandle, app.memberCode?.code))
             }
             MenuRow({ BinGlyph(18.dp, Brand.danger) }, app.t("cart.removeFromCart"), danger = true) { onRemove() }
         }
+    }
+}
+
+/**
+ * Where one line goes (the web's `LineDestination`, the iPhone's
+ * `LineDestinationSheet`): every line goes where the order goes — the address
+ * in use, the cart's first card — until it is told otherwise here. The choice
+ * is the line's own (`commerce.setDestination`, kept on the bag's line and
+ * frozen on the order's), said on the line as "Going to …".
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LineDestinationSheet(line: CartItem, title: String, onClose: () -> Unit, go: Go) {
+    val app = LocalApp.current
+    val main = app.delivery.inUse
+    val current = line.destination?.id
+    val others = app.cart.cart?.addresses.orEmpty().filter { it.id != main?.id }
+    fun choose(id: Int?) {
+        onClose()
+        app.scope.launch { if (!app.cart.setDestination(line.lineId, id)) app.toast(app.t("cart.updateFailed")) }
+    }
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = Brand.surface) {
+        Column(Modifier.padding(bottom = 24.dp)) {
+            LineSheetHead(line, title, app.t("address.lineIntro"))
+            HorizontalDivider(color = Brand.cardLine)
+            Spacer(Modifier.height(6.dp))
+            DoorRow({ PinGlyph(18.dp, Brand.navy) }, app.t("address.orderAddress"), main?.label, current == null || current == main?.id) { choose(null) }
+            for (address in others) DoorRow({ PinGlyph(18.dp, Brand.navy) }, address.label, null, current == address.id) { choose(address.id) }
+            DoorRow({ Text("+", style = inter(20.sp, 600, Brand.navy)) }, app.t("address.add"), null, null) { onClose(); go.addresses() }
+        }
+    }
+}
+
+/**
+ * A better price for one line (the web's `LineDiscount`, the iPhone's
+ * `LineDiscountSheet`): the price request asked from the line — what the
+ * seller agrees is this shopper's price for that variant, so it lowers that
+ * line alone. A guest is offered the sign-in.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LinePriceSheet(line: CartItem, title: String, onClose: () -> Unit, go: Go) {
+    val app = LocalApp.current
+    val listed = line.agreedFrom ?: line.unitPrice
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = Brand.surface, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Text(app.t("offers.heading"), style = inter(18.sp, 700, Brand.ink), modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp).semantics { heading() })
+            LineSheetHead(line, title, app.t("offers.lineNote", "price" to app.money(listed)))
+            HorizontalDivider(color = Brand.cardLine)
+            Box(Modifier.padding(20.dp)) {
+                com.netlet.marketplace.ui.product.PriceRequestPanel(
+                    com.netlet.marketplace.model.ProductVariant(id = line.variantId, title = line.variantTitle, price = listed, availableForSale = true),
+                    embedded = true,
+                    onSignIn = { onClose(); go.tab(com.netlet.marketplace.ui.Tab.PROFILE) },
+                )
+            }
+        }
+    }
+}
+
+/** A line's sheet starts with what it is about: its photo, its name and a line saying what the sheet does. */
+@Composable
+private fun LineSheetHead(line: CartItem, title: String, note: String) {
+    Row(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        RemotePhoto(line.image?.url, null, Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Brand.surface))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = inter(15.sp, 700, Brand.navy), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(note, style = inter(12.sp, 400, Brand.muted))
+        }
+    }
+}
+
+/** One door a line may go to, ticked where it goes now. */
+@Composable
+private fun DoorRow(glyph: @Composable () -> Unit, text: String, note: String?, checked: Boolean?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) { if (checked != null) { role = Role.RadioButton; selected = checked } else role = Role.Button }
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { glyph() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text, style = inter(15.sp, 600, Brand.navy))
+            note?.takeIf { it.isNotBlank() }?.let { Text(it, style = inter(13.sp, 400, Brand.muted)) }
+        }
+        if (checked == true) TickGlyph(16.dp, Brand.navy)
     }
 }
 

@@ -2692,6 +2692,48 @@ class ShopScreensTest {
     }
 
     /**
+     * A line's own door and a better price (the iPhone's `lineAddressPicker`
+     * and `linePricePicker`): rows of its menu, for somebody with an address
+     * book and where the seller takes requests. The door sheet starts with the
+     * order's main address, ticked; choosing it is the server's answer. The
+     * price sheet is the price request, always open.
+     */
+    @Test fun lineSheetsEn() = lineSheets(Language.EN)
+
+    @Test fun lineSheetsAr() = lineSheets(Language.AR)
+
+    private fun lineSheets(language: Language) {
+        val app = model(language, withBag = true, variant = "full")
+        compose.setContent { NetLetApp(app, "cart") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.change")), timeoutMillis = 20_000)
+        val cushion = app.cart.cart!!.items.first { it.productHandle == "cushion-set" }.title(language)
+        val menu = app.t("cart.lineMenu", "name" to cushion)
+        compose.onNodeWithContentDescription(menu).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Where it goes, for a signed-in shopper; a better price, the seller taking requests on it.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.lineShort")), timeoutMillis = 5_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("offers.heading")), timeoutMillis = 10_000)
+        compose.onNodeWithText(app.t("address.lineShort")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.lineIntro")), timeoutMillis = 5_000)
+        compose.onAllNodesWithText(app.t("address.orderAddress"))[0].assertExists()
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/144-cart-line-door-${language.code}.png")
+        compose.onAllNodesWithText(app.t("address.orderAddress"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("address.lineIntro")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        assertEquals("the line went where the order goes", 0, compose.onAllNodesWithText(app.t("cart.updateFailed")).fetchSemanticsNodes().size)
+        // A better price, from the same menu.
+        compose.onNodeWithContentDescription(menu).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("offers.heading")), timeoutMillis = 10_000)
+        compose.onNodeWithText(app.t("offers.heading")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("offers.yourPrice")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("offers.lineNote", "price" to app.money(com.netlet.marketplace.core.Money(9_500))))[0].assertExists()
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/145-cart-line-price-${language.code}.png")
+    }
+
+    /**
      * A card's photo stepper at one: its minus is a bin, and it asks before the line leaves the bag.
      * It took the last one out at once, with no question. Cancel keeps it.
      */

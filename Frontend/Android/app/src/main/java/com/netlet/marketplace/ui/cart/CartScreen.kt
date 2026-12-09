@@ -228,6 +228,22 @@ private fun Line(line: CartItem, go: Go) {
     var refusal by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var choosingAddress by remember { mutableStateOf(false) }
+    var askingPrice by remember { mutableStateOf(false) }
+    // Whether the seller takes price requests on this line's option: the one
+    // question that decides whether its menu offers a better price.
+    var takesRequests by remember(line.variantId) { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(line.variantId, app.features) {
+        val id = line.variantId.toIntOrNull()
+        takesRequests = id != null && id > 0 && app.isOn("priceOffers") && try {
+            app.client.call(com.netlet.marketplace.net.OffersApi.openOn, com.netlet.marketplace.net.OffersApi.VariantIds(listOf(id))).contains(id)
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            false
+        }
+    }
+    // A guest has no address book, so a line's own door is for somebody signed in.
+    val hasBook = app.session.user != null
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         RemotePhoto(line.image?.url, null, Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Brand.surface).clickable { go.product(line.productHandle) })
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -243,7 +259,7 @@ private fun Line(line: CartItem, go: Go) {
                 ) { DotsGlyph(18.dp, Brand.navy) }
             }
             line.variantLabel?.let { Text(it, style = inter(12.sp, 400, Brand.muted)) }
-            LineBadges(line)
+            LineBadges(line, onGoing = { choosingAddress = true }.takeIf { hasBook }, onAgreed = { askingPrice = true })
             FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
@@ -262,7 +278,13 @@ private fun Line(line: CartItem, go: Go) {
             refusal?.let { Text(it, style = inter(12.sp, 500, Brand.danger)) }
         }
     }
-    if (menu) LineMenu(line, title, onClose = { menu = false }, onRemove = { menu = false; removing = true }, go = go)
+    if (menu) LineMenu(
+        line, title, onClose = { menu = false }, onRemove = { menu = false; removing = true }, go = go,
+        onAddress = { choosingAddress = true }.takeIf { hasBook },
+        onPrice = { askingPrice = true }.takeIf { takesRequests },
+    )
+    if (choosingAddress) LineDestinationSheet(line, title, onClose = { choosingAddress = false }, go = go)
+    if (askingPrice) LinePriceSheet(line, title, onClose = { askingPrice = false }, go = go)
     if (removing) RemoveFromCartQuestion(title, { removing = false }) {
         scope.launch {
             val done = app.cart.setQuantity(line.lineId, 0)
@@ -273,22 +295,25 @@ private fun Line(line: CartItem, go: Go) {
 
 /** What a line has that the line's price does not say: where it goes, and an agreed price. */
 @Composable
-private fun LineBadges(line: CartItem) {
+private fun LineBadges(line: CartItem, onGoing: (() -> Unit)?, onAgreed: () -> Unit) {
     val app = LocalApp.current
     val going = line.destination?.label?.takeIf { it.isNotBlank() }
     val agreed = line.agreedFrom.takeIf { line.priceReason != "member" }
     if (going == null && agreed == null) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        going?.let { Badge(app.t("address.sendingTo", "label" to "⁨$it⁩")) }
-        agreed?.let { Badge(app.t(if (line.agreedByStore == true) "offers.storeFrom" else "offers.agreedFrom", "price" to app.price(it))) }
+        // Each badge opens what it is about: where the line goes, and the agreed price.
+        going?.let { Badge(app.t("address.sendingTo", "label" to "⁨$it⁩"), onGoing) }
+        agreed?.let { Badge(app.t(if (line.agreedByStore == true) "offers.storeFrom" else "offers.agreedFrom", "price" to app.price(it)), onAgreed) }
     }
 }
 
 @Composable
-private fun Badge(text: String) {
+private fun Badge(text: String, onClick: (() -> Unit)? = null) {
     Text(
         text, style = inter(12.sp, 600, Brand.navy),
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.tint).padding(horizontal = 10.dp, vertical = 4.dp),
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.tint)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick).semantics { role = Role.Button } else Modifier)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
