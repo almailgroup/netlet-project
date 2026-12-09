@@ -15182,7 +15182,33 @@ money (`Notice.params`); "Your profile" is the name in two parts and the
 phone after a fixed "+965" (`LabeledField`'s `prefix`), each its own Save, and
 waits while the account is asked rather than leaving the page. A toast (the
 app's `toast`) is NetLet's white card with navy words under the header.
-Wishlists, the wallet, returns and preferences follow, then the portal.
+
+**Then the heart asks, as the web's does**: an empty one opens "Save this
+product" — Saved items or a wishlist, then a private or a public one
+(`HeartQuestion`, a sheet; `wishlists.wish`, made under "My private
+wishlist" if there is none) — and a guest choosing a wishlist is offered the
+sign-in; it fills for anything saved or on a list (`SavedModel.isHearted`,
+`wishedIds`), and a filled one on a list comes off every list after its
+question (`wishlists.unwish`). Saved items has a Wishlists tab (the public
+lists, then the private, each opening its page, where an item comes off after
+a question). **The Wallet** is the points with the coin, what they are worth
+spent and converted, what is held and until when, Convert behind its
+question (read again after any failure, the web's rule), and the history,
+each reason said by the web's own table (`REASON_LABEL`) and each signed
+figure isolated left to right, or Arabic drew "+899" as "899+".
+**Preferences** is the five notice groups from `rules.json`, each switch drawn
+only once the shopper's own choices are read, account and security always on,
+the email switch where the shop sends email, and the language.
+
+**The screen tests' effects run on a queued test dispatcher**
+(`createComposeRule(effectContext = StandardTestDispatcher())`): the default
+is unconfined, so a read resumed on the background thread that answered it
+and wrote its result there, and about one run in four that write was never
+drawn — the address book sat on its outline with its addresses read (logged,
+not guessed). On a phone the recomposer's dispatcher is the main thread's.
+**`Dispatchers.Main` does not override it**: the test rule keeps its own
+unless handed a test dispatcher. A test that times out keeps a picture of
+what the screen showed (`timeout-*.png`).
 
 **The screens are drawn on the JVM** (Robolectric, native graphics,
 Roborazzi): `ShopScreensTest` opens each one from the recordings in both

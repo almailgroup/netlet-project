@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,13 +97,19 @@ class Go(private val nav: NavHostController) {
     fun addresses() = nav.navigate("addresses")
     fun notices() = nav.navigate("notices")
     fun profileDetails() = nav.navigate("profile-details")
+    fun wishlist(id: Int) = nav.navigate("wishlist/$id")
+    fun wallet() = nav.navigate("wallet")
+    fun preferences() = nav.navigate("preferences")
     fun back() = nav.popBackStack()
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
 }
 
+/** The navigation, for a control drawn deep inside a page (the heart's sign-in). */
+val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
+
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details")
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -112,12 +119,12 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
         LocalLayoutDirection provides if (app.language.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         val nav = rememberNavController()
-        val go = Go(nav)
+        val go = remember(nav) { Go(nav) }
         LaunchedEffect(Unit) {
             app.cart.restore()
             app.session.restore()
         }
-        Box(Modifier.fillMaxSize().background(Brand.ground)) {
+        CompositionLocalProvider(LocalGo provides go) { Box(Modifier.fillMaxSize().background(Brand.ground)) {
             NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
                 composable(Tab.HOME.route) { HomeScreen(go) }
                 composable(Tab.CATEGORIES.route) { CategoriesScreen(go) }
@@ -132,6 +139,11 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("addresses") { com.netlet.marketplace.ui.account.AddressBookScreen(go) }
                 composable("notices") { com.netlet.marketplace.ui.account.NoticesScreen(go) }
                 composable("profile-details") { com.netlet.marketplace.ui.account.ProfileDetailsScreen(go) }
+                composable("wishlist/{id}", listOf(navArgument("id") { type = NavType.IntType })) { entry ->
+                    com.netlet.marketplace.ui.account.WishlistScreen(go, entry.arguments?.getInt("id") ?: 0)
+                }
+                composable("wallet") { com.netlet.marketplace.ui.account.WalletScreen(go) }
+                composable("preferences") { com.netlet.marketplace.ui.account.PreferencesScreen(go) }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
                     ProductScreen(go, entry.arguments?.getString("handle").orEmpty())
@@ -152,7 +164,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("order/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
             app.toastText?.let { text ->
@@ -163,7 +175,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 if (tab == current && route == tab.route) return@TabBar
                 go.tab(tab)
             }
-        }
+        } }
     }
 }
 

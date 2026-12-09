@@ -59,11 +59,25 @@ data class TabIconDrawing(
 @Serializable
 data class TabIcons(val strokeWidth: Double = 2.0, val size: Double = 28.0, val icons: Map<String, TabIconDrawing> = emptyMap())
 
+/** A group of notices a shopper turns on or off (`Shared/commerce/noticeCategories.ts`); no preference is always on. */
+@Serializable
+data class NoticeCategory(val id: String, val title: String, val body: String, val preference: String? = null)
+
+@Serializable
+data class NotificationKind(val kind: String, val label: String = "", val enabledByDefault: Boolean = true)
+
+@Serializable
+data class AccountRules(val noticeCategories: List<NoticeCategory> = emptyList(), val notificationKinds: List<NotificationKind> = emptyList())
+
+@Serializable
+data class SharedRules(val account: AccountRules = AccountRules())
+
 class Reference(
     val departments: List<Department>,
     val assets: SharedAssets,
     val tabIcons: TabIcons,
     val kuwait: com.netlet.marketplace.model.Kuwait,
+    val rules: SharedRules = SharedRules(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -87,6 +101,7 @@ class Reference(
                 assets = json.decodeFromString(text("assets.json")),
                 tabIcons = json.decodeFromString(text("tabIcons.json")),
                 kuwait = json.decodeFromString(text("kuwait.json")),
+                rules = json.decodeFromString(text("rules.json")),
             )
         }
     }

@@ -118,6 +118,7 @@ fun SavedScreen(go: Go) {
     val app = LocalApp.current
     val ids = app.saved.ids
     var state by remember { mutableStateOf<LoadState<SavedRead>>(LoadState.Loading) }
+    var wishlistsTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         val asked = ids
@@ -132,9 +133,15 @@ fun SavedScreen(go: Go) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { GridItemSpan(2) }) { PageTop(app.t("footer.savedItems"), go) }
+        item(span = { GridItemSpan(2) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PageTop(app.t("saved.andWishlists"), go)
+                com.netlet.marketplace.ui.components.TwoWaySwitch(app.t("footer.savedItems"), app.t("saved.tabWishlists"), wishlistsTab) { wishlistsTab = it }
+            }
+        }
         val current = state
-        when {
+        if (wishlistsTab) item(span = { GridItemSpan(2) }) { WishlistsTab(go) }
+        else when {
             app.saved.unread || current is LoadState.Failed -> item(span = { GridItemSpan(2) }) {
                 LoadFailed((current as? LoadState.Failed)?.error ?: ApiError.Offline(null), title = app.t("saved.loadFailed")) {
                     scope.launch { if (app.saved.unread) app.saved.adoptAccount(); load() }

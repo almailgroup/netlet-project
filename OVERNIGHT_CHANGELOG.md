@@ -1691,6 +1691,15 @@ themselves): clean but for one shift, below.
     products were still loading, and "Your profile" left the page if it was
     opened before the app knew who was signed in. Both are fixed, each with
     a test.
+198. **NetLet for Android: wishlists, the Wallet and Preferences.** The
+    heart now asks where a product goes — Saved items, or a private or
+    public wishlist — as the website's does; Saved items has a Wishlists
+    tab; the Wallet shows the NetLet points, what they are worth, Convert to
+    money and their history; Preferences has the five groups of
+    notifications and the language. Found while testing: the Arabic points
+    history drew "+899" as "899+" (fixed, with a test), and a screen test
+    that failed about one run in four, traced to the test setup rather than
+    the app and fixed there (0 failures in 15 runs after).
 
 ## Night of 18–19 November 2026
 

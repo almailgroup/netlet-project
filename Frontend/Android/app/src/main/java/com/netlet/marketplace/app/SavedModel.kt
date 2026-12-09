@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.netlet.marketplace.net.MoreAccountApi
 import com.netlet.marketplace.net.TrpcClient
+import com.netlet.marketplace.net.WishApi
 
 /**
  * The hearts. A guest's are kept on this phone; signed in they are the
@@ -15,6 +16,13 @@ import com.netlet.marketplace.net.TrpcClient
 class SavedModel(private val client: TrpcClient, private val prefs: SharedPreferences) {
     var ids by mutableStateOf(device())
         private set
+    /** Every product on the account's wishlists, once each, so a heart fills for those as well (`wishedIds`). */
+    var wished by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** The heart is filled for what is saved or on a wishlist. */
+    fun isHearted(productId: String) = productId in ids || productId in wished
+
     /** The account's list could not be read: said as that, never as "nothing saved". */
     var unread by mutableStateOf(false)
         private set
@@ -33,6 +41,7 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
             ids = list
             unread = false
             prefs.edit().remove(KEY).apply()
+            wished = runCatching { client.call(WishApi.wishedIds).toSet() }.getOrDefault(emptySet())
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             unread = true
@@ -42,7 +51,32 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
     fun signedOut() {
         signedIn = false
         ids = device()
+        wished = emptySet()
         unread = false
+    }
+
+    /** The heart's second answer: onto the account's oldest private or public list, made if there is none. */
+    suspend fun wish(productId: String, public: Boolean, title: String): com.netlet.marketplace.model.WishAnswer? = try {
+        client.call(WishApi.wish, WishApi.Wish(productId, if (public) "public" else "private", title)).also { wished = wished + productId }
+    } catch (failure: Throwable) {
+        if (failure is kotlinx.coroutines.CancellationException) throw failure
+        null
+    }
+
+    /** A filled heart on something on a list: off every list and out of Saved. */
+    suspend fun unwish(productId: String): Boolean = try {
+        client.call(WishApi.unwish, WishApi.Unwish(productId))
+        wished = wished - productId
+        ids = ids - productId
+        true
+    } catch (failure: Throwable) {
+        if (failure is kotlinx.coroutines.CancellationException) throw failure
+        false
+    }
+
+    /** After a list's item is taken off: read which products are still on a list. */
+    suspend fun rereadWished() {
+        runCatching { client.call(WishApi.wishedIds).toSet() }.getOrNull()?.let { wished = it }
     }
 
     /** Saves or unsaves, drawn at once and put back if the server refuses. */

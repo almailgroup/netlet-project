@@ -87,4 +87,28 @@ class RecordingsDecodeTest {
         decode(MoreAccountApi.details, "demo.customer.details.get.phone.json")
         decode(MoreAccountApi.saveDetails)
     }
+
+    @Test fun theWishlistsPointsAndSwitchesRecordingsDecode() {
+        assertTrue("lists", decode(com.netlet.marketplace.net.WishApi.mine).isNotEmpty())
+        assertTrue("list", decode(com.netlet.marketplace.net.WishApi.get).items.isNotEmpty())
+        assertTrue("wished", decode(com.netlet.marketplace.net.WishApi.wishedIds).isNotEmpty())
+        val points = decode(com.netlet.marketplace.net.WishApi.rewards)
+        assertEquals(7200, points.balance)
+        assertTrue("entries", points.entries.isNotEmpty())
+        decode(com.netlet.marketplace.net.WishApi.noticeSwitches, "demo.customer.notifications.list.json")
+        decode(com.netlet.marketplace.net.WishApi.channels)
+        decode(com.netlet.marketplace.net.WishApi.email)
+    }
+
+    /** Every points reason is said in words the dictionary has, in both languages. */
+    @Test fun everyPointsReasonHasItsWords() {
+        val assets = ApplicationProvider.getApplicationContext<Context>().assets
+        val book = com.netlet.marketplace.core.Phrasebook.read(
+            assets.open("dictionary.json").bufferedReader().use { it.readText() },
+            assets.open("plurals.json").bufferedReader().use { it.readText() },
+        )
+        for ((reason, key) in com.netlet.marketplace.ui.account.REASON_LABEL) {
+            for (language in Language.entries) assertTrue("$reason in ${language.code}", book.text(key, language) != key)
+        }
+    }
 }

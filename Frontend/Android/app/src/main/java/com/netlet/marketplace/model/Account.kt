@@ -188,3 +188,53 @@ data class ProfileDetails(
     val gender: String? = null,
     val birthday: String? = null,
 )
+
+@Serializable
+data class WishlistSummary(val id: Int, val title: String, val visibility: String, val itemCount: Int = 0, val phone: String? = null) {
+    val isPublic: Boolean get() = visibility == "public"
+}
+
+@Serializable
+data class WishlistDetail(val list: Head, val items: List<Item> = emptyList()) {
+    @Serializable data class Head(val id: Int, val title: String, val visibility: String, val ownerName: String? = null)
+    @Serializable data class Item(val id: Int, val productId: String, val note: String? = null, val quantity: Int = 1)
+}
+
+@Serializable
+data class WishAnswer(val listId: Int, val title: String, val created: Boolean = false)
+
+@Serializable
+data class UnwishAnswer(val lists: Int = 0)
+
+/** The account's NetLet points (`rewards.mine`): one point is one fils. */
+@Serializable
+data class Rewards(
+    val code: String,
+    val balance: Int,
+    val held: Int? = null,
+    val nextRelease: String? = null,
+    val spendValue: Money,
+    val cashOutValue: Money,
+    val cashOut: CashOut,
+    val minimumCashOut: Int,
+    val invited: Int = 0,
+    val qualified: Int = 0,
+    val entries: List<Entry> = emptyList(),
+) {
+    @Serializable data class CashOut(val ok: Boolean, val shortBy: Int? = null)
+    @Serializable data class Entry(
+        val id: Int,
+        val points: Int,
+        val reason: String,
+        val orderReference: String? = null,
+        val settledAt: String? = null,
+        val availableAt: String? = null,
+        val createdAt: String,
+    )
+}
+
+@Serializable
+data class NoticePreference(val kind: String, val enabled: Boolean)
+
+@Serializable
+data class NoticeChannels(val email: Boolean)

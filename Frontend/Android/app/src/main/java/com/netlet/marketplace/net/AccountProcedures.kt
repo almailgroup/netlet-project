@@ -87,3 +87,27 @@ object MoreAccountApi {
     val details = Procedure.query("customer.details.get", com.netlet.marketplace.model.ProfileDetails.serializer())
     val saveDetails = Procedure.mutation("customer.details.save", PhonePatch.serializer(), com.netlet.marketplace.model.ProfileDetails.serializer())
 }
+
+/** The wishlists, the points and the notice switches. */
+object WishApi {
+    @Serializable data class ListId(val listId: Int)
+    @Serializable data class ListItemId(val listId: Int, val itemId: Int)
+    @Serializable data class Wish(val productId: String, val visibility: String, val title: String)
+    @Serializable data class Unwish(val productId: String)
+    @Serializable data class NoticeSwitch(val kind: String, val enabled: Boolean)
+    @Serializable data class EmailChoice(val allows: Boolean)
+
+    val mine = Procedure.query("wishlists.mine", ListSerializer(com.netlet.marketplace.model.WishlistSummary.serializer()))
+    val get = Procedure.query("wishlists.get", ListId.serializer(), com.netlet.marketplace.model.WishlistDetail.serializer())
+    val removeItem = Procedure.mutation("wishlists.removeItem", ListItemId.serializer(), JsonElement.serializer())
+    val wish = Procedure.mutation("wishlists.wish", Wish.serializer(), com.netlet.marketplace.model.WishAnswer.serializer())
+    val wishedIds = Procedure.query("wishlists.wishedIds", ListSerializer(String.serializer()))
+    val unwish = Procedure.mutation("wishlists.unwish", Unwish.serializer(), com.netlet.marketplace.model.UnwishAnswer.serializer())
+    val rewards = Procedure.query("rewards.mine", com.netlet.marketplace.model.Rewards.serializer())
+    val cashOut = Procedure.mutation("rewards.cashOut", JsonElement.serializer())
+    val noticeSwitches = Procedure.query("customer.notifications.list", ListSerializer(com.netlet.marketplace.model.NoticePreference.serializer()))
+    val setNoticeSwitch = Procedure.mutation("customer.notifications.set", NoticeSwitch.serializer(), JsonElement.serializer())
+    val channels = Procedure.query("notifications.channels", com.netlet.marketplace.model.NoticeChannels.serializer())
+    val email = Procedure.query("notifications.email", Boolean.serializer())
+    val setEmail = Procedure.mutation("notifications.setEmail", EmailChoice.serializer(), JsonElement.serializer())
+}

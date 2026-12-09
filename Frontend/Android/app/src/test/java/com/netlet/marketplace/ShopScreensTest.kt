@@ -29,7 +29,16 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
 class ShopScreensTest {
-    @get:Rule val compose = createComposeRule()
+    /**
+     * The screens' effects resume on the test's own thread, as on a phone
+     * (the recomposer's main-thread dispatcher there): a queued test
+     * dispatcher, which the test clock runs. Left to the default, an
+     * unconfined one, a read resumed on the background thread that answered
+     * it and wrote its result there, and about one run in four that write was
+     * never drawn — the address book sat on its outline after its addresses
+     * had arrived.
+     */
+    @get:Rule val compose = createComposeRule(effectContext = kotlinx.coroutines.test.StandardTestDispatcher())
 
     private fun model(language: Language, withBag: Boolean = false, variant: String? = null): AppModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -39,10 +48,16 @@ class ShopScreensTest {
         return NetLetApplication.makeModel(context, demo = true, variant = variant)
     }
 
-    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, waitText: String? = null) {
+    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, waitText: ((AppModel) -> String)? = null) {
         val app = model(language, withBag, variant)
         compose.setContent { NetLetApp(app, start) }
-        compose.waitUntilAtLeastOneExists(hasText(waitText ?: app.t(waitFor), substring = true), timeoutMillis = 20_000)
+        try {
+            compose.waitUntilAtLeastOneExists(hasText(waitText?.invoke(app) ?: app.t(waitFor), substring = true), timeoutMillis = 20_000)
+        } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            // What the screen showed instead, so a failure says more than its timeout.
+            compose.onRoot().captureRoboImage("build/shots/timeout-${name}-${language.code}.png")
+            throw failure
+        }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/${name}-${language.code}.png")
     }
@@ -83,9 +98,9 @@ class ShopScreensTest {
 
     @Test fun signInAr() = shoot("09-sign-in", Language.AR, "profile", "auth.welcome")
 
-    @Test fun accountEn() = shoot("10-account", Language.EN, "profile", "account.myOrders", variant = "shopper")
+    @Test fun accountEn() = shoot("10-account", Language.EN, "profile", "account.myOrders", variant = "shopper", waitText = { it.t("notices.unread", "count" to 2) })
 
-    @Test fun accountAr() = shoot("10-account", Language.AR, "profile", "account.myOrders", variant = "shopper")
+    @Test fun accountAr() = shoot("10-account", Language.AR, "profile", "account.myOrders", variant = "shopper", waitText = { it.t("notices.unread", "count" to 2) })
 
     @Test fun ordersEn() = shoot("11-orders", Language.EN, "orders", "account.myOrders", variant = "shopper")
 
@@ -99,9 +114,9 @@ class ShopScreensTest {
 
     @Test fun checkoutAr() = shoot("13-checkout", Language.AR, "checkout", "checkout.payCod", withBag = true, variant = "shopper")
 
-    @Test fun savedEn() = shoot("14-saved", Language.EN, "saved", "footer.savedItems", variant = "shopper", waitText = "Wireless earbuds")
+    @Test fun savedEn() = shoot("14-saved", Language.EN, "saved", "footer.savedItems", variant = "shopper", waitText = { "Wireless earbuds" })
 
-    @Test fun savedAr() = shoot("14-saved", Language.AR, "saved", "footer.savedItems", variant = "shopper", waitText = "Wireless earbuds")
+    @Test fun savedAr() = shoot("14-saved", Language.AR, "saved", "footer.savedItems", variant = "shopper", waitText = { "Wireless earbuds" })
 
     @Test fun addressesEn() = shoot("15-addresses", Language.EN, "addresses", "address.add", variant = "shopper")
 
@@ -114,4 +129,16 @@ class ShopScreensTest {
     @Test fun profileEn() = shoot("17-profile", Language.EN, "profile-details", "profile.phoneTitle", variant = "shopper")
 
     @Test fun profileAr() = shoot("17-profile", Language.AR, "profile-details", "profile.phoneTitle", variant = "shopper")
+
+    @Test fun walletEn() = shoot("18-wallet", Language.EN, "wallet", "rewards.ledger", variant = "shopper")
+
+    @Test fun walletAr() = shoot("18-wallet", Language.AR, "wallet", "rewards.ledger", variant = "shopper")
+
+    @Test fun preferencesEn() = shoot("19-preferences", Language.EN, "preferences", "notify.cat.orders.title", variant = "shopper")
+
+    @Test fun preferencesAr() = shoot("19-preferences", Language.AR, "preferences", "notify.cat.orders.title", variant = "shopper")
+
+    @Test fun wishlistEn() = shoot("20-wishlist", Language.EN, "wishlist/24", "wish.removeConfirm", variant = "shopper")
+
+    @Test fun wishlistAr() = shoot("20-wishlist", Language.AR, "wishlist/24", "wish.removeConfirm", variant = "shopper")
 }
