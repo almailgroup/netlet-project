@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.portal
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
@@ -141,7 +142,7 @@ private fun GuideRow(app: AppModel, guide: AdminGuide, open: () -> Unit) {
                 )
             }
         }
-        Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(20.sp, 500, Brand.muted), modifier = Modifier.clearAndSetSemantics { })
+        Box(Modifier.clearAndSetSemantics { }) { ChevronGlyph(14.dp, Brand.muted) }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.product
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
@@ -269,16 +270,15 @@ private fun CatalogueReader(card: CatalogueCard) {
                     }
                 }
             }
-            val rtl = app.language.isRightToLeft
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                PageArrow(if (rtl) "›" else "‹", app.t("catalogue.previousPage"), enabled = pager.currentPage > 0) {
+                PageArrow(back = true, app.t("catalogue.previousPage"), enabled = pager.currentPage > 0) {
                     scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
                 }
                 Text(
                     app.t("catalogue.pageOf", "page" to (pager.currentPage + 1).toString(), "total" to shown.count.toString()),
                     style = inter(14.sp, 600, Brand.ink), modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                PageArrow(if (rtl) "‹" else "›", app.t("catalogue.nextPage"), enabled = pager.currentPage < shown.count - 1) {
+                PageArrow(back = false, app.t("catalogue.nextPage"), enabled = pager.currentPage < shown.count - 1) {
                     scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                 }
             }
@@ -287,14 +287,14 @@ private fun CatalogueReader(card: CatalogueCard) {
 }
 
 @Composable
-private fun PageArrow(glyph: String, name: String, enabled: Boolean, onClick: () -> Unit) {
+private fun PageArrow(back: Boolean, name: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(44.dp).clip(CircleShape).background(Brand.surface).border(1.dp, Brand.cardLine, CircleShape)
             .alpha(if (enabled) 1f else 0.35f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = name; role = Role.Button },
         contentAlignment = Alignment.Center,
-    ) { Text(glyph, style = inter(22.sp, 600, Brand.navy)) }
+    ) { ChevronGlyph(16.dp, Brand.navy, back = back) }
 }
 
 /** The catalogue's name, its size, and View and Download. */

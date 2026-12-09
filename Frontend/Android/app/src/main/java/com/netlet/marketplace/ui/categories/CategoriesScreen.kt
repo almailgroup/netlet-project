@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.ui.Go
-import com.netlet.marketplace.ui.SearchRow
+import com.netlet.marketplace.model.StoreCard
+import com.netlet.marketplace.net.Api
+import com.netlet.marketplace.ui.components.PageSearchRow
 import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.assetBitmap
 import com.netlet.marketplace.ui.home.DepartmentTile
@@ -63,11 +66,28 @@ fun CategoriesScreen(go: Go, startOpen: String? = null) {
     var open by rememberSaveable { mutableStateOf(startOpen) }
     val rows = departments.chunked(3)
     val list = rememberLazyListState()
+    // The page's own search: departments, subcategories and stores, never the shop's suggestions.
+    var term by rememberSaveable { mutableStateOf("") }
+    val searching = app.reference.search.queryWords(term).isNotEmpty()
+    var stores by remember { mutableStateOf<List<StoreCard>?>(null) }
+    var subCounts by remember { mutableStateOf<Map<String, Map<String, Int>>?>(null) }
     LaunchedEffect(app.language) { app.home.load(app.language) }
+    // The stores and the subcategories' counts are asked the first time the page is searched.
+    LaunchedEffect(searching, app.language) {
+        if (!searching) return@LaunchedEffect
+        if (stores == null) stores = runCatching { app.client.call(Api.stores, Api.StoreList(app.language.code, 200)) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; emptyList() }
+        if (subCounts == null) subCounts = runCatching { app.client.call(Api.subcategoryCounts) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; null }
+    }
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = shopFootRoom())) {
-        stickyHeader(key = "search") { SearchRow(go, topInset = true) }
+        stickyHeader(key = "search") { PageSearchRow(term, { term = it }, app.t("search.inCategories"), topInset = true) }
         item(key = "title") {
             Text(app.t("nav.categories"), style = inter(24.sp, 700, Brand.ink), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp))
+        }
+        if (searching) {
+            item(key = "results") {
+                CategoriesResults(term, stores, subCounts, go) { slug -> term = ""; open = slug }
+            }
+            return@LazyColumn
         }
         rows.forEachIndexed { index, row ->
             item(key = "row$index") {

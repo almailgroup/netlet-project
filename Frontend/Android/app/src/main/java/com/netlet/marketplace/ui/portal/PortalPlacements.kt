@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.portal
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -7,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,7 +132,7 @@ fun PortalPlacements(go: Go) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(app.t("ads.homeMoved") + " " + app.t("admin.sponsored"), style = inter(13.sp, 500, Brand.navy), modifier = Modifier.weight(1f))
-                Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(18.sp, 600, Brand.muted))
+                ChevronGlyph(12.dp, Brand.muted)
             }
         }
         AdWords.bookable(rules).forEach { slot ->
@@ -413,9 +415,9 @@ internal fun PlacementCalendarCard(productId: Int, slot: String, startsOn: Strin
                 Text(app.t("ads.rateLine", "rate" to shownAmount(app, data.dailyRate), "places" to data.capacity.toString()), style = inter(12.sp, 400, Brand.muted))
                 Text(app.t(if (anchor == null) "ads.calendarHint" else "ads.calendarPickEnd"), style = inter(13.sp, 400, Brand.muted))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlineButton(if (app.language.isRightToLeft) "›" else "‹", enabled = shown > 0) { monthIndex = shown - 1 }
+                    MonthArrow(back = true, enabled = shown > 0) { monthIndex = shown - 1 }
                     Text(monthName(key, app.language), style = inter(14.sp, 700, Brand.navy), textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    OutlineButton(if (app.language.isRightToLeft) "‹" else "›", enabled = shown < months.size - 1) { monthIndex = shown + 1 }
+                    MonthArrow(back = false, enabled = shown < months.size - 1) { monthIndex = shown + 1 }
                 }
                 val cells: List<PlacementCalendar.Day?> = List(AdWords.leadingBlanks(monthDays.firstOrNull()?.date)) { null } + monthDays
                 Row(Modifier.fillMaxWidth()) {
@@ -597,4 +599,17 @@ private fun weekdays(language: Language): List<String> {
 @Composable
 private fun Heading(title: String) {
     Text(title, style = inter(17.sp, 700, Brand.ink), modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+}
+
+/** The calendar's previous and next month: drawn chevrons, so an Arabic page's are not mirrored twice. */
+@Composable
+private fun MonthArrow(back: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val app = LocalApp.current
+    Box(
+        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Brand.surface)
+            .border(1.dp, Brand.navy.copy(alpha = 0.22f), androidx.compose.foundation.shape.CircleShape)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = app.t(if (back) "catalogue.previousPage" else "catalogue.nextPage") },
+        contentAlignment = Alignment.Center,
+    ) { ChevronGlyph(14.dp, if (enabled) Brand.navy else Brand.muted, back = back) }
 }

@@ -16894,6 +16894,38 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Each of four Android pages searches itself, as on the website and the
+iPhone** (`ui/components/PageSearch.kt`: `PageSearchField`, `PageSearchRow`,
+`PageSearchMissed`): Categories, the Deals page (and the refurbished section),
+the account and the cart each have a field that searches that page alone and
+never opens the shop's suggestions, every rule the shared one
+(`reference.search.textsMatch`, the shop's folding and synonyms). **Categories**
+(`CategoriesResults`) answers the departments by name, the subcategories by
+name and the words their products are called by — each saying which
+department it is in, with its count — and the stores by either name (the
+stores and the subcategories' counts asked the first time the page is
+searched); a department found opens the page on it, its list unfolded.
+**Deals** and **refurbished** narrow what they hold by the product search's own
+score, the count line saying "Deals matching …: n". **The account**
+(`AccountSearch`, the exported `ACCOUNT_PLACES`, on the shared test's cases in
+`AccountSearchTest`) is every place answering the words in either language,
+each a row saying which page it is on; the language, the currency, the
+seller's door and Sign out drawn as the page draws them; places Android has no
+page for (the saved cards, storage, haptics, the country) left out before
+matching, so "nothing here matches" is true, with no shop-wide search. **The
+cart's** field shows from five lines or once words are typed
+(`SEARCH_FROM`) and narrows each store's lines by `cartLineMatches`, Saved for
+later put away meanwhile. **An onward or back chevron is drawn, never typed**
+(`ChevronGlyph`, which takes `back`): "‹" and "›" are mirrored by the text's
+own layout on an Arabic page, and fifteen places also swapped them by
+language, so on the Arabic account, wallet, invoices, an order's tracker pill,
+the refurbished card, the portal's tiles, the placements calendar and the
+catalogue's page arrows every one pointed the wrong way; `TextChevronsTest`
+fails on a swapped text chevron ("←" and "→" are not mirrored and may be
+swapped). **In Arabic the Categories results' heading ("الأقسام") is the
+page's own title**, so a test waits for the grid's tiles to go, not for the
+heading.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

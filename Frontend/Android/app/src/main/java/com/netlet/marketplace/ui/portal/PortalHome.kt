@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.portal
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -338,7 +339,7 @@ private fun Waiting(tiles: List<WaitingTile>, go: Go, allClear: String) {
                     Text(tile.value.toString(), style = inter(14.sp, 700, Brand.navy))
                 }
                 Text(app.t(tile.label), style = inter(15.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
-                if (opens) Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(20.sp, 500, Brand.muted))
+                if (opens) ChevronGlyph(14.dp, Brand.muted)
             }
         }
     }
@@ -379,7 +380,7 @@ internal fun PortalMenu(actor: SellerIdentity, go: Go) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(app.t(link.label), style = inter(15.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
-                            Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(20.sp, 500, Brand.muted))
+                            ChevronGlyph(14.dp, Brand.muted)
                         }
                     }
                 }

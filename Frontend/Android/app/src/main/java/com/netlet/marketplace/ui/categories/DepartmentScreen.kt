@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +40,8 @@ import com.netlet.marketplace.ui.SearchRow
 import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.components.PageSearchMissed
+import com.netlet.marketplace.ui.components.PageSearchRow
 import com.netlet.marketplace.ui.components.ProductCard
 import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.ui.components.Skeleton
@@ -88,6 +91,13 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
         }
     }
     LaunchedEffect(slug, sub, language, refurbished, brand) { load() }
+    // The Deals page and the refurbished section each search themselves, narrowing what they hold.
+    val searchesItself = dealsOnly || refurbished
+    var pageTerm by rememberSaveable(slug, dealsOnly, refurbished) { mutableStateOf("") }
+    val pageWords = if (searchesItself) app.reference.search.queryWords(pageTerm) else emptyList()
+    val shownState: LoadState<List<Product>> = (state as? LoadState.Loaded)?.let { loaded ->
+        if (pageWords.isEmpty()) loaded else LoadState.Loaded(loaded.data.filter { app.reference.search.score(app.reference.search.doc(it), pageWords) > 0 })
+    } ?: state
     // The refurbished section's departments, each with how much is refurbished in it.
     var summary by remember { mutableStateOf(app.home.refurbishedSummary) }
     LaunchedEffect(refurbished) {
@@ -125,11 +135,27 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
     ) {
         item(span = { GridItemSpan(2) }) {
             Column(Modifier.padding(horizontal = 0.dp)) {
-                SearchRowFull(go, onBack = if (dealsOnly) null else ({ go.back() }))
+                if (searchesItself) {
+                    PageSearchRow(
+                        pageTerm, { pageTerm = it }, app.t(if (dealsOnly) "search.inDeals" else "search.inRefurbished"),
+                        onBack = if (dealsOnly) null else ({ go.back() }), topInset = true, horizontal = 0.dp,
+                    )
+                } else {
+                    SearchRowFull(go, onBack = { go.back() })
+                }
                 Text(title, style = inter(24.sp, 700, Brand.ink), modifier = Modifier.padding(top = 4.dp))
-                state.value?.let { products ->
+                shownState.value?.let { products ->
+                    val term = pageTerm.trim()
                     Text(
-                        when (products.size) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to products.size) },
+                        when {
+                            pageWords.isNotEmpty() -> app.t(
+                                if (dealsOnly) "deals.searchShown" else "refurbished.searchShown",
+                                "term" to "\u2068$term\u2069", "count" to products.size,
+                            )
+                            products.size == 0 -> app.t("browse.countNone")
+                            products.size == 1 -> app.t("browse.countOne")
+                            else -> app.t("browse.countMany", "count" to products.size)
+                        },
                         style = inter(13.sp, 400, Brand.muted),
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
                     )
@@ -171,9 +197,12 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 com.netlet.marketplace.ui.store.StoresSellingRow(stores, go, Modifier.padding(bottom = 4.dp))
             }
         }
-        when (val current = state) {
+        when (val current = shownState) {
             is LoadState.Loaded -> {
-                if (current.data.isEmpty() && refurbished) {
+                if (current.data.isEmpty() && pageWords.isNotEmpty()) {
+                    // The page's own search found nothing here: say so, and offer the whole shop.
+                    item(span = { GridItemSpan(2) }) { PageSearchMissed(pageTerm.trim(), go) }
+                } else if (current.data.isEmpty() && refurbished) {
                     // Nothing refurbished yet: the section is not a filter the shopper set.
                     item(span = { GridItemSpan(2) }) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {

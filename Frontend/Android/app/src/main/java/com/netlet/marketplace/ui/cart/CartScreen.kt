@@ -59,6 +59,8 @@ import com.netlet.marketplace.model.BagGroup
 import com.netlet.marketplace.model.Cart
 import com.netlet.marketplace.model.CartDeliveryLine
 import com.netlet.marketplace.model.CartItem
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
@@ -115,6 +117,12 @@ fun CartScreen(go: Go) {
             }
             SavedHeart(go)
         }
+        // The cart searches itself: from five lines, or once words are typed, its own lines narrowed.
+        var term by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        val searching = app.reference.search.queryWords(term).isNotEmpty()
+        if (cart != null && !cart.isEmpty && (cart.items.size >= SEARCH_FROM || term.isNotEmpty())) {
+            com.netlet.marketplace.ui.components.PageSearchField(term, { term = it }, app.t("search.inCart"))
+        }
         when {
             model.unread && cart == null -> Message(app.t("cart.loadFailed"), app.t("common.loadFailedNote"), app.t("home.refreshCatalog")) { scope.launch { model.restore() } }
             cart == null || cart.isEmpty -> {
@@ -123,9 +131,22 @@ fun CartScreen(go: Go) {
             }
             else -> {
                 DeliveryAddressCard(go)
-                val groups = BagGroup.groups(cart)
+                // While searching, each store keeps only its lines that answer, and a store with none is not drawn.
+                val matches = { item: CartItem -> !searching || cartLineMatches(app.reference.search, item, term) }
+                val found = cart.items.count(matches)
+                if (searching) {
+                    Text(
+                        app.t("cart.searchShown", "term" to "\u2068${term.trim()}\u2069", "count" to found),
+                        style = inter(14.sp, 700, Brand.navy),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                if (found == 0) com.netlet.marketplace.ui.components.PageSearchMissed(term.trim(), go, shopWide = false)
+                val groups = BagGroup.groups(cart)?.mapNotNull { group ->
+                    group.items.filter(matches).takeIf { it.isNotEmpty() }?.let { group.copy(items = it) }
+                }
                 if (groups != null) for (group in groups) StoreCard(group, go)
-                else LinesCard(cart.items, go)
+                else cart.items.filter(matches).takeIf { it.isNotEmpty() }?.let { LinesCard(it, go) }
                 Summary(cart, model.syncing)
                 Text(app.t("cart.checkoutNote"), style = inter(13.sp, 400, Brand.body))
                 // Checkout's words are navy on the brand orange (4.65:1), the shop's rule.
@@ -141,7 +162,7 @@ fun CartScreen(go: Go) {
                         .semantics { role = Role.Button }.padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.navy)) }
-                SavedForLaterRow(go)
+                if (!searching) SavedForLaterRow(go)
             }
         }
     }
@@ -153,6 +174,16 @@ fun CartScreen(go: Go) {
         ) { cart?.let { CheckoutBar(it, model.syncing) { go.checkout() } } }
     }
 }
+
+/** The cart's own search shows from this many lines; a short bag is not pushed down by a field with nothing to search. */
+internal const val SEARCH_FROM = 5
+
+/** A line answers the cart's search by its name in either language, its option, its set and its store — the web's `matches`. */
+internal fun cartLineMatches(search: com.netlet.marketplace.core.SearchRank, item: CartItem, term: String): Boolean =
+    search.textsMatch(
+        listOf(item.productTitle, item.productTitleAr, item.variantTitle, item.bundleName, item.vendor?.name, item.vendor?.nameAr),
+        term,
+    )
 
 /**
  * The total and Checkout over the tab bar while the page's own Checkout is out

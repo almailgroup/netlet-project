@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -197,7 +198,7 @@ private fun BandPill(act: BandAct) {
         )
         if (act == BandAct.TRACK) {
             Spacer(Modifier.width(4.dp))
-            Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(15.sp, 800, Color.White))
+            ChevronGlyph(11.dp, Color.White)
         }
     }
 }

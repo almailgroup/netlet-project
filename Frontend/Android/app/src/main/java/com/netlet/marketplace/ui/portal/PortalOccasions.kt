@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.portal
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -205,7 +206,7 @@ private fun OccasionCard(app: AppModel, row: AdminOccasion, open: () -> Unit) {
                 Text(app.t("occasions.needsMore", "have" to row.has.toString(), "floor" to Shelves.FLOOR.toString()), style = inter(12.sp, 600, Brand.accentInk))
             }
         }
-        Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(20.sp, 500, Brand.muted), modifier = Modifier.clearAndSetSemantics { })
+        Box(Modifier.clearAndSetSemantics { }) { ChevronGlyph(14.dp, Brand.muted) }
     }
 }
 

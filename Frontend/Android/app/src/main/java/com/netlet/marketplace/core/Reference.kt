@@ -98,7 +98,13 @@ data class AccountRules(
     /** How long a gift claimed off somebody's list is held, and the longest name a giver may show (`Shared/commerce/wishlist.ts`). */
     val claimHoldDays: Int = 14,
     val giverNameMax: Int = 60,
+    /** Every place on the account a shopper looks for, its name, its page and the words it answers to (`ACCOUNT_PLACES`). */
+    val accountPlaces: List<AccountPlace> = emptyList(),
 )
+
+/** One place on the account the page's own search finds: what it is called, where it is, and what it needs to be shown. */
+@Serializable
+data class AccountPlace(val id: String, val label: String, val within: String? = null, val words: List<String> = emptyList(), val needs: String? = null)
 
 @Serializable
 data class SharedRules(

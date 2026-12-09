@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -427,7 +428,7 @@ fun OrderDocumentsList(documents: List<OrderDocument>, open: (String) -> Unit) {
                     app.t(if (document.isCredit) "invoice.creditNoteNumber" else "invoice.invoiceNumber", "number" to ltr(document.number)),
                     style = inter(14.sp, 600, Brand.navy), modifier = Modifier.weight(1f),
                 )
-                Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(18.sp, 500, Brand.muted))
+                ChevronGlyph(12.dp, Brand.muted)
             }
         }
     }

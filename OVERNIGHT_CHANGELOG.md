@@ -2281,6 +2281,33 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 288 — Android: each page's own search, and the Arabic arrows
+
+- **Four Android pages search themselves, as on the website and the iPhone.**
+  Each search covers that page alone and never opens the shop's suggestions:
+  - **Categories** finds departments, subcategories (by name or by what
+    their products are called, saying which department each is in) and
+    stores. A department found opens the page on it.
+  - **Deals and refurbished** narrow what they show and say how many match.
+  - **Your account** finds any place on it, in either language: "password"
+    finds the password, saying it is in Your profile.
+  - **The cart** gets the box from five lines, or once words are typed, and
+    narrows each store's lines.
+  Words nothing answers say so, and Categories and Deals offer the whole
+  shop's search for the same words.
+- **Arrows on Arabic Android pages pointed the wrong way, and now don't.**
+  The "next" arrows on account rows, the wallet, invoices, an order's
+  tracker, the refurbished card and the portal's tiles, and the previous/next
+  arrows on the placements calendar and a catalogue's pages, were text
+  arrows that Arabic text layout mirrors by itself, while the code swapped
+  them too. They are drawn now, and a test fails if a swapped text arrow
+  comes back (it finds 15 in the old code, none now).
+- Tests: the account search on the shared test's own cases, the cart line's
+  rule, and screen tests of all four searches in both languages.
+- The affiliate joining test now waits 20 seconds for the products paying
+  extra, as long as the step before it: ten ran out once while the whole
+  suite of 844 tests ran, though the page asks for them straight away.
+
 ### 287 — Android: Edit order
 
 - **An opened order on Android is edited as on the iPhone and the website.**

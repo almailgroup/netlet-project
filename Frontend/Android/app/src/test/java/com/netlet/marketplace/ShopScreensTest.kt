@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isRoot
 import com.netlet.marketplace.model.line
 import androidx.compose.ui.test.hasAnyAncestor
@@ -2296,7 +2298,8 @@ class ShopScreensTest {
         val app = model(language, variant = "joining")
         compose.setContent { NetLetApp(app, "affiliate") }
         compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.joinNow")), timeoutMillis = 20_000)
-        compose.waitUntilAtLeastOneExists(hasText("Gadget"), timeoutMillis = 10_000)
+        // The products paying extra are their own read; under the whole suite's load ten seconds once ran out.
+        compose.waitUntilAtLeastOneExists(hasText("Gadget"), timeoutMillis = 20_000)
         compose.onRoot().captureRoboImage("build/shots/42-affiliate-join-${language.code}.png")
         swipeUntilNearTop(app.t("affiliate.displayName"))
         compose.onNodeWithText(app.t("affiliate.joinNow")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
@@ -2811,6 +2814,106 @@ class ShopScreensTest {
     @Test fun refurbishedSectionEn() = refurbishedSection(Language.EN)
 
     @Test fun refurbishedSectionAr() = refurbishedSection(Language.AR)
+
+    /**
+     * Each page searches itself (the iPhone's and the website's): Categories finds a
+     * department and the store named for it, and a department found opens the page on it.
+     */
+    private fun categoriesSearch(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "categories") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("search.inCategories")), timeoutMillis = 20_000)
+        val electronics = app.t("category.electronics")
+        compose.onAllNodesWithContentDescription(app.t("search.inCategories"))[0].performTextInput(electronics)
+        // The grid's tiles give way to the results (in Arabic the results' heading is the page's own title, "الأقسام").
+        compose.waitUntilDoesNotExist(hasContentDescription(app.t("categories.opensSubcategories"), substring = true), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("categories.resultsDepartments")), timeoutMillis = 10_000)
+        if (language == Language.EN) compose.waitUntilAtLeastOneExists(hasText("Acme Electronics"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/176-categories-search-${language.code}.png")
+        // The department found opens the page on it: the search put away and its subcategories unfolded.
+        compose.onAllNodes(hasText(electronics) and hasClickAction() and !hasSetTextAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("home.viewAll")), timeoutMillis = 10_000)
+        // Words nothing here answers say so, with the whole shop a press away.
+        compose.onAllNodesWithContentDescription(app.t("search.inCategories"))[0].performTextInput("zzqx")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("search.pageNoMatch", "term" to "zzqx")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("search.wholeShop", "term" to "zzqx"))[0].assertExists()
+    }
+
+    @Test fun categoriesSearchEn() = categoriesSearch(Language.EN)
+
+    @Test fun categoriesSearchAr() = categoriesSearch(Language.AR)
+
+    /** The Deals page narrows its deals by the words, and says how many answer. */
+    private fun dealsSearch(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "deals") }
+        compose.waitUntilAtLeastOneExists(hasText("Medjool dates 1 kg"), timeoutMillis = 20_000)
+        val box = compose.onAllNodesWithContentDescription(app.t("search.inDeals"))[0]
+        box.performTextInput("medjool")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("deals.searchShown", "term" to "\u2068medjool\u2069", "count" to 1)), timeoutMillis = 10_000)
+        compose.onAllNodesWithText("Medjool dates 1 kg")[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/177-deals-search-${language.code}.png")
+        box.performTextClearance()
+        box.performTextInput("zzqx")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("search.pageNoMatch", "term" to "zzqx")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText("Medjool dates 1 kg").assertCountEquals(0)
+    }
+
+    @Test fun dealsSearchEn() = dealsSearch(Language.EN)
+
+    @Test fun dealsSearchAr() = dealsSearch(Language.AR)
+
+    /** The refurbished section searches itself too. */
+    @Test fun refurbishedSearch() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "refurbished") }
+        compose.waitUntilAtLeastOneExists(hasText("Tablet 11 inch"), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("search.inRefurbished"))[0].performTextInput("zzqx")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("search.pageNoMatch", "term" to "zzqx")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText("Tablet 11 inch").assertCountEquals(0)
+    }
+
+    /**
+     * The account searches its own places: the password first, saying it is in
+     * Your profile, and a press opens Your profile. Words nothing answers say so,
+     * with no shop-wide search — the shop does not sell a password.
+     */
+    private fun accountSearch(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("search.inAccount")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("search.inAccount"))[0].performTextInput(app.t("account.password"))
+        val within = app.t("search.within", "place" to app.t("account.sectionProfile"))
+        compose.waitUntilAtLeastOneExists(hasText(within), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("account.myOrders")).assertCountEquals(0)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/178-account-search-${language.code}.png")
+        compose.onAllNodes(hasText(app.t("account.password"), substring = true) and hasClickAction() and !hasSetTextAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("profile.nameTitle")), timeoutMillis = 10_000)
+    }
+
+    @Test fun accountSearchEn() = accountSearch(Language.EN)
+
+    @Test fun accountSearchAr() = accountSearch(Language.AR)
+
+    @Test fun anAccountSearchThatFindsNothingSaysSoWithNoShopSearch() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("search.inAccount")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("search.inAccount"))[0].performTextInput("zzqx")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("search.pageNoMatch", "term" to "zzqx")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("search.wholeShop", "term" to "zzqx")).assertCountEquals(0)
+    }
+
+    /** A short bag is not pushed down by a field with nothing to search. */
+    @Test fun aShortCartHasNoSearchField() {
+        val app = model(Language.EN, withBag = true, variant = "full")
+        compose.setContent { NetLetApp(app, "cart") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.subtotal"), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("search.inCart")).assertCountEquals(0)
+    }
 
     /** Categories leads to the refurbished section while it holds something; the home page has its shelf. */
     @Test fun theRefurbishedSectionIsReachedFromCategoriesAndHome() {

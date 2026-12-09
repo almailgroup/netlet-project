@@ -109,6 +109,6 @@ fun RefurbishedEntry(modifier: Modifier = Modifier, onOpen: () -> Unit) {
             Text(title, style = inter(16.sp, 800, Brand.renewed))
             Text(note, style = inter(14.sp, 400, Brand.renewed))
         }
-        Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(20.sp, 700, Brand.renewed))
+        ChevronGlyph(14.dp, Brand.renewed)
     }
 }

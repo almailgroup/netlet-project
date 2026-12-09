@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -108,16 +110,9 @@ private fun AccountHome(go: Go) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(app.t("header.accountMenu"), style = inter(24.sp, 700, Brand.ink))
-        Row(Panel.clickable { go.profileDetails() }, verticalAlignment = Alignment.CenterVertically) {
-            // The photo, or the default avatar — never the initials, on the owner's word.
-            ProfileAvatar(56.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                user.name?.let { Text(it, style = inter(18.sp, 700, Brand.ink)) }
-                (user.email ?: user.phone)?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
-            }
-        }
-        MembershipCard(user.id)
+        // The account searches itself: every place on it answering the words, never the shop's suggestions.
+        var term by rememberSaveable { mutableStateOf("") }
+        com.netlet.marketplace.ui.components.PageSearchField(term, { term = it }, app.t("search.inAccount"))
         var unread by remember { mutableStateOf(0) }
         var supportUnread by remember { mutableStateOf(0) }
         // Price requests is a row only for somebody who has one: for anybody else it opens an empty page.
@@ -132,6 +127,29 @@ private fun AccountHome(go: Go) {
             standingOrders = runCatching { app.client.call(com.netlet.marketplace.net.SubscriptionsApi.mine).size }.getOrDefault(0)
             if (!app.isOn("autoPurchase")) autoPlans = runCatching { app.client.call(com.netlet.marketplace.net.AutoPurchaseApi.mine).plans.size }.getOrDefault(0)
         }
+        if (app.reference.search.queryWords(term).isNotEmpty()) {
+            AccountSearchResults(term, go, signOut = { asking = true }) { needs ->
+                when (needs) {
+                    "offers" -> priceRequests > 0
+                    "subscriptions" -> standingOrders > 0
+                    "auto-purchase" -> app.isOn("autoPurchase") || autoPlans > 0
+                    "affiliate" -> app.memberCode?.joined == true || app.isOn("affiliates")
+                    "frequent" -> true
+                    else -> false
+                }
+            }
+            return@Column
+        }
+        Row(Panel.clickable { go.profileDetails() }, verticalAlignment = Alignment.CenterVertically) {
+            // The photo, or the default avatar — never the initials, on the owner's word.
+            ProfileAvatar(56.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                user.name?.let { Text(it, style = inter(18.sp, 700, Brand.ink)) }
+                (user.email ?: user.phone)?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
+            }
+        }
+        MembershipCard(user.id)
         Column(Panel) {
             AccountRow(app.t("account.myOrders")) { go.orders() }
             AccountRow(app.t("orders.viewReturns")) { go.returns() }
@@ -219,7 +237,7 @@ private fun SellerCard(go: Go) {
                 Text(app.t("seller.becomeTitle"), style = inter(16.sp, 700, Brand.navy))
                 Text(app.t("seller.becomeBody"), style = inter(13.sp, 400, Brand.muted))
             }
-            Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(18.sp, 600, Brand.muted))
+            ChevronGlyph(12.dp, Brand.muted)
         }
         return
     }
@@ -264,16 +282,71 @@ private fun HelpAndInformation(go: Go) {
 
 /** One row of the account's card: its name, what is waiting, and a chevron that turns with the page. */
 @Composable
-private fun AccountRow(label: String, count: String? = null, last: Boolean = false, onClick: () -> Unit) {
+private fun AccountRow(label: String, count: String? = null, last: Boolean = false, note: String? = null, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = inter(16.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
+        if (note == null) {
+            Text(label, style = inter(16.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
+        } else {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = inter(16.sp, 600, Brand.ink))
+                Text(note, style = inter(13.sp, 400, Brand.muted))
+            }
+        }
         count?.let { Text(it, style = inter(13.sp, 600, Brand.navy), modifier = Modifier.padding(horizontal = 8.dp)) }
-        Text(if (LocalApp.current.language.isRightToLeft) "‹" else "›", style = inter(18.sp, 600, Brand.muted))
+        ChevronGlyph(12.dp, Brand.muted)
     }
     if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
+}
+
+/**
+ * The account searched — the iPhone's `AccountSearchResults`: every place
+ * answering the words (`AccountSearch`, over the exported `ACCOUNT_PLACES`),
+ * each a row opening it and saying which page it is on; the language and the
+ * currency, the seller's door and signing out are drawn as the page draws
+ * them, each doing its work in place. Places this app has no page for (the
+ * saved cards, storage, haptics, the country) are left out before matching, so
+ * nothing found is said truthfully, with no shop-wide search: the shop does
+ * not sell a password.
+ */
+@Composable
+private fun AccountSearchResults(term: String, go: Go, signOut: () -> Unit, has: (String) -> Boolean) {
+    val app = LocalApp.current
+    val opens: Map<String, () -> Unit> = mapOf(
+        "orders" to go::orders, "returns" to go::returns, "saved" to { go.saved() }, "wishlists" to { go.saved(wishlists = true) },
+        "frequent" to go::frequent, "wallet" to go::wallet, "points" to go::wallet, "notifications" to go::notices,
+        "profile" to go::profileDetails, "name" to go::profileDetails, "email" to go::profileDetails, "phone" to go::profileDetails,
+        "password" to go::profileDetails, "about" to go::profileDetails, "photo" to go::profileDetails, "deleteAccount" to go::profileDetails,
+        "addresses" to go::addresses, "offers" to go::priceRequests, "subscriptions" to go::subscriptions, "auto-purchase" to go::autoPurchases,
+        "preferences" to go::preferences, "noticeSettings" to go::preferences, "history" to go::history, "help" to go::helpCentre,
+        "affiliate" to go::affiliate,
+    )
+    val drawnInPlace = setOf("currency", "language", "selling", "signOut")
+    val places = app.reference.rules.account.accountPlaces.filter { it.id in opens || it.id in drawnInPlace }
+    val found = com.netlet.marketplace.model.AccountSearch.matching(app.reference.search, term, places, has) { key, language -> app.tIn(language, key) }
+    val rows = found.filter { it.id in opens }
+    if (found.isEmpty()) com.netlet.marketplace.ui.components.PageSearchMissed(term.trim(), go, shopWide = false)
+    if (rows.isNotEmpty()) {
+        Column(Panel.semantics { contentDescription = app.t("account.searchFound") }) {
+            rows.forEachIndexed { index, place ->
+                AccountRow(
+                    app.t(place.label),
+                    note = place.within?.let { app.t("search.within", "place" to app.t(it)) },
+                    last = index == rows.lastIndex,
+                ) { opens[place.id]?.invoke() }
+            }
+        }
+    }
+    if (found.any { it.id == "language" }) LanguageCard()
+    if (found.any { it.id == "currency" }) CurrencyCard()
+    if (found.any { it.id == "selling" }) SellerCard(go)
+    if (found.any { it.id == "signOut" }) {
+        Row(Panel.clickable(onClick = signOut)) {
+            Text(app.t("header.signOut"), style = inter(16.sp, 600, Brand.danger))
+        }
+    }
 }
 
 private val Panel: Modifier

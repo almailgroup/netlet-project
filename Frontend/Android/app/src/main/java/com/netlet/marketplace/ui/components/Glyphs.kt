@@ -92,10 +92,15 @@ fun TickGlyph(size: Dp = 14.dp, tint: Color = Brand.success) = Canvas(Modifier.s
     drawPath(path, tint, style = line(2.6f))
 }
 
-/** A chevron pointing onward: right on an English page, left on an Arabic one. */
+/**
+ * A chevron pointing onward — right on an English page, left on an Arabic one
+ * — or back with [back]. Drawn, never the text "‹" or "›": those are mirrored
+ * by the text's own layout on an Arabic page, so code that also swapped them by
+ * language pointed every one the wrong way (`TextChevronsTest`).
+ */
 @Composable
-fun ChevronGlyph(size: Dp = 12.dp, tint: Color = Brand.muted) {
-    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+fun ChevronGlyph(size: Dp = 12.dp, tint: Color = Brand.muted, back: Boolean = false) {
+    val mirrored = (LocalLayoutDirection.current == LayoutDirection.Rtl) != back
     Canvas(Modifier.size(size).scale(if (mirrored) -1f else 1f, 1f)) {
         val path = Path().apply { moveTo(u(9f), u(5f)); lineTo(u(16f), u(12f)); lineTo(u(9f), u(19f)) }
         drawPath(path, tint, style = line(2.4f))

@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -134,7 +135,7 @@ fun WishlistsTab(go: Go) {
                                 Text(list.title, style = inter(16.sp, 600, Brand.navy))
                                 Text(if (list.itemCount == 1) app.t("wish.itemCountOne") else app.t("wish.itemCount", "count" to list.itemCount), style = inter(13.sp, 400, Brand.muted))
                             }
-                            Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(18.sp, 600, Brand.muted))
+                            ChevronGlyph(12.dp, Brand.muted)
                         }
                     }
                 }
