@@ -405,6 +405,18 @@ class RecordingsDecodeTest {
         assertEquals("\"26.250\"", data["total"].toString())
     }
 
+    /** The audit trail: a page of acts with its count, a guide's status that moved, and what the sellers changed. */
+    @Test fun theAuditTrailsRecordingsDecode() {
+        val api = com.netlet.marketplace.net.AuditApi
+        val page = decode(api.page)
+        assertTrue("acts", page.rows.isNotEmpty() && page.total >= page.rows.size)
+        assertEquals("a guide's status that moved", "status", page.rows.first { it.action == "guide.setStatus" }.change?.first)
+        val changes = decode(api.sellerChanges)
+        assertEquals(1, changes.unseen)
+        assertEquals("owner", changes.rows.single().actorRole)
+        decode(api.markSeen)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

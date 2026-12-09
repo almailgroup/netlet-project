@@ -84,6 +84,8 @@ class PortalRules(
     val maxClaimResponse: Int = 2000,
     /** The spreadsheet import's columns, department words, limits and template. */
     val upload: UploadRules = UploadRules(),
+    /** The kinds of act the audit trail is narrowed by (`AUDIT_AREAS`). */
+    val auditAreas: List<String> = listOf("products", "stores", "orders", "money", "people", "settings"),
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -162,6 +164,7 @@ class PortalRules(
                 bundleNoteMax = ((root["bundles"] as? JsonObject)?.get("noteMax") as? JsonPrimitive)?.intOrNull ?: 500,
                 claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 maxClaimResponse = (root["maxClaimResponse"] as? JsonPrimitive)?.intOrNull ?: 2000,
+                auditAreas = strings(root["auditAreas"]).ifEmpty { listOf("products", "stores", "orders", "money", "people", "settings") },
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
@@ -232,6 +235,8 @@ sealed class PortalPage {
     data object Finance : PortalPage()
     /** Every invoice and credit note NetLet has issued (`/admin/invoices`). */
     data object Invoices : PortalPage()
+    /** The audit trail (`/admin/audit`), a store's own history from its page (`?vendor=`). */
+    data class Audit(val vendorId: Int? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -266,6 +271,7 @@ sealed class PortalPage {
                 "/admin/support" -> Support
                 "/admin/finance" -> Finance
                 "/admin/invoices" -> Invoices
+                "/admin/audit" -> Audit(query["vendor"]?.toIntOrNull()?.takeIf { it > 0 })
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
             }

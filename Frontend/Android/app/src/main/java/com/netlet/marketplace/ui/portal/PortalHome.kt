@@ -94,6 +94,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.SupportThread -> PortalSupportThread(go, page.id)
         PortalPage.Finance -> PortalFinance(go)
         PortalPage.Invoices -> PortalInvoices(go)
+        is PortalPage.Audit -> PortalAudit(go, page.vendorId)
     }
 }
 

@@ -301,6 +301,13 @@ fun shopDate(iso: String, language: com.netlet.marketplace.core.Language): Strin
     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(if (language.isRightToLeft) "ar-KW-u-nu-latn" else "en-GB")).format(instant)
 }.getOrElse { iso.take(10) }
 
+/** A moment as the shop writes it, a day and a time on Kuwait's clock (UTC+3) — the iPhone's `OrderWording.dateTime`. */
+fun shopDateTime(iso: String, language: com.netlet.marketplace.core.Language): String = runCatching {
+    val instant = OffsetDateTime.parse(iso).withOffsetSameInstant(ZoneOffset.ofHours(3))
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(Locale.forLanguageTag(if (language.isRightToLeft) "ar-KW-u-nu-latn" else "en-GB")).format(instant)
+}.getOrElse { iso.take(16).replace('T', ' ') }
+
 /** A Kuwaiti day the server keeps as "2026-12-10" (a standing order's next run), written as the shop writes a date. */
 fun shopDay(day: String, language: com.netlet.marketplace.core.Language): String = runCatching {
     val date = java.time.LocalDate.parse(day.take(10))

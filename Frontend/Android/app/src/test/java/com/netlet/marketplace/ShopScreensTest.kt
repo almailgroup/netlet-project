@@ -303,6 +303,8 @@ class ShopScreensTest {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/47-portal-stock-${language.code}.png")
         val box = app.t("stock.receiveFor", "name" to "USB-C charger 65W")
+        // The box is drawn for whoever may move stock, so it comes once who is asking has been read.
+        compose.waitUntilAtLeastOneExists(hasContentDescription(box, substring = true), timeoutMillis = 20_000)
         compose.onAllNodesWithContentDescription(box, substring = true)[0].performTextInput("6")
         compose.onAllNodesWithText(app.t("stock.receive"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("stock.receivedNow", "count" to 6)), timeoutMillis = 20_000)
@@ -1004,6 +1006,28 @@ class ShopScreensTest {
         val bytes = com.netlet.marketplace.ui.account.InvoicePdf.write(app, record, "https://netlet.net/invoices/verify/INV-2026-000002?code=NJXXRZ7GE8")
         assertTrue("a PDF", bytes != null && String(bytes.copyOfRange(0, 5)) == "%PDF-")
     }
+
+    /**
+     * The audit trail as NetLet: the acts in the page's words with who did
+     * them, and what the sellers changed, marked as read.
+     */
+    private fun auditTrail(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/audit") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("action.guide.setStatus")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/86-portal-audit-${language.code}.png")
+        assertTrue("draft to live, in words", compose.onAllNodesWithText(app.t("status.published"), substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithText(app.t("admin.sellerChanges"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Desk lamp", substring = true), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("admin.auditMarkSeen")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue("marking it read did not fail", compose.onAllNodesWithText(app.t("admin.saveFailed")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun portalAuditEn() = auditTrail(Language.EN)
+
+    @Test fun portalAuditAr() = auditTrail(Language.AR)
 
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 

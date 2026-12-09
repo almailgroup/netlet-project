@@ -1997,6 +1997,14 @@ those wait for the owner.
     phone; the tests cannot make one off a phone, so it is first seen on a
     phone.
 
+238. **NetLet for Android: the audit trail.** Every sensitive act, a page at
+    a time with how many there are, narrowed by the kind of act, the store
+    and words in who did it or what it was done to. Each row says the act,
+    what it was done to, what changed in the page's words (a status by its
+    name, money in full), who did it with the rank they held, and who
+    authorised them. A second view lists what the sellers changed that
+    you have not read, with Mark as read.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

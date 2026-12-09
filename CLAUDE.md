@@ -15886,6 +15886,22 @@ is pressed, never as it is typed (`LabeledField`'s `onSearch`). The
 recordings are the iPhone's. A `netlet://` link does not open an invoice
 yet: the app has no link handler.
 
+**The audit trail is the iPhone's** (`PortalAudit.kt`, the iPhone's
+`PortalAuditView`; `/admin/audit`, `?vendor=` for a store's own history,
+`PortalPage.Audit`; `AuditApi`, `model/Audit.kt`): Everything or the
+sellers' changes this administrator has not read (`inventory.sellerChanges`,
+with Mark as read), and Everything a page at a time with its count,
+narrowed on the server by the kind of act (`portal.json`'s `auditAreas`),
+the store (for a role that reads stores) and words after a pause. A row is
+the act in the dictionary's words (`action.*`, else its name), its subject,
+the first field a person reads that moved (`AuditEntry.change`: status,
+role, price, commission) said by `AuditWords` — a status by its own desk's
+word, a rank by its name, money in full, a rate with its percent sign,
+each value isolated and the arrow pointing the way the page reads — who did
+it or "by the system", the rank they held and who authorised them, on
+Kuwait's clock (`shopDateTime`). `AuditWordsTest` holds the wording on the
+iPhone's rule.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
