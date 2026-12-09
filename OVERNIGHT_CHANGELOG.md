@@ -1932,6 +1932,20 @@ those wait for the owner.
     products, Agree or Decline with words (declining with none says why
     and declines nothing); and each set on or off the shelf.
 
+229. **NetLet for Android: importing a spreadsheet.** The portal's import
+    page: the template to share, a CSV chosen from the phone and read on
+    it, every refused row named with its line and why, departments filled
+    from the words or by NetLet AI and tagged as guesses, the rows as they
+    will be made, and Create, which makes them as drafts. A sheet saved by
+    an older Excel in Arabic is read correctly too.
+
+230. **NetLet for Android: the warranty desk.** A store's warranty claims,
+    or every store's for NetLet, waiting ones first and searchable: the
+    item, the shopper's words and photos, the store's own warranty beside
+    them, and Accept with a repair, a replacement or a refund, Decline with
+    a reason the shopper reads, or Mark done for a repair. A decline with
+    no reason says so under its box and sends nothing.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

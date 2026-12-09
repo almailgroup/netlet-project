@@ -331,4 +331,23 @@ class PortalRulesTest {
         assertEquals("bundle.noteTooLong", BundleRules.answerProblem("agreed", "x".repeat(501), 500))
         assertEquals("the limit is portal.json's", 500, rules.bundleNoteMax)
     }
+
+    /** `responseIssue`, rule for rule: a decline says why, a reply has a length once its spaces are folded, and carries no contact details. */
+    @Test fun aWarrantyReplyIsTheServersRule() {
+        assertEquals("warranty.needsReason", WarrantyWords.responseProblem(declining = true, words = " \n "))
+        assertNull("accepting needs no words", WarrantyWords.responseProblem(declining = false, words = ""))
+        assertNull(WarrantyWords.responseProblem(declining = true, words = "Water damage is not covered"))
+        assertEquals("warranty.responseTooLong", WarrantyWords.responseProblem(declining = false, words = "a".repeat(601)))
+        assertNull("spaces are folded before counting", WarrantyWords.responseProblem(declining = false, words = "a" + " ".repeat(800) + "b"))
+        assertEquals("warranty.contactDetails", WarrantyWords.responseProblem(declining = false, words = "Call us on 9988 7766"))
+        assertEquals("warranty.stageWaiting", WarrantyWords.stage("waiting"))
+        assertEquals("navy", WarrantyWords.tone("returning"))
+        assertEquals("warranty.deskReplace", WarrantyWords.remedy("replace"))
+    }
+
+    /** The warranty desk opens from the portal's search with its words. */
+    @Test fun theWarrantyDeskIsAPortalPage() {
+        assertEquals(PortalPage.Warranty(null), PortalPage.parse("/admin/warranty"))
+        assertEquals(PortalPage.Warranty("NL-1"), PortalPage.parse("/admin/warranty?q=NL-1"))
+    }
 }

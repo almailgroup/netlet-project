@@ -570,3 +570,73 @@ object BundleRules {
         return found
     }
 }
+
+/**
+ * A warranty claim on the desk (`warranty.list`, migration 0072): what the
+ * shopper filed, the store's own warranty words beside it, where it stands,
+ * and the buttons the server allows (`warrantyActions`). The shopper is a
+ * first name and nothing else — a store needs to know who, never how to
+ * reach them.
+ */
+@Serializable
+data class WarrantyDeskClaim(
+    val id: Int,
+    val reference: String,
+    val productTitle: String,
+    val variantTitle: String? = null,
+    val quantity: Int = 1,
+    val deliveredAt: String? = null,
+    val vendorName: String? = null,
+    val status: String = "open",
+    val problem: String = "",
+    val photos: List<String> = emptyList(),
+    val remedy: String? = null,
+    val response: String? = null,
+    val shopper: String? = null,
+    val terms: String? = null,
+    val createdAt: String,
+    /** waiting, repairing, returning, done, declined or withdrawn (`claimStage`). */
+    val stage: String = "waiting",
+    /** accept, decline, complete. */
+    val actions: List<String> = emptyList(),
+)
+
+/** A claim's words, the server's own (`Shared/commerce/warranty.ts`). */
+object WarrantyWords {
+    fun stage(stage: String) = when (stage) {
+        "repairing" -> "warranty.stageRepairing"
+        "returning" -> "warranty.stageReturning"
+        "done" -> "warranty.stageDone"
+        "declined" -> "warranty.stageDeclined"
+        "withdrawn" -> "warranty.stageWithdrawn"
+        else -> "warranty.stageWaiting"
+    }
+
+    fun tone(stage: String) = when (stage) {
+        "done" -> "good"
+        "declined" -> "danger"
+        "withdrawn" -> "neutral"
+        "repairing", "returning" -> "navy"
+        else -> "warning"
+    }
+
+    fun remedy(remedy: String) = when (remedy) {
+        "replace" -> "warranty.deskReplace"
+        "refund" -> "warranty.deskRefund"
+        else -> "warranty.deskRepair"
+    }
+
+    /**
+     * `responseIssue`, rule for rule: a refusal says why, a reply is at most
+     * `maxResponse` once its spaces are folded, and nothing a store writes
+     * carries contact details.
+     */
+    fun responseProblem(declining: Boolean, words: String, maxResponse: Int = 600): String? {
+        val trimmed = words.replace(Regex("\\s+"), " ").trim()
+        if (declining && trimmed.isEmpty()) return "warranty.needsReason"
+        if (trimmed.length > maxResponse) return "warranty.responseTooLong"
+        if (trimmed.isNotEmpty() && com.netlet.marketplace.core.ContactFilter.findings(trimmed).isNotEmpty()) return "warranty.contactDetails"
+        return null
+    }
+}
+

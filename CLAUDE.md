@@ -15716,6 +15716,45 @@ the sum of its members' shares, a fil or two under the figure typed, never
 over. Recorded off a local server as two stores (a set of the store's own,
 and Acme Home's with its coffee maker), named as the demo's own store.
 
+**The spreadsheet import is the iPhone's** (`PortalImport.kt`, the iPhone's
+`PortalImportView`; `/admin/import`, `PortalPage.Import`; `UploadPlan` and
+`UploadRules` in `model/UploadPlan.kt`, the rules read from `portal.json`'s
+`upload`): the template handed to the share sheet (with a byte-order mark,
+so Arabic opens as Arabic), the store chosen first for NetLet, a CSV from
+the phone's own document picker read on the phone — the separator read off
+the header line, a quote opening a field only at its start, a row keeping
+its spreadsheet's number, Arabic-Indic digits and the extended ones a
+Persian or Urdu system writes read as digits (`figure`; `ListingChecks.fold`
+knows only the first), each cell held to `BULK_LIMITS` — every refused row
+named with its line, a department filled from the words tagged as a guess
+and the rest sent to NetLet AI a batch at a time (`products.categorise`),
+the first fifty rows as they will be made, and Create, which makes drafts
+(`products.bulkCreate`, every empty cell said as null, built by hand). **A
+sheet is UTF-8 when it decodes strictly as one, else Windows-1256**, the
+code page an older Excel saves Arabic in (`decodeSheet`) — never a lenient
+decode that turns letters into question marks; that code page has no
+Arabic-Indic digits, so such a sheet carries Latin ones. `UploadPlanTest`
+is the iPhone's own cases. The screen test hands the page a file already
+read (`preread`), no system picker being reachable from a test.
+
+**The warranty desk is the iPhone's** (`PortalWarranty.kt`, the iPhone's
+`PortalWarrantyView`; `/admin/warranty`, `?q=` from the portal's search,
+`PortalPage.Warranty`; `WarrantyDeskClaim` and `WarrantyWords` in
+`model/PortalDesks.kt`): To do or All, the search on the server after a
+pause, its hint under the box, and "showing the newest 100" at
+`portal.json`'s `warrantyDeskPage`. Each claim is the item and how many,
+the order, the store (for NetLet), the shopper's first name and the day,
+when it arrived, the store's own warranty words or that there are none,
+the shopper's words on a well, their photos, and the store's answer so
+far; **its buttons are the server's `actions` and nothing else**. Accept
+offers the remedies (`rules.json`'s `afterSales.warranty.remedies`) and
+says a replacement or a refund becomes a return; a returning claim opens
+the returns desk searched for its order. The words go on the card, never
+in a dialog, and are held to the server's own rule
+(`WarrantyWords.responseProblem`, `responseIssue` rule for rule: a decline
+says why, at most `maxResponse` once spaces are folded, no contact
+details), said under the box with the press.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

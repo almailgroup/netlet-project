@@ -87,7 +87,7 @@ fun PortalStoreDocuments(go: Go) {
 }
 
 /** A file chosen to go up: its name, what it is, and its bytes. */
-private class ChosenFile(val name: String, val type: String, val bytes: ByteArray)
+internal class ChosenFile(val name: String, val type: String, val bytes: ByteArray)
 
 /**
  * A store's documents — on the store's own page for its owner, and as a
@@ -296,7 +296,7 @@ private fun documentProblem(file: ChosenFile, maxBytes: Int, types: List<String>
 }
 
 /** The chosen file's name, type and bytes, through the phone's own document picker; null where it cannot be read. */
-private fun readChosen(context: android.content.Context, uri: Uri): ChosenFile? = runCatching {
+internal fun readChosen(context: android.content.Context, uri: Uri): ChosenFile? = runCatching {
     val resolver = context.contentResolver
     val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null

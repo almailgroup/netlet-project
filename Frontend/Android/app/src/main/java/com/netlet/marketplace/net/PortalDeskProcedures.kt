@@ -209,4 +209,43 @@ object DeskApi {
     /** "agreed" or "declined", and a decline's words. */
     @Serializable data class BundleAnswer(val bundleId: Int, val state: String, val note: String? = null)
     val answerBundle = Procedure.mutation("inventory.bundles.answer", BundleAnswer.serializer(), JsonElement.serializer())
+
+    // Many products from a spreadsheet (`/admin/import`).
+    /**
+     * The rows as drafts. The server needs each empty cell said as null
+     * (`sku`, `compareAtPrice`, `category`, `imageUrl` are required and
+     * nullable), so the input is built by hand.
+     */
+    fun importInput(vendorId: Int, rows: List<com.netlet.marketplace.model.UploadPlan.Row>): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        fun text(value: String?) = value?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull
+        put("vendorId", kotlinx.serialization.json.JsonPrimitive(vendorId))
+        put("rows", kotlinx.serialization.json.JsonArray(rows.map { row ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("title", text(row.title))
+                put("sku", text(row.sku))
+                put("price", text(row.price))
+                put("compareAtPrice", text(row.compareAtPrice))
+                put("stock", kotlinx.serialization.json.JsonPrimitive(row.stock))
+                put("category", text(row.category))
+                put("description", text(row.description))
+                put("imageUrl", text(row.imageUrl))
+            }
+        }))
+    }
+    @Serializable data class ImportDone(val created: Int = 0)
+    val importProducts = Procedure.mutation("inventory.products.bulkCreate", JsonElement.serializer(), ImportDone.serializer())
+    @Serializable data class CategoriseRow(val line: Int, val text: String)
+    @Serializable data class CategoriseInput(val vendorId: Int? = null, val rows: List<CategoriseRow>)
+    /** The model's departments for rows the words could not place, by line; `available` false when no model answered. */
+    @Serializable data class CategoriseReply(val filed: Map<String, String> = emptyMap(), val available: Boolean = false)
+    val categoriseImport = Procedure.mutation("inventory.products.categorise", CategoriseInput.serializer(), CategoriseReply.serializer())
+
+    // The warranty desk (`/admin/warranty`).
+    @Serializable data class WarrantyDesk(val waiting: Boolean, val query: String? = null)
+    val warrantyDesk = Procedure.query("warranty.list", WarrantyDesk.serializer(), kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.WarrantyDeskClaim.serializer()))
+    /** A remedy, or a refusal with its reason. */
+    @Serializable data class DecideWarranty(val id: Int, val accept: Boolean, val remedy: String? = null, val response: String)
+    val decideWarranty = Procedure.mutation("warranty.decide", DecideWarranty.serializer(), JsonElement.serializer())
+    @Serializable data class CompleteWarranty(val id: Int, val note: String)
+    val completeWarranty = Procedure.mutation("warranty.complete", CompleteWarranty.serializer(), JsonElement.serializer())
 }

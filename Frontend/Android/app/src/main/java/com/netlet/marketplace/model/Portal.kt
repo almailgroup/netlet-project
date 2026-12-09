@@ -75,8 +75,12 @@ class PortalRules(
     val settlementCardMax: Int = 3,
     /** The longest bank reference a transfer takes. */
     val maxBankReference: Int = 80,
+    /** How many claims the warranty desk reads at once (`WARRANTY_DESK_PAGE`). */
+    val warrantyDeskPage: Int = 100,
     /** The longest words a store gives with its answer to a set (`BUNDLE_NOTE_MAX`). */
     val bundleNoteMax: Int = 500,
+    /** The spreadsheet import's columns, department words, limits and template. */
+    val upload: UploadRules = UploadRules(),
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -151,7 +155,23 @@ class PortalRules(
                 settlementCardMin = ((root["settlement"] as? JsonObject)?.get("cardMin") as? JsonPrimitive)?.intOrNull ?: 1,
                 settlementCardMax = ((root["settlement"] as? JsonObject)?.get("cardMax") as? JsonPrimitive)?.intOrNull ?: 3,
                 maxBankReference = (root["maxBankReference"] as? JsonPrimitive)?.intOrNull ?: 80,
+                warrantyDeskPage = (root["warrantyDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 bundleNoteMax = ((root["bundles"] as? JsonObject)?.get("noteMax") as? JsonPrimitive)?.intOrNull ?: 500,
+                upload = (root["upload"] as? JsonObject)?.let { upload ->
+                    val limits = upload["limits"] as? JsonObject
+                    fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
+                    UploadRules(
+                        columns = (upload["columns"] as? JsonObject)?.mapValues { strings(it.value) }.orEmpty(),
+                        departmentWords = (upload["departmentWords"] as? JsonObject)?.mapValues { strings(it.value) }.orEmpty(),
+                        limit = (upload["limit"] as? JsonPrimitive)?.intOrNull ?: 1000,
+                        limits = UploadRules.Limits(
+                            title = limit("title", 255), sku = limit("sku", 64), description = limit("description", 20_000),
+                            imageUrl = limit("imageUrl", 2000), category = limit("category", 120), stock = limit("stock", 1_000_000),
+                        ),
+                        categoriseBatch = (upload["categoriseBatch"] as? JsonPrimitive)?.intOrNull ?: 100,
+                        template = (upload["template"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                    )
+                } ?: UploadRules(),
             )
         }
     }
@@ -195,6 +215,8 @@ sealed class PortalPage {
     /** How often the store's products were opened, and whether people bought. */
     data object Views : PortalPage()
     data object Bundles : PortalPage()
+    data object Import : PortalPage()
+    data class Warranty(val query: String? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -221,6 +243,8 @@ sealed class PortalPage {
                 "/admin/store-documents" -> StoreDocuments
                 "/admin/views" -> Views
                 "/admin/bundles" -> Bundles
+                "/admin/import" -> Import
+                "/admin/warranty" -> Warranty(query = query["q"]?.takeIf { it.isNotBlank() })
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

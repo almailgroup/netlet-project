@@ -107,6 +107,20 @@ data class SharedRules(
     val listing: com.netlet.marketplace.model.ListingLimits = com.netlet.marketplace.model.ListingLimits(),
     /** Every way a store may take, in the order they are drawn, and whether checkout takes the online ones yet (`storePayments.ts`). */
     val storePayments: StorePaymentRules = StorePaymentRules(),
+    /** After the sale: a warranty claim's words, photos and the remedies a store offers (`Shared/commerce/warranty.ts`). */
+    val afterSales: AfterSalesRules = AfterSalesRules(),
+)
+
+@Serializable
+data class AfterSalesRules(val warranty: WarrantyRules = WarrantyRules())
+
+@Serializable
+data class WarrantyRules(
+    val minProblem: Int = 10,
+    val maxProblem: Int = 1000,
+    val maxResponse: Int = 600,
+    val maxPhotos: Int = 4,
+    val remedies: List<String> = listOf("repair", "replace", "refund"),
 )
 
 /**

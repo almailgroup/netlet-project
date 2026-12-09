@@ -329,6 +329,18 @@ class RecordingsDecodeTest {
         assertEquals(false, decode(desk.returnReadAvailable))
     }
 
+    /** The warranty desk: one claim waiting, the store's to accept or decline; the answers to both acts. */
+    @Test fun theWarrantyDesksRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        val claim = decode(desk.warrantyDesk).single()
+        assertEquals("4K monitor", claim.productTitle)
+        assertEquals("waiting", claim.stage)
+        assertEquals(listOf("accept", "decline"), claim.actions)
+        assertEquals("Noura", claim.shopper)
+        decode(desk.decideWarranty)
+        decode(desk.completeWarranty)
+    }
+
     /** Price requests and the carts tab: the iPhone's recordings and Android's of open requests. */
     @Test fun thePriceRequestDesksRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi

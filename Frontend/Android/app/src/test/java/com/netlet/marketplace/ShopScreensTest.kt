@@ -701,6 +701,80 @@ class ShopScreensTest {
     /** NetLet's list across stores: Acme Home's set with Gadget Hub's coffee maker, which Gadget Hub agreed to. */
     @Test fun portalBundlesAsNetLet() = shoot("70-portal-bundles-netlet", Language.EN, "portal?path=/admin/bundles", "admin.bundleAllAgreed", variant = "admin")
 
+    /**
+     * A spreadsheet read on the phone: each refused row named with its line,
+     * a department filled from the words tagged as a guess, the rows as they
+     * will be made, and Create. No system file picker can hand a file to a
+     * test, so the page is given one already read.
+     */
+    private fun importSheet(language: Language) {
+        val app = model(language, variant = "shopper")
+        val sheet = "Name,Price,Qty,SKU\nBrass lamp,24.500,12,LAMP-01\n,3.000,1,\nKettle,free,1,\nWireless headphones,19.900,4,\n"
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.netlet.marketplace.app.LocalApp provides app,
+                androidx.compose.ui.platform.LocalLayoutDirection provides if (language.isRightToLeft) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,
+            ) {
+                val nav = androidx.navigation.compose.rememberNavController()
+                val go = androidx.compose.runtime.remember(nav) { com.netlet.marketplace.ui.Go(nav) }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    app.session.restore()
+                    app.refreshSeller()
+                }
+                com.netlet.marketplace.ui.portal.PortalImport(go, preread = "products.csv" to sheet)
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.importSummary", "rows" to 2, "problems" to 2)), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.importCreate", "count" to 2)), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/71-portal-import-${language.code}.png")
+        swipeUntilComposed(app.t("admin.importPreview"))
+        assertTrue("a refused row is named by its line", compose.onAllNodes(hasText("${app.t("admin.importLine", "line" to 3)} · ${app.t("bulk.noTitle")}")).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("the headphones are filed by their words, as a guess", compose.onAllNodes(hasText(app.t("admin.importGuessTag"), substring = true)).fetchSemanticsNodes().isNotEmpty())
+        compose.onRoot().captureRoboImage("build/shots/72-portal-import-check-${language.code}.png")
+    }
+
+    @Test fun portalImportEn() = importSheet(Language.EN)
+
+    @Test fun portalImportAr() = importSheet(Language.AR)
+
+    /**
+     * The warranty desk: a claim waiting with the shopper's words; Decline
+     * pressed with no reason says why under its box and sends nothing, then a
+     * reason declines it. Accept offers the remedies and says a replacement
+     * becomes a return.
+     */
+    private fun warrantyDesk(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/warranty") }
+        compose.waitUntilAtLeastOneExists(hasText("4K monitor", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("The screen flickers", substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/73-portal-warranty-${language.code}.png")
+        val accept = app.t("warranty.deskAccept")
+        compose.onAllNodesWithText(accept)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.deskReplace")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("warranty.deskReplace"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.deskBecomesReturn")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/74-portal-warranty-accept-${language.code}.png")
+        compose.onAllNodesWithText(app.t("claims.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val decline = app.t("warranty.deskDecline")
+        compose.waitUntilAtLeastOneExists(hasText(decline), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(decline)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("warranty.deskWhy")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(decline)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.needsReason")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("warranty.deskWhy"))[0].performTextInput("Water damage is not covered")
+        compose.waitUntilDoesNotExist(hasText(app.t("warranty.needsReason")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(decline)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.deskSaved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalWarrantyEn() = warrantyDesk(Language.EN)
+
+    @Test fun portalWarrantyAr() = warrantyDesk(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)
