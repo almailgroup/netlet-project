@@ -8327,6 +8327,38 @@ directly under the product's own block on the web, `ProductCataloguesSection`
 under the buy box in the app, and nothing at all for a product with none. Up
 to `MAX_CATALOGUES_PER_PRODUCT` (5) a product.
 
+**The first catalogue is shown open, on the owner's word** ("the product
+catalogue … should show automatically. Should be opened and shown to the
+user. Both on website and app"). Its pages are drawn on the product's page
+one at a time, the page's number between a previous and a next arrow, and a
+swipe turns them (toward the start of the line is the next page, so the
+Arabic page swipes the other way); a product with several offers the others
+as a row of chips, and View and Download stay beside it for the whole file.
+**The website draws them with pdf.js** (`CatalogueViewer`, the legacy build,
+since the modern one needs `Promise.withResolvers`, which an iPhone before
+iOS 17.4 lacks), never the browser's own viewer in a frame: an iPhone's
+Safari shows a framed PDF's first page as a picture and Android's Chrome has
+none to frame. Nothing is fetched until the section is within about a screen
+of being seen (`NEAR_MARGIN`), a document opened in the tab is kept for the
+next look (the newest four), a page is the column's width but never taller
+than 78% of the window nor wider than 820px (`pageWidth`), and the frame
+keeps the last page's size while another catalogue opens, so nothing under
+it moves. **The canvas is drawn left to right on either page**: a canvas's
+text takes its element's direction and pdf.js places each letter itself, so
+on the Arabic page an English brochure came out with its letters spread
+apart (`CatalogueViewer.test.ts` fails without it). **The app draws them with
+PDFKit** (`CatalogueReader`, `CatalogueDocument`): a page `TabView`, each page
+drawn off the main thread at the width shown, only the page showing and its
+neighbours held in memory, white paper in dark mode as the invoice is, and a
+press on a page opening the whole file in Quick Look, where it zooms. The
+demo answers every catalogue with a two-page manual (`demo.catalogue.pdf`,
+`DemoTransport`), and `CatalogueReaderUITests` turns its pages by the arrows
+and a swipe in both languages. Walked on the website at 320, 390 and 1440 in
+both languages with a brochure, a landscape spec sheet and a 4.5 MB manual
+read in parts: each drawn, the arrows and a swipe turning pages, choosing
+another holding the section where it was, axe clean and no sideways scroll.
+The app's has not been seen on a phone from this sandbox.
+
 **A PDF, by its own bytes, of at most 5 MB, the owner's choice.**
 `MAX_CATALOGUE_BYTES` is 5 × 1024 × 1024, as a picker counts it, so a file
 it calls "5 MB" is never refused. It starts `%PDF-` and its last kilobyte

@@ -1,7 +1,10 @@
 /**
  * A product's catalogues, under the product on its page
- * (`Shared/inventory/productCatalogues.ts`): each PDF by its title in the
- * page's language, or its file's name, with its size, View and Download.
+ * (`Shared/inventory/productCatalogues.ts`): the first shown open, its pages
+ * drawn here (`CatalogueViewer`), on the owner's word ("should show
+ * automatically … opened and shown to the user"); a product with several
+ * offers the others as a row to choose from. Beside it, the catalogue's title
+ * in the page's language, or its file's name, its size, View and Download.
  * Nothing at all for a product with none — a heading over an empty list is
  * the shop describing itself.
  *
@@ -17,6 +20,7 @@ import { Download, Eye, FileText, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { catalogueHref, catalogueName, readInParts } from "@shared/inventory/productCatalogues";
 import { trpc } from "@/lib/trpc";
+import { CatalogueViewer } from "@/components/product/CatalogueViewer";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useFileSize } from "@/lib/fileSize";
 import { downloadLargeCatalogue, viewLargeCatalogue } from "@/lib/catalogueFile";
@@ -27,18 +31,37 @@ type Card = { id: number; title: string | null; titleAr: string | null; fileName
 export function ProductCatalogues({ productId }: { productId: string }) {
   const { t, locale } = useTranslation();
   const list = trpc.catalogues.forProduct.useQuery({ productId }, { staleTime: 60_000 });
+  const [chosenId, setChosenId] = useState<number | null>(null);
   const cards = list.data ?? [];
   if (cards.length === 0) return null;
+  const chosen = cards.find(card => card.id === chosenId) ?? cards[0];
+  const chosenName = catalogueName(chosen, locale);
   return (
     <section aria-labelledby="catalogue-title" className="mt-12">
       <h2 id="catalogue-title" className="text-xl font-extrabold text-[#0a285a] sm:text-2xl">{t("catalogue.heading")}</h2>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map(card => (
-          <li key={card.id} className="min-w-0">
-            <CatalogueCard card={card} name={catalogueName(card, locale)} />
-          </li>
-        ))}
-      </ul>
+      {cards.length > 1 ? (
+        <div role="group" aria-label={t("catalogue.choose")} className="-mx-1 mt-4 flex gap-2 overflow-x-auto overflow-y-hidden px-1 pb-1">
+          {cards.map(card => {
+            const on = card.id === chosen.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setChosenId(card.id)}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ${on ? "bg-[#0a285a] text-white tint-on-hover" : "border border-[#0a285a]/15 bg-white text-[#0a285a] hover:bg-[#f0f2f5]"}`}
+              >
+                <FileText className="size-4" aria-hidden="true" />
+                <span dir="auto" className="max-w-56 truncate">{catalogueName(card, locale)}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,48rem)_320px] lg:items-start">
+        <CatalogueViewer card={chosen} name={chosenName} />
+        <CatalogueCard card={chosen} name={chosenName} />
+      </div>
     </section>
   );
 }

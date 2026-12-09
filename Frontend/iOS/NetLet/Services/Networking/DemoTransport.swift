@@ -36,6 +36,16 @@ struct DemoTransport: HTTPTransport {
             throw URLError(.notConnectedToInternet)
         }
         #endif
+        // A product's catalogue is a file, not a procedure: the demo answers
+        // every one with the same two-page manual, whole in the first part,
+        // so a catalogue read in parts adds up to it too.
+        if path.hasPrefix("/api/catalogues/") {
+            let part = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "part" }?.value
+            let pdf = (part == nil || part == "0") ? bundle.resource("demo.catalogue", "pdf") : Data()
+            let status = part == nil && pdf.isEmpty ? 404 : 200
+            let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/pdf"])!
+            return (pdf, response)
+        }
         let input = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "input" }?.value ?? ""
         let data: Data
         if input.contains(#""condition":"refurbished""#) {

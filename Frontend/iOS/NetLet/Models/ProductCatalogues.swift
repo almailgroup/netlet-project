@@ -264,3 +264,46 @@ extension API {
     static let waitingCatalogueCount = Procedure<NoInput, Int>(query: "catalogues.waitingCount")
     static let decideCatalogue = Procedure<CatalogueDecision, CatalogueDecided>(mutation: "catalogues.decide")
 }
+
+/// A catalogue's PDF opened once so its pages can be drawn on the product's
+/// page (`CatalogueReader`), each off the main thread: PDFKit draws a page in
+/// a few tens of milliseconds, which on the main thread is a scroll that
+/// stutters. One page is drawn at a time, under a lock, since a
+/// `PDFDocument` is not made to be read from two threads at once.
+final class CatalogueDocument: @unchecked Sendable {
+    private let pdf: PDFDocument
+    private let lock = NSLock()
+    let count: Int
+
+    init?(url: URL) {
+        guard let pdf = PDFDocument(url: url), !pdf.isLocked, pdf.pageCount > 0 else { return nil }
+        self.pdf = pdf
+        count = pdf.pageCount
+    }
+
+    /// A page's height over its width, its rotation counted; A4's for a page it cannot read.
+    func ratio(_ index: Int) -> CGFloat {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let page = pdf.page(at: index) else { return 1.414 }
+        let size = Self.size(of: page)
+        return size.width > 0 ? size.height / size.width : 1.414
+    }
+
+    /// The page drawn `width` pixels wide, or nil when it cannot be.
+    func picture(_ index: Int, width: CGFloat) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) { [self] () -> UIImage? in
+            lock.lock()
+            defer { lock.unlock() }
+            guard let page = pdf.page(at: index) else { return nil }
+            let size = Self.size(of: page)
+            guard size.width > 0, width > 0 else { return nil }
+            return page.thumbnail(of: CGSize(width: width, height: width * size.height / size.width), for: .cropBox)
+        }.value
+    }
+
+    private static func size(of page: PDFPage) -> CGSize {
+        let bounds = page.bounds(for: .cropBox)
+        return page.rotation % 180 == 0 ? bounds.size : CGSize(width: bounds.height, height: bounds.width)
+    }
+}

@@ -1645,6 +1645,18 @@ themselves): clean but for one shift, below.
     address and is refused at the vendor one. Until 0097 is pasted the page
     keeps the old four fields and says the rest waits.
 
+193. **A product's catalogue is shown open on its page** (the owner: "should
+    show automatically. Should be opened and shown to the user. Both on
+    website and app"). Its pages are drawn there one at a time, with the
+    page's number, arrows and a swipe to turn them, and a row to choose
+    another catalogue; View and Download stay for the whole file. On the
+    website the file is fetched only as the section comes near the screen.
+    Found by the walk: on the Arabic page the PDF's letters were spread
+    apart, because the page picture inherited the page's right-to-left
+    direction; it is drawn left to right now, with a test that fails without
+    it. Walked at 320, 390 and 1440 in both languages, including a 4.5 MB
+    file read in parts; axe clean, no sideways scroll.
+
 ## Night of 18–19 November 2026
 
 Autonomous work through the night of 18–19 November 2026, until 08:00 in
