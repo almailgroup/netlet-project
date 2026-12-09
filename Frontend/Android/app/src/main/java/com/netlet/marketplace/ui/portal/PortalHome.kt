@@ -47,6 +47,7 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.PortalCounts
 import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.model.SellerIdentity
+import com.netlet.marketplace.net.DeskApi
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
@@ -73,6 +74,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Stock -> PortalStock(go)
         is PortalPage.Editor -> PortalProductEditor(go, page.productId)
         is PortalPage.NewProduct -> PortalNewProduct(go, page.vendorId)
+        is PortalPage.Returns -> PortalReturns(go, page.query)
     }
 }
 
@@ -132,6 +134,7 @@ fun PortalHome(go: Go) {
     var who by remember { mutableStateOf<LoadState<SellerIdentity>>(LoadState.Loading) }
     var counts by remember { mutableStateOf<PortalCounts?>(null) }
     var desk by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var waiting by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     suspend fun load() {
         try {
             val actor = app.client.call(PortalApi.me)
@@ -145,8 +148,12 @@ fun PortalHome(go: Go) {
                 val stages = async {
                     if (app.reference.portal.can(actor, "orders.view", own)) runCatching { app.client.call(PortalApi.deskCounts) }.getOrDefault(emptyMap()) else emptyMap()
                 }
+                val returns = async {
+                    if (app.reference.portal.can(actor, "returns.handle", own)) runCatching { app.client.call(DeskApi.returnsWaiting) }.getOrNull() else null
+                }
                 counts = overview.await()
                 desk = stages.await()
+                waiting = listOfNotNull(returns.await()?.let { "returns" to it }).toMap()
             }
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -162,7 +169,7 @@ fun PortalHome(go: Go) {
                     actor.adminLocked == true -> item { Notice(app.t("devices.refusedTitle"), app.t("devices.refusedBody")) }
                     !actor.inPortal -> item { Notice(app.t("admin.noAccess"), app.t("admin.noAccessNote")) }
                     else -> {
-                        item { Waiting(waitingTiles(actor, counts, desk, app.reference.portal), go, allClear = app.t("admin.allClear")) }
+                        item { Waiting(waitingTiles(actor, counts, desk, app.reference.portal, waiting), go, allClear = app.t("admin.allClear")) }
                         counts?.let { shelf ->
                             if (app.reference.portal.can(actor, "product.view", actor.ownVendor)) item {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,7 +200,13 @@ internal data class WaitingTile(val label: String, val value: Int, val href: Str
  * app reads so far: the desk's stages and the shelf. A zero is never drawn —
  * an alert that never stops firing teaches somebody to ignore the place.
  */
-internal fun waitingTiles(actor: SellerIdentity, counts: PortalCounts?, desk: Map<String, Int>, rules: com.netlet.marketplace.model.PortalRules): List<WaitingTile> {
+internal fun waitingTiles(
+    actor: SellerIdentity,
+    counts: PortalCounts?,
+    desk: Map<String, Int>,
+    rules: com.netlet.marketplace.model.PortalRules,
+    waiting: Map<String, Int> = emptyMap(),
+): List<WaitingTile> {
     val tiles = mutableListOf<WaitingTile>()
     fun add(label: String, value: Int?, href: String) { if (value != null && value > 0) tiles += WaitingTile(label, value, href) }
     add("admin.deskToDoTile", desk["toDo"], "/admin/orders?view=toDo")
@@ -203,6 +216,7 @@ internal fun waitingTiles(actor: SellerIdentity, counts: PortalCounts?, desk: Ma
         add("admin.countOutOfStock", counts.outOfStock, "/admin/stock")
         add("admin.countLowStock", counts.lowStock, "/admin/stock")
     }
+    add("admin.returnsWaiting", waiting["returns"], "/admin/returns")
     return tiles
 }
 

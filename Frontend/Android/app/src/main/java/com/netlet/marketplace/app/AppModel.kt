@@ -50,6 +50,9 @@ class AppModel(
     fun t(key: String, vararg params: Pair<String, Any>): String =
         book.text(key, language, params.associate { (name, value) -> name to value.toString() })
 
+    /** Whether a stored string is one of the dictionary's keys, or somebody's own words. */
+    fun isWord(key: String): Boolean = book.has(key)
+
     /** A word whose params arrived as a map: a notice's. */
     fun said(key: String, params: Map<String, String>): String = book.text(key, language, params)
 

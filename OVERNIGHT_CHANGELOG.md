@@ -1856,6 +1856,14 @@ those wait for the owner.
     is missing under each box; Create and publish publishes (or sends it for
     review) and opens the new product's editor. 227 Android tests pass.
 
+219. **NetLet for Android: the returns desk.** The portal's returns page
+    lists each request — what it is, why, the shopper's note, what NetLet
+    AI read in it, and where to collect it — with only the buttons the
+    server allows next: propose approving or declining (a reason is asked
+    for under its box), mark collected, receive it (which asks first, with
+    a restock switch beside it), and mark the refund handed back. The front
+    page counts returns waiting. 232 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

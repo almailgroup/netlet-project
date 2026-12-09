@@ -15530,6 +15530,24 @@ its editor. Generate with AI, the Arabic draft, the specification rows, the
 extras and the search preview follow. The answer was recorded by creating a
 product on a local server and deleting it (`.scratch/android-create-record.mjs`).
 
+**The returns desk is the iPhone's** (`PortalReturns.kt`, the iPhone's
+`PortalReturnsView`; `/admin/returns`, `?q=` from the portal's search, which
+opens on every request; `DeskApi` in `net/PortalDeskProcedures.kt`, the models
+in `model/PortalDesks.kt`): To do or All, the search on the server after a
+pause (its hint under the box), and "showing the newest 100" at
+`portal.json`'s `returnDeskPage`. Each request says what it is, why, the
+shopper's note, what a model read in it (labelled as a reading that decides
+nothing), the seller's proposal while NetLet confirms it, where to collect it
+from, and what is owed or paid back; **its buttons are the server's
+`actions` and nothing else**, so a store proposes and NetLet decides, a
+decline or dispute says "give a reason" under its box with the press, and
+Receive — the refund or the exchange — asks first, with restocking a switch
+beside it. The front page counts what waits (`returns.waiting`). The open
+requests were recorded over five temporary rows on a local server, deleted
+after (`.scratch/android-returns-record.mjs`), as
+`demo.returns.list.shopper.json`; the iPhone's own recording is the finished
+ones.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -388,6 +388,36 @@ class ShopScreensTest {
 
     @Test fun portalNewProductAr() = newProduct(Language.AR)
 
+    /**
+     * The returns desk: each request with only the acts the server offers. A
+     * decline pressed over an empty reason says why under the box and sends
+     * nothing; approving goes to NetLet for a store; Receive asks first.
+     */
+    private fun returnsDesk(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/returns") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.returnsAiRead"), substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/51-portal-returns-${language.code}.png")
+        val decline = app.t("admin.returnsProposeDecline")
+        compose.onAllNodesWithText(decline)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("admin.returnsDeclineWhy")), timeoutMillis = 20_000)
+        // The second "decline" is the one under the reason's box.
+        compose.onAllNodesWithText(decline)[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.returnsNeedReason")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("admin.returnsProposeApprove"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.returnsSentToNetlet")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.returnsReceiveRefund"))
+        compose.onAllNodesWithText(app.t("admin.returnsReceiveRefund"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.returnsConfirmBody"), substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/52-portal-returns-receive-${language.code}.png")
+    }
+
+    @Test fun portalReturnsEn() = returnsDesk(Language.EN)
+
+    @Test fun portalReturnsAr() = returnsDesk(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

@@ -70,6 +70,8 @@ class PortalRulesTest {
         assertEquals(PortalPage.NewProduct(), PortalPage.parse("/admin/products/new"))
         assertEquals("in the store an administrator came from", PortalPage.NewProduct(vendorId = 2), PortalPage.parse("/admin/products/new?vendor=2"))
         assertNull("an id that cannot be one names nothing", PortalPage.parse("/admin/products/99999999999"))
+        assertEquals(PortalPage.Returns(), PortalPage.parse("/admin/returns"))
+        assertEquals("a search the portal's search pointed at", PortalPage.Returns(query = "NL-1"), PortalPage.parse("/admin/returns?q=NL-1"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
@@ -115,5 +117,34 @@ class PortalRulesTest {
         val tiles = waitingTiles(owner, PortalCounts(outOfStock = 0, lowStock = 2), mapOf("toDo" to 17, "toCollect" to 0), rules)
         assertEquals(listOf("admin.deskToDoTile", "admin.countLowStock"), tiles.map { it.label })
         assertEquals("/admin/orders?view=toDo", tiles.first().href)
+        val withReturns = waitingTiles(owner, null, emptyMap(), rules, mapOf("returns" to 3))
+        assertEquals(listOf(WaitingTileView("admin.returnsWaiting", 3, "/admin/returns")), withReturns.map { WaitingTileView(it.label, it.value, it.href) })
+        assertEquals("no returns waiting, no tile", emptyList<String>(), waitingTiles(owner, null, emptyMap(), rules, mapOf("returns" to 0)).map { it.label })
+    }
+
+    private data class WaitingTileView(val label: String, val value: Int, val href: String)
+
+    @Test fun theReturnsDeskIsOfferedToWhoeverHandlesReturns() {
+        assertEquals(100, rules.returnDeskPage)
+        assertTrue(rules.menu(owner).flatMap { it.links }.any { it.href == "/admin/returns" })
+        assertFalse("a store's staff do not handle returns", rules.menu(staff).flatMap { it.links }.any { it.href == "/admin/returns" })
+    }
+
+    /** `sellerProposal` and where a return is collected from, the server's own rules. */
+    @Test fun aReturnsProposalAndCollectionAreReadAsTheServerMeansThem() {
+        fun case(status: String, decline: String? = null, destination: String? = null) = ReturnCase(
+            id = 1, reference = "NL-1", productTitle = "Lamp", lineTotal = Money(12_500), kind = "refund", reason = "other",
+            status = status, declineReason = decline, createdAt = "2026-12-08T10:00:00.000Z",
+            contactName = "Fahad", contactPhone = "+96555512345", addressLine = "Block 2, Street 5",
+            destination = destination?.let { ReturnCase.Destination(it) },
+        )
+        assertEquals("approve", case("review").proposal)
+        assertEquals("decline", case("review", decline = "Used").proposal)
+        assertNull("only a request in review carries a proposal", case("declined", decline = "Used").proposal)
+        assertEquals("Fahad · +96555512345 · Block 2, Street 5", case("approved").collectFrom)
+        assertEquals("a line sent elsewhere is collected from there", "Fahad · +96555512345 · Office, Salmiya", case("approved", destination = "Office, Salmiya").collectFrom)
+        assertEquals("returns.statusRequested", ReturnWords.status("requested"))
+        assertEquals("warning", ReturnWords.tone("review"))
+        assertEquals("returns.reasonOther", ReturnWords.reason("somethingNew"))
     }
 }

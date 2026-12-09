@@ -1,0 +1,174 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 6,
+          "orderId": 20061,
+          "reference": "NL-20261208-4V8PC",
+          "orderItemId": 40067,
+          "productTitle": "Building blocks",
+          "variantTitle": "Default",
+          "quantity": 1,
+          "lineTotal": "11.000",
+          "vendorId": 35,
+          "vendorName": "Gadget Hub",
+          "kind": "refund",
+          "reason": "other",
+          "note": "The colours are not what the photo showed, and one piece is missing from the box.",
+          "status": "requested",
+          "decidedBy": null,
+          "declineReason": null,
+          "aiSummary": "The shopper says the colours differ from the photo and one piece is missing.",
+          "aiSuggestion": "exchange",
+          "vendorResponse": null,
+          "vendorRespondedAt": null,
+          "confirmedAt": null,
+          "collectedAt": null,
+          "receivedAt": null,
+          "restocked": false,
+          "refundAmount": null,
+          "refundPaidAt": null,
+          "replacementReference": null,
+          "destination": null,
+          "contactName": "Noura Al-Sabah",
+          "contactPhone": "50001234",
+          "addressLine": "Sharq, Block 2, Street Jaber Al-Mubarak, House 7",
+          "createdAt": "2026-12-09T11:40:24.919Z",
+          "actions": [
+            "approve",
+            "decline"
+          ]
+        },
+        {
+          "id": 7,
+          "orderId": 2,
+          "reference": "NL-20261129-PACRP",
+          "orderItemId": 4,
+          "productTitle": "Cordless drill",
+          "variantTitle": "Default",
+          "quantity": 2,
+          "lineTotal": "58.000",
+          "vendorId": 35,
+          "vendorName": "Gadget Hub",
+          "kind": "exchange",
+          "reason": "damaged",
+          "note": null,
+          "status": "approved",
+          "decidedBy": "auto",
+          "declineReason": null,
+          "aiSummary": null,
+          "aiSuggestion": null,
+          "vendorResponse": null,
+          "vendorRespondedAt": null,
+          "confirmedAt": null,
+          "collectedAt": null,
+          "receivedAt": null,
+          "restocked": false,
+          "refundAmount": null,
+          "refundPaidAt": null,
+          "replacementReference": null,
+          "destination": null,
+          "contactName": "Noura Al-Sabah",
+          "contactPhone": "50001234",
+          "addressLine": "Salmiya, Block 5, Street Salem Al-Mubarak, House 12",
+          "createdAt": "2026-12-08T13:40:24.919Z",
+          "actions": [
+            "collect",
+            "dispute"
+          ]
+        },
+        {
+          "id": 8,
+          "orderId": 1,
+          "reference": "NL-20261129-UDACF",
+          "orderItemId": 2,
+          "productTitle": "Laptop stand",
+          "variantTitle": "Default",
+          "quantity": 1,
+          "lineTotal": "9.900",
+          "vendorId": 35,
+          "vendorName": "Gadget Hub",
+          "kind": "refund",
+          "reason": "defective",
+          "note": "It stops charging after a minute.",
+          "status": "collected",
+          "decidedBy": "auto",
+          "declineReason": null,
+          "aiSummary": null,
+          "aiSuggestion": null,
+          "vendorResponse": null,
+          "vendorRespondedAt": null,
+          "confirmedAt": null,
+          "collectedAt": null,
+          "receivedAt": null,
+          "restocked": false,
+          "refundAmount": null,
+          "refundPaidAt": null,
+          "replacementReference": null,
+          "destination": null,
+          "contactName": "Noura Al-Sabah",
+          "contactPhone": "50001234",
+          "addressLine": "Salmiya, Block 5, Street Salem Al-Mubarak, House 12",
+          "createdAt": "2026-12-07T13:40:24.919Z",
+          "actions": [
+            "receive"
+          ]
+        },
+        {
+          "id": 9,
+          "orderId": 20060,
+          "reference": "NL-20261208-YRG9A",
+          "orderItemId": 40066,
+          "productTitle": "Building blocks",
+          "variantTitle": "Default",
+          "quantity": 1,
+          "lineTotal": "11.000",
+          "vendorId": 35,
+          "vendorName": "Gadget Hub",
+          "kind": "refund",
+          "reason": "changedMind",
+          "note": null,
+          "status": "refunded",
+          "decidedBy": "seller",
+          "declineReason": null,
+          "aiSummary": null,
+          "aiSuggestion": null,
+          "vendorResponse": null,
+          "vendorRespondedAt": null,
+          "confirmedAt": null,
+          "collectedAt": null,
+          "receivedAt": null,
+          "restocked": false,
+          "refundAmount": "6.500",
+          "refundPaidAt": null,
+          "replacementReference": null,
+          "destination": null,
+          "contactName": "Noura Al-Sabah",
+          "contactPhone": "50001234",
+          "addressLine": "Sharq, Block 2, Street Jaber Al-Mubarak, House 7",
+          "createdAt": "2026-12-06T13:40:24.919Z",
+          "actions": [
+            "markRefundPaid"
+          ]
+        }
+      ],
+      "meta": {
+        "values": {
+          "0.createdAt": [
+            "Date"
+          ],
+          "1.createdAt": [
+            "Date"
+          ],
+          "2.createdAt": [
+            "Date"
+          ],
+          "3.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -67,6 +67,8 @@ class PortalRules(
     val areaCapabilities: Map<String, Set<String>> = emptyMap(),
     /** Where a line may move from each state (`nextStates`). */
     val fulfilment: Map<String, List<String>> = emptyMap(),
+    /** How many requests the returns desk reads at once (`RETURN_DESK_PAGE`). */
+    val returnDeskPage: Int = 100,
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -136,6 +138,7 @@ class PortalRules(
                 grantable = strings(root["grantable"]).toSet(),
                 areaCapabilities = (team?.get("capabilities") as? JsonObject)?.mapValues { strings(it.value).toSet() }.orEmpty(),
                 fulfilment = (root["fulfilment"] as? JsonObject)?.mapValues { strings(it.value) }.orEmpty(),
+                returnDeskPage = (root["returnDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
             )
         }
     }
@@ -158,6 +161,8 @@ sealed class PortalPage {
     data class Editor(val productId: Int) : PortalPage()
     /** Adding a product (`/admin/products/new`), in the store an administrator came from. */
     data class NewProduct(val vendorId: Int? = null) : PortalPage()
+    /** Returns and exchanges (`/admin/returns`); `query` a search the portal's search pointed at. */
+    data class Returns(val query: String? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -175,6 +180,7 @@ sealed class PortalPage {
                 "/admin/products" -> Products(vendorId = query["vendor"]?.toIntOrNull(), query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/stock" -> Stock
                 "/admin/products/new" -> NewProduct(vendorId = query["vendor"]?.toIntOrNull())
+                "/admin/returns" -> Returns(query = query["q"]?.takeIf { it.isNotBlank() })
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

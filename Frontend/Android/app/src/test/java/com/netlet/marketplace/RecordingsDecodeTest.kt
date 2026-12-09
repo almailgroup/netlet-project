@@ -317,6 +317,18 @@ class RecordingsDecodeTest {
         assertEquals("96550808606", decode(com.netlet.marketplace.net.SupportApi.channels).phone)
     }
 
+    /** The returns desk, the iPhone's recording of finished requests and Android's of open ones. */
+    @Test fun theReturnsDesksRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        assertTrue(decode(desk.returns).all { it.actions.isEmpty() })
+        val open = decode(desk.returns, "demo.returns.list.shopper.json")
+        assertEquals(listOf("requested", "approved", "collected", "refunded"), open.map { it.status })
+        assertEquals(listOf("approve", "decline"), open.first().actions)
+        assertTrue(open.first().aiSummary != null)
+        assertEquals(0, decode(desk.returnsWaiting))
+        assertEquals(false, decode(desk.returnReadAvailable))
+    }
+
     /** A message is said wrong with the press: empty, or past what the server takes. */
     @Test fun aMessageIsHeldToTheServersRule() {
         val rule = com.netlet.marketplace.net.SupportApi
