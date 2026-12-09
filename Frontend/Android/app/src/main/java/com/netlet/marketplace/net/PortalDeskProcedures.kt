@@ -140,4 +140,18 @@ object DeskApi {
     val storeMembers = Procedure.query("inventory.vendors.members", StoreId.serializer(), ListSerializer(com.netlet.marketplace.model.StoreMember.serializer()))
     val setMemberRole = Procedure.mutation("inventory.vendors.setMemberRole", MemberRole.serializer(), JsonElement.serializer())
     val removeMember = Procedure.mutation("inventory.vendors.removeMember", MemberRef.serializer(), JsonElement.serializer())
+
+    // A store's ways to pay (`/admin/payment-methods`).
+    @Serializable data class StorePaymentsScope(val vendorId: Int? = null)
+    @Serializable data class StorePaymentsChange(val vendorId: Int? = null, val cod: Boolean, val codCeiling: String?, val online: List<String>)
+    val storePayments = Procedure.query("storePayments.get", StorePaymentsScope.serializer(), com.netlet.marketplace.model.StorePaymentsView.serializer())
+
+    /** `codCeiling` is said as null when cleared, which the client's JSON would otherwise leave out. */
+    fun paymentsInput(vendorId: Int?, cod: Boolean, codCeiling: String?, online: List<String>): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        vendorId?.let { put("vendorId", kotlinx.serialization.json.JsonPrimitive(it)) }
+        put("cod", kotlinx.serialization.json.JsonPrimitive(cod))
+        put("codCeiling", codCeiling?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        put("online", kotlinx.serialization.json.JsonArray(online.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+    }
+    val setStorePayments = Procedure.mutation("storePayments.set", JsonElement.serializer(), com.netlet.marketplace.model.StorePaymentsView.serializer())
 }

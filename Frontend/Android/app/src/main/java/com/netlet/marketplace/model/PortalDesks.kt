@@ -413,3 +413,40 @@ object TeamWords {
     }
 }
 
+/** The ways a store takes (`storePayments.get`): cash on delivery and its limit, and the online ways it chose. */
+@Serializable
+data class StorePaymentsView(
+    val vendorId: Int,
+    val name: String,
+    val nameAr: String? = null,
+    /** Whether the online choices can be saved: false until 0093 is pasted. */
+    val ready: Boolean = true,
+    val cod: Boolean = true,
+    val codCeiling: String? = null,
+    val online: List<String> = emptyList(),
+    val methods: List<String> = emptyList(),
+    /** Whether checkout takes the online ways yet. It does not. */
+    val live: Boolean = false,
+)
+
+/** A store's ways to pay, the rule both sides ask (`Shared/commerce/storePayments.ts`). */
+object StorePay {
+    val ONLINE = listOf("knet", "card", "apple_pay")
+    private val AMOUNT = Regex("^\\d{1,9}(\\.\\d{1,3})?$")
+
+    /** The dictionary's word for a way to pay. */
+    fun key(method: String) = "storePay.method.$method"
+
+    /** The online ways named, once each and in the shop's order. */
+    fun clean(values: List<String>): List<String> = ONLINE.filter { it in values }
+
+    /** What saving would be refused for: a store keeps one way at least. */
+    fun problem(cod: Boolean, online: List<String>): String? = if (cod || clean(online).isNotEmpty()) null else "storePay.needOne"
+
+    /** A cash limit is an amount or nothing; only asked while cash is on. */
+    fun ceilingProblem(cod: Boolean, typed: String): String? {
+        val text = ListingChecks.fold(typed).trim()
+        return if (!cod || text.isEmpty() || AMOUNT.matches(text)) null else "storePay.badCeiling"
+    }
+}
+

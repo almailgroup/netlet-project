@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -59,9 +60,11 @@ fun LabeledField(
     focus: FocusRequester? = null,
     /** A fixed start the shopper does not type ("+965"), read left to right with the number in either language. */
     prefix: String? = null,
+    /** Off, the box is shown and cannot be typed in (a store's cash limit while cash is off). */
+    enabled: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(if (enabled) modifier else modifier.alpha(0.55f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = inter(14.sp, 600, Brand.ink))
         Box(
             Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp))
@@ -77,6 +80,7 @@ fun LabeledField(
                 BasicTextField(
                     value = value,
                     onValueChange = onChange,
+                    enabled = enabled,
                     singleLine = true,
                     textStyle = inter(16.sp, 400, Brand.ink).let { if (ltr) it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left) else it },
                     cursorBrush = SolidColor(Brand.navy),

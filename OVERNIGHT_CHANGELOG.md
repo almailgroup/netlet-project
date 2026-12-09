@@ -1896,6 +1896,13 @@ those wait for the owner.
     do. An administrator is told where each store's people are instead.
     253 Android tests pass.
 
+224. **NetLet for Android: a store's ways to pay.** The portal's ways to
+    pay page: cash on delivery and its limit, and KNET, a card and Apple
+    Pay for when checkout takes them. Turning every way off and pressing
+    Save says a store keeps one at least, and turning cash off warns that
+    nobody can pay yet. An administrator is told where each store's ways
+    are. 258 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

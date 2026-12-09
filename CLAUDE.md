@@ -15622,6 +15622,21 @@ screen test caught it. Recorded over two temporary members on a local
 server, deleted after (`.scratch/android-team-record.mjs`,
 `demo.inventory.vendors.members.shopper.json`).
 
+**A store's ways to pay are the iPhone's** (`PortalPaymentMethods.kt`, the
+iPhone's `StorePaymentsCard` and `PortalPaymentMethodsView`;
+`/admin/payment-methods`, `PortalPage.PaymentMethods`): cash on delivery and
+its limit, and KNET, a card and Apple Pay chosen for the day checkout takes
+them, each a row the whole of which turns its switch, in the shop's order
+(`rules.json`'s `storePayments`, `SharedRules.storePayments`). A store keeps
+one way at least (`StorePay.problem`, `storeMethodsProblem` on its cases)
+and a cash limit is an amount or nothing (`StorePay.ceilingProblem`, an
+Arabic keyboard's digits read as digits), each said with Save; cash turned
+off warns that nobody can pay yet. Before 0093 the online ways are shown
+ticked and fixed. Saving sends a cleared limit as null, so the input is
+built by hand (`DeskApi.paymentsInput`). `LabeledField` gained `enabled`:
+the limit cannot be typed while cash is off. An administrator is told each
+store's ways are on its own page.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

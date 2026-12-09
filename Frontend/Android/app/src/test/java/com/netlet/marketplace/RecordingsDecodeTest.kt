@@ -379,6 +379,16 @@ class RecordingsDecodeTest {
         assertEquals(2, decode(desk.removeMember).let { it as kotlinx.serialization.json.JsonArray }.size)
     }
 
+    /** A store's ways to pay, its own and NetLet's view of another store's. */
+    @Test fun theWaysToPayRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        val own = decode(desk.storePayments)
+        assertEquals(listOf("knet", "card"), own.online)
+        assertEquals("250.000", own.codCeiling)
+        decode(desk.storePayments, "demo.storePayments.get.admin.json")
+        decode(desk.setStorePayments, "demo.storePayments.set.json")
+    }
+
     /** A message is said wrong with the press: empty, or past what the server takes. */
     @Test fun aMessageIsHeldToTheServersRule() {
         val rule = com.netlet.marketplace.net.SupportApi

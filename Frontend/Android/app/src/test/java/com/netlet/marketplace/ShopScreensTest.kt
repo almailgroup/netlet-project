@@ -548,6 +548,35 @@ class ShopScreensTest {
     /** An administrator belongs to no store: the page says where each store's people are. */
     @Test fun portalTeamAsNetLet() = shoot("60-portal-team-netlet", Language.EN, "portal?path=/admin/team", "admin.teamAdminNote", variant = "admin")
 
+    /**
+     * The store's ways to pay: turning every way off and pressing Save says a
+     * store keeps one at least, sends nothing, and warns that with cash off
+     * nobody can pay yet.
+     */
+    private fun storePayments(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/payment-methods") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storePay.method.knet")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/61-portal-payments-${language.code}.png")
+        listOf("cod", "knet", "card").forEach { method ->
+            compose.onAllNodesWithText(app.t("storePay.method.$method"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            compose.waitForIdle()
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storePay.cashOffWarning")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.save"))
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storePay.needOne")), timeoutMillis = 20_000)
+        assertEquals("nothing was saved", 0, compose.onAllNodesWithText(app.t("storePay.saved")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun portalPaymentsEn() = storePayments(Language.EN)
+
+    @Test fun portalPaymentsAr() = storePayments(Language.AR)
+
+    /** An administrator belongs to no store: each store's ways are on its own page. */
+    @Test fun portalPaymentsAsNetLet() = shoot("62-portal-payments-netlet", Language.EN, "portal?path=/admin/payment-methods", "storePay.adminElsewhere", variant = "admin")
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

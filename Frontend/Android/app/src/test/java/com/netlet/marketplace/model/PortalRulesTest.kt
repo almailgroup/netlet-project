@@ -78,6 +78,7 @@ class PortalRulesTest {
         assertEquals(PortalPage.Promotions(), PortalPage.parse("/admin/promotions"))
         assertEquals("a code the portal's search found", PortalPage.Promotions(query = "WELCOME"), PortalPage.parse("/admin/promotions?q=WELCOME"))
         assertEquals(PortalPage.Team, PortalPage.parse("/admin/team"))
+        assertEquals(PortalPage.PaymentMethods, PortalPage.parse("/admin/payment-methods"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
@@ -224,5 +225,19 @@ class PortalRulesTest {
         assertEquals("10", CodeRules.trimmedRate("10.00"))
         assertEquals("12.5", CodeRules.trimmedRate("12.50"))
         assertEquals("the last moment of a Kuwaiti day is that day", "2026-12-31", CodeRules.kuwaitDay("2026-12-31T20:59:59.999Z"))
+    }
+
+    /** `cleanOnline` and `storeMethodsProblem` in `Shared/commerce/storePayments.ts`, on their own cases. */
+    @Test fun aStoresWaysToPayAreTheServersRule() {
+        assertEquals(listOf("knet", "card"), StorePay.clean(listOf("card", "cod", "card", "paypal", "knet")))
+        assertEquals("storePay.needOne", StorePay.problem(false, emptyList()))
+        assertEquals("storePay.needOne", StorePay.problem(false, listOf("bitcoin")))
+        assertNull(StorePay.problem(true, emptyList()))
+        assertNull(StorePay.problem(false, listOf("knet")))
+        assertEquals(listOf("storePay.method.cod", "storePay.method.knet", "storePay.method.card", "storePay.method.apple_pay"), listOf("cod", "knet", "card", "apple_pay").map(StorePay::key))
+        assertNull("no limit is allowed", StorePay.ceilingProblem(true, ""))
+        assertNull("an Arabic keyboard's digits are digits", StorePay.ceilingProblem(true, "\u0662\u0665\u0660"))
+        assertEquals("storePay.badCeiling", StorePay.ceilingProblem(true, "a lot"))
+        assertNull("a limit is not asked about while cash is off", StorePay.ceilingProblem(false, "a lot"))
     }
 }

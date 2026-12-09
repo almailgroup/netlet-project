@@ -105,7 +105,12 @@ data class SharedRules(
     val media: MediaRules = MediaRules(),
     /** A listing's ceilings: its name, SKU, stock and photos (`productDraft.ts`). */
     val listing: com.netlet.marketplace.model.ListingLimits = com.netlet.marketplace.model.ListingLimits(),
+    /** Every way a store may take, in the order they are drawn, and whether checkout takes the online ones yet (`storePayments.ts`). */
+    val storePayments: StorePaymentRules = StorePaymentRules(),
 )
+
+@Serializable
+data class StorePaymentRules(val methods: List<String> = listOf("cod", "knet", "card", "apple_pay"), val onlineLive: Boolean = false)
 
 @Serializable
 data class MediaRules(val maxEdge: Int = 1200, val minEdge: Int = 300, val maxUploadBytes: Int = 1_500_000)
