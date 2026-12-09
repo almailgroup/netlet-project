@@ -160,6 +160,8 @@ object AfterSalesApi {
 
     val cancel = Procedure.mutation("orders.cancel", Reference.serializer(), JsonElement.serializer())
     val requestReturn = Procedure.mutation("orders.requestReturn", AskReturn.serializer(), com.netlet.marketplace.model.RequestedReturn.serializer())
+    @Serializable data class MoveAddress(val reference: String, val addressId: Int)
+    val changeAddress = Procedure.mutation("orders.changeAddress", MoveAddress.serializer(), com.netlet.marketplace.model.AddressMoved.serializer())
     val buyAgain = Procedure.mutation("orders.buyAgain", kotlinx.serialization.json.JsonObject.serializer(), com.netlet.marketplace.model.BuyAgainAnswer.serializer())
     val myReturns = Procedure.query("orders.myReturns", ListSerializer(com.netlet.marketplace.model.ShopperReturn.serializer()))
 

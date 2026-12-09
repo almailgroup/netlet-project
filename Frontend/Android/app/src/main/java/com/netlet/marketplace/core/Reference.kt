@@ -144,6 +144,11 @@ data class OrderWindows(
     val filterLists: List<String> = listOf("returns"),
     /** The longest search the server reads (`ORDER_SEARCH_MAX`). */
     val searchMax: Int = 80,
+    /** A return still waiting on somebody (`isOpenReturn`), why a return is asked for in its order, a note's longest, and fils a point. */
+    val openReturnStatuses: List<String> = listOf("requested", "review", "approved", "collected"),
+    val returnReasons: List<String> = listOf("damaged", "defective", "wrongItem", "notAsDescribed", "tooSmall", "tooLarge", "changedMind", "other"),
+    val maxReturnNote: Int = 1000,
+    val filsPerPoint: Int = 1,
 )
 
 @Serializable

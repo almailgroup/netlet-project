@@ -16864,6 +16864,36 @@ only where its review stands (`ReviewStatePill`). **A screen test reaches a
 band by `swipeUntilNearTop` with a matcher**, never `performScrollTo`, which
 ran the test process out of memory on a page that had to move.
 
+**An opened order on Android is edited by choosing its items, the
+iPhone's** (`ui/account/OrderEditing.kt`; `OrderSelection` in
+`model/OrderSelection.kt`, the iPhone's on its own cases in
+`OrderSelectionTest`). The order opens on its items alone with "Edit order"
+over them; pressed, the All circle (with its word) and each item's circle
+come out, the button reads Done, and while editing a press anywhere on an
+item chooses it or puts it back, the circle being the control TalkBack meets.
+Once anything is chosen a bar floats over the tab bar (`ChosenItemsBar`): how
+many are chosen, Close, and every act they allow in rows of four, an act
+about only some of them saying how many — View product (one item), Return
+(one) or Refund across several (`RefundSheet`, each its own return request),
+Warranty, Quantity, Change order, Rate, Buy again (each at what was ordered
+and today's price, `buyAgainSomeLeft` for what was left out), Change address
+(`OrderAddressSheet`, the address book, `orders.changeAddress`), Help and
+Cancel item(s), or Cancel order with every item chosen. **Quantity, Change
+order and Cancel items are one sheet** (`OrderModifySheet`): lower or take
+out, "Review the change" asks `orders.changeQuote`, "Confirm the change"
+sends the figure shown (`expectOwed`) and asks again on
+`orders.changeMoved`. **Help is the help centre's issue flow opened on this
+order** (`OrderHelpSheet`, `IssueCentre`'s `presetReference` and
+`presetLine`): the order's issues (one item's and a late parcel for one), the
+answer from the order's facts with its acts, and a person one press away; the
+NetLet AI follow-up questions of the iPhone's sheet are not in it. What was
+done takes the choice with it; closing a sheet keeps it. The item's old
+Return and Warranty buttons and the order's Buy again and Cancel order went
+to the bar, the return window staying on the item (`LineReturnWindow`) and
+"returns.howTo" under the items. `OrderDetail` gained `change`,
+`changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
+`changeable`, and `ChangeQuote` the server's whole answer.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

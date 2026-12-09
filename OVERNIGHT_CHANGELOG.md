@@ -2281,6 +2281,36 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 287 — Android: Edit order
+
+- **An opened order on Android is edited as on the iPhone and the website.**
+  "Edit order" sits over the items. Pressed, a circle comes out beside each
+  item, with "All" for every item, and the button reads Done. While
+  editing, a press anywhere on an item chooses it.
+- **Once anything is chosen, a bar floats over the tab bar** with how many
+  are chosen, Close, and every act the chosen items allow, in rows of four:
+  - View product, for one item;
+  - Return (one item) or Refund across several;
+  - Warranty, Rate, Buy again and Help;
+  - Quantity, Change order and Cancel item(s), before a driver has them;
+  - Change address, while nothing going there has left;
+  - Cancel order, only with every item chosen.
+  An act about only some of the chosen items says how many.
+- **Changing an order shows what it costs before anything changes**: lower
+  a quantity or take an item out, "Review the change" shows the new total
+  and anything that goes back, and "Confirm the change" applies it at that
+  figure (if the figure moved, it is asked again).
+- **Change address** lists the saved addresses; **Refund** asks which items,
+  why and a note; **Help** opens the help centre's issues straight on this
+  order, with a person one press away.
+- The item's own Return and Warranty buttons and the order's Buy again and
+  Cancel order moved to the bar; how long an item can go back stays under it.
+- Tests: the bar's rule on the iPhone's own cases, and on a pending order in
+  both languages, every act the order allows with all chosen, one item's
+  acts, a change quoted and confirmed, the address moved, Help on this
+  order's issues, and Done putting everything away; the warranty test now
+  goes through the bar.
+
 ### 286 — Android: where each item of an order is
 
 - **Each item of an opened order has a band under it**, as on the website

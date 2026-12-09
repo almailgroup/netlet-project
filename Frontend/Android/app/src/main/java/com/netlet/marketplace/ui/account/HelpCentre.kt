@@ -177,20 +177,26 @@ private fun HelpAnswerRow(entry: HelpEntry, days: Int?, go: Go) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun IssueCentre(go: Go) {
+private fun IssueCentre(go: Go, presetReference: String? = null, presetLine: Int? = null) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val signedIn = app.session.user != null
     var issue by remember { mutableStateOf<String?>(null) }
     var orders by remember { mutableStateOf<List<OrderSummary>?>(null) }
     var ordersFailed by remember { mutableStateOf(false) }
-    var reference by remember { mutableStateOf<String?>(null) }
-    var lineId by remember { mutableStateOf<Int?>(null) }
+    var reference by remember { mutableStateOf(presetReference) }
+    var lineId by remember { mutableStateOf(presetLine) }
     var answer by remember { mutableStateOf<SelfHelpAnswer?>(null) }
     var answerFailed by remember { mutableStateOf<ApiError?>(null) }
     var loading by remember { mutableStateOf(false) }
     val done = remember { mutableStateListOf<HelpIssues.Done>() }
-    val issues = app.reference.rules.afterSales.help.issues
+    val help = app.reference.rules.afterSales.help
+    // Opened from an order, its issues are the order's (never the account's); from one item, that item's and a late parcel.
+    val issues = when {
+        presetReference == null -> help.issues
+        presetLine == null -> help.issues.filter { it != "account" }
+        else -> help.itemIssues + "late"
+    }
     val aboutOrder = issue != null && issue != "account"
 
     suspend fun load() {
@@ -218,16 +224,16 @@ private fun IssueCentre(go: Go) {
 
     fun choose(next: String?) {
         issue = next
-        reference = null
-        lineId = null
+        reference = presetReference
+        lineId = presetLine
         answer = null
         answerFailed = null
         done.clear()
-        if (next == "account" && signedIn) scope.launch { load() }
+        if ((next == "account" || (next != null && presetReference != null)) && signedIn) scope.launch { load() }
     }
 
     LaunchedEffect(aboutOrder, signedIn) {
-        if (aboutOrder && signedIn && orders == null) readOrders()
+        if (aboutOrder && signedIn && orders == null && presetReference == null) readOrders()
     }
 
     Column(HelpCard.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -273,6 +279,30 @@ private fun IssueCentre(go: Go) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Help with one order, or one item of it — the bar's Help: the help centre's
+ * issues answered straight from this order, its acts done on Confirm, and a
+ * person one press away, handed the issue, the item and what was done. The
+ * order is read again once it is put away.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun OrderHelpSheet(reference: String, lineId: Int?, go: Go, onClose: () -> Unit) {
+    val app = LocalApp.current
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onClose, containerColor = Brand.ground,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(app.t("orders.getHelp"), style = inter(20.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+            IssueCentre(go, reference, lineId)
         }
     }
 }

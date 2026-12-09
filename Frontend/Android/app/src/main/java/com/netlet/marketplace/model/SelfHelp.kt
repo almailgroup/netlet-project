@@ -82,9 +82,27 @@ data class LookedUpOrder(val reference: String, val placedAt: String, val status
     @Serializable data class Line(val title: String, val variantTitle: String? = null, val quantity: Int, val fulfilment: String)
 }
 
-/** What a change to an order would cost (`orders.changeQuote`): what the driver collects before and after. */
+/**
+ * What a change to an order would cost (`orders.changeQuote`): each item's
+ * quantity before and after, a store's flat fee the change brings back, the
+ * code that shrinks or comes off, the card and points that go back, and what
+ * the driver collects before and after.
+ */
 @Serializable
-data class ChangeQuote(val owedBefore: Money, val owedAfter: Money)
+data class ChangeQuote(
+    val owedBefore: Money,
+    val owedAfter: Money,
+    val lines: List<Line> = emptyList(),
+    val addedFees: List<AddedFee> = emptyList(),
+    val discountBefore: Money = Money(0),
+    val discountAfter: Money = Money(0),
+    val codeLost: Boolean = false,
+    val giftCardBack: Money = Money(0),
+    val pointsBack: Money = Money(0),
+) {
+    @Serializable data class Line(val lineId: Int, val from: Int, val to: Int)
+    @Serializable data class AddedFee(val vendorName: String, val destinationLabel: String? = null, val fee: Money, val waived: Boolean = false)
+}
 
 /**
  * The help centre's small rules — the iPhone's `HelpIssues`, case for case:

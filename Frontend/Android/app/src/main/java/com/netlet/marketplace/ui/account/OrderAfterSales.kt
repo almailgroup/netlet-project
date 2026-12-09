@@ -158,15 +158,13 @@ fun ParcelTrack(parcel: OrderSteps.Parcel) {
 
 /** Whether an item can go back, said under it: until when, or why not (`returnStateFor`'s reason). */
 @Composable
-fun LineReturn(line: OrderLine, onStart: () -> Unit) {
+fun LineReturnWindow(line: OrderLine) {
     val app = LocalApp.current
     val state = line.returnState ?: return
     if (state.returnable) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (state.closesAt != null && state.daysLeft != null) {
-                Text(app.t("returns.openUntil", "date" to shopDate(state.closesAt, app.language), "days" to state.daysLeft), style = inter(12.sp, 400, Brand.body))
-            }
-            OutlineButton(app.t("returns.start"), onClick = onStart)
+        // Until when it can go back; the return itself is the bar's, once the item is chosen.
+        if (state.closesAt != null && state.daysLeft != null) {
+            Text(app.t("returns.openUntil", "date" to shopDate(state.closesAt, app.language), "days" to state.daysLeft), style = inter(12.sp, 400, Brand.body))
         }
     } else if (line.fulfilment == "delivered") {
         // Why an item that arrived cannot go back; an item still coming says where it is instead.
@@ -244,72 +242,6 @@ private fun Choice(label: String, chosen: Boolean, onChoose: () -> Unit) {
     }
 }
 
-/**
- * What can be done to the whole order: cancel it before a driver has it
- * (behind its question, "Keep order" the safe answer), and buy it again at
- * today's prices.
- */
-@Composable
-fun OrderActions(detail: OrderDetail, onChanged: () -> Unit, go: Go) {
-    val app = LocalApp.current
-    val scope = rememberCoroutineScope()
-    var asking by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    val reference = detail.order.reference
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlineButton(app.t("orders.buyAgain"), Modifier.fillMaxWidth(), enabled = !busy) {
-            busy = true
-            scope.launch {
-                try {
-                    val answer = app.client.call(AfterSalesApi.buyAgain, AfterSalesApi.buyAgainInput(reference, app.cart.id))
-                    answer.cartId?.let { app.cart.adopt(it) }
-                    app.toast(
-                        when {
-                            answer.added == 0 -> app.t("orders.buyAgainNone")
-                            answer.skipped.isNotEmpty() -> app.t("orders.buyAgainDone", "count" to answer.added) + " " + app.t("orders.buyAgainSkipped", "items" to listText(app, answer.skipped.map { it.title }))
-                            else -> app.t("orders.buyAgainDone", "count" to answer.added)
-                        },
-                    )
-                } catch (failure: Throwable) {
-                    if (failure is kotlinx.coroutines.CancellationException) throw failure
-                    app.toast(app.t(failure.asApiError().sayKey))
-                } finally { busy = false }
-            }
-        }
-        if (detail.cancel?.cancellable == true) {
-            androidx.compose.material3.TextButton({ asking = true }, Modifier.fillMaxWidth(), enabled = !busy) {
-                Text(app.t("orders.cancelOrder"), style = inter(15.sp, 600, Brand.danger))
-            }
-        }
-    }
-    if (asking) AlertDialog(
-        onDismissRequest = { asking = false },
-        title = { Text(app.t("orders.cancelAsk"), style = inter(18.sp, 700, Brand.ink)) },
-        text = { Text(app.t("orders.cancelBody"), style = inter(15.sp, 400, Brand.body)) },
-        confirmButton = {
-            TextButton({
-                asking = false
-                busy = true
-                scope.launch {
-                    try {
-                        app.client.call(AfterSalesApi.cancel, AfterSalesApi.Reference(reference))
-                        app.toast(app.t("orders.cancelDone"))
-                    } catch (failure: Throwable) {
-                        if (failure is kotlinx.coroutines.CancellationException) throw failure
-                        app.toast(app.t(failure.asApiError().sayKey))
-                    } finally {
-                        busy = false
-                        // Read again after any answer: a lost one may have cancelled it.
-                        onChanged()
-                    }
-                }
-            }) { Text(app.t("orders.cancelOrder"), style = inter(15.sp, 600, Brand.danger)) }
-        },
-        dismissButton = { TextButton({ asking = false }) { Text(app.t("orders.keepOrder"), style = inter(15.sp, 600, Brand.navy)) } },
-        containerColor = Brand.surface,
-    )
-}
-
 /** Returns and refunds: every request across the shopper's orders, newest first, each with where it stands. */
 @Composable
 fun ReturnsScreen(go: Go) {
@@ -368,13 +300,6 @@ internal fun ReturnRequestRow(request: ShopperReturn, go: Go) {
             Text(request.orderReference, style = inter(12.sp, 400, Brand.muted))
         }
     }
-}
-
-/** "Warranty" under a delivered item, while the server says a claim may be filed (`warrantyEligibility`). */
-@Composable
-fun LineWarranty(line: OrderLine, onStart: () -> Unit) {
-    val app = LocalApp.current
-    if (line.mayClaimWarranty) OutlineButton(app.t("orders.pickWarranty"), onClick = onStart)
 }
 
 /**

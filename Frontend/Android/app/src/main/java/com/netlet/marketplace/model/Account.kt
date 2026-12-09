@@ -187,6 +187,10 @@ data class OrderLine(
     val preordered: Boolean = false,
     val discountCode: String? = null,
     val discountAmount: Money? = null,
+    /** The option it was, so Buy again can put it back in the bag; null once the option is gone. */
+    val variantId: Int? = null,
+    /** Whether this item may still change before a driver has it (`shopperChangeState`'s per-line answer). */
+    val changeable: Boolean? = null,
 ) {
     val variantLabel: String? get() = variantTitle?.takeUnless { it.isBlank() || it == "Default" }
 
@@ -216,7 +220,39 @@ data class OrderDetail(
     val paymentChange: PaymentChange = PaymentChange(),
     /** The QR the driver scans at the door and the code under it, sent only while a parcel is on its way. */
     val handover: OrderHandover? = null,
+    /** Whether its items may still change and its address move before a driver has them (`shopperChangeState`, `addressChangeState`). */
+    val change: OrderChangeState = OrderChangeState(),
+    val changeAddress: OrderChangeState = OrderChangeState(),
+    /** The return requests on its items, so an item already asked about is not offered again (`blocksNewReturn`). */
+    val returns: List<OrderReturnRef> = emptyList(),
+    /** The return window the shop runs by, in days (an administrator's setting). */
+    val windowDays: Int = 14,
 ) {
+    /** The items that may still change. */
+    val changeableLines: List<OrderLine> get() = lines.filter { it.changeable == true }
+
+    /** Whether the order's change form has anything to offer. */
+    val mayModify: Boolean get() = change.changeable && changeableLines.isNotEmpty()
+
+    /**
+     * Whether a return may be asked for on this item now: the window open and
+     * nothing open, refunded or swapped on it (`mayRequestReturn`).
+     */
+    fun mayAskReturn(line: OrderLine, openStatuses: List<String>): Boolean {
+        if (line.returnState?.returnable != true) return false
+        return returns.none { it.orderItemId == line.id && (it.status in openStatuses || it.status == "refunded" || it.status == "exchanged") }
+    }
+
+    /** Why the order can no longer be cancelled, said while something of it is still coming. */
+    val cancelRefusal: String?
+        get() {
+            val reason = cancel?.reason ?: return null
+            if (cancel.cancellable || reason == "orders.cancelClosed") return null
+            val steps = steps ?: return null
+            if (steps.cancelled || steps.parcels.none { it.step != "delivered" }) return null
+            return reason
+        }
+
     /** Where the whole order is, read off its lines (`orderProgress`). */
     val progress: OrderProgress
         get() = OrderProgressRule.of(order.status, lines.map { OrderProgressRule.Line(it.fulfilment, it.deliveredAt, it.preordered) })
@@ -300,6 +336,18 @@ data class StartedPayment(val paymentId: Int, val reference: String, val method:
 /** One of the shopper's own payments, as the test page draws it: started, paid, failed or refunded. */
 @Serializable
 data class TestPayment(val paymentId: Int, val reference: String, val method: String, val amount: Money, val status: String, val test: Boolean = true)
+
+/** Whether a change is still open on the order, and why not when it is not. */
+@Serializable
+data class OrderChangeState(val changeable: Boolean = false, val reason: String? = null)
+
+/** A return request on one of the order's items, as the order sends it. */
+@Serializable
+data class OrderReturnRef(val orderItemId: Int, val status: String)
+
+/** What the order's address moved to, and what the driver now collects (`orders.changeAddress`). */
+@Serializable
+data class AddressMoved(val addressLine: String = "", val owed: Money)
 
 @Serializable
 data class CancelState(val cancellable: Boolean, val reason: String? = null)

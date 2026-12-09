@@ -200,9 +200,9 @@ class ShopScreensTest {
 
     @Test fun wishlistAr() = shoot("20-wishlist", Language.AR, "wishlist/24", "wish.removeConfirm", variant = "shopper")
 
-    @Test fun pendingOrderEn() = shoot("21-order-pending", Language.EN, "order/NL-20261103-PEND", "orders.cancelOrder", variant = "pending")
+    @Test fun pendingOrderEn() = shoot("21-order-pending", Language.EN, "order/NL-20261103-PEND", "orders.editOrder", variant = "pending")
 
-    @Test fun pendingOrderAr() = shoot("21-order-pending", Language.AR, "order/NL-20261103-PEND", "orders.cancelOrder", variant = "pending")
+    @Test fun pendingOrderAr() = shoot("21-order-pending", Language.AR, "order/NL-20261103-PEND", "orders.editOrder", variant = "pending")
 
     @Test fun returnsEn() = shoot("22-returns", Language.EN, "returns", "returns.statusApproved", variant = "shopper")
 
@@ -1639,10 +1639,17 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.claims")), timeoutMillis = 20_000)
         compose.onAllNodesWithText(app.t("warranty.stageWaiting"))[0].assertExists()
         compose.onAllNodesWithText(app.t("warranty.withdraw"))[0].assertExists()
-        assertEquals(1, compose.onAllNodesWithText(app.t("orders.pickWarranty")).fetchSemanticsNodes().size)
         swipeUntilNearTop(app.t("warranty.claims"))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/118-order-warranty-${language.code}.png")
+        // Warranty is the bar's, once the item is chosen: no button of its own under the item.
+        assertEquals(0, compose.onAllNodesWithText(app.t("orders.pickWarranty")).fetchSemanticsNodes().size)
+        compose.onAllNodesWithText(app.t("orders.editOrder"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val board = hasContentDescription(app.t("select.item", "name" to "Bamboo cutting board"))
+        compose.waitUntilAtLeastOneExists(board, timeoutMillis = 20_000)
+        compose.onAllNodes(board)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.pickWarranty")), timeoutMillis = 20_000)
+        assertEquals(1, compose.onAllNodesWithText(app.t("orders.pickWarranty")).fetchSemanticsNodes().size)
         compose.onAllNodesWithText(app.t("orders.pickWarranty"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.note")), timeoutMillis = 20_000)
         compose.onAllNodesWithText(app.t("warranty.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
@@ -3441,5 +3448,104 @@ class ShopScreensTest {
         val spoken = compose.onNode(hasContentDescription(app.t("orders.track") + ": Smart watch", substring = true)).fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first()
         assertTrue(spoken, spoken.startsWith(app.t("orders.progressReceived")))
+    }
+
+    /**
+     * Edit order on an order no driver has yet: no circles and no bar until
+     * Edit order; All chooses both items and the bar offers the order's own
+     * acts, Cancel order and never Cancel items; one item chosen offers its
+     * page, its quantity and cancelling it alone. Change order quotes a lower
+     * quantity and confirms it at the figure shown; Change address moves the
+     * order to a saved address; Help is this order's own issues, never the
+     * account's; Done puts the circles away.
+     */
+    private fun editOrder(language: Language) {
+        val app = model(language, variant = "pending")
+        val press = androidx.compose.ui.semantics.SemanticsActions.OnClick
+        compose.setContent { NetLetApp(app, "order/NL-20261103-PEND") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.editOrder")), timeoutMillis = 20_000)
+        val all = hasContentDescription(app.t("orders.chooseAllItems"))
+        val lamp = hasContentDescription(app.t("select.item", "name" to "Harbour Desk Lamp"))
+        assertEquals(0, compose.onAllNodes(all).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodes(lamp).fetchSemanticsNodes().size)
+        compose.onAllNodesWithText(app.t("orders.editOrder"))[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.chooseHint")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("orders.editDone"))[0].assertExists()
+
+        // Every item chosen: the order's own acts, and Cancel order standing in for cancelling them all.
+        compose.onAllNodes(all)[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.chosenCount", "count" to 2)), timeoutMillis = 20_000)
+        for (key in listOf("orders.pickModify", "orders.pickBuyAgain", "orders.pickAddress", "orders.pickHelp", "orders.pickCancelOrder")) {
+            compose.onAllNodesWithText(app.t(key))[0].assertExists()
+        }
+        for (key in listOf("orders.pickCancelItem", "orders.pickCancelItems", "orders.pickQuantity", "orders.pickView")) {
+            assertEquals(key, 0, compose.onAllNodesWithText(app.t(key)).fetchSemanticsNodes().size)
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/174-edit-order-${language.code}.png")
+
+        // One item: its page, its quantity and cancelling it alone, never the order.
+        compose.onAllNodes(all)[0].performSemanticsAction(press)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("orders.chooseHint")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(lamp)[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.chosenCount", "count" to 1)), timeoutMillis = 20_000)
+        for (key in listOf("orders.pickView", "orders.pickQuantity", "orders.pickModify", "orders.pickCancelItem")) {
+            compose.onAllNodesWithText(app.t(key))[0].assertExists()
+        }
+        assertEquals(0, compose.onAllNodesWithText(app.t("orders.pickCancelOrder")).fetchSemanticsNodes().size)
+
+        // Change order: a lower quantity, what it costs, then Confirm at the figure shown.
+        compose.onAllNodesWithText(app.t("orders.pickModify"))[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.modifyNote")), timeoutMillis = 20_000)
+        compose.onAllNodes(hasContentDescription(app.t("orders.modifyLess")))[0].performSemanticsAction(press)
+        compose.onAllNodesWithText(app.t("orders.changeReview"))[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.quoteTitle")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/175-change-order-${language.code}.png")
+        compose.onAllNodesWithText(app.t("orders.changeConfirm"))[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.changeDone")), timeoutMillis = 20_000)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("orders.modifyNote")).fetchSemanticsNodes().isEmpty() }
+        // What was done takes the choice with it.
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("orders.chooseHint")).fetchSemanticsNodes().isNotEmpty() }
+
+        // Change address: the address book as choices, and Deliver here instead.
+        compose.onAllNodes(lamp)[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.pickAddress")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("orders.pickAddress"))[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText("البيت"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("البيت")[0].performSemanticsAction(press)
+        compose.onAllNodesWithText(app.t("orders.addressSend"))[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.addressDone", "amount" to app.money(com.netlet.marketplace.core.Money(60_000)))), timeoutMillis = 20_000)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("orders.addressSend")).fetchSemanticsNodes().isEmpty() }
+
+        // Help: this order's issues, never the account's.
+        compose.waitUntil(20_000) { compose.onAllNodes(lamp).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(lamp)[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.pickHelp")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("orders.pickHelp"))[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.getHelp")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("help.issue.late"))[0].assertExists()
+        assertEquals(0, compose.onAllNodesWithText(app.t("help.issue.account")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun editOrderEn() = editOrder(Language.EN)
+
+    @Test fun editOrderAr() = editOrder(Language.AR)
+
+    /** Done puts the circles and the bar away, the choice with them. */
+    @Test fun doneEndsEditing() {
+        val app = model(Language.EN, variant = "pending")
+        val press = androidx.compose.ui.semantics.SemanticsActions.OnClick
+        compose.setContent { NetLetApp(app, "order/NL-20261103-PEND") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.editOrder")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("orders.editOrder"))[0].performSemanticsAction(press)
+        val all = hasContentDescription(app.t("orders.chooseAllItems"))
+        compose.waitUntilAtLeastOneExists(all, timeoutMillis = 20_000)
+        compose.onAllNodes(all)[0].performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.chosenClear")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("orders.editDone"))[0].performSemanticsAction(press)
+        compose.waitUntil(20_000) { compose.onAllNodes(all).fetchSemanticsNodes().isEmpty() }
+        assertEquals(0, compose.onAllNodesWithText(app.t("orders.chosenClear")).fetchSemanticsNodes().size)
+        compose.onAllNodesWithText(app.t("orders.editOrder"))[0].assertExists()
     }
 }

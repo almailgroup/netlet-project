@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -376,6 +378,12 @@ fun OrderScreen(go: Go, reference: String) {
     var claiming by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var paying by remember { mutableStateOf(false) }
     var tracking by remember { mutableStateOf<com.netlet.marketplace.model.OrderSteps.Parcel?>(null) }
+    // Edit order: the circles are out only while editing, and the bar offers what the chosen items allow.
+    var editing by remember(reference) { mutableStateOf(false) }
+    var chosen by remember(reference) { mutableStateOf(setOf<Int>()) }
+    var editSheet by remember { mutableStateOf<EditSheet?>(null) }
+    var askingCancel by remember { mutableStateOf(false) }
+    var rebuying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
@@ -384,6 +392,58 @@ fun OrderScreen(go: Go, reference: String) {
         }
     }
     LaunchedEffect(reference, app.language) { load() }
+    val shownDetail = (state as? LoadState.Loaded)?.data
+    val offers = shownDetail?.let {
+        com.netlet.marketplace.model.OrderSelection.offers(it, chosen, app.isOn("returns"), app.reference.rules.orders.openReturnStatuses)
+    }.orEmpty()
+
+    /** What was done takes the choice with it; closing a sheet keeps it. */
+    fun finished() {
+        editSheet = null
+        chosen = emptySet()
+        scope.launch { load() }
+    }
+
+    fun run(detail: OrderDetail, offer: com.netlet.marketplace.model.OrderSelection.Offer) {
+        val ids = offer.lineIds
+        val first = detail.lines.firstOrNull { it.id == ids.firstOrNull() }
+        when (offer.action) {
+            com.netlet.marketplace.model.OrderSelection.Action.VIEW -> first?.productHandle?.let { go.product(it) }
+            com.netlet.marketplace.model.OrderSelection.Action.RETURN -> returning = first
+            com.netlet.marketplace.model.OrderSelection.Action.REFUND -> editSheet = EditSheet.Refund(ids)
+            com.netlet.marketplace.model.OrderSelection.Action.WARRANTY -> claiming = first
+            com.netlet.marketplace.model.OrderSelection.Action.QUANTITY -> editSheet = EditSheet.Modify(ids, remove = false)
+            com.netlet.marketplace.model.OrderSelection.Action.CANCEL_ITEMS -> editSheet = EditSheet.Modify(ids, remove = true)
+            com.netlet.marketplace.model.OrderSelection.Action.MODIFY -> editSheet = EditSheet.Modify(null, remove = false)
+            com.netlet.marketplace.model.OrderSelection.Action.ADDRESS -> editSheet = EditSheet.Address
+            com.netlet.marketplace.model.OrderSelection.Action.CANCEL_ORDER -> askingCancel = true
+            com.netlet.marketplace.model.OrderSelection.Action.HELP -> editSheet = EditSheet.Help(chosen.singleOrNull())
+            com.netlet.marketplace.model.OrderSelection.Action.RATE -> {
+                val pick = com.netlet.marketplace.model.OrderSelection.firstToRate(detail.lines.map { it.id to (it.review != null) }, ids)
+                reviewing = detail.lines.firstOrNull { it.id == pick }
+            }
+            com.netlet.marketplace.model.OrderSelection.Action.BUY_AGAIN -> {
+                // One at a time: a second press while they are still going would put each in twice.
+                if (rebuying) return
+                rebuying = true
+                scope.launch {
+                    val lines = detail.lines.filter { it.id in ids && it.variantId != null }
+                    var added = 0
+                    for (line in lines) if (app.cart.add(line.variantId.toString(), line.quantity).isSuccess) added += 1
+                    rebuying = false
+                    if (added == 0) {
+                        app.toast(app.t("orders.buyAgainNone"))
+                        return@launch
+                    }
+                    chosen = chosen - ids.toSet()
+                    var said = app.t("orders.buyAgainDone", "count" to added)
+                    if (added < ids.size) said += "\n" + app.t("orders.buyAgainSomeLeft")
+                    app.toast(said)
+                }
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
@@ -413,11 +473,35 @@ fun OrderScreen(go: Go, reference: String) {
                         HandoverCard(handover, paidOnline = detail.paymentChange.paidOnline != null, owed = detail.owedNow ?: detail.order.grandTotal)
                     }
                     detail.steps?.takeIf { !it.cancelled }?.parcels?.forEach { ParcelTrack(it) }
+                    EditOrderRow(
+                        detail, editing, chosen,
+                        onEdit = {
+                            if (editing) chosen = emptySet()
+                            editing = !editing
+                        },
+                        onChooseAll = { on -> chosen = if (on) detail.lines.map { it.id }.toSet() else emptySet() },
+                    )
                     Column(Panel, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         for (line in detail.lines) {
+                          val picked = line.id in chosen
                           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                RemotePhoto(line.photo, null, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).let { m -> line.productHandle?.let { h -> m.clickable { go.product(h) } } ?: m })
+                            // While editing, a press anywhere on the item chooses it or puts it back; the circle is the one control the keyboard and TalkBack meet.
+                            Row(verticalAlignment = Alignment.Top) {
+                            if (editing) {
+                                com.netlet.marketplace.ui.components.ChoiceCircle(
+                                    if (picked) com.netlet.marketplace.ui.components.Chosen.ALL else com.netlet.marketplace.ui.components.Chosen.NONE,
+                                    app.t("select.item", "name" to line.productTitle),
+                                ) { on -> chosen = if (on) chosen + line.id else chosen - line.id }
+                            }
+                            Row(
+                                Modifier.weight(1f).let { m ->
+                                    if (!editing) m else m.clip(RoundedCornerShape(14.dp)).background(if (picked) Brand.navy.copy(alpha = 0.05f) else androidx.compose.ui.graphics.Color.Transparent)
+                                        .clickable { chosen = if (picked) chosen - line.id else chosen + line.id }
+                                        .clearAndSetSemantics { }
+                                },
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                RemotePhoto(line.photo, null, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).let { m -> if (editing) m else line.productHandle?.let { h -> m.clickable { go.product(h) } } ?: m })
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(line.productTitle, style = inter(14.sp, 500, Brand.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     line.variantLabel?.let { Text(it, style = inter(12.sp, 400, Brand.muted)) }
@@ -427,15 +511,21 @@ fun OrderScreen(go: Go, reference: String) {
                                 }
                                 Text(app.money(line.lineTotal), style = inter(14.sp, 700, Brand.ink))
                             }
+                            }
                             ItemStatusBand(
                                 line, detail.steps,
                                 onTrack = { tracking = com.netlet.marketplace.model.ItemJourney.parcelOf(detail.steps, line.id) },
                                 onRate = { reviewing = line },
                             )
-                            LineReturn(line) { returning = line }
-                            LineWarranty(line) { claiming = line }
+                            LineReturnWindow(line)
                           }
                         }
+                        // How to start a return names Edit order first: there is no circle until it is pressed.
+                        Text(
+                            app.t(if (app.isOn("returns")) "returns.howTo" else "returns.howToPaused", "days" to detail.windowDays),
+                            style = inter(12.sp, 400, Brand.muted),
+                        )
+                        if (detail.lines.any { it.fulfilment == "cancelled" }) Text(app.t("orders.cancelledNotCharged"), style = inter(12.sp, 400, Brand.muted))
                     }
                     Column(Panel, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // The till's sum in its own order, as the receipt prints it (`receiptRows`).
@@ -465,7 +555,6 @@ fun OrderScreen(go: Go, reference: String) {
                     }
                     WarrantyClaimsList(detail) { scope.launch { load() } }
                     if (detail.documents.isNotEmpty()) OrderDocumentsList(detail.documents) { go.invoice(it) }
-                    OrderActions(detail, onChanged = { scope.launch { load() } }, go = go)
                     reviewing?.let { line ->
                         ReviewSheet(line, onClose = { reviewing = null }) {
                             reviewing = null
@@ -485,15 +574,56 @@ fun OrderScreen(go: Go, reference: String) {
                     claiming?.let { line ->
                         WarrantySheet(reference, line, onClose = { claiming = null }) {
                             claiming = null
+                            chosen = emptySet()
                             scope.launch { load() }
                         }
                     }
+                    when (val open = editSheet) {
+                        is EditSheet.Modify -> OrderModifySheet(reference, detail, open.lineIds, open.remove, onClose = { editSheet = null }, onDone = { finished() })
+                        EditSheet.Address -> OrderAddressSheet(reference, detail, go, onClose = { editSheet = null }, onDone = { finished() })
+                        is EditSheet.Refund -> RefundSheet(
+                            reference, detail.lines.filter { detail.mayAskReturn(it, app.reference.rules.orders.openReturnStatuses) }, open.lineIds,
+                            onClose = { editSheet = null }, onDone = { finished() },
+                        )
+                        is EditSheet.Help -> OrderHelpSheet(reference, open.lineId, go) {
+                            editSheet = null
+                            scope.launch { load() }
+                        }
+                        null -> Unit
+                    }
+                    if (askingCancel) CancelOrderDialog(reference, onDismiss = { askingCancel = false }) {
+                        askingCancel = false
+                        chosen = emptySet()
+                        scope.launch { load() }
+                    }
+                    // Room under the last card while the bar of the chosen items is up.
+                    if (chosen.isNotEmpty()) ChosenBarRoom(offers.size)
                 }
             }
             is LoadState.Failed -> LoadFailed(current.error) { scope.launch { load() } }
             else -> Skeleton(Modifier.fillMaxWidth().height(220.dp))
         }
     }
+        if (shownDetail != null && chosen.isNotEmpty()) {
+            ChosenItemsBar(
+                offers, chosen.size,
+                onClose = {
+                    chosen = emptySet()
+                    editing = false
+                },
+                run = { run(shownDetail, it) },
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 80.dp),
+            )
+        }
+    }
+}
+
+/** What the bar of the chosen items has open over the order. */
+sealed interface EditSheet {
+    data class Modify(val lineIds: List<Int>?, val remove: Boolean) : EditSheet
+    data object Address : EditSheet
+    data class Refund(val lineIds: List<Int>) : EditSheet
+    data class Help(val lineId: Int?) : EditSheet
 }
 
 
