@@ -147,6 +147,11 @@ object ReviewApi {
     val edit = Procedure.mutation("reviews.edit", Edit.serializer(), com.netlet.marketplace.model.ReviewOutcome.serializer())
     val remove = Procedure.mutation("reviews.remove", ReviewId.serializer(), JsonElement.serializer())
 
+    /** The orders a product's reviews can be read in (`REVIEW_SORTS`). */
+    val SORTS = listOf("newest", "highest", "lowest")
+    @Serializable data class ForProduct(val productId: String, val limit: Int, val sort: String)
+    val forProduct = Procedure.query("reviews.forProduct", ForProduct.serializer(), com.netlet.marketplace.model.ProductReviewsPage.serializer())
+
     /** What stops a review going, and which box it is said under. */
     data class Problem(val field: String, val key: String, val max: Int? = null)
 

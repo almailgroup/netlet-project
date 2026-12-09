@@ -74,6 +74,7 @@ data class AccountRules(
     val maxReviewTitle: Int = 120,
     val maxReviewBody: Int = 2000,
     val maxReviewPhotos: Int = 4,
+    val reviewPage: Int = 10,
 )
 
 @Serializable

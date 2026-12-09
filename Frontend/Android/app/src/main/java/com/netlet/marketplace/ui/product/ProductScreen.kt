@@ -127,7 +127,7 @@ private fun ProductBody(go: Go, product: Product) {
             }
             if (photos.size > 1) {
                 Text(
-                    "${pager.currentPage + 1} / ${photos.size}",
+                    photoCounter(pager.currentPage, photos.size),
                     style = inter(12.sp, 600, Brand.ink),
                     modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -198,9 +198,17 @@ private fun ProductBody(go: Go, product: Product) {
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            ProductReviews(product)
         }
     }
 }
+
+/**
+ * "1 / 3" over the photos, isolated left to right: digits and a slash have
+ * no direction of their own, so on the Arabic page they read "3 / 1".
+ */
+fun photoCounter(index: Int, count: Int): String = "\u2066${index + 1} / $count\u2069"
 
 /** The options a shopper chooses between: by option values when they tell every variant apart, else by name. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

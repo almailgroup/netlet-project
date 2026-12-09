@@ -78,7 +78,7 @@ private fun Modifier.fillMaxSize(): Modifier = this.then(Modifier.fillMaxWidth()
 
 /** Five stars, each full, half or empty, the score to one decimal and how many said so (`StarRow`). */
 @Composable
-fun StarRow(average: Double, count: Int, modifier: Modifier = Modifier, size: Dp = 12.dp) {
+fun StarRow(average: Double, count: Int, modifier: Modifier = Modifier, size: Dp = 12.dp, figures: Boolean = true) {
     val app = LocalApp.current
     val rounded = Math.round(average * 2) / 2.0
     val said = app.t("product.ratingAriaCount", "value" to String.format(java.util.Locale.US, "%.1f", average), "max" to 5, "count" to count)
@@ -91,9 +91,11 @@ fun StarRow(average: Double, count: Int, modifier: Modifier = Modifier, size: Dp
             }
             Star(fill, size)
         }
-        Spacer(Modifier.width(4.dp))
-        Text(String.format(java.util.Locale.US, "%.1f", average), style = inter(12.sp, 600, Brand.ink))
-        Text(" ($count)", style = inter(12.sp, 400, Brand.muted))
+        if (figures) {
+            Spacer(Modifier.width(4.dp))
+            Text(String.format(java.util.Locale.US, "%.1f", average), style = inter(12.sp, 600, Brand.ink))
+            Text(" ($count)", style = inter(12.sp, 400, Brand.muted))
+        }
     }
 }
 

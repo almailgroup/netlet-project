@@ -15251,6 +15251,21 @@ me" for a sold-out item. `ChoiceCircle` (`ui/components/Choice.kt`) is the
 cart's circle, its word ("All") part of the press. The account pages share
 one `Card`; each file had a private copy.
 
+**A product's page carries its reviews** (`ProductReviews.kt`, the web's
+`ProductReviews`): the average large with bare stars, "N ratings · N
+reviews" in the plural forms, a bar per star with its share in whole
+percentages that add up to a hundred (`distributionPercent`, the website's
+largest-remainder rule on its cases), the line saying every review is a
+verified purchase, Newest | Highest rated | Lowest rated asked of the server,
+each review with its photos, who and when and the seller's reply, and Show
+more. The photo counter over the gallery is isolated left to right
+(`photoCounter`): digits and a slash have no direction, and the Arabic page
+read "3 / 1". **A screen test never uses `performScrollTo` where the page has
+to move**: its animated scroll never settles under the queued test
+dispatcher, and the test ran out of memory waiting (whatever the heap);
+`swipeUntilNearTop` swipes in short steps and reads the unclipped
+`positionInRoot`, since `boundsInRoot` is cut to the screen and reads 0 below it.
+
 **Every line takes its own direction and the page's side**: `inter()` sets
 `TextDirection.Content` with `textAlign` on the page's start (`pageStart()`,
 Left or Right, never Start), the web's `dir="auto"` with `align-parent`. A

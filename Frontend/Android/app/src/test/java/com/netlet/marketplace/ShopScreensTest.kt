@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.netlet.marketplace.app.AppModel
@@ -184,6 +186,38 @@ class ShopScreensTest {
     @Test fun frequentEn() = shoot("27-frequent", Language.EN, "frequent", "frequent.suggestTitle", variant = "shopper")
 
     @Test fun frequentAr() = shoot("27-frequent", Language.AR, "frequent", "frequent.suggestTitle", variant = "shopper")
+
+    /**
+     * Swipes the page in short steps until the words sit in its top part.
+     * Never `performScrollTo` where the page has to move: its animated scroll
+     * never settles under the queued test dispatcher, and the test runs out
+     * of memory waiting (it did, at the product page's reviews).
+     */
+    private fun swipeUntilNearTop(text: String) {
+        repeat(20) {
+            val node = compose.onNodeWithText(text).fetchSemanticsNode()
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            // Its unclipped place: `boundsInRoot` is cut to what is on screen, so words below it read as 0.
+            val top = node.positionInRoot.y
+            if (top >= 0f && top < height * 0.35f) return
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.4f) }
+            compose.waitForIdle()
+        }
+    }
+
+    /** The product page's reviews: the summary, the shares, the order and a review. */
+    private fun productReviews(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("review.verifiedNote")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        swipeUntilNearTop(app.t("review.heading"))
+        compose.onRoot().captureRoboImage("build/shots/28-product-reviews-${language.code}.png")
+    }
+
+    @Test fun productReviewsEn() = productReviews(Language.EN)
+
+    @Test fun productReviewsAr() = productReviews(Language.AR)
 
     @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")
 }

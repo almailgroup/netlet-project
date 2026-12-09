@@ -344,3 +344,44 @@ data class MyReview(
 /** What writing or changing a review answers: where it stands now. */
 @Serializable
 data class ReviewOutcome(val state: String)
+
+/** A product's published reviews (`reviews.forProduct`): the page asked for, the summary over all of them, how many are written. */
+@Serializable
+data class ProductReviewsPage(val total: Int = 0, val summary: Summary? = null, val items: List<Item> = emptyList()) {
+    /** Every visible rating: how many, their average, and how many gave each star (keys "1" to "5"). */
+    @Serializable
+    data class Summary(val count: Int, val average: Double, val distribution: Map<String, Int> = emptyMap())
+
+    @Serializable
+    data class Item(
+        val id: Int,
+        val rating: Int,
+        val title: String? = null,
+        val body: String? = null,
+        val author: String? = null,
+        val createdAt: String,
+        val vendorReply: String? = null,
+        val verifiedPurchase: Boolean = true,
+        val photos: List<String> = emptyList(),
+    )
+}
+
+/**
+ * Each star's share in whole percentages that add up to a hundred — the
+ * website's `distributionPercent`, the largest remainders rounded up, a tie
+ * going to the higher star. A star nobody chose is nothing.
+ */
+fun distributionPercent(summary: ProductReviewsPage.Summary, maxStars: Int = 5): Map<Int, Int> {
+    val out = (1..maxStars).associateWith { 0 }.toMutableMap()
+    if (summary.count == 0) return out
+    val exact = (1..maxStars).map { star -> star to (summary.distribution["$star"] ?: 0) * 100.0 / summary.count }
+    var given = 0
+    for ((star, value) in exact) { out[star] = kotlin.math.floor(value).toInt(); given += out.getValue(star) }
+    val order = exact.sortedWith(compareByDescending<Pair<Int, Double>> { it.second - kotlin.math.floor(it.second) }.thenByDescending { it.first })
+    for ((star, _) in order) {
+        if (given >= 100) break
+        out[star] = out.getValue(star) + 1
+        given++
+    }
+    return out
+}

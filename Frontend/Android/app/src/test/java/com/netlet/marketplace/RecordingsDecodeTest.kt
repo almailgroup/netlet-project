@@ -156,6 +156,15 @@ class RecordingsDecodeTest {
         assertTrue("suggestions", decode(com.netlet.marketplace.net.FrequentApi.suggestions).isNotEmpty())
     }
 
+    /** A product's reviews decode with their summary, and every one is a verified purchase. */
+    @Test fun theProductReviewsRecordingDecodes() {
+        val page = decode(com.netlet.marketplace.net.ReviewApi.forProduct)
+        assertEquals(1, page.total)
+        assertEquals(1, page.summary?.count)
+        assertEquals(1, page.summary?.distribution?.get("5"))
+        assertTrue(page.items.first().verifiedPurchase)
+    }
+
     /** Buy again's cart is nullable, not optional: a shopper with no bag yet sends `"cartId":null`, which the server needs. */
     @Test fun buyAgainSendsANullCart() {
         val request = client.request(com.netlet.marketplace.net.AfterSalesApi.buyAgain, com.netlet.marketplace.net.AfterSalesApi.buyAgainInput("NL-1", null))

@@ -1727,6 +1727,12 @@ themselves): clean but for one shift, below.
     again, at the option and the usual amount (written once the presses
     stop): Add to cart for one or the chosen ones together, never more than
     there is, Remove behind its question, and suggestions from past orders.
+203. **NetLet for Android: reviews on the product page.** The average, both
+    counts, each star's share (adding up to a hundred, the website's rule),
+    the verified-purchase line, three orders and Show more. Found on the way:
+    the photo count read "3 / 1" on the Arabic page (isolated now, with a
+    test), and a screen test that ran out of memory because Compose's
+    scroll-to never settles under the tests' dispatcher (they swipe now).
 
 ## Night of 18–19 November 2026
 
