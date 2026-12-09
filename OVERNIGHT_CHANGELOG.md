@@ -1889,6 +1889,13 @@ those wait for the owner.
     more than a hundred; a code can be edited from its row. 249 Android
     tests pass.
 
+223. **NetLet for Android: the store's team.** The portal's team page:
+    everybody who can sign in to the store, a member who signed up with a
+    phone named by their number, and for the owner each person's rank to
+    change and a way to remove them (asked first); then what each rank can
+    do. An administrator is told where each store's people are instead.
+    253 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

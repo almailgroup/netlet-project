@@ -374,3 +374,42 @@ object CodeRules {
         java.time.Instant.parse(iso).atOffset(java.time.ZoneOffset.ofHours(3)).toLocalDate().toString()
     }.getOrNull()
 }
+
+/**
+ * Somebody who can sign in to the store (`inventory.vendors.members`). An
+ * account made with a phone alone has no email (migration 0077), so it is
+ * named by its number.
+ */
+@Serializable
+data class StoreMember(
+    val id: Int,
+    val userId: Int,
+    val role: String,
+    val email: String? = null,
+    val name: String? = null,
+    val phone: String? = null,
+) {
+    /** How to reach it: the email, else the number as people read one (`contactLine`). */
+    val contact: String? get() = email?.takeIf(String::isNotEmpty) ?: phone?.takeIf(String::isNotEmpty)?.let { com.netlet.marketplace.ui.account.displayNumber(it) }
+
+    /** What it is called: the name, else the email or the number, else its number in NetLet's records (`accountName`). */
+    val shownName: String get() = name?.takeIf(String::isNotEmpty) ?: contact ?: "#$userId"
+}
+
+/** A store rank's name and what it lets somebody do (`TeamWords` in the iPhone app). */
+object TeamWords {
+    val RANKS = listOf("staff", "manager", "owner")
+
+    fun role(role: String) = when (role) {
+        "owner" -> "admin.roleOwner"
+        "manager" -> "admin.roleManager"
+        else -> "admin.roleStaff"
+    }
+
+    fun note(role: String) = when (role) {
+        "owner" -> "admin.roleOwnerNote"
+        "manager" -> "admin.roleManagerNote"
+        else -> "admin.roleStaffNote"
+    }
+}
+

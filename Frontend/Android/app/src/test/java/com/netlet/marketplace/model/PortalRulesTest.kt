@@ -77,6 +77,7 @@ class PortalRulesTest {
         assertEquals("a notice about a cart opens on the carts", PortalPage.Offers(inCarts = true), PortalPage.parse("/admin/offers?view=carts"))
         assertEquals(PortalPage.Promotions(), PortalPage.parse("/admin/promotions"))
         assertEquals("a code the portal's search found", PortalPage.Promotions(query = "WELCOME"), PortalPage.parse("/admin/promotions?q=WELCOME"))
+        assertEquals(PortalPage.Team, PortalPage.parse("/admin/team"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {

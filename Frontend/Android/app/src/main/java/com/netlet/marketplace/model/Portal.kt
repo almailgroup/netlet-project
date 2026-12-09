@@ -180,6 +180,9 @@ sealed class PortalPage {
     /** Discount codes and gift cards (`/admin/promotions`); `query` a search the portal's search pointed at. */
     data class Promotions(val query: String? = null) : PortalPage()
 
+    /** The store's team: who can sign in, at which rank. */
+    data object Team : PortalPage()
+
     companion object {
         fun parse(href: String): PortalPage? {
             val path = href.substringBefore('?').trimEnd('/').ifEmpty { "/admin" }
@@ -200,6 +203,7 @@ sealed class PortalPage {
                 "/admin/offers" -> Offers(inCarts = query["view"] == "carts")
                 "/admin/payouts" -> Payouts
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })
+                "/admin/team" -> Team
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

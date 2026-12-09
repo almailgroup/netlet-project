@@ -78,6 +78,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Offers -> PortalOffers(go, page.inCarts)
         is PortalPage.Payouts -> PortalPayouts(go)
         is PortalPage.Promotions -> PortalPromotions(go, page.query)
+        PortalPage.Team -> PortalTeam(go)
     }
 }
 

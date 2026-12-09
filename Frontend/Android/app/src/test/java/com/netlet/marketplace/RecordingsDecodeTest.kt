@@ -367,6 +367,18 @@ class RecordingsDecodeTest {
         assertEquals("2026-12-31", com.netlet.marketplace.model.CodeRules.kuwaitDay(code.endsAt!!))
     }
 
+    /** The store team's recordings: a phone-only member is named by its name and reached by its number. */
+    @Test fun theStoreTeamRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        assertEquals(listOf("owner"), decode(desk.storeMembers).map { it.role })
+        val team = decode(desk.storeMembers, "demo.inventory.vendors.members.shopper.json")
+        val phoneOnly = team.single { it.email == null }
+        assertEquals("Dalal Al-Ali", phoneOnly.shownName)
+        assertEquals("\u2066+965 6611 2233\u2069", phoneOnly.contact)
+        assertEquals("#7", com.netlet.marketplace.model.StoreMember(id = 1, userId = 7, role = "staff").shownName)
+        assertEquals(2, decode(desk.removeMember).let { it as kotlinx.serialization.json.JsonArray }.size)
+    }
+
     /** A message is said wrong with the press: empty, or past what the server takes. */
     @Test fun aMessageIsHeldToTheServersRule() {
         val rule = com.netlet.marketplace.net.SupportApi

@@ -15607,6 +15607,21 @@ there are more; a code says what it takes off, what it covers, who pays,
 how often it went and when it ends, and Edit puts it back in the form. A
 code from before 0074 reads as the whole order's, NetLet's to pay.
 
+**The store's team is the iPhone's** (`PortalTeam.kt`, the iPhone's
+`PortalTeamView`; `/admin/team`, `PortalPage.Team`): everybody who can sign
+in to the store, each with how to reach them (`StoreMember.contact`, the
+web's `contactLine`: the email, else the number as it is read out, so an
+account made with a phone alone is never a blank) and, for an owner
+(`vendor.manageMembers`), their rank as a choice and a way to remove them
+behind a question; then what each rank can do (`TeamWords`). A store always
+keeps an owner, which the server holds and says when refused. An
+administrator, who belongs to no store, is told where each store's people
+are. **A number is isolated once**: `displayNumber` already wraps it, and
+wrapping it again in `latin` left a run the test could not find — the
+screen test caught it. Recorded over two temporary members on a local
+server, deleted after (`.scratch/android-team-record.mjs`,
+`demo.inventory.vendors.members.shopper.json`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

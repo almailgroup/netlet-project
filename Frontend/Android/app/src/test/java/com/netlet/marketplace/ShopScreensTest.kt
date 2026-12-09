@@ -519,6 +519,35 @@ class ShopScreensTest {
 
     @Test fun portalCodesNetLetAr() = codesDesk(Language.AR, "admin", "58-portal-codes-netlet")
 
+    /**
+     * The store's team: an owner sees each person with their rank to change
+     * and a way to remove them, a phone-only account named by its number;
+     * removing asks first, and Cancel keeps them.
+     */
+    private fun storeTeam(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/team") }
+        compose.waitUntilAtLeastOneExists(hasText("\u2068Dalal Al-Ali\u2069"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.you")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("\u2066+965 6611 2233\u2069"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/59-portal-team-${language.code}.png")
+        val remove = "${app.t("admin.remove")}: Dalal Al-Ali"
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(remove))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.removeMemberBody")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("common.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("Cancel keeps them", 0, compose.onAllNodesWithText(app.t("admin.removeMemberBody")).fetchSemanticsNodes().size)
+        assertTrue(compose.onAllNodesWithText("\u2068Dalal Al-Ali\u2069").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun portalTeamEn() = storeTeam(Language.EN)
+
+    @Test fun portalTeamAr() = storeTeam(Language.AR)
+
+    /** An administrator belongs to no store: the page says where each store's people are. */
+    @Test fun portalTeamAsNetLet() = shoot("60-portal-team-netlet", Language.EN, "portal?path=/admin/team", "admin.teamAdminNote", variant = "admin")
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

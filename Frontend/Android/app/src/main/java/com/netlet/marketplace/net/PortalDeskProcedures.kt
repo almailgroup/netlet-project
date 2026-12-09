@@ -133,4 +133,11 @@ object DeskApi {
         put("note", note.trim().ifEmpty { null }?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
         put("expiresAt", expiresOn?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
     }
+
+    // The store's team (`/admin/team`).
+    @Serializable data class MemberRole(val vendorId: Int, val userId: Int, val role: String)
+    @Serializable data class MemberRef(val vendorId: Int, val userId: Int)
+    val storeMembers = Procedure.query("inventory.vendors.members", StoreId.serializer(), ListSerializer(com.netlet.marketplace.model.StoreMember.serializer()))
+    val setMemberRole = Procedure.mutation("inventory.vendors.setMemberRole", MemberRole.serializer(), JsonElement.serializer())
+    val removeMember = Procedure.mutation("inventory.vendors.removeMember", MemberRef.serializer(), JsonElement.serializer())
 }

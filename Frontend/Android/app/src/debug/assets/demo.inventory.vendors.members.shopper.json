@@ -1,0 +1,32 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 13,
+          "userId": 6,
+          "role": "manager",
+          "email": "shopper2@example.test",
+          "name": "Hessa Tester2739",
+          "phone": null
+        },
+        {
+          "id": 3,
+          "userId": 5,
+          "role": "owner",
+          "email": "seller2@example.test",
+          "name": "Gadget Owner",
+          "phone": null
+        },
+        {
+          "id": 14,
+          "userId": 8,
+          "role": "staff",
+          "email": null,
+          "name": "Dalal Al-Ali",
+          "phone": "+96566112233"
+        }
+      ]
+    }
+  }
+}
