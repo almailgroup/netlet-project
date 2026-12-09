@@ -1864,6 +1864,14 @@ those wait for the owner.
     a restock switch beside it), and mark the refund handed back. The front
     page counts returns waiting. 232 Android tests pass.
 
+220. **NetLet for Android: price requests.** The portal's price requests
+    page: the owner's switch for taking requests, the search, what waits
+    and everything, and each request answered with a price (an Arabic
+    keyboard's digits work) and a line back, or declined. Beside it, the
+    store's products in shoppers' carts, naming nobody, each a cart the
+    store can send a price below the listed one to. The front page counts
+    requests waiting. 236 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

@@ -42,4 +42,4 @@ price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the
 from NetLet. The
 seller portal has begun: its front page, the orders desk, the products
 list, the stock page, adding a product, the product editor (details,
-photos, variants) and the returns desk.
+photos, variants), the returns desk and price requests.

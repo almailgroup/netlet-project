@@ -80,6 +80,8 @@ data class AccountRules(
     val askWindowDays: Int = 7,
     val offerWindowDays: Int = 3,
     val maxOfferNote: Int = 400,
+    /** How far back a store's list of its products in carts reaches (`CART_INTEREST_DAYS`). */
+    val cartInterestDays: Int = 14,
     /** How often a standing order may come, in weeks (`SUBSCRIPTION_INTERVALS`). */
     val subscriptionIntervals: List<Int> = listOf(1, 2, 4, 8),
     /** Auto purchase's repeats and limits (`Shared/commerce/autoPurchase.ts`). */

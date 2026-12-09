@@ -75,6 +75,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Editor -> PortalProductEditor(go, page.productId)
         is PortalPage.NewProduct -> PortalNewProduct(go, page.vendorId)
         is PortalPage.Returns -> PortalReturns(go, page.query)
+        is PortalPage.Offers -> PortalOffers(go, page.inCarts)
     }
 }
 
@@ -151,9 +152,12 @@ fun PortalHome(go: Go) {
                 val returns = async {
                     if (app.reference.portal.can(actor, "returns.handle", own)) runCatching { app.client.call(DeskApi.returnsWaiting) }.getOrNull() else null
                 }
+                val asks = async {
+                    if (app.reference.portal.can(actor, "offer.answer", own)) runCatching { app.client.call(DeskApi.asksWaiting) }.getOrNull() else null
+                }
                 counts = overview.await()
                 desk = stages.await()
-                waiting = listOfNotNull(returns.await()?.let { "returns" to it }).toMap()
+                waiting = listOfNotNull(asks.await()?.let { "offers" to it }, returns.await()?.let { "returns" to it }).toMap()
             }
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -216,6 +220,7 @@ internal fun waitingTiles(
         add("admin.countOutOfStock", counts.outOfStock, "/admin/stock")
         add("admin.countLowStock", counts.lowStock, "/admin/stock")
     }
+    add("admin.offersWaiting", waiting["offers"], "/admin/offers")
     add("admin.returnsWaiting", waiting["returns"], "/admin/returns")
     return tiles
 }

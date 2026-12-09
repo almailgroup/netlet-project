@@ -163,6 +163,8 @@ sealed class PortalPage {
     data class NewProduct(val vendorId: Int? = null) : PortalPage()
     /** Returns and exchanges (`/admin/returns`); `query` a search the portal's search pointed at. */
     data class Returns(val query: String? = null) : PortalPage()
+    /** Price requests (`/admin/offers`); `?view=carts` opens on the store's products in shoppers' carts. */
+    data class Offers(val inCarts: Boolean = false) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -181,6 +183,7 @@ sealed class PortalPage {
                 "/admin/stock" -> Stock
                 "/admin/products/new" -> NewProduct(vendorId = query["vendor"]?.toIntOrNull())
                 "/admin/returns" -> Returns(query = query["q"]?.takeIf { it.isNotBlank() })
+                "/admin/offers" -> Offers(inCarts = query["view"] == "carts")
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

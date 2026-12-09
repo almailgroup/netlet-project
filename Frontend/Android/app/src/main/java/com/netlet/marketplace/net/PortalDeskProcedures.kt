@@ -1,8 +1,11 @@
 package com.netlet.marketplace.net
 
+import com.netlet.marketplace.model.CartInterestPage
+import com.netlet.marketplace.model.PriceAskPage
 import com.netlet.marketplace.model.ReturnCase
 import com.netlet.marketplace.model.ReturnReading
 import com.netlet.marketplace.model.ReturnReceived
+import com.netlet.marketplace.model.SentCartPrice
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
@@ -34,4 +37,28 @@ object DeskApi {
     val collectReturn = Procedure.mutation("returns.collect", ReturnId.serializer(), JsonElement.serializer())
     val receiveReturn = Procedure.mutation("returns.receive", ReturnReceipt.serializer(), ReturnReceived.serializer())
     val refundPaid = Procedure.mutation("returns.refundPaid", ReturnId.serializer(), JsonElement.serializer())
+
+    // Price requests
+
+    /** A page of the inbox: open or every request, and words in the product asked about (and the store, for NetLet). */
+    @Serializable data class AskInbox(val page: Int, val open: Boolean, val query: String? = null)
+    /** The store a member answers for; NetLet's answers name none. */
+    @Serializable data class VendorScope(val vendorId: Int? = null)
+    @Serializable data class AskAnswer(val offerId: Int, val offeredPrice: String, val note: String? = null, val vendorId: Int? = null)
+    @Serializable data class AskDecline(val offerId: Int, val note: String? = null, val vendorId: Int? = null)
+    @Serializable data class StoreAccepts(val vendorId: Int, val accepts: Boolean)
+    @Serializable data class CartPage(val page: Int)
+    @Serializable data class CartPriceSend(val lineId: Int, val price: String, val note: String? = null, val vendorId: Int? = null)
+
+    val askInbox = Procedure.query("offers.inbox", AskInbox.serializer(), PriceAskPage.serializer())
+    /** How many requests wait on the store: the front page's tile. */
+    val asksWaiting = Procedure.query("offers.waiting", Int.serializer())
+    val answerAsk = Procedure.mutation("offers.answer", AskAnswer.serializer(), JsonElement.serializer())
+    val declineAsk = Procedure.mutation("offers.decline", AskDecline.serializer(), JsonElement.serializer())
+    /** Whether the store takes requests at all. */
+    val storeTakesAsks = Procedure.query("offers.storeOpen", VendorScope.serializer(), Boolean.serializer())
+    val setStoreTakesAsks = Procedure.mutation("offers.setStoreOpen", StoreAccepts.serializer(), JsonElement.serializer())
+    /** The store's products in signed-in shoppers' carts, naming nobody (`offers.cartInterest`). */
+    val cartInterest = Procedure.query("offers.cartInterest", CartPage.serializer(), CartInterestPage.serializer())
+    val sendCartPrice = Procedure.mutation("offers.sendToCart", CartPriceSend.serializer(), SentCartPrice.serializer())
 }

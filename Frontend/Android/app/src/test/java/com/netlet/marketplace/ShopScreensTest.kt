@@ -418,6 +418,43 @@ class ShopScreensTest {
 
     @Test fun portalReturnsAr() = returnsDesk(Language.AR)
 
+    /**
+     * Price requests: Send pressed over no price says why under the box and
+     * sends nothing, then a price answers it; the carts tab refuses a price at
+     * or over the listed one under its box, then sends one below it.
+     */
+    private fun priceRequestsDesk(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/offers") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.offersStoreOpen")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.offersAnswerPrice")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/53-portal-offers-${language.code}.png")
+        val send = app.t("admin.offersSend")
+        compose.onAllNodesWithText(send)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.offersNeedPrice")), timeoutMillis = 20_000)
+        // An Arabic keyboard's digits are read as the price.
+        compose.onAllNodesWithContentDescription(app.t("admin.offersAnswerPrice"))[0].performTextInput("٢٠")
+        compose.onAllNodesWithText(send)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("admin.offersViewCarts"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.cartsSend")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/54-portal-carts-${language.code}.png")
+        val price = compose.onAllNodesWithContentDescription(app.t("admin.cartsPrice"))[0]
+        price.performTextInput("8.750")
+        compose.onAllNodesWithText(app.t("admin.cartsSend"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("offers.storePriceRange")), timeoutMillis = 20_000)
+        price.performTextClearance()
+        price.performTextInput("7.500")
+        compose.onAllNodesWithText(app.t("admin.cartsSend"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.cartsSent")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalOffersEn() = priceRequestsDesk(Language.EN)
+
+    @Test fun portalOffersAr() = priceRequestsDesk(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

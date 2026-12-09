@@ -15548,6 +15548,27 @@ after (`.scratch/android-returns-record.mjs`), as
 `demo.returns.list.shopper.json`; the iPhone's own recording is the finished
 ones.
 
+**Price requests are the iPhone's** (`PortalOffers.kt`, the iPhone's
+`PortalOffersView` and `PortalCartInterestList`; `/admin/offers`,
+`?view=carts`, `PortalPage.Offers`): two tabs. **Price requests** has the
+owner's switch for whether the store takes them at all (`offers.storeOpen`,
+drawn for `vendor.editProfile`), the search with its hint under the box,
+Waiting on you and All with their counts, and each request — what was asked
+against what is listed, how many, the shopper's note — answered where it
+stands: a price (`PriceRequest.typedAmount`, Arabic-Indic digits read as
+digits; Send over no price says "Enter the price you offer" under the box) and
+an optional line back, or Decline. **In shoppers' carts** is the store's
+products in signed-in carts from the last `cartInterestDays`, naming nobody,
+each with what the server says may be done: send a price
+(`CartInterestRules.acceptable`, `acceptableStorePrice`: below the listed
+price and above nothing, said under the box before anything is sent), open
+the shopper's own request instead, or the price they already hold and until
+when; closed, not broken, before 0094 (`offers.storeClosed`). The front page
+counts requests waiting (`offers.waiting`). Two pending requests were recorded
+over temporary rows on a local server, deleted after
+(`.scratch/android-offers-record.mjs`, `demo.offers.inbox.shopper.json`); the
+carts are the iPhone's recording.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

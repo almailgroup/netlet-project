@@ -94,3 +94,84 @@ object ReturnWords {
         else -> "neutral"
     }
 }
+
+/** A shopper's request for a special price, as the seller answers it (`offers.inbox`). */
+@Serializable
+data class PriceAsk(
+    val id: Int,
+    val state: String,
+    val productTitle: String,
+    val variantTitle: String? = null,
+    val vendorName: String? = null,
+    val listPrice: Money,
+    val askedPrice: Money,
+    val offeredPrice: Money? = null,
+    val quantity: Int = 1,
+    val shopperNote: String? = null,
+    val vendorNote: String? = null,
+    val createdAt: String,
+    /** "store" for a price the store sent to a cart (migration 0094), which the inbox lists as sent rather than asked. */
+    val startedBy: String? = null,
+) {
+    val sentByStore: Boolean get() = startedBy == "store"
+
+    /** The pill's words and tone: an open request waits on the store. */
+    val stateKey: String
+        get() = if (state == "offered" && sentByStore) "admin.offersSentToCart" else when (state) {
+            "pending" -> "admin.offersOpenOnly"
+            "offered" -> "admin.offersAnswered"
+            "declined" -> "offers.statusDeclined"
+            "expired" -> "offers.statusExpired"
+            "withdrawn" -> "offers.statusWithdrawn"
+            else -> "offers.statusUsed"
+        }
+
+    val tone: String get() = when (state) { "pending" -> "warning"; "offered" -> "good"; "used" -> "navy"; else -> "neutral" }
+}
+
+@Serializable data class PriceAskCounts(val open: Int, val all: Int)
+
+@Serializable
+data class PriceAskPage(val rows: List<PriceAsk>, val total: Int, val page: Int, val pageSize: Int, val counts: PriceAskCounts? = null)
+
+/**
+ * One of the store's products in a signed-in shopper's cart
+ * (`offers.cartInterest`), naming nobody, with what the store may do about it:
+ * `send` a price, `answer` the shopper's own request in Price requests, or say
+ * the price they already `held`.
+ */
+@Serializable
+data class CartInterest(
+    val lineId: Int,
+    val productTitle: String,
+    val productTitleAr: String? = null,
+    val variantTitle: String = "Default",
+    val image: String? = null,
+    val quantity: Int = 1,
+    val listPrice: Money,
+    val addedAt: String,
+    val offer: HeldPrice? = null,
+    val action: String,
+) {
+    @Serializable data class HeldPrice(val state: String, val price: Money? = null, val expiresAt: String? = null, val startedBy: String = "shopper")
+
+    fun title(arabic: Boolean) = if (arabic && !productTitleAr.isNullOrBlank()) productTitleAr else productTitle
+
+    /** A lone "Default" names nothing a shopper chose. */
+    val variantLabel: String? get() = variantTitle.takeUnless { it.isBlank() || it == "Default" }
+}
+
+/** A page of them, and whether migration 0094 is pasted. */
+@Serializable
+data class CartInterestPage(val rows: List<CartInterest>, val total: Int, val page: Int, val pageSize: Int, val ready: Boolean = true)
+
+@Serializable data class SentCartPrice(val offerId: Int, val expiresAt: String)
+
+/** A store's price for a cart: below the listed price and above nothing, in whole fils (`acceptableStorePrice`). */
+object CartInterestRules {
+    fun acceptable(typed: String, listed: Money): Boolean {
+        val amount = PriceRequest.typedAmount(typed) ?: return false
+        val fils = Money.parseFils(amount) ?: return false
+        return fils in 1 until listed.fils
+    }
+}

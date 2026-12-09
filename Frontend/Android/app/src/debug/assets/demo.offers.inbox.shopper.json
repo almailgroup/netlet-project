@@ -1,0 +1,69 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [
+          {
+            "id": 5,
+            "state": "pending",
+            "variantId": 7,
+            "productId": 6,
+            "productHandle": "coffee-maker",
+            "productTitle": "Coffee maker",
+            "variantTitle": "Default",
+            "vendorId": 35,
+            "vendorName": "Gadget Hub",
+            "listPrice": "22.000",
+            "askedPrice": "18.500",
+            "offeredPrice": null,
+            "quantity": 1,
+            "shopperNote": "Would you take 18.500? I am buying two more next month.",
+            "vendorNote": null,
+            "expiresAt": null,
+            "createdAt": "2026-12-09T10:46:40.686Z",
+            "shopperName": null,
+            "startedBy": "shopper"
+          },
+          {
+            "id": 6,
+            "state": "pending",
+            "variantId": 10,
+            "productId": 9,
+            "productHandle": "rose-face-cream",
+            "productTitle": "Rose face cream",
+            "variantTitle": "Default",
+            "vendorId": 35,
+            "vendorName": "Gadget Hub",
+            "listPrice": "6.250",
+            "askedPrice": "5.000",
+            "offeredPrice": null,
+            "quantity": 3,
+            "shopperNote": null,
+            "vendorNote": null,
+            "expiresAt": null,
+            "createdAt": "2026-12-08T13:46:40.686Z",
+            "shopperName": null,
+            "startedBy": "shopper"
+          }
+        ],
+        "total": 2,
+        "page": 1,
+        "pageSize": 50,
+        "counts": {
+          "open": 2,
+          "all": 2
+        }
+      },
+      "meta": {
+        "values": {
+          "rows.0.createdAt": [
+            "Date"
+          ],
+          "rows.1.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

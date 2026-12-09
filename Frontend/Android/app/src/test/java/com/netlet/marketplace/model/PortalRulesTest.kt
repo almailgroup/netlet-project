@@ -72,6 +72,8 @@ class PortalRulesTest {
         assertNull("an id that cannot be one names nothing", PortalPage.parse("/admin/products/99999999999"))
         assertEquals(PortalPage.Returns(), PortalPage.parse("/admin/returns"))
         assertEquals("a search the portal's search pointed at", PortalPage.Returns(query = "NL-1"), PortalPage.parse("/admin/returns?q=NL-1"))
+        assertEquals(PortalPage.Offers(), PortalPage.parse("/admin/offers"))
+        assertEquals("a notice about a cart opens on the carts", PortalPage.Offers(inCarts = true), PortalPage.parse("/admin/offers?view=carts"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
@@ -128,6 +130,20 @@ class PortalRulesTest {
         assertEquals(100, rules.returnDeskPage)
         assertTrue(rules.menu(owner).flatMap { it.links }.any { it.href == "/admin/returns" })
         assertFalse("a store's staff do not handle returns", rules.menu(staff).flatMap { it.links }.any { it.href == "/admin/returns" })
+    }
+
+    /** A store's price for a cart is below the listed one and above nothing, in whole fils (`acceptableStorePrice`). */
+    @Test fun aStoresPriceForACartIsHeldToTheServersRule() {
+        val listed = Money(8_750)
+        assertTrue(CartInterestRules.acceptable("7.500", listed))
+        assertTrue("Arabic-Indic digits are a price", CartInterestRules.acceptable("٧٫٥", listed))
+        assertFalse("the listed price is not a special one", CartInterestRules.acceptable("8.750", listed))
+        assertFalse(CartInterestRules.acceptable("9", listed))
+        assertFalse(CartInterestRules.acceptable("0", listed))
+        assertFalse("no more than three decimals", CartInterestRules.acceptable("7.5001", listed))
+        assertFalse(CartInterestRules.acceptable("", listed))
+        val waiting = waitingTiles(owner, null, emptyMap(), rules, mapOf("offers" to 2, "returns" to 1))
+        assertEquals(listOf("admin.offersWaiting", "admin.returnsWaiting"), waiting.map { it.label })
     }
 
     /** `sellerProposal` and where a return is collected from, the server's own rules. */
