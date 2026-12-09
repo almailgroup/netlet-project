@@ -204,6 +204,7 @@ fun HelpScreen(go: Go) {
                 }
             }
         }
+        if (app.isOn("articles")) GuidesShelf(go)
     }
 }
 

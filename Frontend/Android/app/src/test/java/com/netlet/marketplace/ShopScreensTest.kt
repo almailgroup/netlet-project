@@ -1504,6 +1504,42 @@ class ShopScreensTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("membership.buyTitle")).fetchSemanticsNodes().isEmpty() }
     }
 
+    /**
+     * The shop's guides: shopping first, then selling, each a card; a press
+     * opens the guide with its steps in order, each numbered; and the help
+     * page carries the guides under it.
+     */
+    private fun shopGuides(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "guides") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.shoppingTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("guides.sellingTitle"))[0].assertExists()
+        val title = if (language == Language.AR) "كيف تُرجع منتجاً" else "How to return an item"
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/116-guides-${language.code}.png")
+        compose.onAllNodesWithText(title)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val firstStep = if (language == Language.AR) "افتح طلباتك" else "Open your orders"
+        compose.waitUntilAtLeastOneExists(hasText(firstStep), timeoutMillis = 20_000)
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(app.t("guides.stepN", "n" to 3)))[0].assertExists()
+        compose.onAllNodesWithText(app.t("guides.stillStuck"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/117-guide-${language.code}.png")
+    }
+
+    @Test fun shopGuidesEn() = shopGuides(Language.EN)
+
+    @Test fun shopGuidesAr() = shopGuides(Language.AR)
+
+    /** The help page ends on a few guides and the way to all of them. */
+    @Test fun theHelpPageCarriesTheGuides() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "help") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.helpTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("How to add your first product")[0].assertExists()
+        compose.onAllNodesWithText(app.t("guides.all"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.intro")), timeoutMillis = 20_000)
+    }
+
     @Test fun membershipCardEn() = membershipCard(Language.EN)
 
     @Test fun membershipCardAr() = membershipCard(Language.AR)

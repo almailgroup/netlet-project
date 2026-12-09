@@ -39,8 +39,8 @@ wishlists, Frequently bought, the address book, the notices, your profile
 (the password and deleting the account included), membership bought with
 points, the Wallet,
 Preferences, prices in another currency, asking a seller for a better
-price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, rating what arrived (with photos), and help
-from NetLet. The
+price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, rating what arrived (with photos), help
+from NetLet and the shop's step-by-step guides. The
 seller portal is all there: its front page, the orders desk, the products
 list, the stock page, adding a product, the product editor (details,
 photos, variants), the returns desk, price requests, payouts, discount

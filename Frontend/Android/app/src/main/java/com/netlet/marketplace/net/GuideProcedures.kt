@@ -4,6 +4,7 @@ import com.netlet.marketplace.model.AdminGuide
 import com.netlet.marketplace.model.AdminGuidePage
 import com.netlet.marketplace.model.GuideContent
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -48,4 +49,13 @@ object GuideApi {
             }))
         })
     }
+}
+
+/** The shop's own guides (`guides.published`, `guides.bySlug`), the iPhone's `API.guides` and `API.guide`. */
+object ShopGuidesApi {
+    @Serializable data class Slug(val slug: String)
+
+    val published = Procedure.query("guides.published", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.ShopGuideCard.serializer()))
+    /** Null for an address that names no published guide. */
+    val bySlug = Procedure.query("guides.bySlug", Slug.serializer(), com.netlet.marketplace.model.ShopGuide.serializer().nullable)
 }

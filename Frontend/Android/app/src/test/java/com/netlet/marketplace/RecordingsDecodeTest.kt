@@ -596,6 +596,18 @@ class RecordingsDecodeTest {
         assertTrue(decode(com.netlet.marketplace.net.ShopperMembershipApi.mine, "demo.membership.mine.member.json").member)
     }
 
+    /** The shop's published guides and one of them, step by step, as the guides pages read them. */
+    @Test fun theShopsGuidesDecode() {
+        val cards = decode(com.netlet.marketplace.net.ShopGuidesApi.published, "demo.guides.published.json")
+        assertEquals(listOf("how-to-add-your-first-product", "how-to-return-an-item"), cards.map { it.slug })
+        assertEquals(listOf("seller", "shopper"), cards.map { it.audience })
+        assertEquals(3, cards[1].stepCount)
+        val guide = decode(com.netlet.marketplace.net.ShopGuidesApi.bySlug, "demo.guides.bySlug.json")!!
+        assertEquals("how-to-return-an-item", guide.slug)
+        assertEquals(3, guide.steps.size)
+        assertEquals("افتح طلباتك", guide.steps[0].titleAr)
+    }
+
     /** A product's catalogues for its page: two, named in both languages, one large enough to travel in parts. */
     @Test fun aProductsCataloguesDecode() {
         val cards = decode(com.netlet.marketplace.net.CatalogueApi.forProduct)

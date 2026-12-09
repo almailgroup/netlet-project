@@ -2175,6 +2175,17 @@ those wait for the owner.
 - Tests for the cost and the reasons a purchase cannot be made, the
   recordings, and the card in both languages.
 
+### 260 — Android: the shop's guides
+
+- The Android app has the shop's guides: the list, shopping first and
+  selling after, each a card with its picture, who it is for and how many
+  steps; one guide with its steps in order, each numbered with its picture;
+  a guide that is not there says so with the way to all of them.
+- The help page ends on a few guides and "All guides", and the account has
+  a Guides row, both while the shop's guides switch is on.
+- Tests for which words a guide shows, its grouping and its paragraphs, the
+  recordings, both pages in both languages, and the help page's shelf.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

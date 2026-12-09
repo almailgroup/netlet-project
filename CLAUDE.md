@@ -16307,6 +16307,22 @@ member while nothing is for sale. The screen test's recording is Android's
 own (`app/src/debug/assets/demo.membership.mine.shopper.json`, the points
 recording under the shopper's name).
 
+**The shop's guides are on Android too** (`ui/account/GuidesScreens.kt`,
+the iPhone's `GuidesView`, `GuideView` and `GuidesShelf`;
+`ShopGuidesApi` in `net/GuideProcedures.kt`, `model/ShopGuides.kt`): the
+list (`guides`) is shopping first and selling after, each group only while
+it has a guide (`GuideText.groups`), each card its picture at 4:3, who it is
+for and its steps counted, its title and three lines of its summary; one
+guide (`guide/<slug>`) is its title, who it is for, its summary and its
+steps in order, each numbered with its picture and its paragraphs
+(`GuideText.paragraphs`), then All guides and "Still stuck?", which opens
+Help from NetLet; a guide that names nothing says so. Each word is the
+page's language, else the other one when the page's is blank
+(`GuideText.pick`, `pickGuideText`). The help page ends on four of them
+(`GuidesShelf`, nothing while there are none) and the account has a Guides
+row, both while `articles` is on. Android has no help centre of its own
+yet, so the empty list's way on is Help from NetLet.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

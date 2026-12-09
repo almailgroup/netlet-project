@@ -101,6 +101,9 @@ class Go(private val nav: NavHostController) {
     fun wallet() = nav.navigate("wallet")
     fun returns() = nav.navigate("returns")
     fun help() = nav.navigate("help")
+    /** The shop's guides, and one by its address. */
+    fun guides() = nav.navigate("guides")
+    fun guide(slug: String) = nav.navigate("guide/${enc(slug)}")
     fun supportThread(id: Int) = nav.navigate("support/$id")
     fun preferences() = nav.navigate("preferences")
     fun frequent() = nav.navigate("frequent")
@@ -128,7 +131,7 @@ class Go(private val nav: NavHostController) {
 val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
 
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate")
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "guides", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -166,6 +169,10 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("wallet") { com.netlet.marketplace.ui.account.WalletScreen(go) }
                 composable("returns") { com.netlet.marketplace.ui.account.ReturnsScreen(go) }
                 composable("help") { com.netlet.marketplace.ui.account.HelpScreen(go) }
+                composable("guides") { com.netlet.marketplace.ui.account.GuidesScreen(go) }
+                composable("guide/{slug}", listOf(navArgument("slug") { type = NavType.StringType })) { entry ->
+                    com.netlet.marketplace.ui.account.GuideScreen(go, entry.arguments?.getString("slug").orEmpty())
+                }
                 composable("support/{id}", listOf(navArgument("id") { type = NavType.IntType })) { entry ->
                     com.netlet.marketplace.ui.account.SupportThreadScreen(go, entry.arguments?.getInt("id") ?: 0)
                 }
@@ -214,7 +221,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route?.startsWith("guide/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
             app.toastText?.let { text ->
