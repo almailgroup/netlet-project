@@ -1,0 +1,75 @@
+# The Android app, built and tested on every push that touches it.
+#
+# The app reads the iPhone app's exported files (the words, the departments,
+# the pictures, the font and the recorded demo answers) from
+# `Frontend/iOS/NetLet/Resources`, so a change there builds it too. Its
+# screens are drawn on the JVM by Robolectric from those recordings, in
+# English and Arabic, and kept as pictures beside the debug APK: an Android
+# phone can install the APK as it is to try the app against netlet.net.
+
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Frontend/Android/**"
+      - "Frontend/iOS/NetLet/Resources/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "Frontend/Android/**"
+      - "Frontend/iOS/NetLet/Resources/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: Frontend/Android
+    env:
+      NETLET_BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The runner has the Android SDK; the build names its own platform.
+      - name: Point Gradle at the SDK
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Build, test and draw the screens
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest -Proborazzi.test.record=true --stacktrace
+
+      - name: Keep the APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: netlet-android-debug
+          path: Frontend/Android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
+
+      - name: Keep the pictures and the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-previews
+          path: |
+            Frontend/Android/app/build/shots/
+            Frontend/Android/app/build/reports/tests/
+          if-no-files-found: ignore

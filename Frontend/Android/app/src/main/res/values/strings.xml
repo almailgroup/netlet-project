@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The one string Android itself reads; every word in the app comes from the shared dictionary. -->
+    <string name="app_name">NetLet</string>
+</resources>

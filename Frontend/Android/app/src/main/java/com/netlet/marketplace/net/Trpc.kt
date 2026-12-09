@@ -1,0 +1,142 @@
+package com.netlet.marketplace.net
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
+import java.net.URLEncoder
+
+/**
+ * A call to NetLet's tRPC API, typed by what it takes and what it answers.
+ * The server has no REST routes: every operation is a procedure under
+ * `/api/trpc/<name>`, a query read with GET or a mutation sent with POST.
+ */
+class Procedure<I, O>(
+    val path: String,
+    val isMutation: Boolean,
+    val input: KSerializer<I>,
+    val output: KSerializer<O>,
+) {
+    companion object {
+        fun <I, O> query(path: String, input: KSerializer<I>, output: KSerializer<O>) = Procedure(path, false, input, output)
+        fun <I, O> mutation(path: String, input: KSerializer<I>, output: KSerializer<O>) = Procedure(path, true, input, output)
+        fun <O> query(path: String, output: KSerializer<O>) = Procedure(path, false, Unit.serializer(), output)
+        fun <O> mutation(path: String, output: KSerializer<O>) = Procedure(path, true, Unit.serializer(), output)
+    }
+}
+
+/** What went wrong with a call, said in the shopper's words by its message key. */
+sealed class ApiError(message: String) : Exception(message) {
+    /** The server refused it: `key` is its message key ("auth.badCredentials"), `status` its HTTP status. */
+    class Server(val key: String, val code: String?, val status: Int) : ApiError(key)
+
+    /** The request never reached NetLet, or its answer never came back. */
+    class Offline(cause: Throwable?) : ApiError("error.network") { init { cause?.let { initCause(it) } } }
+
+    /** An answer that could not be read as what was asked for. */
+    class Unreadable(detail: String) : ApiError("error.serverProblem: $detail")
+
+    /** The key to say it by. */
+    val sayKey: String
+        get() = when (this) {
+            is Server -> if (key.contains('.') && !key.contains(' ')) key else "error.serverProblem"
+            is Offline -> "error.network"
+            is Unreadable -> "error.serverProblem"
+        }
+
+    /** Worth one more try: never a refusal, which would say the same twice. */
+    val worthAnotherTry: Boolean get() = this is Offline || (this is Server && status >= 500)
+}
+
+/**
+ * Speaks tRPC over HTTP with the server's transformer, superjson, which wraps
+ * a value as `{ "json": … }` in both directions: a query sends
+ * `?input={"json":…}`, a mutation posts it, and an answer is
+ * `{ "result": { "data": { "json": … } } }` or `{ "error": { "json": { "message", … } } }`.
+ * A read that failed in a way another try could change is asked once more
+ * after a moment, as the web client does; a mutation never is.
+ */
+class TrpcClient(
+    private val baseUrl: String,
+    val transport: Transport,
+    private val retryPauseMs: Long = 1500,
+) {
+    val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+        encodeDefaults = false
+        coerceInputValues = true
+    }
+
+    suspend fun <O> call(procedure: Procedure<Unit, O>): O = call(procedure, Unit)
+
+    suspend fun <I, O> call(procedure: Procedure<I, O>, input: I): O {
+        val request = request(procedure, input)
+        return try {
+            attempt(request, procedure.output)
+        } catch (failure: ApiError) {
+            if (procedure.isMutation || !failure.worthAnotherTry) throw failure
+            delay(retryPauseMs)
+            attempt(request, procedure.output)
+        }
+    }
+
+    fun <I, O> request(procedure: Procedure<I, O>, input: I): HttpRequest {
+        val url = "$baseUrl/api/trpc/${procedure.path}"
+        val hasInput = input !is Unit
+        val wrapped = if (hasInput) {
+            buildJsonObject { put("json", json.encodeToJsonElement(procedure.input, input)) }.toString()
+        } else null
+        return if (procedure.isMutation) {
+            HttpRequest("POST", url, wrapped ?: "{\"json\":null}")
+        } else {
+            HttpRequest("GET", if (wrapped == null) url else "$url?input=${encode(wrapped)}")
+        }
+    }
+
+    private suspend fun <O> attempt(request: HttpRequest, output: KSerializer<O>): O {
+        val answer = try {
+            transport.send(request)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: IOException) {
+            throw ApiError.Offline(failure)
+        }
+        return decode(answer, output)
+    }
+
+    fun <O> decode(answer: HttpResponse, output: KSerializer<O>): O {
+        val root = runCatching { json.parseToJsonElement(answer.body).jsonObject }.getOrElse {
+            throw if (answer.status >= 500) ApiError.Server("error.serverProblem", null, answer.status) else ApiError.Unreadable("not JSON (${answer.status})")
+        }
+        root["error"]?.let { error ->
+            val body = (error as? JsonObject)?.get("json")?.jsonObject ?: JsonObject(emptyMap())
+            val message = body["message"]?.jsonPrimitive?.contentOrNull ?: "error.serverProblem"
+            val data = body["data"] as? JsonObject
+            val code = data?.get("code")?.jsonPrimitive?.contentOrNull
+            val status = data?.get("httpStatus")?.jsonPrimitive?.intOrNull ?: answer.status
+            throw ApiError.Server(message, code, status)
+        }
+        val payload: JsonElement = root["result"]?.jsonObject?.get("data")?.jsonObject?.get("json") ?: JsonNull
+        return try {
+            json.decodeFromJsonElement(output, payload)
+        } catch (failure: Exception) {
+            throw ApiError.Unreadable(failure.message ?: "decode")
+        }
+    }
+
+    companion object {
+        /** Everything but the unreserved characters, so `&`, `+` and `=` inside the JSON are never separators. */
+        fun encode(text: String): String = URLEncoder.encode(text, "UTF-8").replace("+", "%20").replace("*", "%2A").replace("%7E", "~")
+    }
+}

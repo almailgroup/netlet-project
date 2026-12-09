@@ -1,0 +1,56 @@
+package com.netlet.marketplace.app
+
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.netlet.marketplace.core.Language
+import com.netlet.marketplace.core.Money
+import com.netlet.marketplace.core.Phrasebook
+import com.netlet.marketplace.core.Reference
+import com.netlet.marketplace.net.TrpcClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * Everything the screens share, made once: the client, the shop's words and
+ * reference data, the language, the bag and the home page's shelves. The
+ * iPhone app's `AppModel`; screens read it through `LocalApp`.
+ */
+class AppModel(
+    val client: TrpcClient,
+    val reference: Reference,
+    private val book: Phrasebook,
+    private val prefs: SharedPreferences,
+    deviceLanguage: Language,
+    /** Answering from recordings: nothing is remembered between launches. */
+    val demo: Boolean = false,
+) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    var language by mutableStateOf(Language.from(prefs.getString(LANGUAGE_KEY, null)) ?: deviceLanguage)
+        private set
+
+    val cart = CartModel(client, prefs, scope)
+    val home = HomeModel(client)
+
+    /** A word in the shop's language, its `{placeholders}` filled. */
+    fun t(key: String, vararg params: Pair<String, Any>): String =
+        book.text(key, language, params.associate { (name, value) -> name to value.toString() })
+
+    fun money(value: Money): String = value.formatted(language)
+
+    fun choose(next: Language) {
+        if (next == language) return
+        language = next
+        prefs.edit().putString(LANGUAGE_KEY, next.code).apply()
+    }
+
+    companion object {
+        const val LANGUAGE_KEY = "netlet.language"
+    }
+}
+
+val LocalApp = staticCompositionLocalOf<AppModel> { error("No AppModel") }

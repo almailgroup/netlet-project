@@ -1,0 +1,240 @@
+package com.netlet.marketplace.ui.product
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.app.Shelves
+import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.Product
+import com.netlet.marketplace.model.ProductVariant
+import com.netlet.marketplace.net.Api
+import com.netlet.marketplace.ui.BackChevron
+import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.Tab
+import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.components.OutlineButton
+import com.netlet.marketplace.ui.components.PlusMinus
+import com.netlet.marketplace.ui.components.PriceLine
+import com.netlet.marketplace.ui.components.RemotePhoto
+import com.netlet.marketplace.ui.components.SavingBadge
+import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.components.StarRow
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.launch
+
+/**
+ * A product's page: its photographs to swipe, the store, the name, the
+ * stars, the price, the choice of option, how many, Add to cart, and what
+ * the seller wrote. Once the option chosen is in the bag the stepper is the
+ * bag's line (the website's rule), and Add to cart reads View cart.
+ */
+@Composable
+fun ProductScreen(go: Go, handle: String) {
+    val app = LocalApp.current
+    val language = app.language
+    var state by remember(handle, language) { mutableStateOf<LoadState<Product?>>(LoadState.Loading) }
+    val scope = rememberCoroutineScope()
+    suspend fun load() {
+        state = try {
+            LoadState.Loaded(app.client.call(Api.product, Api.ProductHandle(handle, language.code)))
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            LoadState.Failed(failure.asApiError())
+        }
+    }
+    LaunchedEffect(handle, language) { load() }
+    Column(Modifier.fillMaxSize().background(Brand.ground)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) { BackChevron { go.back() } }
+        when (val current = state) {
+            is LoadState.Loaded -> current.data?.let { ProductBody(go, it) }
+                ?: Text(app.t("ios.error.notFound"), style = inter(16.sp, 600, Brand.ink), modifier = Modifier.padding(24.dp))
+            is LoadState.Failed -> LoadFailed(current.error) { scope.launch { load() } }
+            else -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Skeleton(Modifier.fillMaxWidth().aspectRatio(1f))
+                Skeleton(Modifier.fillMaxWidth(0.8f).height(24.dp))
+                Skeleton(Modifier.fillMaxWidth(0.4f).height(24.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ProductBody(go: Go, product: Product) {
+    val app = LocalApp.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    var variant by remember(product.id) { mutableStateOf(product.variants.firstOrNull { it.availableForSale } ?: product.variants.firstOrNull()) }
+    var quantity by remember(product.id) { mutableIntStateOf(1) }
+    var failed by remember { mutableStateOf<String?>(null) }
+    val chosen = variant
+    val line = chosen?.let { app.cart.cart?.plainLine(it.id) }
+    val photos = product.gallery.filterNot { it.isVideo }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = TAB_BAR_ROOM)) {
+        val pager = rememberPagerState { photos.size.coerceAtLeast(1) }
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                RemotePhoto(photos.getOrNull(page)?.url, photos.getOrNull(page)?.altText ?: product.title, Modifier.fillMaxSize())
+            }
+            if (photos.size > 1) {
+                Text(
+                    "${pager.currentPage + 1} / ${photos.size}",
+                    style = inter(12.sp, 600, Brand.ink),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+            val percent = chosen?.savingPercent ?: Shelves.bestSaving(product)
+            if (percent > 0) SavingBadge(percent, Modifier.align(Alignment.TopStart).padding(12.dp))
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            product.vendor?.let { Text(app.t("browse.soldBy", "name" to it), style = inter(13.sp, 500, Brand.muted)) }
+            Text(product.title, style = inter(22.sp, 700, Brand.ink, lineHeight = 28.sp))
+            product.reviewSummary?.takeIf { it.count > 0 }?.let { StarRow(it.average, it.count, size = 15.dp) }
+            PriceLine(chosen, product.priceRange.min, size = 26)
+            Text(
+                app.t(if (chosen?.availableForSale == true) "product.inStock" else "product.outOfStock"),
+                style = inter(14.sp, 600, if (chosen?.availableForSale == true) Brand.success else Brand.danger),
+            )
+            if (product.variants.size > 1) VariantChoice(product, chosen) { variant = it; quantity = 1 }
+            if (chosen?.availableForSale == true) {
+                Text(app.t("product.quantity"), style = inter(14.sp, 600, Brand.ink))
+                val shown = line?.quantity ?: quantity
+                val ceiling = (line?.maxQuantity ?: chosen.maxQuantity).takeIf { it > 0 } ?: 99
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Stepper(shown, ceiling) { next ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (line != null) scope.launch {
+                            val done = app.cart.setQuantity(line.lineId, next)
+                            failed = done.exceptionOrNull()?.let { app.t((it as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "error.serverProblem") }
+                        } else quantity = next.coerceAtLeast(1)
+                    }
+                    if (line != null) {
+                        Text(
+                            if (line.quantity == 1) app.t("product.inYourCartOne") else app.t("product.inYourCartMany", "count" to line.quantity),
+                            style = inter(13.sp, 500, Brand.navy),
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { go.tab(Tab.CART) }.padding(6.dp),
+                        )
+                    }
+                }
+                if (line == null) {
+                    NavyButton(if (quantity > 1) app.t("product.addToCartCount", "count" to quantity) else app.t("product.addToCart"), Modifier.fillMaxWidth()) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        scope.launch {
+                            val done = app.cart.add(chosen, quantity)
+                            failed = done.exceptionOrNull()?.let { app.t((it as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "error.serverProblem") }
+                        }
+                    }
+                } else {
+                    OutlineButton(app.t("product.viewCart"), Modifier.fillMaxWidth()) { go.tab(Tab.CART) }
+                }
+                failed?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
+            }
+            if (product.description.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(app.t("product.information"), style = inter(18.sp, 700, Brand.ink))
+                Text(product.description, style = inter(15.sp, 400, Brand.body, lineHeight = 22.sp))
+            }
+            val specs = product.specifications
+            if (specs.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(app.t("product.specifications"), style = inter(18.sp, 700, Brand.ink))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(14.dp)).background(Brand.surface)) {
+                    specs.forEachIndexed { index, row ->
+                        Row(Modifier.fillMaxWidth().background(if (index % 2 == 0) Brand.surface else Brand.well).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Text(row.label, style = inter(14.sp, 500, Brand.muted), modifier = Modifier.weight(0.42f))
+                            Text(row.value, style = inter(14.sp, 500, Brand.ink), modifier = Modifier.weight(0.58f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The options a shopper chooses between: by option values when they tell every variant apart, else by name. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun VariantChoice(product: Product, chosen: ProductVariant?, onChoose: (ProductVariant) -> Unit) {
+    val app = LocalApp.current
+    Text(app.t("product.chooseOption"), style = inter(14.sp, 600, Brand.ink))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (variant in product.variants) {
+            val on = variant.id == chosen?.id
+            Text(
+                variant.title,
+                style = inter(14.sp, 500, when { on -> Color.White; variant.availableForSale -> Brand.navy; else -> Brand.muted }),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) Brand.navy else Brand.surface)
+                    .border(1.dp, if (on) Brand.navy else Brand.line, RoundedCornerShape(12.dp))
+                    .clickable { onChoose(variant) }.semantics { role = Role.RadioButton; selected = on }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+        }
+    }
+}
+
+/** Minus, the number and plus, 44 to press; the minus stops at one off the bag. */
+@Composable
+fun Stepper(value: Int, ceiling: Int, onChange: (Int) -> Unit) {
+    val app = LocalApp.current
+    Row(
+        Modifier.height(48.dp).clip(RoundedCornerShape(50)).border(1.dp, Brand.line, RoundedCornerShape(50)).background(Brand.surface),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = value > 0) { onChange(value - 1) }, contentAlignment = Alignment.Center) { PlusMinus(plus = false, color = Brand.navy) }
+        Text("$value", style = inter(16.sp, 700, Brand.ink), modifier = Modifier.width(40.dp).semantics { contentDescription = app.t("product.quantity") + " $value" }, textAlign = TextAlign.Center)
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = value < ceiling) { onChange(value + 1) }, contentAlignment = Alignment.Center) {
+            PlusMinus(plus = true, color = if (value < ceiling) Brand.navy else Brand.muted)
+        }
+    }
+}

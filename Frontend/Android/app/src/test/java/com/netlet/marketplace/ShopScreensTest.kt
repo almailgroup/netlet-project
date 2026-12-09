@@ -1,0 +1,81 @@
+package com.netlet.marketplace
+
+import android.content.Context
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.netlet.marketplace.app.AppModel
+import com.netlet.marketplace.app.CartModel
+import com.netlet.marketplace.core.Language
+import com.netlet.marketplace.ui.NetLetApp
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Every shop screen drawn from the iPhone app's recordings, in English and
+ * Arabic, at a 390-wide phone — what CI keeps as pictures. A screen that
+ * does not reach its words in time fails the test, so a page that cannot
+ * draw its recorded answer is caught here and not on a phone.
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
+class ShopScreensTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun model(language: Language, withBag: Boolean = false): AppModel {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE)
+        prefs.edit().clear().putString(AppModel.LANGUAGE_KEY, language.code).apply()
+        if (withBag) prefs.edit().putString(CartModel.KEY, "demo-bag").apply()
+        return NetLetApplication.makeModel(context, demo = true)
+    }
+
+    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false) {
+        val app = model(language, withBag)
+        compose.setContent { NetLetApp(app, start) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t(waitFor), substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/${name}-${language.code}.png")
+    }
+
+    @Test fun homeEn() = shoot("01-home", Language.EN, "home", "home.shopByCategory")
+
+    @Test fun homeAr() = shoot("01-home", Language.AR, "home", "home.shopByCategory")
+
+    @Test fun categoriesEn() = shoot("02-categories", Language.EN, "categories", "nav.categories")
+
+    @Test fun categoriesAr() = shoot("02-categories", Language.AR, "categories", "nav.categories")
+
+    @Test fun departmentEn() = shoot("03-department", Language.EN, "department/electronics", "category.electronics")
+
+    @Test fun departmentAr() = shoot("03-department", Language.AR, "department/electronics", "category.electronics")
+
+    @Test fun dealsEn() = shoot("04-deals", Language.EN, "deals", "nav.deals")
+
+    @Test fun dealsAr() = shoot("04-deals", Language.AR, "deals", "nav.deals")
+
+    @Test fun productEn() = shoot("05-product", Language.EN, "product/wireless-earbuds", "product.quantity")
+
+    @Test fun productAr() = shoot("05-product", Language.AR, "product/wireless-earbuds", "product.quantity")
+
+    @Test fun cartEn() = shoot("06-cart", Language.EN, "cart", "cart.subtotal", withBag = true)
+
+    @Test fun cartAr() = shoot("06-cart", Language.AR, "cart", "cart.subtotal", withBag = true)
+
+    @Test fun emptyCartEn() = shoot("07-cart-empty", Language.EN, "cart", "cart.empty")
+
+    @Test fun emptyCartAr() = shoot("07-cart-empty", Language.AR, "cart", "cart.empty")
+
+    @Test fun searchEn() = shoot("08-search", Language.EN, "search?q=watch", "browse.countOne")
+
+    @Test fun searchAr() = shoot("08-search", Language.AR, "search?q=watch", "browse.countOne")
+}

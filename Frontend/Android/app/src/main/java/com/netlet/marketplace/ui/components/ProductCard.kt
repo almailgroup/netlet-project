@@ -1,0 +1,168 @@
+package com.netlet.marketplace.ui.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.app.Shelves
+import com.netlet.marketplace.model.Product
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * A product as a card — the website's phone card and the iPhone app's: a
+ * square photograph fitted whole on white, the name, the stars, the price,
+ * and the bag on the photo. A white plus in the photo's end corner adds one
+ * at once and opens a navy stepper across its foot; once the presses stop
+ * for `SETTLE_MS` it folds to the cart and the count, which opens it again.
+ * A product with sizes gets a plus that opens its page, a sold-out one no
+ * plus at all.
+ */
+@Composable
+fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Product) -> Unit) {
+    val app = LocalApp.current
+    val variant = product.leadVariant
+    val inBag = variant?.let { app.cart.quantityOf(it.id) } ?: 0
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
+            .clickable { onOpen(product) },
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            RemotePhoto(product.images.firstOrNull()?.url, product.images.firstOrNull()?.altText ?: product.title, Modifier.fillMaxWidth().aspectRatio(1f))
+            val percent = Shelves.bestSaving(product)
+            if (percent > 0) SavingBadge(percent, Modifier.align(Alignment.TopStart).padding(8.dp))
+            if (!product.isAvailable) {
+                Text(
+                    app.t("product.soldOut"),
+                    style = inter(12.sp, 600, Brand.ink),
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            } else {
+                PhotoCartControl(product, inBag, Modifier.align(Alignment.BottomEnd).padding(8.dp), onOpen)
+            }
+        }
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(product.title, style = inter(14.sp, 500, Brand.ink, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            product.reviewSummary?.takeIf { it.count > 0 }?.let { StarRow(it.average, it.count) }
+            PriceLine(variant, product.priceRange.min, size = 15)
+        }
+    }
+}
+
+const val SETTLE_MS = 2500L
+
+@Composable
+private fun PhotoCartControl(product: Product, inBag: Int, modifier: Modifier, onOpen: (Product) -> Unit) {
+    val app = LocalApp.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    var presses by remember { mutableIntStateOf(0) }
+    val variant = product.leadVariant ?: return
+    LaunchedEffect(open, presses) {
+        if (open) {
+            delay(SETTLE_MS)
+            open = false
+        }
+    }
+    fun press(change: Int) {
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        presses += 1
+        val next = (inBag + change).coerceAtLeast(0)
+        scope.launch {
+            val done = app.cart.setVariantQuantity(product, variant, next)
+            if (done.isFailure) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+    val glass = Modifier.shadow(4.dp, RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.94f), RoundedCornerShape(50))
+    AnimatedContent(targetState = when {
+        product.needsChoice || inBag == 0 -> 0
+        open -> 2
+        else -> 1
+    }, modifier = modifier, label = "photo cart") { face ->
+        when (face) {
+            0 -> Box(
+                glass.size(40.dp).clip(CircleShape).clickable {
+                    if (product.needsChoice) onOpen(product) else { open = true; press(1) }
+                }.semantics { contentDescription = if (product.needsChoice) app.t("card.chooseName", "name" to product.title) else app.t("card.addName", "name" to product.title) },
+                contentAlignment = Alignment.Center,
+            ) { PlusMinus(plus = true) }
+            1 -> Row(
+                glass.height(40.dp).clip(RoundedCornerShape(50)).clickable { open = true; presses += 1 }.padding(horizontal = 12.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = app.t("card.changeQuantity", "count" to inBag, "name" to product.title) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CartGlyph()
+                Spacer(Modifier.width(6.dp))
+                Text("$inBag", style = inter(16.sp, 700, Brand.nearBlack))
+            }
+            else -> Row(
+                Modifier.height(40.dp).background(Brand.navy, RoundedCornerShape(50)).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(36.dp).clip(CircleShape).clickable { press(-1) }, contentAlignment = Alignment.Center) { PlusMinus(plus = false, color = Color.White) }
+                Text("$inBag", style = inter(15.sp, 700, Color.White), modifier = Modifier.width(28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Box(Modifier.size(36.dp).clip(CircleShape).clickable { press(1) }, contentAlignment = Alignment.Center) { PlusMinus(plus = true, color = Color.White) }
+            }
+        }
+    }
+}
+
+@Composable
+fun PlusMinus(plus: Boolean, color: Color = Brand.nearBlack, size: androidx.compose.ui.unit.Dp = 16.dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val stroke = w * 0.14f
+        drawLine(color, androidx.compose.ui.geometry.Offset(w * 0.15f, w / 2), androidx.compose.ui.geometry.Offset(w * 0.85f, w / 2), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+        if (plus) drawLine(color, androidx.compose.ui.geometry.Offset(w / 2, w * 0.15f), androidx.compose.ui.geometry.Offset(w / 2, w * 0.85f), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
+/** The tab bar's own cart, drawn small. */
+@Composable
+fun CartGlyph(color: Color = Brand.nearBlack) {
+    val app = LocalApp.current
+    app.reference.tabIcons.icons["cart"]?.let { drawing ->
+        Box(Modifier.size(20.dp)) {
+            TabIconImage(drawing.copy(size = 20.0), filled = false, tint = color, defaultStroke = app.reference.tabIcons.strokeWidth, defaultSize = 20.0)
+        }
+    }
+}

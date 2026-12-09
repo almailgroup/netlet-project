@@ -1,0 +1,79 @@
+package com.netlet.marketplace.ui.theme
+
+import android.content.res.AssetManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+
+/**
+ * NetLet's colours, the website's and the iPhone app's (`Brand` in
+ * `NetLetShared/BrandColors.swift`): navy for words and marks, the brand
+ * orange as a fill (its words navy, 4.65:1), the pearl ground and the inks.
+ */
+object Brand {
+    val navy = Color(0xFF0A285A)
+    val navyPressed = Color(0xFF0D3372)
+    val orange = Color(0xFFF2683A)
+    val deals = Color(0xFFD6201F)
+    val dealsDeep = Color(0xFFA3181B)
+    val ground = Color(0xFFFAFAFA)
+    val surface = Color(0xFFFFFFFF)
+    val pearl = Color(0xFFF3F2ED)
+    val ink = Color(0xFF1F2229)
+    val nearBlack = Color(0xFF16181D)
+    val body = Color(0xFF404553)
+    val muted = Color(0xFF536B8C)
+    val accentInk = Color(0xFFA44A2B)
+    val success = Color(0xFF2F5D33)
+    val danger = Color(0xFF8C2F22)
+    val line = Color(0xFFD5DFEB)
+    val cardLine = Color(0xFFE6E9EF)
+    val tint = Color(0xFFEEF2F8)
+    val well = Color(0xFFF4F6F9)
+    val pressFill = Color(0xFFF0F2F5)
+    val star = Color(0xFFFFB800)
+    val starEmpty = Color(0xFFE2E5EA)
+    val tileField = Color(0xFFEEF1F6)
+    val tabPill = Color(0xFFE9ECF1)
+}
+
+/** Inter, the website's face, from the iPhone app's variable file. */
+object Inter {
+    @Volatile private var family: FontFamily? = null
+
+    @OptIn(ExperimentalTextApi::class)
+    fun family(assets: AssetManager): FontFamily = family ?: synchronized(this) {
+        family ?: FontFamily(
+            listOf(400, 500, 600, 700, 800).map { weight ->
+                Font(
+                    path = "InterVariable.ttf",
+                    assetManager = assets,
+                    weight = FontWeight(weight),
+                    variationSettings = FontVariation.Settings(FontVariation.weight(if (weight == 800) 700 else weight)),
+                )
+            },
+        ).also { family = it }
+    }
+}
+
+@Composable
+fun interFamily(): FontFamily {
+    val context = LocalContext.current
+    return remember { Inter.family(context.assets) }
+}
+
+/** Inter at a size and weight, in an ink. */
+@Composable
+fun inter(size: TextUnit, weight: Int = 400, color: Color = Brand.ink, lineHeight: TextUnit = TextUnit.Unspecified): TextStyle =
+    TextStyle(fontFamily = interFamily(), fontSize = size, fontWeight = FontWeight(weight), color = color, lineHeight = lineHeight)
+
+val Int.px get() = this.sp

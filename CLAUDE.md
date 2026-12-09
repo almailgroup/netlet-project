@@ -8,7 +8,7 @@ the passwords. Vercel runs it.
 
 `README.md` has the directory map. Three top-level folders, each a
 responsibility: `Frontend/` is what runs in front of a shopper (`Web/`, the
-React app), `Backend/` is what runs on a server (`src/`, `database/`,
+React app; `iOS/` and `Android/`, the native apps), `Backend/` is what runs on a server (`src/`, `database/`,
 `gateway/`, `scripts/`), and `Shared/` is what both import. Configuration that
 spans them stays at the root, and so does `api/`, because Vercel only finds a
 function there.
@@ -15085,6 +15085,67 @@ tests run on the same Xcode so they see the SDK a phone runs the app under.
 upload is checked against — no tracking, UserDefaults for the app's own
 settings (`CA92.1`), and what an account and an order collect, each linked and
 for running the shop.
+
+## Android app
+
+**`Frontend/Android` is a native Android app, Kotlin and Jetpack Compose, on
+the owner's word** ("build the app for android … in android's native coding
+language … the same as the website and iOS app"): a third client of the same
+API, application id `com.netlet.marketplace`, minimum Android 8 (API 26).
+`Frontend/Android/README.md` is the build steps.
+
+**It holds no shared rule of its own.** It reads the iPhone app's exported
+files as its assets (`build.gradle.kts` names `Frontend/iOS/NetLet/Resources`'s
+`Generated`, `Web` and `Fonts`; debug builds and the tests `Demo` too): the
+dictionary with its plural forms (`Phrasebook`, the Arabic bands by
+`pluralCategory`), the departments and subcategories, which picture is whose,
+the tab bar's icons (drawn from `tabIcons.json` by `TabIconImage`, the
+iPhone's `TabIcon` rule: stroke, fill or both, its own colours, a knockout
+cut clear) and Inter. So a word, a department or a picture changed for the
+web and the iPhone changes on Android with `pnpm ios:resources`, and the
+`Android` workflow runs on a change to those files as well as its own.
+
+**It speaks the server's tRPC as the iPhone does** (`TrpcClient`: superjson's
+`{"json": …}` both ways, a query's input in `?input=`, an error's message key
+said in the shopper's words, a failed read asked once more after 1.5s, a
+mutation never), with NetLet's own httpOnly session cookie kept in the app's
+private storage (`OkHttpTransport`), and money as whole fils formatted by ICU
+(`Money`, Latin digits on both pages). **Its models are the server's, field
+for field, and a test proves it**: `RecordingsDecodeTest` decodes every
+recording the app reads with the app's own models — the iPhone's
+`FixtureDecodingTests` — and failed on the first draft's store card, written
+from memory with an `id` the server never sends, which had left search
+answering nothing.
+
+**Phase one is the shop**: the home page (the logo row, the search row, the
+front door's pictures changing every three seconds, the departments as a
+row, then Mega deals on a navy band, Deals, Trending, Bestsellers ranked and
+New arrivals, each a sideways row with department tabs — `Shelves`, the
+`shelvesFor` rule in Kotlin), Categories (the departments as a grid of
+pictures, a press unfolding the subcategories under the row), a department
+and a subcategory as a grid with the subcategories as chips, Deals (what is
+on offer, deepest first, or "No deals right now"), search (recent searches on
+the phone, suggestions as typing pauses, every result on Enter), the product
+page (the photos to swipe, the store, the stars, the price with the
+was-price and the saving, the options, the quantity — the bag's line once it
+is in — and what the seller wrote), and the bag by store with every figure
+the server's, delivery said as Free in green and the Tax line always there.
+The card adds from its photo (a plus, then the navy stepper, folding to the
+cart and the count after `SETTLE_MS`). The floating tab bar is the web's five
+icons and no words. Arabic lays out right to left (`LocalLayoutDirection`),
+and the language is chosen from the logo row. Signing in, checkout and orders
+are phase two, the rest of the account three, the portal four.
+
+**The screens are drawn on the JVM** (Robolectric, native graphics,
+Roborazzi): `ShopScreensTest` opens each one from the recordings in both
+languages at a 390-wide phone and fails when a screen does not reach its
+words; the `Android` workflow keeps the pictures (`android-previews`) beside
+the debug APK (`netlet-android-debug`), which a phone installs as it is.
+**Robolectric lays out a mixed Arabic and digits line on two lines** — an
+Arabic price's last full stop drops under it — even with wrapping off, which
+no real line breaker does for that string; it is the test renderer's, so the
+pictures show it and a phone should not. Not yet seen on a phone from this
+sandbox, which has no emulator.
 
 ## Checks
 

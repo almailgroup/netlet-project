@@ -1,0 +1,32 @@
+# NetLet for Android
+
+The shop as a native Android app: Kotlin and Jetpack Compose, a third client
+of the same API as the website and the iPhone app. It speaks tRPC to
+`https://netlet.net` with NetLet's own session cookie, and reads the words,
+the departments, the pictures and the font from the iPhone app's exported
+files (`Frontend/iOS/NetLet/Resources`, written from `Shared/` by
+`pnpm ios:resources`), so the three can never say different things.
+
+## Build
+
+Needs JDK 17 and the Android SDK (platform 35).
+
+```sh
+cd Frontend/Android
+echo "sdk.dir=$ANDROID_HOME" > local.properties
+./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true   # pictures in app/build/shots
+```
+
+`-PnetletDemo=true` makes a debug build answer from the recorded demo answers
+instead of the network, as the iPhone app's `-NetLetDemo` does.
+
+The GitHub workflow `Android` builds it on every push that touches it and
+keeps the debug APK (`netlet-android-debug`) and the screens drawn in both
+languages (`android-previews`).
+
+## What is in it
+
+Phase one is the shop: home, Categories, a department and its subcategories,
+Deals, search, a product page and the bag. Signing in, checkout and orders
+come next, then the rest of the account, then the portal.

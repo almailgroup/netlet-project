@@ -1,0 +1,262 @@
+package com.netlet.marketplace.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.netlet.marketplace.app.AppModel
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.ui.cart.CartScreen
+import com.netlet.marketplace.ui.categories.CategoriesScreen
+import com.netlet.marketplace.ui.categories.DepartmentScreen
+import com.netlet.marketplace.ui.components.CountBadge
+import com.netlet.marketplace.ui.components.TabIconImage
+import com.netlet.marketplace.ui.components.assetBitmap
+import com.netlet.marketplace.ui.home.HomeScreen
+import com.netlet.marketplace.ui.product.ProductScreen
+import com.netlet.marketplace.ui.search.SearchScreen
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import java.net.URLEncoder
+
+/** The five tabs, in the owner's order: Home, Categories, Deals, Profile, Cart. */
+enum class Tab(val route: String, val icon: String, val label: String) {
+    HOME("home", "home", "nav.home"),
+    CATEGORIES("categories", "categories", "nav.categories"),
+    DEALS("deals", "deals", "nav.deals"),
+    PROFILE("profile", "profile", "nav.profile"),
+    CART("cart", "cart", "nav.cart"),
+}
+
+/** How a screen moves on: the shop's own places, said once for every screen. */
+class Go(private val nav: NavHostController) {
+    fun product(handle: String) = nav.navigate("product/${enc(handle)}")
+    fun department(slug: String, sub: String? = null) = nav.navigate("department/${enc(slug)}" + (sub?.let { "?sub=${enc(it)}" } ?: ""))
+    fun search(term: String? = null) = nav.navigate("search" + (term?.let { "?q=${enc(it)}" } ?: ""))
+    fun tab(tab: Tab) = nav.navigate(tab.route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+    fun back() = nav.popBackStack()
+
+    private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
+}
+
+/** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
+@Composable
+fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
+    CompositionLocalProvider(
+        LocalApp provides app,
+        LocalLayoutDirection provides if (app.language.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
+    ) {
+        val nav = rememberNavController()
+        val go = Go(nav)
+        LaunchedEffect(Unit) { app.cart.restore() }
+        Box(Modifier.fillMaxSize().background(Brand.ground)) {
+            NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
+                composable(Tab.HOME.route) { HomeScreen(go) }
+                composable(Tab.CATEGORIES.route) { CategoriesScreen(go) }
+                composable(Tab.DEALS.route) { DepartmentScreen(go, slug = null, sub = null, dealsOnly = true) }
+                composable(Tab.PROFILE.route) { ProfileScreen(go) }
+                composable(Tab.CART.route) { CartScreen(go) }
+                composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
+                    ProductScreen(go, entry.arguments?.getString("handle").orEmpty())
+                }
+                composable(
+                    "department/{slug}?sub={sub}",
+                    listOf(navArgument("slug") { type = NavType.StringType }, navArgument("sub") { type = NavType.StringType; nullable = true }),
+                ) { entry ->
+                    val slug = entry.arguments?.getString("slug")
+                    DepartmentScreen(go, slug = slug?.takeUnless { it == "all" }, sub = entry.arguments?.getString("sub"))
+                }
+                composable("search?q={q}", listOf(navArgument("q") { type = NavType.StringType; nullable = true })) { entry ->
+                    SearchScreen(go, entry.arguments?.getString("q"))
+                }
+            }
+            val entry by nav.currentBackStackEntryAsState()
+            val route = entry?.destination?.route
+            val current = Tab.entries.firstOrNull { it.route == route }
+                ?: if (route?.startsWith("department") == true) Tab.CATEGORIES else null
+            TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->
+                if (tab == current && route == tab.route) return@TabBar
+                go.tab(tab)
+            }
+        }
+    }
+}
+
+/**
+ * The phone's tab bar, the website's `MobileTabBar`: a floating pill of five
+ * bold icons and no words, the current one filled in navy in a pale grey
+ * pill, the rest near-black outlines; Deals its own red bag, larger. Each
+ * tab's word is its name to TalkBack, never drawn.
+ */
+@Composable
+fun TabBar(current: Tab?, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) {
+    val app = LocalApp.current
+    val haptics = LocalHapticFeedback.current
+    val icons = app.reference.tabIcons
+    Row(
+        modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth()
+            .shadow(12.dp, RoundedCornerShape(50), ambientColor = Brand.navy.copy(alpha = 0.18f), spotColor = Brand.navy.copy(alpha = 0.18f))
+            .background(Color.White.copy(alpha = 0.97f), RoundedCornerShape(50))
+            .border(0.5.dp, Brand.cardLine, RoundedCornerShape(50))
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (tab in Tab.entries) {
+            val chosen = tab == current
+            val name = app.t(tab.label)
+            Box(
+                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50))
+                    .background(if (chosen) Brand.tabPill else Color.Transparent)
+                    .clickable { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(tab) }
+                    .semantics { contentDescription = name; role = Role.Tab; selected = chosen },
+                contentAlignment = Alignment.Center,
+            ) {
+                icons.icons[tab.icon]?.let { drawing ->
+                    TabIconImage(drawing, filled = chosen, tint = if (chosen) Brand.navy else Brand.nearBlack, defaultStroke = icons.strokeWidth, defaultSize = icons.size)
+                }
+                if (tab == Tab.CART) {
+                    CountBadge(app.cart.count, Modifier.align(Alignment.TopCenter).padding(start = 26.dp, top = 2.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Room under a page's last row for the floating tab bar. */
+val TAB_BAR_ROOM = 96.dp
+
+/**
+ * The header, the website's phone header: the logo row (the logo at the
+ * start, the language at the end) that scrolls away with the page, and the
+ * search row, a field that opens the search.
+ */
+@Composable
+fun LogoRow() {
+    val app = LocalApp.current
+    val logo = assetBitmap(app.reference.assets.logo)
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).height(58.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (logo != null) {
+            Image(logo, app.t("header.home"), contentScale = ContentScale.Fit, modifier = Modifier.height(40.dp).width(120.dp), alignment = Alignment.CenterStart)
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            app.t("header.language"),
+            style = inter(14.sp, 500, Brand.navy),
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { app.choose(app.language.other) }
+                .semantics { contentDescription = app.t("header.changeLanguage") }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+    }
+}
+
+@Composable
+fun SearchRow(go: Go, term: String? = null, onBack: (() -> Unit)? = null, topInset: Boolean = false, horizontal: androidx.compose.ui.unit.Dp = 16.dp) {
+    val app = LocalApp.current
+    Row(
+        Modifier.fillMaxWidth().background(Brand.ground).then(if (topInset) Modifier.statusBarsPadding() else Modifier)
+            .padding(horizontal = horizontal, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            BackChevron(onBack)
+            Spacer(Modifier.width(8.dp))
+        }
+        Row(
+            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50)).background(Brand.surface)
+                .border(1.dp, Brand.line, RoundedCornerShape(50)).clickable { go.search(term) }.padding(start = 16.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                term ?: app.t("header.searchPlaceholder", "example" to app.t("category.electronics").lowercase(app.language.toLocale())),
+                style = inter(15.sp, 400, if (term != null) Brand.ink else Brand.muted),
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Box(Modifier.size(36.dp).background(Brand.navy, CircleShape), contentAlignment = Alignment.Center) { SearchGlyph(Color.White) }
+        }
+    }
+}
+
+fun com.netlet.marketplace.core.Language.toLocale(): java.util.Locale = java.util.Locale.forLanguageTag(code)
+
+@Composable
+fun BackChevron(onBack: () -> Unit) {
+    val app = LocalApp.current
+    val rtl = app.language.isRightToLeft
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(Brand.surface).border(1.dp, Brand.cardLine, CircleShape).clickable(onClick = onBack)
+            .semantics { contentDescription = app.t("nav.back") },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
+            val w = size.width
+            val (tip, tail) = if (rtl) 0.68f to 0.32f else 0.32f to 0.68f
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * tail, w * 0.15f); lineTo(w * tip, w * 0.5f); lineTo(w * tail, w * 0.85f)
+            }
+            drawPath(path, Brand.navy, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.14f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+fun SearchGlyph(color: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+        val w = size.width
+        drawCircle(color, radius = w * 0.32f, center = androidx.compose.ui.geometry.Offset(w * 0.43f, w * 0.43f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.12f))
+        drawLine(color, androidx.compose.ui.geometry.Offset(w * 0.67f, w * 0.67f), androidx.compose.ui.geometry.Offset(w * 0.9f, w * 0.9f), w * 0.12f, androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}

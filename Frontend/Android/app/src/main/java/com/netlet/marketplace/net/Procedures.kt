@@ -1,0 +1,78 @@
+package com.netlet.marketplace.net
+
+import com.netlet.marketplace.model.Cart
+import com.netlet.marketplace.model.Product
+import com.netlet.marketplace.model.SearchResult
+import com.netlet.marketplace.model.StoreCard
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
+
+/** The procedures the shop calls, each with the shapes it takes and answers — the iPhone app's `API`. */
+object Api {
+    @Serializable
+    data class ProductList(
+        val first: Int? = null,
+        val collectionHandle: String? = null,
+        val locale: String? = null,
+        val condition: String? = null,
+        val subcategory: String? = null,
+    )
+
+    @Serializable
+    data class LocaleOnly(val locale: String)
+
+    @Serializable
+    data class ProductHandle(val handle: String, val locale: String)
+
+    @Serializable
+    data class Search(
+        val q: String,
+        val department: String? = null,
+        val locale: String,
+        val limit: Int? = null,
+        val stores: Boolean? = null,
+    )
+
+    @Serializable
+    data class StoreList(val locale: String)
+
+    @Serializable
+    data class CartLine(val variantId: String, val quantity: Int)
+
+    @Serializable
+    data class CartCreate(val lines: List<CartLine>)
+
+    @Serializable
+    data class CartId(val cartId: String)
+
+    @Serializable
+    data class CartAdd(val cartId: String, val lines: List<CartLine>)
+
+    @Serializable
+    data class CartLineUpdate(val lineId: String, val quantity: Int)
+
+    @Serializable
+    data class CartUpdate(val cartId: String, val lines: List<CartLineUpdate>)
+
+    private val products = ListSerializer(Product.serializer())
+
+    val productList = Procedure.query("commerce.products.list", ProductList.serializer(), products)
+    val bestsellers = Procedure.query("commerce.bestsellers", LocaleOnly.serializer(), products)
+    val trending = Procedure.query("commerce.trending", LocaleOnly.serializer(), products)
+    val product = Procedure.query("commerce.products.byHandle", ProductHandle.serializer(), Product.serializer().nullable)
+    val departmentCounts = Procedure.query("commerce.departmentCounts", MapSerializer(String.serializer(), Int.serializer()))
+    val subcategoryCounts = Procedure.query(
+        "commerce.subcategoryCounts",
+        MapSerializer(String.serializer(), MapSerializer(String.serializer(), Int.serializer())),
+    )
+    val stores = Procedure.query("commerce.stores", StoreList.serializer(), ListSerializer(StoreCard.serializer()))
+    val search = Procedure.query("search.products", Search.serializer(), SearchResult.serializer())
+
+    val createCart = Procedure.mutation("commerce.cart.create", CartCreate.serializer(), Cart.serializer())
+    val cart = Procedure.query("commerce.cart.get", CartId.serializer(), Cart.serializer().nullable)
+    val addToCart = Procedure.mutation("commerce.cart.addLines", CartAdd.serializer(), Cart.serializer().nullable)
+    val updateCart = Procedure.mutation("commerce.cart.updateLines", CartUpdate.serializer(), Cart.serializer().nullable)
+}

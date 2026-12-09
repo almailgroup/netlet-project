@@ -1,0 +1,126 @@
+package com.netlet.marketplace.net
+
+import android.content.Context
+import android.content.res.AssetManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** A request as the client makes it, apart from any one HTTP library. */
+data class HttpRequest(val method: String, val url: String, val body: String? = null)
+
+/** An answer: its status and its body. */
+data class HttpResponse(val status: Int, val body: String)
+
+/** Sends a request and answers it — the network, or the recorded demo. */
+interface Transport {
+    suspend fun send(request: HttpRequest): HttpResponse
+}
+
+/**
+ * The network, by OkHttp, carrying NetLet's own session cookie as the
+ * browser and the iPhone app do: the server signs it, it is httpOnly, and the
+ * app never holds a token of its own. The cookie is kept in the app's
+ * private storage, so a session survives the app being closed.
+ */
+class OkHttpTransport(context: Context) : Transport {
+    private val cookies = KeptCookies(context)
+
+    val client: OkHttpClient = OkHttpClient.Builder()
+        .cookieJar(cookies)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .build()
+
+    fun hasSession(): Boolean = cookies.any()
+
+    fun forgetSession() = cookies.clear()
+
+    override suspend fun send(request: HttpRequest): HttpResponse {
+        val builder = Request.Builder().url(request.url).header("Accept", "application/json")
+        if (request.method == "POST") {
+            builder.post((request.body ?: "{\"json\":null}").toRequestBody("application/json".toMediaType()))
+        } else {
+            builder.get()
+        }
+        return client.newCall(builder.build()).await()
+    }
+}
+
+private suspend fun Call.await(): HttpResponse = suspendCancellableCoroutine { continuation ->
+    enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) {
+            if (continuation.isActive) continuation.resumeWithException(e)
+        }
+
+        override fun onResponse(call: Call, response: Response) {
+            response.use { continuation.resume(HttpResponse(it.code, it.body?.string().orEmpty())) }
+        }
+    })
+    continuation.invokeOnCancellation { runCatching { cancel() } }
+}
+
+/** The server's cookies, kept between launches in the app's own preferences. */
+private class KeptCookies(context: Context) : CookieJar {
+    private val store = context.getSharedPreferences("netlet.cookies", Context.MODE_PRIVATE)
+
+    @Synchronized
+    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+        val kept = load(url).associateBy { it.name }.toMutableMap()
+        for (cookie in cookies) {
+            if (cookie.expiresAt < System.currentTimeMillis()) kept.remove(cookie.name) else kept[cookie.name] = cookie
+        }
+        store.edit().putStringSet(url.host, kept.values.map { it.toString() }.toSet()).apply()
+    }
+
+    @Synchronized
+    override fun loadForRequest(url: HttpUrl): List<Cookie> = load(url).filter { it.expiresAt >= System.currentTimeMillis() }
+
+    private fun load(url: HttpUrl): List<Cookie> =
+        store.getStringSet(url.host, emptySet()).orEmpty().mapNotNull { Cookie.parse(url, it) }
+
+    fun any(): Boolean = store.all.values.any { (it as? Set<*>)?.isNotEmpty() == true }
+
+    fun clear() = store.edit().clear().apply()
+}
+
+/**
+ * Answers every call from responses recorded off a real NetLet server — the
+ * iPhone app's own `demo.<procedure>.json`, bundled with debug builds and the
+ * tests — so the screens can be drawn and tested with nothing on the
+ * network. A procedure with no recording answers the server's own "not
+ * found", so a screen draws its failure rather than inventing data. A
+ * `variant` picks `demo.<procedure>.<variant>.json` where one exists.
+ */
+class DemoTransport(private val assets: AssetManager, private val variant: String? = null) : Transport {
+    override suspend fun send(request: HttpRequest): HttpResponse = withContext(Dispatchers.IO) {
+        val path = request.url.substringAfter("://").substringAfter('/').let { "/" + it.substringBefore('?') }
+        val procedure = path.removePrefix("/api/trpc/")
+        val input = request.url.substringAfter("input=", "")
+        val body = when {
+            input.contains("condition%22%3A%22refurbished") -> read("demo.$procedure.refurbished.json")
+            else -> variant?.let { read("demo.$procedure.$it.json") } ?: read("demo.$procedure.json")
+        }
+        if (body == null) {
+            HttpResponse(404, """{"error":{"json":{"message":"ios.error.notFound","code":-32004,"data":{"code":"NOT_FOUND","httpStatus":404}}}}""")
+        } else {
+            HttpResponse(200, body)
+        }
+    }
+
+    private fun read(name: String): String? = runCatching { assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
+}

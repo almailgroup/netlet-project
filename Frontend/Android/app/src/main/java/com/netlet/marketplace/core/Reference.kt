@@ -1,0 +1,91 @@
+package com.netlet.marketplace.core
+
+import android.content.res.AssetManager
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * What both apps know about the shop that is not on the server: the
+ * departments with their subcategories, which picture is whose, and the tab
+ * bar's icons — the iPhone app's exported `Generated` files, written from
+ * `Shared/` by `pnpm ios:resources` and read here as they are.
+ */
+@Serializable
+data class Subcategory(val slug: String, val name: String, val nameAr: String, val icon: String = "", val words: List<String> = emptyList()) {
+    fun name(language: Language) = if (language == Language.AR) nameAr else name
+}
+
+@Serializable
+data class Department(
+    val slug: String,
+    val name: String,
+    val nameAr: String,
+    val position: Int = 0,
+    val label: String,
+    val icon: String = "",
+    val tint: String = "#eef1f6",
+    val art: Boolean = false,
+    val subcategoryArt: Boolean = false,
+    val shop: Boolean = true,
+    val subcategories: List<Subcategory> = emptyList(),
+) {
+    fun name(language: Language) = if (language == Language.AR) nameAr else name
+}
+
+@Serializable
+data class SharedAssets(
+    val logo: String,
+    val footerLogo: String,
+    val heroSlides: List<String> = emptyList(),
+    val departments: Map<String, String> = emptyMap(),
+    val subcategories: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+data class TabPathPart(val d: String, val mode: String = "stroke", val deep: Boolean = false, val knockout: Boolean = false)
+
+@Serializable
+data class TabColor(val ink: String, val deep: String)
+
+@Serializable
+data class TabIconDrawing(
+    val outline: List<TabPathPart> = emptyList(),
+    val filled: List<TabPathPart> = emptyList(),
+    val size: Double? = null,
+    val stroke: Double? = null,
+    val color: TabColor? = null,
+)
+
+@Serializable
+data class TabIcons(val strokeWidth: Double = 2.0, val size: Double = 28.0, val icons: Map<String, TabIconDrawing> = emptyMap())
+
+class Reference(
+    val departments: List<Department>,
+    val assets: SharedAssets,
+    val tabIcons: TabIcons,
+) {
+    /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
+    val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
+
+    fun department(slug: String?): Department? = departments.firstOrNull { it.slug == slug }
+
+    /** The department a product's type names, by its English name as the server sends it. */
+    fun departmentNamed(name: String?): Department? = departments.firstOrNull { it.name.equals(name, ignoreCase = true) }
+
+    fun departmentArt(slug: String): String? = assets.departments[slug]
+
+    fun subcategoryArt(department: String, sub: String): String? = assets.subcategories["$department/$sub"]
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        fun read(assets: AssetManager): Reference {
+            fun text(name: String) = assets.open(name).bufferedReader().use { it.readText() }
+            return Reference(
+                departments = json.decodeFromString(text("departments.json")),
+                assets = json.decodeFromString(text("assets.json")),
+                tabIcons = json.decodeFromString(text("tabIcons.json")),
+            )
+        }
+    }
+}

@@ -1662,6 +1662,17 @@ themselves): clean but for one shift, below.
     TestFlight. Fixed, and `swiftColourNames.test.ts` now holds every
     `Brand.x`, `Calm.x` and `PortalLook.x` in the app to a colour that enum
     declares; it failed on that line before the fix.
+195. **NetLet for Android, phase one: the shop** (the owner: "build the app
+    for android. Use android's native coding language … the same as the
+    website and iOS app"). Kotlin and Jetpack Compose in `Frontend/Android`,
+    reading the iPhone app's exported words, departments, pictures and font,
+    and speaking the same API: home, Categories, a department, Deals, search,
+    the product page and the bag, in English and Arabic. Found by its first
+    test: the store card had been written with a field the server never
+    sends, so search answered nothing; a test now decodes every recorded
+    answer with the app's own models. The `Android` workflow builds an APK a
+    phone can install and draws every screen in both languages. Signing in,
+    checkout and orders come next.
 
 ## Night of 18–19 November 2026
 
