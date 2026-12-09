@@ -324,6 +324,8 @@ sealed class PortalPage {
     data object Devices : PortalPage()
     /** NetLet's team: who holds which role, and what each role opens. */
     data object Staff : PortalPage()
+    /** The picture beside each subcategory on the Categories page. */
+    data object SubcategoryPictures : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -349,6 +351,7 @@ sealed class PortalPage {
                 "/admin/sponsored" -> Sponsored
                 "/admin/devices" -> Devices
                 "/admin/staff" -> Staff
+                "/admin/subcategory-pictures" -> SubcategoryPictures
                 "/admin/dispatch" -> Dispatch()
                 "/admin/dispatch/scan" -> Dispatch(scan = true)
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })

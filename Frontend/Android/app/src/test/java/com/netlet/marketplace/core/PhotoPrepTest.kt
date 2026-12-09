@@ -42,6 +42,21 @@ class PhotoPrepTest {
         assertTrue(jpeg.size <= MediaRules().maxUploadBytes)
     }
 
+    @Test fun aSubcategorysPictureIsTheLargestCentredSquareAtItsEdge() {
+        // A wide picture keeps its middle square, drawn at the subcategory's 384.
+        assertEquals(384 to 384, size(PhotoPrep.square(photo(1600, 900), 384)))
+        assertEquals(Triple(900, 350, 0), PhotoPrep.squareCrop(1600, 900))
+        assertEquals(Triple(600, 0, 100), PhotoPrep.squareCrop(600, 800))
+        // A square smaller than the edge is kept as it is, never blown up.
+        assertEquals(320 to 320, size(PhotoPrep.square(photo(320, 500), 384)))
+        try {
+            PhotoPrep.square(photo(800, 200), 384)
+            fail("a picture 200 tall was taken")
+        } catch (problem: PhotoPrep.Problem) {
+            assertEquals("media.tooSmall", problem.message)
+        }
+    }
+
     @Test fun aPhotoAlreadySmallEnoughKeepsItsSize() {
         assertEquals(800 to 600, size(PhotoPrep.jpeg(photo(800, 600))))
     }

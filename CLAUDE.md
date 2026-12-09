@@ -16186,6 +16186,24 @@ sentence**, the website's: the iPhone's read "Opens: Opens everything…", and
 reads the website's now too. The recordings are the iPhone's (`admin` and
 `hr`).
 
+**The subcategory pictures are the iPhone's** (`PortalSubcategoryPictures.kt`,
+the iPhone's `PortalSubcategoryPicturesView`; `/admin/subcategory-pictures`,
+`PortalPage.SubcategoryPictures`; `SubcategoryPictureApi`): a card a
+department with its art, a row a subcategory showing what the shop shows now
+— the picture kept here, or the subcategory's original from the app's own
+files — and beside it what was just drawn, which goes nowhere until Keep.
+Draw sends the department's own art as the style to match (one with no art
+yet, the first that has some), and is drawn off with the page saying why
+while no model can be asked (`subcategoryPictures.drawable`); Upload is the
+phone's own picker. A picture drawn or chosen is made square on the phone
+(`PhotoPrep.square`: turned by its EXIF, the largest centred square, at most
+`SUBCATEGORY_PICTURE_EDGE` on a side and never blown up, refused under
+`minEdge`), stored as one of NetLet's photos and kept
+(`subcategoryPictures.set`); "Keep every drawn one" keeps what is waiting,
+and Remove asks first and brings the original back. **Two private classes of
+one name in one package clash**, unlike two private functions: a class is
+the package's, so the drawn picture's is `PictureDraft`.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -90,6 +90,43 @@ object PhotoPrep {
         }
     }
 
+    /**
+     * A square picture — a subcategory's — the iPhone's `squareJPEG`: turned
+     * the way the camera held it, the largest centred square, drawn at most
+     * [edge] on a side, a JPEG under `maxUploadBytes`. One whose short side is
+     * under `minEdge` is refused.
+     */
+    fun square(bytes: ByteArray, edge: Int, rules: MediaRules = MediaRules()): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw Problem.Unreadable
+        if (min(bounds.outWidth, bounds.outHeight) < rules.minEdge) throw Problem.TooSmall
+        var sample = 1
+        while (min(bounds.outWidth, bounds.outHeight) / (sample * 2) >= edge * 2) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: throw Problem.Unreadable
+        val turned = orientation(bytes)?.let { degrees ->
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(degrees) }, true)
+        } ?: decoded
+        val (side, x, y) = squareCrop(turned.width, turned.height)
+        val cropped = Bitmap.createBitmap(turned, x, y, side, side)
+        val drawn = if (side > edge) Bitmap.createScaledBitmap(cropped, edge, edge, true) else cropped
+        var quality = 86
+        while (true) {
+            val out = ByteArrayOutputStream()
+            drawn.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            if (out.size() <= rules.maxUploadBytes) return out.toByteArray()
+            if (quality <= 46) throw Problem.TooLarge
+            quality -= 10
+        }
+    }
+
+    /** The largest centred square a picture this size holds: its side, and where it starts. */
+    fun squareCrop(width: Int, height: Int): Triple<Int, Int, Int> {
+        val side = min(width, height)
+        return Triple(side, (width - side) / 2, (height - side) / 2)
+    }
+
     /** The turn the camera recorded, in degrees, or null when it took none. */
     private fun orientation(bytes: ByteArray): Float? = runCatching {
         when (ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {

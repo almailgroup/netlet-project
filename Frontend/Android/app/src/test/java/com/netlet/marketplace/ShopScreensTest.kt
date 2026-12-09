@@ -2,6 +2,7 @@ package com.netlet.marketplace
 
 import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -1378,6 +1379,26 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("sponsor.transferDone"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.referenceNeeded")), timeoutMillis = 20_000)
     }
+
+    /**
+     * The subcategories' pictures: a card per department with each
+     * subcategory's original, Draw drawn off while no model can be asked and
+     * the page saying so, Upload always there.
+     */
+    private fun subcategoryPictures(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/subcategory-pictures") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("subpics.offNote")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("subpics.original")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/106-portal-subcategory-pictures-${language.code}.png")
+        compose.onAllNodesWithText(app.t("subpics.draw"))[0].assertIsNotEnabled()
+        compose.onAllNodesWithText(app.t("subpics.upload"))[0].assertIsEnabled()
+    }
+
+    @Test fun portalSubcategoryPicturesEn() = subcategoryPictures(Language.EN)
+
+    @Test fun portalSubcategoryPicturesAr() = subcategoryPictures(Language.AR)
 
     /**
      * NetLet's team as a full administrator: the people with their roles, the

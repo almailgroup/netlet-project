@@ -112,6 +112,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Dispatch -> PortalDispatch(go, scanFirst = page.scan)
         is PortalPage.Devices -> PortalDevices(go)
         is PortalPage.Staff -> PortalStaff(go)
+        is PortalPage.SubcategoryPictures -> PortalSubcategoryPictures(go)
     }
 }
 

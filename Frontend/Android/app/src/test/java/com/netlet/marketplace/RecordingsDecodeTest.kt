@@ -577,6 +577,12 @@ class RecordingsDecodeTest {
         decode(api.waiting)
     }
 
+    /** The subcategories' pictures: what is kept, and whether a model can draw. */
+    @Test fun theSubcategoryPicturesRecordingsDecode() {
+        assertEquals(emptyMap<String, String>(), decode(com.netlet.marketplace.net.SubcategoryPictureApi.list))
+        assertFalse(decode(com.netlet.marketplace.net.SubcategoryPictureApi.drawable))
+    }
+
     /** NetLet's team: the roles and who holds them, as a full administrator and as HR reads them. */
     @Test fun theTeamDesksRecordingsDecode() {
         val full = decode(com.netlet.marketplace.net.TeamApi.desk, "demo.team.desk.admin.json")

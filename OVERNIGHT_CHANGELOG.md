@@ -2121,6 +2121,13 @@ those wait for the owner.
     a full administrator's card read "Opens: Opens everything…"; both apps
     now say it as the website does.
 
+254. **NetLet for Android: subcategory pictures.** Every subcategory's
+    picture as the shop shows it, with Draw (in its department's style,
+    kept only when pressed), Upload from the phone, made square on the
+    phone before it goes up, and Remove, which asks first and brings the
+    original back. Draw is drawn off, and says why, while no model can be
+    asked.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run
