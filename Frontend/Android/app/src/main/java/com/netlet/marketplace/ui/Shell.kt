@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +48,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.netlet.marketplace.app.AppModel
@@ -100,6 +100,8 @@ class Go(private val nav: NavHostController) {
     fun wishlist(id: Int) = nav.navigate("wishlist/$id")
     fun wallet() = nav.navigate("wallet")
     fun returns() = nav.navigate("returns")
+    fun help() = nav.navigate("help")
+    fun supportThread(id: Int) = nav.navigate("support/$id")
     fun preferences() = nav.navigate("preferences")
     fun back() = nav.popBackStack()
 
@@ -110,7 +112,7 @@ class Go(private val nav: NavHostController) {
 val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
 
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns")
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -145,6 +147,10 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 }
                 composable("wallet") { com.netlet.marketplace.ui.account.WalletScreen(go) }
                 composable("returns") { com.netlet.marketplace.ui.account.ReturnsScreen(go) }
+                composable("help") { com.netlet.marketplace.ui.account.HelpScreen(go) }
+                composable("support/{id}", listOf(navArgument("id") { type = NavType.IntType })) { entry ->
+                    com.netlet.marketplace.ui.account.SupportThreadScreen(go, entry.arguments?.getInt("id") ?: 0)
+                }
                 composable("preferences") { com.netlet.marketplace.ui.account.PreferencesScreen(go) }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
@@ -161,12 +167,16 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     SearchScreen(go, entry.arguments?.getString("q"))
                 }
             }
-            val entry by nav.currentBackStackEntryAsState()
-            val route = entry?.destination?.route
+            // The page on top, read from the state flow NavHost itself follows,
+            // so the bar marks its tab from the first frame. The back stack's
+            // shared flow has no first value: the bar was drawn once with no
+            // tab marked, and under a queued dispatcher never marked one.
+            val visible by nav.visibleEntries.collectAsState()
+            val route = visible.lastOrNull()?.destination?.route
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
             app.toastText?.let { text ->

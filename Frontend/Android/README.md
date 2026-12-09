@@ -25,8 +25,15 @@ The GitHub workflow `Android` builds it on every push that touches it and
 keeps the debug APK (`netlet-android-debug`) and the screens drawn in both
 languages (`android-previews`).
 
+The tests run Robolectric offline, against the copy of Android's classes
+Gradle fetches into `app/build/robolectric-jars` (`robolectricRuntime` in
+`app/build.gradle.kts`), so they need no download of their own once Gradle
+has its dependencies.
+
 ## What is in it
 
-Phase one is the shop: home, Categories, a department and its subcategories,
-Deals, search, a product page and the bag. Signing in, checkout and orders
-come next, then the rest of the account, then the portal.
+The shop (home, Categories, a department and its subcategories, Deals,
+search, a product page and the bag), signing in and creating an account,
+checkout and the orders, and most of the account: Saved items and the
+wishlists, the address book, the notices, your profile, the Wallet,
+Preferences, returns, and help from NetLet. The portal comes last.

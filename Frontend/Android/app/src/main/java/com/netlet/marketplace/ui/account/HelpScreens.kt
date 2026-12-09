@@ -1,0 +1,309 @@
+package com.netlet.marketplace.ui.account
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.AppModel
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.OrderPage
+import com.netlet.marketplace.model.ShopContact
+import com.netlet.marketplace.model.SupportConversation
+import com.netlet.marketplace.model.SupportThread
+import com.netlet.marketplace.net.AccountApi
+import com.netlet.marketplace.net.SupportApi
+import com.netlet.marketplace.ui.BackChevron
+import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.components.CalmField
+import com.netlet.marketplace.ui.components.CalmRim
+import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.components.OutlineButton
+import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.launch
+
+private val Card: Modifier
+    get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp)
+
+@Composable
+private fun Top(title: String, go: Go) {
+    Row(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        BackChevron { go.back() }
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = inter(22.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+    }
+}
+
+fun topicWords(app: AppModel, topic: String): String = app.t("support.topic" + topic.replaceFirstChar { it.uppercase() })
+
+fun supportStatusWords(app: AppModel, status: String): String = app.t(
+    when (status) {
+        "resolved" -> "support.statusResolved"
+        "waiting" -> "support.statusWaiting"
+        else -> "support.statusOpen"
+    },
+)
+
+/** A box of several lines, the shop's calm field: its problem said under it once the press has asked. */
+@Composable
+fun MessageBox(label: String, value: String, onChange: (String) -> Unit, problem: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = inter(14.sp, 600, Brand.ink))
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            textStyle = inter(16.sp, 400, Brand.ink),
+            cursorBrush = SolidColor(Brand.navy),
+            modifier = Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(14.dp)).background(CalmField)
+                .border(1.dp, if (problem != null) Brand.danger else CalmRim, RoundedCornerShape(14.dp)).padding(14.dp)
+                .semantics { contentDescription = label; if (problem != null) error(problem) },
+        )
+        problem?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
+    }
+}
+
+/**
+ * Help: ask NetLet (a topic, the order it is about, the message — answered
+ * at once from the order's own facts, and by a person after), the
+ * conversations so far, and the other ways to reach a person.
+ */
+@Composable
+fun HelpScreen(go: Go) {
+    val app = LocalApp.current
+    val uri = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    var conversations by remember { mutableStateOf<LoadState<List<SupportConversation>>>(LoadState.Loading) }
+    var orders by remember { mutableStateOf<OrderPage?>(null) }
+    var contact by remember { mutableStateOf<ShopContact?>(null) }
+    var topic by remember { mutableStateOf("order") }
+    var orderReference by remember { mutableStateOf<String?>(null) }
+    var body by remember { mutableStateOf("") }
+    var tried by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    suspend fun load() {
+        conversations = try { LoadState.Loaded(app.client.call(SupportApi.mine)) } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            LoadState.Failed(failure.asApiError())
+        }
+    }
+    LaunchedEffect(Unit) {
+        load()
+        orders = runCatching { app.client.call(AccountApi.orders, AccountApi.OrderList(page = 1, pageSize = 10)) }.getOrNull()
+        contact = runCatching { app.client.call(SupportApi.channels) }.getOrNull()
+    }
+    val problem = if (tried) SupportApi.messageProblem(body)?.let { app.t(it) } else null
+    Column(
+        Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Top(app.t("support.section"), go)
+        Column(Card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(app.t("support.askTitle"), style = inter(18.sp, 700, Brand.ink))
+            Text(app.t("support.askNote"), style = inter(14.sp, 400, Brand.body))
+            Text(app.t("support.about"), style = inter(14.sp, 600, Brand.ink))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (choice in SupportApi.TOPICS) Pill(topicWords(app, choice), topic == choice) { topic = choice }
+            }
+            orders?.rows?.takeIf { it.isNotEmpty() }?.let { rows ->
+                Text(app.t("support.whichOrder"), style = inter(14.sp, 600, Brand.ink))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill(app.t("support.noOrder"), orderReference == null) { orderReference = null }
+                    for (order in rows) Pill(order.reference, orderReference == order.reference) { orderReference = order.reference }
+                }
+            }
+            MessageBox(app.t("support.message"), body, { body = it }, problem)
+            NavyButton(app.t("support.send"), Modifier.fillMaxWidth(), enabled = !busy) {
+                tried = true
+                if (SupportApi.messageProblem(body) != null) return@NavyButton
+                busy = true
+                scope.launch {
+                    try {
+                        val opened = app.client.call(SupportApi.open, SupportApi.Open(topic, orderReference, body.trim()))
+                        body = ""
+                        tried = false
+                        go.supportThread(opened.id)
+                    } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        app.toast(app.t(failure.asApiError().sayKey))
+                    } finally { busy = false }
+                }
+            }
+        }
+        when (val current = conversations) {
+            is LoadState.Loaded -> Column(Card) {
+                if (current.data.isEmpty()) Text(app.t("support.none"), style = inter(14.sp, 400, Brand.body))
+                current.data.forEachIndexed { index, conversation ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.supportThread(conversation.id) }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(topicWords(app, conversation.topic), style = inter(15.sp, 600, Brand.ink))
+                            Text(supportStatusWords(app, conversation.status), style = inter(13.sp, 500, if (conversation.status == "resolved") Brand.success else Brand.navy))
+                            Text(listOfNotNull(conversation.orderReference, shopDate(conversation.lastMessageAt, app.language)).joinToString(" · "), style = inter(12.sp, 400, Brand.muted))
+                        }
+                        if (conversation.unread) Text(
+                            app.t("support.newReply"),
+                            style = inter(12.sp, 700, Color.White),
+                            modifier = Modifier.background(Brand.navy, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
+                    if (index < current.data.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
+                }
+            }
+            is LoadState.Failed -> LoadFailed(current.error) { scope.launch { load() } }
+            else -> Skeleton(Modifier.fillMaxWidth().height(120.dp))
+        }
+        contact?.let { channels ->
+            if (channels.phone != null || channels.email != null || channels.whatsapp != null) {
+                Column(Card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(app.t("support.otherChannels"), style = inter(16.sp, 700, Brand.ink))
+                    channels.whatsapp?.let { number -> OutlineButton(app.t("support.whatsapp"), Modifier.fillMaxWidth()) { uri.openUri("https://wa.me/${number.filter(Char::isDigit)}") } }
+                    channels.phone?.let { number -> OutlineButton(app.t("support.call") + " " + displayNumber(number), Modifier.fillMaxWidth()) { uri.openUri("tel:+${number.filter(Char::isDigit)}") } }
+                    channels.email?.let { address -> OutlineButton(address, Modifier.fillMaxWidth()) { uri.openUri("mailto:$address") } }
+                }
+            }
+        }
+    }
+}
+
+/** A number written the way it is read out: "+965 5080 8606" (the web's `displayNumber`). */
+fun displayNumber(raw: String): String {
+    val digits = raw.filter(Char::isDigit)
+    return if (digits.length == 11 && digits.startsWith("965")) "⁦+965 ${digits.substring(3, 7)} ${digits.substring(7)}⁩" else raw
+}
+
+@Composable
+private fun Pill(label: String, chosen: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        style = inter(14.sp, 600, if (chosen) Color.White else Brand.navy),
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (chosen) Brand.navy else Brand.surface)
+            .border(1.dp, if (chosen) Brand.navy else Brand.line, RoundedCornerShape(50)).clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+    )
+}
+
+/** One conversation: the shopper's words, the automatic answer said from its keys, NetLet's replies, and the reply box. */
+@Composable
+fun SupportThreadScreen(go: Go, id: Int) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf<LoadState<SupportThread>>(LoadState.Loading) }
+    var body by remember { mutableStateOf("") }
+    var tried by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    suspend fun load() {
+        state = try { LoadState.Loaded(app.client.call(SupportApi.thread, SupportApi.RowId(id))) } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            LoadState.Failed(failure.asApiError())
+        }
+    }
+    LaunchedEffect(id) { load() }
+    val problem = if (tried) SupportApi.messageProblem(body)?.let { app.t(it) } else null
+    Column(
+        Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Top(app.t("support.thread"), go)
+        when (val current = state) {
+            is LoadState.Loaded -> {
+                val thread = current.data
+                Text(
+                    listOfNotNull(topicWords(app, thread.topic), thread.orderReference, supportStatusWords(app, thread.status)).joinToString(" · "),
+                    style = inter(14.sp, 500, Brand.body),
+                )
+                for (message in thread.messages) Bubble(app, message)
+                MessageBox(app.t("support.reply"), body, { body = it }, problem)
+                NavyButton(app.t("support.send"), Modifier.fillMaxWidth(), enabled = !busy) {
+                    tried = true
+                    if (SupportApi.messageProblem(body) != null) return@NavyButton
+                    busy = true
+                    scope.launch {
+                        try {
+                            app.client.call(SupportApi.reply, SupportApi.Reply(id, body.trim()))
+                            body = ""
+                            tried = false
+                            app.toast(app.t("support.sent"))
+                        } catch (failure: Throwable) {
+                            if (failure is kotlinx.coroutines.CancellationException) throw failure
+                            app.toast(app.t(failure.asApiError().sayKey))
+                        } finally {
+                            busy = false
+                            load()
+                        }
+                    }
+                }
+            }
+            is LoadState.Failed -> LoadFailed(current.error) { scope.launch { load() } }
+            else -> Skeleton(Modifier.fillMaxWidth().height(200.dp))
+        }
+    }
+}
+
+@Composable
+private fun Bubble(app: AppModel, message: SupportThread.Message) {
+    val mine = message.author == "shopper"
+    val who = when (message.author) {
+        "shopper" -> app.t("support.you")
+        "automatic" -> app.t("support.automatic")
+        "handover" -> app.t("support.handover.label")
+        else -> app.t("support.netlet")
+    }
+    val words = message.body ?: message.answer.orEmpty().joinToString("\n\n") { part -> app.said(part.key, part.words) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+        Column(
+            Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(16.dp))
+                .background(if (mine) Brand.navy else Brand.surface)
+                .border(1.dp, if (mine) Brand.navy else Brand.cardLine, RoundedCornerShape(16.dp)).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(who, style = inter(12.sp, 700, if (mine) Color.White.copy(alpha = 0.8f) else Brand.muted))
+            Text(words, style = inter(15.sp, 400, if (mine) Color.White else Brand.ink))
+            Text(shopDate(message.createdAt, app.language), style = inter(11.sp, 400, if (mine) Color.White.copy(alpha = 0.7f) else Brand.muted))
+        }
+    }
+}

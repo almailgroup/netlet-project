@@ -15213,6 +15213,41 @@ order while the server says it can be, behind "Cancel this order?" with Keep
 order the safe answer, read again after any answer. Returns and refunds is a
 row of the account: every request with where it stands and its refund.
 
+**Help from NetLet is the web's help leg** (`HelpScreens.kt`): Ask NetLet —
+a topic (`SupportApi.TOPICS`), the order it is about or none, the message,
+held to the server's own rule (`messageProblem`: two characters to
+`MAX_MESSAGE`, never a phone number, an email or a link) and said under its
+box with Send — the conversations so far with where each stands, and
+WhatsApp, the phone and the email where the shop has them, each number
+written as it is read out (`displayNumber`). A conversation draws the
+shopper's words, the automatic answer said from its message keys in the
+page's language, NetLet's replies and the reply box; the account's row
+counts what NetLet has answered and not been read.
+
+**Every line takes its own direction and the page's side**: `inter()` sets
+`TextDirection.Content` with `textAlign` on the page's start (`pageStart()`,
+Left or Right, never Start), the web's `dir="auto"` with `align-parent`. A
+Text took the page's direction, so an English sentence on the Arabic page —
+a shopper's own question, a reply, a product's name — put its "?" and its
+full stop at the wrong end ("?When will my order arrive"). A figure with a
+sign and a phone number are isolated as runs of their own.
+
+**The tab bar reads the page from the state flow `NavHost` follows**
+(`nav.visibleEntries`): it read the back stack's shared flow, which has no
+first value, so on a phone the bar was drawn once with no tab marked, and
+under the screen tests' queued dispatcher never marked one — Home,
+Categories, Deals and the cart had no pill in any picture, which only the
+pictures showed. `TabBarTest` asks each page's tab to be the one selected.
+
+**The tests run Robolectric offline**: Gradle fetches Android's classes
+(`android-all-instrumented`, 191 MB, `robolectricRuntime` in
+`app/build.gradle.kts`) into its cache, and the tests read that copy
+(`robolectric.offline`, `robolectric.dependency.dir`). Left to fetch it
+itself, Robolectric downloaded it from Maven Central on every CI run,
+outside Gradle's cache and with no retry, and one network fault failed all
+55 of its tests at once (run 48286579258). A Robolectric upgrade names
+another build of it; its first test run says which file it looked for.
+
 **The screen tests' effects run on a queued test dispatcher**
 (`createComposeRule(effectContext = StandardTestDispatcher())`): the default
 is unconfined, so a read resumed on the background thread that answered it

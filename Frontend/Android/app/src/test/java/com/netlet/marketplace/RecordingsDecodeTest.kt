@@ -140,4 +140,21 @@ class RecordingsDecodeTest {
             listOf("requested", "review", "approved", "declined", "collected", "refunded", "exchanged", "cancelled").map { "returns.status" + it.replaceFirstChar { c -> c.uppercase() } }
         for (key in keys) for (language in Language.entries) assertTrue("$key in ${language.code}", book.text(key, language) != key)
     }
+
+    @Test fun theSupportRecordingsDecode() {
+        assertTrue("conversations", decode(com.netlet.marketplace.net.SupportApi.mine).isNotEmpty())
+        val thread = decode(com.netlet.marketplace.net.SupportApi.thread)
+        val automatic = thread.messages.first { it.author == "automatic" }
+        assertEquals("NL-20261002-3WQ6P", automatic.answer!!.first().words["reference"])
+        assertEquals("96550808606", decode(com.netlet.marketplace.net.SupportApi.channels).phone)
+    }
+
+    /** A message is said wrong with the press: empty, or past what the server takes. */
+    @Test fun aMessageIsHeldToTheServersRule() {
+        val rule = com.netlet.marketplace.net.SupportApi
+        assertEquals("support.empty", rule.messageProblem("   "))
+        assertEquals("support.tooLong", rule.messageProblem("a".repeat(rule.MAX_MESSAGE + 1)))
+        assertEquals(null, rule.messageProblem("When does it arrive?"))
+        assertEquals("\u2066+965 5080 8606\u2069", com.netlet.marketplace.ui.account.displayNumber("96550808606"))
+    }
 }

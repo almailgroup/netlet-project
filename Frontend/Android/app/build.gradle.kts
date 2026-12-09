@@ -13,6 +13,16 @@ plugins {
    builds and the tests alone. */
 val ios = rootProject.file("../iOS/NetLet/Resources")
 
+// Android's classes for the SDK the tests run on, as Robolectric 4.14.1 names
+// them. A Robolectric upgrade names another build: its first test run says
+// which file it looked for in `robolectric.dependency.dir`.
+val robolectricRuntime: Configuration by configurations.creating
+val robolectricDir = layout.buildDirectory.dir("robolectric-jars")
+val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    from(robolectricRuntime)
+    into(robolectricDir)
+}
+
 android {
     namespace = "com.netlet.marketplace"
     compileSdk = 35
@@ -55,9 +65,14 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all { test ->
-                // A sandbox that cannot reach Maven Central names a mirror for
-                // Robolectric's own download of Android's classes.
-                System.getenv("ROBOLECTRIC_REPO")?.let { test.systemProperty("robolectric.dependency.repo.url", it) }
+                // Robolectric runs offline, against the copy of Android's
+                // classes Gradle fetched above. Left to fetch it itself, it
+                // downloaded 191 MB from Maven Central on every CI run,
+                // outside Gradle's cache and with no retry, and one network
+                // fault failed every screen test at once (run 48286579258).
+                test.dependsOn(robolectricJars)
+                test.systemProperty("robolectric.offline", "true")
+                test.systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath)
             }
         }
     }
@@ -81,6 +96,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7") { isTransitive = false }
     testImplementation(libs.coroutines.test)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test)

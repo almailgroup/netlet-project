@@ -299,3 +299,23 @@ data class NoticePreference(val kind: String, val enabled: Boolean)
 
 @Serializable
 data class NoticeChannels(val email: Boolean)
+
+/** One of the shopper's conversations with NetLet (`support.mine`). */
+@Serializable
+data class SupportConversation(val id: Int, val topic: String, val orderReference: String? = null, val status: String, val lastMessageAt: String, val unread: Boolean = false)
+
+/** A conversation: what the shopper wrote, the automatic answer (message keys) and NetLet's people's replies. */
+@Serializable
+data class SupportThread(val id: Int, val topic: String, val orderReference: String? = null, val status: String, val messages: List<Message> = emptyList()) {
+    @Serializable data class Message(val id: Int, val author: String, val body: String? = null, val answer: List<Part>? = null, val createdAt: String)
+    @Serializable data class Part(val key: String, val params: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()) {
+        val words: Map<String, String> get() = params.mapNotNull { (name, value) -> (value as? kotlinx.serialization.json.JsonPrimitive)?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.content?.let { name to it } }.toMap()
+    }
+}
+
+@Serializable
+data class OpenedSupport(val id: Int)
+
+/** How to reach a person at NetLet (`support.channels`): each only where it is set. */
+@Serializable
+data class ShopContact(val whatsapp: String? = null, val phone: String? = null, val email: String? = null)

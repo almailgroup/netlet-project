@@ -1705,6 +1705,17 @@ themselves): clean but for one shift, below.
     or exchange on a delivered item (refund or exchange, the reason and a
     note), Buy again and Cancel order (asking first, while a driver has not
     collected it); the account has Returns and refunds.
+200. **NetLet for Android: help from NetLet, and every line in its own
+    direction.** Ask NetLet (a topic, the order, the message, held to the
+    server's rule), the conversations and their replies, and WhatsApp, the
+    phone and the email. Three things found while checking it: an English
+    sentence on the Arabic page put its "?" at the wrong end (every line now
+    takes its own direction and the page's side); the tab bar marked no tab
+    on Home, Categories, Deals or the cart, and on a phone drew its first
+    frame unmarked (it reads the page from `NavHost`'s own state flow now,
+    with a test that failed first); and the previous push's Android check
+    failed when Robolectric's own 191 MB download from Maven Central broke —
+    the tests now run offline against the copy Gradle fetches and caches.
 
 ## Night of 18–19 November 2026
 

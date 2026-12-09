@@ -71,9 +71,29 @@ fun interFamily(): FontFamily {
     return remember { Inter.family(context.assets) }
 }
 
-/** Inter at a size and weight, in an ink. */
+/**
+ * Inter at a size and weight, in an ink. **Every line takes its own
+ * direction and the page's alignment** — the web's `dir="auto"` with
+ * `align-parent`: left unspecified, Compose lays a line out in the page's
+ * direction whatever it says, so English on the Arabic page read
+ * "?When will my order arrive" and a title's full stop jumped to its start.
+ */
 @Composable
 fun inter(size: TextUnit, weight: Int = 400, color: Color = Brand.ink, lineHeight: TextUnit = TextUnit.Unspecified): TextStyle =
-    TextStyle(fontFamily = interFamily(), fontSize = size, fontWeight = FontWeight(weight), color = color, lineHeight = lineHeight)
+    TextStyle(
+        fontFamily = interFamily(),
+        fontSize = size,
+        fontWeight = FontWeight(weight),
+        color = color,
+        lineHeight = lineHeight,
+        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+        textAlign = pageStart(),
+    )
+
+/** The page's start as an absolute side, so a line in the other direction still sits where the page's lines do. */
+@Composable
+fun pageStart(): androidx.compose.ui.text.style.TextAlign =
+    if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) androidx.compose.ui.text.style.TextAlign.Right
+    else androidx.compose.ui.text.style.TextAlign.Left
 
 val Int.px get() = this.sp

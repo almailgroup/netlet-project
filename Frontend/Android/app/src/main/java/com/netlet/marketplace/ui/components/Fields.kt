@@ -78,7 +78,7 @@ fun LabeledField(
                     value = value,
                     onValueChange = onChange,
                     singleLine = true,
-                    textStyle = inter(16.sp, 400, Brand.ink).let { if (ltr) it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr) else it },
+                    textStyle = inter(16.sp, 400, Brand.ink).let { if (ltr) it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left) else it },
                     cursorBrush = SolidColor(Brand.navy),
                     keyboardOptions = KeyboardOptions(keyboardType = keyboard),
                     visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,

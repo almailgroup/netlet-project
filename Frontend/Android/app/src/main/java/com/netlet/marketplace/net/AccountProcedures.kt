@@ -82,6 +82,7 @@ object MoreAccountApi {
     val notices = Procedure.query("notifications.list", Page.serializer(), com.netlet.marketplace.model.NoticePage.serializer())
     val markRead = Procedure.mutation("notifications.markRead", MarkRead.serializer(), JsonElement.serializer())
     val unread = Procedure.query("notifications.unread", Int.serializer())
+    val supportUnread = Procedure.query("support.unread", Int.serializer())
     val removeAddress = Procedure.mutation("customer.addresses.remove", RowId.serializer(), JsonElement.serializer())
     val updateName = Procedure.mutation("auth.updateNameParts", NameParts.serializer(), User.serializer())
     val details = Procedure.query("customer.details.get", com.netlet.marketplace.model.ProfileDetails.serializer())
@@ -130,4 +131,28 @@ object AfterSalesApi {
 
     /** `RETURN_REASONS` in `Shared/commerce/returnRequests.ts`, in its order. */
     val REASONS = listOf("damaged", "defective", "wrongItem", "notAsDescribed", "tooSmall", "tooLarge", "changedMind", "other")
+}
+
+/** Talking to NetLet: the conversations, opening one, replying, and the other ways to reach a person. */
+object SupportApi {
+    @Serializable data class RowId(val id: Int)
+    @Serializable data class Open(val topic: String, val orderReference: String? = null, val body: String)
+    @Serializable data class Reply(val id: Int, val body: String)
+
+    val mine = Procedure.query("support.mine", ListSerializer(com.netlet.marketplace.model.SupportConversation.serializer()))
+    val thread = Procedure.query("support.thread", RowId.serializer(), com.netlet.marketplace.model.SupportThread.serializer())
+    val open = Procedure.mutation("support.open", Open.serializer(), com.netlet.marketplace.model.OpenedSupport.serializer())
+    val reply = Procedure.mutation("support.reply", Reply.serializer(), JsonElement.serializer())
+    val channels = Procedure.query("support.channels", com.netlet.marketplace.model.ShopContact.serializer())
+
+    /** `SUPPORT_TOPICS`, in its order, and `MAX_SUPPORT_MESSAGE`, as `rules.json` carries them. */
+    val TOPICS = listOf("order", "delivery", "return", "payment", "account", "other")
+    const val MAX_MESSAGE = 2000
+
+    /** What a message may not be, said under its box with the press: empty, or longer than the server takes. */
+    fun messageProblem(body: String): String? = when {
+        body.isBlank() -> "support.empty"
+        body.trim().length > MAX_MESSAGE -> "support.tooLong"
+        else -> null
+    }
 }

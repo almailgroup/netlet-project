@@ -105,7 +105,11 @@ private fun AccountHome(go: Go) {
             }
         }
         var unread by remember { mutableStateOf(0) }
-        LaunchedEffect(user.id) { unread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.unread) }.getOrDefault(0) }
+        var supportUnread by remember { mutableStateOf(0) }
+        LaunchedEffect(user.id) {
+            unread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.unread) }.getOrDefault(0)
+            supportUnread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.supportUnread) }.getOrDefault(0)
+        }
         Column(Panel) {
             AccountRow(app.t("account.myOrders")) { go.orders() }
             AccountRow(app.t("orders.viewReturns")) { go.returns() }
@@ -113,6 +117,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("account.wallet")) { go.wallet() }
             AccountRow(app.t("notices.title"), count = unread.takeIf { it > 0 }?.let { app.t("notices.unread", "count" to it) }) { go.notices() }
             AccountRow(app.t("address.book")) { go.addresses() }
+            AccountRow(app.t("support.section"), count = supportUnread.takeIf { it > 0 }?.let { app.t("support.newReply") }) { go.help() }
             AccountRow(app.t("account.sectionPreferences")) { go.preferences() }
             AccountRow(app.t("account.sectionProfile"), last = true) { go.profileDetails() }
         }

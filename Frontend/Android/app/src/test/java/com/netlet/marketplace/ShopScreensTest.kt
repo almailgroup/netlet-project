@@ -149,4 +149,12 @@ class ShopScreensTest {
     @Test fun returnsEn() = shoot("22-returns", Language.EN, "returns", "returns.statusApproved", variant = "shopper")
 
     @Test fun returnsAr() = shoot("22-returns", Language.AR, "returns", "returns.statusApproved", variant = "shopper")
+
+    @Test fun helpEn() = shoot("23-help", Language.EN, "help", "support.statusResolved", variant = "shopper")
+
+    @Test fun helpAr() = shoot("23-help", Language.AR, "help", "support.statusResolved", variant = "shopper")
+
+    @Test fun threadEn() = shoot("24-support-thread", Language.EN, "support/1", "support.automatic", variant = "shopper")
+
+    @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")
 }
