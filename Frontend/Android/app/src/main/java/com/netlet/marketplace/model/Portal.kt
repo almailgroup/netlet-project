@@ -315,6 +315,8 @@ sealed class PortalPage {
     data object Sponsored : PortalPage()
     /** The dispatch board (`/admin/dispatch`), and the check at the door (`/admin/dispatch/scan`) opened at once. */
     data class Dispatch(val scan: Boolean = false) : PortalPage()
+    /** The owner's devices that may open NetLet Admin. */
+    data object Devices : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -338,6 +340,7 @@ sealed class PortalPage {
                 "/admin/fulfilment" -> Fulfilment
                 "/admin/ads" -> Ads
                 "/admin/sponsored" -> Sponsored
+                "/admin/devices" -> Devices
                 "/admin/dispatch" -> Dispatch()
                 "/admin/dispatch/scan" -> Dispatch(scan = true)
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })

@@ -2104,6 +2104,15 @@ those wait for the owner.
     parcels over. Reading the QR with the app's own camera, and sharing a
     driver's location, are not in the Android app yet.
 
+252. **NetLet for Android: the owner's Devices page.** Every device waiting
+    for the owner, authorised or blocked, with whose it is, when it last
+    signed in and whether it is in use now; Approve in one press, and
+    Decline or Remove asking whether the device may ask again or is
+    blocked for good (the device being used can only be removed). A
+    blocked device can be unblocked or authorised again, an authorised one
+    renamed, and "Remove all other devices" is one press for a password
+    that may have leaked. The front page counts the devices waiting.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

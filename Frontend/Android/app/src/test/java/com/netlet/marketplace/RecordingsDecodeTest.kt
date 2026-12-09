@@ -576,6 +576,19 @@ class RecordingsDecodeTest {
         decode(api.waiting)
     }
 
+    /** The owner's Devices page: each device by its state, the sign-ins, and the count waiting. */
+    @Test fun theDevicesRecordingsDecode() {
+        val desk = decode(com.netlet.marketplace.net.DeviceApi.desk)
+        assertTrue(desk.ready)
+        assertEquals(1, desk.waiting.size)
+        assertEquals(listOf("accountBlocked"), desk.waiting.single().warnings)
+        assertEquals(2, desk.authorised.size)
+        assertTrue(desk.othersToRemove)
+        assertEquals(1, desk.blocked.size)
+        assertEquals(4, desk.signIns.size)
+        decode(com.netlet.marketplace.net.DeviceApi.waiting)
+    }
+
     /** The dispatch board: each side's parcels, the check at the door, and the ratings. */
     @Test fun theDispatchBoardsRecordingsDecode() {
         val api = com.netlet.marketplace.net.DispatchApi

@@ -63,7 +63,7 @@ class PortalRulesTest {
         assertEquals(PortalPage.Home, PortalPage.parse("/admin"))
         assertEquals(PortalPage.Orders(view = "toDo", query = "NL 1", open = 43), PortalPage.parse("/admin/orders?view=toDo&q=NL+1&open=43"))
         assertEquals("a stage the desk has not got opens on every order", PortalPage.Orders(), PortalPage.parse("/admin/orders?view=bogus"))
-        assertNull("a page the app does not draw yet", PortalPage.parse("/admin/devices"))
+        assertNull("a page the app does not draw yet", PortalPage.parse("/admin/staff"))
         assertNull("nor an address that names nothing", PortalPage.parse("/admin/nothing-here"))
         assertEquals(PortalPage.Products(vendorId = 2, query = "lamp"), PortalPage.parse("/admin/products?vendor=2&q=lamp"))
         assertEquals(PortalPage.Stock, PortalPage.parse("/admin/stock"))

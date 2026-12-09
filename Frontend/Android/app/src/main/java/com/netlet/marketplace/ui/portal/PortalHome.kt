@@ -110,6 +110,7 @@ fun PortalScreen(go: Go, path: String) {
         PortalPage.Ads -> PortalPlacements(go)
         PortalPage.Sponsored -> PortalSponsored(go)
         is PortalPage.Dispatch -> PortalDispatch(go, scanFirst = page.scan)
+        is PortalPage.Devices -> PortalDevices(go)
     }
 }
 
@@ -204,6 +205,7 @@ fun PortalHome(go: Go) {
                 val proposals = async { quietly("vendor.setCommission") { app.client.call(CommissionDeskApi.waiting) } }
                 val support = async { quietly("support.answer") { app.client.call(HelpDeskApi.waiting) } }
                 val applications = async { quietly("stores.manage") { app.client.call(ApplicationsApi.waiting) } }
+                val devices = async { quietly("platform.devices") { app.client.call(com.netlet.marketplace.net.DeviceApi.waiting) } }
                 val bundles = async {
                     if (actor.kind == "vendor") quietly("product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
                 }
@@ -212,7 +214,7 @@ fun PortalHome(go: Go) {
                 waiting = listOf(
                     "offers" to asks.await(), "returns" to returns.await(), "warranty" to warranty.await(),
                     "claims" to claims.await(), "proposals" to proposals.await(), "support" to support.await(),
-                    "bundlesAsked" to bundles.await(), "applications" to applications.await(),
+                    "bundlesAsked" to bundles.await(), "applications" to applications.await(), "devices" to devices.await(),
                 ).mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
             }
         } catch (failure: Throwable) {
@@ -269,6 +271,7 @@ internal fun waitingTiles(
 ): List<WaitingTile> {
     val tiles = mutableListOf<WaitingTile>()
     fun add(label: String, value: Int?, href: String) { if (value != null && value > 0) tiles += WaitingTile(label, value, href) }
+    add("devices.waitingTile", waiting["devices"], "/admin/devices")
     add("admin.deskToDoTile", desk["toDo"], "/admin/orders?view=toDo")
     add("admin.deskToCollectTile", desk["toCollect"], "/admin/orders?view=toCollect")
     if (counts != null) {

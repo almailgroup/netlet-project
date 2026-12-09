@@ -2,6 +2,7 @@ package com.netlet.marketplace
 
 import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
@@ -1377,6 +1378,43 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("sponsor.transferDone"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.referenceNeeded")), timeoutMillis = 20_000)
     }
+
+    /**
+     * The owner's Devices page: what waits, what is authorised and what is
+     * blocked. Declining asks what happens afterwards, its button following
+     * the choice; the device being used can be removed but not blocked; and a
+     * name left empty is said under its box.
+     */
+    private fun devices(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/devices") }
+        compose.waitUntilAtLeastOneExists(hasText("Chrome on Windows", substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/103-portal-devices-${language.code}.png")
+        compose.onAllNodesWithText(app.t("devices.warnAccount"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("devices.deny"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("devices.afterwards")), timeoutMillis = 20_000)
+        compose.onAllNodes(hasText(app.t("devices.choiceBlock"), substring = true) and androidx.compose.ui.test.isSelectable())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("devices.declineAndBlock")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("common.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("devices.afterwards")).fetchSemanticsNodes().isEmpty() }
+        // This device: removed, never blocked.
+        swipeUntilComposed(app.t("devices.thisOne"))
+        compose.onAllNodesWithText(app.t("devices.revoke"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("devices.blockCurrentNote")), timeoutMillis = 20_000)
+        compose.onAllNodes(hasText(app.t("devices.choiceBlock"), substring = true) and androidx.compose.ui.test.isSelectable())[0].assertIsNotEnabled()
+        compose.onAllNodesWithText(app.t("common.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("devices.blockCurrentNote")).fetchSemanticsNodes().isEmpty() }
+        compose.onAllNodesWithText(app.t("devices.rename"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("devices.nameLabel"), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodes(hasContentDescription(app.t("devices.nameLabel"), substring = true))[0].performTextReplacement("  ")
+        compose.onAllNodesWithText(app.t("devices.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("devices.nameEmpty")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalDevicesEn() = devices(Language.EN)
+
+    @Test fun portalDevicesAr() = devices(Language.AR)
 
     /**
      * The dispatch board as NetLet: the parcels on their way with how each is

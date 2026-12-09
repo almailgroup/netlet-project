@@ -16142,6 +16142,27 @@ second press once it is in hand. A QR is read by the phone's own camera,
 which opens the scan address — the app has no camera reader yet, nor the
 driver's location sharing. The recordings are the iPhone's.
 
+**The owner's Devices page is the iPhone's** (`PortalDevices.kt`, the
+iPhone's `PortalDevicesView`; `/admin/devices`, `PortalPage.Devices`;
+`DeviceApi`, `model/Devices.kt`, `platform.devices`, which only the owner
+holds): how many wait, are authorised and are blocked, "Remove all other
+devices" while this device and another are authorised, then each list — a
+device's name, this one or active now (`AdminDevice.active`, seen in the last
+five minutes), whose it is, and its days on Kuwait's clock; one asking says
+when its account or its address already has a blocked device. Approve is one
+press; **Decline and Remove ask what happens afterwards**, the web's
+`AfterwardsChoice` as two radio rows in the question — it can ask again
+(chosen to start) or it is blocked for good, the button following the
+choice — and the device being used offers the block drawn off, with the
+reason. A blocked device says whether it ever had access and when it last
+tried (`triedAt`), with Unblock and Authorise behind a question. **Rename is
+on the card**, never a box in a dialog (which never lets the screen tests
+settle), an empty name said under it with Save. The recent sign-ins to the
+admin side close the page. The front page counts the devices waiting
+(`devices.waiting`) for the owner. The Android app has no device gate of its
+own yet: an administrator on a device the owner has not authorised is told so
+on the front page. The recordings are the iPhone's.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
