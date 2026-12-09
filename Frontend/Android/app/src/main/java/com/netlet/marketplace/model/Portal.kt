@@ -86,6 +86,9 @@ class PortalRules(
     val upload: UploadRules = UploadRules(),
     /** The kinds of act the audit trail is narrowed by (`AUDIT_AREAS`). */
     val auditAreas: List<String> = listOf("products", "stores", "orders", "money", "people", "settings"),
+    /** The most months one grant of membership gives, and its note's longest (`MAX_GRANT_MONTHS`, `MAX_GRANT_NOTE`). */
+    val maxGrantMonths: Int = 12,
+    val maxGrantNote: Int = 300,
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -165,6 +168,8 @@ class PortalRules(
                 claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 maxClaimResponse = (root["maxClaimResponse"] as? JsonPrimitive)?.intOrNull ?: 2000,
                 auditAreas = strings(root["auditAreas"]).ifEmpty { listOf("products", "stores", "orders", "money", "people", "settings") },
+                maxGrantMonths = ((root["money"] as? JsonObject)?.get("maxGrantMonths") as? JsonPrimitive)?.intOrNull ?: 12,
+                maxGrantNote = ((root["money"] as? JsonObject)?.get("maxGrantNote") as? JsonPrimitive)?.intOrNull ?: 300,
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
@@ -243,6 +248,8 @@ sealed class PortalPage {
     data object Subscriptions : PortalPage()
     /** Everybody with an account (`/admin/people`), `?q=` the one a press in the portal's search pointed at. */
     data class People(val query: String? = null) : PortalPage()
+    /** NetLet's membership desk (`/admin/membership`). */
+    data object Membership : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -281,6 +288,7 @@ sealed class PortalPage {
                 "/admin/features" -> Features
                 "/admin/subscriptions" -> Subscriptions
                 "/admin/people" -> People(query = query["q"]?.takeIf { it.isNotBlank() })
+                "/admin/membership" -> Membership
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
             }

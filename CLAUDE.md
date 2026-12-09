@@ -15939,6 +15939,19 @@ shop's owner reads that they stay an administrator, never a button the
 server would refuse. **A name is isolated once** (`shownName`): a number
 arrives isolated from `displayNumber`, and an email is wrapped as Latin.
 
+**The membership desk is the iPhone's** (`PortalMembership.kt`, the
+iPhone's `PortalMembershipView`; `/admin/membership`,
+`PortalPage.Membership`; `MembershipDeskApi`, `model/MembershipDesk.kt`):
+the members, their orders this month and the delivery NetLet carried for
+them, each figure the row's height; months granted to an account by its
+email or Kuwaiti mobile (`AccountTyped`, said under the box with Grant), up
+to `portal.json`'s `maxGrantMonths` with a note of `maxGrantNote`; the
+free-delivery floor, an amount or nothing (sent as null, built by hand);
+the price of a month in points (`MembershipRules.pointsPrice`, the shared
+`pointsPriceOf` on its own cases), each problem said under its box with
+Save; and every grant, searched on the server after a pause, Current or All
+with their counts, each saying where it stands and ended after a question.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -2026,6 +2026,13 @@ those wait for the owner.
     added to a store at a rank by email or mobile, and Add with nothing
     typed says what is missing.
 
+242. **NetLet for Android: the membership desk.** How many members there
+    are, their orders and the delivery NetLet paid for; months granted to
+    an account by email or mobile; the free-delivery floor and what a
+    month costs in points, each held to the server's own rule and said
+    under its box with Save; and every grant, searched, Current or All,
+    ended after a question.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

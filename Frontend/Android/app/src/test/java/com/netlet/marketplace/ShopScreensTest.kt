@@ -1106,6 +1106,37 @@ class ShopScreensTest {
 
     @Test fun portalPeopleAr() = people(Language.AR)
 
+    /**
+     * Membership: Grant with nothing typed says what is missing and sends
+     * nothing; a price that is not whole points is said under its box; End
+     * asks first, and saying yes ends it.
+     */
+    private fun membership(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/membership") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.reportMembers")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.grantTitle")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/90-portal-membership-${language.code}.png")
+        compose.onAllNodesWithText(app.t("membership.grant"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.accountRequired")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("membership.pointsPriceTitle"))
+        compose.onAllNodesWithContentDescription(app.t("membership.pointsPriceLabel"))[0].performTextReplacement("12.5")
+        swipeUntilComposed(app.t("membership.pointsPriceHint"))
+        compose.onAllNodesWithText(app.t("admin.save")).let { it[it.fetchSemanticsNodes().size - 1] }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.badPrice")), timeoutMillis = 20_000)
+        assertEquals("nothing was saved", 0, compose.onAllNodesWithText(app.t("admin.saved")).fetchSemanticsNodes().size)
+        swipeUntilComposed(app.t("membership.end"))
+        compose.onAllNodesWithText(app.t("membership.end"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.endBody")), timeoutMillis = 20_000)
+        compose.onNode(hasText(app.t("membership.end")) and hasAnyAncestor(isDialog())).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.ended")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalMembershipEn() = membership(Language.EN)
+
+    @Test fun portalMembershipAr() = membership(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

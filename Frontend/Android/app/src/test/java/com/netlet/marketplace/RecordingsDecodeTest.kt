@@ -453,6 +453,21 @@ class RecordingsDecodeTest {
         decode(api.setGrant)
     }
 
+    /** Membership: the report, the terms with a price in points, NetLet's grants with one to end, and the four presses' answers. */
+    @Test fun theMembershipDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.MembershipDeskApi
+        assertEquals(0L, decode(api.report).waived.fils)
+        assertEquals(2500, decode(api.terms, "demo.membership.terms.points.json").pointsPerMonth)
+        val grants = decode(api.list, "demo.membership.list.admin.json")
+        assertEquals(2, grants.counts?.all)
+        assertEquals("ended", grants.rows.first { it.id == 1 }.state())
+        assertTrue("one can be ended", grants.rows.any { it.endable() })
+        assertEquals("2027-03-09T09:00:00.000Z", decode(api.grant).endsAt)
+        decode(api.end)
+        decode(api.setTerms)
+        assertEquals(2500, decode(api.setPointsPrice).pointsPerMonth)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi
