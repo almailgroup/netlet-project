@@ -14497,6 +14497,13 @@ demo's fulfilment page listed forty-seven centres named "-0", "NaN" and
 pictures. The junk rows are gone (the one real centre, twelve real items),
 a fuzzed note is no note, and the draft lamps' Arabic titles are Arabic;
 every row the tests read is as it was.
+**A recording script sets every value it then changes, never reads it**:
+Auto purchase's script read the eggs' price as the agreed one before
+raising it, and an earlier run cut short had left it raised — so the plan
+was agreed at the higher price, nothing was left out, and the app's tests
+failed on the Mac (its build never reached TestFlight). The price is pinned
+now, and `autoPurchaseRecording.test.ts` reads the recording in `pnpm test`
+for what the app's tests read, so a bad one fails before it is pushed.
 **What the app sends is held to the server too** (`iosRequests.test.ts`, in
 `pnpm test`): it reads every `Procedure<In, Out>(query|mutation: "…")` and the
 Swift type it sends — its stored properties, or what its own `encode(to:)`

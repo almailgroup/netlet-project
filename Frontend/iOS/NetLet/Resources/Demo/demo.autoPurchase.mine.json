@@ -6,12 +6,12 @@
         "payment": "cod",
         "plans": [
           {
-            "id": 12,
+            "id": 15,
             "name": null,
             "repeat": "once",
             "runHour": 18,
-            "anchorDay": 9,
-            "nextRunAt": "2026-12-09T15:00:00.000Z",
+            "anchorDay": 10,
+            "nextRunAt": "2026-12-10T15:00:00.000Z",
             "status": "paused",
             "pausedReason": "byShopper",
             "address": {
@@ -20,7 +20,7 @@
             },
             "items": [
               {
-                "id": 20,
+                "id": 26,
                 "variantId": 38,
                 "productHandle": "medjool-dates-1kg",
                 "title": "Medjool dates 1kg",
@@ -37,12 +37,12 @@
             "runs": []
           },
           {
-            "id": 11,
+            "id": 14,
             "name": "Weekly groceries",
             "repeat": "weekly",
             "runHour": 9,
-            "anchorDay": 9,
-            "nextRunAt": "2026-12-15T06:00:00.000Z",
+            "anchorDay": 10,
+            "nextRunAt": "2026-12-16T06:00:00.000Z",
             "status": "active",
             "pausedReason": null,
             "address": {
@@ -51,7 +51,7 @@
             },
             "items": [
               {
-                "id": 17,
+                "id": 23,
                 "variantId": 34,
                 "productHandle": "full-cream-milk-1l",
                 "title": "Full cream milk 1L",
@@ -64,7 +64,7 @@
                 "leftOut": null
               },
               {
-                "id": 18,
+                "id": 24,
                 "variantId": 36,
                 "productHandle": "free-range-eggs-30",
                 "title": "Free-range eggs, 30",
@@ -72,12 +72,12 @@
                 "variantTitle": null,
                 "image": "/subcategories/grocery-dairy.webp",
                 "quantity": 1,
-                "priceCeiling": "2.250",
+                "priceCeiling": "1.950",
                 "priceNow": "2.250",
-                "leftOut": null
+                "leftOut": "priceRose"
               },
               {
-                "id": 19,
+                "id": 25,
                 "variantId": 37,
                 "productHandle": "arabic-bread-6",
                 "title": "Arabic bread, 6 loaves",
@@ -90,20 +90,26 @@
                 "leftOut": null
               }
             ],
-            "estimate": "3.650",
+            "estimate": "1.400",
             "runs": [
               {
-                "dueAt": "2026-12-08T20:38:40.716Z",
-                "ranAt": "2026-12-08T20:39:40.756Z",
-                "outcome": "placed",
-                "orderReference": "NL-20261208-TK8ME",
-                "skipped": []
+                "dueAt": "2026-12-09T06:06:22.252Z",
+                "ranAt": "2026-12-09T06:07:22.294Z",
+                "outcome": "partial",
+                "orderReference": "NL-20261209-EAGUC",
+                "skipped": [
+                  {
+                    "item": 24,
+                    "title": "Free-range eggs, 30",
+                    "reason": "priceRose"
+                  }
+                ]
               },
               {
-                "dueAt": "2026-11-30T20:39:40.593Z",
-                "ranAt": "2026-12-08T20:39:40.651Z",
+                "dueAt": "2026-12-01T06:07:21.964Z",
+                "ranAt": "2026-12-09T06:07:22.182Z",
                 "outcome": "placed",
-                "orderReference": "NL-20261208-A7EYH",
+                "orderReference": "NL-20261209-AGWN9",
                 "skipped": []
               }
             ]
