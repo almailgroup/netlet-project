@@ -16120,6 +16120,28 @@ withdrawing and stopping ask first, and a store whose earnings fall short is
 told so with Close alone (`AskFirst` with an empty `cancel` draws none). The
 recordings are the iPhone's.
 
+**The dispatch board is the iPhone's** (`PortalDispatch.kt`, the iPhone's
+`PortalDispatchView` and `HandoverScanSheet`; `/admin/dispatch` and
+`/admin/dispatch/scan`, `PortalPage.Dispatch`; `DispatchApi`,
+`model/Dispatch.kt`): waiting for collection, out with a driver and handed
+over, asked again every 20 seconds while open, saying when it holds only the
+newest `ORDER_CEILING` orders. Each parcel is its reference, its store and
+where it goes (the pin in the phone's maps app), a member's and a fast
+parcel's marks, how many items, where to collect it from, the vehicle it
+needs, and how it is paid — paid online and collect nothing in green, or the
+cash for the whole order — then its lines, who carries it (a company chosen
+from a menu by whoever assigns, `dispatch.assign`, a cleared one sent as an
+explicit null) and the next step for whoever moves parcels. The delivery
+companies' ratings follow. **The check at the door is the typed code**: the
+order chosen from the parcels out with a driver and its eight characters
+(`DispatchWords.normalise`, the shared `handoverCodeFrom` alphabet on its
+cases — Arabic-Indic digits read as digits, spaces and dashes dropped, a
+letter the alphabet leaves out refused), a wrong length said under the box
+with the press; the answer says how the order was paid, and cash takes a
+second press once it is in hand. A QR is read by the phone's own camera,
+which opens the scan address — the app has no camera reader yet, nor the
+driver's location sharing. The recordings are the iPhone's.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

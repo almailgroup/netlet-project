@@ -2095,6 +2095,15 @@ those wait for the owner.
     English note read with its full stop at the wrong end on the Arabic page;
     a person's own words keep their own direction now.
 
+251. **NetLet for Android: the dispatch board.** The parcels waiting for a
+    driver, out with one and handed over, each saying where it goes, what it
+    needs and how it is paid, with the company carrying it chosen from a
+    menu and the next step a press away; the delivery companies' ratings
+    under them. At the door a driver types the shopper's eight-character
+    code and is told whether to collect cash or nothing, then hands the
+    parcels over. Reading the QR with the app's own camera, and sharing a
+    driver's location, are not in the Android app yet.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

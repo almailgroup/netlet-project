@@ -576,6 +576,20 @@ class RecordingsDecodeTest {
         decode(api.waiting)
     }
 
+    /** The dispatch board: each side's parcels, the check at the door, and the ratings. */
+    @Test fun theDispatchBoardsRecordingsDecode() {
+        val api = com.netlet.marketplace.net.DispatchApi
+        val netlet = decode(api.board, "demo.dispatch.board.admin.json")
+        assertTrue(netlet.parcels.isNotEmpty())
+        assertEquals("NL-20261112-FQ3FX", netlet.parcels.first().reference)
+        assertEquals("66.250", netlet.parcels.first().orderTotal)
+        decode(api.board)
+        val answer = decode(api.handover)
+        assertEquals("online", answer.payment.kind)
+        assertTrue(answer.done)
+        decode(api.scores)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

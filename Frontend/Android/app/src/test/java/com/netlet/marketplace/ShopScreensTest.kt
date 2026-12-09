@@ -1378,6 +1378,33 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.referenceNeeded")), timeoutMillis = 20_000)
     }
 
+    /**
+     * The dispatch board as NetLet: the parcels on their way with how each is
+     * paid, and the check at the door — a code too short is said under its
+     * box, the right one answers how the order was paid and hands it over.
+     */
+    private fun dispatch(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/dispatch") }
+        compose.waitUntilAtLeastOneExists(hasText("NL-20261112-FQ3FX", substring = true), timeoutMillis = 20_000)
+        // Who is asking arrives after the board can: the company menu and the
+        // check at the door are NetLet's, drawn once it is read.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanAtDoor")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/102-portal-dispatch-${language.code}.png")
+        compose.onAllNodesWithText(app.t("dispatch.scanAtDoor"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeBackUntilComposed(app.t("dispatch.scanCheck"))
+        compose.onAllNodesWithText(app.t("dispatch.scanCheck"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanCodeLength")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("dispatch.scanCode"))[0].performTextReplacement("abcd efgh")
+        compose.onAllNodesWithText(app.t("dispatch.scanCheck"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanHandedOver")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalDispatchEn() = dispatch(Language.EN)
+
+    @Test fun portalDispatchAr() = dispatch(Language.AR)
+
     /** NetLet's orders desk marks an order fraud watch judged, and says what it noticed when the order is opened. */
     @Test fun portalOrdersRisk() {
         val app = model(Language.EN, variant = "admin")
