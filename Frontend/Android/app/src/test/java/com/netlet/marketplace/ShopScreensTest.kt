@@ -39,10 +39,10 @@ class ShopScreensTest {
         return NetLetApplication.makeModel(context, demo = true, variant = variant)
     }
 
-    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null) {
+    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, waitText: String? = null) {
         val app = model(language, withBag, variant)
         compose.setContent { NetLetApp(app, start) }
-        compose.waitUntilAtLeastOneExists(hasText(app.t(waitFor), substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(waitText ?: app.t(waitFor), substring = true), timeoutMillis = 20_000)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/${name}-${language.code}.png")
     }
@@ -98,4 +98,20 @@ class ShopScreensTest {
     @Test fun checkoutEn() = shoot("13-checkout", Language.EN, "checkout", "checkout.payCod", withBag = true, variant = "shopper")
 
     @Test fun checkoutAr() = shoot("13-checkout", Language.AR, "checkout", "checkout.payCod", withBag = true, variant = "shopper")
+
+    @Test fun savedEn() = shoot("14-saved", Language.EN, "saved", "footer.savedItems", variant = "shopper", waitText = "Wireless earbuds")
+
+    @Test fun savedAr() = shoot("14-saved", Language.AR, "saved", "footer.savedItems", variant = "shopper", waitText = "Wireless earbuds")
+
+    @Test fun addressesEn() = shoot("15-addresses", Language.EN, "addresses", "address.add", variant = "shopper")
+
+    @Test fun addressesAr() = shoot("15-addresses", Language.AR, "addresses", "address.add", variant = "shopper")
+
+    @Test fun noticesEn() = shoot("16-notices", Language.EN, "notices", "notices.new", variant = "shopper")
+
+    @Test fun noticesAr() = shoot("16-notices", Language.AR, "notices", "notices.new", variant = "shopper")
+
+    @Test fun profileEn() = shoot("17-profile", Language.EN, "profile-details", "profile.phoneTitle", variant = "shopper")
+
+    @Test fun profileAr() = shoot("17-profile", Language.AR, "profile-details", "profile.phoneTitle", variant = "shopper")
 }

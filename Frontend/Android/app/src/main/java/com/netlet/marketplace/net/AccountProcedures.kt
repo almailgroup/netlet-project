@@ -14,6 +14,7 @@ import com.netlet.marketplace.model.User
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
 
 /** Signing in, the address book, checkout and the orders — the iPhone app's `API` for each. */
@@ -63,4 +64,26 @@ object AccountApi {
     val orders = Procedure.query("orders.list", OrderList.serializer(), OrderPage.serializer())
     val order = Procedure.query("orders.get", Reference.serializer(), OrderDetail.serializer().nullable)
     val placeOrder = Procedure.mutation("orders.place", PlaceOrder.serializer(), PlacedOrder.serializer())
+}
+
+/** Saved items, the notices and the profile's details. */
+object MoreAccountApi {
+    @Serializable data class SavedChange(val productId: String, val saved: Boolean)
+    @Serializable data class Ids(val ids: List<String>, val locale: String)
+    @Serializable data class Page(val page: Int)
+    @Serializable data class MarkRead(val ids: List<Int>? = null, val all: Boolean? = null)
+    @Serializable data class RowId(val id: Int)
+    @Serializable data class NameParts(val firstName: String, val lastName: String)
+    @Serializable data class PhonePatch(val phone: String?)
+
+    val saved = Procedure.query("customer.saved.list", ListSerializer(String.serializer()))
+    val setSaved = Procedure.mutation("customer.saved.set", SavedChange.serializer(), ListSerializer(String.serializer()))
+    val productsByIds = Procedure.query("commerce.products.byIds", Ids.serializer(), ListSerializer(com.netlet.marketplace.model.Product.serializer()))
+    val notices = Procedure.query("notifications.list", Page.serializer(), com.netlet.marketplace.model.NoticePage.serializer())
+    val markRead = Procedure.mutation("notifications.markRead", MarkRead.serializer(), JsonElement.serializer())
+    val unread = Procedure.query("notifications.unread", Int.serializer())
+    val removeAddress = Procedure.mutation("customer.addresses.remove", RowId.serializer(), JsonElement.serializer())
+    val updateName = Procedure.mutation("auth.updateNameParts", NameParts.serializer(), User.serializer())
+    val details = Procedure.query("customer.details.get", com.netlet.marketplace.model.ProfileDetails.serializer())
+    val saveDetails = Procedure.mutation("customer.details.save", PhonePatch.serializer(), com.netlet.marketplace.model.ProfileDetails.serializer())
 }

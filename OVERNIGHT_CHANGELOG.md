@@ -1681,6 +1681,16 @@ themselves): clean but for one shift, below.
     on delivery and places the order at the total shown. Found by its tests:
     the sign-in form crashed whenever it sat inside a scrolling page — the
     signed-out Profile tab and checkout — and is fixed.
+197. **NetLet for Android, phase three begins: saved items, addresses,
+    notifications and your profile.** A heart on every product card and
+    product page saves it (a filled heart asks before removing); a guest's
+    hearts join the account's at sign-in. The account page has rows for
+    Saved items, Notifications (with the unread count), Delivery addresses
+    and Your profile, each its own page. Found by its tests: Saved items
+    said every saved product was "no longer in the catalog" while their
+    products were still loading, and "Your profile" left the page if it was
+    opened before the app knew who was signed in. Both are fixed, each with
+    a test.
 
 ## Night of 18–19 November 2026
 

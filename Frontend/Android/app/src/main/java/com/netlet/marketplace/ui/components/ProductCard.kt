@@ -78,6 +78,7 @@ fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Produc
             } else {
                 PhotoCartControl(product, inBag, Modifier.align(Alignment.BottomEnd).padding(8.dp), onOpen)
             }
+            HeartButton(product.id, product.title, Modifier.align(Alignment.TopEnd).padding(8.dp), size = 34.dp)
         }
         Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(product.title, style = inter(14.sp, 500, Brand.ink, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)

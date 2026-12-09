@@ -94,7 +94,7 @@ private fun AccountHome(go: Go) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(app.t("header.accountMenu"), style = inter(24.sp, 700, Brand.ink))
-        Row(Panel, verticalAlignment = Alignment.CenterVertically) {
+        Row(Panel.clickable { go.profileDetails() }, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).background(Brand.tint, CircleShape), contentAlignment = Alignment.Center) {
                 Text((user.firstName ?: user.email ?: "N").take(1).uppercase(), style = inter(22.sp, 700, Brand.navy))
             }
@@ -104,11 +104,14 @@ private fun AccountHome(go: Go) {
                 (user.email ?: user.phone)?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
             }
         }
+        var unread by remember { mutableStateOf(0) }
+        LaunchedEffect(user.id) { unread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.unread) }.getOrDefault(0) }
         Column(Panel) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.orders() }.padding(vertical = 14.dp)) {
-                Text(app.t("account.myOrders"), style = inter(16.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
-                Text("›", style = inter(18.sp, 600, Brand.muted))
-            }
+            AccountRow(app.t("account.myOrders")) { go.orders() }
+            AccountRow(app.t("footer.savedItems"), count = app.saved.ids.size.takeIf { it > 0 }?.toString()) { go.saved() }
+            AccountRow(app.t("notices.title"), count = unread.takeIf { it > 0 }?.let { app.t("notices.unread", "count" to it) }) { go.notices() }
+            AccountRow(app.t("address.book")) { go.addresses() }
+            AccountRow(app.t("account.sectionProfile"), last = true) { go.profileDetails() }
         }
         LanguageCard()
         Row(Panel.clickable { asking = true }) {
@@ -125,6 +128,20 @@ private fun AccountHome(go: Go) {
             containerColor = Brand.surface,
         )
     }
+}
+
+/** One row of the account's card: its name, what is waiting, and a chevron that turns with the page. */
+@Composable
+private fun AccountRow(label: String, count: String? = null, last: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = inter(16.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
+        count?.let { Text(it, style = inter(13.sp, 600, Brand.navy), modifier = Modifier.padding(horizontal = 8.dp)) }
+        Text(if (LocalApp.current.language.isRightToLeft) "‹" else "›", style = inter(18.sp, 600, Brand.muted))
+    }
+    if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
 }
 
 private val Panel: Modifier

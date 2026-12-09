@@ -92,10 +92,17 @@ class Go(private val nav: NavHostController) {
         if (replaceCheckout) popUpTo("checkout") { inclusive = true }
     }
     fun checkout() = nav.navigate("checkout")
+    fun saved() = nav.navigate("saved")
+    fun addresses() = nav.navigate("addresses")
+    fun notices() = nav.navigate("notices")
+    fun profileDetails() = nav.navigate("profile-details")
     fun back() = nav.popBackStack()
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
 }
+
+/** The account's own pages, under the Profile tab. */
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -121,6 +128,10 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     OrderScreen(go, entry.arguments?.getString("reference").orEmpty())
                 }
                 composable("checkout") { CheckoutScreen(go) }
+                composable("saved") { com.netlet.marketplace.ui.account.SavedScreen(go) }
+                composable("addresses") { com.netlet.marketplace.ui.account.AddressBookScreen(go) }
+                composable("notices") { com.netlet.marketplace.ui.account.NoticesScreen(go) }
+                composable("profile-details") { com.netlet.marketplace.ui.account.ProfileDetailsScreen(go) }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
                     ProductScreen(go, entry.arguments?.getString("handle").orEmpty())
@@ -141,9 +152,12 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("order/") == true -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("order/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
+            app.toastText?.let { text ->
+                com.netlet.marketplace.ui.components.ToastCard(text, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp, start = 16.dp, end = 16.dp))
+            }
             // Checkout keeps a bare page: every exit on a payment page is an invitation to take it.
             if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->
                 if (tab == current && route == tab.route) return@TabBar
@@ -203,7 +217,7 @@ val TAB_BAR_ROOM = 96.dp
  * search row, a field that opens the search.
  */
 @Composable
-fun LogoRow() {
+fun LogoRow(go: Go) {
     val app = LocalApp.current
     val logo = assetBitmap(app.reference.assets.logo)
     Row(
@@ -214,6 +228,15 @@ fun LogoRow() {
             Image(logo, app.t("header.home"), contentScale = ContentScale.Fit, modifier = Modifier.height(40.dp).width(120.dp), alignment = Alignment.CenterStart)
         }
         Spacer(Modifier.weight(1f))
+        val count = app.saved.ids.size
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).clickable { go.saved() }
+                .semantics { contentDescription = app.t("header.savedItems", "count" to count) },
+            contentAlignment = Alignment.Center,
+        ) {
+            com.netlet.marketplace.ui.components.HeartGlyph(filled = false, size = 22.dp)
+            if (count > 0) com.netlet.marketplace.ui.components.CountBadge(count, Modifier.align(Alignment.TopEnd))
+        }
         Text(
             app.t("header.language"),
             style = inter(14.sp, 500, Brand.navy),

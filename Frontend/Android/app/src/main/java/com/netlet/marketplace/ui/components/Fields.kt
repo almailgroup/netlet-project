@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +57,8 @@ fun LabeledField(
     placeholder: String? = null,
     ltr: Boolean = false,
     focus: FocusRequester? = null,
+    /** A fixed start the shopper does not type ("+965"), read left to right with the number in either language. */
+    prefix: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -70,16 +73,26 @@ fun LabeledField(
             if (value.isEmpty() && placeholder != null) Text(placeholder, style = inter(16.sp, 400, Brand.muted), maxLines = 1)
             val field = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
                 .semantics { contentDescription = label; if (problem != null) error(problem) }
-            BasicTextField(
-                value = value,
-                onValueChange = onChange,
-                singleLine = true,
-                textStyle = inter(16.sp, 400, Brand.ink).let { if (ltr) it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr) else it },
-                cursorBrush = SolidColor(Brand.navy),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-                visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-                modifier = if (focus != null) field.focusRequester(focus) else field,
-            )
+            val box = @Composable { boxModifier: Modifier ->
+                BasicTextField(
+                    value = value,
+                    onValueChange = onChange,
+                    singleLine = true,
+                    textStyle = inter(16.sp, 400, Brand.ink).let { if (ltr) it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr) else it },
+                    cursorBrush = SolidColor(Brand.navy),
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+                    visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                    modifier = if (focus != null) boxModifier.focusRequester(focus) else boxModifier,
+                )
+            }
+            if (prefix == null) box(field)
+            else androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(prefix, style = inter(16.sp, 500, Brand.body))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+                    box(field)
+                }
+            }
         }
         if (problem != null) Text(problem, style = inter(13.sp, 500, Brand.danger))
     }

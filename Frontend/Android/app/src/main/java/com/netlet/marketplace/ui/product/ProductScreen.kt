@@ -135,6 +135,7 @@ private fun ProductBody(go: Go, product: Product) {
             }
             val percent = chosen?.savingPercent ?: Shelves.bestSaving(product)
             if (percent > 0) SavingBadge(percent, Modifier.align(Alignment.TopStart).padding(12.dp))
+            com.netlet.marketplace.ui.components.HeartButton(product.id, product.title, Modifier.align(Alignment.TopEnd).padding(12.dp), size = 42.dp)
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             product.vendor?.let { Text(app.t("browse.soldBy", "name" to it), style = inter(13.sp, 500, Brand.muted)) }

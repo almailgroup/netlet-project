@@ -15159,8 +15159,30 @@ placed". My orders lists each order's pictures, where it is, its number, its
 date on Kuwait's clock and its total; an order opens on its items, what it
 came to and where it goes. **A form inside a scrolling page never scrolls
 itself**: the sign-in did, and the signed-out Profile tab and checkout crashed
-on it — a screenshot test found it. The rest of the account is phase three,
-the portal four.
+on it — a screenshot test found it.
+
+**Phase three begins the rest of the account** with the hearts, the address
+book, the notices and "Your profile". **The heart is Saved alone for now**
+(`HeartButton` on every card's photo and the product page's, and a heart
+counted in the logo row): an empty one saves at once and a filled one asks
+first ("Remove from Saved items?"), the web's rule while its wishlist
+question waits for the wishlists. **A guest's hearts are the phone's, and at
+sign-in they join the account's and leave the phone** (`SavedModel`,
+`CustomerContext`'s rule), so the next person on it starts with none; a
+refused heart goes back to how it was, and an account list that could not be
+read is said as that (`unread`), never "nothing saved". Saved items reads the
+hearts back by id (`commerce.products.byIds`) and **counts a heart as gone
+from the catalogue only when the server was asked about it and did not
+answer** (`goneCount`): counted from what was drawn, the page said every
+heart was gone for the moment between the account's hearts arriving and
+their products. The address book lists, removes after a question and adds
+through checkout's form; the inbox marks what it shows read and keeps the
+New tag for that visit, its params in the page's language and its money as
+money (`Notice.params`); "Your profile" is the name in two parts and the
+phone after a fixed "+965" (`LabeledField`'s `prefix`), each its own Save, and
+waits while the account is asked rather than leaving the page. A toast (the
+app's `toast`) is NetLet's white card with navy words under the header.
+Wishlists, the wallet, returns and preferences follow, then the portal.
 
 **The screens are drawn on the JVM** (Robolectric, native graphics,
 Roborazzi): `ShopScreensTest` opens each one from the recordings in both

@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.Api
+import com.netlet.marketplace.net.MoreAccountApi
+import com.netlet.marketplace.core.Language
+import org.junit.Assert.assertEquals
 import com.netlet.marketplace.net.HttpResponse
 import com.netlet.marketplace.net.Procedure
 import com.netlet.marketplace.net.TrpcClient
@@ -65,5 +68,23 @@ class RecordingsDecodeTest {
             assertTrue("order$variant", decode(AccountApi.order, "demo.orders.get$variant.json")?.lines?.isNotEmpty() == true)
         }
         decode(AccountApi.placeOrder)
+    }
+
+    @Test fun theRestOfTheAccountsRecordingsDecode() {
+        assertTrue("saved", decode(MoreAccountApi.saved).isNotEmpty())
+        assertTrue("by ids", decode(MoreAccountApi.productsByIds).isNotEmpty())
+        val notices = decode(MoreAccountApi.notices)
+        assertTrue("notices", notices.entries.isNotEmpty())
+        // A param with an Arabic twin reads it on the Arabic page, and the twin is never a param of its own.
+        val offer = notices.entries.first { it.messageKey == "notice.offerAnswered" }
+        assertEquals("Acme Electronics", offer.params(Language.EN)["store"])
+        assertEquals("أكمي للإلكترونيات", offer.params(Language.AR)["store"])
+        assertTrue("no twin", "storeAr" !in offer.params(Language.AR))
+        decode(MoreAccountApi.markRead)
+        assertEquals(2, decode(MoreAccountApi.unread))
+        decode(MoreAccountApi.updateName)
+        decode(MoreAccountApi.details, "demo.customer.details.get.shopper.json")
+        decode(MoreAccountApi.details, "demo.customer.details.get.phone.json")
+        decode(MoreAccountApi.saveDetails)
     }
 }

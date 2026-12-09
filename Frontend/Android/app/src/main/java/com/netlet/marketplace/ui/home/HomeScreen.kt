@@ -77,7 +77,7 @@ fun HomeScreen(go: Go) {
     LaunchedEffect(language) { home.load(language) }
     val shelves = home.shelves
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = TAB_BAR_ROOM)) {
-        item(key = "logo") { LogoRow() }
+        item(key = "logo") { LogoRow(go) }
         stickyHeader(key = "search") { SearchRow(go) }
         item(key = "hero") { HomeHero() }
         item(key = "departments") {

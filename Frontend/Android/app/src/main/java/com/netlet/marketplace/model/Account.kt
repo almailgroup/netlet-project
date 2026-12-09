@@ -144,3 +144,47 @@ data class Kuwait(
     val requiredParts: List<String> = listOf("area", "block", "street", "building"),
     val partMax: Map<String, Int> = emptyMap(),
 )
+
+/** A notice in the inbox: a message key and its params, said in the page's language when it is read. */
+@Serializable
+data class Notice(
+    val id: Int,
+    val kind: String,
+    val messageKey: String,
+    /** As the server sent them: a number is a param as well as a word (the iPhone's `LooseText`). */
+    @kotlinx.serialization.SerialName("params") val raw: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
+    val link: String? = null,
+    val read: Boolean = false,
+    val createdAt: String,
+) {
+    val params: Map<String, String>
+        get() = raw.mapNotNull { (name, value) -> (value as? kotlinx.serialization.json.JsonPrimitive)?.takeUnless { it is kotlinx.serialization.json.JsonNull }?.content?.let { name to it } }.toMap()
+
+    /**
+     * Each param in the page's language — `store` reads `storeAr` on the
+     * Arabic page where there is one — and every money param drawn as money
+     * (the web's `noticeValues`, the iPhone's `Notice.values`).
+     */
+    fun params(language: Language, moneyParams: Collection<String> = MONEY_PARAMS): Map<String, String> = params.filterKeys { !it.endsWith("Ar") }
+        .mapValues { (name, value) ->
+            val shown = if (language == Language.AR) params[name + "Ar"]?.takeIf { it.isNotBlank() } ?: value else value
+            if (name in moneyParams) com.netlet.marketplace.core.Money.parse(shown)?.formatted(language) ?: shown else shown
+        }
+
+    companion object {
+        /** `MONEY_PARAMS` in `Shared/commerce/notices.ts`, as `rules.json` carries it. */
+        val MONEY_PARAMS = setOf("price", "amount", "total")
+    }
+}
+
+@Serializable
+data class NoticePage(val entries: List<Notice> = emptyList(), val total: Int = 0, val unread: Int = 0, val page: Int = 1, val pageSize: Int = 20)
+
+@Serializable
+data class ProfileDetails(
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val phone: String? = null,
+    val gender: String? = null,
+    val birthday: String? = null,
+)

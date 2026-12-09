@@ -13,6 +13,7 @@ import com.netlet.marketplace.net.TrpcClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Everything the screens share, made once: the client, the shop's words and
@@ -35,14 +36,32 @@ class AppModel(
 
     val cart = CartModel(client, prefs, scope)
     val home = HomeModel(client)
-    val session = SessionModel(client, cart)
+    val saved = SavedModel(client, prefs)
+    val session = SessionModel(client, cart, saved)
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
 
     /** A word in the shop's language, its `{placeholders}` filled. */
     fun t(key: String, vararg params: Pair<String, Any>): String =
         book.text(key, language, params.associate { (name, value) -> name to value.toString() })
 
+    /** A word whose params arrived as a map: a notice's. */
+    fun said(key: String, params: Map<String, String>): String = book.text(key, language, params)
+
     fun money(value: Money): String = value.formatted(language)
+
+    /** The toast at the top of the screen, under the header (the website's rule): one at a time, gone after a moment. */
+    var toastText by mutableStateOf<String?>(null)
+        private set
+    private var toastJob: kotlinx.coroutines.Job? = null
+
+    fun toast(text: String) {
+        toastJob?.cancel()
+        toastText = text
+        toastJob = scope.launch {
+            kotlinx.coroutines.delay(TOAST_MS)
+            toastText = null
+        }
+    }
 
     fun choose(next: Language) {
         if (next == language) return
@@ -52,6 +71,7 @@ class AppModel(
 
     companion object {
         const val LANGUAGE_KEY = "netlet.language"
+        const val TOAST_MS = 3200L
     }
 }
 
