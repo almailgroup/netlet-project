@@ -2621,7 +2621,8 @@ class ShopScreensTest {
         compose.setContent { NetLetApp(app, "cart") }
         val toFree = app.t("cart.storeToFree", "amount" to app.price(com.netlet.marketplace.core.Money(10_500)))
         compose.waitUntilAtLeastOneExists(hasText(toFree), timeoutMillis = 20_000)
-        compose.onAllNodesWithText(app.t("cart.storeDeliveryFree"))[0].assertExists()
+        // Each store's delivery is one line under its lines: Gadget Hub's is free.
+        compose.onAllNodesWithText(app.t("storeDelivery.free"), substring = true)[0].assertExists()
         // Where the order goes: the address in use, read from the account's book.
         compose.waitUntilAtLeastOneExists(hasText(app.t("cart.change")), timeoutMillis = 10_000)
         val cushion = app.cart.cart!!.items.first { it.productHandle == "cushion-set" }.title(language)
@@ -2652,6 +2653,42 @@ class ShopScreensTest {
         swipeUntilComposed(app.t("cart.savedTitle"))
         compose.waitUntilAtLeastOneExists(hasText(app.t("cart.moveToCart")), timeoutMillis = 10_000)
         compose.onAllNodesWithText(app.t("product.chooseOption"))[0].assertExists()
+    }
+
+    /**
+     * Each store's delivery under its lines (0085): one line saying where it
+     * goes, Standard or Express and the fee, and Change. Its sheet chooses the
+     * type, the door, a day and a time of day; Acme's evening on the first day
+     * it offers is the server's answer, said under the store's lines after.
+     */
+    @Test fun storeDeliveryEn() = storeDelivery(Language.EN)
+
+    @Test fun storeDeliveryAr() = storeDelivery(Language.AR)
+
+    private fun storeDelivery(language: Language) {
+        val app = model(language, withBag = true, variant = "full")
+        compose.setContent { NetLetApp(app, "cart") }
+        val acme = app.t("storeDelivery.open", "name" to (if (language == Language.AR) "أكمي للمنزل" else "Acme Home"))
+        compose.waitUntilAtLeastOneExists(hasContentDescription(acme), timeoutMillis = 20_000)
+        compose.onNodeWithContentDescription(acme).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storeDelivery.typeHeading")), timeoutMillis = 5_000)
+        // Acme keeps a fast fee, so Express is offered beside Standard.
+        compose.onAllNodesWithText(app.t("storeDelivery.express"))[0].assertExists()
+        assertEquals(0, compose.onAllNodesWithText(app.t("storeDelivery.noExpress")).fetchSemanticsNodes().size)
+        val day = "2026-12-13"
+        compose.onAllNodesWithText(com.netlet.marketplace.ui.cart.SlotWords.day(app, day))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storeDelivery.pickTime")), timeoutMillis = 5_000)
+        compose.onAllNodesWithText(app.t("slot.evening"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val slot = com.netlet.marketplace.ui.cart.SlotWords.slot(app, com.netlet.marketplace.model.DeliverySlot(day, "evening"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storeDelivery.preferred", "slot" to slot)), timeoutMillis = 10_000)
+        assertEquals("kept", app.cart.cart!!.store(34)!!.slotState)
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/143-store-delivery-${language.code}.png")
+        compose.onNodeWithText(app.t("storeDelivery.done")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("storeDelivery.typeHeading")).fetchSemanticsNodes().isEmpty() }
+        // The day chosen is said under the store's lines.
+        compose.waitUntilAtLeastOneExists(hasText(slot), timeoutMillis = 5_000)
     }
 
     /**

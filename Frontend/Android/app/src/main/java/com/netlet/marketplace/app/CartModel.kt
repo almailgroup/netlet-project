@@ -88,6 +88,18 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
         client.call(Api.updateCart, Api.CartUpdate(id, listOf(Api.CartLineUpdate(lineId, quantity.coerceAtLeast(0)))))
     }
 
+    /**
+     * One store's delivery: its type, its door, a day and time (migration
+     * 0085), through the same lock as every other change, so the fees, free
+     * delivery and the total are the server's again a moment later. Null when
+     * it took; otherwise why not, as a message key, the bag read again.
+     */
+    suspend fun setStoreDelivery(vendorId: Int, change: com.netlet.marketplace.model.StoreDeliveryChange): String? {
+        val id = cartId ?: return "delivery.noStore"
+        val done = change { client.call(Api.setStoreDelivery, Api.storeDeliveryInput(id, vendorId, change)) }
+        return done.exceptionOrNull()?.let { (it as? ApiError)?.sayKey ?: "cart.updateFailed" }
+    }
+
     /** Sets the plain line of a variant to a quantity, adding it when there is none. */
     suspend fun setVariantQuantity(product: Product, variant: ProductVariant, quantity: Int): Result<Unit> {
         val line = cart?.plainLine(variant.id)

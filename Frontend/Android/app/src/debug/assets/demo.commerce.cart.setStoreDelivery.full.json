@@ -1,0 +1,372 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": "recfullcart00000000000001",
+        "checkoutUrl": "/checkout",
+        "items": [
+          {
+            "lineId": "149",
+            "chosen": true,
+            "bundleId": null,
+            "variantId": "8",
+            "productId": "7",
+            "productHandle": "cushion-set",
+            "productTitle": "Cushion set",
+            "productTitleAr": "طقم وسائد",
+            "variantTitle": "Default",
+            "image": {
+              "productId": 7,
+              "url": "/media/acedc388f5e1868fbc789d0c56dbdeed.jpg",
+              "altText": "Cushion set",
+              "kind": "image",
+              "posterUrl": null
+            },
+            "unitPrice": {
+              "amount": "9.500",
+              "currencyCode": "KWD"
+            },
+            "agreedFrom": null,
+            "priceReason": null,
+            "agreedByStore": false,
+            "bundleName": null,
+            "destination": null,
+            "deliverySpeed": "next_day",
+            "deliveryChoice": "regular",
+            "fastDelivery": {
+              "fee": {
+                "amount": "3.000",
+                "currencyCode": "KWD"
+              },
+              "speed": "same_day"
+            },
+            "quantity": 1,
+            "maxQuantity": 48,
+            "vendor": {
+              "id": 34,
+              "name": "Acme Home",
+              "nameAr": "أكمي للمنزل",
+              "slug": "acme"
+            },
+            "measure": {
+              "unit": "each",
+              "stepAmount": 1
+            },
+            "addons": [],
+            "addonsTotal": null,
+            "lineTotal": {
+              "amount": "9.500",
+              "currencyCode": "KWD"
+            }
+          },
+          {
+            "lineId": "150",
+            "chosen": true,
+            "bundleId": null,
+            "variantId": "10",
+            "productId": "9",
+            "productHandle": "rose-face-cream",
+            "productTitle": "Rose face cream",
+            "productTitleAr": "كريم الورد للوجه",
+            "variantTitle": "Default",
+            "image": {
+              "productId": 9,
+              "url": "/media/87de4878a661a55ff17f5b5b7adfb045.jpg",
+              "altText": "Rose face cream",
+              "kind": "image",
+              "posterUrl": null
+            },
+            "unitPrice": {
+              "amount": "6.250",
+              "currencyCode": "KWD"
+            },
+            "agreedFrom": null,
+            "priceReason": null,
+            "agreedByStore": false,
+            "bundleName": null,
+            "destination": null,
+            "deliverySpeed": "next_day",
+            "deliveryChoice": "regular",
+            "fastDelivery": null,
+            "quantity": 4,
+            "maxQuantity": 50,
+            "vendor": {
+              "id": 35,
+              "name": "Gadget Hub",
+              "nameAr": "غادجت هب",
+              "slug": "gadget-hub"
+            },
+            "measure": {
+              "unit": "each",
+              "stepAmount": 1
+            },
+            "addons": [],
+            "addonsTotal": null,
+            "lineTotal": {
+              "amount": "25.000",
+              "currencyCode": "KWD"
+            }
+          }
+        ],
+        "itemCount": 5,
+        "chosenCount": 5,
+        "subtotal": {
+          "amount": "34.500",
+          "currencyCode": "KWD"
+        },
+        "recovery": {
+          "remind": false
+        },
+        "cod": {
+          "available": true
+        },
+        "addresses": [],
+        "delivery": {
+          "perVendor": [
+            {
+              "vendorId": 34,
+              "vendorName": "Acme Home",
+              "vendorNameAr": "أكمي للمنزل",
+              "destinationLabel": null,
+              "goods": {
+                "amount": "9.500",
+                "currencyCode": "KWD"
+              },
+              "fee": {
+                "amount": "1.500",
+                "currencyCode": "KWD"
+              },
+              "free": false,
+              "toFree": {
+                "amount": "10.500",
+                "currencyCode": "KWD"
+              }
+            },
+            {
+              "vendorId": 35,
+              "vendorName": "Gadget Hub",
+              "vendorNameAr": "غادجت هب",
+              "destinationLabel": null,
+              "goods": {
+                "amount": "25.000",
+                "currencyCode": "KWD"
+              },
+              "fee": {
+                "amount": "0.000",
+                "currencyCode": "KWD"
+              },
+              "free": true,
+              "toFree": null
+            }
+          ],
+          "total": {
+            "amount": "1.500",
+            "currencyCode": "KWD"
+          },
+          "memberWaived": null,
+          "memberFree": false
+        },
+        "codeDiscount": null,
+        "tax": null,
+        "total": {
+          "amount": "36.000",
+          "currencyCode": "KWD"
+        },
+        "stores": [
+          {
+            "vendorId": 34,
+            "choice": "regular",
+            "fast": {
+              "fee": {
+                "amount": "3.000",
+                "currencyCode": "KWD"
+              },
+              "speed": "same_day"
+            },
+            "standard": {
+              "fee": {
+                "amount": "1.500",
+                "currencyCode": "KWD"
+              },
+              "freeOver": {
+                "amount": "20.000",
+                "currencyCode": "KWD"
+              }
+            },
+            "addressId": null,
+            "days": [
+              {
+                "date": "2026-12-13",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-14",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-15",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-16",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-17",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-20",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-21",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              }
+            ],
+            "slot": {
+              "date": "2026-12-13",
+              "window": "evening"
+            },
+            "slotState": "kept"
+          },
+          {
+            "vendorId": 35,
+            "choice": "regular",
+            "fast": null,
+            "standard": {
+              "fee": {
+                "amount": "1.500",
+                "currencyCode": "KWD"
+              },
+              "freeOver": {
+                "amount": "20.000",
+                "currencyCode": "KWD"
+              }
+            },
+            "addressId": null,
+            "days": [
+              {
+                "date": "2026-12-13",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-14",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-15",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-16",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-17",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-20",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              },
+              {
+                "date": "2026-12-21",
+                "windows": [
+                  "morning",
+                  "afternoon",
+                  "evening"
+                ]
+              }
+            ],
+            "slot": null,
+            "slotState": "unset"
+          }
+        ],
+        "slotsReady": true,
+        "payments": {
+          "stores": [
+            {
+              "vendorId": 34,
+              "methods": [
+                "cod"
+              ]
+            },
+            {
+              "vendorId": 35,
+              "methods": [
+                "cod",
+                "knet",
+                "card",
+                "apple_pay"
+              ]
+            }
+          ],
+          "shared": [
+            "cod"
+          ],
+          "differs": null
+        }
+      },
+      "meta": {
+        "referentialEqualities": {
+          "items.0.fastDelivery": [
+            "stores.0.fast"
+          ]
+        }
+      }
+    }
+  }
+}

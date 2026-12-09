@@ -2281,6 +2281,25 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 273 — Android: each store's delivery, its day and its time
+
+- **Under each store's items, one line says how they travel**: where they
+  go, Standard or Express, and the fee or Free delivery in green, with
+  Change. A day the shopper chose is said under it; one the store no longer
+  offers is said in red.
+- **Change opens the store's delivery sheet**, as on the website and the
+  iPhone: Standard or Express (Express only where the store offers it, with
+  its price and how fast it ships), the address for all of that store's
+  items, a day from the ones the store offers and a time of day — morning,
+  afternoon or evening. Each choice is applied at once, so the fee, free
+  delivery and the total update with it.
+- **Checkout says each store's preferred day**, and won't place the order
+  while a chosen day is no longer offered; its button then goes back to the
+  cart to choose another.
+- Tests check the server's answers are read right, that only what changed is
+  sent (an empty address and "Any day" are sent as such), and the sheet in
+  both languages choosing Acme's evening on the first day it offers.
+
 ### 272 — Android: the cart as the website's and the iPhone's
 
 - **Where the order goes is the cart's first card**: the address in use,

@@ -126,3 +126,13 @@ fun GiftGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size
     }
     drawPath(path, tint, style = line())
 }
+
+/** A lightning bolt: Express delivery. */
+@Composable
+fun BoltGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    val path = Path().apply {
+        moveTo(u(13.5f), u(2.5f)); lineTo(u(5f), u(13.5f)); lineTo(u(11.5f), u(13.5f))
+        lineTo(u(10.5f), u(21.5f)); lineTo(u(19f), u(10.5f)); lineTo(u(12.5f), u(10.5f)); close()
+    }
+    drawPath(path, tint)
+}

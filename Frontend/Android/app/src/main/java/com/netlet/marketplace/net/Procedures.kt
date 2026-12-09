@@ -101,6 +101,33 @@ object Api {
     val addToCart = Procedure.mutation("commerce.cart.addLines", CartAdd.serializer(), Cart.serializer().nullable)
     val updateCart = Procedure.mutation("commerce.cart.updateLines", CartUpdate.serializer(), Cart.serializer().nullable)
 
+    /**
+     * One store's delivery in the bag (migration 0085): its type, its door and
+     * a day and time, each part sent only when it changes. Built by hand: an
+     * address of null is the order's own and no slot is a slot taken off,
+     * both different from leaving them out.
+     */
+    val setStoreDelivery = Procedure.mutation("commerce.cart.setStoreDelivery", kotlinx.serialization.json.JsonObject.serializer(), Cart.serializer().nullable)
+
+    fun storeDeliveryInput(cartId: String, vendorId: Int, change: com.netlet.marketplace.model.StoreDeliveryChange): kotlinx.serialization.json.JsonObject =
+        kotlinx.serialization.json.buildJsonObject {
+            put("cartId", kotlinx.serialization.json.JsonPrimitive(cartId))
+            put("vendorId", kotlinx.serialization.json.JsonPrimitive(vendorId))
+            change.choice?.let { put("choice", kotlinx.serialization.json.JsonPrimitive(it)) }
+            when (val door = change.door) {
+                is com.netlet.marketplace.model.StoreDeliveryChange.Door.Order -> put("addressId", kotlinx.serialization.json.JsonNull)
+                is com.netlet.marketplace.model.StoreDeliveryChange.Door.Saved -> put("addressId", kotlinx.serialization.json.JsonPrimitive(door.id))
+                null -> {}
+            }
+            if (change.setsSlot) {
+                val slot = change.slot
+                put("slot", if (slot == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.buildJsonObject {
+                    put("date", kotlinx.serialization.json.JsonPrimitive(slot.date))
+                    put("window", kotlinx.serialization.json.JsonPrimitive(slot.window))
+                })
+            }
+        }
+
     /** One opening of a product's page, for its store (migration 0084): the app is one channel. */
     @Serializable data class ViewRecord(val productId: Int, val channel: String, val source: String, val firstToday: Boolean)
     @Serializable data class ViewCounted(val counted: Boolean = false)

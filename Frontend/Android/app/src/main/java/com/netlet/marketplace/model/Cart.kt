@@ -19,7 +19,19 @@ data class Cart(
     val total: Money = Money.ZERO,
     val codeDiscount: Money? = null,
     val tax: CartTax? = null,
+    /** The account's saved addresses, by id and name, that a line or a store may go to. */
+    val addresses: List<CartAddressRef>? = null,
+    /** Each store's delivery: its type, door, days and the day chosen (migration 0085). */
+    val stores: List<CartStoreDelivery>? = null,
+    /** Whether a day and time can be chosen at all: false until 0085 is pasted. */
+    val slotsReady: Boolean? = null,
 ) {
+    /** A store's delivery as the server answered it, by the store's id. */
+    fun store(vendorId: Int?): CartStoreDelivery? = vendorId?.let { id -> stores?.firstOrNull { it.vendorId == id } }
+
+    /** A chosen day no longer offered, on a store with something in the bag: said in red, and checkout waits. */
+    val slotGone: Boolean get() = slotsReady == true && stores.orEmpty().any { store -> store.slotGone && items.any { it.vendor?.id == store.vendorId } }
+
     val isEmpty: Boolean get() = items.isEmpty()
 
     /** The plain line for a variant — no extras, no set — which a card adds to and counts. */
@@ -92,7 +104,80 @@ data class CartDelivery(
     val total: Money = Money.ZERO,
     val perVendor: List<CartDeliveryLine> = emptyList(),
     val memberWaived: Money? = null,
+    /** A member's every delivery is free, Express included. */
+    val memberFree: Boolean = false,
 )
+
+/**
+ * What a press in a store's delivery sheet changes; a part left null is left
+ * as it is. `setsSlot` with no `slot` takes the day off ("Any day").
+ */
+data class StoreDeliveryChange(
+    val choice: String? = null,
+    val door: Door? = null,
+    val setsSlot: Boolean = false,
+    val slot: DeliverySlot? = null,
+) {
+    sealed class Door {
+        data object Order : Door()
+        data class Saved(val id: Int) : Door()
+    }
+
+    /** This change laid over one sent before it, as the sheet draws it ahead of the bag's answer. */
+    fun over(earlier: StoreDeliveryChange): StoreDeliveryChange = StoreDeliveryChange(
+        choice = choice ?: earlier.choice,
+        door = door ?: earlier.door,
+        setsSlot = setsSlot || earlier.setsSlot,
+        slot = if (setsSlot) slot else earlier.slot,
+    )
+}
+
+@Serializable
+data class CartAddressRef(val id: Int, val label: String = "")
+
+/** A day and a time of day a shopper would like a store's parcels: a preference, never a promise. */
+@Serializable
+data class DeliverySlot(val date: String, val window: String)
+
+/**
+ * One store's delivery in the bag, for the row under its lines (migration
+ * 0085, `CartStoreDelivery` on the web, the iPhone's of the same name). Every
+ * figure is the server's: which days and times may be chosen is
+ * `Shared/commerce/deliverySlots.ts`'s answer.
+ */
+@Serializable
+data class CartStoreDelivery(
+    val vendorId: Int,
+    /** "regular", "fast", or "mixed" while its lines were chosen one by one and differ. */
+    val choice: String = "regular",
+    val fast: Fast? = null,
+    val standard: Standard = Standard(),
+    /** A saved address's id, "mixed" for more than one, or null for the order's own. */
+    val addressId: kotlinx.serialization.json.JsonElement? = null,
+    val days: List<Day> = emptyList(),
+    val slot: DeliverySlot? = null,
+    /** "unset", "kept" or "gone". */
+    val slotState: String = "unset",
+) {
+    @Serializable data class Fast(val fee: Money, val speed: String? = null)
+    @Serializable data class Standard(val fee: Money? = null, val freeOver: Money? = null)
+    @Serializable data class Day(val date: String, val windows: List<String> = emptyList())
+
+    sealed class Door {
+        data object Order : Door()
+        data class Saved(val id: Int) : Door()
+        data object Mixed : Door()
+    }
+
+    val door: Door
+        get() {
+            val value = addressId as? kotlinx.serialization.json.JsonPrimitive ?: return Door.Order
+            value.content.toIntOrNull()?.takeIf { !value.isString }?.let { return Door.Saved(it) }
+            return if (value.isString && value.content == "mixed") Door.Mixed else Door.Order
+        }
+
+    val slotGone: Boolean get() = slotState == "gone"
+}
 
 @Serializable
 data class CartDeliveryLine(
@@ -145,6 +230,9 @@ data class CartItem(
     val agreedByStore: Boolean? = null,
     /** The saved address this line goes to, when not where the order goes. */
     val destination: CartDestination? = null,
+    /** The seller's band for this line ("next_day"), and for a line sent Express its own. */
+    val deliverySpeed: String? = null,
+    val deliveryChoice: String? = null,
 ) {
     fun title(language: Language): String = if (language == Language.AR && !productTitleAr.isNullOrBlank()) productTitleAr else productTitle
 

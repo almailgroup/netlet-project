@@ -927,6 +927,72 @@ class RecordingsDecodeTest {
         assertEquals(0L, cart.savings.fils)
     }
 
+    /**
+     * Each store's delivery (0085): the full bag's stores with their days, the
+     * door the order's own, and the server's answer to Acme's evening on the
+     * first day it offers — kept, and said once in the cart and at checkout.
+     */
+    @Test fun aStoresDeliveryAndItsChosenDayDecode() {
+        val cart = decode(Api.cart, "demo.commerce.cart.get.full.json")!!
+        assertEquals(true, cart.slotsReady)
+        val acme = cart.store(34)!!
+        assertEquals("regular", acme.choice)
+        assertEquals(3_000L, acme.fast?.fee?.fils)
+        assertEquals(20_000L, acme.standard.freeOver?.fils)
+        assertEquals(com.netlet.marketplace.model.CartStoreDelivery.Door.Order, acme.door)
+        assertEquals(listOf("morning", "afternoon", "evening"), acme.days.first().windows)
+        assertNull(cart.store(35)?.fast)
+        assertFalse(cart.slotGone)
+        assertEquals("next_day", cart.items.first().deliverySpeed)
+        val chosen = decode(Api.setStoreDelivery, "demo.commerce.cart.setStoreDelivery.full.json")!!
+        val kept = chosen.store(34)!!
+        assertEquals("kept", kept.slotState)
+        assertEquals(com.netlet.marketplace.model.DeliverySlot(kept.days.first().date, "evening"), kept.slot)
+        assertEquals("unset", chosen.store(35)!!.slotState)
+        assertEquals(cart.id, chosen.id)
+        assertEquals(cart.items.map { it.lineId }, chosen.items.map { it.lineId })
+    }
+
+    /** A store's door: a saved address by its number, "mixed" for more than one, the order's own otherwise. */
+    @Test fun aStoresDoorIsReadFromItsAddress() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        fun door(address: String) = json.decodeFromString(com.netlet.marketplace.model.CartStoreDelivery.serializer(), """{"vendorId":34,"addressId":$address}""").door
+        assertEquals(com.netlet.marketplace.model.CartStoreDelivery.Door.Saved(12), door("12"))
+        assertEquals(com.netlet.marketplace.model.CartStoreDelivery.Door.Mixed, door("\"mixed\""))
+        assertEquals(com.netlet.marketplace.model.CartStoreDelivery.Door.Order, door("null"))
+    }
+
+    /**
+     * What a press in the sheet sends: each part only when it changes. An
+     * address of null is the order's own and a slot of null is "Any day",
+     * both different from leaving them out.
+     */
+    @Test fun aStoreDeliveryChangeSendsOnlyWhatChanged() {
+        fun change(choice: String? = null, door: com.netlet.marketplace.model.StoreDeliveryChange.Door? = null, setsSlot: Boolean = false, slot: com.netlet.marketplace.model.DeliverySlot? = null) =
+            com.netlet.marketplace.model.StoreDeliveryChange(choice, door, setsSlot, slot)
+        fun sent(it: com.netlet.marketplace.model.StoreDeliveryChange) = Api.storeDeliveryInput("bag", 34, it).toString()
+        assertEquals("""{"cartId":"bag","vendorId":34,"choice":"fast"}""", sent(change(choice = "fast")))
+        assertEquals("""{"cartId":"bag","vendorId":34,"addressId":null}""", sent(change(door = com.netlet.marketplace.model.StoreDeliveryChange.Door.Order)))
+        assertEquals("""{"cartId":"bag","vendorId":34,"addressId":7}""", sent(change(door = com.netlet.marketplace.model.StoreDeliveryChange.Door.Saved(7))))
+        assertEquals("""{"cartId":"bag","vendorId":34,"slot":null}""", sent(change(setsSlot = true)))
+        assertEquals(
+            """{"cartId":"bag","vendorId":34,"slot":{"date":"2026-12-13","window":"evening"}}""",
+            sent(change(setsSlot = true, slot = com.netlet.marketplace.model.DeliverySlot("2026-12-13", "evening"))),
+        )
+        // Drawn ahead of the bag's answer: a later press lies over an earlier one.
+        val both = change(setsSlot = true, slot = null).over(change(choice = "fast"))
+        assertEquals("fast", both.choice)
+        assertTrue(both.setsSlot)
+        assertNull(both.slot)
+    }
+
+    /** The slowest of a store's bands is when its parcel is complete; a band nobody stated counts for nothing. */
+    @Test fun theSlowestBandIsTheParcels() {
+        val words = com.netlet.marketplace.ui.cart.SlotWords
+        assertEquals("two_to_four", words.slowest(listOf("next_day", null, "two_to_four", "same_day")))
+        assertEquals(null, words.slowest(listOf(null, "somewhen")))
+    }
+
     @Test fun aSizeChartAndItsTwoReadsDecode() {
         val shirt = decode(Api.product, "demo.commerce.products.byHandle.sizes.json")!!
         val chart = shirt.sizeChart!!

@@ -165,7 +165,10 @@ private fun StoreCard(group: BagGroup, go: Go) {
         if (group.delivery.isNotEmpty()) {
             HorizontalDivider(color = Brand.cardLine)
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (parcel in group.delivery) ParcelLine(parcel)
+                // The store's delivery as the server answers it (0085), or from a
+                // server from before it, each parcel's line.
+                val store = app.cart.cart?.store(group.store.id)
+                if (store != null) StoreDeliveryRow(group, store, go) else for (parcel in group.delivery) ParcelLine(parcel)
             }
         }
     }

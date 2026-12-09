@@ -16563,6 +16563,29 @@ asking** (`RemoveFromCartQuestion`): the `Stepper`'s minus at one is a bin
 where it is a bag line (`binAtOne`), on the cart, the product page and the
 card's photo stepper, which before this took the last one out at once.
 
+**Each store's delivery is the iPhone's** (`ui/cart/StoreDelivery.kt`, the
+iPhone's `StoreDeliveryRow` and `StoreDeliverySheet`; `Cart.stores`,
+`slotsReady` and `addresses`, `CartStoreDelivery` in `model/Cart.kt`): under
+each store's lines one line says where it goes ("To Home"), Standard,
+Express or both, and the fee or Free delivery in green, with Change; the day
+chosen, or one no longer offered in red, under it; then the way to free
+delivery. A press opens the store's sheet — the type (Express only where the
+store keeps a fast fee, its band beside it, free for a member), the door
+(the order's own or a saved address, for every line of that store), a day
+from the store's own (`days`, the server's `deliverySlots.ts`) and a time of
+day where the day offers it — each press drawn ahead and sent at once
+through the bag's lock (`CartModel.setStoreDelivery`,
+`commerce.cart.setStoreDelivery`), a refusal said in the server's words.
+**What is sent is built by hand** (`Api.storeDeliveryInput`): an address of
+null is the order's own and a slot of null is "Any day", both different from
+leaving them out. Checkout says each store's day as the shopper's preference
+and waits on a day no longer offered (`Cart.slotGone`, `checkout.slotGone`),
+its button then going back to the cart. A bag from a server without 0085
+keeps each parcel's line. `SlotWords` says a day on Kuwait's calendar
+("Today", "Tomorrow", "Sun 13 Dec"). The demo's answer was recorded off a
+local server as a guest, as the full bag was
+(`demo.commerce.cart.setStoreDelivery.full.json`), the bag then deleted.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

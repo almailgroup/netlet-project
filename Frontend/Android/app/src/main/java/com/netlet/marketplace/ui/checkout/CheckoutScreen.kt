@@ -159,6 +159,20 @@ fun CheckoutScreen(go: Go) {
         Column(Card.alpha(if (app.cart.syncing) 0.5f else 1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(app.t("checkout.itemsTitle", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.ink))
             for (line in cart.items) SumRow("${line.quantity} × ${line.title(app.language)}", app.money(line.lineTotal))
+            // The day and time asked of each store (0085), said as the shopper's
+            // preference; a day no longer offered is said in red, and the order waits.
+            if (cart.slotsReady == true) {
+                for (store in cart.stores.orEmpty()) {
+                    val name = cart.items.firstOrNull { it.vendor?.id == store.vendorId }?.vendor?.name(app.language) ?: continue
+                    when {
+                        store.slotGone -> Text(app.t("storeDelivery.slotGone"), style = inter(13.sp, 700, Brand.danger))
+                        store.slotState == "kept" && store.slot != null -> Text(
+                            "⁨$name⁩ · " + app.t("storeDelivery.preferred", "slot" to com.netlet.marketplace.ui.cart.SlotWords.slot(app, store.slot)),
+                            style = inter(13.sp, 600, Brand.body),
+                        )
+                    }
+                }
+            }
             SumRow(app.t("cart.subtotal"), app.money(cart.subtotal))
             cart.codeDiscount?.takeIf { it.fils > 0 }?.let { SumRow(app.t("checkout.discountRow"), "−" + app.money(it)) }
             SumRow(app.t("cart.delivery"), if (cart.delivery.total.fils == 0L) app.t("cart.deliveryFree") else app.money(cart.delivery.total))
@@ -176,12 +190,16 @@ fun CheckoutScreen(go: Go) {
         val blocker = when {
             inUse == null -> app.t("checkout.needAddressChoice")
             needsPhone && phone.filter(Char::isDigit).length < 8 -> app.t("checkout.needPhone")
+            cart.slotGone -> app.t("checkout.slotGone")
             else -> null
         }
         problem?.let { Text(it, style = inter(14.sp, 500, Brand.danger)) }
         blocker?.let { Text(it, style = inter(14.sp, 500, Brand.body)) }
         NavyButton(app.t("checkout.placeOrder") + " · " + app.money(cart.total), Modifier.fillMaxWidth(), enabled = !placing && !app.cart.syncing) {
-            if (blocker != null) { if (inUse == null) adding = true; return@NavyButton }
+            if (blocker != null) {
+                if (inUse == null) adding = true else if (cart.slotGone) go.tab(com.netlet.marketplace.ui.Tab.CART)
+                return@NavyButton
+            }
             confirming = true
         }
         Spacer(Modifier.height(120.dp))
