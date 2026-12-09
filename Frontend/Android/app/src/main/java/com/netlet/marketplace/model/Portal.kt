@@ -106,6 +106,8 @@ class PortalRules(
     val badges: BadgeRules = BadgeRules(),
     /** The occasions desk's limits (`portal.json`'s `occasions`). */
     val occasions: OccasionRules.Limits = OccasionRules.Limits(),
+    /** The guide editor's lengths (`portal.json`'s `guides`). */
+    val guides: GuideRules.Limits = GuideRules.Limits(),
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -226,6 +228,13 @@ class PortalRules(
                     fun int(key: String, fallback: Int) = (o[key] as? JsonPrimitive)?.intOrNull ?: fallback
                     OccasionRules.Limits(titleMax = int("titleMax", 80), slugMax = int("slugMax", 40), maxProducts = int("maxProducts", 60), maxDays = int("maxDays", 366))
                 } ?: OccasionRules.Limits(),
+                guides = (root["guides"] as? JsonObject)?.let { g ->
+                    fun int(key: String, fallback: Int) = (g[key] as? JsonPrimitive)?.intOrNull ?: fallback
+                    GuideRules.Limits(
+                        titleMax = int("titleMax", 140), summaryMax = int("summaryMax", 400), stepTitleMax = int("stepTitleMax", 120),
+                        stepBodyMax = int("stepBodyMax", 1000), maxSteps = int("maxSteps", 10), topicMax = int("topicMax", 200),
+                    )
+                } ?: GuideRules.Limits(),
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
@@ -336,6 +345,10 @@ sealed class PortalPage {
     data object Occasions : PortalPage()
     /** One occasion's editor (`/admin/occasions/:id`), or a new one (`/admin/occasions/new`), `?from=` the calendar occasion it customises. */
     data class OccasionEditor(val id: Int? = null, val from: String? = null) : PortalPage()
+    /** NetLet's how-to guides (`/admin/guides`), drafts and published. */
+    data object Guides : PortalPage()
+    /** One guide's editor (`/admin/guides/:id`), or a new one (`/admin/guides/new`). */
+    data class GuideEditor(val id: Int? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -363,6 +376,8 @@ sealed class PortalPage {
                 "/admin/staff" -> Staff
                 "/admin/subcategory-pictures" -> SubcategoryPictures
                 "/admin/occasions" -> Occasions
+                "/admin/guides" -> Guides
+                "/admin/guides/new" -> GuideEditor()
                 "/admin/occasions/new" -> OccasionEditor(from = query["from"]?.takeIf { Regex("^[a-z0-9-]{1,40}$").matches(it) })
                 "/admin/dispatch" -> Dispatch()
                 "/admin/dispatch/scan" -> Dispatch(scan = true)
@@ -397,6 +412,7 @@ sealed class PortalPage {
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
                     ?: Regex("^/admin/vendors/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Store(it) }
                     ?: Regex("^/admin/occasions/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { OccasionEditor(id = it) }
+                    ?: Regex("^/admin/guides/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { GuideEditor(id = it) }
             }
         }
     }

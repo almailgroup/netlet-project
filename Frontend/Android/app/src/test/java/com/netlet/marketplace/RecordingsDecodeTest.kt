@@ -583,6 +583,18 @@ class RecordingsDecodeTest {
         assertFalse(decode(com.netlet.marketplace.net.SubcategoryPictureApi.drawable))
     }
 
+    /** NetLet's guides: the list a page at a time, one guide with its steps, and whether a model can draft. */
+    @Test fun theGuidesRecordingsDecode() {
+        val list = decode(com.netlet.marketplace.net.GuideApi.list)
+        assertEquals(3, list.total)
+        assertEquals(listOf("draft", "published", "published"), list.rows.map { it.status })
+        assertEquals("seller", list.rows.single { it.id == 2 }.audience)
+        val guide = decode(com.netlet.marketplace.net.GuideApi.get)
+        assertEquals(3, guide.steps.size)
+        assertEquals(emptyList<String>(), com.netlet.marketplace.model.GuideRules.problems(guide.content))
+        assertFalse(decode(com.netlet.marketplace.net.GuideApi.aiAvailable))
+    }
+
     /** NetLet's occasions desk and one occasion's editor, as an administrator reads them. */
     @Test fun theOccasionsRecordingsDecode() {
         val desk = decode(com.netlet.marketplace.net.OccasionApi.desk, "demo.occasions.list.admin.json")

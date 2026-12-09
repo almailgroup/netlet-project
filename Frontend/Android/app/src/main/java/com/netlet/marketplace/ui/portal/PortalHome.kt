@@ -115,6 +115,8 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.SubcategoryPictures -> PortalSubcategoryPictures(go)
         is PortalPage.Occasions -> PortalOccasions(go)
         is PortalPage.OccasionEditor -> PortalOccasionEditor(go, page.id, page.from)
+        is PortalPage.Guides -> PortalGuides(go)
+        is PortalPage.GuideEditor -> PortalGuideEditor(go, page.id)
     }
 }
 

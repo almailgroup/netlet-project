@@ -1485,6 +1485,50 @@ class ShopScreensTest {
         assertTrue("following the calendar asks for no days", compose.onAllNodesWithText(app.t("occasions.chooseDay")).fetchSemanticsNodes().isEmpty())
     }
 
+    /** NetLet's guides: the list with each guide's state and steps, and a guide's editor. */
+    private fun guides(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/guides") }
+        val title = if (language == Language.AR) "كيف تُرجع منتجاً" else "How to return an item"
+        compose.waitUntilAtLeastOneExists(hasText(title, substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("guides.forSellers"), substring = true)[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/110-portal-guides-${language.code}.png")
+    }
+
+    @Test fun portalGuidesEn() = guides(Language.EN)
+
+    @Test fun portalGuidesAr() = guides(Language.AR)
+
+    private fun guideEditor(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/guides/1") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.aboutTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("How to return an item")[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/111-portal-guide-${language.code}.png")
+    }
+
+    @Test fun portalGuideEditorEn() = guideEditor(Language.EN)
+
+    @Test fun portalGuideEditorAr() = guideEditor(Language.AR)
+
+    /** A new guide: one empty step, a second added, and taking a step off asks first. */
+    @Test fun aNewGuideAddsAndRemovesStepsAndAsksFirst() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/guides/new") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.aboutTitle")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("guides.addStep"))
+        compose.onAllNodesWithText(app.t("guides.addStep"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.stepN", "n" to "2"), substring = true), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("guides.saveFirst"))
+        compose.onAllNodesWithText(app.t("guides.saveFirst"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("guides.removeStep"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.formTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("remove.confirm"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("guides.stepN", "n" to "2"), substring = true).fetchSemanticsNodes().isEmpty() }
+    }
+
     @Test fun portalStaffEn() = staff(Language.EN)
 
     @Test fun portalStaffAr() = staff(Language.AR)

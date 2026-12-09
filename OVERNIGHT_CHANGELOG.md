@@ -2136,6 +2136,17 @@ those wait for the owner.
     — with Save, Publish, Take down and Delete. What is wrong is said
     under its box, and the first problem's card is brought into view.
 
+### 256 — Android: the guides desk and editor
+
+- `/admin/guides` on Android: the list with each guide's state, audience and
+  steps; a new or saved guide's editor with NetLet AI's draft (only while a
+  model can be asked), both languages, steps with drawn or uploaded pictures,
+  moving and removing steps (asked first), Save, Publish, Take down and
+  Delete (asked first).
+- `GuideRules` holds the publish rules on `Shared/commerce/guides.test.ts`'s
+  own cases. Screen tests for the list and the editor in both languages and
+  for adding and removing a step.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

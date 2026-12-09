@@ -16231,6 +16231,25 @@ to the problems itself. Customise starts as the calendar occasion, its two
 names from the dictionary, following the calendar's days. The shop's own
 occasion bands and pages are not drawn on Android yet.
 
+**Guides are the iPhone's** (`PortalGuides.kt`, the iPhone's
+`PortalGuidesView` and `PortalGuideEditorView`; `/admin/guides`,
+`/admin/guides/new` and `/admin/guides/:id`, `PortalPage.Guides` and
+`GuideEditor`; `GuideApi`, `model/Guides.kt`, the limits from
+`portal.json`'s `guides`): every guide a page at a time, each with its state,
+who it is for and how many steps. The editor is a draft by NetLet AI from a
+topic, drawn only while a model can be asked and asking before it replaces
+what is typed; who it is for, both titles and both summaries; the steps, each
+with both titles, both bodies and a picture — drawn by NetLet AI from the
+step's title and kept only when chosen, or uploaded from the phone and stored
+as one of NetLet's photos — moved up and down, and taken off after a
+question; and Save, Publish, Take down and Delete, which asks first.
+`GuideRules.problems` is `guideProblems` in Kotlin, on its own cases in
+`GuideRulesTest`: both titles, a step, every step in both languages, a
+picture only from NetLet's own `/media`, and no contact details anywhere,
+listed over Publish, which waits for none. A step's heading is isolated, so a
+test finds it by substring. The shop's own guide pages are not drawn on
+Android yet, so "View on the shop" is left out.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
