@@ -60,6 +60,7 @@ import com.netlet.marketplace.ui.SearchGlyph
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.ProductCard
+import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
@@ -231,7 +232,7 @@ private fun Results(go: Go, term: String, state: LoadState<SearchResult>, retry:
                         }
                     }
                 }
-                items(answer.products, key = { it.id }) { product -> ProductCard(product) { go.product(it.handle) } }
+                items(answer.products.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
             }
             is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(state.error, retry = retry) }
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(270.dp)) }

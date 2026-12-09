@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +63,7 @@ fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Produc
     val variant = product.leadVariant
     val inBag = variant?.let { app.cart.quantityOf(it.id) } ?: 0
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
+        modifier.testTag("card-${product.id}").clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
             .clickable { onOpen(product) },
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -167,5 +169,19 @@ fun CartGlyph(color: Color = Brand.nearBlack) {
         Box(Modifier.size(20.dp)) {
             TabIconImage(drawing.copy(size = 20.0), filled = false, tint = color, defaultStroke = app.reference.tabIcons.strokeWidth, defaultSize = 20.0)
         }
+    }
+}
+
+/**
+ * Two cards side by side, each the row's height, as the website's grid and
+ * the iPhone's draw them: a card with Notify me or stars under it no longer
+ * leaves its neighbour stopping short. A grid lays its products out in these
+ * pairs (`chunked(2)`), each spanning the grid's two columns.
+ */
+@Composable
+fun ProductPair(pair: List<Product>, onOpen: (Product) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (product in pair) ProductCard(product, Modifier.weight(1f).fillMaxHeight(), onOpen)
+        if (pair.size == 1) Spacer(Modifier.weight(1f))
     }
 }

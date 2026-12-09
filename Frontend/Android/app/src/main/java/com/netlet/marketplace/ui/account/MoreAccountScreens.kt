@@ -65,6 +65,7 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.ProductCard
+import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
@@ -166,7 +167,7 @@ fun SavedScreen(go: Go) {
                         style = inter(14.sp, 400, Brand.body),
                     )
                 }
-                items(products, key = { it.id }) { product -> ProductCard(product) { go.product(it.handle) } }
+                items(products.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
             }
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(260.dp)) }
         }

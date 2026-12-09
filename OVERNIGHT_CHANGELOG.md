@@ -1743,6 +1743,9 @@ themselves): clean but for one shift, below.
     its page and its card, set for a guest once they sign in, and the toast
     says whether it will be emailed; the product page adds the option chosen
     to Frequently bought, and takes it off again after a question.
+206. **NetLet for Android: a grid's cards are one height a row.** A card
+    beside a taller one (Notify me, or stars) stopped short; the pictures
+    showed it, and a test that measured the two failed first.
 
 ## Night of 18–19 November 2026
 

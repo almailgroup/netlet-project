@@ -15295,6 +15295,13 @@ a shopper's own question, a reply, a product's name — put its "?" and its
 full stop at the wrong end ("?When will my order arrive"). A figure with a
 sign and a phone number are isolated as runs of their own.
 
+**Every card in a grid's row is the row's height** (`ProductPair`, the
+website's and the iPhone's rule): a department, a search and Saved lay their
+products out in pairs spanning the grid's two columns, each pair at its
+tallest card's height (`IntrinsicSize.Min`), so a card with Notify me or stars
+under it no longer leaves its neighbour stopping short.
+`aGridRowsCardsShareItsHeight` failed on the old grid (753 against 897).
+
 **The tab bar reads the page from the state flow `NavHost` follows**
 (`nav.visibleEntries`): it read the back stack's shared flow, which has no
 first value, so on a phone the bar was drawn once with no tab marked, and

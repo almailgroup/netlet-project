@@ -38,6 +38,7 @@ import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.ProductCard
+import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.theme.Brand
@@ -118,7 +119,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                         }
                     }
                 } else {
-                    items(current.data, key = { it.id }) { product -> ProductCard(product) { go.product(it.handle) } }
+                    items(current.data.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
                 }
             }
             is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(current.error) { scope.launch { load() } } }

@@ -6,6 +6,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -196,6 +198,17 @@ class ShopScreensTest {
     @Test fun notifyMeEn() = shoot("31-notify-me", Language.EN, "department/all", "remind.short", variant = "soldout")
 
     @Test fun notifyMeAr() = shoot("31-notify-me", Language.AR, "department/all", "remind.short", variant = "soldout")
+
+    /** Every card in a grid's row is the row's height: Notify me under one never leaves its neighbour short. */
+    @Test fun aGridRowsCardsShareItsHeight() {
+        val app = model(Language.EN, variant = "soldout")
+        compose.setContent { NetLetApp(app, "department/all") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remind.short")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        val dates = compose.onNodeWithTag("card-227").fetchSemanticsNode().size.height
+        val rice = compose.onNodeWithTag("card-228").fetchSemanticsNode().size.height
+        assertEquals("the dates beside the sold-out rice", rice, dates)
+    }
 
     /** The product page's "Add to Frequently bought", for somebody signed in. */
     @Test fun frequentButtonEn() = frequentButton(Language.EN)
