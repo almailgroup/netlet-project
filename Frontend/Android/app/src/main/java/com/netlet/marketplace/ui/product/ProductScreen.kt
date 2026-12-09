@@ -172,6 +172,8 @@ private fun ProductBody(go: Go, product: Product) {
             )
             // How its store lets a shopper pay (0093), as the website and the iPhone say it under the price.
             com.netlet.marketplace.ui.components.PayWithLine(product.payments)
+            // A shop of its own: said plainly beside the name, the web's note.
+            if (product.isRefurbished) com.netlet.marketplace.ui.components.RefurbishedNote(app.t("refurbished.productNote"))
             if (product.variants.size > 1) VariantChoice(product, chosen) { variant = it; quantity = 1 }
             if (chosen?.availableForSale == true) {
                 Text(app.t("product.quantity"), style = inter(14.sp, 600, Brand.ink))

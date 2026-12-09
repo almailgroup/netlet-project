@@ -46,6 +46,10 @@ object Brand {
     val tabPill = Color(0xFFE9ECF1)
     /** A pale green under a state that is on, and the brand's pale orange under one waiting (the iPhone's `successFill`, `accentWash`). */
     val successFill = Color(0xFFE3EFE4)
+    /** The refurbished section's own green (the iPhone's `renewed`), its fill and its wash. */
+    val renewed = Color(0xFF1F4D36)
+    val renewedFill = Color(0xFFE3F1E8)
+    val renewedWash = Color(0xFFF1F8F4)
     val accentWash = Color(0xFFFDF3EE)
 }
 

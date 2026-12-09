@@ -28,6 +28,13 @@ class AppLinkTest {
         assertEquals(AppLink.Saved(wishlists = true), parse("/saved?tab=wishlists"))
         assertEquals(AppLink.Saved(), parse("/saved"))
         assertEquals(AppLink.Saved(wishlists = true), parse("/account/wishlists"))
+        assertEquals(AppLink.Brands, parse("/brands"))
+        // The web's brand tile: everything of one brand, the name read back from its spelling in the address.
+        assertEquals(AppLink.Brand("Acme Home"), parse("/category/all?brand=Acme%20Home"))
+        assertEquals(AppLink.Department("electronics"), parse("/category/electronics?brand=Acme"))
+        assertEquals(AppLink.Refurbished(), parse("/refurbished"))
+        assertEquals(AppLink.Refurbished("electronics"), parse("https://netlet.net/refurbished/electronics"))
+        assertEquals(AppLink.Refurbished(), AppLink.parse("/refurbished/grocery") { it == "grocery" })
         assertEquals(AppLink.Gifts, parse("/gifts"))
         assertEquals(AppLink.Gift("3Uw_z-D7MEV5zRx9dULTA3MyjvZLZnm9"), parse("https://netlet.net/gifts/3Uw_z-D7MEV5zRx9dULTA3MyjvZLZnm9"))
         assertEquals(AppLink.Occasion("back-to-school"), parse("/category/all?occasion=back-to-school"))

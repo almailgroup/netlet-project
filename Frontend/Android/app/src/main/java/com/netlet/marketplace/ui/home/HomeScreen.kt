@@ -98,6 +98,10 @@ fun HomeScreen(go: Go) {
                 for (occasion in shelves.occasions) item(key = "occasion-${occasion.slug}") { OccasionBand(occasion, go) }
                 if (shelves.trending.isNotEmpty()) item(key = "trending") { TabbedShelf(app.t("rail.trending.title"), shelves.trending, go) }
                 if (shelves.bestsellers.isNotEmpty()) item(key = "best") { TabbedShelf(app.t("rail.bestsellers.title"), shelves.bestsellers, go, ranked = true) }
+                // The refurbished section's own shelf, never mixed into the new shop's, from the shelves' floor up.
+                if (home.refurbished.size >= Shelves.FLOOR) item(key = "refurbished") {
+                    TabbedShelf(app.t("refurbished.title"), home.refurbished, go, note = app.t("refurbished.shelfNote")) { go.refurbished() }
+                }
                 if (app.viewed.ids.isNotEmpty()) item(key = "viewed") { PreviouslyViewed(go) }
                 if (shelves.newest.isNotEmpty()) item(key = "newest") { TabbedShelf(app.t("rail.newest.title"), shelves.newest, go) { go.department("all") } }
             }
@@ -233,13 +237,14 @@ private fun OccasionBand(shelf: Shelves.OccasionShelf, go: Go) {
 
 /** A shelf with its row of department tabs: "All" leads, a department is a tab with two of the shelf in it. */
 @Composable
-private fun TabbedShelf(title: String, products: List<Product>, go: Go, ranked: Boolean = false, onViewAll: (() -> Unit)? = null) {
+private fun TabbedShelf(title: String, products: List<Product>, go: Go, ranked: Boolean = false, note: String? = null, onViewAll: (() -> Unit)? = null) {
     val app = LocalApp.current
     val tabs = remember(products) { Shelves.departmentTabs(products, app.reference.shopDepartments) }
     var chosen by remember(products) { mutableStateOf<String?>(null) }
     val shown = tabs.firstOrNull { it.slug == chosen }?.products ?: products
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ShelfTitle(title, onViewAll)
+        if (note != null) Text(note, style = inter(13.sp, 400, Brand.body), modifier = Modifier.padding(horizontal = 16.dp).padding(top = 0.dp))
         if (tabs.isNotEmpty()) {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Chip(app.t("categories.allSub"), chosen == null) { chosen = null } }

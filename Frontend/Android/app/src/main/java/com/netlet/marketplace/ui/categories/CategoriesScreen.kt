@@ -63,6 +63,7 @@ fun CategoriesScreen(go: Go, startOpen: String? = null) {
     var open by rememberSaveable { mutableStateOf(startOpen) }
     val rows = departments.chunked(3)
     val list = rememberLazyListState()
+    LaunchedEffect(app.language) { app.home.load(app.language) }
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = TAB_BAR_ROOM)) {
         stickyHeader(key = "search") { SearchRow(go, topInset = true) }
         item(key = "title") {
@@ -91,6 +92,12 @@ fun CategoriesScreen(go: Go, startOpen: String? = null) {
                 AnimatedVisibility(department != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     department?.let { chosen -> SubcategoryList(go, chosen.slug) }
                 }
+            }
+        }
+        // The refurbished section, a shop of its own, under the departments — drawn only while it holds something.
+        if (app.home.refurbishedSummary.total > 0) {
+            item(key = "refurbished") {
+                com.netlet.marketplace.ui.components.RefurbishedEntry(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp)) { go.refurbished() }
             }
         }
     }

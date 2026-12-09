@@ -905,6 +905,19 @@ class RecordingsDecodeTest {
     }
 
     /** How often a store's products were opened, its own and NetLet's across stores. */
+    /** The brands are counted by the app's own reading of a product's Brand row, as the server counts them. */
+    @Test fun theBrandsAreCountedAsTheServerCountsThem() {
+        val brands = decode(Api.brands)
+        assertTrue("brands", brands.size >= 2)
+        val products = decode(Api.productList, "demo.commerce.products.list.brands.json")
+        val counted = products.mapNotNull { it.brand }.groupingBy { it }.eachCount()
+        for (brand in brands) assertEquals(brand.name, brand.count, counted[brand.name])
+        val summary = decode(Api.refurbishedSummary)
+        val refurbished = decode(Api.productList, "demo.commerce.products.list.refurbished.json")
+        assertEquals(summary.total, refurbished.size)
+        assertTrue("every one refurbished", refurbished.all { it.isRefurbished })
+    }
+
     @Test fun theGiftListRecordingsDecode() {
         val list = decode(com.netlet.marketplace.net.GiftApi.byToken)!!
         assertTrue("a list by its link", list.items.isNotEmpty() && list.namesOpen == true)

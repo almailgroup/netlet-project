@@ -1,0 +1,16 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "name": "Acme",
+          "count": 9
+        },
+        {
+          "name": "Zed",
+          "count": 8
+        }
+      ]
+    }
+  }
+}

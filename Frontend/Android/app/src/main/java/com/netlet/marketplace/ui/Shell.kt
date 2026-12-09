@@ -98,6 +98,10 @@ class Go(private val nav: NavHostController) {
     }
     fun checkout() = nav.navigate("checkout")
     fun saved(wishlists: Boolean = false) = nav.navigate(if (wishlists) "saved-wishlists" else "saved")
+    fun brands() = nav.navigate("brands")
+    /** Everything of one brand on the shelf. */
+    fun brand(name: String) = nav.navigate("brand/${enc(name)}")
+    fun refurbished(department: String? = null) = nav.navigate("refurbished" + (department?.let { "?dept=${enc(it)}" } ?: ""))
     fun gifts() = nav.navigate("gifts")
     fun gift(token: String) = nav.navigate("gift/${enc(token)}")
     fun addresses() = nav.navigate("addresses")
@@ -148,6 +152,9 @@ class Go(private val nav: NavHostController) {
             com.netlet.marketplace.model.AppLink.Returns -> returns()
             com.netlet.marketplace.model.AppLink.Checkout -> checkout()
             is com.netlet.marketplace.model.AppLink.Saved -> saved(link.wishlists)
+            com.netlet.marketplace.model.AppLink.Brands -> brands()
+            is com.netlet.marketplace.model.AppLink.Brand -> brand(link.name)
+            is com.netlet.marketplace.model.AppLink.Refurbished -> refurbished(link.department)
             com.netlet.marketplace.model.AppLink.Gifts -> gifts()
             is com.netlet.marketplace.model.AppLink.Gift -> gift(link.token)
             com.netlet.marketplace.model.AppLink.Addresses -> addresses()
@@ -220,6 +227,13 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("checkout") { CheckoutScreen(go) }
                 composable("saved") { com.netlet.marketplace.ui.account.SavedScreen(go) }
                 composable("saved-wishlists") { com.netlet.marketplace.ui.account.SavedScreen(go, startOnWishlists = true) }
+                composable("brands") { com.netlet.marketplace.ui.categories.BrandsScreen(go) }
+                composable("brand/{name}", listOf(navArgument("name") { type = NavType.StringType })) { entry ->
+                    DepartmentScreen(go, slug = null, sub = null, brand = entry.arguments?.getString("name").orEmpty())
+                }
+                composable("refurbished?dept={dept}", listOf(navArgument("dept") { type = NavType.StringType; nullable = true })) { entry ->
+                    DepartmentScreen(go, slug = entry.arguments?.getString("dept"), sub = null, refurbished = true)
+                }
                 composable("gifts") { com.netlet.marketplace.ui.account.GiftLookupScreen(go) }
                 composable("gift/{token}", listOf(navArgument("token") { type = NavType.StringType })) { entry ->
                     com.netlet.marketplace.ui.account.GiftListScreen(go, entry.arguments?.getString("token").orEmpty())
@@ -297,7 +311,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val route = visible.lastOrNull()?.destination?.route
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
-                    route?.startsWith("department") == true -> Tab.CATEGORIES
+                    route?.startsWith("department") == true || route?.startsWith("refurbished") == true || route?.startsWith("brand") == true -> Tab.CATEGORIES
                     route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("gift/") == true || route?.startsWith("support/") == true || route?.startsWith("guide/") == true || route?.startsWith("legal/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }

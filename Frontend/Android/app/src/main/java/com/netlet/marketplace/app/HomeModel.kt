@@ -20,6 +20,15 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
         private set
     var counts by mutableStateOf<Map<String, Int>?>(null)
         private set
+    /** The brands on the shelf (`commerce.brands`): Brands, and a brand the search's words name. */
+    var brands by mutableStateOf<List<com.netlet.marketplace.model.BrandCount>>(emptyList())
+        private set
+    /** The refurbished section's first products, for its own shelf here, never mixed into the new shop's. */
+    var refurbished by mutableStateOf<List<Product>>(emptyList())
+        private set
+    /** How much is refurbished, and in which departments: whether the section is offered at all. */
+    var refurbishedSummary by mutableStateOf(com.netlet.marketplace.model.RefurbishedSummary())
+        private set
     /** NetLet's own occasions running today; null until the server has answered or failed to (`occasions.live`). */
     var curated by mutableStateOf<com.netlet.marketplace.model.LiveOccasions?>(null)
         private set
@@ -33,6 +42,9 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
         val sold = async { runCatching { client.call(Api.bestsellers, Api.LocaleOnly(language.code)) }.getOrNull() }
         val hot = async { runCatching { client.call(Api.trending, Api.LocaleOnly(language.code)) }.getOrNull() }
         val counted = async { runCatching { client.call(Api.departmentCounts) }.getOrNull() }
+        val used = async { quietly { client.call(Api.productList, Api.ProductList(first = 24, locale = language.code, condition = "refurbished")) } }
+        val usedSummary = async { quietly { client.call(Api.refurbishedSummary) } }
+        val brandRows = async { quietly { client.call(Api.brands) } }
         val live = async {
             try { client.call(Api.liveOccasions, Api.LocaleOnly(language.code)) } catch (failure: Throwable) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -50,7 +62,16 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
         bestsellers = sold.await() ?: bestsellers
         trending = hot.await() ?: trending
         counts = counted.await() ?: counts
+        refurbished = used.await() ?: refurbished
+        refurbishedSummary = usedSummary.await() ?: refurbishedSummary
+        brands = brandRows.await() ?: brands
         // Answered or not, the page may draw its occasions now: with no answer, the calendar's own.
         curated = live.await() ?: curated ?: com.netlet.marketplace.model.LiveOccasions.EMPTY
     }
+}
+
+/** An answer, or null for any failure but a cancellation, which is passed on. */
+private suspend fun <T> quietly(read: suspend () -> T): T? = try { read() } catch (failure: Throwable) {
+    if (failure is kotlinx.coroutines.CancellationException) throw failure
+    null
 }

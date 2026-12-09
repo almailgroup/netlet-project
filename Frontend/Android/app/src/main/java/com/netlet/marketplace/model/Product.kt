@@ -54,6 +54,10 @@ data class Product(
 
     val isRefurbished: Boolean get() = attributes.any { it.namespace == "spec" && it.key == "condition" && it.value == "refurbished" }
 
+    /** The Brand specification row (`brandOf`), never a review's; null when the seller named none. */
+    val brand: String?
+        get() = attributes.firstOrNull { it.key == "brand" && it.namespace != "reviews" }?.value?.trim()?.takeIf { it.isNotEmpty() }
+
     /** The specification rows a shopper reads: the `spec` namespace, never the condition, none left blank. */
     val specifications: List<ProductAttribute>
         get() = attributes.filter { it.namespace == "spec" && it.key != "condition" && it.value.isNotBlank() }
@@ -140,3 +144,11 @@ data class StoreCard(
     @Serializable
     data class Rating(val average: Double, val count: Int)
 }
+
+/** A brand sold on the shelf and how many of its products are on sale (`commerce.brands`). */
+@Serializable
+data class BrandCount(val name: String, val count: Int)
+
+/** The refurbished section in numbers (`commerce.refurbishedSummary`): how many, and how many in each department. */
+@Serializable
+data class RefurbishedSummary(val total: Int = 0, val departments: Map<String, Int> = emptyMap())

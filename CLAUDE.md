@@ -16487,6 +16487,30 @@ anonymous. **A guest's claim is kept on the phone** (`HeldGifts`,
 (`wishlists.release`). The claim and release answers are Android's own
 recordings (`demo.wishlists.claim.json`, `.release.json`, void).
 
+**The brands and the refurbished section are the iPhone's**
+(`ui/categories/BrandsScreen.kt`, `ui/components/Refurbished.kt`; the
+iPhone's `BrandsView` and `ShelfView.refurbished`; `Api.brands`
+(`commerce.brands`) and `Api.refurbishedSummary`). `/brands` is a tile per
+brand, its initial on the pale field and its count, three to a row; a press
+opens `brand/<name>`, the department page in its brand mode, which keeps
+what the shelf holds whose `Product.brand` is that name — the Brand row a
+seller wrote, never the reviews namespace, the rule the counts are made by.
+The web's brand tile (`/category/all?brand=`) is read as that page
+(`AppLink.Brand`). The search's suggestions start with a department the
+words name (only one with something on sale, by `app.home.counts`) and the
+first brand that starts with them. The refurbished section is the
+department page in its refurbished mode (`refurbished?dept=`): its own shelf
+(`condition: "refurbished"`, never the new one narrowed), the green note,
+department chips from the summary, no stores row and no subcategories, and
+an empty state that offers the new shop. It is reached only while
+`refurbishedSummary.total` holds something: a card on Categories and a home
+shelf after Bestsellers from `Shelves.FLOOR`, with its note under the title
+(`TabbedShelf`'s `note`). A refurbished product wears `RefurbishedBadge` on
+its card and `RefurbishedNote` on its page, in the section's own greens
+(`Brand.renewed`, `renewedFill`, `renewedWash`). Its brands recordings are
+Android's own (`demo.commerce.brands.json`, `.products.list.brands.json`),
+made off a local server with the load-test products set aside and put back.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

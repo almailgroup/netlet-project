@@ -213,6 +213,17 @@ private fun Suggestions(go: Go, term: String, answer: SearchResult?, onSubmit: (
                 Text(app.t("search.kindStore"), style = inter(12.sp, 400, Brand.muted))
             }
         }
+        // A department or a brand the words name, the iPhone's and the web's own rows.
+        val typed = term.lowercase()
+        for (department in app.reference.shopDepartments.filter { department ->
+            val names = listOf(app.t(department.label), department.name, department.nameAr).map { it.lowercase() }
+            (app.home.counts?.get(department.slug) ?: 1) > 0 && names.any { it.startsWith(typed) || typed.startsWith(it) }
+        }) {
+            KindRow(app.t(department.label), app.t("search.kindDepartment")) { go.department(department.slug) }
+        }
+        app.home.brands.firstOrNull { it.name.lowercase().startsWith(typed) }?.let { brand ->
+            KindRow(brand.name, app.t("search.kindBrand")) { go.brand(brand.name) }
+        }
         for (product in answer?.products.orEmpty().take(6)) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.product(product.handle) }.padding(vertical = 8.dp),
@@ -296,4 +307,16 @@ object RecentSearches {
     }
 
     fun clear(context: Context) = context.getSharedPreferences("netlet", Context.MODE_PRIVATE).edit().remove(KEY).apply()
+}
+
+/** A department or a brand the words name: its name and what kind of thing it is. */
+@Composable
+private fun KindRow(title: String, kind: String, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpen).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = inter(15.sp, 700, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(kind, style = inter(12.sp, 400, Brand.muted))
+    }
 }

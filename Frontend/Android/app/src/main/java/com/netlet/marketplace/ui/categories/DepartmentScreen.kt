@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -52,30 +54,53 @@ import kotlinx.coroutines.launch
  * everything on offer, deepest saving first.
  */
 @Composable
-fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = false) {
+fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = false, refurbished: Boolean = false, brand: String? = null) {
     val app = LocalApp.current
     val language = app.language
     val department = app.reference.department(slug)
     val subcategory = department?.subcategories?.firstOrNull { it.slug == sub }
-    var state by remember(slug, sub, language) { mutableStateOf<LoadState<List<Product>>>(LoadState.Loading) }
+    var state by remember(slug, sub, language, refurbished, brand) { mutableStateOf<LoadState<List<Product>>>(LoadState.Loading) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         state = try {
             val products = app.client.call(
                 Api.productList,
-                Api.ProductList(first = 100, collectionHandle = slug, locale = language.code, subcategory = sub),
+                Api.ProductList(
+                    first = 100,
+                    collectionHandle = slug,
+                    locale = language.code,
+                    subcategory = sub.takeUnless { refurbished },
+                    // The refurbished section is a shop of its own: its own shelf, never the new one narrowed.
+                    condition = if (refurbished) "refurbished" else null,
+                ),
             )
-            LoadState.Loaded(if (dealsOnly) Shelves.byDiscount(products.filter { Shelves.isOnOffer(it) }) else products.asReversed())
+            LoadState.Loaded(
+                when {
+                    dealsOnly -> Shelves.byDiscount(products.filter { Shelves.isOnOffer(it) })
+                    // Everything of one brand on the shelf: the Brand row a seller wrote, the rule the brands are counted by.
+                    brand != null -> products.filter { it.brand == brand }.asReversed()
+                    else -> products.asReversed()
+                },
+            )
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             LoadState.Failed(failure.asApiError())
         }
     }
-    LaunchedEffect(slug, sub, language) { load() }
+    LaunchedEffect(slug, sub, language, refurbished, brand) { load() }
+    // The refurbished section's departments, each with how much is refurbished in it.
+    var summary by remember { mutableStateOf(app.home.refurbishedSummary) }
+    LaunchedEffect(refurbished) {
+        if (!refurbished) return@LaunchedEffect
+        summary = try { app.client.call(Api.refurbishedSummary) } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            summary
+        }
+    }
     // "Shop by store": the stores selling in this department or subcategory lead its products.
     var stores by remember(slug, sub, language) { mutableStateOf<List<com.netlet.marketplace.model.StoreCard>>(emptyList()) }
     LaunchedEffect(slug, sub, language) {
-        if (department == null || dealsOnly) return@LaunchedEffect
+        if (department == null || dealsOnly || refurbished || brand != null) return@LaunchedEffect
         stores = try {
             app.client.call(Api.storesSelling, Api.StoresSelling(department.slug, sub, language.code))
         } catch (failure: Throwable) {
@@ -85,6 +110,8 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
     }
     val title = when {
         dealsOnly -> app.t("nav.deals")
+        brand != null -> brand
+        refurbished -> department?.let { app.t("refurbished.inDepartment", "name" to app.t(it.label)) } ?: app.t("refurbished.title")
         subcategory != null -> subcategory.name(language)
         department != null -> app.t(department.label)
         else -> app.t("browse.allProducts")
@@ -109,7 +136,27 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 }
             }
         }
-        if (department != null && department.subcategories.isNotEmpty()) {
+        if (refurbished) {
+            item(span = { GridItemSpan(2) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    com.netlet.marketplace.ui.components.RefurbishedNote(app.t("refurbished.note"))
+                    val counts = summary.departments
+                    val shown = app.reference.shopDepartments.filter { (counts[it.slug] ?: 0) > 0 || it.slug == slug }
+                    if (shown.isNotEmpty()) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.semantics { contentDescription = app.t("refurbished.departments") },
+                        ) {
+                            item { Chip(app.t("categories.allSub") + " · " + summary.total, slug == null) { if (slug != null) go.refurbished() } }
+                            items(shown, key = { it.slug }) { item ->
+                                Chip(app.t(item.label) + " · " + (counts[item.slug] ?: 0), item.slug == slug) { if (item.slug != slug) go.refurbished(item.slug) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!refurbished && brand == null && department != null && department.subcategories.isNotEmpty()) {
             item(span = { GridItemSpan(2) }) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
                     item { Chip(app.t("categories.allSub"), sub == null) { if (sub != null) go.department(department.slug) } }
@@ -126,7 +173,19 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
         }
         when (val current = state) {
             is LoadState.Loaded -> {
-                if (current.data.isEmpty()) {
+                if (current.data.isEmpty() && refurbished) {
+                    // Nothing refurbished yet: the section is not a filter the shopper set.
+                    item(span = { GridItemSpan(2) }) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            Text(
+                                department?.let { app.t("refurbished.emptyIn", "name" to app.t(it.label)) } ?: app.t("refurbished.empty"),
+                                style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center,
+                            )
+                            Text(app.t("refurbished.emptyNote"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
+                            NavyButton(app.t("refurbished.shopNew")) { go.department(slug ?: "all") }
+                        }
+                    }
+                } else if (current.data.isEmpty()) {
                     item(span = { GridItemSpan(2) }) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                             Text(app.t(if (dealsOnly) "browse.noDeals" else "browse.emptyCategory"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)

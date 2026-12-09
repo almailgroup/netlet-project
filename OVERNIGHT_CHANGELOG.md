@@ -2281,6 +2281,29 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 270 — Android: the brands page and the refurbished section
+
+- **Every brand on the shelf** (`/brands`, the website's and the iPhone's
+  page): a tile per brand with its initial and how many products, three to
+  a row. A press opens that brand's products. The search's suggestions now
+  offer a brand that starts with the words typed, and a department the
+  words name, above the products. The website's brand link
+  (`/category/all?brand=<name>`) opens the same page.
+- **The refurbished section**: used products, checked and restored, kept
+  apart from the new ones. It is reached only while it holds something:
+  a card under the departments on Categories, and a shelf on the home page
+  after Bestsellers from four products. Its page carries a green note saying
+  what refurbished means, chips of its departments with their counts, and
+  says so when a department has nothing refurbished, offering the new shop.
+- A refurbished product says so: a green "Refurbished" badge on its card and
+  a note on its page.
+- `/refurbished` and `/refurbished/<department>` open the section from a
+  link.
+- Tested: the brand and refurbished links, how a view from them is counted,
+  the brands recording decoding as the server counts them, and both pages
+  drawn in both languages. The home page's Previously viewed test now
+  scrolls to its shelf, which the new refurbished shelf had pushed lower.
+
 ### 269 — Android: buying somebody a present off their wishlist
 
 - The Android app can find somebody else's wishlist now, as the website's

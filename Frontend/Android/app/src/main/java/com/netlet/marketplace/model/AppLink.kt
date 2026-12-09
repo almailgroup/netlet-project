@@ -54,6 +54,12 @@ sealed class AppLink {
     data object Stores : AppLink()
     /** One store's page (`/stores/<slug>`). */
     data class Store(val slug: String) : AppLink()
+    /** Every brand on the shelf (`/brands`). */
+    data object Brands : AppLink()
+    /** Everything of one brand (`/category/all?brand=<name>`, the web's brand tile). */
+    data class Brand(val name: String) : AppLink()
+    /** The refurbished section, or one department of it (`/refurbished`, `/refurbished/<department>`). */
+    data class Refurbished(val department: String? = null) : AppLink()
     /** Finding somebody's wishlist by their number or name (`/gifts`). */
     data object Gifts : AppLink()
     /** One published list, opened by its link (`/gifts/<token>`). */
@@ -90,6 +96,7 @@ sealed class AppLink {
                     val words = query["q"].orEmpty()
                     when {
                         words.isNotEmpty() -> Search(words)
+                        slug == null && !query["brand"].isNullOrBlank() -> Brand(query.getValue("brand").trim())
                         slug == null && query["offer"] == "1" && query["occasion"] == null -> Tab("deals")
                         slug != null && !query["sub"].isNullOrEmpty() -> Department(slug, query["sub"])
                         slug == null && !query["occasion"].isNullOrEmpty() -> Occasion(query.getValue("occasion"))
@@ -107,6 +114,9 @@ sealed class AppLink {
                 first == "sell" -> Sell
                 first == "stores" && count == 1 -> Stores
                 first == "stores" && count == 2 -> Store(segments[1])
+                first == "brands" && count == 1 -> Brands
+                first == "refurbished" && count == 1 -> Refurbished()
+                first == "refurbished" && count == 2 -> Refurbished(segments[1].takeUnless { hidden(it) || it == "all" })
                 first == "gifts" && count == 1 -> Gifts
                 first == "gifts" && count == 2 -> Gift(segments[1])
                 first == "guides" && count == 1 -> Guides

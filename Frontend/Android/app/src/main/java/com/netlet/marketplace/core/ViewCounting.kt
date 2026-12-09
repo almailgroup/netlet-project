@@ -55,12 +55,12 @@ object ViewCounting {
         return when (path) {
             "home" -> "home"
             "search" -> "search"
-            "categories", "deals", "department", "brands", "stores" -> "browse"
+            "categories", "deals", "department", "brands", "brand", "refurbished", "occasion", "stores" -> "browse"
             "store" -> "store"
             "product" -> "product"
             "profile", "cart", "saved", "orders", "order", "wishlist", "history", "frequent",
             "price-requests", "subscriptions", "auto-purchase", "notices", "returns", "wallet",
-            "affiliate", "checkout" -> "account"
+            "affiliate", "checkout", "saved-wishlists" -> "account"
             else -> "other"
         }
     }

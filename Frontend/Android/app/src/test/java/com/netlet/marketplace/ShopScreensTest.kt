@@ -2349,6 +2349,9 @@ class ShopScreensTest {
     private fun previouslyViewed(language: Language) {
         val app = model(language, viewed = opened)
         compose.setContent { NetLetApp(app, "home") }
+        // The shelf is below the refurbished one, so it is composed only once the page has moved to it.
+        compose.waitUntil(20_000) { app.home.catalogue is com.netlet.marketplace.app.LoadState.Loaded }
+        swipeUntilComposed(app.t("history.manage"))
         compose.waitUntilAtLeastOneExists(hasText(app.t("history.manage")), timeoutMillis = 20_000)
         swipeUntilNearTop(app.t("history.manage"))
         compose.waitForIdle()
@@ -2547,6 +2550,66 @@ class ShopScreensTest {
         swipeUntilComposed(app.t("gift.lookupSubmit"))
         compose.onAllNodesWithText(app.t("gift.title"))[0].assertExists()
         compose.onAllNodesWithContentDescription(app.t("gift.lookupLabel"))[0].assertExists()
+    }
+
+    /** Every brand on the shelf, counted; a press opens everything of that brand and nothing of another. */
+    private fun brandsPage(language: Language) {
+        val app = model(language, variant = "brands")
+        compose.setContent { NetLetApp(app, "brands") }
+        compose.waitUntilAtLeastOneExists(hasText("Acme"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("home.brandCountMany", "count" to 9))[0].assertExists()
+        compose.onAllNodesWithText(app.t("home.brandCountMany", "count" to 8))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/136-brands-${language.code}.png")
+        compose.onAllNodesWithContentDescription("Acme", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // The brand's own page: its products, none of another brand's ("9 products" is also the list's own count line).
+        compose.waitUntilAtLeastOneExists(hasText("Cushion set"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onAllNodesWithText(app.t("browse.countMany", "count" to 9))[0].assertExists()
+        assertTrue("only Acme's", compose.onAllNodesWithText("Coffee maker").fetchSemanticsNodes().isEmpty())
+        compose.onRoot().captureRoboImage("build/shots/137-brand-${language.code}.png")
+    }
+
+    @Test fun brandsPageEn() = brandsPage(Language.EN)
+
+    @Test fun brandsPageAr() = brandsPage(Language.AR)
+
+    /** The refurbished section: its own note, its departments counted, its own shelf, each card marked. */
+    private fun refurbishedSection(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "refurbished") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.note")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Tablet 11 inch"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("categories.allSub") + " · 4"), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("category.electronics") + " · 3")[0].assertExists()
+        assertTrue("each card says it is refurbished", compose.onAllNodesWithText(app.t("refurbished.badge")).fetchSemanticsNodes().size >= 2)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/138-refurbished-${language.code}.png")
+        // One department of it.
+        compose.onAllNodesWithText(app.t("category.electronics") + " · 3")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.inDepartment", "name" to app.t("category.electronics"))), timeoutMillis = 10_000)
+    }
+
+    @Test fun refurbishedSectionEn() = refurbishedSection(Language.EN)
+
+    @Test fun refurbishedSectionAr() = refurbishedSection(Language.AR)
+
+    /** Categories leads to the refurbished section while it holds something; the home page has its shelf. */
+    @Test fun theRefurbishedSectionIsReachedFromCategoriesAndHome() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "categories") }
+        swipeUntilComposed(app.t("refurbished.entryNote"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.entryNote")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("refurbished.entryNote"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.note")), timeoutMillis = 20_000)
+    }
+
+    @Test fun theHomePageHasARefurbishedShelf() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "home") }
+        compose.waitUntil(20_000) { app.home.catalogue is com.netlet.marketplace.app.LoadState.Loaded && app.home.refurbished.isNotEmpty() }
+        swipeUntilComposed(app.t("refurbished.shelfNote"))
+        compose.onAllNodesWithText(app.t("refurbished.shelfNote"))[0].assertExists()
     }
 
     @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")
