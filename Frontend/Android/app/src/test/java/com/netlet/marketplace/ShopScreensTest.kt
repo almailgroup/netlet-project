@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import com.netlet.marketplace.ui.Tab
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
@@ -1076,6 +1078,33 @@ class ShopScreensTest {
     @Test fun portalStandingOrdersEn() = standingOrders(Language.EN)
 
     @Test fun portalStandingOrdersAr() = standingOrders(Language.AR)
+
+    /**
+     * People: everybody with an account. Add with nothing typed says what is
+     * missing under each box and sends nothing; Make administrator asks first,
+     * and saying yes saves it.
+     */
+    private fun people(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/people") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.peopleCount", "count" to 5)), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.addToVendor")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/89-portal-people-${language.code}.png")
+        compose.onAllNodesWithText(app.t("admin.addMember"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.accountRequired")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.formNeedStore")), timeoutMillis = 20_000)
+        assertEquals("nothing was saved", 0, compose.onAllNodesWithText(app.t("admin.saved")).fetchSemanticsNodes().size)
+        swipeUntilComposed(app.t("admin.makeAdmin"))
+        compose.onAllNodesWithText(app.t("admin.makeAdmin"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.makeAdminBody")), timeoutMillis = 20_000)
+        compose.onNode(hasText(app.t("admin.makeAdmin")) and hasAnyAncestor(isDialog())).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalPeopleEn() = people(Language.EN)
+
+    @Test fun portalPeopleAr() = people(Language.AR)
 
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 

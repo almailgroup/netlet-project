@@ -241,6 +241,8 @@ sealed class PortalPage {
     data object Features : PortalPage()
     /** NetLet's standing orders: Subscribe & Save and Auto purchase, counted and run by hand (`/admin/subscriptions`). */
     data object Subscriptions : PortalPage()
+    /** Everybody with an account (`/admin/people`), `?q=` the one a press in the portal's search pointed at. */
+    data class People(val query: String? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -278,6 +280,7 @@ sealed class PortalPage {
                 "/admin/audit" -> Audit(query["vendor"]?.toIntOrNull()?.takeIf { it > 0 })
                 "/admin/features" -> Features
                 "/admin/subscriptions" -> Subscriptions
+                "/admin/people" -> People(query = query["q"]?.takeIf { it.isNotBlank() })
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
             }

@@ -439,6 +439,20 @@ class RecordingsDecodeTest {
         decode(api.runAutoPurchases)
     }
 
+    /** People: five accounts, the store's owner a member of it, and the four presses' answers. */
+    @Test fun thePeopleDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.PeopleApi
+        val page = decode(api.list)
+        assertEquals(5, page.total)
+        assertEquals("Noura Al-Sabah", page.rows.first { it.id == 2 }.shownName)
+        assertEquals("owner", page.rows.first { it.email == "vendor@acme.test" }.vendors.single().role)
+        assertEquals("admin", page.rows.first { it.id == 1 }.role)
+        decode(api.setAdmin)
+        decode(api.addToStore)
+        decode(api.removeFromStore)
+        decode(api.setGrant)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

@@ -2018,6 +2018,14 @@ those wait for the owner.
     has called in the last two hours, and its own "Run due now". Each run
     says what it did.
 
+241. **NetLet for Android: People.** Every account, searched by name,
+    email or number, with when each joined and last signed in and the
+    stores they belong to. NetLet's full administrators make or revoke an
+    administrator and grant the commission permission on its own, each
+    asked first where it takes something away; anybody with an account is
+    added to a store at a rank by email or mobile, and Add with nothing
+    typed says what is missing.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

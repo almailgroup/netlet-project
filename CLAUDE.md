@@ -15924,6 +15924,21 @@ calling only when it called within two hours (on Kuwait's clock), else that
 plans run daily, or that the tables are not pasted; each run's toast says
 what it placed, skipped and paused.
 
+**People is the iPhone's** (`PortalPeople.kt`, the iPhone's
+`PortalPeopleView`; `/admin/people`, `?q=` from the portal's search,
+`PortalPage.People`; `PeopleApi`, `model/People.kt`): how many accounts,
+adding somebody who already has one to a store at a rank by their email or
+Kuwaiti mobile (`AccountTyped`, `accountProblem` and `kuwaitMobile` on the
+shared tests' own cases, said under the box with Add, and a store that must
+be chosen), the search on the server after a pause, and each person with
+when they joined and last signed in, the stores they belong to (each taken
+off after a question) and, for a full administrator, Make or Revoke
+administrator behind a question and the one permission granted on its own,
+setting commission (giving it one press, taking it back asked first). The
+shop's owner reads that they stay an administrator, never a button the
+server would refuse. **A name is isolated once** (`shownName`): a number
+arrives isolated from `displayNumber`, and an email is wrapped as Latin.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
