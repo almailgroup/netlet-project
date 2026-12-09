@@ -84,9 +84,10 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
         !Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$").matches(email.trim()) -> app.t("auth.emailInvalid")
         else -> null
     }
+    val verdict = app.passwords.check(password)
     val passwordProblem = when {
-        register && password.length < 8 -> app.t("auth.passwordNeedsRules")
-        register && password.lowercase() in COMMON -> app.t("auth.passwordTooWeak")
+        register && com.netlet.marketplace.core.PasswordRules.Rule.LENGTH in verdict.unmet -> app.t("auth.passwordNeedsRules")
+        register && !verdict.acceptable -> app.t("auth.passwordTooWeak")
         !register && !byCode && password.isEmpty() -> app.t("auth.passwordRequired")
         else -> null
     }
@@ -192,7 +193,6 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
     }
 }
 
-private val COMMON = setOf("password", "passw0rd", "qwerty", "letmein", "welcome", "iloveyou", "admin", "administrator", "netlet", "kuwait", "123456", "12345678", "abc123", "monkey", "dragon", "football", "baseball", "sunshine")
 
 private suspend fun finish(app: AppModel, user: User, onDone: (User) -> Unit) {
     app.session.signedIn(user)

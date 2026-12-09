@@ -78,7 +78,13 @@ data class AccountRules(
 )
 
 @Serializable
-data class SharedRules(val account: AccountRules = AccountRules(), val maxLineQuantity: Int = 99)
+data class SharedRules(
+    val account: AccountRules = AccountRules(),
+    val maxLineQuantity: Int = 99,
+    /** `MIN_PASSWORD_LENGTH` and `COMMON_PASSWORDS`, the password floor's own (`Shared/auth/passwordStrength.ts`). */
+    val minPasswordLength: Int = 8,
+    val commonPasswords: List<String> = emptyList(),
+)
 
 class Reference(
     val departments: List<Department>,

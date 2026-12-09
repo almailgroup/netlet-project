@@ -1746,6 +1746,10 @@ themselves): clean but for one shift, below.
 206. **NetLet for Android: a grid's cards are one height a row.** A card
     beside a taller one (Notify me, or stars) stopped short; the pictures
     showed it, and a test that measured the two failed first.
+207. **NetLet for Android: the sign-up asks the server's password rule.**
+    It had its own copy, which took "Password123!" and left the server to
+    refuse it after the press; it is the shared rule now, on its own cases,
+    and a test typing that password failed on the old check first.
 
 ## Night of 18–19 November 2026
 

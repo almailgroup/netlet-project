@@ -42,6 +42,8 @@ class AppModel(
     val reminders = RemindersModel(client)
     val session = SessionModel(client, cart, saved, reminders) { settleReminder() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
+    /** The password floor, the server's own rule. */
+    val passwords = com.netlet.marketplace.core.PasswordRules(reference.rules.minPasswordLength, reference.rules.commonPasswords)
 
     /** A word in the shop's language, its `{placeholders}` filled. */
     fun t(key: String, vararg params: Pair<String, Any>): String =

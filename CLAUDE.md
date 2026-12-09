@@ -15295,6 +15295,14 @@ a shopper's own question, a reply, a product's name — put its "?" and its
 full stop at the wrong end ("?When will my order arrive"). A figure with a
 sign and a phone number are isolated as runs of their own.
 
+**The password floor is the server's own rule** (`PasswordRules` in
+`core/Password.kt`, `checkPassword` and `passwordAgainProblem` on their own
+cases, the floor and the list read from `rules.json`): the first sign-up held
+its own copy, eight characters and the list matched against the whole
+password, so it took "Password123!" and the server refused it after the press
+(`signUpRefusesACommonShapeBeforeThePress` failed on it). A common shape is
+its letters alone, a repeated character or a run of digits.
+
 **Every card in a grid's row is the row's height** (`ProductPair`, the
 website's and the iPhone's rule): a department, a search and Saved lay their
 products out in pairs spanning the grid's two columns, each pair at its

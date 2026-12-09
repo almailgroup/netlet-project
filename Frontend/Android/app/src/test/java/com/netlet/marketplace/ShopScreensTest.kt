@@ -3,6 +3,9 @@ package com.netlet.marketplace
 import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
+import com.netlet.marketplace.ui.Tab
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
@@ -208,6 +211,24 @@ class ShopScreensTest {
         val dates = compose.onNodeWithTag("card-227").fetchSemanticsNode().size.height
         val rice = compose.onNodeWithTag("card-228").fetchSemanticsNode().size.height
         assertEquals("the dates beside the sold-out rice", rice, dates)
+    }
+
+    /**
+     * Creating an account refuses a common shape by the server's own rule: the
+     * old sign-up matched its list against the whole password, so it took
+     * "Password123!" and the server refused it after the press.
+     */
+    @Test fun signUpRefusesACommonShapeBeforeThePress() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, Tab.PROFILE.route) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.modeRegister")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("auth.modeRegister")).performClick()
+        compose.waitForIdle()
+        val boxes = compose.onAllNodes(hasSetTextAction())
+        boxes[1].performTextInput("noura@example.com")
+        boxes[2].performTextInput("Password123!")
+        compose.onNodeWithText(app.t("auth.continue")).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.passwordTooWeak")), timeoutMillis = 5_000)
     }
 
     /** The product page's "Add to Frequently bought", for somebody signed in. */
