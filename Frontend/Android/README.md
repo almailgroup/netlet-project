@@ -41,4 +41,4 @@ Preferences, prices in another currency, asking a seller for a better
 price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, rating what arrived (with photos), and help
 from NetLet. The
 seller portal has begun: its front page, the orders desk, the products
-list and the stock page.
+list, the stock page and the product editor (details, photos, variants).

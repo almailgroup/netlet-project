@@ -71,6 +71,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Orders -> PortalOrders(go, page)
         is PortalPage.Products -> PortalProducts(go, page)
         is PortalPage.Stock -> PortalStock(go)
+        is PortalPage.Editor -> PortalProductEditor(go, page.productId)
     }
 }
 

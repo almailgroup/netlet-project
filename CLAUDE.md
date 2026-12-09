@@ -15485,6 +15485,32 @@ more for an owner (the bulk choice, the stock editors) draws it once
 `AppModel.seller` is read, so the screen test waits for the bulk choice
 before its picture.
 
+**A product opens in its editor** (`PortalProductEditor.kt`, the iPhone's
+`PortalProductEditorView`; `/admin/products/:id`, `PortalPage.Editor`): the
+status with View in shop and Publish or Move to draft (`setStatus`, which
+answers what the product became, so a store whose listings are checked says
+"sent for review"), why a was-price is not shown, the review's note, and
+three folding sections that each save their own fields alone — the details
+(both names, the department, both descriptions, the tags), the photos (each by
+its address with its words and kind, a video's poster, a row off after a
+question, a photo from the phone made ready by `PhotoPrep` and stored by
+`POST /api/media`) and the variants (name, SKU, price, was-price, member
+price, how it is sold and its step with the price per kilo or litre, its
+options, a pre-order allowance and its day on the phone's calendar, and its
+stock moved by a change and a reason). `ListingChecks` (`model/ProductEditing.kt`)
+is `productDraft.ts`, `stockMoves.ts`, `units.ts`, `membership.ts` and
+`variantOptions.ts` in Kotlin, tested on their own cases, and each problem is
+said under its box with the press; the units, stock reasons and option
+ceilings are `portal.json`'s `editor`, the ceilings `rules.json`'s `listing`
+(`EditorRules`, `ListingLimits`). The details, the gallery and a variant carry
+nulls the server needs said, so each input is built by hand
+(`PortalApi.detailsInput`, `galleryInput`, `variantInput`). Another store's
+product reads as not found. The photo fixes, the maker's pictures and the
+other sections (delivery and specifications, sizes, extras, tax, affiliates,
+commission, catalogues, views, condition, moving and deleting) follow; the
+saves' answers were recorded off a local server saving a store's product as
+it was (`.scratch/android-editor-record.mjs`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

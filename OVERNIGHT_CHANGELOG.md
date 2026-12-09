@@ -1839,6 +1839,15 @@ those wait for the owner.
     reason. Both read the same rules as the website and the iPhone. 214
     Android tests pass.
 
+217. **NetLet for Android: the product editor.** A product in the portal's
+    list opens its editor: its status with View in shop and Publish or Move
+    to draft, then its details, its photos (by address, or a photo from the
+    phone) and its variants (prices, member price, how it is sold, options,
+    pre-orders and stock moved with a reason), each section saving only its
+    own fields and saying any problem under its box before anything is
+    sent. The rules are the website's own, tested on its cases. 224
+    Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import com.netlet.marketplace.ui.Tab
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -296,6 +297,50 @@ class ShopScreensTest {
     @Test fun portalStockEn() = stockPage(Language.EN)
 
     @Test fun portalStockAr() = stockPage(Language.AR)
+
+    /**
+     * The product editor: a product pressed in the list opens it; a details
+     * Save with the name emptied says why under the box and sends nothing,
+     * and with the name back it saves; a variant's Save goes through.
+     */
+    private fun productEditor(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.bulkActions")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(if (language == Language.AR) "سماعة بلوتوث" else "Bluetooth speaker", substring = true)[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/48-portal-editor-${language.code}.png")
+        val name = compose.onAllNodesWithContentDescription(app.t("admin.fieldTitle"))[0]
+        name.performTextClearance()
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.newTitleRequired")), timeoutMillis = 20_000)
+        name.performTextInput("Linen shirt")
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+        assertEquals("the sentence leaves with the fix", 0, compose.onAllNodesWithText(app.t("admin.newTitleRequired")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun portalEditorEn() = productEditor(Language.EN)
+
+    @Test fun portalEditorAr() = productEditor(Language.AR)
+
+    /** A variant opened in the editor: its prices, options and stock, saved and moved. */
+    @Test fun portalEditorVariants() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/10") }
+        // The details start open and fill the screen; folded, the sections under them are in reach.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("admin.sectionDetails"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.variants")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("admin.variants"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.adjustStock")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/49-portal-variants-en.png")
+        compose.onAllNodesWithText(app.t("admin.adjustStock"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.stockUpdated", "count" to 6)), timeoutMillis = 20_000)
+    }
 
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 

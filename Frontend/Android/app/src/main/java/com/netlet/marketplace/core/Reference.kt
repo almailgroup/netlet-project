@@ -3,6 +3,7 @@ package com.netlet.marketplace.core
 import android.content.res.AssetManager
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /**
  * What both apps know about the shop that is not on the server: the
@@ -100,6 +101,8 @@ data class SharedRules(
     val commonPasswords: List<String> = emptyList(),
     /** How a photo is made ready on the phone before it goes up (`Shared/commerce/media.ts`). */
     val media: MediaRules = MediaRules(),
+    /** A listing's ceilings: its name, SKU, stock and photos (`productDraft.ts`). */
+    val listing: com.netlet.marketplace.model.ListingLimits = com.netlet.marketplace.model.ListingLimits(),
 )
 
 @Serializable
@@ -115,6 +118,8 @@ class Reference(
     val currency: CurrencyTable = CurrencyTable(),
     /** The portal's menu and permission model (`portal.json`). */
     val portal: com.netlet.marketplace.model.PortalRules = com.netlet.marketplace.model.PortalRules(),
+    /** The product editor's units, stock reasons and option ceilings (`portal.json`'s `editor`). */
+    val editor: com.netlet.marketplace.model.EditorRules = com.netlet.marketplace.model.EditorRules(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -141,6 +146,10 @@ class Reference(
                 rules = json.decodeFromString(text("rules.json")),
                 currency = runCatching { json.decodeFromString<CurrencyTable>(text("currency.json")) }.getOrDefault(CurrencyTable()),
                 portal = runCatching { com.netlet.marketplace.model.PortalRules.read(text("portal.json")) }.getOrDefault(com.netlet.marketplace.model.PortalRules()),
+                editor = runCatching {
+                    val block = json.parseToJsonElement(text("portal.json")).jsonObject["editor"]!!
+                    json.decodeFromJsonElement(com.netlet.marketplace.model.EditorRules.serializer(), block)
+                }.getOrDefault(com.netlet.marketplace.model.EditorRules()),
             )
         }
     }

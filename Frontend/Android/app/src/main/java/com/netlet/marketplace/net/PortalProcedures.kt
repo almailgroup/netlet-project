@@ -82,6 +82,73 @@ object PortalApi {
     /** A shelf's reorder point, or none: built by hand, since the client's JSON leaves a null out and the server needs it said. */
     val setReorderPoint = Procedure.mutation("inventory.variants.setReorderPoint", JsonElement.serializer(), com.netlet.marketplace.model.ReorderSaved.serializer())
 
+    // The product editor: each section saves its own fields alone.
+
+    @Serializable data class ProductStatus(val id: Int, val status: String)
+
+    /** One product to edit, or null for one this person may not open (another store's reads as not found). */
+    val editable = Procedure.query("inventory.products.get", RowIdInput.serializer(), com.netlet.marketplace.model.EditableProduct.serializer().nullable)
+    /** The details, the gallery and a variant carry nulls the server needs said ("clear this"), so each is built by hand. */
+    val updateDetails = Procedure.mutation("inventory.products.update", JsonElement.serializer(), JsonElement.serializer())
+    /** Publishing answers what the product became: "pending_review" for a store whose listings are checked first. */
+    val setStatus = Procedure.mutation("inventory.products.setStatus", ProductStatus.serializer(), String.serializer())
+    val setImages = Procedure.mutation("inventory.products.setImages", JsonElement.serializer(), JsonElement.serializer())
+    val saveVariant = Procedure.mutation("inventory.variants.save", JsonElement.serializer(), JsonElement.serializer())
+
+    @Serializable data class RowIdInput(val id: Int)
+
+    private fun text(value: String): JsonElement = value.trim().let { if (it.isEmpty()) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(it) }
+
+    fun detailsInput(id: Int, title: String, titleAr: String, description: String, descriptionAr: String, categoryId: Int?, tags: List<String>): JsonElement =
+        kotlinx.serialization.json.buildJsonObject {
+            put("id", kotlinx.serialization.json.JsonPrimitive(id))
+            put("title", kotlinx.serialization.json.JsonPrimitive(title.trim()))
+            put("titleAr", text(titleAr))
+            put("description", text(description))
+            put("descriptionAr", text(descriptionAr))
+            put("categoryId", categoryId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+            put("tags", kotlinx.serialization.json.JsonArray(tags.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+        }
+
+    /** The gallery whole: a blank row is left out, a video keeps its poster, a photo sends none. */
+    fun galleryInput(id: Int, images: List<com.netlet.marketplace.model.EditableProduct.Image>): JsonElement =
+        kotlinx.serialization.json.buildJsonObject {
+            put("id", kotlinx.serialization.json.JsonPrimitive(id))
+            put("images", kotlinx.serialization.json.JsonArray(images.filter { it.url.isNotBlank() }.map { image ->
+                kotlinx.serialization.json.buildJsonObject {
+                    put("url", kotlinx.serialization.json.JsonPrimitive(image.url.trim()))
+                    put("altText", text(image.altText.orEmpty()))
+                    put("kind", kotlinx.serialization.json.JsonPrimitive(image.kind))
+                    put("posterUrl", if (image.kind == "video") text(image.posterUrl.orEmpty()) else kotlinx.serialization.json.JsonNull)
+                }
+            }))
+        }
+
+    /**
+     * A variant written whole except its stock, which only moves by a delta
+     * with a reason. A new one (`id` null) is added at a price of nothing.
+     */
+    fun variantInput(
+        id: Int?, productId: Int, title: String, sku: String = "", price: String, compareAt: String = "",
+        unit: String? = null, step: Double? = null, preorder: Int? = null, releaseOn: String? = null, memberPrice: String = "",
+        options: Map<String, String>? = null,
+    ): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        id?.let { put("id", kotlinx.serialization.json.JsonPrimitive(it)) }
+        put("productId", kotlinx.serialization.json.JsonPrimitive(productId))
+        put("title", kotlinx.serialization.json.JsonPrimitive(title.trim()))
+        put("price", kotlinx.serialization.json.JsonPrimitive(price.trim()))
+        if (id != null) {
+            put("sku", text(sku))
+            put("compareAtPrice", text(compareAt))
+            put("memberPrice", text(memberPrice))
+            put("preorderReleaseAt", releaseOn?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        }
+        unit?.let { put("unit", kotlinx.serialization.json.JsonPrimitive(it)) }
+        step?.let { put("stepAmount", kotlinx.serialization.json.JsonPrimitive(it)) }
+        preorder?.let { put("preorderStock", kotlinx.serialization.json.JsonPrimitive(it)) }
+        options?.let { record -> put("options", kotlinx.serialization.json.JsonObject(record.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) })) }
+    }
+
     fun reorderInput(variantId: Int, lowStockAt: Int?): JsonElement = kotlinx.serialization.json.buildJsonObject {
         put("variantId", kotlinx.serialization.json.JsonPrimitive(variantId))
         put("lowStockAt", lowStockAt?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)

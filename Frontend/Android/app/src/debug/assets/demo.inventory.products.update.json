@@ -1,0 +1,104 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 24,
+        "vendorId": 35,
+        "categoryId": null,
+        "handle": "laptop-stand",
+        "title": "Laptop stand",
+        "titleAr": null,
+        "description": "An aluminium stand.",
+        "descriptionAr": "حامل حاسوب محمول. وصف المنتج.",
+        "status": "published",
+        "reviewNote": "lamp",
+        "tags": [],
+        "commissionPercent": null,
+        "commissionFixed": "99999999.999",
+        "acceptsOffers": null,
+        "affiliatePercent": "2.00",
+        "deliverySpeed": null,
+        "sizeClass": null,
+        "attributes": [
+          {
+            "key": "hawalli",
+            "label": "Hello there",
+            "value": "electronics",
+            "namespace": "electronics"
+          }
+        ],
+        "sizeChart": null,
+        "createdAt": "2026-11-29T18:39:14.438Z",
+        "updatedAt": "2026-12-09T13:26:24.548Z",
+        "variants": [
+          {
+            "id": 31,
+            "productId": 24,
+            "sku": "LAPTOP-STA-0",
+            "title": "Default",
+            "price": "9.900",
+            "compareAtPrice": null,
+            "stock": 13,
+            "lowStockAt": 5,
+            "preorderStock": 0,
+            "preorderReleaseAt": null,
+            "centreId": null,
+            "memberPrice": null,
+            "unit": "each",
+            "stepAmount": "1.000",
+            "options": {},
+            "position": 0,
+            "createdAt": "2026-11-29T18:39:14.440Z",
+            "updatedAt": "2026-11-29T18:40:40.659Z"
+          }
+        ],
+        "images": [
+          {
+            "id": 47,
+            "productId": 24,
+            "url": "/media/e9731104527ffbb45f91878c4b7dd513.jpg",
+            "altText": "Laptop stand",
+            "position": 9,
+            "kind": "image",
+            "posterUrl": null,
+            "createdAt": "2026-11-29T18:39:14.443Z"
+          },
+          {
+            "id": 48,
+            "productId": 24,
+            "url": "/media/876a6924edba96e4907f133ef428207f.jpg",
+            "altText": "Laptop stand",
+            "position": 10,
+            "kind": "image",
+            "posterUrl": null,
+            "createdAt": "2026-11-29T18:39:14.448Z"
+          }
+        ],
+        "addons": [],
+        "offerHidden": null
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "updatedAt": [
+            "Date"
+          ],
+          "variants.0.createdAt": [
+            "Date"
+          ],
+          "variants.0.updatedAt": [
+            "Date"
+          ],
+          "images.0.createdAt": [
+            "Date"
+          ],
+          "images.1.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

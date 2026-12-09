@@ -198,7 +198,7 @@ fun PortalProducts(go: Go, start: PortalPage.Products) {
                         Text(words, style = inter(13.sp, 400, Brand.muted))
                     }
                     items(list.rows, key = { it.id }) { row ->
-                        ProductRow(row, selecting, row.id in chosen, arabic, showStore = app.seller?.kind == "admin") {
+                        ProductRow(row, selecting, row.id in chosen, arabic, showStore = app.seller?.kind == "admin", open = { go.portal("/admin/products/${row.id}") }) {
                             chosen = if (row.id in chosen) chosen - row.id else chosen + row.id
                         }
                     }
@@ -307,10 +307,11 @@ private fun BulkQuestion(action: String, count: Int, onCancel: () -> Unit, run: 
 }
 
 @Composable
-private fun ProductRow(row: SellerProduct, selecting: Boolean, ticked: Boolean, arabic: Boolean, showStore: Boolean, toggle: () -> Unit) {
+private fun ProductRow(row: SellerProduct, selecting: Boolean, ticked: Boolean, arabic: Boolean, showStore: Boolean, open: () -> Unit, toggle: () -> Unit) {
     val app = LocalApp.current
     Row(
-        PortalCard.padding(10.dp),
+        // A press on the row opens its editor; while choosing several, it chooses this one.
+        PortalCard.clickable { if (selecting) toggle() else open() }.padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

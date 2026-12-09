@@ -154,6 +154,8 @@ sealed class PortalPage {
     data class Products(val vendorId: Int? = null, val query: String? = null) : PortalPage()
     /** What has run out or is running low, and what came in. */
     data object Stock : PortalPage()
+    /** One product's editor (`/admin/products/:id`). */
+    data class Editor(val productId: Int) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -170,7 +172,7 @@ sealed class PortalPage {
                 )
                 "/admin/products" -> Products(vendorId = query["vendor"]?.toIntOrNull(), query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/stock" -> Stock
-                else -> null
+                else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }
     }
