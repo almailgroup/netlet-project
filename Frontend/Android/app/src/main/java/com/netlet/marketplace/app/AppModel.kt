@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.netlet.marketplace.core.CurrencyTable
 import com.netlet.marketplace.core.Language
 import com.netlet.marketplace.core.Money
 import com.netlet.marketplace.core.Phrasebook
@@ -52,7 +53,54 @@ class AppModel(
     /** A word whose params arrived as a map: a notice's. */
     fun said(key: String, params: Map<String, String>): String = book.text(key, language, params)
 
+    /** A record's price — an order, a receipt, checkout's figures: dinars, always. */
     fun money(value: Money): String = value.formatted(language)
+
+    /** The currency prices are read in on the shopping screens; dinars until the shopper chooses another. */
+    var currency by mutableStateOf(
+        prefs.getString(CURRENCY_KEY, null)?.takeIf { reference.currency.knows(it) } ?: CurrencyTable.SHOP,
+    )
+        private set
+
+    /** The day's rates over the reference table's, once read. */
+    private var rates by mutableStateOf(reference.currency.rates)
+
+    /**
+     * A price on a shopping screen: dinars as they are, or — once the shopper
+     * reads prices in another currency — converted at the day's rate and
+     * marked "≈", since it is not what is charged. The web's `useMoney`, the
+     * iPhone's `LanguageSettings.price`.
+     */
+    fun price(value: Money): String {
+        if (currency == CurrencyTable.SHOP || value.currencyCode != CurrencyTable.SHOP) return value.formatted(language)
+        val converted = reference.currency.convert(value.fils, currency, rates) ?: return value.formatted(language)
+        val written = reference.currency.format(converted, currency, language)
+        // Nothing is nothing in any currency: no "≈" on a zero.
+        return if (value.isZero) written else "≈ $written"
+    }
+
+    init {
+        refreshRates()
+    }
+
+    /** An amount taken off, its minus on the figure: "≈ −$3.10", never "−≈ $3.10". */
+    fun priceOff(value: Money): String = price(value).let { if (it.startsWith("≈ ")) "≈ −" + it.removePrefix("≈ ") else "−$it" }
+
+    fun chooseCurrency(code: String) {
+        if (!reference.currency.knows(code) || code == currency) return
+        currency = code
+        prefs.edit().putString(CURRENCY_KEY, code).apply()
+        refreshRates()
+    }
+
+    /** Reads the day's rates while a currency other than the dinar is chosen. */
+    fun refreshRates() {
+        if (currency == CurrencyTable.SHOP) return
+        scope.launch {
+            val answer = runCatching { client.call(com.netlet.marketplace.net.Api.currencyRates) }.getOrNull() ?: return@launch
+            rates = rates + answer.rates.filterValues { it > 0 && it.isFinite() }
+        }
+    }
 
     /** The toast at the top of the screen, under the header (the website's rule): one at a time, gone after a moment. */
     var toastText by mutableStateOf<String?>(null)
@@ -97,6 +145,7 @@ class AppModel(
 
     companion object {
         const val LANGUAGE_KEY = "netlet.language"
+        const val CURRENCY_KEY = "netlet.currency"
         const val TOAST_MS = 3200L
     }
 }

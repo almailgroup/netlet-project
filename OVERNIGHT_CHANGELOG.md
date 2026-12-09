@@ -1756,6 +1756,12 @@ themselves): clean but for one shift, below.
     resets it by an emailed code when the current one is forgotten, lets an
     Apple, Google or phone account set one, and deletes the account after
     naming what goes and anything in the way.
+209. **NetLet for Android: prices in another currency.** A Currency row
+    under the language (the account page, Preferences, the guest's form)
+    offers the dinar, the dollar, the pound, the euro and the Gulf's; the
+    shop's prices then read "≈" in that currency at the day's rate, the cart
+    says what is paid in dinars under its total, and checkout keeps dinars
+    with the estimate under them. Orders and receipts stay in dinars.
 
 ## Night of 18–19 November 2026
 

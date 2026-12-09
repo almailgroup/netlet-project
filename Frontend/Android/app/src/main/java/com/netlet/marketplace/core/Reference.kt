@@ -92,6 +92,8 @@ class Reference(
     val tabIcons: TabIcons,
     val kuwait: com.netlet.marketplace.model.Kuwait,
     val rules: SharedRules = SharedRules(),
+    /** The display currencies and their reference rates (`currency.json`). */
+    val currency: CurrencyTable = CurrencyTable(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -116,6 +118,7 @@ class Reference(
                 tabIcons = json.decodeFromString(text("tabIcons.json")),
                 kuwait = json.decodeFromString(text("kuwait.json")),
                 rules = json.decodeFromString(text("rules.json")),
+                currency = runCatching { json.decodeFromString<CurrencyTable>(text("currency.json")) }.getOrDefault(CurrencyTable()),
             )
         }
     }

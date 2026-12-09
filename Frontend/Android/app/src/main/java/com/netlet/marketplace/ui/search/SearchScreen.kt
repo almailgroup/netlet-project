@@ -189,7 +189,7 @@ private fun Suggestions(go: Go, term: String, answer: SearchResult?, onSubmit: (
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(product.title, style = inter(14.sp, 500, Brand.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(app.money(product.priceRange.min), style = inter(13.sp, 600, Brand.body))
+                    Text(app.price(product.priceRange.min), style = inter(13.sp, 600, Brand.body))
                 }
             }
         }

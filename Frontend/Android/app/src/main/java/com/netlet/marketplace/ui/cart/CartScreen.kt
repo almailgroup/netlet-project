@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.core.CurrencyTable
 import com.netlet.marketplace.core.Money
 import com.netlet.marketplace.model.Cart
 import com.netlet.marketplace.model.CartItem
@@ -109,7 +110,7 @@ private fun Line(line: CartItem, go: Go) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(line.title(app.language), style = inter(14.sp, 500, Brand.ink), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { go.product(line.productHandle) })
             line.variantLabel?.let { Text(it, style = inter(12.sp, 400, Brand.muted)) }
-            Text(app.money(line.lineTotal), style = inter(15.sp, 700, Brand.ink))
+            Text(app.price(line.lineTotal), style = inter(15.sp, 700, Brand.ink))
             Stepper(line.quantity, (line.maxQuantity ?: 99).coerceAtLeast(line.quantity)) { next ->
                 scope.launch {
                     val done = app.cart.setQuantity(line.lineId, next)
@@ -128,19 +129,27 @@ private fun Summary(cart: Cart, syncing: Boolean) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SummaryRow(app.t("cart.subtotal"), app.money(cart.subtotal))
-        cart.codeDiscount?.takeIf { it.fils > 0 }?.let { SummaryRow(app.t("checkout.discountRow"), "−" + app.money(it), free = true) }
+        SummaryRow(app.t("cart.subtotal"), app.price(cart.subtotal))
+        cart.codeDiscount?.takeIf { it.fils > 0 }?.let { SummaryRow(app.t("checkout.discountRow"), app.priceOff(it), free = true) }
         val delivery = cart.delivery.total
-        SummaryRow(app.t("cart.delivery"), if (delivery.fils == 0L) app.t("cart.deliveryFree") else app.money(delivery), free = delivery.fils == 0L, faint = syncing)
+        SummaryRow(app.t("cart.delivery"), if (delivery.fils == 0L) app.t("cart.deliveryFree") else app.price(delivery), free = delivery.fils == 0L, faint = syncing)
         val tax = cart.tax
         SummaryRow(
             if (tax != null) app.t("summary.tax", "rate" to "${tax.ratePercent}%") else app.t("summary.taxNone"),
             // No tax is said as KWD 0.000, the summary's rule, never a bare "KWD 0".
-            (tax?.amount ?: Money.ZERO).exact(app.language),
+            (tax?.amount ?: Money.ZERO).let { if (app.currency == CurrencyTable.SHOP) it.exact(app.language) else app.price(it) },
             faint = syncing,
         )
         Spacer(Modifier.size(2.dp))
-        SummaryRow(app.t("cart.total"), app.money(cart.total), bold = true, faint = syncing)
+        SummaryRow(app.t("cart.total"), app.price(cart.total), bold = true, faint = syncing)
+        // Read in another currency, the cart still says what is paid: dinars.
+        if (app.currency != CurrencyTable.SHOP) {
+            Text(
+                app.t("currency.paidInDinars", "amount" to cart.total.formatted(app.language)),
+                style = inter(12.sp, 600, Brand.navy),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

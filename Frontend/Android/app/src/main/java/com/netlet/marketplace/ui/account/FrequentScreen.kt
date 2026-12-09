@@ -227,7 +227,7 @@ private fun FrequentRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, style = inter(15.sp, 700, if (item.product == null) Brand.muted else Brand.navy), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 variant?.let { v ->
-                    val price = app.money(v.price)
+                    val price = app.price(v.price)
                     Text(if (v.title.isBlank() || v.title == "Default") price else "${v.title} · $price", style = inter(13.sp, 400, Brand.muted))
                 }
                 when {
@@ -317,7 +317,7 @@ private fun FrequentSuggestions(entries: List<FrequentSuggestion>, onChanged: ()
                 val line = buildList {
                     variant?.let { v ->
                         if (v.title.isNotBlank() && v.title != "Default") add(v.title)
-                        add(app.money(v.price))
+                        add(app.price(v.price))
                     }
                     add(app.t("frequent.boughtTimes", "count" to entry.timesBought))
                 }.joinToString(" · ")

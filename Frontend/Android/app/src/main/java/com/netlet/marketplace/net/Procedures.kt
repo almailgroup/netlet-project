@@ -68,6 +68,8 @@ object Api {
         "commerce.subcategoryCounts",
         MapSerializer(String.serializer(), MapSerializer(String.serializer(), Int.serializer())),
     )
+    /** The day's rates for the display currency; the reference table stands until they come, and when they do not. */
+    val currencyRates = Procedure.query("commerce.currencyRates", com.netlet.marketplace.core.CurrencyRates.serializer())
     val stores = Procedure.query("commerce.stores", StoreList.serializer(), ListSerializer(StoreCard.serializer()))
     val search = Procedure.query("search.products", Search.serializer(), SearchResult.serializer())
 

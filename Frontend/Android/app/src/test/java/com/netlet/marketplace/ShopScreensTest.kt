@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.onNodeWithTag
@@ -52,11 +53,12 @@ class ShopScreensTest {
      */
     @get:Rule val compose = createComposeRule(effectContext = kotlinx.coroutines.test.StandardTestDispatcher())
 
-    private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList()): AppModel {
+    private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null): AppModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE)
         prefs.edit().clear().putString(AppModel.LANGUAGE_KEY, language.code).apply()
         if (withBag) prefs.edit().putString(CartModel.KEY, "demo-bag").apply()
+        currency?.let { prefs.edit().putString(AppModel.CURRENCY_KEY, it).apply() }
         if (viewed.isNotEmpty()) {
             val now = System.currentTimeMillis()
             prefs.edit().putString(ViewedModel.KEY, viewed.mapIndexed { index, id -> "{\"id\":\"$id\",\"at\":${now - index * 60_000}}" }.joinToString(",", "[", "]")).apply()
@@ -64,8 +66,8 @@ class ShopScreensTest {
         return NetLetApplication.makeModel(context, demo = true, variant = variant)
     }
 
-    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), waitText: ((AppModel) -> String)? = null) {
-        val app = model(language, withBag, variant, viewed)
+    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null, waitText: ((AppModel) -> String)? = null) {
+        val app = model(language, withBag, variant, viewed, currency)
         compose.setContent { NetLetApp(app, start) }
         try {
             compose.waitUntilAtLeastOneExists(hasText(waitText?.invoke(app) ?: app.t(waitFor), substring = true), timeoutMillis = 20_000)
@@ -101,6 +103,11 @@ class ShopScreensTest {
     @Test fun cartEn() = shoot("06-cart", Language.EN, "cart", "cart.subtotal", withBag = true)
 
     @Test fun cartAr() = shoot("06-cart", Language.AR, "cart", "cart.subtotal", withBag = true)
+
+    /** Read in dollars, the cart converts and still says what is paid in dinars. */
+    @Test fun cartInDollarsEn() = shoot("06b-cart-usd", Language.EN, "cart", "", withBag = true, currency = "USD") { it.t("currency.paidInDinars", "amount" to "").trim() }
+
+    @Test fun cartInDollarsAr() = shoot("06b-cart-usd", Language.AR, "cart", "", withBag = true, currency = "USD") { it.t("currency.paidInDinars", "amount" to "").trim() }
 
     @Test fun emptyCartEn() = shoot("07-cart-empty", Language.EN, "cart", "cart.empty")
 
@@ -230,6 +237,20 @@ class ShopScreensTest {
         boxes[2].performTextInput("Password123!")
         compose.onNodeWithText(app.t("auth.continue")).performClick()
         compose.waitUntilAtLeastOneExists(hasText(app.t("auth.passwordTooWeak")), timeoutMillis = 5_000)
+    }
+
+    /** Preferences' currency: the row opens the list with the feed's credit, and a choice is the shop's at once. */
+    @Test fun aCurrencyIsChosenFromPreferences() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "preferences") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("currency.title")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("currency.title"))
+        compose.onNodeWithContentDescription(app.t("currency.title"), substring = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("currency.source")), timeoutMillis = 5_000)
+        compose.onNodeWithText("Euro (EUR)").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("EUR", app.currency)
+        org.junit.Assert.assertTrue(app.price(com.netlet.marketplace.core.Money(10_000)).startsWith("≈ "))
     }
 
     /** "Your profile"'s password: Change opens the three boxes and the meter; Change password says what is missing under each. */

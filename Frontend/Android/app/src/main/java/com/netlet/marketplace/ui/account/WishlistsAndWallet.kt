@@ -179,7 +179,7 @@ fun WishlistScreen(go: Go, id: Int) {
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(name, style = inter(15.sp, 600, Brand.ink), maxLines = 2)
-                            product?.let { Text(app.money(it.priceRange.min), style = inter(15.sp, 700, Brand.ink)) }
+                            product?.let { Text(app.price(it.priceRange.min), style = inter(15.sp, 700, Brand.ink)) }
                             entry.note?.let { Text(it, style = inter(13.sp, 400, Brand.body)) }
                             TextButton({ removing = entry to name }, contentPadding = PaddingValues(0.dp)) {
                                 Text(app.t("wish.removeConfirm"), style = inter(14.sp, 600, Brand.danger))
@@ -443,5 +443,6 @@ fun PreferencesScreen(go: Go) {
         }
         Text(app.t("prefs.thisDevice"), style = inter(18.sp, 700, Brand.ink), modifier = Modifier.padding(top = 6.dp).semantics { heading() })
         LanguageCard()
+        CurrencyCard()
     }
 }

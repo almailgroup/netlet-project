@@ -61,6 +61,13 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import com.netlet.marketplace.core.CurrencyTable
 
 /** The Profile tab: the sign-in for a guest, the account for somebody signed in. */
 @Composable
@@ -71,6 +78,7 @@ fun ProfileTab(go: Go) {
         SessionModel.State.SignedOut -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = TAB_BAR_ROOM)) {
             AuthScreen()
             LanguageCard(Modifier.padding(horizontal = 16.dp))
+            CurrencyCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
         }
         SessionModel.State.Unreachable -> {
             val scope = rememberCoroutineScope()
@@ -124,6 +132,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("account.sectionProfile"), last = true) { go.profileDetails() }
         }
         LanguageCard()
+        CurrencyCard()
         Row(Panel.clickable { asking = true }) {
             Text(app.t("header.signOut"), style = inter(16.sp, 600, Brand.danger))
         }
@@ -163,6 +172,50 @@ fun LanguageCard(modifier: Modifier = Modifier) {
     Row(modifier.then(Panel), verticalAlignment = Alignment.CenterVertically) {
         Text(app.t("header.changeLanguage"), style = inter(15.sp, 500, Brand.ink), modifier = Modifier.weight(1f))
         OutlineButton(app.t("header.language")) { app.choose(app.language.other) }
+    }
+}
+
+/**
+ * The currency prices are read in, on the owner's word: the dinar, the US
+ * dollar, the pound, the euro and the Gulf's, each named by the phone in the
+ * page's language — the web's `CurrencySelect`, the iPhone's `CurrencyRow`.
+ * The row is its name and the choice alone; the credit the rates' feed asks
+ * for heads the list the choice opens.
+ */
+@Composable
+fun CurrencyCard(modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    var open by remember { mutableStateOf(false) }
+    val table = app.reference.currency
+    Row(modifier.then(Panel), verticalAlignment = Alignment.CenterVertically) {
+        Text(app.t("currency.title"), style = inter(15.sp, 500, Brand.ink), modifier = Modifier.weight(1f))
+        Box {
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Brand.tint).clickable { open = true }
+                    .semantics { contentDescription = app.t("currency.title") + ", " + CurrencyTable.name(app.currency, app.language) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("\u2066${app.currency}\u2069", style = inter(15.sp, 600, Brand.ink))
+                Text(" ▾", style = inter(12.sp, 600, Brand.muted))
+            }
+            DropdownMenu(open, onDismissRequest = { open = false }, containerColor = Brand.surface) {
+                Text(
+                    app.t("currency.source"),
+                    style = inter(12.sp, 400, Brand.muted),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 280.dp),
+                )
+                for (code in table.currencies) {
+                    val chosen = code == app.currency
+                    DropdownMenuItem(
+                        text = { Text(CurrencyTable.name(code, app.language), style = inter(15.sp, if (chosen) 700 else 400, Brand.ink)) },
+                        trailingIcon = if (chosen) ({ Text("✓", style = inter(15.sp, 700, Brand.navy)) }) else null,
+                        onClick = { open = false; app.chooseCurrency(code) },
+                        modifier = Modifier.semantics { selected = chosen },
+                    )
+                }
+            }
+        }
     }
 }
 

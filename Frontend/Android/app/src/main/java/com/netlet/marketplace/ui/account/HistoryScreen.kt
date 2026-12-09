@@ -183,7 +183,7 @@ private fun HistoryRow(product: Product, chosen: Boolean, onChoose: (Boolean) ->
             RemotePhoto(product.images.firstOrNull()?.url, null, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(product.title, style = inter(14.sp, 700, Brand.navy), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(app.money(product.priceRange.min), style = inter(13.sp, 400, Brand.muted))
+                Text(app.price(product.priceRange.min), style = inter(13.sp, 400, Brand.muted))
             }
         }
         TextButton(onRemove, Modifier.semantics { contentDescription = app.t("history.remove", "name" to product.title) }) {

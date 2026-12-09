@@ -128,10 +128,10 @@ fun PriceLine(variant: ProductVariant?, fallback: com.netlet.marketplace.core.Mo
     val app = LocalApp.current
     val price = variant?.price ?: fallback
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(app.money(price), style = inter(size.sp, 700, Brand.ink))
+        Text(app.price(price), style = inter(size.sp, 700, Brand.ink))
         val was = variant?.compareAtPrice?.takeIf { it > price }
         if (was != null) {
-            Text(app.money(was), style = inter((size - 4).sp, 400, Brand.muted).copy(textDecoration = TextDecoration.LineThrough))
+            Text(app.price(was), style = inter((size - 4).sp, 400, Brand.muted).copy(textDecoration = TextDecoration.LineThrough))
         }
     }
 }

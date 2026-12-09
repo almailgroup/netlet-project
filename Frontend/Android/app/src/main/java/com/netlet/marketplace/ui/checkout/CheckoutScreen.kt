@@ -175,6 +175,14 @@ fun CheckoutScreen(go: Go) {
             SumRow(app.t("cart.delivery"), if (cart.delivery.total.fils == 0L) app.t("cart.deliveryFree") else app.money(cart.delivery.total))
             SumRow(cart.tax?.let { app.t("summary.tax", "rate" to "${it.ratePercent}%") } ?: app.t("summary.taxNone"), (cart.tax?.amount ?: com.netlet.marketplace.core.Money.ZERO).exact(app.language))
             SumRow(app.t("cart.total"), app.money(cart.total), bold = true)
+            // Read in another currency: the total in it, marked as the
+            // estimate it is — the dinars above are what is collected.
+            if (app.currency != com.netlet.marketplace.core.CurrencyTable.SHOP) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    Text(app.price(cart.total), style = inter(13.sp, 600, Brand.muted))
+                    Text(app.t("currency.chargedNote"), style = inter(12.sp, 400, Brand.muted))
+                }
+            }
         }
         val blocker = when {
             inUse == null -> app.t("checkout.needAddressChoice")

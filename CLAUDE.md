@@ -15336,6 +15336,22 @@ under the screen tests' queued dispatcher never marked one — Home,
 Categories, Deals and the cart had no pill in any picture, which only the
 pictures showed. `TabBarTest` asks each page's tab to be the one selected.
 
+**Prices can be read in another currency, as on the web and the iPhone**
+(`core/DisplayCurrency.kt`, `CurrencyTable` from the exported
+`currency.json`; `AppModel.price`). A Currency row under the language on the
+account page, Preferences and the guest's form opens the nine currencies,
+each named by ICU in the page's language, under the rates' feed's credit;
+the choice is kept on the phone (`netlet.currency`, the iPhone's key), and
+the day's rates (`commerce.currencyRates`) are read over the reference table
+while another currency is chosen. **`price()` converts and `money()` never
+does**: the shop's screens (a card, the product page, search, Saved, the
+history, Frequently bought, the cart) draw `price`, marked "≈" except on a
+zero, with an amount taken off as "≈ −$3.10"; an order, a receipt and
+checkout's figures draw `money`, dinars always. The cart says what is paid
+under its total ("What you pay: KWD 9.300"), and checkout keeps the dinar
+total with the converted one and `currency.chargedNote` under it.
+`CurrencyTableTest` holds `currency.ts`'s own conversion cases.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
