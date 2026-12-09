@@ -14775,7 +14775,10 @@ decimal (51.1) where the departments' are whole, and the model read both as
 representable" — read the shared rule's rounding, not the field's name. And
 **an Apple class is read from its headers, not remembered**: the catalogues'
 first build asked `PDFDocument.isUnlocked`, which does not exist (it is
-`isLocked`), and lost that push's TestFlight build. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
+`isLocked`), and lost that push's TestFlight build. So did a colour named
+on the wrong enum (`Brand.peach`, which is `Calm`'s): `swiftColourNames.test.ts`
+holds every `Brand.`, `Calm.` and `PortalLook.` name to one that enum
+declares. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
 `XCUIElementQuery` is handed `app.buttons.matching(NSPredicate(format: "label == %@", name))`,
 and `.firstMatch` is asked of a query — the Categories glide's first push
 lost its build to the first. And **a modifier never follows an `if`**: a

@@ -1656,6 +1656,12 @@ themselves): clean but for one shift, below.
     direction; it is drawn left to right now, with a test that fails without
     it. Walked at 320, 390 and 1440 in both languages, including a 4.5 MB
     file read in parts; axe clean, no sideways scroll.
+194. **The iPhone build for 192 and 193 did not compile**: the delivery
+    companies' page named a colour, `Brand.peach`, that is the sign-in's
+    (`Calm.peach`), and the Mac refused the build, so nothing reached
+    TestFlight. Fixed, and `swiftColourNames.test.ts` now holds every
+    `Brand.x`, `Calm.x` and `PortalLook.x` in the app to a colour that enum
+    declares; it failed on that line before the fix.
 
 ## Night of 18–19 November 2026
 

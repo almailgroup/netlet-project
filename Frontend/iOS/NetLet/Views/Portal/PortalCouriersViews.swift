@@ -587,9 +587,9 @@ private struct CourierDriversSection: View {
         HStack(spacing: 10) {
             Text(String((member.name?.isEmpty == false ? member.name! : member.shownName).prefix(1)).uppercased())
                 .font(.inter(15, .heavy))
-                .foregroundStyle(Brand.deepNavy)
+                .foregroundStyle(Calm.peachInk)
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(Brand.peach))
+                .background(Circle().fill(Calm.peach))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 if let name = member.name, !name.isEmpty { Text(name).font(.inter(14, .semibold)).foregroundStyle(Brand.ink) }
