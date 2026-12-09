@@ -399,6 +399,23 @@ class RecordingsDecodeTest {
         decode(desk.removeStoreDocument, "demo.storeDocuments.remove.json")
     }
 
+    /** A store's own set, a set another store asked of it, and NetLet's list across stores. */
+    @Test fun theBundlesRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        val own = decode(desk.bundles, "demo.inventory.bundles.list.shopper.json").single()
+        assertEquals("recorded off the local server, named as the demo's own store", 2, own.vendorId)
+        assertTrue("the shop quotes the sum of the shares, never over the figure typed", own.bundlePrice.fils <= 25_000 && own.bundlePrice.fils > 24_990)
+        assertTrue(own.separately.fils > own.bundlePrice.fils)
+        val asked = decode(desk.bundlesAsked, "demo.inventory.bundles.asked.shopper.json").single()
+        assertEquals("waiting", asked.myState)
+        assertTrue(asked.members.any { it.vendorId == 2 && it.bundleUnitPrice != null })
+        assertEquals(listOf(2), asked.agreement?.asked?.map { it.vendorId })
+        assertTrue(decode(desk.bundles, "demo.inventory.bundles.list.admin.json").any { it.crossVendor })
+        decode(desk.answerBundle, "demo.inventory.bundles.answer.json")
+        decode(desk.setBundleActive, "demo.inventory.bundles.setActive.json")
+        decode(desk.saveBundle, "demo.inventory.bundles.save.json")
+    }
+
     /** How often a store's products were opened, its own and NetLet's across stores. */
     @Test fun theProductViewsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi

@@ -75,6 +75,8 @@ class PortalRules(
     val settlementCardMax: Int = 3,
     /** The longest bank reference a transfer takes. */
     val maxBankReference: Int = 80,
+    /** The longest words a store gives with its answer to a set (`BUNDLE_NOTE_MAX`). */
+    val bundleNoteMax: Int = 500,
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -149,6 +151,7 @@ class PortalRules(
                 settlementCardMin = ((root["settlement"] as? JsonObject)?.get("cardMin") as? JsonPrimitive)?.intOrNull ?: 1,
                 settlementCardMax = ((root["settlement"] as? JsonObject)?.get("cardMax") as? JsonPrimitive)?.intOrNull ?: 3,
                 maxBankReference = (root["maxBankReference"] as? JsonPrimitive)?.intOrNull ?: 80,
+                bundleNoteMax = ((root["bundles"] as? JsonObject)?.get("noteMax") as? JsonPrimitive)?.intOrNull ?: 500,
             )
         }
     }
@@ -191,6 +194,7 @@ sealed class PortalPage {
 
     /** How often the store's products were opened, and whether people bought. */
     data object Views : PortalPage()
+    data object Bundles : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -216,6 +220,7 @@ sealed class PortalPage {
                 "/admin/payment-methods" -> PaymentMethods
                 "/admin/store-documents" -> StoreDocuments
                 "/admin/views" -> Views
+                "/admin/bundles" -> Bundles
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

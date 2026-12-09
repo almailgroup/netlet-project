@@ -1,0 +1,68 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 2,
+          "name": "Cosy morning set",
+          "nameAr": null,
+          "vendorId": 34,
+          "bundlePrice": "28.999",
+          "active": true,
+          "ownerName": "Acme Home",
+          "ownerNameAr": "أكمي للمنزل",
+          "agreement": {
+            "asked": [
+              {
+                "vendorId": 2,
+                "vendorName": "Acme Electronics",
+                "vendorNameAr": "أكمي للإلكترونيات",
+                "state": "waiting",
+                "note": null,
+                "decidedAt": null
+              }
+            ],
+            "agreed": false,
+            "declined": false
+          },
+          "members": [
+            {
+              "variantId": 8,
+              "vendorId": 34,
+              "quantity": 1,
+              "unitPrice": "9.500",
+              "productHandle": "cushion-set",
+              "productTitle": "Cushion set",
+              "productTitleAr": "طقم وسائد",
+              "variantTitle": "Default",
+              "vendorName": "Acme Home",
+              "vendorNameAr": "أكمي للمنزل",
+              "availableForSale": true,
+              "bundleUnitPrice": "8.746",
+              "lineTotal": "8.746"
+            },
+            {
+              "variantId": 7,
+              "vendorId": 2,
+              "quantity": 1,
+              "unitPrice": "22.000",
+              "productHandle": "coffee-maker",
+              "productTitle": "Coffee maker",
+              "productTitleAr": "صانعة قهوة",
+              "variantTitle": "Default",
+              "vendorName": "Acme Electronics",
+              "vendorNameAr": "أكمي للإلكترونيات",
+              "availableForSale": true,
+              "bundleUnitPrice": "20.253",
+              "lineTotal": "20.253"
+            }
+          ],
+          "separately": "31.500",
+          "saving": "2.501",
+          "crossVendor": true,
+          "myState": "waiting"
+        }
+      ]
+    }
+  }
+}

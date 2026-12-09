@@ -1,0 +1,117 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 2,
+          "name": "Cosy morning set",
+          "nameAr": null,
+          "vendorId": 34,
+          "bundlePrice": "28.999",
+          "active": true,
+          "ownerName": "Acme Home",
+          "ownerNameAr": "أكمي للمنزل",
+          "agreement": {
+            "asked": [
+              {
+                "vendorId": 2,
+                "vendorName": "Acme Electronics",
+                "vendorNameAr": "أكمي للإلكترونيات",
+                "state": "agreed",
+                "note": null,
+                "decidedAt": "2026-12-09T14:31:25.721Z"
+              }
+            ],
+            "agreed": true,
+            "declined": false
+          },
+          "members": [
+            {
+              "variantId": 8,
+              "vendorId": 34,
+              "quantity": 1,
+              "unitPrice": "9.500",
+              "productHandle": "cushion-set",
+              "productTitle": "Cushion set",
+              "productTitleAr": "طقم وسائد",
+              "variantTitle": "Default",
+              "vendorName": "Acme Home",
+              "vendorNameAr": "أكمي للمنزل",
+              "availableForSale": true,
+              "bundleUnitPrice": "8.746",
+              "lineTotal": "8.746"
+            },
+            {
+              "variantId": 7,
+              "vendorId": 2,
+              "quantity": 1,
+              "unitPrice": "22.000",
+              "productHandle": "coffee-maker",
+              "productTitle": "Coffee maker",
+              "productTitleAr": "صانعة قهوة",
+              "variantTitle": "Default",
+              "vendorName": "Acme Electronics",
+              "vendorNameAr": "أكمي للإلكترونيات",
+              "availableForSale": true,
+              "bundleUnitPrice": "20.253",
+              "lineTotal": "20.253"
+            }
+          ],
+          "separately": "31.500",
+          "saving": "2.501",
+          "crossVendor": true
+        },
+        {
+          "id": 1,
+          "name": "Kitchen and care set",
+          "nameAr": null,
+          "vendorId": 2,
+          "bundlePrice": "24.999",
+          "active": false,
+          "ownerName": "Acme Electronics",
+          "ownerNameAr": "أكمي للإلكترونيات",
+          "agreement": {
+            "asked": [],
+            "agreed": true,
+            "declined": false
+          },
+          "members": [
+            {
+              "variantId": 7,
+              "vendorId": 2,
+              "quantity": 1,
+              "unitPrice": "22.000",
+              "productHandle": "coffee-maker",
+              "productTitle": "Coffee maker",
+              "productTitleAr": "صانعة قهوة",
+              "variantTitle": "Default",
+              "vendorName": "Acme Electronics",
+              "vendorNameAr": "أكمي للإلكترونيات",
+              "availableForSale": true,
+              "bundleUnitPrice": "19.469",
+              "lineTotal": "19.469"
+            },
+            {
+              "variantId": 10,
+              "vendorId": 2,
+              "quantity": 1,
+              "unitPrice": "6.250",
+              "productHandle": "rose-face-cream",
+              "productTitle": "Rose face cream",
+              "productTitleAr": "كريم الورد للوجه",
+              "variantTitle": "Default",
+              "vendorName": "Acme Electronics",
+              "vendorNameAr": "أكمي للإلكترونيات",
+              "availableForSale": true,
+              "bundleUnitPrice": "5.530",
+              "lineTotal": "5.530"
+            }
+          ],
+          "separately": "28.250",
+          "saving": "3.251",
+          "crossVendor": false
+        }
+      ]
+    }
+  }
+}

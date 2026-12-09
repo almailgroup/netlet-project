@@ -81,6 +81,7 @@ class PortalRulesTest {
         assertEquals(PortalPage.PaymentMethods, PortalPage.parse("/admin/payment-methods"))
         assertEquals(PortalPage.StoreDocuments, PortalPage.parse("/admin/store-documents"))
         assertEquals(PortalPage.Views, PortalPage.parse("/admin/views"))
+        assertEquals(PortalPage.Bundles, PortalPage.parse("/admin/bundles"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
@@ -308,5 +309,26 @@ class PortalRulesTest {
         assertNull("no visitors before", ViewsWords.conversionChange(report(3.0, 0, 0)))
         assertNull("no orders before", ViewsWords.conversionChange(report(3.0, 100, 0)))
         assertNull("no rate now", ViewsWords.conversionChange(report(null, 100, 2)))
+    }
+
+    /** A set's boxes, the server's own refusals (`saveBundle`), said in the order they are drawn. */
+    @Test fun aSetsBoxesAreTheServersRules() {
+        val separately = BundleRules.separately(listOf(com.netlet.marketplace.core.Money(22_000) to 1, com.netlet.marketplace.core.Money(6_250) to 2))
+        assertEquals(34_500L, separately)
+        assertEquals(listOf("name", "price", "items"), BundleRules.problems("", "", 0, 0).keys.toList())
+        assertEquals("bundle.tooFew", BundleRules.problems("Set", "10.000", 1, 22_000)["items"])
+        assertEquals("a set saves something or it is refused", "bundle.noSaving", BundleRules.problems("Set", "34.500", 2, separately)["price"])
+        assertTrue(BundleRules.problems("Set", "30.000", 2, separately).isEmpty())
+        assertTrue("an Arabic keyboard's figure", BundleRules.problems("Set", "٣٠٫٥", 2, separately).isEmpty())
+        assertEquals("admin.bundleNeedPrice", BundleRules.problems("Set", "30.0001", 2, separately)["price"])
+    }
+
+    /** `bundleAnswerProblem`: a decline needs the store's words, and words have a length. */
+    @Test fun aSetsAnswerIsTheServersRule() {
+        assertNull(BundleRules.answerProblem("agreed", null, 500))
+        assertEquals("bundle.declineNeedsNote", BundleRules.answerProblem("declined", "  ", 500))
+        assertNull(BundleRules.answerProblem("declined", "The price is too low", 500))
+        assertEquals("bundle.noteTooLong", BundleRules.answerProblem("agreed", "x".repeat(501), 500))
+        assertEquals("the limit is portal.json's", 500, rules.bundleNoteMax)
     }
 }

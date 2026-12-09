@@ -1,0 +1,58 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 1,
+          "name": "Kitchen and care set",
+          "nameAr": null,
+          "vendorId": 2,
+          "bundlePrice": "24.999",
+          "active": true,
+          "ownerName": "Acme Electronics",
+          "ownerNameAr": "أكمي للإلكترونيات",
+          "agreement": {
+            "asked": [],
+            "agreed": true,
+            "declined": false
+          },
+          "members": [
+            {
+              "variantId": 7,
+              "vendorId": 2,
+              "quantity": 1,
+              "unitPrice": "22.000",
+              "productHandle": "coffee-maker",
+              "productTitle": "Coffee maker",
+              "productTitleAr": "صانعة قهوة",
+              "variantTitle": "Default",
+              "vendorName": "Acme Electronics",
+              "vendorNameAr": "أكمي للإلكترونيات",
+              "availableForSale": true,
+              "bundleUnitPrice": "19.469",
+              "lineTotal": "19.469"
+            },
+            {
+              "variantId": 10,
+              "vendorId": 2,
+              "quantity": 1,
+              "unitPrice": "6.250",
+              "productHandle": "rose-face-cream",
+              "productTitle": "Rose face cream",
+              "productTitleAr": "كريم الورد للوجه",
+              "variantTitle": "Default",
+              "vendorName": "Acme Electronics",
+              "vendorNameAr": "أكمي للإلكترونيات",
+              "availableForSale": true,
+              "bundleUnitPrice": "5.530",
+              "lineTotal": "5.530"
+            }
+          ],
+          "separately": "28.250",
+          "saving": "3.251",
+          "crossVendor": false
+        }
+      ]
+    }
+  }
+}

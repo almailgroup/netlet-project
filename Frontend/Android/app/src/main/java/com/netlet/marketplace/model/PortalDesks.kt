@@ -498,3 +498,75 @@ object FileSize {
         else "documents.sizeKb" to maxOf(1, Math.round(bytes / 1000.0).toInt()).toString()
 }
 
+
+/**
+ * A set sold together for less (`inventory.bundles.list` and `.asked`): its
+ * price as the shop quotes it (the sum of its members' shares, a fil or two
+ * under the figure typed and never over), what it costs bought separately,
+ * and, for a set holding another store's product, each store's answer.
+ */
+@Serializable
+data class BundleRow(
+    val id: Int,
+    val name: String,
+    val nameAr: String? = null,
+    /** The store the set belongs to, or none for one of NetLet's own. */
+    val vendorId: Int? = null,
+    val bundlePrice: Money,
+    val separately: Money = Money.ZERO,
+    val active: Boolean,
+    val crossVendor: Boolean = false,
+    val members: List<Member> = emptyList(),
+    val ownerName: String? = null,
+    val ownerNameAr: String? = null,
+    val agreement: Agreement? = null,
+    /** On `inventory.bundles.asked` alone: this store's own answer. */
+    val myState: String? = null,
+) {
+    @Serializable
+    data class Member(
+        val productTitle: String,
+        val productTitleAr: String? = null,
+        val vendorId: Int? = null,
+        val variantId: Int? = null,
+        val quantity: Int? = null,
+        /** What one costs on its own, and inside the set. */
+        val unitPrice: Money? = null,
+        val bundleUnitPrice: Money? = null,
+    )
+
+    /** Each store asked about a set made with its products (3.3.11), and its answer. */
+    @Serializable
+    data class Agreement(val asked: List<Asked> = emptyList(), val agreed: Boolean = true, val declined: Boolean = false) {
+        @Serializable
+        data class Asked(val vendorId: Int, val vendorName: String? = null, val vendorNameAr: String? = null, val state: String, val note: String? = null)
+    }
+
+    fun shownName(arabic: Boolean) = if (arabic) nameAr?.takeIf(String::isNotBlank) ?: name else name
+}
+
+/** A set's rules, the server's own (`Shared/commerce/bundles.ts`). */
+object BundleRules {
+    /** A decline needs the store's words, and words are at most `noteMax` long (`bundleAnswerProblem`). */
+    fun answerProblem(state: String, note: String?, noteMax: Int): String? {
+        val words = note.orEmpty().trim()
+        if (words.length > noteMax) return "bundle.noteTooLong"
+        if (state == "declined" && words.isEmpty()) return "bundle.declineNeedsNote"
+        return null
+    }
+
+    /** What the set's members come to bought separately, in fils. */
+    fun separately(members: List<Pair<Money, Int>>): Long = members.sumOf { (price, quantity) -> price.fils * quantity }
+
+    /** What a set's boxes still need, in the order they are drawn: a name, a price, two items, and a saving. */
+    fun problems(name: String, price: String, items: Int, separatelyFils: Long): Map<String, String> {
+        val found = linkedMapOf<String, String>()
+        if (name.isBlank()) found["name"] = "admin.bundleNeedName"
+        val typed = ListingChecks.fold(price).trim()
+        val fils = if (CodeRules.isAmount(typed)) Money.parse(typed)?.fils else null
+        if (fils == null) found["price"] = "admin.bundleNeedPrice"
+        else if (items >= 2 && fils >= separatelyFils) found["price"] = "bundle.noSaving"
+        if (items < 2) found["items"] = "bundle.tooFew"
+        return found
+    }
+}

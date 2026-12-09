@@ -82,6 +82,7 @@ fun PortalScreen(go: Go, path: String) {
         PortalPage.PaymentMethods -> PortalPaymentMethods(go)
         PortalPage.StoreDocuments -> PortalStoreDocuments(go)
         PortalPage.Views -> PortalViews(go)
+        PortalPage.Bundles -> PortalBundles(go)
     }
 }
 

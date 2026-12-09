@@ -15694,6 +15694,28 @@ nothing. **A value equal to its default is never sent** (the client's
 "app", which the client then left out and the server refused, so the
 channel is always said (`ViewCountingTest` failed on it).
 
+**Bundles are the iPhone's** (`PortalBundles.kt`, the iPhone's
+`PortalBundlesView`; `/admin/bundles`, `PortalPage.Bundles`; `BundleRow` and
+`BundleRules` in `model/PortalDesks.kt`): a new set's name, its price with
+what the items come to separately and what it saves said as it is typed,
+its items from the store's own shelf or — by arrangement — another store's
+(the shop's own search, the store's own products left to "Your products",
+by `inventory.myStore`'s slug), each with how many and taken out after a
+question; Save says what is missing under each box (a name, a price, two
+items, a saving: `BundleRules.problems`, the server's refusals in order),
+and a set holding another store's product says that store will be asked.
+"Asked of your store" lists the sets other stores made with this store's
+products, its share of each and Agree or Decline. **Declining asks for the
+store's words on the card itself**, a dialog's text box never letting the
+screen tests settle (the account deletion's lesson): with none, Decline
+says why under the box and declines nothing. A list is each set's price
+against bought separately, its items, each store's answer and their words,
+and on or off the shelf for whoever may change it (`product.edit` for a
+store's own, `bundles.netlet` for NetLet's). A set's price is the server's:
+the sum of its members' shares, a fil or two under the figure typed, never
+over. Recorded off a local server as two stores (a set of the store's own,
+and Acme Home's with its coffee maker), named as the demo's own store.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -662,6 +662,45 @@ class ShopScreensTest {
     /** NetLet sees every store's together, each product naming its store. */
     @Test fun portalViewsAsNetLet() = shoot("67-portal-views-netlet", Language.EN, "portal?path=/admin/views", "views.trendTitle", variant = "admin")
 
+    /**
+     * Sets sold together: the builder says what a set still needs only once
+     * Save is pressed, and a set another store made with this store's coffee
+     * maker waits on its answer — a decline with no words says why under its
+     * box and declines nothing.
+     */
+    private fun bundles(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/bundles") }
+        compose.waitUntilAtLeastOneExists(hasText("\u2068Cosy morning set\u2069"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/68-portal-bundles-${language.code}.png")
+        // The store's own item in the other store's set, with its price inside the set.
+        val coffee = if (language == Language.AR) "\u2068صانعة قهوة\u2069" else "\u2068Coffee maker\u2069"
+        swipeUntilComposed(app.t("admin.bundleWaitingOnYou"))
+        assertTrue("its own item is named", compose.onAllNodes(hasText(coffee, substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("its share is said", compose.onAllNodes(hasText(app.t("admin.bundleYourShare", "price" to app.money(com.netlet.marketplace.core.Money(22_000)), "share" to app.money(com.netlet.marketplace.core.Money(20_253))))).fetchSemanticsNodes().isNotEmpty())
+        swipeBackUntilComposed(app.t("admin.bundleSave"))
+        compose.onAllNodesWithText(app.t("admin.bundleSave"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.bundleNeedName")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("bundle.tooFew")), timeoutMillis = 20_000)
+        assertEquals("nothing was saved", 0, compose.onAllNodesWithText(app.t("admin.bundleSaved")).fetchSemanticsNodes().size)
+        swipeUntilComposed(app.t("admin.bundleWaitingOnYou"))
+        compose.onAllNodesWithText(app.t("admin.bundleDecline"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // The store's words are asked on the card itself.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.bundleDeclineNote")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("admin.bundleDecline"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("bundle.declineNeedsNote")), timeoutMillis = 20_000)
+        assertEquals("nothing was declined", 0, compose.onAllNodesWithText(app.t("admin.bundleYouDeclined")).fetchSemanticsNodes().size)
+        compose.onRoot().captureRoboImage("build/shots/69-portal-bundles-decline-${language.code}.png")
+    }
+
+    @Test fun portalBundlesEn() = bundles(Language.EN)
+
+    @Test fun portalBundlesAr() = bundles(Language.AR)
+
+    /** NetLet's list across stores: Acme Home's set with Gadget Hub's coffee maker, which Gadget Hub agreed to. */
+    @Test fun portalBundlesAsNetLet() = shoot("70-portal-bundles-netlet", Language.EN, "portal?path=/admin/bundles", "admin.bundleAllAgreed", variant = "admin")
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

@@ -1925,6 +1925,13 @@ those wait for the owner.
     today, so stores see Android shoppers in their views too. Checked
     against a local server, which counted the view.
 
+228. **NetLet for Android: bundles.** The portal's bundles page: making a
+    set from the store's own products or, by arrangement, another store's,
+    with what it saves said as the price is typed and what is missing said
+    with Save; answering a set another store made with this store's
+    products, Agree or Decline with words (declining with none says why
+    and declines nothing); and each set on or off the shelf.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

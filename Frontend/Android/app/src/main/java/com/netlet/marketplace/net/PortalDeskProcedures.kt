@@ -182,4 +182,31 @@ object DeskApi {
     // Product views (`/admin/views`).
     @Serializable data class ViewsQuery(val range: Int, val vendorId: Int? = null, val productId: Int? = null)
     val productViews = Procedure.query("inventory.views", ViewsQuery.serializer(), com.netlet.marketplace.model.ViewsReport.serializer())
+
+    // Sets sold together for less (`/admin/bundles`).
+    val bundles = Procedure.query("inventory.bundles.list", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.BundleRow.serializer()))
+    /** Sets other stores made with this store's products, and its answer to each (3.3.11). */
+    val bundlesAsked = Procedure.query("inventory.bundles.asked", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.BundleRow.serializer()))
+
+    /**
+     * A new set: a store's own carries its store, NetLet's says none — the
+     * server needs that null said, so the input is built by hand.
+     */
+    fun bundleInput(name: String, vendorId: Int?, bundlePrice: String, members: List<Pair<Int, Int>>): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("name", kotlinx.serialization.json.JsonPrimitive(name))
+        put("vendorId", vendorId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        put("bundlePrice", kotlinx.serialization.json.JsonPrimitive(bundlePrice))
+        put("members", kotlinx.serialization.json.JsonArray(members.map { (variantId, quantity) ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("variantId", kotlinx.serialization.json.JsonPrimitive(variantId))
+                put("quantity", kotlinx.serialization.json.JsonPrimitive(quantity))
+            }
+        }))
+    }
+    val saveBundle = Procedure.mutation("inventory.bundles.save", JsonElement.serializer(), JsonElement.serializer())
+    @Serializable data class BundleActive(val id: Int, val active: Boolean)
+    val setBundleActive = Procedure.mutation("inventory.bundles.setActive", BundleActive.serializer(), JsonElement.serializer())
+    /** "agreed" or "declined", and a decline's words. */
+    @Serializable data class BundleAnswer(val bundleId: Int, val state: String, val note: String? = null)
+    val answerBundle = Procedure.mutation("inventory.bundles.answer", BundleAnswer.serializer(), JsonElement.serializer())
 }
