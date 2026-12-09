@@ -15680,8 +15680,19 @@ computer amber; where they came from, ranked; and every product with its
 figures, its channel split and its demand in words, searched and sorted by
 views, orders or "looked at, not bought" first, a product nobody opened one
 line. A share holding something is never "0%" (`share`). A press opens the
-product's editor. Android does not count a view yet, so its own product
-page adds nothing to these figures until `commerce.recordView` is wired.
+product's editor.
+
+**Android counts a product page's opening as the iPhone does**
+(`core/ViewCounting.kt`, `AppModel.countView`): once the product is found,
+`commerce.recordView` with the channel `app`, where it was opened from — the
+route of the page under it (`sourceOf`: home, search, browse, store, product,
+account or other) — and whether this phone has counted it today
+(`netlet.viewsCounted`, the iPhone's key and list, dropped when Kuwait's day
+turns); never answering from recordings, and a count that fails says
+nothing. **A value equal to its default is never sent** (the client's
+`encodeDefaults = false`): the first draft gave `channel` a default of
+"app", which the client then left out and the server refused, so the
+channel is always said (`ViewCountingTest` failed on it).
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

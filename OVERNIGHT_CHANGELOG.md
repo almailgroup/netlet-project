@@ -1916,8 +1916,14 @@ those wait for the owner.
     30 or 90 days (NetLet can pick a store), the four figures against the
     period before, views each day as a line or a table, the app against
     the website, where people came from, and every product with its
-    demand, searched and sorted with "looked at, not bought" first. The
-    Android app does not count its own views yet; that is next.
+    demand, searched and sorted with "looked at, not bought" first.
+
+227. **NetLet for Android counts its views.** Opening a product's page in
+    the Android app now counts for its store, as the iPhone does: the app,
+    where it was opened from (home, search, a department, a store,
+    another product or the account), and whether this phone has opened it
+    today, so stores see Android shoppers in their views too. Checked
+    against a local server, which counted the view.
 
 ### Cycle 1 — 21:20 UTC
 

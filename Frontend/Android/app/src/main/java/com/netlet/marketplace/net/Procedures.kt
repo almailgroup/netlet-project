@@ -77,4 +77,9 @@ object Api {
     val cart = Procedure.query("commerce.cart.get", CartId.serializer(), Cart.serializer().nullable)
     val addToCart = Procedure.mutation("commerce.cart.addLines", CartAdd.serializer(), Cart.serializer().nullable)
     val updateCart = Procedure.mutation("commerce.cart.updateLines", CartUpdate.serializer(), Cart.serializer().nullable)
+
+    /** One opening of a product's page, for its store (migration 0084): the app is one channel. */
+    @Serializable data class ViewRecord(val productId: Int, val channel: String, val source: String, val firstToday: Boolean)
+    @Serializable data class ViewCounted(val counted: Boolean = false)
+    val recordView = Procedure.mutation("commerce.recordView", ViewRecord.serializer(), ViewCounted.serializer())
 }

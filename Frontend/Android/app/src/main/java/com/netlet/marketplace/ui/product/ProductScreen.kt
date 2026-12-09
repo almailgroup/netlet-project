@@ -80,7 +80,7 @@ import kotlinx.coroutines.launch
  * bag's line (the website's rule), and Add to cart reads View cart.
  */
 @Composable
-fun ProductScreen(go: Go, handle: String) {
+fun ProductScreen(go: Go, handle: String, source: String = "other") {
     val app = LocalApp.current
     val language = app.language
     var state by remember(handle, language) { mutableStateOf<LoadState<Product?>>(LoadState.Loading) }
@@ -96,7 +96,12 @@ fun ProductScreen(go: Go, handle: String) {
     LaunchedEffect(handle, language) { load() }
     // An opening is remembered by the product's id once it has been found (the web's product page).
     val found = (state as? LoadState.Loaded)?.data?.id
-    LaunchedEffect(found) { found?.let { app.viewed.remember(it) } }
+    LaunchedEffect(found) {
+        found?.let {
+            app.viewed.remember(it)
+            app.countView(it, source)
+        }
+    }
     Column(Modifier.fillMaxSize().background(Brand.ground)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) { BackChevron { go.back() } }
         when (val current = state) {

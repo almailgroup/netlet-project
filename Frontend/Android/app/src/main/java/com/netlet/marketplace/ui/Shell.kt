@@ -173,7 +173,9 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
-                    ProductScreen(go, entry.arguments?.getString("handle").orEmpty())
+                    // Where it was opened from is the page under it, read once as it opens.
+                    val source = androidx.compose.runtime.remember(entry.id) { com.netlet.marketplace.core.ViewCounting.sourceOf(nav.previousBackStackEntry?.destination?.route) }
+                    ProductScreen(go, entry.arguments?.getString("handle").orEmpty(), source)
                 }
                 composable(
                     "department/{slug}?sub={sub}",

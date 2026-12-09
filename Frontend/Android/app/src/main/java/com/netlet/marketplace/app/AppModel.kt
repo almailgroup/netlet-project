@@ -158,6 +158,21 @@ class AppModel(
         seller?.let { reference.portal.can(it, capability, vendorId) } ?: false
 
     /** A guest's Notify me, set once they have signed in, and said. */
+    /**
+     * One opening of a product's page, counted for its store (migration 0084):
+     * the app, where it was opened from, and whether this phone has counted it
+     * today. Never answering from recordings, and a count that fails says
+     * nothing.
+     */
+    fun countView(productId: String, source: String) {
+        if (demo) return
+        val id = productId.toIntOrNull() ?: return
+        val first = com.netlet.marketplace.core.ViewCounting.markCounted(prefs, productId)
+        scope.launch {
+            runCatching { client.call(com.netlet.marketplace.net.Api.recordView, com.netlet.marketplace.net.Api.ViewRecord(productId = id, channel = "app", source = source, firstToday = first)) }
+        }
+    }
+
     private suspend fun settleReminder() {
         val pending = reminders.afterSignIn ?: return
         reminders.afterSignIn = null
