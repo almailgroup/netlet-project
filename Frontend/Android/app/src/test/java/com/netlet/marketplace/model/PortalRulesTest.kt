@@ -373,4 +373,13 @@ class PortalRulesTest {
         assertEquals(2000, rules.maxClaimResponse)
         assertEquals("rules.json's window", 7, Reference.read(ApplicationProvider.getApplicationContext<Context>().assets).rules.orders.claimWindowDays)
     }
+
+    /** The review queue's address, and each finding's words (the iPhone's `ReviewFlag.label`). */
+    @Test fun theReviewQueueIsAPortalPage() {
+        assertEquals(PortalPage.Review, PortalPage.parse("/admin/review"))
+        assertEquals("admin.flagNoCategory", ReviewFlag("noCategory").label)
+        assertEquals("admin.flagContactInText", ReviewFlag("contactInText", "serious").label)
+        assertTrue(ReviewFlag("contactInText", "serious").serious)
+        assertEquals("anything the rules do not name is a model's concern", "admin.flagModelConcern", ReviewFlag("misleading").label)
+    }
 }

@@ -15775,6 +15775,38 @@ as null when empty, so its input is built by hand
 empty, so Android's were recorded off a local server over two temporary
 claims, deleted after (`.scratch/android-claims-record.mjs`).
 
+**The review queue is the iPhone's** (`PortalReview.kt`, the iPhone's
+`PortalReviewView`; `/admin/review`, `PortalPage.Review`; `ReviewFlag` in
+`model/Review.kt`, the calls in `ListingReviewApi`, named apart from the
+shoppers' `ReviewApi`): the products list asked for `pending_review`,
+searched on the server after a pause and, for NetLet, narrowed to one
+store, with how many wait and a page at a time. Each listing is its photo,
+its name (a press opens its editor), its store, how many options, its
+cheapest price and when it last changed (`SellerProduct.updatedAt`), what
+the shop's checks found in it (`inventory.products.flags`, a serious one
+in red), "Ask NetLet AI to read it" only while a model can be asked, one
+listing at a time, and Approve or Reject, which needs a note the seller
+reads, said under its box with the press. The listings that wait on a
+catalogue (`catalogues.waiting`) follow when Android has catalogues. The
+demo answers a products list asked for `pending_review` from
+`demo.inventory.products.list.review.json`, recorded over four real
+listings put in review for a moment and put back after
+(`.scratch/android-review-record.mjs`).
+
+**A cancelled read writes nothing** (`AppModel.answerOrNull`). Who is
+asking (`refreshSeller`) and the member's code (`refreshMemberCode`) are
+read again whenever the signed-in account changes, and the read they
+replace is cancelled; wrapped in `runCatching`, the cancellation was
+caught as a failure and wrote "nobody" over the newer answer, so NetLet's
+sections could go undrawn (`SellerRefreshTest`, which failed on the old
+code). `runCatching` round a suspend call catches `CancellationException`
+too: where a failed read writes a default over shared state, rethrow the
+cancellation. **A failed screen test keeps a picture of its screen**
+(`build/shots/failed-<test>.png`, a `TestWatcher` inside the compose rule),
+which CI uploads with the rest: the payouts test once waited 20 seconds on
+GitHub (run 48329245032) and passed on the next push and every run here,
+and left nothing to look at.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

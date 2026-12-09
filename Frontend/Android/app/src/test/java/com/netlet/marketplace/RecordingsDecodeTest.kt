@@ -329,6 +329,18 @@ class RecordingsDecodeTest {
         assertEquals(false, decode(desk.returnReadAvailable))
     }
 
+    /** The review queue: four listings waiting, what the checks found in each, and a decision's answer. */
+    @Test fun theReviewQueuesRecordingsDecode() {
+        val waiting = decode(com.netlet.marketplace.net.PortalApi.products, "demo.inventory.products.list.review.json")
+        assertEquals(4, waiting.total)
+        assertEquals(listOf(24, 4, 21, 9), waiting.rows.map { it.id })
+        assertTrue(waiting.rows.all { it.status == "pending_review" && it.updatedAt != null })
+        val flags = decode(com.netlet.marketplace.net.ListingReviewApi.flags, "demo.inventory.products.flags.admin.json")
+        assertEquals(listOf("noCategory", "thinDescription"), flags.first { it.productId == 24 }.flags.map { it.finding })
+        assertTrue(decode(com.netlet.marketplace.net.ListingReviewApi.modelAvailable).available)
+        decode(com.netlet.marketplace.net.ListingReviewApi.decide)
+    }
+
     /** Damage claims: a store's two open ones, NetLet's with the company's account, the ledger and a decision. */
     @Test fun theClaimsDesksRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi

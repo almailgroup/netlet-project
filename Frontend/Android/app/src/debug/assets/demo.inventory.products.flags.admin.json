@@ -1,0 +1,52 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "productId": 4,
+          "flags": [
+            {
+              "finding": "thinDescription",
+              "severity": "minor"
+            }
+          ],
+          "attention": false
+        },
+        {
+          "productId": 9,
+          "flags": [
+            {
+              "finding": "thinDescription",
+              "severity": "minor"
+            }
+          ],
+          "attention": false
+        },
+        {
+          "productId": 21,
+          "flags": [
+            {
+              "finding": "thinDescription",
+              "severity": "minor"
+            }
+          ],
+          "attention": false
+        },
+        {
+          "productId": 24,
+          "flags": [
+            {
+              "finding": "noCategory",
+              "severity": "minor"
+            },
+            {
+              "finding": "thinDescription",
+              "severity": "minor"
+            }
+          ],
+          "attention": false
+        }
+      ]
+    }
+  }
+}

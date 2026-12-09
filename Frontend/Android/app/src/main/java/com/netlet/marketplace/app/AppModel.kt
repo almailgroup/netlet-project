@@ -141,7 +141,22 @@ class AppModel(
 
     suspend fun refreshMemberCode() {
         memberCode = if (session.user == null) null
-        else runCatching { client.call(com.netlet.marketplace.net.AffiliateApi.code) }.getOrNull()
+        else answerOrNull { client.call(com.netlet.marketplace.net.AffiliateApi.code) }
+    }
+
+    /**
+     * An answer, or null when it could not be had — but a cancelled read is
+     * not a failed one. These two are read again whenever the account
+     * changes, and the read they replace is cancelled: caught by
+     * `runCatching`, its cancellation wrote "nobody" over the newer answer
+     * (`SellerRefreshTest`).
+     */
+    private suspend fun <T> answerOrNull(read: suspend () -> T): T? = try {
+        read()
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (failure: Throwable) {
+        null
     }
 
     /** Who this account is to the portal (`inventory.me`): a store's, a delivery company's, NetLet's, or a shopper. */
@@ -150,7 +165,7 @@ class AppModel(
 
     suspend fun refreshSeller() {
         seller = if (session.user == null) null
-        else runCatching { client.call(com.netlet.marketplace.net.PortalApi.me) }.getOrNull()
+        else answerOrNull { client.call(com.netlet.marketplace.net.PortalApi.me) }
     }
 
     /** `can`, by the exported rules, for whoever is signed in. */

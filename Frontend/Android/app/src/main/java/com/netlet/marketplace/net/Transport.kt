@@ -139,6 +139,8 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
         val input = request.url.substringAfter("input=", "")
         val body = when {
             input.contains("condition%22%3A%22refurbished") -> read("demo.$procedure.refurbished.json")
+            // The review queue asks the products list for what waits on NetLet.
+            input.contains("status%22%3A%22pending_review") && read("demo.$procedure.review.json") != null -> read("demo.$procedure.review.json")
             else -> variant?.let { read("demo.$procedure.$it.json") } ?: read("demo.$procedure.json")
         }
         if (body == null) {

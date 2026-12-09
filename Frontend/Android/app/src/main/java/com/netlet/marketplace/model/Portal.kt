@@ -223,6 +223,7 @@ sealed class PortalPage {
     data object Import : PortalPage()
     data class Warranty(val query: String? = null) : PortalPage()
     data object Claims : PortalPage()
+    data object Review : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -252,6 +253,7 @@ sealed class PortalPage {
                 "/admin/import" -> Import
                 "/admin/warranty" -> Warranty(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/claims" -> Claims
+                "/admin/review" -> Review
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }
@@ -435,6 +437,8 @@ data class SellerProduct(
     val vendorName: String? = null,
     val categoryName: String? = null,
     val images: List<Image> = emptyList(),
+    /** When it last changed: the review queue says it beside the store. */
+    val updatedAt: String? = null,
 ) {
     @Serializable data class Variant(val id: Int, val price: Money, val stock: Int, val sku: String? = null, val title: String? = null)
     @Serializable data class Image(val url: String, val kind: String? = null)

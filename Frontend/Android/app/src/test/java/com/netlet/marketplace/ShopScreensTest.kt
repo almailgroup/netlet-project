@@ -58,7 +58,20 @@ class ShopScreensTest {
      * never drawn — the address book sat on its outline after its addresses
      * had arrived.
      */
-    @get:Rule val compose = createComposeRule(effectContext = kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule(order = 0) val compose = createComposeRule(effectContext = kotlinx.coroutines.test.StandardTestDispatcher())
+
+    /**
+     * Any screen test that fails keeps a picture of what it showed, inside the
+     * compose rule so the screen is still there: a failure on CI is otherwise
+     * a timeout with nothing to look at (the payouts test once waited 20s on
+     * GitHub and passed everywhere else). With a dialog up there are two
+     * roots and no picture.
+     */
+    @get:Rule(order = 1) val pictureOnFailure = object : org.junit.rules.TestWatcher() {
+        override fun failed(e: Throwable, description: org.junit.runner.Description) {
+            runCatching { compose.onRoot().captureRoboImage("build/shots/failed-${description.methodName}.png") }
+        }
+    }
 
     private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null): AppModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -807,6 +820,32 @@ class ShopScreensTest {
 
     /** A store's own claims: who filed each and against whom, with nothing to decide. */
     @Test fun portalClaimsAsAStore() = shoot("76-portal-claims-store", Language.EN, "portal?path=/admin/claims", "admin.claimsFiledBy.shopper", variant = "shopper")
+
+    /**
+     * The review queue as NetLet: four listings waiting with what the checks
+     * found; sending one back with no note says why under its box and sends
+     * nothing, then a note sends it back.
+     */
+    private fun reviewQueue(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/review") }
+        compose.waitUntilAtLeastOneExists(hasText("Laptop stand", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.flagNoCategory"), substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.reviewWaiting", "count" to 4)), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/77-portal-review-${language.code}.png")
+        val reject = app.t("admin.reject")
+        compose.onAllNodesWithText(reject)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.reviewNeedNote")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("admin.reviewNote"))[0].performTextInput("Add the stand's height and what it is made of.")
+        compose.waitUntilDoesNotExist(hasText(app.t("admin.reviewNeedNote")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(reject)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalReviewEn() = reviewQueue(Language.EN)
+
+    @Test fun portalReviewAr() = reviewQueue(Language.AR)
 
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 

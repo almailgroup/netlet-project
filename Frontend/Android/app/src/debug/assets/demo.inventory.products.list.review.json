@@ -1,0 +1,405 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [
+          {
+            "id": 24,
+            "vendorId": 35,
+            "categoryId": null,
+            "handle": "laptop-stand",
+            "title": "Laptop stand",
+            "titleAr": null,
+            "description": "An aluminium stand.",
+            "descriptionAr": "حامل حاسوب محمول. وصف المنتج.",
+            "status": "pending_review",
+            "reviewNote": null,
+            "tags": [],
+            "commissionPercent": null,
+            "commissionFixed": "99999999.999",
+            "acceptsOffers": null,
+            "affiliatePercent": "2.00",
+            "deliverySpeed": null,
+            "sizeClass": null,
+            "attributes": [
+              {
+                "key": "hawalli",
+                "label": "Hello there",
+                "value": "electronics",
+                "namespace": "electronics"
+              }
+            ],
+            "sizeChart": null,
+            "createdAt": "2026-11-29T18:39:14.438Z",
+            "updatedAt": "2026-12-09T13:26:31.676Z",
+            "variants": [
+              {
+                "id": 31,
+                "productId": 24,
+                "sku": "LAPTOP-STA-0",
+                "title": "Default",
+                "price": "9.900",
+                "compareAtPrice": null,
+                "stock": 13,
+                "lowStockAt": 5,
+                "preorderStock": 0,
+                "preorderReleaseAt": null,
+                "centreId": null,
+                "memberPrice": null,
+                "unit": "each",
+                "stepAmount": "1.000",
+                "options": {},
+                "position": 0,
+                "createdAt": "2026-11-29T18:39:14.440Z",
+                "updatedAt": "2026-12-09T13:26:24.579Z"
+              }
+            ],
+            "images": [
+              {
+                "id": 3065,
+                "productId": 24,
+                "url": "/media/e9731104527ffbb45f91878c4b7dd513.jpg",
+                "altText": "Laptop stand",
+                "position": 0,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-12-09T13:26:24.560Z"
+              },
+              {
+                "id": 3066,
+                "productId": 24,
+                "url": "/media/876a6924edba96e4907f133ef428207f.jpg",
+                "altText": "Laptop stand",
+                "position": 1,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-12-09T13:26:24.560Z"
+              }
+            ],
+            "addons": [],
+            "vendorName": "Gadget Hub",
+            "categoryName": null
+          },
+          {
+            "id": 4,
+            "vendorId": 34,
+            "categoryId": 1,
+            "handle": "bluetooth-speaker",
+            "title": "lamp",
+            "titleAr": "مكبر صوت بلوتوث",
+            "description": "lamp",
+            "descriptionAr": "1",
+            "status": "pending_review",
+            "reviewNote": null,
+            "tags": [
+              "electronics"
+            ],
+            "commissionPercent": null,
+            "commissionFixed": null,
+            "acceptsOffers": true,
+            "affiliatePercent": null,
+            "deliverySpeed": null,
+            "sizeClass": null,
+            "attributes": [
+              {
+                "key": "brand",
+                "label": "Brand",
+                "value": "Zed",
+                "namespace": "spec"
+              },
+              {
+                "key": "condition",
+                "label": "Condition",
+                "value": "refurbished",
+                "namespace": "spec"
+              }
+            ],
+            "sizeChart": null,
+            "createdAt": "2026-11-29T18:39:14.240Z",
+            "updatedAt": "2026-12-07T16:51:45.137Z",
+            "variants": [
+              {
+                "id": 5,
+                "productId": 4,
+                "sku": "BLUETOOTH--0",
+                "title": "Default",
+                "price": "18.000",
+                "compareAtPrice": "25.000",
+                "stock": 6,
+                "lowStockAt": null,
+                "preorderStock": 0,
+                "preorderReleaseAt": null,
+                "centreId": null,
+                "memberPrice": null,
+                "unit": "each",
+                "stepAmount": "1.000",
+                "options": {},
+                "position": 0,
+                "createdAt": "2026-11-29T18:39:14.242Z",
+                "updatedAt": "2026-12-07T16:50:42.152Z"
+              }
+            ],
+            "images": [
+              {
+                "id": 7,
+                "productId": 4,
+                "url": "/media/54c8a2e8840ac1f8a00816a0577a0ad1.jpg",
+                "altText": "Bluetooth speaker",
+                "position": 9,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-11-29T18:39:14.245Z"
+              },
+              {
+                "id": 8,
+                "productId": 4,
+                "url": "/media/cf4e2a36678732bcc826d08e76cfa22a.jpg",
+                "altText": "Bluetooth speaker",
+                "position": 10,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-11-29T18:39:14.248Z"
+              }
+            ],
+            "addons": [],
+            "vendorName": "Acme Home",
+            "categoryName": "Electronics"
+          },
+          {
+            "id": 21,
+            "vendorId": 35,
+            "categoryId": 11,
+            "handle": "cordless-drill",
+            "title": "Cordless drill",
+            "titleAr": "مثقاب لاسلكي",
+            "description": "A cordless drill.",
+            "descriptionAr": "مثقاب لاسلكي. وصف المنتج.",
+            "status": "pending_review",
+            "reviewNote": null,
+            "tags": [],
+            "commissionPercent": null,
+            "commissionFixed": null,
+            "acceptsOffers": null,
+            "affiliatePercent": null,
+            "deliverySpeed": null,
+            "sizeClass": null,
+            "attributes": [
+              {
+                "key": "brand",
+                "label": "Brand",
+                "value": "Acme",
+                "namespace": "spec"
+              }
+            ],
+            "sizeChart": null,
+            "createdAt": "2026-11-29T18:39:14.412Z",
+            "updatedAt": "2026-11-29T18:39:14.412Z",
+            "variants": [
+              {
+                "id": 28,
+                "productId": 21,
+                "sku": "CORDLESS-D-0",
+                "title": "Default",
+                "price": "29.000",
+                "compareAtPrice": "36.000",
+                "stock": 5,
+                "lowStockAt": 5,
+                "preorderStock": 0,
+                "preorderReleaseAt": null,
+                "centreId": null,
+                "memberPrice": null,
+                "unit": "each",
+                "stepAmount": "1.000",
+                "options": {},
+                "position": 0,
+                "createdAt": "2026-11-29T18:39:14.413Z",
+                "updatedAt": "2026-11-29T18:40:40.773Z"
+              }
+            ],
+            "images": [
+              {
+                "id": 41,
+                "productId": 21,
+                "url": "/media/ac9e01e98ce63f6a13f0045168b7b7d4.jpg",
+                "altText": "Cordless drill",
+                "position": 3,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-11-29T18:39:14.416Z"
+              },
+              {
+                "id": 42,
+                "productId": 21,
+                "url": "/media/5c3261551d20afc98c30cef8c08cb39c.jpg",
+                "altText": "Cordless drill",
+                "position": 4,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-11-29T18:39:14.420Z"
+              }
+            ],
+            "addons": [],
+            "vendorName": "Gadget Hub",
+            "categoryName": "Tools & Home Improvement"
+          },
+          {
+            "id": 9,
+            "vendorId": 35,
+            "categoryId": 3,
+            "handle": "rose-face-cream",
+            "title": "Rose face cream",
+            "titleAr": "كريم الورد للوجه",
+            "description": "A gentle cream.",
+            "descriptionAr": "كريم الورد للوجه. وصف المنتج.",
+            "status": "pending_review",
+            "reviewNote": null,
+            "tags": [],
+            "commissionPercent": null,
+            "commissionFixed": null,
+            "acceptsOffers": null,
+            "affiliatePercent": null,
+            "deliverySpeed": null,
+            "sizeClass": null,
+            "attributes": [
+              {
+                "key": "brand",
+                "label": "Brand",
+                "value": "Acme",
+                "namespace": "spec"
+              }
+            ],
+            "sizeChart": null,
+            "createdAt": "2026-11-29T18:39:14.287Z",
+            "updatedAt": "2026-11-29T18:39:14.287Z",
+            "variants": [
+              {
+                "id": 10,
+                "productId": 9,
+                "sku": "ROSE-FACE--0",
+                "title": "Default",
+                "price": "6.250",
+                "compareAtPrice": null,
+                "stock": 50,
+                "lowStockAt": 5,
+                "preorderStock": 0,
+                "preorderReleaseAt": null,
+                "centreId": null,
+                "memberPrice": null,
+                "unit": "each",
+                "stepAmount": "1.000",
+                "options": {},
+                "position": 0,
+                "createdAt": "2026-11-29T18:39:14.289Z",
+                "updatedAt": "2026-11-29T18:39:14.289Z"
+              }
+            ],
+            "images": [
+              {
+                "id": 17,
+                "productId": 9,
+                "url": "/media/87de4878a661a55ff17f5b5b7adfb045.jpg",
+                "altText": "Rose face cream",
+                "position": 19,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-11-29T18:39:14.292Z"
+              },
+              {
+                "id": 18,
+                "productId": 9,
+                "url": "/media/652945917d198df719e4eb6d22763767.jpg",
+                "altText": "Rose face cream",
+                "position": 20,
+                "kind": "image",
+                "posterUrl": null,
+                "createdAt": "2026-11-29T18:39:14.295Z"
+              }
+            ],
+            "addons": [],
+            "vendorName": "Gadget Hub",
+            "categoryName": "Beauty"
+          }
+        ],
+        "total": 4,
+        "page": 1,
+        "pageSize": 50
+      },
+      "meta": {
+        "values": {
+          "rows.0.createdAt": [
+            "Date"
+          ],
+          "rows.0.updatedAt": [
+            "Date"
+          ],
+          "rows.0.variants.0.createdAt": [
+            "Date"
+          ],
+          "rows.0.variants.0.updatedAt": [
+            "Date"
+          ],
+          "rows.0.images.0.createdAt": [
+            "Date"
+          ],
+          "rows.0.images.1.createdAt": [
+            "Date"
+          ],
+          "rows.1.createdAt": [
+            "Date"
+          ],
+          "rows.1.updatedAt": [
+            "Date"
+          ],
+          "rows.1.variants.0.createdAt": [
+            "Date"
+          ],
+          "rows.1.variants.0.updatedAt": [
+            "Date"
+          ],
+          "rows.1.images.0.createdAt": [
+            "Date"
+          ],
+          "rows.1.images.1.createdAt": [
+            "Date"
+          ],
+          "rows.2.createdAt": [
+            "Date"
+          ],
+          "rows.2.updatedAt": [
+            "Date"
+          ],
+          "rows.2.variants.0.createdAt": [
+            "Date"
+          ],
+          "rows.2.variants.0.updatedAt": [
+            "Date"
+          ],
+          "rows.2.images.0.createdAt": [
+            "Date"
+          ],
+          "rows.2.images.1.createdAt": [
+            "Date"
+          ],
+          "rows.3.createdAt": [
+            "Date"
+          ],
+          "rows.3.updatedAt": [
+            "Date"
+          ],
+          "rows.3.variants.0.createdAt": [
+            "Date"
+          ],
+          "rows.3.variants.0.updatedAt": [
+            "Date"
+          ],
+          "rows.3.images.0.createdAt": [
+            "Date"
+          ],
+          "rows.3.images.1.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

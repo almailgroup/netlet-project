@@ -1953,6 +1953,19 @@ those wait for the owner.
     decision, its award checked against what was claimed before the final
     question is asked.
 
+232. **NetLet for Android: the review queue.** Listings a store asked to
+    publish that need NetLet's look: searchable and narrowed by store, each
+    with what the shop's checks found, NetLet AI's reading on request, and
+    Approve or Reject, which needs a note the seller reads and says so when
+    it is missing.
+
+233. **NetLet for Android: a cancelled read no longer forgets who you are.**
+    When the signed-in account changed, an older read of who is asking could
+    finish after the newer one and write "nobody" over it, hiding NetLet's
+    own sections of a portal page. Found while looking into a test that
+    failed once on GitHub; a test now proves it. A failed screen test now
+    keeps a picture of what it showed.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run
