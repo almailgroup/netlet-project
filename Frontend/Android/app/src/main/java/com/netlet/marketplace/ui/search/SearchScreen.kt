@@ -99,7 +99,7 @@ fun SearchScreen(go: Go, start: String?) {
     suspend fun loadResults(term: String) {
         results = LoadState.Loading
         results = try {
-            LoadState.Loaded(app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 60)))
+            LoadState.Loaded(app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 60, stores = true)))
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             LoadState.Failed(failure.asApiError())
@@ -112,7 +112,7 @@ fun SearchScreen(go: Go, start: String?) {
         val term = text.trim()
         if (term.length < 2) { suggestions = null; return@LaunchedEffect }
         delay(200)
-        suggestions = runCatching { app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 6)) }.getOrNull()
+        suggestions = runCatching { app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 6, stores = true)) }.getOrNull()
     }
     LaunchedEffect(submitted, app.language) { submitted?.let { loadResults(it) } }
 
@@ -151,16 +151,29 @@ fun SearchScreen(go: Go, start: String?) {
         when {
             current != null -> Results(go, current, results) { scope.launch { loadResults(current) } }
             text.trim().length >= 2 -> Suggestions(go, text.trim(), suggestions, ::submit)
-            else -> Recent(recent, onChoose = ::submit, onClear = { RecentSearches.clear(context); recent = emptyList() })
+            else -> Recent(go, recent, onChoose = ::submit, onClear = { RecentSearches.clear(context); recent = emptyList() })
         }
     }
 }
 
 @Composable
-private fun Recent(recent: List<String>, onChoose: (String) -> Unit, onClear: () -> Unit) {
+private fun Recent(go: Go, recent: List<String>, onChoose: (String) -> Unit, onClear: () -> Unit) {
     val app = LocalApp.current
-    if (recent.isEmpty()) return
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (recent.isNotEmpty()) RecentList(recent, onChoose, onClear)
+        // Where else to go from an empty search: the deals and every store.
+        Text(app.t("header.searchShortcuts"), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.padding(top = if (recent.isEmpty()) 0.dp else 8.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(app.t("home.heroDeals"), false) { go.tab(com.netlet.marketplace.ui.Tab.DEALS) }
+            Chip(app.t("stores.title"), false) { go.stores() }
+        }
+    }
+}
+
+@Composable
+private fun RecentList(recent: List<String>, onChoose: (String) -> Unit, onClear: () -> Unit) {
+    val app = LocalApp.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(app.t("header.recentSearches"), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.weight(1f))
             Text(
@@ -180,6 +193,26 @@ private fun Recent(recent: List<String>, onChoose: (String) -> Unit, onClear: ()
 private fun Suggestions(go: Go, term: String, answer: SearchResult?, onSubmit: (String) -> Unit) {
     val app = LocalApp.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        // The stores that sell what the words found lead (`SUGGESTED_STORES`).
+        for (store in answer?.stores.orEmpty().take(SUGGESTED_STORES)) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.store(store.slug) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.netlet.marketplace.ui.store.StoreMark(store.name, store.logoUrl)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(store.name, style = inter(15.sp, 700, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val count = store.matching ?: store.products
+                    Text(
+                        when (count) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to count) },
+                        style = inter(12.sp, 400, Brand.muted),
+                        maxLines = 1,
+                    )
+                }
+                Text(app.t("search.kindStore"), style = inter(12.sp, 400, Brand.muted))
+            }
+        }
         for (product in answer?.products.orEmpty().take(6)) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.product(product.handle) }.padding(vertical = 8.dp),
@@ -224,6 +257,11 @@ private fun Results(go: Go, term: String, state: LoadState<SearchResult>, retry:
                         )
                     }
                 }
+                if (!answer.stores.isNullOrEmpty()) {
+                    item(span = { GridItemSpan(2) }) {
+                        com.netlet.marketplace.ui.store.StoresSellingRow(answer.stores.orEmpty(), go, Modifier.padding(vertical = 4.dp))
+                    }
+                }
                 if (answer.products.isEmpty()) {
                     item(span = { GridItemSpan(2) }) {
                         Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,6 +277,9 @@ private fun Results(go: Go, term: String, state: LoadState<SearchResult>, retry:
         }
     }
 }
+
+/** How many stores lead the suggestions (`SUGGESTED_STORES` on the web). */
+private const val SUGGESTED_STORES = 2
 
 /** This phone's recent searches, never sent anywhere: six, newest first. */
 object RecentSearches {

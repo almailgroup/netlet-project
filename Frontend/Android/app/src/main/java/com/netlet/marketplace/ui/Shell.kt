@@ -85,6 +85,8 @@ class Go(private val nav: NavHostController) {
     fun search(term: String? = null) = nav.navigate("search" + (term?.let { "?q=${enc(it)}" } ?: ""))
     /** A season's or an occasion's page (`/category/all?occasion=`). */
     fun occasion(slug: String) = nav.navigate("occasion/${enc(slug)}")
+    fun stores() = nav.navigate("stores")
+    fun store(slug: String) = nav.navigate("store/${enc(slug)}")
     fun tab(tab: Tab) = nav.navigate(tab.route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
@@ -166,6 +168,8 @@ class Go(private val nav: NavHostController) {
             is com.netlet.marketplace.model.AppLink.VerifyInvoice -> verifyInvoice(link.number, link.code)
             is com.netlet.marketplace.model.AppLink.Portal -> portal(link.path)
             is com.netlet.marketplace.model.AppLink.Occasion -> occasion(link.slug)
+            com.netlet.marketplace.model.AppLink.Stores -> stores()
+            is com.netlet.marketplace.model.AppLink.Store -> store(link.slug)
         }
     }
 
@@ -264,6 +268,10 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 ) { entry ->
                     val slug = entry.arguments?.getString("slug")
                     DepartmentScreen(go, slug = slug?.takeUnless { it == "all" }, sub = entry.arguments?.getString("sub"))
+                }
+                composable("stores") { com.netlet.marketplace.ui.store.StoresScreen(go) }
+                composable("store/{slug}", listOf(navArgument("slug") { type = NavType.StringType })) { entry ->
+                    com.netlet.marketplace.ui.store.StoreScreen(go, entry.arguments?.getString("slug").orEmpty())
                 }
                 composable("occasion/{slug}", listOf(navArgument("slug") { type = NavType.StringType })) { entry ->
                     com.netlet.marketplace.ui.home.OccasionScreen(go, entry.arguments?.getString("slug").orEmpty())

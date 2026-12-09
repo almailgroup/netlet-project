@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,7 +97,15 @@ private fun StoreCard(slug: String?, lines: List<CartItem>, go: Go) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        lines.first().vendor?.let { Text(app.t("browse.soldBy", "name" to it.name(app.language)), style = inter(14.sp, 600, Brand.navy)) }
+        lines.first().vendor?.let { vendor ->
+            // "Sold by …" opens the store's page.
+            Text(
+                app.t("browse.soldBy", "name" to vendor.name(app.language)),
+                style = inter(14.sp, 600, Brand.navy),
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { go.store(vendor.slug) }
+                    .semantics { role = androidx.compose.ui.semantics.Role.Button }.padding(vertical = 4.dp),
+            )
+        }
         for (line in lines) Line(line, go)
     }
 }

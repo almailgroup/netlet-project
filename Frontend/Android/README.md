@@ -39,7 +39,7 @@ wishlists, Frequently bought, the address book, the notices, your profile
 (the password and deleting the account included), membership bought with
 points, the Wallet,
 Preferences, prices in another currency, asking a seller for a better
-price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, warranty claims on what arrived (with photos), rating what arrived (with photos), the help centre (what happened answered from the shopper's own order, with its acts done on Confirm and a person handed
+price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, warranty claims on what arrived (with photos), rating what arrived (with photos), each store's own page and every store (its profile, its shelf narrowed by department, its own search and a sort, its reviews; reached from "Sold by", "Shop by store" on a search or a department, and the search's quick links), the help centre (what happened answered from the shopper's own order, with its acts done on Confirm and a person handed
 what was done; finding an order by its number and email; the answers to what people ask most), help
 from NetLet and the shop's step-by-step guides; the terms, the privacy policy, the seller agreement and the returns policy; and
 Sell with us, the seller application with its papers and NetLet's contract to sign. The

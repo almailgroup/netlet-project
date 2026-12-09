@@ -2281,6 +2281,36 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 268 — Android: a store's page and the stores list
+
+- The Android app has each store's own page now (the website's
+  `/stores/<slug>`, the iPhone's): its name and logo or initial, how many
+  products, where it is, how long it has been on NetLet, the badges it
+  earned, what it says about itself, what delivery costs and how fast it
+  ships, and how it lets shoppers pay. The facts stand one under another, so
+  no line ends on a stray "·" (the website's own fix).
+- **Its whole shelf** follows, narrowed by its departments as chips, by its
+  own search once it has more than a dozen products, and sorted
+  (Recommended, price either way, biggest saving, rating, newest). The
+  search is the shop's one rule, now in Kotlin too: Arabic spellings folded,
+  the article and plurals taken off, the shopper's own words for a thing.
+  What shoppers said about it closes the page.
+- **Every store** is a page of squares, three to a row; a press opens one.
+- A store is reached from "Sold by" on a product and in the cart, a
+  **"Shop by store"** row leading a search's results and a department's or
+  a subcategory's products, two stores leading the search suggestions, and
+  the search page's quick links. Links to `/stores` and `/stores/<slug>`
+  open them.
+- A product's page now says how its store lets shoppers pay, under the
+  price, as the website and the iPhone do.
+- Tests: the search rule on the iPhone's own cases, the store's shelf (its
+  departments, its search, the sorts, free delivery when no fee is
+  recorded, the ways to pay), the links, the recordings (a store's page
+  recorded off a local server, with its test products set aside and two
+  reviews written for the length of the recording, all put back), and
+  pictures of a store, its reviews, the stores and a search led by its
+  stores in both languages.
+
 ### 267 — Android: the help centre
 
 - The Android app has the help centre now (the website's `/help`, the

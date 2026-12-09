@@ -72,6 +72,17 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
         }
     }
     LaunchedEffect(slug, sub, language) { load() }
+    // "Shop by store": the stores selling in this department or subcategory lead its products.
+    var stores by remember(slug, sub, language) { mutableStateOf<List<com.netlet.marketplace.model.StoreCard>>(emptyList()) }
+    LaunchedEffect(slug, sub, language) {
+        if (department == null || dealsOnly) return@LaunchedEffect
+        stores = try {
+            app.client.call(Api.storesSelling, Api.StoresSelling(department.slug, sub, language.code))
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            emptyList()
+        }
+    }
     val title = when {
         dealsOnly -> app.t("nav.deals")
         subcategory != null -> subcategory.name(language)
@@ -106,6 +117,11 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                         Chip(item.name(language), item.slug == sub) { if (item.slug != sub) go.department(department.slug, item.slug) }
                     }
                 }
+            }
+        }
+        if (stores.isNotEmpty()) {
+            item(span = { GridItemSpan(2) }) {
+                com.netlet.marketplace.ui.store.StoresSellingRow(stores, go, Modifier.padding(bottom = 4.dp))
             }
         }
         when (val current = state) {

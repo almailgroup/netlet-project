@@ -208,7 +208,12 @@ class Reference(
     val legal: com.netlet.marketplace.model.LegalContent = com.netlet.marketplace.model.LegalContent(),
     /** The help page's answers, grouped (`content.json`'s `help`). */
     val help: com.netlet.marketplace.model.HelpContent = com.netlet.marketplace.model.HelpContent(),
+    /** The shop's search rule's folding table and synonyms (`search.json`). */
+    val searchRules: SearchRules = SearchRules(),
 ) {
+    /** The shop's one search rule, for what the app searches from what it holds (a store's own shelf). */
+    val search: SearchRank by lazy { SearchRank(searchRules, departments.associate { it.name to it.nameAr }) }
+
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
 
@@ -254,6 +259,7 @@ class Reference(
                     val block = json.parseToJsonElement(text("content.json")).jsonObject["help"]!!
                     json.decodeFromJsonElement(com.netlet.marketplace.model.HelpContent.serializer(), block)
                 }.getOrDefault(com.netlet.marketplace.model.HelpContent()),
+                searchRules = runCatching { json.decodeFromString<SearchRules>(text("search.json")) }.getOrDefault(SearchRules()),
             )
         }
     }

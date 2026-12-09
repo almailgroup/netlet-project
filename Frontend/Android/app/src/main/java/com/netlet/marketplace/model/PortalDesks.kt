@@ -440,6 +440,10 @@ object StorePay {
     /** The online ways named, once each and in the shop's order. */
     fun clean(values: List<String>): List<String> = ONLINE.filter { it in values }
 
+    /** Those that work today, and those that are coming (`payLine`): cash always, the online ways once checkout takes them. */
+    fun line(methods: List<String>, live: Boolean): Pair<List<String>, List<String>> =
+        methods.filter { it == "cod" || live } to methods.filter { it != "cod" && !live }
+
     /** What saving would be refused for: a store keeps one way at least. */
     fun problem(cod: Boolean, online: List<String>): String? = if (cod || clean(online).isNotEmpty()) null else "storePay.needOne"
 

@@ -2393,5 +2393,80 @@ class ShopScreensTest {
 
     @Test fun productReviewsAr() = productReviews(Language.AR)
 
+    /**
+     * A store's page: who it is and how it delivers, its shelf narrowed by a
+     * department chip and by its own search past a dozen products, and what
+     * shoppers said, at the foot.
+     */
+    private fun storePage(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "store/acme") }
+        compose.waitUntilAtLeastOneExists(hasText("Acme Home"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        val delivery = app.t("stores.deliveryFeeFreeOver", "fee" to app.price(com.netlet.marketplace.core.Money(1500)), "threshold" to app.price(com.netlet.marketplace.core.Money(20000)))
+        compose.onAllNodesWithText(delivery)[0].assertExists()
+        compose.onAllNodesWithText(app.t("badge.fastShipping"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("storePay.payWith"), substring = true)[0].assertExists()
+        compose.onRoot().captureRoboImage("build/shots/129-store-${language.code}.png")
+        // One department: only its products are left.
+        val electronics = app.t("category.electronics") + " · 1"
+        swipeUntilComposed(electronics)
+        compose.onAllNodesWithText(electronics)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("iPhone test phone"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        assertTrue("the other departments' products are gone", compose.onAllNodesWithText("Cotton shirt").fetchSemanticsNodes().isEmpty())
+        // Everything again, then the store's own search.
+        compose.onAllNodesWithText(app.t("stores.allDepartments") + " · 21")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.onAllNodesWithContentDescription(app.t("stores.searchLabel", "name" to "Acme Home"))[0].performTextInput("trainers")
+        compose.waitUntilAtLeastOneExists(hasText("Running trainers"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        assertTrue("only what the words find", compose.onAllNodesWithText("iPhone test phone").fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithContentDescription(app.t("stores.searchLabel", "name" to "Acme Home"))[0].performTextReplacement("")
+        swipeUntilComposed(app.t("stores.reviewsTitle"))
+        swipeUntilNearTop(app.t("stores.reviewsTitle"))
+        compose.onAllNodesWithText("Sturdy and easy to fit")[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/130-store-reviews-${language.code}.png")
+    }
+
+    @Test fun storePageEn() = storePage(Language.EN)
+
+    @Test fun storePageAr() = storePage(Language.AR)
+
+    /** Every store as a square; a press opens that store's page. */
+    private fun storesList(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "stores") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("stores.countMany", "count" to 2)), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/131-stores-${language.code}.png")
+        compose.onAllNodesWithContentDescription("Gadget Hub", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("stores.products")), timeoutMillis = 20_000)
+    }
+
+    @Test fun storesListEn() = storesList(Language.EN)
+
+    @Test fun storesListAr() = storesList(Language.AR)
+
+    /** The stores selling what a search found lead its results; "Sold by" on a product opens its store. */
+    @Test fun theStoresLeadASearchAndSoldByOpensTheStore() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "search?q=watch") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("browse.shopByStore")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription("Gadget Hub", substring = true)[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/132-search-stores-en.png")
+    }
+
+    @Test fun soldByOpensTheStore() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        val soldBy = app.t("browse.soldBy", "name" to "Acme Electronics")
+        compose.waitUntilAtLeastOneExists(hasText(soldBy), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(soldBy)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("stores.products")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("Acme Home")[0].assertExists()
+    }
+
     @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")
 }

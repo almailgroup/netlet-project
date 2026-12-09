@@ -27,6 +27,9 @@ class AppLinkTest {
         assertEquals(AppLink.Guide("how-to-return-an-item"), parse("/guides/how-to-return-an-item"))
         assertEquals(AppLink.Saved, parse("/saved?tab=wishlists"))
         assertEquals(AppLink.Occasion("back-to-school"), parse("/category/all?occasion=back-to-school"))
+        assertEquals(AppLink.Stores, parse("/stores"))
+        assertEquals(AppLink.Store("gadget-hub"), parse("/stores/gadget-hub"))
+        assertEquals(AppLink.Store("acme"), parse("https://netlet.net/stores/acme?dept=Electronics"))
     }
 
     @Test fun aDepartmentTheShopDoesNotShowIsTheWholeShop() {
@@ -74,7 +77,7 @@ class AppLinkTest {
     }
 
     @Test fun aLinkTheAppHasNoPageForGoesNowhere() {
-        assertNull(parse("/stores/acme"))
+        assertNull(parse("/stores/acme/reviews"))
         assertNull(parse("/account/unknown"))
         assertNull(parse("mailto:help@netlet.net"))
         assertNull(parse(""))

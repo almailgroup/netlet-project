@@ -37,7 +37,13 @@ object Api {
     )
 
     @Serializable
-    data class StoreList(val locale: String)
+    data class StoreList(val locale: String, val limit: Int? = null)
+
+    @Serializable
+    data class StoreSlug(val slug: String, val locale: String)
+
+    @Serializable
+    data class StoresSelling(val department: String, val sub: String? = null, val locale: String)
 
     @Serializable
     data class CartLine(val variantId: String, val quantity: Int)
@@ -82,6 +88,10 @@ object Api {
     /** The day's rates for the display currency; the reference table stands until they come, and when they do not. */
     val currencyRates = Procedure.query("commerce.currencyRates", com.netlet.marketplace.core.CurrencyRates.serializer())
     val stores = Procedure.query("commerce.stores", StoreList.serializer(), ListSerializer(StoreCard.serializer()))
+    /** One store's public page — null for an address no approved store answers to. */
+    val store = Procedure.query("commerce.store", StoreSlug.serializer(), com.netlet.marketplace.model.StorePage.serializer().nullable)
+    /** The stores that sell in a department, or one of its subcategories, the one selling the most first. */
+    val storesSelling = Procedure.query("commerce.storesSelling", StoresSelling.serializer(), ListSerializer(StoreCard.serializer()))
     val search = Procedure.query("search.products", Search.serializer(), SearchResult.serializer())
 
     val createCart = Procedure.mutation("commerce.cart.create", CartCreate.serializer(), Cart.serializer())

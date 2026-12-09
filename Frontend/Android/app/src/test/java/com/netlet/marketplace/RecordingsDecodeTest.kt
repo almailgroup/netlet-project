@@ -45,6 +45,9 @@ class RecordingsDecodeTest {
         assertTrue("counts", decode(Api.departmentCounts).isNotEmpty())
         decode(Api.subcategoryCounts)
         assertTrue("stores", decode(Api.stores).isNotEmpty())
+        assertTrue("stores selling", decode(Api.storesSelling).isNotEmpty())
+        val store = decode(Api.store)!!
+        assertTrue("a store's page", store.products.isNotEmpty() && store.reviews.isNotEmpty() && store.store.delivery.fee != null)
         val search = decode(Api.search)
         assertTrue("search", search.products.isNotEmpty() && search.stores.orEmpty().isNotEmpty())
         assertTrue("cart", decode(Api.cart)?.items?.isNotEmpty() == true)

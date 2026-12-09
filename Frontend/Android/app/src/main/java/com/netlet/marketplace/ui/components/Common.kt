@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -221,3 +222,30 @@ fun Skeleton(modifier: Modifier) {
 
 @Composable
 fun DotSeparator() = Box(Modifier.size(3.dp).background(Brand.muted, CircleShape))
+
+/**
+ * "Pay with: Cash on delivery · KNET coming soon" — the ways a store takes as a
+ * shopper reads them today (`payLine`, the iPhone's `PayWithLine`): under a
+ * product's price and on a store's page. A store that takes only what NetLet
+ * does not take yet says it cannot be ordered right now. Each way is kept on
+ * one line: "Visa / Mastercard" broke at its slash.
+ */
+@Composable
+fun PayWithLine(methods: List<String>?, modifier: Modifier = Modifier) {
+    if (methods.isNullOrEmpty()) return
+    val app = LocalApp.current
+    val (now, soon) = com.netlet.marketplace.model.StorePay.line(methods, app.reference.rules.storePayments.onlineLive)
+    fun words(list: List<String>) = list.joinToString(" · ") { app.t(com.netlet.marketplace.model.StorePay.key(it)).replace(" / ", " / ") }
+    if (now.isEmpty()) {
+        Text(app.t("storePay.notYet", "list" to words(soon)), style = inter(13.sp, 600, Brand.accentInk), modifier = modifier.fillMaxWidth())
+        return
+    }
+    val line = androidx.compose.ui.text.buildAnnotatedString {
+        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) { append(app.t("storePay.payWith") + ": ") }
+        append(words(now))
+        if (soon.isNotEmpty()) {
+            withStyle(androidx.compose.ui.text.SpanStyle(color = Brand.muted)) { append(" · " + app.t("storePay.soon", "list" to words(soon))) }
+        }
+    }
+    Text(line, style = inter(13.sp, 400, Brand.navy), modifier = modifier.fillMaxWidth())
+}

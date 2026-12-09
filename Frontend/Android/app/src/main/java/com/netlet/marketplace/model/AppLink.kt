@@ -49,6 +49,10 @@ sealed class AppLink {
     data object ReturnsPolicy : AppLink()
     /** Opening a store: the seller application. */
     data object Sell : AppLink()
+    /** Every store with something on sale (`/stores`). */
+    data object Stores : AppLink()
+    /** One store's page (`/stores/<slug>`). */
+    data class Store(val slug: String) : AppLink()
 
     companion object {
         /**
@@ -96,6 +100,8 @@ sealed class AppLink {
                 first == "privacy" -> Legal("privacy")
                 first == "seller-agreement" -> Legal("sellers")
                 first == "sell" -> Sell
+                first == "stores" && count == 1 -> Stores
+                first == "stores" && count == 2 -> Store(segments[1])
                 first == "guides" && count == 1 -> Guides
                 first == "guides" && count == 2 -> Guide(segments[1])
                 first == "invoices" && count == 3 && segments[1] == "verify" -> VerifyInvoice(segments[2], query["code"].orEmpty())

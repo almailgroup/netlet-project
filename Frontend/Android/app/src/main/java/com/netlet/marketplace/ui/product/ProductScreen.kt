@@ -151,7 +151,18 @@ private fun ProductBody(go: Go, product: Product) {
             }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            product.vendor?.let { Text(app.t("browse.soldBy", "name" to it), style = inter(13.sp, 500, Brand.muted)) }
+            product.vendor?.let { vendor ->
+                // "Sold by" opens the store's own page, where the shopper can see the rest of its shelf.
+                val slug = product.vendorSlug
+                Text(
+                    app.t("browse.soldBy", "name" to vendor),
+                    style = inter(13.sp, 600, if (slug != null) Brand.navy else Brand.muted),
+                    modifier = if (slug != null) {
+                        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).clickable { go.store(slug) }
+                            .semantics { role = androidx.compose.ui.semantics.Role.Button }.padding(vertical = 4.dp)
+                    } else Modifier,
+                )
+            }
             Text(product.title, style = inter(22.sp, 700, Brand.ink, lineHeight = 28.sp))
             product.reviewSummary?.takeIf { it.count > 0 }?.let { StarRow(it.average, it.count, size = 15.dp) }
             PriceLine(chosen, product.priceRange.min, size = 26)
@@ -159,6 +170,8 @@ private fun ProductBody(go: Go, product: Product) {
                 app.t(if (chosen?.availableForSale == true) "product.inStock" else "product.outOfStock"),
                 style = inter(14.sp, 600, if (chosen?.availableForSale == true) Brand.success else Brand.danger),
             )
+            // How its store lets a shopper pay (0093), as the website and the iPhone say it under the price.
+            com.netlet.marketplace.ui.components.PayWithLine(product.payments)
             if (product.variants.size > 1) VariantChoice(product, chosen) { variant = it; quantity = 1 }
             if (chosen?.availableForSale == true) {
                 Text(app.t("product.quantity"), style = inter(14.sp, 600, Brand.ink))

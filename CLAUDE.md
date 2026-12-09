@@ -16442,6 +16442,30 @@ with the press, and only the server's null is "no order". The answers are
 Help from NetLet. The ask box (NetLet AI through the gateway) is not in the
 app yet, there being no chat client on Android.
 
+**A store's page and the stores list are the iPhone's** (`ui/store/StoreScreens.kt`,
+the iPhone's `StoreView` and `StoresView`; `StorePage` and `StoreShelf` in
+`model/StorePage.kt`; `Api.store`, `Api.storesSelling`). A store's page is its
+profile (the logo or initial, how many products, its governorate, the month
+it joined on Kuwait's clock, its badges, its description, the delivery it
+charges — no fee recorded is free delivery — how fast it ships, and
+`PayWithLine`, which the product page draws under the price now too) with
+the facts one under another, the website's rule; then its shelf narrowed by
+its departments, by its own search past `SEARCH_FROM` (12) products and by
+`ProductSort` (the iPhone's six, a stable sort), and its newest reviews.
+**The search is the shop's one rule in Kotlin** (`core/SearchRank.kt`,
+`Reference.search`, over the exported `search.json`: the folding table, the
+synonyms and the server's term length), tested on the iPhone's own cases in
+`SearchRankTest`. `/stores` is the stores as squares three to a row
+(`StoreTile`). A store is reached from "Sold by" on a product and in the
+cart, `StoresSellingRow` ("Shop by store") over a search's results
+(`search.products` with `stores`) and a department's or subcategory's
+products (`commerce.storesSelling`; not the Deals page), two stores leading
+the search's suggestions, the empty search's quick links, and
+`AppLink.Stores`/`Store`. The local database's two stores hold thousands of
+load-test products, so `demo.commerce.store.json` was recorded with Acme's
+test products set aside and two reviews written for the length of the
+recording (`.scratch/android-store-record.sh`, which puts everything back).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
