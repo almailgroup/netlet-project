@@ -67,6 +67,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
 import com.netlet.marketplace.core.CurrencyTable
 
 /** The Profile tab: the sign-in for a guest, the account for somebody signed in. */
@@ -142,6 +143,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("history.title")) { go.history() }
             AccountRow(app.t("account.sectionProfile"), last = true) { go.profileDetails() }
         }
+        SellerCard(go)
         AffiliateCard(go)
         LanguageCard()
         CurrencyCard()
@@ -185,6 +187,40 @@ private fun AffiliateCard(go: Go) {
             app.t(if (joined) "affiliate.promoOpen" else "affiliate.promoJoin"),
             style = inter(14.sp, 700, Brand.navy),
             modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.tint).padding(horizontal = 14.dp, vertical = 9.dp),
+        )
+    }
+}
+
+/**
+ * The seller portal's door, the iPhone's `SellerEntryCard`: somebody who runs
+ * a store is named it and taken to the portal, which has its own way back;
+ * NetLet's own people are taken there too. The server decides who
+ * (`inventory.me`). Offering a shopper "Sell with us" waits for the
+ * application, which the Android app does not have yet.
+ */
+@Composable
+private fun SellerCard(go: Go) {
+    val app = LocalApp.current
+    val seller = app.seller ?: return
+    if (!seller.inPortal || seller.kind == "courier") return
+    var store by remember(seller.vendorId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(seller.vendorId) {
+        if (seller.ownVendor != null) store = runCatching { app.client.call(com.netlet.marketplace.net.PortalApi.myStore) }.getOrNull()
+            ?.let { own -> if (app.language.isRightToLeft) own.nameAr?.takeIf { it.isNotBlank() } ?: own.name else own.name }
+    }
+    Row(
+        Panel.clickable { go.portal() }.semantics { role = androidx.compose.ui.semantics.Role.Button },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(app.t("seller.cardTitle"), style = inter(16.sp, 700, Brand.navy))
+            Text(app.t("seller.cardBody", "store" to (store?.let { "\u2068$it\u2069" } ?: app.t("account.sellerPlatform"))), style = inter(13.sp, 400, Brand.muted))
+        }
+        Text(
+            app.t("seller.open"),
+            style = inter(13.sp, 700, androidx.compose.ui.graphics.Color.White),
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.navy).padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 }

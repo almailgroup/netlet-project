@@ -109,6 +109,8 @@ class Go(private val nav: NavHostController) {
     fun subscriptions() = nav.navigate("subscriptions")
     fun autoPurchases() = nav.navigate("auto-purchase")
     fun affiliate() = nav.navigate("affiliate")
+    /** A portal page by the web address that names it (`/admin/orders?view=toDo`). */
+    fun portal(path: String = "/admin") = nav.navigate("portal?path=${enc(path)}")
     fun back() = nav.popBackStack()
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
@@ -134,7 +136,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             app.session.restore()
         }
         // The member's code follows whoever is signed in: read at sign-in, gone at sign-out.
-        LaunchedEffect(app.session.user?.id) { app.refreshMemberCode() }
+        LaunchedEffect(app.session.user?.id) { app.refreshMemberCode(); app.refreshSeller() }
         CompositionLocalProvider(LocalGo provides go) { Box(Modifier.fillMaxSize().background(Brand.ground)) {
             NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
                 composable(Tab.HOME.route) { HomeScreen(go) }
@@ -166,6 +168,9 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("subscriptions") { com.netlet.marketplace.ui.account.SubscriptionsScreen(go) }
                 composable("auto-purchase") { com.netlet.marketplace.ui.account.AutoPurchasesScreen(go) }
                 composable("affiliate") { com.netlet.marketplace.ui.account.AffiliateScreen(go) }
+                composable("portal?path={path}", listOf(navArgument("path") { type = NavType.StringType; nullable = true })) { entry ->
+                    com.netlet.marketplace.ui.portal.PortalScreen(go, entry.arguments?.getString("path") ?: "/admin")
+                }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
                     ProductScreen(go, entry.arguments?.getString("handle").orEmpty())
@@ -190,7 +195,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
             app.toastText?.let { text ->

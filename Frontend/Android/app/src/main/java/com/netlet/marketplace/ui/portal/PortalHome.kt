@@ -1,0 +1,273 @@
+package com.netlet.marketplace.ui.portal
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.PortalCounts
+import com.netlet.marketplace.model.PortalPage
+import com.netlet.marketplace.model.SellerIdentity
+import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.BackChevron
+import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * The portal a web address names (`/admin/...`), drawn natively, the way the
+ * web's route table and the iPhone's `PortalRouter` draw it; an address the
+ * app does not draw yet opens the overview, which offers only what it does.
+ */
+@Composable
+fun PortalScreen(go: Go, path: String) {
+    when (val page = PortalPage.parse(path) ?: PortalPage.Home) {
+        is PortalPage.Home -> PortalHome(go)
+        is PortalPage.Orders -> PortalOrders(go, page)
+    }
+}
+
+/** The portal's surface: white, one hairline, round corners — the website's `surfaceClass`. */
+internal val PortalCard: Modifier
+    get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
+
+/** The portal's cool ground (`#f4f6fb`), so a desk reads apart from the shop. */
+internal val PortalGround = Color(0xFFF4F6FB)
+
+/** A portal page: the way back, its title, a line on what it is for, and its content. */
+@Composable
+internal fun PortalFrame(go: Go, title: String, intro: String?, content: LazyListScope.() -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize().background(PortalGround),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(Modifier.statusBarsPadding().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BackChevron { go.back() }
+                    Spacer(Modifier.width(12.dp))
+                    Text(title, style = inter(22.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+                }
+                intro?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+            }
+        }
+        content()
+    }
+}
+
+/** A word on a coloured plate: what a line or an order is, at a glance. */
+@Composable
+internal fun StatusPill(label: String, tone: String) {
+    val (fill, ink) = when (tone) {
+        "warning" -> Color(0xFFFFF4DB) to Color(0xFF6E4400)
+        "navy" -> Brand.tint to Brand.navy
+        "good" -> Brand.successFill to Brand.success
+        "danger" -> Color(0xFFFBE9E7) to Brand.danger
+        else -> Color(0xFFF1F3F6) to Brand.body
+    }
+    Text(label, style = inter(12.sp, 600, ink), modifier = Modifier.clip(RoundedCornerShape(50)).background(fill).padding(horizontal = 10.dp, vertical = 4.dp))
+}
+
+/**
+ * The portal's front page — the web's `/admin` overview and the iPhone's
+ * `PortalHomeView`: what waits on this person (a zero is not drawn), the
+ * shelf at a glance, and the menu of every page this person may open that
+ * the app draws. Who is asking is asked afresh as it opens: a store's rank
+ * may have changed since sign-in.
+ */
+@Composable
+fun PortalHome(go: Go) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var who by remember { mutableStateOf<LoadState<SellerIdentity>>(LoadState.Loading) }
+    var counts by remember { mutableStateOf<PortalCounts?>(null) }
+    var desk by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    suspend fun load() {
+        try {
+            val actor = app.client.call(PortalApi.me)
+            who = LoadState.Loaded(actor)
+            if (!actor.inPortal || actor.adminLocked == true) return
+            coroutineScope {
+                val own = actor.ownVendor
+                val overview = async {
+                    if (app.reference.portal.can(actor, "product.view", own)) runCatching { app.client.call(PortalApi.overview) }.getOrNull() else null
+                }
+                val stages = async {
+                    if (app.reference.portal.can(actor, "orders.view", own)) runCatching { app.client.call(PortalApi.deskCounts) }.getOrDefault(emptyMap()) else emptyMap()
+                }
+                counts = overview.await()
+                desk = stages.await()
+            }
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            if (who !is LoadState.Loaded) who = LoadState.Failed(failure.asApiError())
+        }
+    }
+    LaunchedEffect(app.session.user?.id) { load() }
+    PortalFrame(go, app.t("admin.overview"), app.t("admin.overviewIntro")) {
+        when (val state = who) {
+            is LoadState.Loaded -> {
+                val actor = state.data
+                when {
+                    actor.adminLocked == true -> item { Notice(app.t("devices.refusedTitle"), app.t("devices.refusedBody")) }
+                    !actor.inPortal -> item { Notice(app.t("admin.noAccess"), app.t("admin.noAccessNote")) }
+                    else -> {
+                        item { Waiting(waitingTiles(actor, counts, desk, app.reference.portal), go, allClear = app.t("admin.allClear")) }
+                        counts?.let { shelf ->
+                            if (app.reference.portal.can(actor, "product.view", actor.ownVendor)) item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(app.t("admin.atAGlance"), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Glance(shelf.published, app.t("admin.countPublished"), Modifier.weight(1f))
+                                        Glance(shelf.draft, app.t("admin.countDraft"), Modifier.weight(1f))
+                                        Glance(shelf.archived, app.t("admin.countArchived"), Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                        item { PortalMenu(actor, go) }
+                    }
+                }
+            }
+            is LoadState.Failed -> item { LoadFailed(state.error) { scope.launch { load() } } }
+            else -> items(3) { Skeleton(Modifier.fillMaxWidth().height(96.dp)) }
+        }
+    }
+}
+
+/** One thing waiting: what it is, how many, and the page that acts on it. */
+internal data class WaitingTile(val label: String, val value: Int, val href: String)
+
+/**
+ * What waits on this person, the iPhone's `waitingTiles` for the counts the
+ * app reads so far: the desk's stages and the shelf. A zero is never drawn —
+ * an alert that never stops firing teaches somebody to ignore the place.
+ */
+internal fun waitingTiles(actor: SellerIdentity, counts: PortalCounts?, desk: Map<String, Int>, rules: com.netlet.marketplace.model.PortalRules): List<WaitingTile> {
+    val tiles = mutableListOf<WaitingTile>()
+    fun add(label: String, value: Int?, href: String) { if (value != null && value > 0) tiles += WaitingTile(label, value, href) }
+    add("admin.deskToDoTile", desk["toDo"], "/admin/orders?view=toDo")
+    add("admin.deskToCollectTile", desk["toCollect"], "/admin/orders?view=toCollect")
+    if (counts != null) {
+        if (rules.can(actor, "product.review")) add("admin.countPendingReview", counts.pendingReview, "/admin/review")
+        add("admin.countOutOfStock", counts.outOfStock, "/admin/stock")
+        add("admin.countLowStock", counts.lowStock, "/admin/stock")
+    }
+    return tiles
+}
+
+@Composable
+private fun Waiting(tiles: List<WaitingTile>, go: Go, allClear: String) {
+    val app = LocalApp.current
+    Column(PortalCard.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(app.t("admin.needsYou"), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+        if (tiles.isEmpty()) Text(allClear, style = inter(14.sp, 400, Brand.body))
+        tiles.forEach { tile ->
+            // A tile opens its page where the app draws it; one it does not draw yet still says what waits.
+            val opens = PortalPage.parse(tile.href) != null
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF7EC))
+                    .then(if (opens) Modifier.clickable { go.portal(tile.href) }.semantics { role = Role.Button } else Modifier)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFF2683A)), contentAlignment = Alignment.Center) {
+                    Text(tile.value.toString(), style = inter(14.sp, 700, Brand.navy))
+                }
+                Text(app.t(tile.label), style = inter(15.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
+                if (opens) Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(20.sp, 500, Brand.muted))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Glance(value: Int, label: String, modifier: Modifier) {
+    Column(modifier.then(PortalCard).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value.toString(), style = inter(22.sp, 700, Brand.navy))
+        Text(label, style = inter(13.sp, 500, Brand.body))
+    }
+}
+
+@Composable
+private fun Notice(title: String, body: String) {
+    Column(PortalCard.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, style = inter(17.sp, 700, Brand.navy), textAlign = TextAlign.Center)
+        Text(body, style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
+    }
+}
+
+/** The menu this person may use, grouped as the website's side column is (`ADMIN_MENU`), keeping only the pages the app draws. */
+@Composable
+internal fun PortalMenu(actor: SellerIdentity, go: Go) {
+    val app = LocalApp.current
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        app.reference.portal.menu(actor).forEach { group ->
+            val links = group.links.filter { it.href != "/admin" }
+            if (links.isEmpty()) return@forEach
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                group.label?.let { Text(app.t(it), style = inter(13.sp, 600, Brand.muted)) }
+                Column(PortalCard) {
+                    links.forEachIndexed { index, link ->
+                        if (index > 0) HorizontalDivider(color = Brand.cardLine)
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable { go.portal(link.href) }.semantics { role = Role.Button }
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(app.t(link.label), style = inter(15.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
+                            Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(20.sp, 500, Brand.muted))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

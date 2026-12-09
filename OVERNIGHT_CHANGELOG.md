@@ -1816,6 +1816,17 @@ those wait for the owner.
     upload's recorded answer decodes, and the form is drawn in both
     languages (194 Android tests pass).
 
+215. **NetLet for Android: the seller portal begins.** A store's owner
+    sees "Your store" on their account and opens the portal: the front page
+    says what waits (orders to pack, cash to record, stock running out),
+    the shelf at a glance, and the menu of the pages they may open. The
+    orders desk lists their orders by stage with counts and a search; an
+    order opens in place with where it goes, the shopper's number to call
+    and the map pin, the cash recorded after a question, and each line moved
+    along by its own button (cancelling asks first), or several orders at
+    once. Who may do what is the same exported rule the website and the
+    iPhone use. 207 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

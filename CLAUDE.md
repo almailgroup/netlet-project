@@ -15436,6 +15436,32 @@ Open, and Open alone once the switch is off. Its recordings were made off a
 local server (`.scratch/android-affiliate-record.mjs`, everything put back
 after); `aMembersShareCarriesTheirCode` reads the sheet's own intent.
 
+**The portal begins with its front page and the orders desk**
+(`ui/portal/`, `model/Portal.kt`, `net/PortalProcedures.kt`), the iPhone's
+`PortalHomeView` and `PortalOrdersView`. **Who may do what is the exported
+`portal.json`**, read with the other rules (`Reference.portal`): `PortalRules`
+is `can()` (an administrator everything, a member of NetLet's team their
+role's areas, a store's people their own store at their rank, a delivery
+company's their board, a one-capability grant) and the web's `ADMIN_MENU`
+filtered by it, keeping **only the pages the app draws** (`PortalPage.parse`
+reads a `/admin/...` address and answers null for one it does not draw yet,
+so nothing offers it; the route is `portal?path=`, `go.portal(href)`). Who is
+asking is `inventory.me`, kept on the app model (`AppModel.seller`, read at
+every sign-in) and asked again as the front page opens. The front page is what
+waits on this person (a zero never drawn; a tile whose page the app does not
+draw yet says what waits and opens nothing), the shelf at a glance and the
+menu; an administrator on a device the owner has not authorised is told so
+(the Android app does not ask for a device yet). The desk is the stages with
+their counts, the search (after a pause), each order opened in place — where
+it goes, the shopper's number dialled, the pin in the phone's maps app, the
+cash recorded after a question — and each line moved along by its own button
+(`nextStates`, cancelling after a question), several orders moved at once
+behind a question. **The account names the store and opens the portal**
+(`SellerCard`, `inventory.myStore`); a shopper is not yet offered "Sell with
+us", the application not being in the app. The demo's store name
+(`demo.inventory.myStore.json`) is the server's answer's shape with the demo
+store's own facts, the local database's stores being other ones.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

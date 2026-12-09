@@ -138,6 +138,19 @@ class AppModel(
         else runCatching { client.call(com.netlet.marketplace.net.AffiliateApi.code) }.getOrNull()
     }
 
+    /** Who this account is to the portal (`inventory.me`): a store's, a delivery company's, NetLet's, or a shopper. */
+    var seller by mutableStateOf<com.netlet.marketplace.model.SellerIdentity?>(null)
+        private set
+
+    suspend fun refreshSeller() {
+        seller = if (session.user == null) null
+        else runCatching { client.call(com.netlet.marketplace.net.PortalApi.me) }.getOrNull()
+    }
+
+    /** `can`, by the exported rules, for whoever is signed in. */
+    fun sellerCan(capability: String, vendorId: Int? = seller?.ownVendor): Boolean =
+        seller?.let { reference.portal.can(it, capability, vendorId) } ?: false
+
     /** A guest's Notify me, set once they have signed in, and said. */
     private suspend fun settleReminder() {
         val pending = reminders.afterSignIn ?: return

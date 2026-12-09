@@ -113,6 +113,8 @@ class Reference(
     val rules: SharedRules = SharedRules(),
     /** The display currencies and their reference rates (`currency.json`). */
     val currency: CurrencyTable = CurrencyTable(),
+    /** The portal's menu and permission model (`portal.json`). */
+    val portal: com.netlet.marketplace.model.PortalRules = com.netlet.marketplace.model.PortalRules(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -138,6 +140,7 @@ class Reference(
                 kuwait = json.decodeFromString(text("kuwait.json")),
                 rules = json.decodeFromString(text("rules.json")),
                 currency = runCatching { json.decodeFromString<CurrencyTable>(text("currency.json")) }.getOrDefault(CurrencyTable()),
+                portal = runCatching { com.netlet.marketplace.model.PortalRules.read(text("portal.json")) }.getOrDefault(com.netlet.marketplace.model.PortalRules()),
             )
         }
     }

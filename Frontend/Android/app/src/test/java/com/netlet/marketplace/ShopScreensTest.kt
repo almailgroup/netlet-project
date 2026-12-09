@@ -235,6 +235,42 @@ class ShopScreensTest {
         compose.waitUntilDoesNotExist(remove, timeoutMillis = 20_000)
     }
 
+    /** The seller portal's front page: what waits on a store's owner, the shelf at a glance, and the menu. */
+    @Test fun portalHomeEn() = shoot("44-portal-home", Language.EN, "portal?path=/admin", "admin.needsYou", variant = "shopper")
+
+    @Test fun portalHomeAr() = shoot("44-portal-home", Language.AR, "portal?path=/admin", "admin.needsYou", variant = "shopper")
+
+    /** The account names the store and opens its portal. */
+    @Test fun theAccountOpensTheSellerPortal() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasText("Acme Electronics", substring = true), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("seller.open"))
+        compose.onNodeWithText(app.t("seller.open")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.needsYou")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * The orders desk: the stages with their counts, an order opened in place
+     * with where it goes and its lines, and a line moved along by its own button.
+     */
+    private fun deskOrder(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/orders?view=toDo") }
+        compose.waitUntilAtLeastOneExists(hasText("NL-20261020-8BG3E", substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("NL-20261020-8BG3E", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.orderLines")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/45-portal-orders-${language.code}.png")
+        // The opened order is one item of the list, composed whole, so its line's button is pressed where it is.
+        compose.onAllNodesWithText(app.t("admin.moveToPreparing"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.fulfilmentSaved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalOrdersEn() = deskOrder(Language.EN)
+
+    @Test fun portalOrdersAr() = deskOrder(Language.AR)
+
     @Test fun reviewPhotosEn() = editAReviewsPhotos(Language.EN)
 
     @Test fun reviewPhotosAr() = editAReviewsPhotos(Language.AR)

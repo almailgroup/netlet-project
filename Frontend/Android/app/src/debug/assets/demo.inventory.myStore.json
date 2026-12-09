@@ -1,0 +1,12 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 2,
+        "name": "Acme Electronics",
+        "slug": "acme",
+        "autoPublish": false
+      }
+    }
+  }
+}

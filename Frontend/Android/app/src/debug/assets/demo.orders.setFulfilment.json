@@ -1,0 +1,55 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 40066,
+        "orderId": 20060,
+        "vendorId": 35,
+        "productId": 18,
+        "variantId": 25,
+        "vendorName": "Gadget Hub",
+        "productTitle": "Building blocks",
+        "variantTitle": "Default",
+        "sku": "BUILDING-B-0",
+        "unitPrice": "11.000",
+        "quantity": 1,
+        "lineTotal": "11.000",
+        "commissionPercent": "10.00",
+        "commissionFixed": "0.000",
+        "commissionAmount": "1.100",
+        "vendorNet": "9.900",
+        "preordered": false,
+        "preorderReleaseAt": null,
+        "centreId": null,
+        "bundleId": null,
+        "bundleName": null,
+        "destination": null,
+        "courierId": null,
+        "carriedBy": null,
+        "referrerId": null,
+        "referralRate": null,
+        "affiliateVendorPercent": null,
+        "deliveryChoice": "regular",
+        "discountCodeId": null,
+        "discountCode": null,
+        "discountAmount": "0.000",
+        "sizeClass": null,
+        "weightGrams": null,
+        "fulfilment": "preparing",
+        "deliveredAt": null,
+        "createdAt": "2026-12-08T20:26:55.055Z",
+        "updatedAt": "2026-12-08T20:26:55.055Z"
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "updatedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}
