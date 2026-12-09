@@ -100,6 +100,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.People -> PortalPeople(go, page.query)
         PortalPage.Membership -> PortalMembership(go)
         is PortalPage.Affiliates -> PortalAffiliates(go, page)
+        PortalPage.Fraud -> PortalFraud(go)
     }
 }
 

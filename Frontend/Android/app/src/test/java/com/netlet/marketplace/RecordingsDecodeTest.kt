@@ -483,6 +483,22 @@ class RecordingsDecodeTest {
         decode(api.update)
     }
 
+    /** Fraud watch: a review waiting with its photo, the newest reviews judged, no referrals yet, each order's risk, and the two presses' answers. */
+    @Test fun theFraudDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.FraudApi
+        val waiting = decode(api.waiting)
+        assertEquals("photos", waiting.items.single().reason)
+        assertEquals(1, decode(api.waitingCount))
+        val reviews = decode(api.reviewWatch)
+        assertEquals("newAccountReview", reviews.single().flags.single().signal)
+        assertTrue(decode(api.referralWatch).isEmpty())
+        val risk = decode(api.orderRisk)
+        assertEquals("watch", risk.first { it.orderId == 41 }.risk)
+        assertEquals("268.750", com.netlet.marketplace.model.FraudWords.written(risk.first { it.orderId == 41 }.flags.single().detail.getValue("total")))
+        decode(api.seen)
+        decode(api.setHidden)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

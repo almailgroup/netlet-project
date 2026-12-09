@@ -2045,6 +2045,13 @@ those wait for the owner.
     line now, as the website's and the iPhone's do, and a test fails on any
     portal page that scrolls a row sideways.
 
+245. **NetLet for Android: fraud watch, and risk on the orders desk.** The
+    reviews waiting for a person, published or kept off with a reason; the
+    newest reviews and referrals as fraud watch judged them, each signal in
+    words, a review hidden or shown again; and NetLet's orders desk marking
+    an order worth a look or high risk, saying what was noticed when it is
+    opened.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

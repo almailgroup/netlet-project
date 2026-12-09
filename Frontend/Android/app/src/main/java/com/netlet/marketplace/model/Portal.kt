@@ -256,6 +256,8 @@ sealed class PortalPage {
     data object Membership : PortalPage()
     /** The affiliate programme's members (`/admin/affiliates`), `?view=` a state and `?q=` the words. */
     data class Affiliates(val view: String = "", val query: String? = null) : PortalPage()
+    /** Fraud watch (`/admin/fraud`): the reviews waiting for a person, and reviews and referrals judged. */
+    data object Fraud : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -296,6 +298,7 @@ sealed class PortalPage {
                 "/admin/people" -> People(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/membership" -> Membership
                 "/admin/affiliates" -> Affiliates(view = query["view"]?.takeIf { it in setOf("active", "suspended", "pending") }.orEmpty(), query = query["q"]?.takeIf { it.isNotBlank() })
+                "/admin/fraud" -> Fraud
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
             }

@@ -94,6 +94,17 @@ fun PortalOrders(go: Go, start: PortalPage.Orders) {
     var moving by remember { mutableStateOf<String?>(null) }
     var refused by remember { mutableStateOf<List<DeskMoveResult.Refusal>>(emptyList()) }
     val mayMove = app.sellerCan("orders.manage")
+    // Each order's risk, asked only by somebody who reads fraud watch: its signals name other accounts.
+    var risk by remember { mutableStateOf<Map<Int, com.netlet.marketplace.model.OrderRisk>>(emptyMap()) }
+    val readsRisk = app.sellerCan("fraud.view", null)
+    LaunchedEffect(readsRisk) {
+        // A high-risk order is a notice to the administrators as it is placed, and this desk is where it is looked at.
+        if (readsRisk) try {
+            app.client.call(com.netlet.marketplace.net.FraudApi.seen, com.netlet.marketplace.net.FraudApi.Desk("orders"))
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+        }
+    }
     suspend fun load() {
         val term = search.trim().take(80)
         state = try {
@@ -102,9 +113,16 @@ fun PortalOrders(go: Go, start: PortalPage.Orders) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
         }
+        val ids = (state as? LoadState.Loaded)?.data?.rows?.map { it.id }.orEmpty()
+        if (readsRisk && ids.isNotEmpty()) try {
+            risk = app.client.call(com.netlet.marketplace.net.FraudApi.orderRisk, com.netlet.marketplace.net.FraudApi.OrderIds(ids)).associateBy { it.orderId }
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+        }
     }
-    // The search waits for typing to pause; the stage and the page ask at once.
-    LaunchedEffect(view, page, app.language) { load() }
+    // The search waits for typing to pause; the stage and the page ask at once. Who is
+    // asking can arrive after the page opens, so the page is read again once it is known.
+    LaunchedEffect(view, page, app.language, readsRisk) { load() }
     LaunchedEffect(search) {
         delay(300)
         if (page != 1) page = 1 else load()
@@ -188,7 +206,7 @@ fun PortalOrders(go: Go, start: PortalPage.Orders) {
                                 }
                             } else Box(Modifier.size(44.dp))
                         }
-                        DeskOrderCard(row, open == row.id, Modifier.weight(1f), toggle = { open = if (open == row.id) null else row.id }) {
+                        DeskOrderCard(row, risk[row.id], open == row.id, Modifier.weight(1f), toggle = { open = if (open == row.id) null else row.id }) {
                             scope.launch { load() }
                         }
                     }
@@ -257,7 +275,7 @@ internal fun Pager(page: Int, pageSize: Int, total: Int, go: (Int) -> Unit) {
 /** One order on the desk, opened in place: an order is read in order to do something to one of its lines. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DeskOrderCard(row: DeskOrder, open: Boolean, modifier: Modifier, toggle: () -> Unit, changed: () -> Unit) {
+private fun DeskOrderCard(row: DeskOrder, risk: com.netlet.marketplace.model.OrderRisk?, open: Boolean, modifier: Modifier, toggle: () -> Unit, changed: () -> Unit) {
     val app = LocalApp.current
     Column(
         modifier.clip(RoundedCornerShape(14.dp)).background(Brand.surface)
@@ -282,6 +300,8 @@ private fun DeskOrderCard(row: DeskOrder, open: Boolean, modifier: Modifier, tog
                     if (row.stage != "cancelled" && row.stage != "toCollect") {
                         StatusPill(app.t(DeskStages.payment(row.status)), if (row.status == "paid") "good" else "neutral")
                     }
+                    // A badge only when there is something to say: "low" on every row is an alert that never stops firing.
+                    if (risk != null) com.netlet.marketplace.model.FraudWords.risk(risk.risk)?.let { StatusPill(app.t(it), if (risk.risk == "high") "danger" else "warning") }
                 }
             }
             val (amount, struck) = DeskStages.total(row.orderTotal, row.placedTotal)
@@ -291,6 +311,16 @@ private fun DeskOrderCard(row: DeskOrder, open: Boolean, modifier: Modifier, tog
             )
         }
         if (open) {
+            if (risk != null && risk.flags.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().background(Brand.accentInk.copy(alpha = 0.06f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    risk.flags.forEach { flag ->
+                        Text(
+                            "· " + signalWords(app, flag, com.netlet.marketplace.model.FraudWords.orderSignal(flag.signal)),
+                            style = inter(13.sp, if (flag.serious) 600 else 400, if (flag.serious) Brand.danger else Brand.accentInk),
+                        )
+                    }
+                }
+            }
             HorizontalDivider(color = Brand.cardLine)
             Box(Modifier.padding(14.dp)) { DeskOrderDetailView(row.id, row.reference, changed) }
         }

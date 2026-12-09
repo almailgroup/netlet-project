@@ -1158,6 +1158,41 @@ class ShopScreensTest {
 
     @Test fun portalAffiliatesAr() = affiliates(Language.AR)
 
+    /**
+     * Fraud watch opens on the review waiting for a person; publishing it says
+     * so, and the newest reviews show what was noticed in words, hidden with
+     * a reason asked under the review.
+     */
+    private fun fraudWatch(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/fraud") }
+        compose.waitUntilAtLeastOneExists(hasText("Worth it for photo editing", substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/92-portal-fraud-${language.code}.png")
+        compose.onAllNodesWithText(app.t("review.publish"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("review.publishedToast")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("fraud.tabReviews"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("fraud.newAccountReview", "hours" to 47), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("fraud.hide"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("fraud.hideBody")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("fraud.hide")).let { it[it.fetchSemanticsNodes().size - 1] }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("fraud.hiddenDone")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalFraudEn() = fraudWatch(Language.EN)
+
+    @Test fun portalFraudAr() = fraudWatch(Language.AR)
+
+    /** NetLet's orders desk marks an order fraud watch judged, and says what it noticed when the order is opened. */
+    @Test fun portalOrdersRisk() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/orders") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.riskWatch")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("NL-20261019-GNVRV", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val total = app.money(com.netlet.marketplace.core.Money.parse("268.750")!!)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.riskCash", "total" to total), substring = true), timeoutMillis = 20_000)
+    }
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

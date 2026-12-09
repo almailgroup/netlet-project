@@ -15967,6 +15967,24 @@ help inbox's filters scrolled, and the affiliates desk's last chip was cut at
 the screen's edge; `PortalChipRowsTest` reads every portal page for
 `horizontalScroll(` and counts what it read.
 
+**Fraud watch is the iPhone's** (`PortalFraud.kt`, the iPhone's
+`PortalFraudView`; `/admin/fraud`, `PortalPage.Fraud`; `FraudApi`,
+`model/Fraud.kt`): opening it reads the alerts that sent somebody here
+(`orders.fraudSeen`) and opens on the reviews the automatic check left for a
+person whenever any wait — each with why it waits, NetLet AI's concern, its
+words and photos, Publish, and Keep it off with a reason asked under the
+review — then the newest reviews and referrals as fraud watch judged them,
+flagged ones only unless the switch says otherwise, each signal said in
+words with its figures (`signalWords`: a whole count without decimals, a
+total as money) and a review hidden with a reason or shown again. **NetLet's
+orders desk marks each order's risk** (`orders.risk`, asked only by somebody
+who reads fraud watch, the iPhone's rule): Worth a look or High risk on the
+card, never Low, and what was noticed above the opened order, each signal in
+the orders desk's words (`FraudWords.orderSignal`). **The page reads again
+once who is asking is known**, `readsRisk` among the load's keys: the first
+read came before the seller and decided nobody could read risk, which
+`portalOrdersRisk` failed on.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
