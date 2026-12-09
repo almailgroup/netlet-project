@@ -109,6 +109,9 @@ class Go(private val nav: NavHostController) {
     fun subscriptions() = nav.navigate("subscriptions")
     fun autoPurchases() = nav.navigate("auto-purchase")
     fun affiliate() = nav.navigate("affiliate")
+    /** An invoice or credit note by its number, and the public page that checks one. */
+    fun invoice(number: String) = nav.navigate("invoice/${enc(number)}")
+    fun verifyInvoice(number: String, code: String) = nav.navigate("invoice-verify/${enc(number)}?code=${enc(code)}")
     /** A portal page by the web address that names it (`/admin/orders?view=toDo`). */
     fun portal(path: String = "/admin") = nav.navigate("portal?path=${enc(path)}")
     fun back() = nav.popBackStack()
@@ -168,6 +171,15 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("subscriptions") { com.netlet.marketplace.ui.account.SubscriptionsScreen(go) }
                 composable("auto-purchase") { com.netlet.marketplace.ui.account.AutoPurchasesScreen(go) }
                 composable("affiliate") { com.netlet.marketplace.ui.account.AffiliateScreen(go) }
+                composable("invoice/{number}", listOf(navArgument("number") { type = NavType.StringType })) { entry ->
+                    com.netlet.marketplace.ui.account.InvoiceScreen(go, entry.arguments?.getString("number").orEmpty())
+                }
+                composable(
+                    "invoice-verify/{number}?code={code}",
+                    listOf(navArgument("number") { type = NavType.StringType }, navArgument("code") { type = NavType.StringType; nullable = true }),
+                ) { entry ->
+                    com.netlet.marketplace.ui.account.InvoiceVerifyScreen(go, entry.arguments?.getString("number").orEmpty(), entry.arguments?.getString("code").orEmpty())
+                }
                 composable("portal?path={path}", listOf(navArgument("path") { type = NavType.StringType; nullable = true })) { entry ->
                     com.netlet.marketplace.ui.portal.PortalScreen(go, entry.arguments?.getString("path") ?: "/admin")
                 }
@@ -197,7 +209,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
             app.toastText?.let { text ->

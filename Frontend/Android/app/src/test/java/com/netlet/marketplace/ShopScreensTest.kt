@@ -947,6 +947,64 @@ class ShopScreensTest {
 
     @Test fun portalFinanceAr() = financeDesk(Language.AR)
 
+    /**
+     * The order's invoice opens from its order: the document in both
+     * languages, dated in both calendars, with its check's QR code.
+     */
+    private fun invoiceFromOrder(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "order/NL-20261001-J7MWY") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.subtotal"), substring = true), timeoutMillis = 20_000)
+        val row = app.t("invoice.invoiceNumber", "number" to "\u2066INV-2026-000002\u2069")
+        swipeUntilComposed(row)
+        swipeUntilNearTop(row)
+        compose.onNodeWithText(row).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("invoice.verifyCode"), substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/83-invoice-${language.code}.png")
+        assertTrue("dated by Umm al-Qura", compose.onAllNodesWithText("1448", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun invoiceEn() = invoiceFromOrder(Language.EN)
+
+    @Test fun invoiceAr() = invoiceFromOrder(Language.AR)
+
+    /** Anybody holding the paper checks it, signed in or not. */
+    @Test fun invoiceVerifyEn() = shoot("84-invoice-verify", Language.EN, "invoice-verify/INV-2026-000002?code=NJXXRZ7GE8", "invoice.verifyYes")
+
+    @Test fun invoiceVerifyAr() = shoot("84-invoice-verify", Language.AR, "invoice-verify/INV-2026-000002?code=NJXXRZ7GE8", "invoice.verifyYes")
+
+    /** NetLet's list of every invoice and credit note, a row opening its document. */
+    private fun invoicesDesk(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/invoices") }
+        compose.waitUntilAtLeastOneExists(hasText("CRN-2026-000003", substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/85-portal-invoices-${language.code}.png")
+        assertTrue("a credit note is taken away", compose.onAllNodesWithText("−", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithText("INV-2026-000006", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("invoice.verifyCode"), substring = true), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalInvoicesEn() = invoicesDesk(Language.EN)
+
+    @Test fun portalInvoicesAr() = invoicesDesk(Language.AR)
+
+    /**
+     * The invoice as a PDF: one file with pages, made on the phone. Robolectric
+     * has no PDF writer behind `PdfDocument` (its first page throws "document is
+     * closed!"), so on the JVM this is skipped rather than passed, and the file
+     * is first seen on a phone.
+     */
+    @Test fun theInvoiceIsAPdf() {
+        val writes = runCatching { android.graphics.pdf.PdfDocument().run { finishPage(startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(10, 10, 1).create())); close() } }.isSuccess
+        org.junit.Assume.assumeTrue("PdfDocument writes nothing under Robolectric", writes)
+        val app = model(Language.AR, variant = "shopper")
+        val record = kotlinx.coroutines.runBlocking { app.client.call(com.netlet.marketplace.net.InvoiceApi.get, com.netlet.marketplace.net.InvoiceApi.Number("INV-2026-000002")) }
+        val bytes = com.netlet.marketplace.ui.account.InvoicePdf.write(app, record, "https://netlet.net/invoices/verify/INV-2026-000002?code=NJXXRZ7GE8")
+        assertTrue("a PDF", bytes != null && String(bytes.copyOfRange(0, 5)) == "%PDF-")
+    }
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

@@ -15857,6 +15857,35 @@ ending in an ellipsis**, which in Arabic had hidden the currency and digits.
 "Mark paid" was recorded off a local server over a cash-out made for it and
 deleted after.
 
+**Invoices are the iPhone's** (`ui/account/InvoiceScreen.kt`,
+`InvoicePdf.kt`, `model/Invoice.kt`, `InvoiceApi`; the iPhone's
+`InvoiceView`, `InvoiceVerifyView` and `PortalInvoicesView`). An order
+whose money was collected lists its invoice and credit notes
+(`OrderDetail.documents`, `OrderDocumentsList`), each opening
+`invoice/<number>`: the document with every label in both languages
+(`AppModel.tIn`, the page's and the other's), the day issued in the
+Gregorian and the Umm al-Qura calendars on Kuwait's day
+(`InvoiceWording.gregorian` and `hijri`, Java's Hijrah chronology being
+Umm al-Qura, Arabic-Indic digits folded to Latin as the web writes them),
+each seller's lines with their tax (`rateLabel`, the iPhone's
+`TaxWording`), the totals, how it was paid, any credit notes, and the
+check: its address (`verifyUrl`) as a QR code drawn from ZXing's modules
+(`QrModules`, `com.google.zxing:core`, no camera code) and its code. It is
+sent as a PDF made on the phone (`InvoicePdf`: `PdfDocument` pages A4
+wide, the text laid out by `StaticLayout`, so Arabic is shaped and runs
+right to left; handed over by `shareBytes`) or as its data file
+(`InvoiceData.json`, the web's download). **Robolectric has no PDF writer
+behind `PdfDocument`** (its first page throws "document is closed!"), so
+`theInvoiceIsAPdf` is skipped on the JVM rather than passed, and the file
+is first seen on a phone. The public check (`invoice-verify/<number>?code=`)
+works signed out and says only what the paper says. NetLet's
+`/admin/invoices` (`PortalInvoices.kt`, `finance.view`) lists every
+document newest first, a credit note's total taken away in red, found by
+number or order reference when the keyboard's Search key or the magnifier
+is pressed, never as it is typed (`LabeledField`'s `onSearch`). The
+recordings are the iPhone's. A `netlet://` link does not open an invoice
+yet: the app has no link handler.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

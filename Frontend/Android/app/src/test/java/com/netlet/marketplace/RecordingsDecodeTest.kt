@@ -380,6 +380,31 @@ class RecordingsDecodeTest {
         assertEquals(1, decode(com.netlet.marketplace.net.CommissionDeskApi.waiting))
     }
 
+    /**
+     * Invoices: the document with its sellers, lines and check code, a taxed
+     * one with each line's tax, NetLet's list with its credit notes, the
+     * public check, the order's documents — and the data file written from it.
+     */
+    @Test fun theInvoicesRecordingsDecode() {
+        val api = com.netlet.marketplace.net.InvoiceApi
+        val record = decode(api.get)
+        assertEquals("INV-2026-000002", record.document.number)
+        assertEquals("NJXXRZ7GE8", record.verifyCode)
+        assertTrue("its seller and lines", record.document.sellers.firstOrNull()?.lines?.isNotEmpty() == true)
+        val taxed = decode(api.get, "demo.invoices.get.taxed.json")
+        assertTrue("the taxed one says its tax", taxed.document.tax != null && taxed.document.sellers.flatMap { it.lines }.all { it.tax != null })
+        val list = decode(api.list)
+        assertTrue("invoices and credit notes", list.rows.any { it.isCredit } && list.rows.any { !it.isCredit })
+        assertEquals(list.rows.size, list.total)
+        assertTrue("checked", decode(api.verify)?.number == "INV-2026-000002")
+        assertEquals("the order's invoice", "INV-2026-000002", decode(AccountApi.order)?.documents?.singleOrNull()?.number)
+        val verify = com.netlet.marketplace.model.InvoiceWording.verifyUrl("https://netlet.net", record.document.number, record.verifyCode)
+        val data = kotlinx.serialization.json.Json.parseToJsonElement(com.netlet.marketplace.ui.account.InvoiceData.json(record, verify)) as kotlinx.serialization.json.JsonObject
+        assertEquals("\"INV-2026-000002\"", data["number"].toString())
+        assertEquals("\"NJXXRZ7GE8\"", (data["verification"] as kotlinx.serialization.json.JsonObject)["code"].toString())
+        assertEquals("\"26.250\"", data["total"].toString())
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

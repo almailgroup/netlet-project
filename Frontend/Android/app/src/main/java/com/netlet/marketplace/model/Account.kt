@@ -152,6 +152,8 @@ data class OrderDetail(
     val cancel: CancelState? = null,
     /** Each parcel as four steps (`stepsForOrder`). */
     val steps: OrderSteps? = null,
+    /** The order's invoice and any credit notes, once the money has been collected. */
+    val documents: List<OrderDocument> = emptyList(),
 )
 
 @Serializable

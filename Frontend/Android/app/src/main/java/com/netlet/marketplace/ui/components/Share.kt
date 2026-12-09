@@ -69,6 +69,21 @@ fun shareFile(context: Context, sheetTitle: String, filename: String, mimeType: 
     context.startActivity(Intent.createChooser(send, sheetTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }.isSuccess
 
+/** A file the app made as bytes — a PDF — handed to the share sheet the same way as `shareFile`. */
+fun shareBytes(context: Context, sheetTitle: String, filename: String, mimeType: String, bytes: ByteArray): Boolean = runCatching {
+    val folder = java.io.File(context.cacheDir, "shared").apply { mkdirs() }
+    val safe = filename.replace(Regex("[^A-Za-z0-9._-]"), "-").ifBlank { "netlet-file" }
+    val file = java.io.File(folder, safe)
+    file.writeBytes(bytes)
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = mimeType.ifBlank { "application/octet-stream" }
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, sheetTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}.isSuccess
+
 /**
  * A file the server sent, opened in whatever the phone reads it with — a PDF
  * viewer, the gallery — through the same `shared/` folder and file provider,

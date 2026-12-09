@@ -50,6 +50,10 @@ class AppModel(
     fun t(key: String, vararg params: Pair<String, Any>): String =
         book.text(key, language, params.associate { (name, value) -> name to value.toString() })
 
+    /** A word in a language of the caller's choosing: an invoice says every label in both. */
+    fun tIn(language: com.netlet.marketplace.core.Language, key: String, vararg params: Pair<String, Any>): String =
+        book.text(key, language, params.associate { (name, value) -> name to value.toString() })
+
     /** A list inside a sentence, joined with the page's own comma (`listText`). */
     fun list(items: List<String>): String = items.joinToString(if (language == com.netlet.marketplace.core.Language.AR) "، " else ", ")
 

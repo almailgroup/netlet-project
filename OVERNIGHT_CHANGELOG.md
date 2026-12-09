@@ -1987,6 +1987,16 @@ those wait for the owner.
     seller's weeks; when each order's money comes; and the cash-outs
     waiting, each marked paid after a question.
 
+237. **NetLet for Android: invoices.** An order that has been paid for now
+    lists its invoice and any credit notes. Each opens the document in both
+    languages, dated in both calendars, with the box to check it is genuine
+    and its QR code; it can be sent as a PDF or as its data file. The public
+    page that checks a printed invoice works signed out. NetLet's portal
+    lists every invoice and credit note, newest first, found by number or
+    order reference, each opening its document. The PDF is made on the
+    phone; the tests cannot make one off a phone, so it is first seen on a
+    phone.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

@@ -62,6 +62,8 @@ fun LabeledField(
     prefix: String? = null,
     /** Off, the box is shown and cannot be typed in (a store's cash limit while cash is off). */
     enabled: Boolean = true,
+    /** A search box that asks on the keyboard's Search key (the invoices list), not as it is typed. */
+    onSearch: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(if (enabled) modifier else modifier.alpha(0.55f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -84,7 +86,8 @@ fun LabeledField(
                     singleLine = true,
                     textStyle = inter(16.sp, 400, Brand.ink).let { if (ltr) it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left) else it },
                     cursorBrush = SolidColor(Brand.navy),
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (onSearch != null) androidx.compose.ui.text.input.ImeAction.Search else androidx.compose.ui.text.input.ImeAction.Default),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSearch?.invoke() }),
                     visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
                     modifier = if (focus != null) boxModifier.focusRequester(focus) else boxModifier,
                 )

@@ -439,6 +439,7 @@ fun OrderScreen(go: Go, reference: String) {
                             detail.order.contactPhone?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
                         }
                     }
+                    if (detail.documents.isNotEmpty()) OrderDocumentsList(detail.documents) { go.invoice(it) }
                     OrderActions(detail, onChanged = { scope.launch { load() } }, go = go)
                     reviewing?.let { line ->
                         ReviewSheet(line, onClose = { reviewing = null }) {
