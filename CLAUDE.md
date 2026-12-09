@@ -16751,6 +16751,19 @@ the sheet is shut puts a dot on the button. The screen tests stand in for
 the gateway (`AppModel.chatLines`) with `demo.ai.chatSession.assistant.json`,
 a test recording with a made-up address and token.
 
+**A product's page and the help centre have their own assistants on
+Android too** (`ui/assistant/PageAssistants.kt`; the iPhone's
+`ProductAssistantPanel` and `HelpAskBox`): "Ask about this product" follows
+everything that buys, its questions `ChatText.suggestedQuestions` — what it
+is, the two its department's shoppers ask first (`rules.json`'s
+`ai.departmentQuestions`), the specifications where there are rows, who it is
+for, at most `maxSuggestions` — and its conversation is its own
+(`AppModel.productChat`, the product's brief sent with every question). The
+help centre's box, under "What happened", is one question and one answer
+(`ChatModel`'s `single`: nothing said before is sent or kept). Both reuse the
+shop assistant's answer, box and questions row, and neither is drawn while
+`ai.available` says no chat.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

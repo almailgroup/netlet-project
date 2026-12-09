@@ -84,4 +84,16 @@ object ChatText {
         if (offered.isNotEmpty()) return offered to true
         return starters.filter(::fresh).take(MAX_ASKS) to false
     }
+
+    /**
+     * The questions a product's own assistant opens on (`suggestedQuestions`):
+     * what it is, the two its department's shoppers ask first, the
+     * specifications only where there are rows, and who it is for — at most
+     * `maxSuggestions`, as message keys.
+     */
+    fun suggestedQuestions(category: String?, hasSpecs: Boolean, rules: com.netlet.marketplace.core.AiRules): List<String> {
+        val department = rules.departmentQuestions[(category ?: "").trim().lowercase()] ?: emptyList()
+        return (listOf("assistant.openerWhat") + department + (if (hasSpecs) listOf("assistant.openerSpecs") else emptyList()) + "assistant.openerWho")
+            .take(rules.maxSuggestions)
+    }
 }

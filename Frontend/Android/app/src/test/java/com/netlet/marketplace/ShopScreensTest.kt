@@ -2257,8 +2257,8 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("auto.newPlan")), timeoutMillis = 10_000)
         swipeUntilNearTop(app.t("auto.addTo"))
         compose.onRoot().captureRoboImage("build/shots/40-auto-setup-${language.code}.png")
-        val boxes = compose.onAllNodes(hasSetTextAction())
-        val name = boxes[boxes.fetchSemanticsNodes().size - 1]
+        // The plan's name box by its own name: the page has other boxes under it (the product's assistant).
+        val name = compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("auto.name")))[0]
         name.performTextInput("x".repeat(81))
         swipeUntilNearTop(app.t("auto.create"))
         compose.onNodeWithText(app.t("auto.create")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
@@ -3150,4 +3150,54 @@ class ShopScreensTest {
     @Test fun assistantOnAProductEn() = assistantOnAProduct(Language.EN)
 
     @Test fun assistantOnAProductAr() = assistantOnAProduct(Language.AR)
+
+    /**
+     * A product's own assistant, after everything that buys: questions fitted
+     * to the product, the answer from its listing, and the brief it was sent.
+     */
+    private fun productAssistantAnswers(language: Language) {
+        val app = model(language, variant = "assistant")
+        val gateway = StandInGateway(streamedReply)
+        app.chatLines = gateway
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("assistant.heading")), timeoutMillis = 20_000)
+        val opener = app.t("assistant.openerWhat")
+        swipeUntilNearTop(opener)
+        compose.onAllNodesWithText(opener)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("These are worth a look.", substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("assistant.generated"))[0].assertExists()
+        compose.waitUntilAtLeastOneExists(hasText("Which one is waterproof?"), timeoutMillis = 20_000)
+        val asked = gateway.asked.single()
+        assertTrue(asked, asked.contains("\"product\":{\"title\":\"Wireless earbuds\"") && asked.contains(opener))
+        swipeUntilNearTop(app.t("assistant.heading"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/159-product-assistant-${language.code}.png")
+    }
+
+    @Test fun productAssistantAnswersEn() = productAssistantAnswers(Language.EN)
+
+    @Test fun productAssistantAnswersAr() = productAssistantAnswers(Language.AR)
+
+    /** The help page's box: one question and one answer, the next question replacing it. */
+    @Test fun helpAskBoxAnswersOneQuestionEn() {
+        val app = model(Language.EN, variant = "assistant")
+        val gateway = StandInGateway(listOf("""data: {"type":"delta","text":"Returns are free within 14 days."}""", """data: {"type":"done","finish":"stop"}"""))
+        app.chatLines = gateway
+        compose.setContent { NetLetApp(app, "help-centre") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("help.askTitle")), timeoutMillis = 20_000)
+        val box = app.t("help.askLabel")
+        swipeUntilNearTop(app.t("help.askTitle"))
+        compose.onAllNodesWithContentDescription(box)[0].performTextInput("How do returns work?")
+        compose.onAllNodesWithContentDescription(app.t("shopChat.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Returns are free within 14 days."), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("help.askAnswerNote"))[0].assertExists()
+        compose.onAllNodesWithContentDescription(box)[0].performTextInput("And exchanges?")
+        compose.onAllNodesWithContentDescription(app.t("shopChat.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { gateway.asked.size == 2 && compose.onAllNodes(isRoot()).fetchSemanticsNodes().isNotEmpty() }
+        // One question at a time: nothing said before is sent with the next.
+        assertTrue(gateway.asked[1], gateway.asked[1].contains("And exchanges?") && !gateway.asked[1].contains("How do returns work?"))
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithText("Returns are free within 14 days.").fetchSemanticsNodes().size)
+        compose.onRoot().captureRoboImage("build/shots/160-help-ask-en.png")
+    }
 }

@@ -31,6 +31,8 @@ class ChatModel(
     private val scope: CoroutineScope,
     private val rules: () -> AiRules,
     private val language: () -> Language,
+    /** The help page's box: one question, one answer, nothing said before sent or kept. */
+    val single: Boolean = false,
 ) {
     data class Message(val id: Int, val fromShopper: Boolean, val text: String, val state: String = "done")
 
@@ -96,14 +98,14 @@ class ChatModel(
         val answer = Message(nextId + 1, false, "", "streaming")
         nextId += 2
         val limits = rules()
-        var history = (base.filter { it.text.isNotEmpty() && it.state != "failed" } + question).takeLast(limits.maxChatTurns)
+        var history = ((if (single) emptyList() else base.filter { it.text.isNotEmpty() && it.state != "failed" }) + question).takeLast(limits.maxChatTurns)
         while (history.isNotEmpty() && !history.first().fromShopper) history = history.drop(1)
         val body = ChatRequestBody(
             locale = language().code,
             messages = history.map { ChatTurn(if (it.fromShopper) "user" else "assistant", it.text.take(limits.maxChatText)) },
             product = product,
         )
-        messages = base + question + answer
+        messages = (if (single) emptyList() else base) + question + answer
         busy = true
         running = scope.launch {
             var finish = "done"

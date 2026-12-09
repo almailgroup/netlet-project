@@ -113,6 +113,7 @@ fun HelpCentreScreen(go: Go) {
         }
         Text(app.t("help.intro"), style = inter(15.sp, 400, Brand.body, lineHeight = 22.sp))
         IssueCentre(go)
+        com.netlet.marketplace.ui.assistant.HelpAskBox()
         OrderLookupCard(go)
         ContactCard(go)
         for (group in app.reference.help.groups) {

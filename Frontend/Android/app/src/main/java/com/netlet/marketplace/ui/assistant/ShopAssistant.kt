@@ -207,20 +207,28 @@ fun ShopChatSheet() {
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!chat.busy) {
                     val (questions, followUps) = chat.offer(starters)
-                    if (questions.isNotEmpty()) {
-                        Text(app.t(if (followUps) "shopChat.followUps" else "shopChat.suggestions"), style = inter(12.sp, 600, Brand.muted))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for (question in questions) {
-                                Text(
-                                    question, style = inter(13.sp, 500, Brand.navy),
-                                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.line, RoundedCornerShape(18.dp))
-                                        .clickable { send(question) }.semantics { role = Role.Button }.padding(horizontal = 12.dp, vertical = 8.dp),
-                                )
-                            }
-                        }
-                    }
+                    SuggestionsRow(questions, app.t(if (followUps) "shopChat.followUps" else "shopChat.suggestions")) { send(it) }
                 }
-                Composer(chat, draft, { draft = it; if (chat.error != null && chat.failed == null) chat.dismissError() }) { send(draft) }
+                Composer(chat, draft, app.t("shopChat.placeholder"), app.t("shopChat.inputLabel"), { draft = it; if (chat.error != null && chat.failed == null) chat.dismissError() }) { send(draft) }
+            }
+        }
+    }
+}
+
+/** The questions to ask, one row above the box (`ChatSuggestions`). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SuggestionsRow(questions: List<String>, label: String, onAsk: (String) -> Unit) {
+    if (questions.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = inter(12.sp, 600, Brand.muted))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (question in questions) {
+                Text(
+                    question, style = inter(13.sp, 500, Brand.navy),
+                    modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.line, RoundedCornerShape(18.dp))
+                        .clickable { onAsk(question) }.semantics { role = Role.Button }.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
             }
         }
     }
@@ -238,7 +246,7 @@ private fun HeaderButton(label: String, description: String = label, onClick: ()
 
 /** The box, its line saying what is wrong with a draft, and Send or Stop. */
 @Composable
-private fun Composer(chat: ChatModel, draft: String, onDraft: (String) -> Unit, onSend: () -> Unit) {
+internal fun Composer(chat: ChatModel, draft: String, placeholder: String, label: String, onDraft: (String) -> Unit, onSend: () -> Unit) {
     val app = LocalApp.current
     val problem = chat.draftProblem(draft)
     val line = when {
@@ -254,7 +262,7 @@ private fun Composer(chat: ChatModel, draft: String, onDraft: (String) -> Unit, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            if (draft.isEmpty()) Text(app.t("shopChat.placeholder"), style = inter(15.sp, 400, Brand.muted), maxLines = 1)
+            if (draft.isEmpty()) Text(placeholder, style = inter(15.sp, 400, Brand.muted), maxLines = 1)
             BasicTextField(
                 value = draft, onValueChange = onDraft,
                 textStyle = inter(15.sp, 400, Brand.ink).copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
@@ -262,7 +270,7 @@ private fun Composer(chat: ChatModel, draft: String, onDraft: (String) -> Unit, 
                 cursorBrush = SolidColor(Brand.navy),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = app.t("shopChat.inputLabel") },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             )
         }
         val stopping = chat.busy
@@ -325,7 +333,7 @@ private fun MessageRow(chat: ChatModel, message: ChatModel.Message) {
 
 /** Three dots breathing while the first words are on their way. */
 @Composable
-private fun TypingDots() {
+internal fun TypingDots() {
     val pulse = rememberInfiniteTransition(label = "typing")
     Row(Modifier.padding(vertical = 6.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         repeat(3) { dot ->
@@ -337,7 +345,7 @@ private fun TypingDots() {
 
 /** An answer: its words, its shelves once it is whole, and that it came from a model, with Copy. */
 @Composable
-private fun ChatAnswer(message: ChatModel.Message) {
+internal fun ChatAnswer(message: ChatModel.Message, note: String = "shopChat.generated") {
     val app = LocalApp.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
@@ -369,7 +377,7 @@ private fun ChatAnswer(message: ChatModel.Message) {
     if (message.state == "stopped") Text(app.t("assistant.stopped"), style = inter(13.sp, 400, Brand.muted))
     if (!streaming) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(app.t("shopChat.generated"), style = inter(12.sp, 400, Brand.muted), modifier = Modifier.weight(1f))
+            Text(app.t(note), style = inter(12.sp, 400, Brand.muted), modifier = Modifier.weight(1f))
             if (words.isNotEmpty()) {
                 Text(
                     app.t(if (copied) "shopChat.copied" else "shopChat.copy"), style = inter(12.sp, 600, Brand.navy),

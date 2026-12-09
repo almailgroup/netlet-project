@@ -130,6 +130,13 @@ class AppModel(
     /** The product whose page is open, so "Need help?" there asks about it. */
     var shownProduct by mutableStateOf<com.netlet.marketplace.model.Product?>(null)
 
+    /** A product page's own conversation, about that product alone (the iPhone's `productChat`). */
+    fun productChat(product: com.netlet.marketplace.model.Product): ChatModel =
+        ChatModel(gateway, scope, { reference.rules.ai }, { language }).also { it.product = com.netlet.marketplace.net.ProductBrief.of(product, reference.rules.ai) }
+
+    /** The help page's box: one question, one answer. */
+    fun helpChat(): ChatModel = ChatModel(gateway, scope, { reference.rules.ai }, { language }, single = true)
+
     /** Opens the conversation, about a product when it is opened from one. */
     fun openChat(about: com.netlet.marketplace.model.Product? = null) {
         val brief = about?.let { com.netlet.marketplace.net.ProductBrief.of(it, reference.rules.ai) }

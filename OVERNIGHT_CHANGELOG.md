@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 281 — Android: "Ask about this product" and the help page's question box
+
+- **A product's page asks about itself**, after everything that buys, as on
+  the website and the iPhone: "Ask about this product", answers from the
+  listing alone, the questions fitted to it (what it is, the two its
+  department's shoppers ask first, the specifications where there are rows,
+  who it is for), the model's own follow-ups after an answer, and the box.
+- **The help centre has the website's question box** under "What happened":
+  one question and one answer from the help page's own answers, nothing said
+  before sent with the next.
+- Both share the shop assistant's pieces (the answer with its shelves, the
+  box, the questions row) and its gateway; neither is drawn while the shop's
+  conversations are off.
+- Tests: the questions on `assistant.test.ts`'s cases with the department
+  questions from `rules.json`, a product's question carrying its brief in
+  both languages, and the help box sending one question at a time.
+
 ### 280 — Android: the shop assistant ("Need help?")
 
 - **"Need help?" floats over the Android app's shopping pages**, as on the
