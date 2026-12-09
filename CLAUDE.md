@@ -16046,6 +16046,28 @@ Each section asks the capability its own save asks, so a role that reads
 stores sees no Save the server would refuse. The recordings are the
 iPhone's.
 
+**Fulfilled by NetLet is the iPhone's** (`PortalFulfilment.kt`, the
+iPhone's `PortalFulfilmentView`; `/admin/fulfilment`, `PortalPage.Fulfilment`;
+`FulfilmentApi`, `model/Fulfilment.kt`): two desks on one page, chosen by
+`fulfilment.operate`. A store announces stock to a centre — the options found
+by a search after a pause, a pre-order or another centre's option said not to
+go (`Fulfilment.blocked`), each line's units in a short box, a shipment held
+to `portal.json`'s `inbound` limits (`Fulfilment.inboundProblem`, the shared
+`inboundProblem` on its cases) and said with Send — and follows its
+shipments, cancelling one only announced behind a question whose safe answer
+is "Keep it" (`AskFirst`'s `cancel`); with no centre open it says so. NetLet
+picks and packs, counts a shipment in (each count may be nothing, never less,
+said under the lines with Record the count, then asked first), sends held
+stock back, and runs its centres: a packing rate per centre (`validPackRate`,
+said as it is typed; a blank rate is no fee, sent as an explicit null,
+`FulfilmentApi.packRate`), closing and reopening, and a new centre, its name
+and address said under their boxes. Both read what NetLet holds and the
+packing charges, a page at a time. **A count's or a quantity's box has no
+visible label** (`NumberBox`, the stock page's, shared now): a `LabeledField`
+in a 96-point column wrapped its label, "Counted of Bluetooth speaker", one
+word a line. A lone "Default" option is the product alone. The recordings are
+the iPhone's.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

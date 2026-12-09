@@ -533,6 +533,19 @@ class RecordingsDecodeTest {
         assertTrue(decode(com.netlet.marketplace.net.StoreApi.deliveryCompanies).isNotEmpty())
     }
 
+    /** Fulfilled by NetLet: the centre, what can be sent, what is held, the shipments, the pick list and the charges. */
+    @Test fun theFulfilmentDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.FulfilmentApi
+        assertTrue(decode(api.open))
+        assertEquals("0.250", decode(api.centres).single().packFeePerUnit)
+        assertTrue(decode(api.sendable).any { it.preorderStock > 0 })
+        assertEquals(35, decode(api.held).rows.single().stock)
+        val shipments = decode(api.shipments)
+        assertTrue(shipments.rows.any { it.status == "announced" && it.lines.isNotEmpty() })
+        assertEquals("NL-20261004-YF4QB", decode(api.pickList).orders.first().reference)
+        assertTrue(decode(api.charges).rows.isEmpty())
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

@@ -80,6 +80,9 @@ class PortalRules(
     val warrantyDeskPage: Int = 100,
     /** The longest words a store gives with its answer to a set (`BUNDLE_NOTE_MAX`). */
     val bundleNoteMax: Int = 500,
+    /** A shipment to NetLet's centre: at most this many lines, each of at most this many units (`portal.json`'s `inbound`). */
+    val inboundMaxLines: Int = 50,
+    val inboundMaxUnits: Int = 10_000,
     /** How many claims the damage desk reads at once (`CLAIM_PAGE`), and a company's longest answer to one. */
     val claimPage: Int = 100,
     val maxClaimResponse: Int = 2000,
@@ -170,6 +173,8 @@ class PortalRules(
                 maxBankReference = (root["maxBankReference"] as? JsonPrimitive)?.intOrNull ?: 80,
                 warrantyDeskPage = (root["warrantyDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 bundleNoteMax = ((root["bundles"] as? JsonObject)?.get("noteMax") as? JsonPrimitive)?.intOrNull ?: 500,
+                inboundMaxLines = ((root["inbound"] as? JsonObject)?.get("maxLines") as? JsonPrimitive)?.intOrNull ?: 50,
+                inboundMaxUnits = ((root["inbound"] as? JsonObject)?.get("maxUnits") as? JsonPrimitive)?.intOrNull ?: 10_000,
                 claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 maxClaimResponse = (root["maxClaimResponse"] as? JsonPrimitive)?.intOrNull ?: 2000,
                 auditAreas = strings(root["auditAreas"]).ifEmpty { listOf("products", "stores", "orders", "money", "people", "settings") },
@@ -280,6 +285,8 @@ sealed class PortalPage {
     data object NewStore : PortalPage()
     /** One store's page (`/admin/vendors/:id`). */
     data class Store(val vendorId: Int) : PortalPage()
+    /** Fulfilled by NetLet (`/admin/fulfilment`): a store announces stock; NetLet packs, counts in and runs its centres. */
+    data object Fulfilment : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -300,6 +307,7 @@ sealed class PortalPage {
                 "/admin/returns" -> Returns(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/offers" -> Offers(inCarts = query["view"] == "carts")
                 "/admin/payouts" -> Payouts
+                "/admin/fulfilment" -> Fulfilment
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/team" -> Team
                 "/admin/payment-methods" -> PaymentMethods

@@ -1245,6 +1245,41 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.storeNeedName")), timeoutMillis = 20_000)
     }
 
+    /**
+     * NetLet's fulfilment desk: the pick list, the shipments to count in and
+     * what is held; a count emptied says what it needs under the lines and
+     * records nothing.
+     */
+    private fun fulfilment(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/fulfilment") }
+        compose.waitUntilAtLeastOneExists(hasText("NL-20261004-YF4QB", substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/96-portal-fulfilment-${language.code}.png")
+        swipeUntilComposed(app.t("fulfilment.recordCount"))
+        compose.onAllNodesWithContentDescription(app.t("fulfilment.countFor", "item" to ""), substring = true)[0].performTextReplacement("")
+        compose.onAllNodesWithText(app.t("fulfilment.recordCount"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("fulfilment.needCounts", "max" to com.netlet.marketplace.ui.account.countText(app.reference.portal.inboundMaxUnits))), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalFulfilmentEn() = fulfilment(Language.EN)
+
+    @Test fun portalFulfilmentAr() = fulfilment(Language.AR)
+
+    /** A store's side: Send this shipment with nothing on it says so, and sends nothing. */
+    @Test fun portalFulfilmentStore() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/fulfilment") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("fulfilment.sendTitle")), timeoutMillis = 20_000)
+        // The options a store could send are found before anything is typed; a pre-order says it cannot go.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("fulfilment.blockedPreorder"), substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/97-portal-fulfilment-store-en.png")
+        swipeUntilComposed(app.t("fulfilment.announce"))
+        compose.onAllNodesWithText(app.t("fulfilment.announce"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("fulfilment.noLines")), timeoutMillis = 20_000)
+    }
+
     /** NetLet's orders desk marks an order fraud watch judged, and says what it noticed when the order is opened. */
     @Test fun portalOrdersRisk() {
         val app = model(Language.EN, variant = "admin")

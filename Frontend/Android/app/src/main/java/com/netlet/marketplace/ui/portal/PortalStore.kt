@@ -591,14 +591,14 @@ internal fun StoreNotice(text: String, warning: Boolean = false) {
 
 /** An "are you sure" with its verb on the confirm and Cancel the safe answer, the portal's way. */
 @Composable
-internal fun AskFirst(title: String, body: String?, confirm: String, danger: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun AskFirst(title: String, body: String?, confirm: String, danger: Boolean, onDismiss: () -> Unit, cancel: String? = null, onConfirm: () -> Unit) {
     val app = LocalApp.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = inter(18.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() }) },
         text = body?.let { { Text(it, style = inter(15.sp, 400, Brand.body)) } },
         confirmButton = { TextButton(onConfirm) { Text(confirm, style = inter(15.sp, 600, if (danger) Brand.danger else Brand.navy)) } },
-        dismissButton = { TextButton(onDismiss) { Text(app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
+        dismissButton = { TextButton(onDismiss) { Text(cancel ?: app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
         containerColor = Brand.surface,
     )
 }

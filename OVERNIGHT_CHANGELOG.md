@@ -2068,6 +2068,14 @@ those wait for the owner.
     list the "!" of a store's missing details sat at the line's far end; a
     mark is a slot of its own now.
 
+248. **NetLet for Android: Fulfilled by NetLet.** A store announces stock
+    to a centre (each problem said with Send) and follows its shipments,
+    cancelling one behind a question; NetLet picks and packs, counts
+    shipments in, sends stock back, and runs its centres and their packing
+    rates. Both see what NetLet holds and what packing cost. The count
+    boxes wrapped their long labels one word a line on a phone; they are
+    short boxes named for a screen reader now.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

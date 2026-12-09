@@ -304,7 +304,7 @@ private fun LowRow(row: LowStockRow, mayMove: Boolean, go: Go, changed: () -> Un
 
 /** A short number box: digits alone, an Arabic keyboard's read as digits. */
 @Composable
-private fun NumberBox(value: String, label: String, placeholder: String = "", onChange: (String) -> Unit) {
+internal fun NumberBox(value: String, label: String, placeholder: String = "", onChange: (String) -> Unit) {
     BasicTextField(
         value = value,
         onValueChange = { typed -> onChange(typed.map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.filter { it.isDigit() }.joinToString("").take(7)) },
