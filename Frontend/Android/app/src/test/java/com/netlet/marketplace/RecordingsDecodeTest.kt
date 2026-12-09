@@ -583,6 +583,20 @@ class RecordingsDecodeTest {
         assertFalse(decode(com.netlet.marketplace.net.SubcategoryPictureApi.drawable))
     }
 
+    /** The delivery companies with every detail, and one company's drivers. */
+    @Test fun theCouriersRecordingsDecode() {
+        val list = decode(com.netlet.marketplace.net.CourierApi.details)
+        assertTrue(list.ready)
+        val fast = list.companies.single { it.name == "Fast Riders" }
+        assertEquals(listOf("capital", "hawalli", "farwaniya"), fast.areas)
+        assertEquals("09:00:00", fast.worksFrom)
+        assertEquals(1, fast.drivers)
+        assertEquals(emptyMap<com.netlet.marketplace.model.CourierRules.Field, String>(), com.netlet.marketplace.model.CourierRules.problems(com.netlet.marketplace.model.CourierRules.draftOf(fast)))
+        assertFalse(list.companies.single { it.name == "Desert Express" }.active)
+        val members = decode(com.netlet.marketplace.net.CourierApi.members)
+        assertEquals("rider@courier.test", members.single().contact)
+    }
+
     /** NetLet's guides: the list a page at a time, one guide with its steps, and whether a model can draft. */
     @Test fun theGuidesRecordingsDecode() {
         val list = decode(com.netlet.marketplace.net.GuideApi.list)

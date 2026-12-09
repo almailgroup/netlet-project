@@ -55,15 +55,22 @@ class PortalRulesTest {
     @Test fun theMenuOffersOnlyWhatThisPersonMayOpenAndTheAppDraws() {
         val hrefs = rules.menu(owner).flatMap { group -> group.links.map { it.href } }
         assertTrue("$hrefs", "/admin/orders" in hrefs)
-        assertFalse("a page the app does not draw yet is not offered: $hrefs", "/admin/vendors" in hrefs)
+        assertFalse("a page beyond this person's rank is not offered: $hrefs", "/admin/vendors" in hrefs)
         assertTrue("a shopper is offered nothing", rules.menu(shopper).isEmpty())
+    }
+
+    /** Every page the web's portal menu offers is drawn on Android now, so an administrator is offered all of it. */
+    @Test fun everyPageOfThePortalsMenuIsDrawn() {
+        val all = rules.menu.flatMap { group -> group.links.map { it.href } }
+        assertTrue("the menu was read: $all", all.size >= 40)
+        assertEquals("not drawn yet", emptyList<String>(), all.filter { PortalPage.parse(it) == null })
     }
 
     @Test fun aPortalAddressIsReadAsThePageItNames() {
         assertEquals(PortalPage.Home, PortalPage.parse("/admin"))
         assertEquals(PortalPage.Orders(view = "toDo", query = "NL 1", open = 43), PortalPage.parse("/admin/orders?view=toDo&q=NL+1&open=43"))
         assertEquals("a stage the desk has not got opens on every order", PortalPage.Orders(), PortalPage.parse("/admin/orders?view=bogus"))
-        assertNull("a page the app does not draw yet", PortalPage.parse("/admin/couriers"))
+        assertEquals(PortalPage.Couriers, PortalPage.parse("/admin/couriers"))
         assertNull("nor an address that names nothing", PortalPage.parse("/admin/nothing-here"))
         assertEquals(PortalPage.Products(vendorId = 2, query = "lamp"), PortalPage.parse("/admin/products?vendor=2&q=lamp"))
         assertEquals(PortalPage.Stock, PortalPage.parse("/admin/stock"))

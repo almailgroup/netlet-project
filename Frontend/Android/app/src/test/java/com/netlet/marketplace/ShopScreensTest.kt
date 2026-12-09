@@ -1485,6 +1485,65 @@ class ShopScreensTest {
         assertTrue("following the calendar asks for no days", compose.onAllNodesWithText(app.t("occasions.chooseDay")).fetchSemanticsNodes().isEmpty())
     }
 
+    /** The delivery companies: each with its contact, its facts and its drivers. */
+    private fun couriers(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/couriers") }
+        compose.waitUntilAtLeastOneExists(hasText("Fast Riders", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Swift Rider"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("courier.drivers"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/112-portal-couriers-${language.code}.png")
+    }
+
+    @Test fun portalCouriersEn() = couriers(Language.EN)
+
+    @Test fun portalCouriersAr() = couriers(Language.AR)
+
+    /** Editing a company opens every detail it has in place, in both languages. */
+    private fun courierEditor(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/couriers") }
+        compose.waitUntilAtLeastOneExists(hasText("Fast Riders", substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("courier.edit"))[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("courier.sectionCompany")), timeoutMillis = 20_000)
+        compose.onAllNodes(hasText("Yousef Al-Ali")).fetchSemanticsNodes().isNotEmpty().let { assertTrue("the person NetLet deals with is in the form", it) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/113-portal-courier-edit-${language.code}.png")
+    }
+
+    @Test fun portalCourierEditorEn() = courierEditor(Language.EN)
+
+    @Test fun portalCourierEditorAr() = courierEditor(Language.AR)
+
+    /** A new company with no name says so under the box and records nothing. */
+    @Test fun aNewDeliveryCompanySaysItsNameIsNeeded() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/couriers") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("courier.add")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("courier.add"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.newCourier")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("dispatch.create"))
+        compose.onAllNodesWithText(app.t("dispatch.create"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeBackUntilComposed(app.t("courier.problem.nameNeeded"))
+        compose.onAllNodesWithText(app.t("courier.problem.nameNeeded"))[0].assertExists()
+    }
+
+    /** A driver's login asks for a name, an email and a password, and Suggest a password gives one the floor takes. */
+    @Test fun aDriversLoginSaysWhatItNeedsAndSuggestsAPassword() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/couriers") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("courier.newDriver")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("courier.newDriver"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("courier.createDriver")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("courier.createDriver"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("courier.driverNameNeeded")), timeoutMillis = 20_000)
+        val needPassword = app.t("admin.formNeedPassword", "min" to app.reference.rules.minPasswordLength.toString())
+        compose.onAllNodesWithText(needPassword)[0].assertExists()
+        compose.onAllNodesWithText(app.t("courier.suggestPassword"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(needPassword).fetchSemanticsNodes().isEmpty() }
+    }
+
     /** NetLet's guides: the list with each guide's state and steps, and a guide's editor. */
     private fun guides(language: Language) {
         val app = model(language, variant = "admin")

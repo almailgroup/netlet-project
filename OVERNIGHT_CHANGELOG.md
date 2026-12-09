@@ -2147,6 +2147,16 @@ those wait for the owner.
   own cases. Screen tests for the list and the editor in both languages and
   for adding and removing a step.
 
+### 257 — Android: delivery companies, and the whole portal menu drawn
+
+- `/admin/couriers` on Android: every company with its contact, details and
+  drivers; the details form drawn in place (migration 0097's fields, the four
+  basic ones before it), each problem under its box; a driver's login made
+  and handed over with Copy and Share; reset links, removing a driver and
+  attaching an existing account; suspending asks first.
+- `CourierRules` holds `Shared/inventory/courierProfile.ts`'s cases. A test
+  now checks every address in the web's portal menu is drawn on Android.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

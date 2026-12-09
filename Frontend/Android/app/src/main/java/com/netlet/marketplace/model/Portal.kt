@@ -349,6 +349,8 @@ sealed class PortalPage {
     data object Guides : PortalPage()
     /** One guide's editor (`/admin/guides/:id`), or a new one (`/admin/guides/new`). */
     data class GuideEditor(val id: Int? = null) : PortalPage()
+    /** The delivery companies NetLet works with, their details and their drivers' logins. */
+    data object Couriers : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -378,6 +380,7 @@ sealed class PortalPage {
                 "/admin/occasions" -> Occasions
                 "/admin/guides" -> Guides
                 "/admin/guides/new" -> GuideEditor()
+                "/admin/couriers" -> Couriers
                 "/admin/occasions/new" -> OccasionEditor(from = query["from"]?.takeIf { Regex("^[a-z0-9-]{1,40}$").matches(it) })
                 "/admin/dispatch" -> Dispatch()
                 "/admin/dispatch/scan" -> Dispatch(scan = true)

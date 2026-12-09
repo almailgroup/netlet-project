@@ -16250,6 +16250,30 @@ listed over Publish, which waits for none. A step's heading is isolated, so a
 test finds it by substring. The shop's own guide pages are not drawn on
 Android yet, so "View on the shop" is left out.
 
+**Delivery companies are the iPhone's** (`PortalCouriers.kt`, the iPhone's
+`PortalCouriersView`, `CourierFormSheet` and `NewDriverSheet`;
+`/admin/couriers`, `PortalPage.Couriers`; `CourierApi`, `model/Couriers.kt`),
+and with them **every page of the web's portal menu is drawn on Android**
+(`PortalRulesTest.everyPageOfThePortalsMenuIsDrawn`). Each company is its
+name in both languages, how to reach it, its state, what it drives, its
+office, the governorates it covers, its days and hours, its cash, its
+commercial registration, its licence's last day (said as passed, ending
+within a month or standing, `licenceState`, on Kuwait's calendar), the IBAN
+masked and NetLet's notes, then its drivers. **The form is drawn where the
+company is**, never in a dialog: the company, the office, the papers, where
+and when it delivers (the times every half hour), what it drives, cash on
+delivery and its limit, paying the company (the IBAN's reading said under
+it), and the notes; `CourierRules.problems` is `courierProblems` on its own
+cases in `CourierRulesTest`, each said under its box with Save, which brings
+the form into view. Before 0097 only the four fields the table had are drawn
+and sent. **A driver's login is made in the company's card**: a name, an
+email and a password held to the shop's floor, "Suggest a password"
+(`makePassword`: three groups of four from characters nobody mixes up), and
+then what to hand over — the delivery portal's address, the email and the
+password, with Copy and Share — once. A login with an email can be sent a
+reset link; any login is taken off after a question; an existing account is
+attached by its email or Kuwaiti mobile. Suspending a company asks first.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
