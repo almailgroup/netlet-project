@@ -2186,6 +2186,17 @@ those wait for the owner.
 - Tests for which words a guide shows, its grouping and its paragraphs, the
   recordings, both pages in both languages, and the help page's shelf.
 
+### 261 — Android: warranty claims on an order
+
+- An order on Android offers Warranty under each item the server says a
+  claim may be filed on. Its sheet shows the store's own warranty words,
+  asks what stopped working (enough words, no contact details, said under
+  the box with the press) and takes up to four photos.
+- The order lists its claims with where each stands, what the store chose
+  and said, when it was filed, and Withdraw while nobody has answered.
+- Tests for the claim's words on the website's own cases, the recordings,
+  the order and the sheet in both languages, and withdrawing.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

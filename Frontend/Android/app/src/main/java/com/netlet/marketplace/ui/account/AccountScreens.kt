@@ -390,6 +390,7 @@ fun OrderScreen(go: Go, reference: String) {
     var state by remember(reference, app.language) { mutableStateOf<LoadState<OrderDetail?>>(LoadState.Loading) }
     var returning by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var reviewing by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
+    var claiming by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
@@ -431,6 +432,7 @@ fun OrderScreen(go: Go, reference: String) {
                             }
                             LineReview(line) { reviewing = line }
                             LineReturn(line) { returning = line }
+                            LineWarranty(line) { claiming = line }
                           }
                         }
                     }
@@ -448,6 +450,7 @@ fun OrderScreen(go: Go, reference: String) {
                             detail.order.contactPhone?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
                         }
                     }
+                    WarrantyClaimsList(detail) { scope.launch { load() } }
                     if (detail.documents.isNotEmpty()) OrderDocumentsList(detail.documents) { go.invoice(it) }
                     OrderActions(detail, onChanged = { scope.launch { load() } }, go = go)
                     reviewing?.let { line ->
@@ -459,6 +462,12 @@ fun OrderScreen(go: Go, reference: String) {
                     returning?.let { line ->
                         ReturnSheet(reference, line, onClose = { returning = null }) {
                             returning = null
+                            scope.launch { load() }
+                        }
+                    }
+                    claiming?.let { line ->
+                        WarrantySheet(reference, line, onClose = { claiming = null }) {
+                            claiming = null
                             scope.launch { load() }
                         }
                     }

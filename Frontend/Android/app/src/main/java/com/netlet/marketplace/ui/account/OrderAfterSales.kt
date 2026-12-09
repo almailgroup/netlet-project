@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -356,4 +357,149 @@ fun ReturnsScreen(go: Go) {
             else -> items(2) { Skeleton(Modifier.fillMaxWidth().height(110.dp)) }
         }
     }
+}
+
+/** "Warranty" under a delivered item, while the server says a claim may be filed (`warrantyEligibility`). */
+@Composable
+fun LineWarranty(line: OrderLine, onStart: () -> Unit) {
+    val app = LocalApp.current
+    if (line.mayClaimWarranty) OutlineButton(app.t("orders.pickWarranty"), onClick = onStart)
+}
+
+/**
+ * A warranty claim on one item (the iPhone's `WarrantySheet`): the store's own
+ * warranty words, what stopped working — held to the server's rule
+ * (`ClaimWording.problemIssue`) and said under its box with the press — and up
+ * to four photos. The store answers with a repair, a replacement or a refund.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WarrantySheet(reference: String, line: OrderLine, onClose: () -> Unit, onDone: () -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    val rules = app.reference.rules.afterSales.warranty
+    var problem by remember { mutableStateOf("") }
+    val photos = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    val uploading = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var tried by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val issue = com.netlet.marketplace.model.ClaimWording.problemIssue(problem, rules.minProblem, rules.maxProblem)
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = Brand.surface, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(app.t("warranty.title"), style = inter(20.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+            Text(app.t("warranty.note"), style = inter(13.sp, 400, Brand.muted))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RemotePhoto(line.photo, null, Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(line.productTitle, style = inter(14.sp, 600, Brand.ink), maxLines = 2)
+                    line.variantLabel?.let { Text(it, style = inter(13.sp, 400, Brand.muted)) }
+                }
+            }
+            val terms = line.warrantyTerms?.takeIf { it.isNotBlank() }
+            Text(
+                if (terms != null) app.t("warranty.storeTerms") + " ⁨" + terms + "⁩" else app.t("warranty.noTerms"),
+                style = inter(13.sp, 400, Brand.muted),
+            )
+            MessageBox(app.t("warranty.problem"), problem, { problem = it }, if (tried) issue?.let { app.t(it) } else null)
+            ShopperPhotoStrip(photos, uploading, rules.maxPhotos, app.t("warranty.photos"), null)
+            NavyButton(app.t("warranty.send"), Modifier.fillMaxWidth(), enabled = !busy && uploading.intValue == 0) {
+                tried = true
+                if (issue != null || busy) return@NavyButton
+                busy = true
+                scope.launch {
+                    try {
+                        app.client.call(AfterSalesApi.fileWarranty, AfterSalesApi.FileWarranty(reference, line.id, problem.trim(), photos.toList()))
+                        app.toast(app.t("warranty.sent"))
+                        onDone()
+                    } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        app.toast(app.t(failure.asApiError().sayKey))
+                    } finally { busy = false }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The warranty claims on this order, with where each stands (the iPhone's
+ * `WarrantyClaimsList`): what was said and shown, the store's remedy and
+ * words, when it was filed, and Withdraw while nobody has answered.
+ */
+@Composable
+fun WarrantyClaimsList(detail: OrderDetail, onChanged: () -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var withdrawing by remember { mutableStateOf<Int?>(null) }
+    if (detail.warranty.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(app.t("warranty.claims"), style = inter(17.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+        for (claim in detail.warranty) {
+            val item = detail.lines.firstOrNull { it.id == claim.orderItemId }?.productTitle.orEmpty()
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface)
+                    .border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(app.t("warranty.claimOn", "item" to "⁨$item⁩"), style = inter(14.sp, 700, Brand.navy), maxLines = 2, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    ClaimStagePill(claim.stage)
+                }
+                Text(claim.problem, style = inter(14.sp, 400, Brand.ink))
+                if (claim.photos.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (photo in claim.photos) RemotePhoto(photo, null, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)))
+                }
+                claim.remedy?.let { Text(app.t(com.netlet.marketplace.model.ClaimWording.remedy(it)), style = inter(13.sp, 700, Brand.navy)) }
+                claim.response?.takeIf { it.isNotBlank() }?.let { words ->
+                    Text(
+                        app.t("warranty.storeSaid") + " ⁨" + words + "⁩",
+                        style = inter(13.sp, 400, Brand.ink),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.tint).padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+                Text(app.t("warranty.filedOn", "date" to shopDate(claim.createdAt, app.language)), style = inter(12.sp, 400, Brand.muted))
+                if (claim.stage == "returning") Text(app.t("warranty.followReturn"), style = inter(12.sp, 400, Brand.muted))
+                if (claim.mayWithdraw) Text(
+                    app.t("warranty.withdraw"),
+                    style = inter(13.sp, 700, Brand.danger),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = withdrawing == null) {
+                        withdrawing = claim.id
+                        scope.launch {
+                            try {
+                                app.client.call(AfterSalesApi.withdrawWarranty, AfterSalesApi.ClaimId(claim.id))
+                                app.toast(app.t("warranty.withdrawn"))
+                                onChanged()
+                            } catch (failure: Throwable) {
+                                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                                app.toast(app.t(failure.asApiError().sayKey))
+                            } finally { withdrawing = null }
+                        }
+                    }.semantics { role = Role.Button }.padding(vertical = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Where a claim stands, one word the shopper and the store both read. */
+@Composable
+private fun ClaimStagePill(stage: String) {
+    val app = LocalApp.current
+    val (fill, ink) = when (stage) {
+        "done" -> Brand.successFill to Brand.success
+        "declined" -> Color(0xFFFBE9E7) to Brand.danger
+        "withdrawn" -> Color(0xFFF1F3F6) to Brand.body
+        "repairing", "returning" -> Brand.tint to Brand.navy
+        else -> Color(0xFFFFF4DB) to Color(0xFF6E4400)
+    }
+    Text(
+        app.t(com.netlet.marketplace.model.WarrantyWords.stage(stage)),
+        style = inter(12.sp, 600, ink),
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(fill).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }

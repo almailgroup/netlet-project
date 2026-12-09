@@ -596,6 +596,20 @@ class RecordingsDecodeTest {
         assertTrue(decode(com.netlet.marketplace.net.ShopperMembershipApi.mine, "demo.membership.mine.member.json").member)
     }
 
+    /** An order with a warranty claim on one item and another item a claim may be filed on, and the two answers. */
+    @Test fun anOrdersWarrantyClaimsDecode() {
+        val claimed = decode(com.netlet.marketplace.net.AccountApi.order, "demo.orders.get.claimed.json")!!
+        assertEquals(1, claimed.warranty.size)
+        assertEquals(7, claimed.warranty[0].orderItemId)
+        assertEquals("waiting", claimed.warranty[0].stage)
+        assertTrue(claimed.warranty[0].mayWithdraw)
+        assertFalse(claimed.lines.first { it.id == 7 }.mayClaimWarranty)
+        assertTrue(claimed.lines.first { it.id == 8 }.mayClaimWarranty)
+        assertTrue(decode(com.netlet.marketplace.net.AccountApi.order, "demo.orders.get.json")!!.lines[0].mayClaimWarranty)
+        decode(com.netlet.marketplace.net.AfterSalesApi.fileWarranty, "demo.warranty.file.json")
+        decode(com.netlet.marketplace.net.AfterSalesApi.withdrawWarranty, "demo.warranty.withdraw.json")
+    }
+
     /** The shop's published guides and one of them, step by step, as the guides pages read them. */
     @Test fun theShopsGuidesDecode() {
         val cards = decode(com.netlet.marketplace.net.ShopGuidesApi.published, "demo.guides.published.json")

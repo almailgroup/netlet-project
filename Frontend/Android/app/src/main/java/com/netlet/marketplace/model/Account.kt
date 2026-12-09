@@ -137,11 +137,17 @@ data class OrderLine(
     /** The shopper's own review of this line, and whether it may be rated. */
     val review: MyReview? = null,
     val reviewEligibility: ReviewEligibility? = null,
+    /** Whether a warranty claim may be filed on it now (`warrantyEligibility`), and the store's own warranty words, shown as typed. */
+    val warrantyEligibility: ReviewEligibility? = null,
+    val warrantyTerms: String? = null,
 ) {
     val variantLabel: String? get() = variantTitle?.takeUnless { it.isBlank() || it == "Default" }
 
     /** "Rate this item" is offered for a line with no review that may be rated. */
     val mayRate: Boolean get() = review == null && reviewEligibility?.allowed == true
+
+    /** "Warranty" is offered while the server says a claim may be filed. */
+    val mayClaimWarranty: Boolean get() = warrantyEligibility?.allowed == true
 }
 
 @Serializable
@@ -154,7 +160,50 @@ data class OrderDetail(
     val steps: OrderSteps? = null,
     /** The order's invoice and any credit notes, once the money has been collected. */
     val documents: List<OrderDocument> = emptyList(),
+    /** The warranty claims on its items, newest first (migration 0072). */
+    val warranty: List<WarrantyClaim> = emptyList(),
 )
+
+/**
+ * A warranty claim on one of the order's items, with where it stands — the
+ * one word the shopper and the store's desk both read (`claimStage`).
+ */
+@Serializable
+data class WarrantyClaim(
+    val id: Int,
+    val orderItemId: Int,
+    val status: String = "open",
+    val problem: String = "",
+    val photos: List<String> = emptyList(),
+    val remedy: String? = null,
+    val response: String? = null,
+    val createdAt: String,
+    /** waiting, repairing, returning, done, declined or withdrawn. */
+    val stage: String = "waiting",
+    /** What the shopper may do now: "withdraw" while nobody has answered. */
+    val actions: List<String> = emptyList(),
+) {
+    val mayWithdraw: Boolean get() = "withdraw" in actions
+}
+
+/** What a shopper's claim says (`Shared/commerce/warranty.ts`, rule for rule). */
+object ClaimWording {
+    /** `problemIssue`: enough words for the store to act on, not too many, and no contact details. */
+    fun problemIssue(text: String, minProblem: Int = 10, maxProblem: Int = 1000): String? {
+        val trimmed = text.replace(Regex("\\s+"), " ").trim()
+        if (trimmed.length < minProblem) return "warranty.tooShort"
+        if (trimmed.length > maxProblem) return "warranty.tooLong"
+        if (com.netlet.marketplace.core.ContactFilter.findings(trimmed).isNotEmpty()) return "warranty.contactDetails"
+        return null
+    }
+
+    /** What the store chose, as the shopper reads it. */
+    fun remedy(remedy: String) = when (remedy) {
+        "replace" -> "warranty.remedyReplace"
+        "refund" -> "warranty.remedyRefund"
+        else -> "warranty.remedyRepair"
+    }
+}
 
 @Serializable
 data class CancelState(val cancellable: Boolean, val reason: String? = null)

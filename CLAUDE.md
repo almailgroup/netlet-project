@@ -16323,6 +16323,22 @@ page's language, else the other one when the page's is blank
 row, both while `articles` is on. Android has no help centre of its own
 yet, so the empty list's way on is Help from NetLet.
 
+**A warranty claim is filed from Android's order too**
+(`WarrantySheet`, `WarrantyClaimsList` and `LineWarranty` in
+`ui/account/OrderAfterSales.kt`, the iPhone's `WarrantySheet` and
+`WarrantyClaimsList`; `AfterSalesApi.fileWarranty` and `withdrawWarranty`;
+`WarrantyClaim` and `ClaimWording` in `model/Account.kt`): an item the server
+allows (`warrantyEligibility`) has Warranty under it, opening a sheet with
+the store's own warranty words or that it wrote none, what stopped working —
+held to the server's `problemIssue` (`ClaimWording.problemIssue`, the shared
+test's cases, the lengths from `rules.json`'s `afterSales.warranty`), said
+under its box with Send — and up to four photos through `ShopperPhotoStrip`,
+the review's uploads. The order then lists its claims: the item, where it
+stands (`WarrantyWords.stage`), the words and photos, the store's remedy and
+answer, when it was filed, that a replacement or refund now travels as a
+return, and Withdraw while nobody has answered (the iPhone's: no question,
+since it takes nothing the shopper keeps).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

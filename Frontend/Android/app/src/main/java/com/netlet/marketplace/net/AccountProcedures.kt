@@ -129,6 +129,12 @@ object AfterSalesApi {
     val buyAgain = Procedure.mutation("orders.buyAgain", kotlinx.serialization.json.JsonObject.serializer(), com.netlet.marketplace.model.BuyAgainAnswer.serializer())
     val myReturns = Procedure.query("orders.myReturns", ListSerializer(com.netlet.marketplace.model.ShopperReturn.serializer()))
 
+    /** A warranty claim on a delivered item: what stopped working and up to four `/media/…` photos the shopper uploaded. */
+    @Serializable data class FileWarranty(val reference: String, val orderItemId: Int, val problem: String, val photos: List<String>)
+    @Serializable data class ClaimId(val id: Int)
+    val fileWarranty = Procedure.mutation("warranty.file", FileWarranty.serializer(), JsonElement.serializer())
+    val withdrawWarranty = Procedure.mutation("warranty.withdraw", ClaimId.serializer(), JsonElement.serializer())
+
     /** `RETURN_REASONS` in `Shared/commerce/returnRequests.ts`, in its order. */
     val REASONS = listOf("damaged", "defective", "wrongItem", "notAsDescribed", "tooSmall", "tooLarge", "changedMind", "other")
 }

@@ -1505,6 +1505,47 @@ class ShopScreensTest {
     }
 
     /**
+     * An order's warranty: the claim already filed with where it stands and
+     * Withdraw, and Warranty under the item a claim may be filed on, whose
+     * sheet says a claim needs more words under its box before anything is
+     * sent, then sends it.
+     */
+    private fun orderWarranty(language: Language) {
+        val app = model(language, variant = "claimed")
+        compose.setContent { NetLetApp(app, "order/NL-WALK-001") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.claims")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("warranty.stageWaiting"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("warranty.withdraw"))[0].assertExists()
+        assertEquals(1, compose.onAllNodesWithText(app.t("orders.pickWarranty")).fetchSemanticsNodes().size)
+        swipeUntilNearTop(app.t("warranty.claims"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/118-order-warranty-${language.code}.png")
+        compose.onAllNodesWithText(app.t("orders.pickWarranty"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.note")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("warranty.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.tooShort")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/119-warranty-sheet-${language.code}.png")
+        compose.onAllNodesWithContentDescription(app.t("warranty.problem"))[0].performTextInput("The screen flickers after ten minutes of use.")
+        compose.onAllNodesWithText(app.t("warranty.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.sent")), timeoutMillis = 20_000)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("warranty.note")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun orderWarrantyEn() = orderWarranty(Language.EN)
+
+    @Test fun orderWarrantyAr() = orderWarranty(Language.AR)
+
+    /** A claim nobody has answered can be withdrawn from the order. */
+    @Test fun aWarrantyClaimIsWithdrawn() {
+        val app = model(Language.EN, variant = "claimed")
+        compose.setContent { NetLetApp(app, "order/NL-WALK-001") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.withdraw")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("warranty.withdraw"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warranty.withdrawn")), timeoutMillis = 20_000)
+    }
+
+    /**
      * The shop's guides: shopping first, then selling, each a card; a press
      * opens the guide with its steps in order, each numbered; and the help
      * page carries the guides under it.
