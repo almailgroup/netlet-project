@@ -625,15 +625,16 @@ private fun StepButton(sign: String, label: String, onClick: () -> Unit) {
 /** A pre-order's release day on the phone's own calendar: a Kuwaiti day from today on. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReleaseDayPicker(current: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+internal fun ReleaseDayPicker(current: String?, onDismiss: () -> Unit, pastToo: Boolean = false, onPick: (String) -> Unit) {
     val app = LocalApp.current
     val today = kuwaitToday()
     val dayMs = 86_400_000L
     val start = current?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today.plusDays(14)
+    // A day already gone can be recorded where it means something (a permit that has lapsed).
     val state = androidx.compose.material3.rememberDatePickerState(
         initialSelectedDateMillis = start.toEpochDay() * dayMs,
         selectableDates = object : androidx.compose.material3.SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis / dayMs >= today.toEpochDay()
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = pastToo || utcTimeMillis / dayMs >= today.toEpochDay()
         },
     )
     androidx.compose.material3.DatePickerDialog(

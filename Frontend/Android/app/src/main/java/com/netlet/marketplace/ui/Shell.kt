@@ -114,6 +114,11 @@ class Go(private val nav: NavHostController) {
     fun verifyInvoice(number: String, code: String) = nav.navigate("invoice-verify/${enc(number)}?code=${enc(code)}")
     /** A portal page by the web address that names it (`/admin/orders?view=toDo`). */
     fun portal(path: String = "/admin") = nav.navigate("portal?path=${enc(path)}")
+    /** A portal page in place of the one showing, so Back skips a form that is done (a store just opened). */
+    fun replacePortal(path: String) {
+        nav.popBackStack()
+        nav.navigate("portal?path=${enc(path)}")
+    }
     fun back() = nav.popBackStack()
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")

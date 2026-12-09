@@ -92,6 +92,8 @@ class PortalRules(
     val maxGrantNote: Int = 300,
     /** The most a store may offer affiliates on a product (`MAX_AFFILIATE_PERCENT`). */
     val maxAffiliatePercent: Double = 20.0,
+    /** The badge a person awards and the floors the measured ones are earned by (`vendorHealth.ts`). */
+    val badges: BadgeRules = BadgeRules(),
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -174,6 +176,18 @@ class PortalRules(
                 maxGrantMonths = ((root["money"] as? JsonObject)?.get("maxGrantMonths") as? JsonPrimitive)?.intOrNull ?: 12,
                 maxGrantNote = ((root["money"] as? JsonObject)?.get("maxGrantNote") as? JsonPrimitive)?.intOrNull ?: 300,
                 maxAffiliatePercent = ((root["money"] as? JsonObject)?.get("maxAffiliatePercent") as? JsonPrimitive)?.doubleOrNull ?: 20.0,
+                badges = (root["badges"] as? JsonObject)?.let { badges ->
+                    fun number(name: String) = (badges[name] as? JsonPrimitive)?.doubleOrNull
+                    BadgeRules(
+                        awarded = strings(badges["awarded"]).ifEmpty { listOf("verified") },
+                        highRatingFloor = number("highRatingFloor") ?: 4.5,
+                        highRatingMinReviews = number("highRatingMinReviews")?.toInt() ?: 5,
+                        fastShare = number("fastShare") ?: 0.8,
+                        fastHours = number("fastHours")?.toInt() ?: 72,
+                        fastWindowDays = number("fastWindowDays")?.toInt() ?: 90,
+                        fastMinDeliveries = number("fastMinDeliveries")?.toInt() ?: 5,
+                    )
+                } ?: BadgeRules(),
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
@@ -260,6 +274,12 @@ sealed class PortalPage {
     data object Fraud : PortalPage()
     /** Seller applications (`/admin/applications`), by where they stand (`?view=`) and the words typed (`?q=`). */
     data class Applications(val view: String = "submitted", val query: String? = null) : PortalPage()
+    /** Every store (`/admin/vendors`), searched by `?q=`. */
+    data class Stores(val query: String? = null) : PortalPage()
+    /** Opening a store with its first login (`/admin/vendors/new`). */
+    data object NewStore : PortalPage()
+    /** One store's page (`/admin/vendors/:id`). */
+    data class Store(val vendorId: Int) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -301,23 +321,56 @@ sealed class PortalPage {
                 "/admin/membership" -> Membership
                 "/admin/affiliates" -> Affiliates(view = query["view"]?.takeIf { it in setOf("active", "suspended", "pending") }.orEmpty(), query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/fraud" -> Fraud
+                "/admin/vendors" -> Stores(query = query["q"]?.takeIf { it.isNotBlank() })
+                "/admin/vendors/new" -> NewStore
                 "/admin/applications" -> Applications(
                     view = query["view"]?.takeIf { it in ApplicationDesk.views } ?: "submitted",
                     query = query["q"]?.takeIf { it.isNotBlank() },
                 )
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
+                    ?: Regex("^/admin/vendors/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Store(it) }
             }
         }
     }
 }
 
-/** A store as the stores list shows it (`inventory.vendors.list`); an administrator chooses where a product goes from these. */
+/**
+ * A store as the stores list shows it (`inventory.vendors.list`): an
+ * administrator chooses where a product goes from these, and the stores desk
+ * reads each one's shelf, team, rate and what it still lacks.
+ */
 @Serializable
-data class StoreListRow(val id: Int, val slug: String, val name: String, val nameAr: String? = null, val status: String = "approved")
+data class StoreListRow(
+    val id: Int,
+    val slug: String,
+    val name: String,
+    val nameAr: String? = null,
+    val status: String = "approved",
+    val commissionPercent: String = "",
+    val logoUrl: String? = null,
+    val contactEmail: String? = null,
+    val contactPhone: String? = null,
+    val governorate: String? = null,
+    val addressLine: String? = null,
+    val licenceNumber: String? = null,
+    val payoutIban: String? = null,
+    val productCount: Int = 0,
+    val liveCount: Int = 0,
+    val memberCount: Int = 0,
+) {
+    val missing: List<String> get() = StoreRules.missing(contactEmail, contactPhone, governorate, addressLine, licenceNumber, payoutIban)
+}
 
 @Serializable
-data class StoreListPage(val rows: List<StoreListRow> = emptyList(), val total: Int = 0)
+data class StoreListPage(
+    val rows: List<StoreListRow> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    val pageSize: Int = 50,
+    /** How many stores each status holds, before it is pressed. */
+    val counts: Map<String, Int> = emptyMap(),
+)
 
 /** What Create answers: where the product was left. */
 @Serializable
@@ -615,3 +668,14 @@ data class StockMove(
 
 @Serializable
 data class ReorderSaved(val variantId: Int, val lowStockAt: Int? = null)
+
+/** The badge a person awards ("verified") and the floors the two measured ones are earned by. */
+data class BadgeRules(
+    val awarded: List<String> = listOf("verified"),
+    val highRatingFloor: Double = 4.5,
+    val highRatingMinReviews: Int = 5,
+    val fastShare: Double = 0.8,
+    val fastHours: Int = 72,
+    val fastWindowDays: Int = 90,
+    val fastMinDeliveries: Int = 5,
+)

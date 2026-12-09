@@ -519,6 +519,20 @@ class RecordingsDecodeTest {
         decode(api.reject)
     }
 
+    /** The stores desk: the list with its counts, one store's page with its figures, its warnings and the delivery companies. */
+    @Test fun theStoresDesksRecordingsDecode() {
+        val list = decode(com.netlet.marketplace.net.StoresApi.list)
+        assertEquals(6, list.counts["all"])
+        assertTrue(list.rows.any { it.slug == "acme" && (it.productCount ?: 0) > 0 })
+        val store = decode(com.netlet.marketplace.net.StoreApi.get)!!
+        assertEquals("acme", store.slug)
+        assertEquals(99, store.stats.products)
+        assertTrue(store.missing.isEmpty() || store.missing.all { it.startsWith("admin.") })
+        val warnings = decode(com.netlet.marketplace.net.StoreApi.warnings)
+        assertEquals("Bluetooth speaker", warnings.rows.first().productTitle)
+        assertTrue(decode(com.netlet.marketplace.net.StoreApi.deliveryCompanies).isNotEmpty())
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

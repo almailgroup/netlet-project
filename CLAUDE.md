@@ -16003,13 +16003,48 @@ every detail, this agreement (`selling.agreementVersion`) and every paper
 (`PendingApplication.missing`), the notices above it saying which. **A rate
 the server would refuse is said under its box with Approve**
 (`CommissionWords.percentProblem` and `fixedProblem`), where it was the
-input's bare refusal. A decided one says when, NetLet's last word, and opens
-its store once the app draws stores. The front page counts what waits
+input's bare refusal. A decided one says when, NetLet's last word, and an
+approved one opens its store. The front page counts what waits
 (`inventory.applications.waiting`). Recorded off a local server over a
 temporary application with papers waiting, deleted after
 (`.scratch/android-applications-record.mjs`). **In Arabic a paper's Reject
 and the application's are one word**; each paper's names its kind to a
 screen reader, and the test presses the card's last.
+
+**Stores are the iPhone's** (`PortalStores.kt`, `PortalStore.kt`,
+`PortalStoreParts.kt`, the iPhone's `PortalStoresView` and `PortalStoreView`;
+`/admin/vendors` with `?q=`, `/admin/vendors/new` and `/admin/vendors/:id`,
+`PortalPage.Stores`, `NewStore` and `Store`; `StoresApi`, `StoreApi`,
+`model/Stores.kt`). The list is every store searched on the server after a
+pause, by status with how many are in each, each with its logo or initials,
+its shelf ("7 of 99 live"), its team, its rate and what it still lacks. **A
+mark beside words is a slot of its own** (the "!" and "✓" of what a store
+lacks, the warnings' "⚠"): glued to an Arabic sentence as a neutral
+character, the line drew it at the far end. Opening a store is three steps —
+the store (its address follows the name until typed; the phone and the IBAN
+are said as they are typed, the IBAN's reading under it), its first login,
+and its terms — and Create says every problem under its box and **jumps to
+the first card holding one**: pressed at the foot, it showed nothing, the
+name box's card having scrolled away (`portalNewStore` failed on it). An
+instant jump, the web's focus: `animateScrollToItem` never ran under the
+screen tests' queued dispatcher. A store's page is its figures, what it
+lacks, and sections that each save their own fields alone
+(`StoreApi.patch`: a blank box is sent as null): the profile, contact, the
+licences (the discount permit's state in words, its last day on the phone's
+calendar, a day gone allowed — `ReleaseDayPicker`'s `pastToo`), the store's
+documents (`StoreDocumentsCard`, NetLet's view), delivery (the bands from
+`portal.json`'s `editor.deliverySpeeds`, the fees held to `fixedProblem`, who
+carries it and with which company), the ways to pay (`StorePaymentsCard`,
+the store's own desk's card, scoped to this store), payouts, the terms
+(status, publishing without review, the rate), the badge a person awards
+(the measured two's floors from `portal.json`'s `badges`), the warnings
+(`StoreWarningsCard`, issued and withdrawn behind questions by whoever
+approves stores, read-only for anybody else and drawn only when there are
+some) and the team (`StoreTeamSection`: ranks, a reset link where there is
+an email, Remove behind a question, a new login or an existing account).
+Each section asks the capability its own save asks, so a role that reads
+stores sees no Save the server would refuse. The recordings are the
+iPhone's.
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

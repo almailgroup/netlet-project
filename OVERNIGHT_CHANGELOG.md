@@ -2059,6 +2059,15 @@ those wait for the owner.
     approve, ask for more papers or reject, the last two needing words the
     applicant reads. The front page counts what waits.
 
+247. **NetLet for Android: stores.** Every store searched and narrowed by
+    status, opening a store in three steps (Create jumps to the first card
+    with a problem, which pressed at the foot had shown nothing), and each
+    store's page: its figures, what it lacks, and the profile, contact,
+    licences, documents, delivery, ways to pay, payouts, terms, badge,
+    warnings and team, each section saving its own fields. On the Arabic
+    list the "!" of a store's missing details sat at the line's far end; a
+    mark is a slot of its own now.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

@@ -66,6 +66,8 @@ data class EditorRules(
     val stockReasons: List<String> = listOf("received", "sold", "damaged", "correction", "returned"),
     val optionNameMax: Int = 60,
     val optionValueMax: Int = 120,
+    /** The shipping bands a seller picks from (`DELIVERY_SPEEDS`). */
+    val deliverySpeeds: List<String> = listOf("same_day", "next_day", "two_to_four", "up_to_week", "made_to_order"),
 )
 
 /** The listing's ceilings (`rules.json`'s `listing`, `productDraft.ts`). */

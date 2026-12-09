@@ -1208,6 +1208,43 @@ class ShopScreensTest {
 
     @Test fun portalApplicationsAr() = applications(Language.AR)
 
+    /**
+     * The stores desk: every store with its counts, one opened onto its page
+     * with its figures; a section saved with its name emptied says so under
+     * the box and saves nothing.
+     */
+    private fun stores(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/vendors") }
+        val name = if (language == Language.AR) "أكمي للإلكترونيات" else "Acme Electronics"
+        compose.waitUntilAtLeastOneExists(hasText(name, substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/94-portal-stores-${language.code}.png")
+        compose.onAllNodesWithText(name, substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionProfile")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/95-portal-store-${language.code}.png")
+        compose.onAllNodesWithContentDescription(app.t("admin.storeName"))[0].performTextReplacement("")
+        swipeUntilComposed(app.t("admin.save"))
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.storeNeedName")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalStoresEn() = stores(Language.EN)
+
+    @Test fun portalStoresAr() = stores(Language.AR)
+
+    /** Opening a store: Create with nothing filled in says what each box needs under it, and opens nothing. */
+    @Test fun portalNewStore() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/vendors/new") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.newStoreIntro")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.createStore"))
+        compose.onAllNodesWithText(app.t("admin.createStore")).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.storeNeedName")), timeoutMillis = 20_000)
+    }
+
     /** NetLet's orders desk marks an order fraud watch judged, and says what it noticed when the order is opened. */
     @Test fun portalOrdersRisk() {
         val app = model(Language.EN, variant = "admin")

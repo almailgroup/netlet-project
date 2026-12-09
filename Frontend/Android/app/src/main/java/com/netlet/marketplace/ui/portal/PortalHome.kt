@@ -103,6 +103,9 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Affiliates -> PortalAffiliates(go, page)
         PortalPage.Fraud -> PortalFraud(go)
         is PortalPage.Applications -> PortalApplications(go, page)
+        is PortalPage.Stores -> PortalStores(go, page)
+        PortalPage.NewStore -> PortalNewStore(go)
+        is PortalPage.Store -> PortalStore(go, page.vendorId)
     }
 }
 
@@ -115,9 +118,16 @@ internal val PortalGround = Color(0xFFF4F6FB)
 
 /** A portal page: the way back, its title, a line on what it is for, and its content. */
 @Composable
-internal fun PortalFrame(go: Go, title: String, intro: String?, content: LazyListScope.() -> Unit) {
+internal fun PortalFrame(
+    go: Go,
+    title: String,
+    intro: String?,
+    state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    content: LazyListScope.() -> Unit,
+) {
     LazyColumn(
         Modifier.fillMaxSize().background(PortalGround),
+        state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
