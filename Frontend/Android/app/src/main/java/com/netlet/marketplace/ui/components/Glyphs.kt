@@ -1,6 +1,7 @@
 package com.netlet.marketplace.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -147,5 +148,59 @@ fun TagGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) {
         }
         drawPath(path, tint, style = line())
         drawCircle(tint, radius = u(1.6f), center = Offset(u(7.5f), u(7.5f)))
+    }
+}
+
+/**
+ * A PDF file: a white page with its corner folded, two lines of words and a
+ * red tag reading "PDF" across its foot — the web's and the iPhone's
+ * `PdfFileMark`, drawn the same way round in Arabic. Its 22 × 26 grid is the
+ * web's.
+ */
+@Composable
+fun PdfFileMark(label: String, height: Dp = 26.dp) {
+    val width = height * 22f / 26f
+    // A picture of a file, never mirrored: its tag sits where the drawing puts it on either page.
+    androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { PdfFileMarkLtr(label, width, height) }
+}
+
+@Composable
+private fun PdfFileMarkLtr(label: String, width: Dp, height: Dp) {
+    androidx.compose.foundation.layout.Box(Modifier.size(width, height)) {
+        Canvas(Modifier.size(width, height)) {
+            val k = size.width / 22f
+            val page = Path().apply {
+                moveTo(5f * k, 1.5f * k); lineTo(13.6f * k, 1.5f * k); lineTo(19.5f * k, 7.4f * k)
+                lineTo(19.5f * k, 23f * k); quadraticTo(19.5f * k, 24.5f * k, 18f * k, 24.5f * k)
+                lineTo(5f * k, 24.5f * k); quadraticTo(3.5f * k, 24.5f * k, 3.5f * k, 23f * k)
+                lineTo(3.5f * k, 3f * k); quadraticTo(3.5f * k, 1.5f * k, 5f * k, 1.5f * k); close()
+            }
+            val stroke = Stroke(width = 1.5f * k, join = StrokeJoin.Round)
+            drawPath(page, Color.White)
+            drawPath(page, Brand.navy, style = stroke)
+            val fold = Path().apply {
+                moveTo(13.6f * k, 1.5f * k); lineTo(13.6f * k, 6f * k); quadraticTo(13.6f * k, 7.4f * k, 15f * k, 7.4f * k); lineTo(19.5f * k, 7.4f * k)
+            }
+            drawPath(fold, Brand.navy, style = stroke)
+            val lines = Color(0xFF9FB0C8)
+            drawLine(lines, Offset(7f * k, 10f * k), Offset(14f * k, 10f * k), strokeWidth = 1.4f * k, cap = StrokeCap.Round)
+            drawLine(lines, Offset(7f * k, 13f * k), Offset(16f * k, 13f * k), strokeWidth = 1.4f * k, cap = StrokeCap.Round)
+            drawRoundRect(Color(0xFFD6201F), Offset(0.75f * k, 15.5f * k), Size(16.5f * k, 7.5f * k), CornerRadius(1.6f * k))
+        }
+        androidx.compose.material3.Text(
+            label,
+            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomStart)
+                .padding(bottom = height * 3f / 26f).size(width * 17.25f / 22f, height * 7.5f / 26f),
+            style = androidx.compose.ui.text.TextStyle(
+                color = Color.White,
+                fontSize = androidx.compose.ui.unit.TextUnit(height.value * 5.6f / 26f, androidx.compose.ui.unit.TextUnitType.Sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                lineHeight = androidx.compose.ui.unit.TextUnit(height.value * 7.5f / 26f, androidx.compose.ui.unit.TextUnitType.Sp),
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            ),
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }

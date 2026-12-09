@@ -1081,4 +1081,45 @@ class RecordingsDecodeTest {
         assertEquals(null, rule.messageProblem("When does it arrive?"))
         assertEquals("\u2066+965 5080 8606\u2069", com.netlet.marketplace.ui.account.displayNumber("96550808606"))
     }
+
+    private fun appIn(language: Language): com.netlet.marketplace.app.AppModel {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE).edit().clear()
+            .putString(com.netlet.marketplace.app.AppModel.LANGUAGE_KEY, language.code).apply()
+        return NetLetApplication.makeModel(context, demo = true)
+    }
+
+    @Test fun aTaxedOrdersReceiptIsTheSumItFroze() {
+        val taxed = decode(AccountApi.order, "demo.orders.get.taxed.json")!!
+        assertEquals("2.069", taxed.tax?.amount?.amount)
+        assertEquals("43.444", taxed.owedNow?.amount)
+        val rows = com.netlet.marketplace.model.ReceiptRules.rows(taxed.order.receiptFigures, taxed.tax)
+        assertEquals(listOf("SUBTOTAL", "DELIVERY", "TAX", "TOTAL"), rows.map { it.kind.name })
+        assertTrue("delivery is said as free", rows[1].free)
+
+        val app = appIn(Language.EN)
+        val words = com.netlet.marketplace.ui.account.OrderReceiptPdf.words(app, taxed, java.time.Instant.parse("2026-12-09T09:00:00Z"))
+        assertEquals("NetLet-receipt-NL-20261117-EJQNE.pdf", words.fileName)
+        assertEquals(listOf("Subtotal", "Delivery", "Tax (5%)", "Total"), words.sums.map { it.label })
+        assertEquals("Free", words.sums[1].amount)
+        assertEquals("Paid", words.dueLabel)
+        assertEquals("Items (2)", words.itemsHeading)
+        assertTrue(words.items[0].lines.contains("Sold by Acme Electronics"))
+        val each = com.netlet.marketplace.core.Money.parse("8.500")!!.formatted(Language.EN)
+        assertTrue(words.items[1].lines.toString(), words.items[1].lines.contains("2 × $each"))
+        // Where it goes names the governorate, in the page's language.
+        assertTrue(words.facts.last().second.toString(), words.facts.last().second.contains("Hawalli"))
+        assertTrue(words.footer.first().startsWith("Thank you"))
+    }
+
+    @Test fun aCashOrdersReceiptSaysWhatIsLeftToPayAtTheDoor() {
+        val payable = decode(AccountApi.order, "demo.orders.get.payable.json")!!
+        val app = appIn(Language.AR)
+        val words = com.netlet.marketplace.ui.account.OrderReceiptPdf.words(app, payable)
+        assertEquals(app.t("receipt.toPay"), words.dueLabel)
+        assertEquals(com.netlet.marketplace.core.Money.parse("66.250")!!.formatted(Language.AR), words.dueAmount)
+        assertNull(words.dueNote)
+        assertEquals(app.t("receipt.methodCod"), words.facts[2].second.single())
+        assertEquals(app.t("orders.progressReceived"), words.facts[1].second.single())
+    }
 }

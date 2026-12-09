@@ -16615,6 +16615,28 @@ shows through; it goes while a keyboard is up, and while it is up the
 page's own Checkout is out of TalkBack's reach (`clearAndSetSemantics`), the
 bar's being the one read.
 
+**An opened order's receipt is the iPhone's** (`ui/account/OrderReceiptPdf.kt`,
+the iPhone's `ReceiptWords` and `ReceiptPage`; `ReceiptRules` and
+`OrderProgressRule` in `model/Receipt.kt`, `orderReceipt.ts` and
+`orderProgress.ts` in Kotlin on their own cases in `ReceiptRulesTest`): a
+"Receipt" pill at the order's top beside its number (`ReceiptButton`, a drawn
+`PdfFileMark` kept left to right on either page, named "Download receipt
+(PDF)") makes the PDF off the main thread and hands it to the share sheet
+(`shareBytes`), "Making the receipt…" while it is drawn and the failure said.
+`OrderReceiptPdf.words` makes every word from `orders.get`'s answer in the
+page's language — the facts (placed on Kuwait's clock, where it is,
+`receiptMethod`, where it goes with its governorate), each item with its
+store, quantity and price and a code, cancelled or returned, the till's sum
+(`ReceiptRules.rows`) and the money's state on a pale band
+(`ReceiptRules.payment`, `owedNow`) — apart from the drawing, so a test reads
+them with no PDF writer; `write` lays them out with `PdfPen`, the invoice's
+pen taken out to be shared (it gained `fact` and `band`). The order models
+carry what the sum needs (`OrderRecord`'s code, points, gift card, governorate
+and notes; `OrderLine`'s arrival, pre-order and code; `OrderDetail`'s `tax`
+and `owedNow`), and **the order page's own sum is `ReceiptRules.rows` too**,
+so it shows the tax, points and a gift card it left out. The file is first
+seen on a phone: Robolectric has no PDF writer.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

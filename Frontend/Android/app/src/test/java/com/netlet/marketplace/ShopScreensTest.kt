@@ -1599,6 +1599,27 @@ class ShopScreensTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("warranty.note")).fetchSemanticsNodes().isEmpty() }
     }
 
+    /**
+     * The receipt's button at the order's top, and the till's sum in its own
+     * order with the tax the order froze. Robolectric has no PDF writer behind
+     * `PdfDocument`, so a press here meets the failure, which must be said.
+     */
+    private fun orderReceipt(language: Language) {
+        val app = model(language, variant = "taxed")
+        compose.setContent { NetLetApp(app, "order/NL-20261117-EJQNE") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("receipt.download")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("receipt.tax", "rate" to "5%")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("receipt.button"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/147-order-receipt-${language.code}.png")
+        compose.onAllNodesWithContentDescription(app.t("receipt.download"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("receipt.failed")), timeoutMillis = 20_000)
+    }
+
+    @Test fun orderReceiptEn() = orderReceipt(Language.EN)
+
+    @Test fun orderReceiptAr() = orderReceipt(Language.AR)
+
     @Test fun orderWarrantyEn() = orderWarranty(Language.EN)
 
     @Test fun orderWarrantyAr() = orderWarranty(Language.AR)

@@ -2281,6 +2281,28 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 276 — Android: an order's receipt as a PDF
+
+- **An opened order now has a "Receipt" button at its top**, beside its
+  number, as on the website and the iPhone: a drawn PDF file and the word.
+  A press makes the receipt on the phone and opens the share sheet, where it
+  can be saved, printed or sent. It is named
+  `NetLet-receipt-<order number>.pdf`.
+- **The receipt says what the website's and the iPhone's say**, in the
+  page's language: the order's number, when it was placed, where it is, how
+  it is paid and where it goes; each item with its store, how many at what
+  price, and a code or that it was cancelled or returned; the sum in the
+  till's own order (the goods, delivery, tax, the order's code, points, a
+  gift card, the total); and how it stands with the money on a pale band —
+  paid, paid online, refunded, or what is still to pay at the door. A gift
+  card's code is printed as its last four characters only.
+- **The order page's sum now follows the same order**, so it shows the tax,
+  points and a gift card where it left them out before.
+- Tests: the website's own receipt and order-progress cases, the receipt's
+  words on a taxed order and an unpaid cash one, and the button on the order
+  page in both languages. A test cannot open the real PDF here (Robolectric
+  has no PDF writer), so its file is first seen on a phone.
+
 ### 275 — Android: the cart's total and Checkout always in reach
 
 - **While the cart's own Checkout button is off the screen or under the tab

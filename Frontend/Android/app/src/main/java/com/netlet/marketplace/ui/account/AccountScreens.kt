@@ -44,6 +44,7 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.OrderDetail
 import com.netlet.marketplace.model.OrderPage
 import com.netlet.marketplace.model.OrderProgress
+import com.netlet.marketplace.model.ReceiptRules
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
@@ -440,7 +441,11 @@ fun OrderScreen(go: Go, reference: String) {
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BackChevron { go.back() }
             Spacer(Modifier.width(12.dp))
-            Text(reference, style = inter(20.sp, 700, Brand.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(reference, style = inter(20.sp, 700, Brand.ink), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            (state as? LoadState.Loaded)?.data?.let { detail ->
+                Spacer(Modifier.width(8.dp))
+                ReceiptButton(detail)
+            }
         }
         when (val current = state) {
             is LoadState.Loaded -> {
@@ -470,10 +475,22 @@ fun OrderScreen(go: Go, reference: String) {
                         }
                     }
                     Column(Panel, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SumRow(app.t("cart.subtotal"), app.money(detail.order.itemsTotal))
-                        SumRow(app.t("cart.delivery"), if (detail.order.deliveryTotal.fils == 0L) app.t("cart.deliveryFree") else app.money(detail.order.deliveryTotal))
-                        detail.order.discountValue?.takeIf { it.fils > 0 }?.let { SumRow(app.t("checkout.discountRow"), "−" + app.money(it)) }
-                        SumRow(app.t("cart.total"), app.money(detail.order.grandTotal), bold = true)
+                        // The till's sum in its own order, as the receipt prints it (`receiptRows`).
+                        ReceiptRules.rows(detail.order.receiptFigures, detail.tax).forEach { row ->
+                            val label = when (row.kind) {
+                                ReceiptRules.RowKind.SUBTOTAL -> app.t("cart.subtotal")
+                                ReceiptRules.RowKind.DELIVERY -> app.t("cart.delivery")
+                                ReceiptRules.RowKind.TOTAL -> app.t("cart.total")
+                                ReceiptRules.RowKind.TAX -> app.t("receipt.tax", "rate" to com.netlet.marketplace.model.InvoiceWording.rateLabel(row.params["rate"] ?: "0"))
+                                else -> app.t(OrderReceiptPdf.rowWord(row.kind), *row.params.map { it.key to it.value }.toTypedArray())
+                            }
+                            val value = when {
+                                row.free -> app.t("cart.deliveryFree")
+                                row.minus -> "−" + app.money(row.amount)
+                                else -> app.money(row.amount)
+                            }
+                            SumRow(label, value, bold = row.strong)
+                        }
                         if (detail.order.paymentMethod == "cod") Text(app.t("orders.payOnDelivery"), style = inter(13.sp, 500, Brand.body))
                     }
                     detail.order.addressLine?.let { line ->
@@ -523,5 +540,43 @@ fun SumRow(label: String, value: String, bold: Boolean = false) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, style = inter(if (bold) 17.sp else 14.sp, if (bold) 700 else 400, Brand.body), modifier = Modifier.weight(1f))
         Text(value, style = inter(if (bold) 17.sp else 14.sp, if (bold) 700 else 500, Brand.ink))
+    }
+}
+
+/**
+ * "Download receipt (PDF)" at the order's top, beside its number — the web's
+ * `OrderReceipt` pill and the iPhone's round button: a drawn PDF file and
+ * "Receipt", made on the phone and handed to the share sheet, where Save to
+ * Files, print and send are. "Making the receipt…" while it is drawn; the
+ * press does nothing twice at once.
+ */
+@Composable
+fun ReceiptButton(detail: OrderDetail) {
+    val app = LocalApp.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var making by remember { mutableStateOf(false) }
+    val name = app.t(if (making) "receipt.making" else "receipt.download")
+    Row(
+        Modifier.clip(RoundedCornerShape(999.dp)).background(Brand.surface)
+            .border(1.dp, Brand.cardLine, RoundedCornerShape(999.dp))
+            .clickable(enabled = !making) {
+                making = true
+                scope.launch {
+                    val words = OrderReceiptPdf.words(app, detail)
+                    val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { OrderReceiptPdf.write(words, app.language) }
+                    making = false
+                    if (bytes == null || !com.netlet.marketplace.ui.components.shareBytes(context, app.t("receipt.download"), words.fileName, "application/pdf", bytes)) {
+                        app.toast(app.t("receipt.failed"))
+                    }
+                }
+            }
+            .semantics(mergeDescendants = true) { contentDescription = name; role = androidx.compose.ui.semantics.Role.Button }
+            .padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        com.netlet.marketplace.ui.components.PdfFileMark(app.t("receipt.pdf"), height = 26.dp)
+        Text(app.t(if (making) "receipt.preparing" else "receipt.button"), style = inter(13.sp, 600, Brand.navy), maxLines = 1)
     }
 }

@@ -119,7 +119,31 @@ data class OrderRecord(
     val contactPhone: String? = null,
     val addressLine: String? = null,
     val placedAt: String,
-)
+    /** What the order's code, the points and a gift card took, as it froze them — the receipt's sum. */
+    val discountCode: String? = null,
+    val pointsSpent: Int = 0,
+    val pointsValue: Money? = null,
+    val giftCardCode: String? = null,
+    val giftCardValue: Money? = null,
+    val deliveryZoneId: String? = null,
+    val addressNotes: String? = null,
+) {
+    /** The figures the receipt's sum is made of (`ReceiptOrder`). */
+    val receiptFigures: ReceiptRules.Figures
+        get() = ReceiptRules.Figures(
+            status = status,
+            paymentMethod = paymentMethod,
+            itemsTotal = itemsTotal,
+            deliveryTotal = deliveryTotal,
+            grandTotal = grandTotal,
+            discountCode = discountCode,
+            discountValue = discountValue ?: Money(0),
+            pointsSpent = pointsSpent,
+            pointsValue = pointsValue ?: Money(0),
+            giftCardCode = giftCardCode,
+            giftCardValue = giftCardValue ?: Money(0),
+        )
+}
 
 @Serializable
 data class OrderLine(
@@ -140,6 +164,11 @@ data class OrderLine(
     /** Whether a warranty claim may be filed on it now (`warrantyEligibility`), and the store's own warranty words, shown as typed. */
     val warrantyEligibility: ReviewEligibility? = null,
     val warrantyTerms: String? = null,
+    /** When it arrived, whether it was pre-ordered, and a store's or a product's code on it with what it took. */
+    val deliveredAt: String? = null,
+    val preordered: Boolean = false,
+    val discountCode: String? = null,
+    val discountAmount: Money? = null,
 ) {
     val variantLabel: String? get() = variantTitle?.takeUnless { it.isBlank() || it == "Default" }
 
@@ -162,7 +191,14 @@ data class OrderDetail(
     val documents: List<OrderDocument> = emptyList(),
     /** The warranty claims on its items, newest first (migration 0072). */
     val warranty: List<WarrantyClaim> = emptyList(),
-)
+    /** The tax the order froze, and what is still to pay at the door. */
+    val tax: OrderTax? = null,
+    val owedNow: Money? = null,
+) {
+    /** Where the whole order is, read off its lines (`orderProgress`). */
+    val progress: OrderProgress
+        get() = OrderProgressRule.of(order.status, lines.map { OrderProgressRule.Line(it.fulfilment, it.deliveredAt, it.preordered) })
+}
 
 /**
  * A warranty claim on one of the order's items, with where it stands — the
