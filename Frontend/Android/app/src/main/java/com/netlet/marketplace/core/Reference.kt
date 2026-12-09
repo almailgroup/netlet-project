@@ -138,6 +138,12 @@ data class SellingRules(
     val documentTypes: List<String> = listOf("application/pdf", "image/jpeg", "image/png", "image/webp"),
     val maxDocumentBytes: Int = 4_000_000,
     val storeDocuments: StoreDocumentRules = StoreDocumentRules(),
+    /** The day the seller agreement last changed: an application agreed to another day has not agreed to this one. */
+    val agreementVersion: String = "",
+    /** What a new store is charged unless NetLet sets another rate (`DEFAULT_COMMISSION_PERCENT`). */
+    val defaultCommission: String = "10.00",
+    /** An application's papers, in the order the desk lists them (`DOCUMENT_KINDS`). */
+    val documentKinds: List<String> = listOf("trade_licence", "signatory_id", "iban_letter", "authorisation", "other", "contract", "signed_contract"),
 )
 
 @Serializable

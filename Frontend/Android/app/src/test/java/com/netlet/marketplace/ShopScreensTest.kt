@@ -1183,6 +1183,31 @@ class ShopScreensTest {
 
     @Test fun portalFraudAr() = fraudWatch(Language.AR)
 
+    /**
+     * The applications desk: NetLet's waiting application with two papers
+     * undecided, so approving waits and says why; Reject over no reason says
+     * so under the box; a paper accepted says so.
+     */
+    private fun applications(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/applications") }
+        compose.waitUntilAtLeastOneExists(hasText("Bahar Fabrics", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.applicationDocsWaiting", "count" to "2")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/93-portal-applications-${language.code}.png")
+        swipeUntilComposed(app.t("admin.applicationReject"))
+        // In Arabic a paper's Reject and the application's are one word; the application's is the card's last.
+        compose.onAllNodesWithText(app.t("admin.applicationReject")).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.applicationNeedReason")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("documents.accept"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("documents.accepted")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalApplicationsEn() = applications(Language.EN)
+
+    @Test fun portalApplicationsAr() = applications(Language.AR)
+
     /** NetLet's orders desk marks an order fraud watch judged, and says what it noticed when the order is opened. */
     @Test fun portalOrdersRisk() {
         val app = model(Language.EN, variant = "admin")

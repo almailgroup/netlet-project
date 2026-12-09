@@ -49,6 +49,7 @@ import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.model.SellerIdentity
 import com.netlet.marketplace.net.CommissionDeskApi
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.net.ApplicationsApi
 import com.netlet.marketplace.net.HelpDeskApi
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.ui.BackChevron
@@ -101,6 +102,7 @@ fun PortalScreen(go: Go, path: String) {
         PortalPage.Membership -> PortalMembership(go)
         is PortalPage.Affiliates -> PortalAffiliates(go, page)
         PortalPage.Fraud -> PortalFraud(go)
+        is PortalPage.Applications -> PortalApplications(go, page)
     }
 }
 
@@ -187,6 +189,7 @@ fun PortalHome(go: Go) {
                 val claims = async { quietly("delivery.view") { app.client.call(DeskApi.claimsOpen) } }
                 val proposals = async { quietly("vendor.setCommission") { app.client.call(CommissionDeskApi.waiting) } }
                 val support = async { quietly("support.answer") { app.client.call(HelpDeskApi.waiting) } }
+                val applications = async { quietly("stores.manage") { app.client.call(ApplicationsApi.waiting) } }
                 val bundles = async {
                     if (actor.kind == "vendor") quietly("product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
                 }
@@ -195,7 +198,7 @@ fun PortalHome(go: Go) {
                 waiting = listOf(
                     "offers" to asks.await(), "returns" to returns.await(), "warranty" to warranty.await(),
                     "claims" to claims.await(), "proposals" to proposals.await(), "support" to support.await(),
-                    "bundlesAsked" to bundles.await(),
+                    "bundlesAsked" to bundles.await(), "applications" to applications.await(),
                 ).mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
             }
         } catch (failure: Throwable) {
@@ -266,6 +269,7 @@ internal fun waitingTiles(
     add("commission.waitingTile", waiting["proposals"], "/admin/commission")
     add("admin.bundlesAskedTile", waiting["bundlesAsked"], "/admin/bundles")
     add("support.waitingTile", waiting["support"], "/admin/support")
+    add("admin.applications", waiting["applications"], "/admin/applications")
     return tiles
 }
 

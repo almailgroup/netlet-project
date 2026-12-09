@@ -288,7 +288,7 @@ private fun documentName(app: AppModel, document: StoreDocument): String =
     document.title ?: app.t(app.reference.selling.storeDocuments.label(document.kind))
 
 /** The shared rule a file is asked before it is kept for sending (`documentProblem`, less the bytes the server reads). */
-private fun documentProblem(file: ChosenFile, maxBytes: Int, types: List<String>): String? = when {
+internal fun documentProblem(file: ChosenFile, maxBytes: Int, types: List<String>): String? = when {
     file.bytes.isEmpty() -> "documents.empty"
     file.bytes.size > maxBytes -> "documents.tooLarge"
     file.type !in types -> "documents.notAccepted"

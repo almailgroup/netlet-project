@@ -47,5 +47,5 @@ codes and gift cards, the store's team, ways to pay and documents,
 product views, bundles, importing a spreadsheet, warranty claims, damage
 claims, the review queue, commission, the help inbox, finance,
 invoices, the audit trail, the feature switchboard, standing
-orders, people, membership, affiliates and fraud watch. An order lists its invoices, each opening the document, its PDF
+orders, people, membership, affiliates, fraud watch and seller applications. An order lists its invoices, each opening the document, its PDF
 and the public page that checks it.

@@ -2052,6 +2052,13 @@ those wait for the owner.
     an order worth a look or high risk, saying what was noticed when it is
     opened.
 
+246. **NetLet for Android: seller applications.** The applications by where
+    they stand, searched; each waiting one's papers opened, accepted or
+    turned down with a reason, NetLet's contract attached from the phone;
+    the rate set (a rate the server would refuse said under its box); and
+    approve, ask for more papers or reject, the last two needing words the
+    applicant reads. The front page counts what waits.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

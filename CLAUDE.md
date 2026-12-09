@@ -15985,6 +15985,32 @@ once who is asking is known**, `readsRisk` among the load's keys: the first
 read came before the seller and decided nobody could read risk, which
 `portalOrdersRisk` failed on.
 
+**Seller applications are the iPhone's** (`PortalApplications.kt`, the
+iPhone's `PortalApplicationsView`; `/admin/applications`, `?view=` and `?q=`,
+`PortalPage.Applications`; `ApplicationsApi`, `model/Applications.kt`):
+waiting, more asked for, approved or rejected with how many are in each,
+searched on the server after a pause. A waiting application is what the
+applicant gave, its papers — the newest of each kind
+(`ApplicationDesk.current`, with the accepted one a new upload would
+replace), each opened in whatever the phone reads it with, accepted, or
+turned down with a reason said under its box — NetLet's contract attached
+from the phone's document picker (`POST /api/applications/documents` with
+the application named, `contractHeaders`), the rate NetLet sets (the
+standard one, `content.json`'s `selling.defaultCommission`, unless changed;
+the proposal a press away), and the three answers: ask for more papers or
+reject, each needing words the applicant reads, and approve, which waits on
+every detail, this agreement (`selling.agreementVersion`) and every paper
+(`PendingApplication.missing`), the notices above it saying which. **A rate
+the server would refuse is said under its box with Approve**
+(`CommissionWords.percentProblem` and `fixedProblem`), where it was the
+input's bare refusal. A decided one says when, NetLet's last word, and opens
+its store once the app draws stores. The front page counts what waits
+(`inventory.applications.waiting`). Recorded off a local server over a
+temporary application with papers waiting, deleted after
+(`.scratch/android-applications-record.mjs`). **In Arabic a paper's Reject
+and the application's are one word**; each paper's names its kind to a
+screen reader, and the test presses the card's last.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

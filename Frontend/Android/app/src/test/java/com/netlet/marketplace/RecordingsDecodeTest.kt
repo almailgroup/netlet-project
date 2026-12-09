@@ -499,6 +499,26 @@ class RecordingsDecodeTest {
         decode(api.setHidden)
     }
 
+    /** The applications desk: the iPhone's one application and NetLet's own with papers waiting, and each answer. */
+    @Test fun theApplicationsDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.ApplicationsApi
+        assertEquals("submitted", decode(api.list).rows.single().status)
+        val page = decode(api.list, "demo.inventory.applications.list.admin.json")
+        val row = page.rows.single()
+        assertEquals(2, row.documentsWaiting)
+        assertEquals("8.00", row.proposedCommissionPercent)
+        assertEquals(1, page.counts?.get("submitted"))
+        assertTrue(decode(api.documents).isNotEmpty())
+        val documents = decode(api.documents, "demo.inventory.applications.documents.admin.json")
+        val licence = com.netlet.marketplace.model.ApplicationDesk.current("trade_licence", documents)!!
+        assertEquals("pending", licence.latest.status)
+        assertEquals("accepted", licence.replacing?.status)
+        assertEquals(1, decode(api.waiting, "demo.inventory.applications.waiting.admin.json"))
+        assertEquals("accepted", decode(api.reviewDocument))
+        decode(api.requestMore)
+        decode(api.reject)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

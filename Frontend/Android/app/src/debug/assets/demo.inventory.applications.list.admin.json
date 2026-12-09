@@ -1,0 +1,63 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [
+          {
+            "id": 7,
+            "userId": 2,
+            "storeName": "Bahar Fabrics",
+            "storeNameAr": null,
+            "contactEmail": "hello@baharfabrics.test",
+            "contactPhone": "+965 6612 3456",
+            "governorate": "capital",
+            "addressLine": "Block 3, Street 21, Mubarakiya",
+            "licenceNumber": "CL-554210",
+            "licenceExpiresAt": null,
+            "licenceDocUrl": null,
+            "identityDocUrl": null,
+            "payoutIban": "KW81CBKU0000000000001234560101",
+            "underPlatformLicence": false,
+            "proposedCommissionPercent": "8.00",
+            "proposedCommissionFixed": null,
+            "commissionNote": "We sell curtains in volume and deliver ourselves.",
+            "agreementVersion": "2026-10-26",
+            "agreedAt": "2026-12-07T16:12:09.458Z",
+            "status": "submitted",
+            "rejectionReason": null,
+            "reviewedBy": null,
+            "reviewedAt": null,
+            "vendorId": null,
+            "createdAt": "2026-12-07T16:12:09.458Z",
+            "updatedAt": "2026-12-07T16:12:09.458Z",
+            "applicantEmail": "shopper@example.test",
+            "applicantName": "lamp acme",
+            "documentsWaiting": 2
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 50,
+        "counts": {
+          "submitted": 1,
+          "more_needed": 1,
+          "approved": 2,
+          "rejected": 1
+        }
+      },
+      "meta": {
+        "values": {
+          "rows.0.agreedAt": [
+            "Date"
+          ],
+          "rows.0.createdAt": [
+            "Date"
+          ],
+          "rows.0.updatedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

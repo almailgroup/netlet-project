@@ -1,0 +1,68 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 4,
+          "kind": "iban_letter",
+          "fileName": "iban-letter.pdf",
+          "contentType": "application/pdf",
+          "byteSize": 182400,
+          "status": "rejected",
+          "reviewNote": "The letter has no bank stamp.",
+          "reviewedAt": null,
+          "createdAt": "2026-12-09T15:12:09.771Z"
+        },
+        {
+          "id": 3,
+          "kind": "signatory_id",
+          "fileName": "civil-id.pdf",
+          "contentType": "application/pdf",
+          "byteSize": 182400,
+          "status": "pending",
+          "reviewNote": null,
+          "reviewedAt": null,
+          "createdAt": "2026-12-09T14:12:09.735Z"
+        },
+        {
+          "id": 2,
+          "kind": "trade_licence",
+          "fileName": "licence-2026.pdf",
+          "contentType": "application/pdf",
+          "byteSize": 182400,
+          "status": "pending",
+          "reviewNote": null,
+          "reviewedAt": null,
+          "createdAt": "2026-12-09T13:12:09.699Z"
+        },
+        {
+          "id": 1,
+          "kind": "trade_licence",
+          "fileName": "licence-2025.pdf",
+          "contentType": "application/pdf",
+          "byteSize": 182400,
+          "status": "accepted",
+          "reviewNote": null,
+          "reviewedAt": null,
+          "createdAt": "2026-12-09T10:12:09.652Z"
+        }
+      ],
+      "meta": {
+        "values": {
+          "0.createdAt": [
+            "Date"
+          ],
+          "1.createdAt": [
+            "Date"
+          ],
+          "2.createdAt": [
+            "Date"
+          ],
+          "3.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}
