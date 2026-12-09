@@ -17,9 +17,22 @@ object Shelves {
     const val MEGA_PERCENT = 30
     const val MIN_TAB = 2
 
+    /** The most occasions drawn on one day (`MAX_OCCASIONS`). */
+    const val MOST_OCCASIONS = 2
+
+    /** An occasion whose shopping is on: the calendar's, or one NetLet curated, with what it shows. */
+    data class OccasionShelf(
+        val slug: String,
+        val calendar: com.netlet.marketplace.model.CalendarOccasion?,
+        val curated: com.netlet.marketplace.model.CuratedOccasion?,
+        val products: List<Product>,
+    )
+
     data class Home(
         val mega: List<Product> = emptyList(),
         val deals: List<Product> = emptyList(),
+        /** The seasons and occasions whose shopping is on today, after the deals and before Trending. */
+        val occasions: List<OccasionShelf> = emptyList(),
         val trending: List<Product> = emptyList(),
         val bestsellers: List<Product> = emptyList(),
         val newest: List<Product> = emptyList(),
@@ -29,7 +42,19 @@ object Shelves {
 
     data class DepartmentTab(val slug: String, val label: String, val products: List<Product>)
 
-    fun home(catalogue: List<Product>, bestsellers: List<Product>, trending: List<Product>): Home {
+    /**
+     * [curated] is NetLet's own occasions running today, null until the
+     * server has answered or failed to — and until then no occasion is drawn,
+     * so a calendar occasion NetLet took over never shows for a moment first.
+     */
+    fun home(
+        catalogue: List<Product>,
+        bestsellers: List<Product>,
+        trending: List<Product>,
+        now: java.time.Instant = java.time.Instant.now(),
+        calendar: List<com.netlet.marketplace.model.CalendarOccasion> = emptyList(),
+        curated: com.netlet.marketplace.model.LiveOccasions? = null,
+    ): Home {
         val shown = mutableSetOf<String>()
         fun pick(candidates: List<Product>, floor: Int, most: Int = MOST): List<Product> {
             val fresh = candidates.filterNot { it.id in shown }
@@ -39,11 +64,31 @@ object Shelves {
         val offers = byDiscount(catalogue.filter { isOnOffer(it) })
         val mega = pick(offers.filter { bestSaving(it) >= MEGA_PERCENT }, FLOOR)
         val deals = pick(offers, FLOOR, TABBED)
+        // NetLet's own lead: what it chose is shown whole and in its order, what the stores tagged follows less what a shelf above shows.
+        val occasions = mutableListOf<OccasionShelf>()
+        for (entry in curated?.occasions.orEmpty()) {
+            if (occasions.size >= MOST_OCCASIONS) break
+            val chosen = entry.products.map { it.id }.toSet()
+            val fresh = entry.occasion.products(entry.products, catalogue, calendar).filter { it.id in chosen || it.id !in shown }
+            if (fresh.size < FLOOR) continue
+            val products = fresh.take(MOST).also { picked -> picked.forEach { shown += it.id } }
+            occasions += OccasionShelf(entry.slug, null, entry.occasion, products)
+        }
+        // Then the calendar's, but for one NetLet took over or switched off.
+        if (curated != null) {
+            val replaced = curated.replaced.toSet() + occasions.map { it.slug }
+            for (occasion in calendar) {
+                if (occasions.size >= MOST_OCCASIONS) break
+                if (occasion.slug in replaced || !occasion.isOn(now)) continue
+                val chosen = pick(catalogue.filter { occasion.matches(it.tags) }, FLOOR)
+                if (chosen.isNotEmpty()) occasions += OccasionShelf(occasion.slug, occasion, null, chosen)
+            }
+        }
         val hot = pick(trending, FLOOR, TABBED)
         val sold = pick(bestsellers, FLOOR, TABBED)
         // The catalogue arrives oldest first, so the newest is its end.
         val newest = pick(catalogue.reversed(), 1, TABBED)
-        return Home(mega, deals, hot, sold, newest)
+        return Home(mega, deals, occasions, hot, sold, newest)
     }
 
     /** A saving the shop may advertise on any variant: the server already dropped a lapsed permit's. */

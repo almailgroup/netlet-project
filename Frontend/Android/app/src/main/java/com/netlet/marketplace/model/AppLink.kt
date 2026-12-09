@@ -15,6 +15,8 @@ sealed class AppLink {
     /** A department, or the whole shop with none; and one of its subcategories. */
     data class Department(val slug: String?, val sub: String? = null) : AppLink()
     data class Search(val query: String) : AppLink()
+    /** A season's or an occasion's page: the whole shop narrowed to it (`/category/all?occasion=`). */
+    data class Occasion(val slug: String) : AppLink()
     data object Orders : AppLink()
     data class Order(val reference: String) : AppLink()
     data object Returns : AppLink()
@@ -72,6 +74,7 @@ sealed class AppLink {
                         words.isNotEmpty() -> Search(words)
                         slug == null && query["offer"] == "1" && query["occasion"] == null -> Tab("deals")
                         slug != null && !query["sub"].isNullOrEmpty() -> Department(slug, query["sub"])
+                        slug == null && !query["occasion"].isNullOrEmpty() -> Occasion(query.getValue("occasion"))
                         else -> Department(slug)
                     }
                 }

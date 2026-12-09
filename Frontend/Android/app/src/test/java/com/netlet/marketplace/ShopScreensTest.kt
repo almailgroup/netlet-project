@@ -1504,6 +1504,45 @@ class ShopScreensTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("membership.buyTitle")).fetchSemanticsNodes().isEmpty() }
     }
 
+    /**
+     * NetLet's own occasion on the home page — its name, its banner and what it
+     * chose, on the pale orange — and its page from View all.
+     */
+    private fun homeOccasions(language: Language) {
+        val app = model(language, variant = "curated")
+        compose.setContent { NetLetApp(app) }
+        val name = if (language == Language.AR) "الجمعة البيضاء" else "White Friday"
+        swipeUntilComposed(name)
+        compose.onAllNodesWithText(app.t("rail.occasion.noteNetLet"))[0].assertExists()
+        swipeUntilNearTop(name)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/121-home-occasion-${language.code}.png")
+        compose.onAllNodesWithText(name)[0].assertExists()
+        // View all beside the occasion's name (the one level with it) opens its page.
+        val title = compose.onAllNodesWithText(name)[0].fetchSemanticsNode().boundsInRoot.center.y
+        val viewAll = compose.onAllNodesWithText(app.t("home.viewAll"))
+        val beside = viewAll.fetchSemanticsNodes().indexOfFirst { kotlin.math.abs(it.boundsInRoot.center.y - title) < 30f }
+        assertTrue("a View all beside the occasion's name", beside >= 0)
+        viewAll[beside].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Only the occasion's page has a way back; the home page has none.
+        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription(app.t("nav.back")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(name)[0].assertExists()
+        compose.onAllNodesWithText("Wireless earbuds", substring = true)[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/122-occasion-${language.code}.png")
+    }
+
+    @Test fun homeOccasionsEn() = homeOccasions(Language.EN)
+
+    @Test fun homeOccasionsAr() = homeOccasions(Language.AR)
+
+    /** An address naming no occasion is nothing, never everything. */
+    @Test fun anOccasionNobodyNamedIsNothing() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "occasion/prom-night") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("browse.countNone")), timeoutMillis = 20_000)
+    }
+
     /** A `netlet://` link handed to the app from outside opens its page once the app is drawn. */
     @Test fun aNetletLinkOpensItsPage() {
         val app = model(Language.EN, variant = "shopper")

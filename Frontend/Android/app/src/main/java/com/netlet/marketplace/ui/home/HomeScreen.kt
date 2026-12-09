@@ -54,6 +54,7 @@ import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.ProductCard
+import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.ShelfTitle
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.assetBitmap
@@ -93,6 +94,8 @@ fun HomeScreen(go: Go) {
             is LoadState.Loaded -> {
                 if (shelves.mega.isNotEmpty()) item(key = "mega") { DealsBand(app.t("rail.mega.title"), shelves.mega, go) }
                 if (shelves.deals.isNotEmpty()) item(key = "deals") { TabbedShelf(app.t("rail.deals.title"), shelves.deals, go) { go.tab(Tab.DEALS) } }
+                // The seasons and the occasions whose shopping is on today.
+                for (occasion in shelves.occasions) item(key = "occasion-${occasion.slug}") { OccasionBand(occasion, go) }
                 if (shelves.trending.isNotEmpty()) item(key = "trending") { TabbedShelf(app.t("rail.trending.title"), shelves.trending, go) }
                 if (shelves.bestsellers.isNotEmpty()) item(key = "best") { TabbedShelf(app.t("rail.bestsellers.title"), shelves.bestsellers, go, ranked = true) }
                 if (app.viewed.ids.isNotEmpty()) item(key = "viewed") { PreviouslyViewed(go) }
@@ -201,6 +204,30 @@ private fun DealsBand(title: String, products: List<Product>, go: Go) {
     Column(Modifier.padding(top = 24.dp).fillMaxWidth().background(Brand.navy).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(title, style = inter(20.sp, 700, Color.White), modifier = Modifier.padding(horizontal = 16.dp))
         ProductStrip(products, go)
+    }
+}
+
+/**
+ * A season's or an occasion's shelf — Back to school, Ramadan, the New Year —
+ * on a panel of the brand's pale orange (the iPhone's `OccasionBand`): the
+ * calendar's under the dictionary's name and the stores' picks, one NetLet
+ * curated under its own name with its banner across the top. "View all" is
+ * the occasion's page.
+ */
+@Composable
+private fun OccasionBand(shelf: Shelves.OccasionShelf, go: Go) {
+    val app = LocalApp.current
+    val name = shelf.curated?.name(app.language) ?: shelf.calendar?.let { app.t(it.label) }.orEmpty()
+    Column(
+        Modifier.padding(top = 24.dp).fillMaxWidth().background(Brand.accentWash).padding(vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        shelf.curated?.imageUrl?.let { banner ->
+            RemotePhoto(banner, null, Modifier.padding(horizontal = 16.dp).fillMaxWidth().aspectRatio(3f).clip(RoundedCornerShape(14.dp)), fill = true)
+        }
+        ShelfTitle(name, onViewAll = { go.occasion(shelf.slug) })
+        Text(app.t(if (shelf.curated == null) "rail.occasion.note" else "rail.occasion.noteNetLet"), style = inter(14.sp, 400, Brand.body), modifier = Modifier.padding(horizontal = 16.dp))
+        ProductStrip(shelf.products, go)
     }
 }
 

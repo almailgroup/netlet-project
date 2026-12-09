@@ -62,6 +62,11 @@ object Api {
     val productList = Procedure.query("commerce.products.list", ProductList.serializer(), products)
     val bestsellers = Procedure.query("commerce.bestsellers", LocaleOnly.serializer(), products)
     val trending = Procedure.query("commerce.trending", LocaleOnly.serializer(), products)
+    @Serializable data class OccasionSlug(val slug: String, val locale: String)
+    /** NetLet's own occasions running today, and the calendar's it took over or switched off. */
+    val liveOccasions = Procedure.query("occasions.live", LocaleOnly.serializer(), com.netlet.marketplace.model.LiveOccasions.serializer())
+    /** One occasion's page: NetLet's at that address with what it chose, or none. */
+    val occasionPage = Procedure.query("occasions.bySlug", OccasionSlug.serializer(), com.netlet.marketplace.model.OccasionPage.serializer())
     val product = Procedure.query("commerce.products.byHandle", ProductHandle.serializer(), Product.serializer().nullable)
     val departmentCounts = Procedure.query("commerce.departmentCounts", MapSerializer(String.serializer(), Int.serializer()))
     val subcategoryCounts = Procedure.query(

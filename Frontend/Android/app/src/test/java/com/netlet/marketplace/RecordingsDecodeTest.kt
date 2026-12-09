@@ -596,6 +596,20 @@ class RecordingsDecodeTest {
         assertTrue(decode(com.netlet.marketplace.net.ShopperMembershipApi.mine, "demo.membership.mine.member.json").member)
     }
 
+    /** NetLet's own occasions running today, and an occasion's page, as the home page and the page read them. */
+    @Test fun theOccasionsDecode() {
+        val live = decode(com.netlet.marketplace.net.Api.liveOccasions, "demo.occasions.live.curated.json")
+        assertTrue(live.ready)
+        assertEquals(listOf("winter", "white-friday"), live.occasions.map { it.slug })
+        assertEquals(listOf("winter", "halloween"), live.replaced)
+        assertEquals(4, live.occasions[1].products.size)
+        assertEquals(emptyList<String>(), decode(com.netlet.marketplace.net.Api.liveOccasions, "demo.occasions.live.json").occasions.map { it.slug })
+        val page = decode(com.netlet.marketplace.net.Api.occasionPage, "demo.occasions.bySlug.curated.json")
+        assertEquals("White Friday", page.occasion?.title)
+        assertEquals(4, page.products.size)
+        assertEquals(null, decode(com.netlet.marketplace.net.Api.occasionPage, "demo.occasions.bySlug.json").occasion)
+    }
+
     /** An order with a warranty claim on one item and another item a claim may be filed on, and the two answers. */
     @Test fun anOrdersWarrantyClaimsDecode() {
         val claimed = decode(com.netlet.marketplace.net.AccountApi.order, "demo.orders.get.claimed.json")!!

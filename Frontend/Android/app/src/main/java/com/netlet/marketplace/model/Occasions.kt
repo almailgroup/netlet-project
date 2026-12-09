@@ -6,9 +6,102 @@ import java.text.Normalizer
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
-/** One of the calendar's own occasions (`occasions.json`): its address, its name's key and the words a store tags with. */
+/** When an occasion's shopping is on: a month and a day each way, by the Gregorian or the Umm al-Qura calendar; `to` before `from` wraps the year's end. */
 @Serializable
-data class CalendarOccasion(val slug: String, val label: String, val tags: List<String> = emptyList())
+data class OccasionWindow(val calendar: String = "gregorian", val from: List<Int> = emptyList(), val to: List<Int> = emptyList())
+
+/**
+ * One of the calendar's own occasions (`occasions.json`, `Shared/commerce/occasions.ts`):
+ * its address, its name's key, the words a store tags a product with for it,
+ * and when its shopping is on.
+ */
+@Serializable
+data class CalendarOccasion(val slug: String, val label: String, val tags: List<String> = emptyList(), val window: OccasionWindow? = null) {
+    /** Every folded word that puts a product on it; its address counts too. */
+    val keys: Set<String> get() = (listOf(slug) + tags).map(OccasionRules::fold).filter { it.isNotEmpty() }.toSet()
+
+    fun matches(productTags: List<String>): Boolean = keys.let { own -> productTags.any { OccasionRules.fold(it) in own } }
+
+    /** Whether its shopping is on at this moment, on Kuwait's day (`isOccasionOn`). */
+    fun isOn(at: java.time.Instant): Boolean {
+        val window = window ?: return false
+        if (window.from.size != 2 || window.to.size != 2) return false
+        val (month, day) = OccasionCalendar.monthDay(at, hijri = window.calendar == "hijri") ?: return false
+        return OccasionCalendar.inWindow(month, day, window.from, window.to)
+    }
+}
+
+/** The day an occasion is read on: Kuwait's, by either calendar. */
+object OccasionCalendar {
+    private val KUWAIT = java.time.ZoneId.of("Asia/Kuwait")
+
+    /** A month and a day on Kuwait's date, Gregorian or Umm al-Qura (Java's Hijrah calendar is Umm al-Qura). */
+    fun monthDay(at: java.time.Instant, hijri: Boolean): Pair<Int, Int>? = runCatching {
+        val day = at.atZone(KUWAIT).toLocalDate()
+        if (!hijri) day.monthValue to day.dayOfMonth
+        else java.time.chrono.HijrahDate.from(day).let {
+            it.get(java.time.temporal.ChronoField.MONTH_OF_YEAR) to it.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
+        }
+    }.getOrNull()
+
+    /** Whether a month and day fall inside a window, which may wrap the year's end (`inWindow`). */
+    fun inWindow(month: Int, day: Int, from: List<Int>, to: List<Int>): Boolean {
+        val here = month * 100 + day
+        val start = from[0] * 100 + from[1]
+        val end = to[0] * 100 + to[1]
+        return if (start <= end) here in start..end else here >= start || here <= end
+    }
+}
+
+/** One of NetLet's own occasions as the shop shows it (`CuratedOccasion`). */
+@Serializable
+data class CuratedOccasion(
+    val slug: String,
+    val title: String = "",
+    val titleAr: String = "",
+    /** One of NetLet's own uploads, 3:1, as a `/media` path. */
+    val imageUrl: String? = null,
+    val includeTagged: Boolean = true,
+) {
+    fun name(language: Language): String = if (language == Language.AR && titleAr.isNotBlank()) titleAr else title
+
+    /** The folded words that put a store's product on it: its address, both its names, and the calendar's own words when it took one over. */
+    fun keys(calendar: List<CalendarOccasion>): Set<String> =
+        calendar.firstOrNull { it.slug == slug }?.keys.orEmpty() + listOf(slug, title, titleAr).map(OccasionRules::fold).filter { it.isNotEmpty() }
+
+    /** What it shows (`curatedProducts`): what was chosen, in its order, then — where it takes them — what the stores tagged, each once. */
+    fun products(chosen: List<Product>, catalogue: List<Product>, calendar: List<CalendarOccasion>): List<Product> {
+        val seen = mutableSetOf<String>()
+        val out = chosen.filter { seen.add(it.id) }.toMutableList()
+        if (!includeTagged) return out
+        val keys = keys(calendar)
+        for (product in catalogue) if (product.id !in seen && product.tags.any { OccasionRules.fold(it) in keys }) { seen += product.id; out += product }
+        return out
+    }
+}
+
+/** One of NetLet's occasions running today, its own fields beside the products chosen for it (`occasions.live`). */
+@Serializable
+data class LiveOccasionEntry(
+    val slug: String,
+    val title: String = "",
+    val titleAr: String = "",
+    val imageUrl: String? = null,
+    val includeTagged: Boolean = true,
+    val products: List<Product> = emptyList(),
+) {
+    val occasion: CuratedOccasion get() = CuratedOccasion(slug, title, titleAr, imageUrl, includeTagged)
+}
+
+/** NetLet's occasions running today and the calendar's it took over or switched off; not ready while the server has no occasions table. */
+@Serializable
+data class LiveOccasions(val ready: Boolean = false, val occasions: List<LiveOccasionEntry> = emptyList(), val replaced: List<String> = emptyList()) {
+    companion object { val EMPTY = LiveOccasions() }
+}
+
+/** One occasion's page (`occasions.bySlug`): NetLet's published occasion at that address with what it chose, or none — and whether it is a calendar occasion switched off, whose page shows nothing. */
+@Serializable
+data class OccasionPage(val occasion: CuratedOccasion? = null, val hidden: Boolean = false, val products: List<Product> = emptyList())
 
 /** Where one of NetLet's occasions stands today (`OccasionSeason`): "on", "upcoming", "ended" or "outOfSeason". */
 @Serializable

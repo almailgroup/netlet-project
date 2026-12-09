@@ -2217,6 +2217,22 @@ those wait for the owner.
 - Tests for the reader on the iPhone's cases, a link opening an order and a
   notice opening its page.
 
+### 264 — Android: the home page's seasons and occasions
+
+- The Android home page draws NetLet's own occasions first (`occasions.live`:
+  the banner, the products chosen kept whole and in order, then what stores
+  tagged), and then the calendar's — Ramadan, the Eids, back to school and
+  the rest — when their shopping is on, by the Gregorian or the Umm al-Qura
+  calendar on Kuwait's day, at most two, after the deals and before
+  Trending, each on the pale orange band with "View all".
+- An occasion opens a page of its own (`occasion/<slug>`, and
+  `/category/all?occasion=` from a link): its banner, its name and its
+  products in the chosen order; a switched-off or unknown one says nothing
+  is here, with the way to everything.
+- Tests on the shared calendar's own cases (dates, the Hijri ones, Kuwait's
+  day, tags), the shelf rules, the link, the recordings, and pictures of the
+  band and the page in both languages.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

@@ -36,7 +36,7 @@ class AppModel(
         private set
 
     val cart = CartModel(client, prefs, scope)
-    val home = HomeModel(client)
+    val home = HomeModel(client, reference.occasions)
     val saved = SavedModel(client, prefs)
     /** What this phone opened lately: Previously viewed and the browsing history. */
     val viewed = ViewedModel(prefs)

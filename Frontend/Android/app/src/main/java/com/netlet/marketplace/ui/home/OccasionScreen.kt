@@ -1,0 +1,124 @@
+package com.netlet.marketplace.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.OccasionPage
+import com.netlet.marketplace.model.Product
+import com.netlet.marketplace.net.Api
+import com.netlet.marketplace.ui.BackChevron
+import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.components.ProductPair
+import com.netlet.marketplace.ui.components.RemotePhoto
+import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * A season's or an occasion's page (the web's `/category/all?occasion=`):
+ * one NetLet curated is its banner, its name and what it chose in that order,
+ * then what the stores tagged for it; the calendar's is what the stores
+ * tagged; an address naming no occasion, or one switched off, is nothing —
+ * never everything.
+ */
+@Composable
+fun OccasionScreen(go: Go, slug: String) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var shelf by remember(slug, app.language) { mutableStateOf<LoadState<List<Product>>>(LoadState.Loading) }
+    var page by remember(slug, app.language) { mutableStateOf<OccasionPage?>(null) }
+    suspend fun load() = coroutineScope {
+        // With no answer about NetLet's own, the calendar's own rule decides, as it did before there was a desk.
+        val asked = async {
+            try { app.client.call(Api.occasionPage, Api.OccasionSlug(slug, app.language.code)) } catch (failure: Throwable) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                null
+            }
+        }
+        shelf = try { LoadState.Loaded(app.client.call(Api.productList, Api.ProductList(first = 100, locale = app.language.code))) } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            LoadState.Failed(failure.asApiError())
+        }
+        page = asked.await() ?: OccasionPage()
+    }
+    LaunchedEffect(slug, app.language) { load() }
+    val calendar = app.reference.occasions.firstOrNull { it.slug == slug }
+    val curated = page?.occasion
+    val name = curated?.name(app.language) ?: calendar?.let { app.t(it.label) }
+    val products: List<Product> = when {
+        curated != null -> curated.products(page?.products.orEmpty(), shelf.value.orEmpty(), app.reference.occasions)
+        page?.hidden == true || calendar == null -> emptyList()
+        else -> shelf.value.orEmpty().filter { calendar.matches(it.tags) }
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().background(Brand.ground),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "top") {
+            Row(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BackChevron { go.back() }
+                Spacer(Modifier.width(12.dp))
+                Text(name ?: app.t("browse.allProducts"), style = inter(22.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+            }
+        }
+        curated?.imageUrl?.let { banner ->
+            item(key = "banner") { RemotePhoto(banner, null, Modifier.fillMaxWidth().aspectRatio(3f).clip(RoundedCornerShape(14.dp)), fill = true) }
+        }
+        val current = shelf
+        when {
+            current is LoadState.Failed -> item(key = "failed") { LoadFailed(current.error) { scope.launch { load() } } }
+            current !is LoadState.Loaded || page == null -> items(2, key = { "loading-$it" }) { Skeleton(Modifier.fillMaxWidth().height(260.dp)) }
+            products.isEmpty() -> item(key = "empty") {
+                Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(app.t("browse.countNone"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
+                    NavyButton(app.t("browse.browseEverything")) { go.department("all") }
+                }
+            }
+            else -> {
+                item(key = "note") {
+                    Text(app.t(if (curated == null) "rail.occasion.note" else "rail.occasion.noteNetLet"), style = inter(14.sp, 400, Brand.body))
+                }
+                items(products.chunked(2), key = { it.first().id }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+            }
+        }
+    }
+}

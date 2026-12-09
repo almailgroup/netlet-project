@@ -16358,6 +16358,22 @@ was there and nothing read it; `MainActivity` hands the link to
 from `onNewIntent`, and `NetLetApp` opens it once drawn. The notices inbox
 uses the same reader (it knew four kinds of link).
 
+**The seasons and occasions are on Android's home page too**
+(`model/Occasions.kt`, `app/Shelves.kt`, `ui/home/OccasionScreen.kt`; the
+iPhone's `HomeShelf` occasions and `Route.occasion`). NetLet's own come first
+(`occasions.live`, `LiveOccasions`): what was chosen whole and in its order,
+then what stores tagged for it not shown above, from four, under its banner
+and "Picked by NetLet for the season". The calendar's follow
+(`OccasionCalendar`: a Gregorian window or an Umm al-Qura one through
+`HijrahDate`, on Kuwait's day, the shared `occasions.json` from the export),
+but for one NetLet took over or switched off (`replaced`), at most
+`MOST_OCCASIONS`, after the deals and before Trending — and only once the
+live answer is in, so a calendar band never stands where a curated one is
+about to be drawn. "View all" opens `occasion/<slug>` (`OccasionScreen`:
+`occasions.bySlug`'s banner, name and order, else the calendar's tagged
+products; a hidden or unknown occasion says nothing is here), and a link's
+`/category/all?occasion=` opens the same (`AppLink.Occasion`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

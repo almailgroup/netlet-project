@@ -26,6 +26,7 @@ class AppLinkTest {
         assertEquals(AppLink.Guides, parse("/guides"))
         assertEquals(AppLink.Guide("how-to-return-an-item"), parse("/guides/how-to-return-an-item"))
         assertEquals(AppLink.Saved, parse("/saved?tab=wishlists"))
+        assertEquals(AppLink.Occasion("back-to-school"), parse("/category/all?occasion=back-to-school"))
     }
 
     @Test fun aDepartmentTheShopDoesNotShowIsTheWholeShop() {
