@@ -15952,6 +15952,21 @@ the price of a month in points (`MembershipRules.pointsPrice`, the shared
 Save; and every grant, searched on the server after a pause, Current or All
 with their counts, each saying where it stands and ended after a question.
 
+**The affiliates desk is the iPhone's** (`PortalAffiliates.kt`, the
+iPhone's `PortalAffiliatesView`; `/admin/affiliates`, `?view=` and `?q=`,
+`PortalPage.Affiliates`; `AffiliateDeskApi`, `model/AffiliateDesk.kt`):
+the programme's members, searched on the server after a pause by name, email
+or code, narrowed by state with how many are in each (waiting, the old
+review's, only while somebody is in it), each with their code, where they
+share, their paid orders and points (`countText`) and the old programme's
+money, and the door — suspend, reinstate, or let in. The note names
+`portal.json`'s `maxAffiliatePercent`. **A portal page's choices wrap onto a
+second line and never scroll sideways**, the web's `Segmented` rule: the
+orders desk's stages, the products' statuses, the stock page's states and the
+help inbox's filters scrolled, and the affiliates desk's last chip was cut at
+the screen's edge; `PortalChipRowsTest` reads every portal page for
+`horizontalScroll(` and counts what it read.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

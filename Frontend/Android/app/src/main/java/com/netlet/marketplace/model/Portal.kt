@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -89,6 +90,8 @@ class PortalRules(
     /** The most months one grant of membership gives, and its note's longest (`MAX_GRANT_MONTHS`, `MAX_GRANT_NOTE`). */
     val maxGrantMonths: Int = 12,
     val maxGrantNote: Int = 300,
+    /** The most a store may offer affiliates on a product (`MAX_AFFILIATE_PERCENT`). */
+    val maxAffiliatePercent: Double = 20.0,
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -170,6 +173,7 @@ class PortalRules(
                 auditAreas = strings(root["auditAreas"]).ifEmpty { listOf("products", "stores", "orders", "money", "people", "settings") },
                 maxGrantMonths = ((root["money"] as? JsonObject)?.get("maxGrantMonths") as? JsonPrimitive)?.intOrNull ?: 12,
                 maxGrantNote = ((root["money"] as? JsonObject)?.get("maxGrantNote") as? JsonPrimitive)?.intOrNull ?: 300,
+                maxAffiliatePercent = ((root["money"] as? JsonObject)?.get("maxAffiliatePercent") as? JsonPrimitive)?.doubleOrNull ?: 20.0,
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
@@ -250,6 +254,8 @@ sealed class PortalPage {
     data class People(val query: String? = null) : PortalPage()
     /** NetLet's membership desk (`/admin/membership`). */
     data object Membership : PortalPage()
+    /** The affiliate programme's members (`/admin/affiliates`), `?view=` a state and `?q=` the words. */
+    data class Affiliates(val view: String = "", val query: String? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -289,6 +295,7 @@ sealed class PortalPage {
                 "/admin/subscriptions" -> Subscriptions
                 "/admin/people" -> People(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/membership" -> Membership
+                "/admin/affiliates" -> Affiliates(view = query["view"]?.takeIf { it in setOf("active", "suspended", "pending") }.orEmpty(), query = query["q"]?.takeIf { it.isNotBlank() })
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
             }

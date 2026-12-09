@@ -2033,6 +2033,18 @@ those wait for the owner.
     under its box with Save; and every grant, searched, Current or All,
     ended after a question.
 
+243. **NetLet for Android: the affiliates desk.** Every member, searched by
+    name, email or code and narrowed by state with each state counted; each
+    with their code, where they share, what their links earned, and
+    suspend, reinstate or let in.
+
+244. **NetLet for Android: the portal's choices wrap.** The orders desk's
+    stages, the products' statuses, the stock page's states and the help
+    inbox's filters scrolled sideways, and on the affiliates desk the last
+    choice was cut at the screen's edge in Arabic. They wrap onto a second
+    line now, as the website's and the iPhone's do, and a test fails on any
+    portal page that scrolls a row sideways.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

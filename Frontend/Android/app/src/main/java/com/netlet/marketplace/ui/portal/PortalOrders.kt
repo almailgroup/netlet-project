@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.netlet.marketplace.ui.portal
 
 import android.content.Intent
@@ -5,7 +7,6 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -117,7 +117,7 @@ fun PortalOrders(go: Go, start: PortalPage.Orders) {
                     placeholder = app.t(if (app.seller?.kind == "admin") "admin.deskSearchHintNetlet" else "admin.deskSearchHint"),
                 )
                 val counts = (state as? LoadState.Loaded)?.data?.counts
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DeskStages.views.forEach { stage ->
                         val label = app.t(DeskStages.label(stage)) + (counts?.get(stage)?.let { " $it" } ?: "")
                         Chip(label, view == stage) {

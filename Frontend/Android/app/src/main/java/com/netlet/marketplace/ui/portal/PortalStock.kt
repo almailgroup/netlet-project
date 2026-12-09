@@ -1,12 +1,14 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.netlet.marketplace.ui.portal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -144,7 +145,7 @@ fun PortalStock(go: Go) {
                 // What the box finds, said under it rather than as a placeholder a phone's width would cut.
                 Text(app.t(if (app.seller?.kind == "admin") "stock.searchHintNetlet" else "stock.searchHint"), style = inter(12.sp, 400, Brand.muted))
                 val counts = (low as? LoadState.Loaded)?.data?.counts
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip(app.t("stock.filterAll") + (counts?.let { " ${it.all}" } ?: ""), shelfState == null) { shelfState = null; page = 1 }
                     ShelfState.attention.forEach { option ->
                         Chip(app.t(option.label) + (counts?.let { " ${it.count(option)}" } ?: ""), shelfState == option) { shelfState = option; page = 1 }

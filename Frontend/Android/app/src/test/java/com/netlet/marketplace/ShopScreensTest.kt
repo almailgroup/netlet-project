@@ -1137,6 +1137,27 @@ class ShopScreensTest {
 
     @Test fun portalMembershipAr() = membership(Language.AR)
 
+    /**
+     * Affiliates: every member with the states counted; Members narrows the
+     * list, and letting in an application left waiting says it is saved.
+     */
+    private fun affiliates(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/affiliates") }
+        compose.waitUntilAtLeastOneExists(hasText("Noura's picks", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("${app.t("admin.statusAll")} 3"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/91-portal-affiliates-${language.code}.png")
+        compose.onAllNodesWithText("${app.t("affiliate.statusPending")} 1")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeUntilComposed(app.t("admin.affiliateApprove"))
+        compose.onAllNodesWithText(app.t("admin.affiliateApprove"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.affiliateSaved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalAffiliatesEn() = affiliates(Language.EN)
+
+    @Test fun portalAffiliatesAr() = affiliates(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

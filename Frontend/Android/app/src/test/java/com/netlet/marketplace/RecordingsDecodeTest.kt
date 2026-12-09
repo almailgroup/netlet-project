@@ -468,6 +468,21 @@ class RecordingsDecodeTest {
         assertEquals(2500, decode(api.setPointsPrice).pointsPerMonth)
     }
 
+    /** Affiliates: three members, one waiting from before joining was instant, the states counted, and an update's answer. */
+    @Test fun theAffiliatesDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.AffiliateDeskApi
+        val page = decode(api.list)
+        assertEquals(3, page.total)
+        assertEquals(mapOf("pending" to 1, "active" to 2, "suspended" to 0), page.counts)
+        assertEquals("pending", page.rows.first { it.code == "NLAAAF" }.status)
+        assertEquals(750L, page.rows.first { it.code == "NLAAAD" }.earned.fils)
+        assertEquals(listOf("", "active", "suspended", "pending"), com.netlet.marketplace.model.AffiliateDeskWords.views(page.counts, ""))
+        assertEquals(listOf("", "active", "suspended"), com.netlet.marketplace.model.AffiliateDeskWords.views(mapOf("pending" to 0), ""))
+        assertEquals("20", com.netlet.marketplace.model.AffiliateDeskWords.ceiling(20.0))
+        assertEquals("12.5", com.netlet.marketplace.model.AffiliateDeskWords.ceiling(12.5))
+        decode(api.update)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi
