@@ -1280,6 +1280,59 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("fulfilment.noLines")), timeoutMillis = 20_000)
     }
 
+    /**
+     * Paid placements as NetLet: the banner waiting for a look comes first,
+     * with the store's permit beside it, and turning it down asks for words
+     * the store reads before anything is sent.
+     */
+    private fun placements(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/ads") }
+        compose.waitUntilAtLeastOneExists(hasText("Coffee the way you like it"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Brighter evenings, half the bill"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/98-portal-placements-${language.code}.png")
+        val reject = app.t("ads.bannerReject")
+        compose.onAllNodesWithText(reject)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("ads.bannerRejectReason")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(reject)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ads.bannerNeedsNote")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalPlacementsEn() = placements(Language.EN)
+
+    @Test fun portalPlacementsAr() = placements(Language.AR)
+
+    /** A store's side: a product chosen opens the calendar and the cost, and Book asks first with the total. */
+    @Test fun portalPlacementsStore() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/ads") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ads.bookTitle")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("ads.calendarPickProduct"))
+        compose.onAllNodesWithContentDescription(app.t("ads.product") + ":", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Bluetooth speaker", substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("Bluetooth speaker", substring = true).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ads.calendarTitle")), timeoutMillis = 20_000)
+        val total = app.money(com.netlet.marketplace.core.Money.parse("9.000")!!)
+        compose.waitUntilAtLeastOneExists(hasText(total, substring = true), timeoutMillis = 20_000)
+        // A run picked on the calendar: the first press is its first day, the second its last.
+        compose.onAllNodesWithContentDescription("10 December 2026", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ads.calendarPickEnd")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription("12 December 2026", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ads.quoteLine", "total" to total, "rate" to app.money(com.netlet.marketplace.core.Money.parse("3.000")!!), "days" to "3")), timeoutMillis = 20_000)
+        // The form is one item of the list: swipe on until the calendar is in view for the picture.
+        repeat(2) {
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.3f) }
+            compose.waitForIdle()
+        }
+        compose.onRoot().captureRoboImage("build/shots/99-portal-placements-store-en.png")
+        compose.onAllNodesWithText(app.t("ads.book")).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ads.confirmTitle", "total" to total)), timeoutMillis = 20_000)
+    }
+
     /** NetLet's orders desk marks an order fraud watch judged, and says what it noticed when the order is opened. */
     @Test fun portalOrdersRisk() {
         val app = model(Language.EN, variant = "admin")

@@ -16068,6 +16068,33 @@ in a 96-point column wrapped its label, "Counted of Bluetooth speaker", one
 word a line. A lone "Default" option is the product alone. The recordings are
 the iPhone's.
 
+**Paid placements are the iPhone's** (`PortalPlacements.kt`, the iPhone's
+`PortalAdsView`; `/admin/ads`, `PortalPage.Ads`; `PlacementsApi`,
+`model/Placements.kt`): each place a store books here with its day rate and
+places (`portal.json`'s `ads`, `AdsRules`; the home shelf is Sponsored
+products' own page, linked only once the app draws it), and for a store the
+booking form: a published product found after a pause, the place, a home
+banner's picture and its two headlines (`AdWords.headlineProblem`, the
+shared `headlineProblem` on its cases, the contact filter included), the
+first day and how many, and the calendar a store books from — a month at a
+time, Sunday first, opening on the run's month, each day with its free
+places, the first press the run's first day and the second its last
+(`AdWords.press`, the web's rule: a run never crosses a full day nor starts
+past the last lead day). The cost and what the earnings leave come from
+`ads.quote` as anything changes, what stops a booking said beside it, and Book
+asks first with the total. **A banner's picture is made 3:1 on the phone**
+(`PhotoPrep.banner`: turned by its EXIF, the largest centred 3:1 box,
+refused under `bannerMinWidth`, at most `bannerMaxWidth` wide), so the preview
+is what the home page draws. NetLet reads the banners waiting for a look
+first, the store's permit beside each: approving asks first (from today if
+its first day has passed, `approvalStart`), turning one down needs words the
+store reads, said under the box with the press. Every booking says its state,
+run, what it has cost and what came off the payouts, and cancels or is taken
+down behind a question. The demo answers `ads.list` asked for `waiting` from
+`demo.ads.list.waiting.json`, recorded off a local server over a banner made
+for it and deleted after, with the quote, a booking, a cancel and NetLet's
+decision.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

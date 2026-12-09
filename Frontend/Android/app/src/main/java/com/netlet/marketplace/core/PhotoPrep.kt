@@ -22,6 +22,45 @@ object PhotoPrep {
         data object Unreadable : Problem("media.notAnImage")
         data object TooSmall : Problem("media.tooSmall")
         data object TooLarge : Problem("media.tooLarge")
+        data object BannerTooSmall : Problem("ads.bannerTooSmall")
+    }
+
+    /**
+     * A home banner: the largest box of [aspect] the picture holds, centred,
+     * at most [maxWidth] wide — the web's `prepareBanner` and the iPhone's
+     * crop, so the preview is what the home page draws. A crop narrower than
+     * [minWidth] is refused.
+     */
+    fun banner(bytes: ByteArray, aspect: Double, minWidth: Int, maxWidth: Int): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw Problem.Unreadable
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxWidth * 2) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: throw Problem.Unreadable
+        val turned = orientation(bytes)?.let { degrees ->
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(degrees) }, true)
+        } ?: decoded
+        val (cropWidth, cropHeight) = bannerCrop(turned.width, turned.height, aspect)
+        if (cropWidth * sample < minWidth) throw Problem.BannerTooSmall
+        val (width, height) = bannerSize(cropWidth, aspect, maxWidth)
+        val cropped = Bitmap.createBitmap(turned, (turned.width - cropWidth) / 2, (turned.height - cropHeight) / 2, cropWidth, cropHeight)
+        val drawn = Bitmap.createScaledBitmap(cropped, width, height, true)
+        val out = ByteArrayOutputStream()
+        drawn.compress(Bitmap.CompressFormat.JPEG, 86, out)
+        return out.toByteArray()
+    }
+
+    /** The largest centred box of [aspect] a picture this size holds. */
+    fun bannerCrop(width: Int, height: Int, aspect: Double): Pair<Int, Int> =
+        if (width.toDouble() / height >= aspect) (height * aspect).roundToInt().coerceAtMost(width) to height
+        else width to (width / aspect).roundToInt().coerceAtMost(height)
+
+    /** What the crop is drawn at: its own width, held to [maxWidth], and the height the aspect gives. */
+    fun bannerSize(cropWidth: Int, aspect: Double, maxWidth: Int): Pair<Int, Int> {
+        val width = min(cropWidth, maxWidth)
+        return width to (width / aspect).roundToInt()
     }
 
     fun jpeg(bytes: ByteArray, rules: MediaRules = MediaRules()): ByteArray {

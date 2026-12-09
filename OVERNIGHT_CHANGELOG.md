@@ -2076,6 +2076,15 @@ those wait for the owner.
     boxes wrapped their long labels one word a line on a phone; they are
     short boxes named for a screen reader now.
 
+249. **NetLet for Android: paid placements.** A store books a product to the
+    top of its department or a home page banner by the day, from a calendar
+    that shows each day's free places and picks a run in two presses, with
+    the cost and what its earnings leave said before Book, which asks first.
+    A banner's picture is cropped to 3:1 on the phone so the preview is what
+    the home page shows. NetLet approves or turns down each banner, the
+    store's discount permit beside it; turning one down needs a reason the
+    store reads.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

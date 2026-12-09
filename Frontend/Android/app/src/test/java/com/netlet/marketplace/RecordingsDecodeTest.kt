@@ -546,6 +546,20 @@ class RecordingsDecodeTest {
         assertTrue(decode(api.charges).rows.isEmpty())
     }
 
+    /** Paid placements: the bookings (a banner among them, with its permit) and the calendar a store books from. */
+    @Test fun thePlacementsDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.PlacementsApi
+        val bookings = decode(api.list)
+        assertTrue(bookings.rows.isNotEmpty())
+        val banner = bookings.rows.first { it.slot == "home_banner" }.banner
+        assertEquals("valid", banner?.permit)
+        assertTrue(banner?.imageUrl?.startsWith("/media/") == true)
+        val calendar = decode(api.calendar)
+        assertEquals("2026-10-26", calendar.today)
+        assertEquals(4, calendar.capacity)
+        assertTrue(calendar.days.size > 60)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

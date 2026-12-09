@@ -1,0 +1,40 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [
+          {
+            "id": 3,
+            "vendorId": 2,
+            "vendorName": "Acme Electronics",
+            "productTitle": "Coffee maker",
+            "productHandle": "coffee-maker",
+            "slot": "home_banner",
+            "departmentName": null,
+            "departmentNameAr": null,
+            "startsOn": "2026-12-10",
+            "endsOn": "2026-12-11",
+            "cancelledOn": null,
+            "dailyRate": "25.000",
+            "total": "50.000",
+            "state": "inReview",
+            "accrued": "0.000",
+            "deducted": "0.000",
+            "cancellable": true,
+            "banner": {
+              "status": "pending",
+              "imageUrl": "/media/JUTyI-zaQC4WMvvJ6oiwtmut.jpg",
+              "headline": "Coffee the way you like it",
+              "headlineAr": "قهوة كما تحبها",
+              "note": null,
+              "permit": "valid"
+            }
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 20
+      }
+    }
+  }
+}

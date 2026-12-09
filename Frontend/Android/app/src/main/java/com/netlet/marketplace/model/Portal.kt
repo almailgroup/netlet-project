@@ -83,6 +83,8 @@ class PortalRules(
     /** A shipment to NetLet's centre: at most this many lines, each of at most this many units (`portal.json`'s `inbound`). */
     val inboundMaxLines: Int = 50,
     val inboundMaxUnits: Int = 10_000,
+    /** Paid placements' places, rates, room and banner shape (`portal.json`'s `ads`). */
+    val ads: AdsRules = AdsRules(),
     /** How many claims the damage desk reads at once (`CLAIM_PAGE`), and a company's longest answer to one. */
     val claimPage: Int = 100,
     val maxClaimResponse: Int = 2000,
@@ -175,6 +177,17 @@ class PortalRules(
                 bundleNoteMax = ((root["bundles"] as? JsonObject)?.get("noteMax") as? JsonPrimitive)?.intOrNull ?: 500,
                 inboundMaxLines = ((root["inbound"] as? JsonObject)?.get("maxLines") as? JsonPrimitive)?.intOrNull ?: 50,
                 inboundMaxUnits = ((root["inbound"] as? JsonObject)?.get("maxUnits") as? JsonPrimitive)?.intOrNull ?: 10_000,
+                ads = (root["ads"] as? JsonObject)?.let { ads ->
+                    fun int(key: String, fallback: Int) = (ads[key] as? JsonPrimitive)?.intOrNull ?: fallback
+                    AdsRules(
+                        slots = strings(ads["slots"]).ifEmpty { AdsRules().slots },
+                        rates = (ads["rates"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+                        capacity = (ads["capacity"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.intOrNull ?: 0 }.orEmpty(),
+                        maxDays = int("maxDays", 30), maxLeadDays = int("maxLeadDays", 90), headlineMax = int("headlineMax", 80),
+                        noteMax = int("noteMax", 400), bannerAspect = (ads["bannerAspect"] as? JsonPrimitive)?.content?.toDoubleOrNull() ?: 3.0,
+                        bannerMinWidth = int("bannerMinWidth", 900), bannerMaxWidth = int("bannerMaxWidth", 2400),
+                    )
+                } ?: AdsRules(),
                 claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 maxClaimResponse = (root["maxClaimResponse"] as? JsonPrimitive)?.intOrNull ?: 2000,
                 auditAreas = strings(root["auditAreas"]).ifEmpty { listOf("products", "stores", "orders", "money", "people", "settings") },
@@ -287,6 +300,8 @@ sealed class PortalPage {
     data class Store(val vendorId: Int) : PortalPage()
     /** Fulfilled by NetLet (`/admin/fulfilment`): a store announces stock; NetLet packs, counts in and runs its centres. */
     data object Fulfilment : PortalPage()
+    /** Paid placements (`/admin/ads`): a store books a department's top or a home banner; NetLet reads the banners. */
+    data object Ads : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -308,6 +323,7 @@ sealed class PortalPage {
                 "/admin/offers" -> Offers(inCarts = query["view"] == "carts")
                 "/admin/payouts" -> Payouts
                 "/admin/fulfilment" -> Fulfilment
+                "/admin/ads" -> Ads
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/team" -> Team
                 "/admin/payment-methods" -> PaymentMethods

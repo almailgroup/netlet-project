@@ -141,6 +141,8 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
             input.contains("condition%22%3A%22refurbished") -> read("demo.$procedure.refurbished.json")
             // The review queue asks the products list for what waits on NetLet.
             input.contains("status%22%3A%22pending_review") && read("demo.$procedure.review.json") != null -> read("demo.$procedure.review.json")
+            // Paid placements ask the same list for the banners waiting on NetLet.
+            input.contains("waiting%22%3Atrue") && read("demo.$procedure.waiting.json") != null -> read("demo.$procedure.waiting.json")
             else -> variant?.let { read("demo.$procedure.$it.json") } ?: read("demo.$procedure.json")
         }
         if (body == null) {
