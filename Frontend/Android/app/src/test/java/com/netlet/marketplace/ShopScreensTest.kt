@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import com.netlet.marketplace.model.line
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import com.netlet.marketplace.ui.Tab
@@ -2439,6 +2440,58 @@ class ShopScreensTest {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/151-account-photo-en.png")
     }
+
+    /** The address book's "Add an address" opens the form: it was drawn inside a second scrolling page and could not be measured. */
+    @Test fun addressBookOpensTheFormEn() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "addresses") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.add")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("address.add")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.addTitle")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("pin.findTitle")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * A new address with a pin: the map opens under a still pin and reads the
+     * address there, "Pin it here" fills the empty boxes pale orange, and Save
+     * asks "Is this your address?" before anything is saved.
+     */
+    private fun addressPin(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "addresses") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.add")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("address.add")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("pin.drop")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("pin.drop"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // The recorded answer for any pin: Rumaithiya, block 5, street 52, house 6A.
+        val shown = com.netlet.marketplace.model.AddressParts(area = "Rumaithiya", block = "5", street = "52", building = "6A").line(language, app.kuwait)
+        compose.waitUntilAtLeastOneExists(hasText(shown), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/152-pin-picker-${language.code}.png")
+        compose.onAllNodesWithText(app.t("pin.confirm")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("pin.filled")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("pin.pinnedAt", "place" to "\u2068$shown\u2069")), timeoutMillis = 20_000)
+        // The boxes the pin filled hold its answer.
+        compose.waitUntilAtLeastOneExists(hasText("52") and hasContentDescription(app.t("address.street")), timeoutMillis = 20_000)
+        compose.onNode(hasContentDescription(app.t("address.label"))).performTextInput(if (language == Language.AR) "البيت" else "Home")
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/153-pin-filled-${language.code}.png")
+        compose.onAllNodesWithText(app.t("address.save")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.confirmTitle")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/154-address-confirm-${language.code}.png")
+        // Edit goes back to the form as it was, and Yes saves.
+        compose.onAllNodesWithText(app.t("address.confirmEdit")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText(app.t("address.confirmTitle"))).fetchSemanticsNodes().isEmpty() }
+        compose.onAllNodesWithText(app.t("address.save")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.confirmYes")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("address.confirmYes")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.add")), timeoutMillis = 20_000)
+    }
+
+    @Test fun addressPinEn() = addressPin(Language.EN)
+
+    @Test fun addressPinAr() = addressPin(Language.AR)
 
     /** An account made with a phone has no password: the card offers to set one. */
     @Test fun profileNoPasswordEn() = shoot("33-profile-no-password", Language.EN, "profile-details", "account.setPassword", variant = "phone")

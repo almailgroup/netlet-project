@@ -2281,6 +2281,36 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 279 — Android: the map pin on an address, and "Add an address" no longer closes the app
+
+- **"Add an address" in the Android account's address book closed the app.**
+  The form scrolls itself, and the book drew it inside a second scrolling
+  page, which Android cannot measure. Checkout already drew the form on its
+  own; the book does the same now. A screen test opens it, and failed on the
+  old code with Android's own error.
+- **A new address starts with the map, as on the website and the iPhone.**
+  "Drop a pin on the map" opens the whole screen: the map moves under a
+  still orange pin, which lifts while the map moves and drops with a bounce
+  when it rests. The address at the pin is read by the server and shown in
+  a bubble over it. A new pin starts where the phone is (the phone asks for
+  the location first), and "Use my location" asks again.
+- **"Pin it here" fills the boxes** by the shared rule: only what is empty,
+  or what an earlier pin wrote, is filled. A box the shopper typed is kept,
+  and where the pin disagrees the form says so, with "Use the pin's address"
+  and "Keep what I typed". Filled boxes are pale orange until changed.
+- **The saved pin is shown on a still map**, which opens the picker to move
+  it, with "Move the pin" and "Remove the pin" under it.
+- **Save asks "Is this your address?" first.** It shows the pin, the label
+  with its area and governorate, the parts in a driver's order, who the
+  driver calls and the notes, with "Yes, save address" and "Edit address".
+- **The map is OpenStreetMap, through osmdroid.** It needs no account or key
+  (Google's Android maps would need a key tied to this app), and its credit
+  is on the map. It fetches no tiles under the screen tests, so pictures
+  show a grey map.
+- Tests: the shared fill rule on the website's own cases, the line in both
+  languages, the pin's bounds, the recordings, and the whole flow on screen
+  in both languages. Not yet seen on a phone.
+
 ### 278 — Android: a profile photo, and the default avatar in place of the initial
 
 - **The Android account page showed the first letter of the shopper's name

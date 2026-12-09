@@ -51,6 +51,10 @@ object Brand {
     val renewedFill = Color(0xFFE3F1E8)
     val renewedWash = Color(0xFFF1F8F4)
     val accentWash = Color(0xFFFDF3EE)
+    /** A box a dropped pin filled, until the shopper changes it (the web's `.from-pin`, the iPhone's `fromPin`). */
+    val fromPin = Color(0xFFFFF6F0)
+    val fromPinRim = Color(0xFFF0B391)
+    val fromPinInk = Color(0xFF7A3A1F)
 }
 
 /** Inter, the website's face, from the iPhone app's variable file. */

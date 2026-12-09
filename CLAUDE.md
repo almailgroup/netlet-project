@@ -16695,6 +16695,33 @@ answers recorded off the local server (`.scratch/android-profile-photo-record.mj
 which also checked that a stranger reading the photo's address gets a 404),
 and the screen tests save one through the recorded upload and remove it.
 
+**An address on Android starts with the map pin, as on the website and the
+iPhone** (`ui/checkout/PinPicker.kt`, `AddressConfirm.kt`; `model/Pins.kt`). The
+form leads with the pin card (`PinCard`): with no pin, "Drop a pin on the map";
+with one, the pin on a still map (`StillPinMap`) that opens the picker to move it,
+"Pinned at …", Move and Remove. The picker (`PinPicker`, a full-screen dialog) is
+a map that moves under a still pin (`PinMark`: lucide's map pin in orange with
+the navy line, lifting while the map moves and dropping with a squash and a ring
+when it rests, a tick of the phone, none of it under less motion), the address
+there read by `maps.placeAt` once the map has held still `REST_MS` (350) and shown
+in a bubble, then "Pin it here". A new pin starts where the phone is (the
+location permission asked as the map opens, `LocationManagerCompat`'s current
+fix, ten seconds at most; outside Kuwait it says so and stays). The answer fills
+the boxes by `PinFill`, `fillFromPlace` in Kotlin on its own cases: what is empty
+or was the pin's, never over what was typed (a conflict says so with "Use the
+pin's address" and "Keep what I typed"), the filled boxes pale orange
+(`LabeledField`'s `fromPin`) until changed. Save asks "Is this your address?"
+(`AddressConfirmSheet`) before anything is sent, and the pin goes with the
+address. **The map is OpenStreetMap through osmdroid** (no key; Google's Android
+maps would need one tied to this app), its credit drawn on the map
+(`CopyrightOverlay`), laid out left to right on either page; under Robolectric it
+fetches no tiles (`Build.FINGERPRINT`), so the pictures are a grey map. **The
+address book drew the form inside a second scrolling page, and "Add an address"
+closed the app** — "Vertically scrollable component was measured with an
+infinity maximum height constraints"; it draws the form on its own now, as
+checkout does (`addressBookOpensTheFormEn`, which failed on the old book). A form
+that scrolls itself is never put inside another scroll. Not yet seen on a phone.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

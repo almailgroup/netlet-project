@@ -1,0 +1,25 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 6,
+        "label": "Home",
+        "contactName": "Noura Al-Sabah",
+        "contactPhone": "55001122",
+        "governorate": "hawalli",
+        "addressLine": "Rumaithiya, Block 5, Street 52, House 6A",
+        "addressNotes": null,
+        "pin": {
+          "lat": 29.31234,
+          "lng": 48.07891
+        },
+        "parts": {
+          "area": "Rumaithiya",
+          "block": "5",
+          "street": "52",
+          "building": "6A"
+        }
+      }
+    }
+  }
+}

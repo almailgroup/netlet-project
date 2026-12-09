@@ -37,6 +37,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.model.AddressParts
+import com.netlet.marketplace.model.Pin
+import com.netlet.marketplace.model.PinFill
+import com.netlet.marketplace.model.PlaceAnswer
+import com.netlet.marketplace.model.line
+import com.netlet.marketplace.model.rounded
 import com.netlet.marketplace.model.SavedAddress
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.ApiError
@@ -73,6 +78,13 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
     var name by rememberSaveable { mutableStateOf(app.session.user?.name.orEmpty()) }
     var phone by rememberSaveable { mutableStateOf(app.session.user?.phone.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf("") }
+    var pin by remember { mutableStateOf<Pin?>(null) }
+    var place by remember { mutableStateOf<PlaceAnswer?>(null) }
+    /** The parts the pin wrote and nobody has changed since, drawn pale orange. */
+    var byPin by remember { mutableStateOf(listOf<String>()) }
+    /** Parts typed that the pin disagrees with, left as typed. */
+    var conflicts by remember { mutableStateOf(listOf<String>()) }
+    var confirming by remember { mutableStateOf(false) }
     var tried by remember { mutableStateOf(false) }
     var choosingArea by remember { mutableStateOf(false) }
     var refusal by remember { mutableStateOf<String?>(null) }
@@ -83,13 +95,59 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
         if (governorate == null) add(app.t("address.needsGovernorate"))
         if (listOf(area, block, street, building).any { it.isBlank() }) add(app.t("address.needsParts"))
     }
+    fun parts() = AddressParts(
+        area = area.trim(), block = block.trim(), street = street.trim(), avenue = avenue.trim().ifEmpty { null },
+        building = building.trim(), floor = floor.trim().ifEmpty { null }, apartment = apartment.trim().ifEmpty { null },
+        paciNumber = paci.ifEmpty { null },
+    )
+    /** The pin's answer into the boxes, by the shared rule: what is empty or was the pin's. */
+    fun fill(answer: PlaceAnswer, force: Boolean) {
+        val result = PinFill.apply(parts(), governorate, answer, byPin, force)
+        area = result.parts.area.orEmpty(); block = result.parts.block.orEmpty(); street = result.parts.street.orEmpty()
+        avenue = result.parts.avenue.orEmpty(); building = result.parts.building.orEmpty()
+        governorate = result.governorate
+        byPin = result.filled
+        conflicts = result.conflicts
+    }
+    /** A box typed in is the shopper's: it is no longer the pin's. */
+    fun typed(key: String) { if (key in byPin) byPin = byPin - key; if (key in conflicts) conflicts = conflicts - key }
     Column(Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row { BackChevron(onBack); Spacer(Modifier.width(12.dp)); Text(app.t("address.addTitle"), style = inter(22.sp, 700, Brand.ink)) }
+        // The map card leads the form, since it fills the boxes under it.
+        PinCard(
+            pin = pin, place = place, governorate = governorate,
+            onPick = { picked, read ->
+                pin = picked
+                place = read
+                if (read != null) fill(read, force = false)
+            },
+            onRemove = { pin = null; place = null; byPin = emptyList(); conflicts = emptyList() },
+        )
+        if (byPin.isNotEmpty()) {
+            Text(
+                app.t(if (building.isBlank()) "pin.filledAddHouse" else "pin.filled"),
+                style = inter(13.sp, 500, Brand.fromPinInk),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.fromPin).padding(horizontal = 12.dp, vertical = 10.dp),
+            )
+        }
+        val answer = place
+        if (conflicts.isNotEmpty() && answer != null) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.accentWash).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(app.t("pin.conflict", "place" to "\u2068${answer.parts.line(app.language, kuwait)}\u2069"), style = inter(13.sp, 500, Brand.ink))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    NavyButton(app.t("pin.usePin"), Modifier.weight(1f)) { fill(answer, force = true) }
+                    com.netlet.marketplace.ui.components.OutlineButton(app.t("pin.keepTyped"), Modifier.weight(1f)) { conflicts = emptyList() }
+                }
+            }
+        }
         LabeledField(app.t("address.label"), label, { label = it }, placeholder = app.t("address.labelPlaceholder"))
         Text(app.t("address.governorate"), style = inter(14.sp, 600, Brand.ink))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (zone in kuwait.governorates) Chip(zone.label(app.language), governorate == zone.id) {
-                if (governorate != zone.id) { governorate = zone.id; area = "" }
+                if (governorate != zone.id) { governorate = zone.id; area = ""; typed("area") }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -97,17 +155,18 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
             Text(
                 area.ifBlank { app.t("address.areaChoose") }.let { shown -> kuwait.areas[governorate].orEmpty().firstOrNull { it.en == area }?.name(app.language) ?: shown },
                 style = inter(16.sp, 400, if (area.isBlank()) Brand.muted else Brand.ink),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(com.netlet.marketplace.ui.components.CalmField)
-                    .border(1.dp, com.netlet.marketplace.ui.components.CalmRim, RoundedCornerShape(14.dp))
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(if ("area" in byPin) Brand.fromPin else com.netlet.marketplace.ui.components.CalmField)
+                    .border(1.dp, if ("area" in byPin) Brand.fromPinRim else com.netlet.marketplace.ui.components.CalmRim, RoundedCornerShape(14.dp))
                     .clickable(enabled = governorate != null) { choosingArea = true }.padding(horizontal = 14.dp, vertical = 15.dp),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            LabeledField(app.t("address.block"), block, { block = it }, Modifier.weight(1f), keyboard = KeyboardType.Number)
-            LabeledField(app.t("address.street"), street, { street = it }, Modifier.weight(2f))
+            LabeledField(app.t("address.block"), block, { block = it; typed("block") }, Modifier.weight(1f), keyboard = KeyboardType.Number, fromPin = "block" in byPin)
+            LabeledField(app.t("address.street"), street, { street = it; typed("street") }, Modifier.weight(2f), fromPin = "street" in byPin)
         }
-        LabeledField(app.t("address.avenue"), avenue, { avenue = it })
-        LabeledField(app.t("address.building"), building, { building = it })
+        LabeledField(app.t("address.avenue"), avenue, { avenue = it; typed("avenue") }, fromPin = "avenue" in byPin)
+        LabeledField(app.t("address.building"), building, { building = it; typed("building") }, fromPin = "building" in byPin)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             LabeledField(app.t("address.floor"), floor, { floor = it }, Modifier.weight(1f), keyboard = KeyboardType.Number)
             LabeledField(app.t("address.apartment"), apartment, { apartment = it }, Modifier.weight(1f))
@@ -121,6 +180,19 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
         NavyButton(app.t("address.save"), Modifier.fillMaxWidth(), enabled = !busy) {
             tried = true
             if (problems.isNotEmpty()) return@NavyButton
+            // A new address is read back before it is saved (the web's AddressConfirm).
+            confirming = true
+        }
+        Spacer(Modifier.heightIn(min = 120.dp))
+    }
+    if (confirming) {
+        AddressConfirmSheet(
+            label = label, governorate = governorate, parts = parts(), pin = pin,
+            contactName = name, contactPhone = phone, notes = notes, saving = busy,
+            refusal = refusal,
+            onEdit = { confirming = false },
+        ) {
+            refusal = null
             busy = true
             scope.launch {
                 try {
@@ -132,13 +204,11 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
                             contactPhone = phone.trim().ifEmpty { null },
                             governorate = governorate,
                             addressNotes = notes.trim().ifEmpty { null },
-                            parts = AddressParts(
-                                area = area.trim(), block = block.trim(), street = street.trim(), avenue = avenue.trim().ifEmpty { null },
-                                building = building.trim(), floor = floor.trim().ifEmpty { null }, apartment = apartment.trim().ifEmpty { null },
-                                paciNumber = paci.ifEmpty { null },
-                            ),
+                            pin = pin?.rounded(),
+                            parts = parts(),
                         ),
                     )
+                    confirming = false
                     onSaved(saved)
                 } catch (failure: Throwable) {
                     if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -146,7 +216,6 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
                 } finally { busy = false }
             }
         }
-        Spacer(Modifier.heightIn(min = 120.dp))
     }
     val zone = governorate
     if (choosingArea && zone != null) {
@@ -159,7 +228,7 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
                         Text(
                             item.name(app.language),
                             style = inter(16.sp, 400, Brand.ink),
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { area = item.en; choosingArea = false }.padding(vertical = 12.dp, horizontal = 6.dp),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { area = item.en; typed("area"); choosingArea = false }.padding(vertical = 12.dp, horizontal = 6.dp),
                         )
                     }
                 }

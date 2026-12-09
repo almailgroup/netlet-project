@@ -95,6 +95,7 @@ dependencies {
     implementation(libs.coil.network)
     // The invoice's check QR, drawn on the phone (the iPhone draws it with Core Image).
     implementation(libs.zxing.core)
+    implementation(libs.osmdroid)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

@@ -80,6 +80,9 @@ object Api {
     /** Which map services are set up; the privacy policy names Apple's driving times only while they are (`maps.providers`). */
     @Serializable data class MapProviders(val drivingTimes: Boolean? = null)
     val mapProviders = Procedure.query("maps.providers", MapProviders.serializer())
+    @Serializable data class PlaceQuery(val lat: Double, val lng: Double, val locale: String)
+    /** The area, block, street and house at a pin, read by the server (`maps.placeAt`); null when no service knows. */
+    val placeAt = Procedure.query("maps.placeAt", PlaceQuery.serializer(), com.netlet.marketplace.model.PlaceAnswer.serializer().nullable)
     val product = Procedure.query("commerce.products.byHandle", ProductHandle.serializer(), Product.serializer().nullable)
     val departmentCounts = Procedure.query("commerce.departmentCounts", MapSerializer(String.serializer(), Int.serializer()))
     val subcategoryCounts = Procedure.query(

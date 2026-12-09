@@ -62,6 +62,11 @@ class RecordingsDecodeTest {
         assertTrue("shopper", decode(AccountApi.me, "demo.auth.me.shopper.json")?.email != null)
         decode(AccountApi.me, "demo.auth.me.phone.json")
         decode(AccountApi.signupOptions)
+        // A pin's address, and an address saved with its pin.
+        val place = decode(Api.placeAt)!!
+        assertEquals("hawalli", place.governorate)
+        assertEquals("Rumaithiya", place.parts.area)
+        assertTrue("pin kept", decode(AccountApi.addAddress).pin != null)
         decode(AccountApi.signIn)
         decode(AccountApi.register)
         decode(AccountApi.verifyEmail)

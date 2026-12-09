@@ -311,7 +311,25 @@ data class Kuwait(
     val areas: Map<String, List<AreaName>>,
     val requiredParts: List<String> = listOf("area", "block", "street", "building"),
     val partMax: Map<String, Int> = emptyMap(),
-)
+    /** What each part is called in a line, by language ("Block", "قطعة"). */
+    val partLabels: Map<String, Map<String, String>> = emptyMap(),
+    /** Kuwait's box: a pin outside it is refused (`pinProblem`). */
+    val bounds: Bounds = Bounds(28.5, 30.15, 46.5, 48.6),
+    /** Where the map opens with no governorate chosen. */
+    val centre: Pin = Pin(29.3759, 47.9774),
+    /** Where the map opens on a governorate chosen. */
+    val governorateCentres: Map<String, Pin> = emptyMap(),
+) {
+    /** An area's name in a language, found by its English name in any governorate; else as given. */
+    fun areaName(area: String, language: Language): String =
+        areas.values.asSequence().flatten().firstOrNull { it.en.equals(area, ignoreCase = true) }?.name(language) ?: area
+}
+
+/** Kuwait's box (`Shared/commerce/geo.ts`'s `KUWAIT_BOUNDS`). */
+@Serializable
+data class Bounds(val south: Double, val north: Double, val west: Double, val east: Double) {
+    fun contains(pin: Pin) = pin.lat in south..north && pin.lng in west..east
+}
 
 /** A notice in the inbox: a message key and its params, said in the page's language when it is read. */
 @Serializable

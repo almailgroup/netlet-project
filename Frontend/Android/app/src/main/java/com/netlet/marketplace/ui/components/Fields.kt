@@ -66,6 +66,8 @@ fun LabeledField(
     onSearch: (() -> Unit)? = null,
     /** Words always written right to left (an Arabic name on the English page): the box and its example read from the right, the label stays the page's. */
     rtl: Boolean = false,
+    /** Filled by a dropped pin and not changed since: drawn pale orange, the web's `.from-pin`. */
+    fromPin: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(if (enabled) modifier else modifier.alpha(0.55f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -74,8 +76,8 @@ fun LabeledField(
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides writing) {
         Box(
             Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp))
-                .background(if (focused) Brand.surface else CalmField)
-                .border(if (focused) 2.dp else 1.dp, when { problem != null -> Brand.danger; focused -> Brand.navy; else -> CalmRim }, RoundedCornerShape(14.dp))
+                .background(when { focused -> Brand.surface; fromPin -> Brand.fromPin; else -> CalmField })
+                .border(if (focused) 2.dp else 1.dp, when { problem != null -> Brand.danger; focused -> Brand.navy; fromPin -> Brand.fromPinRim; else -> CalmRim }, RoundedCornerShape(14.dp))
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.CenterStart,
         ) {

@@ -185,11 +185,11 @@ fun AddressBookScreen(go: Go) {
     suspend fun load() { state = read { app.client.call(AccountApi.addresses) } }
     LaunchedEffect(Unit) { load() }
     if (adding) {
-        Column(Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM)) {
-            AddressForm(onBack = { adding = false }) { _ ->
-                adding = false
-                scope.launch { load() }
-            }
+        // The form scrolls itself, as checkout draws it: inside a second scrolling
+        // page it could not be measured, and "Add an address" closed the app.
+        AddressForm(onBack = { adding = false }) { _ ->
+            adding = false
+            scope.launch { load() }
         }
         return
     }
