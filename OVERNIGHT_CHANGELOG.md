@@ -1723,6 +1723,10 @@ themselves): clean but for one shift, below.
     phone number, email or link — the contact filter ported to Kotlin and
     tested on the website's own cases), and Delete behind its question.
     Adding photos to a review is not in the Android app yet.
+202. **NetLet for Android: Frequently bought.** What a shopper buys again and
+    again, at the option and the usual amount (written once the presses
+    stop): Add to cart for one or the chosen ones together, never more than
+    there is, Remove behind its question, and suggestions from past orders.
 
 ## Night of 18–19 November 2026
 

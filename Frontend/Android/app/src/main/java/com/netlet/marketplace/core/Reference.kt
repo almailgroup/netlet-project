@@ -77,7 +77,7 @@ data class AccountRules(
 )
 
 @Serializable
-data class SharedRules(val account: AccountRules = AccountRules())
+data class SharedRules(val account: AccountRules = AccountRules(), val maxLineQuantity: Int = 99)
 
 class Reference(
     val departments: List<Department>,

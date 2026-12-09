@@ -35,6 +35,6 @@ has its dependencies.
 The shop (home, Categories, a department and its subcategories, Deals,
 search, a product page and the bag), signing in and creating an account,
 checkout and the orders, and most of the account: Saved items and the
-wishlists, the address book, the notices, your profile, the Wallet,
+wishlists, Frequently bought, the address book, the notices, your profile, the Wallet,
 Preferences, returns, rating what arrived, and help from NetLet. The
 portal comes last.

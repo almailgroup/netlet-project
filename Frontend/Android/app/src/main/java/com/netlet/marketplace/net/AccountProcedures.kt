@@ -164,6 +164,19 @@ object ReviewApi {
     }
 }
 
+/** Frequently bought: what the shopper buys again and again, at the option they buy and the amount they usually take. */
+object FrequentApi {
+    @Serializable data class Add(val productId: Int, val variantId: Int, val quantity: Int)
+    @Serializable data class SetQuantity(val id: Int, val quantity: Int)
+    @Serializable data class RowId(val id: Int)
+
+    val list = Procedure.query("frequent.list", Api.LocaleOnly.serializer(), com.netlet.marketplace.model.FrequentList.serializer())
+    val suggestions = Procedure.query("frequent.suggestions", Api.LocaleOnly.serializer(), ListSerializer(com.netlet.marketplace.model.FrequentSuggestion.serializer()))
+    val add = Procedure.mutation("frequent.add", Add.serializer(), com.netlet.marketplace.model.FrequentSaved.serializer())
+    val setQuantity = Procedure.mutation("frequent.setQuantity", SetQuantity.serializer(), com.netlet.marketplace.model.FrequentSaved.serializer())
+    val remove = Procedure.mutation("frequent.remove", RowId.serializer(), JsonElement.serializer())
+}
+
 /** Talking to NetLet: the conversations, opening one, replying, and the other ways to reach a person. */
 object SupportApi {
     @Serializable data class RowId(val id: Int)

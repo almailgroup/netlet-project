@@ -114,6 +114,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("account.myOrders")) { go.orders() }
             AccountRow(app.t("orders.viewReturns")) { go.returns() }
             AccountRow(app.t("saved.andWishlists"), count = app.saved.ids.size.takeIf { it > 0 }?.toString()) { go.saved() }
+            AccountRow(app.t("frequent.section")) { go.frequent() }
             AccountRow(app.t("account.wallet")) { go.wallet() }
             AccountRow(app.t("notices.title"), count = unread.takeIf { it > 0 }?.let { app.t("notices.unread", "count" to it) }) { go.notices() }
             AccountRow(app.t("address.book")) { go.addresses() }

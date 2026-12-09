@@ -69,8 +69,6 @@ import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
 
-private val Card: Modifier
-    get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp)
 
 /** A list inside a sentence, joined with the page's own comma (the web's `listText`). */
 fun listText(app: AppModel, items: List<String>): String = items.joinToString(if (app.language == com.netlet.marketplace.core.Language.AR) "، " else ", ")

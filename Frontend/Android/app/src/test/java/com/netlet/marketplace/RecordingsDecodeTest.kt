@@ -143,6 +143,19 @@ class RecordingsDecodeTest {
         assertTrue(request.body.orEmpty(), !request.body.orEmpty().contains("title"))
     }
 
+    /** Frequently bought's list and suggestions decode, and each item's state is read from today's product. */
+    @Test fun theFrequentRecordingsDecode() {
+        val list = decode(com.netlet.marketplace.net.FrequentApi.list)
+        assertTrue("ready", list.ready)
+        val first = list.items.first()
+        assertEquals(com.netlet.marketplace.model.FrequentRules.State.READY, com.netlet.marketplace.model.FrequentRules.state(first.product, first.variantId))
+        assertEquals(com.netlet.marketplace.model.FrequentRules.State.GONE, com.netlet.marketplace.model.FrequentRules.state(first.product, "999999"))
+        assertEquals(com.netlet.marketplace.model.FrequentRules.State.GONE, com.netlet.marketplace.model.FrequentRules.state(null, first.variantId))
+        val soldOut = decode(com.netlet.marketplace.net.Api.productList, "demo.commerce.products.list.soldout.json").flatMap { product -> product.variants.filter { !it.availableForSale }.map { product to it } }.first()
+        assertEquals(com.netlet.marketplace.model.FrequentRules.State.SOLD_OUT, com.netlet.marketplace.model.FrequentRules.state(soldOut.first, soldOut.second.id))
+        assertTrue("suggestions", decode(com.netlet.marketplace.net.FrequentApi.suggestions).isNotEmpty())
+    }
+
     /** Buy again's cart is nullable, not optional: a shopper with no bag yet sends `"cartId":null`, which the server needs. */
     @Test fun buyAgainSendsANullCart() {
         val request = client.request(com.netlet.marketplace.net.AfterSalesApi.buyAgain, com.netlet.marketplace.net.AfterSalesApi.buyAgainInput("NL-1", null))

@@ -87,7 +87,7 @@ internal fun goneCount(asked: Set<String>, answered: Set<String>, now: Set<Strin
 
 /** An account page's top: the way back and its name, the web's "← Your account" and title. */
 @Composable
-private fun PageTop(title: String, go: Go, note: String? = null) {
+internal fun PageTop(title: String, go: Go, note: String? = null) {
     Column(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackChevron { go.back() }
@@ -98,7 +98,8 @@ private fun PageTop(title: String, go: Go, note: String? = null) {
     }
 }
 
-private val Card: Modifier
+/** An account page's card: white, a hairline, rounded 18 — one copy for every account page. */
+internal val Card: Modifier
     get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp)
 
 private suspend fun <T> read(call: suspend () -> T): LoadState<T> = try {

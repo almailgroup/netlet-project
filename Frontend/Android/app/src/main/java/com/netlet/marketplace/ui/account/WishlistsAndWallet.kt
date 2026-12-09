@@ -70,8 +70,6 @@ import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val Card: Modifier
-    get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp)
 
 private suspend fun <T> read(call: suspend () -> T): LoadState<T> = try {
     LoadState.Loaded(call())

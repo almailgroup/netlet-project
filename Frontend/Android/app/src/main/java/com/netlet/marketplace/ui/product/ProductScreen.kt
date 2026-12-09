@@ -226,13 +226,15 @@ private fun VariantChoice(product: Product, chosen: ProductVariant?, onChoose: (
 
 /** Minus, the number and plus, 44 to press; the minus stops at one off the bag. */
 @Composable
-fun Stepper(value: Int, ceiling: Int, onChange: (Int) -> Unit) {
+fun Stepper(value: Int, ceiling: Int, floor: Int = 0, onChange: (Int) -> Unit) {
     val app = LocalApp.current
     Row(
         Modifier.height(48.dp).clip(RoundedCornerShape(50)).border(1.dp, Brand.line, RoundedCornerShape(50)).background(Brand.surface),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = value > 0) { onChange(value - 1) }, contentAlignment = Alignment.Center) { PlusMinus(plus = false, color = Brand.navy) }
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = value > floor) { onChange(value - 1) }, contentAlignment = Alignment.Center) {
+            PlusMinus(plus = false, color = if (value > floor) Brand.navy else Brand.muted)
+        }
         Text("$value", style = inter(16.sp, 700, Brand.ink), modifier = Modifier.width(40.dp).semantics { contentDescription = app.t("product.quantity") + " $value" }, textAlign = TextAlign.Center)
         Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = value < ceiling) { onChange(value + 1) }, contentAlignment = Alignment.Center) {
             PlusMinus(plus = true, color = if (value < ceiling) Brand.navy else Brand.muted)

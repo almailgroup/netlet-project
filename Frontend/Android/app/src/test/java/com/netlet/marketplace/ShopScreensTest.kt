@@ -181,5 +181,9 @@ class ShopScreensTest {
 
     @Test fun reviewSheetAr() = rateWithoutStars(Language.AR)
 
+    @Test fun frequentEn() = shoot("27-frequent", Language.EN, "frequent", "frequent.suggestTitle", variant = "shopper")
+
+    @Test fun frequentAr() = shoot("27-frequent", Language.AR, "frequent", "frequent.suggestTitle", variant = "shopper")
+
     @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")
 }

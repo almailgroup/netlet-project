@@ -15239,6 +15239,18 @@ change". Delete asks first. **`ContactFilter` is the Kotlin twin** of
 `Shared/commerce/contactFilter.ts` (and the iPhone's), pattern for pattern
 with Unicode character classes as ICU has them, tested on the web's own cases.
 
+**Frequently bought is the web's `AccountFrequent`** (`FrequentScreen.kt`,
+a row of the account under Saved): each item at its option and its usual
+amount, a stepper from one (`Stepper`'s `floor`) written to the account once
+the presses stop, Add to cart held to what there is less what the bag holds
+(`FrequentRules`, `frequentItems.ts` rule for rule, on its cases), the bin
+behind its question, the cart's choice circles with "Add to cart (n)" and
+"Remove (n)", and "From your past orders" one press each. What is not in the
+Android app yet: the product page's "Add to Frequently bought" and "Notify
+me" for a sold-out item. `ChoiceCircle` (`ui/components/Choice.kt`) is the
+cart's circle, its word ("All") part of the press. The account pages share
+one `Card`; each file had a private copy.
+
 **Every line takes its own direction and the page's side**: `inter()` sets
 `TextDirection.Content` with `textAlign` on the page's start (`pageStart()`,
 Left or Right, never Start), the web's `dir="auto"` with `align-parent`. A
