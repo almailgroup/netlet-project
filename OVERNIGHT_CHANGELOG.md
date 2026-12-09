@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 278 — Android: a profile photo, and the default avatar in place of the initial
+
+- **The Android account page showed the first letter of the shopper's name
+  in a circle.** The owner had asked for that to go on the website and the
+  iPhone: it is now the profile photo, or the same default avatar (a head
+  and shoulders on a pale circle).
+- **"Your profile" opens on the photo beside the name.** Pressing the circle
+  opens the phone's own photo picker; the picture is cut to a square on the
+  phone and shown in the circle first, with Save and Cancel under the name
+  and a line saying only the shopper sees it. Remove sits under a photo and
+  asks first. The photo is kept in memory only and forgotten at sign-out.
+- **Fixed on all three apps**: removing a photo warned "Your initials will
+  show in its place". It now says the default picture will.
+- Tests: the photo read, saved, removed and forgotten over answers recorded
+  off the local server, and the screens saving one and removing it, in both
+  languages; the account page asserts no initial is drawn.
+
 ### 277 — Android: warranty and installation on the product page and in the editor
 
 - **A product whose seller offers extras now shows them under the price**,

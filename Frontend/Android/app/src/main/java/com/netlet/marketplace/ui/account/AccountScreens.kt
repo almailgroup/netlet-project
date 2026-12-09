@@ -107,9 +107,8 @@ private fun AccountHome(go: Go) {
     ) {
         Text(app.t("header.accountMenu"), style = inter(24.sp, 700, Brand.ink))
         Row(Panel.clickable { go.profileDetails() }, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).background(Brand.tint, CircleShape), contentAlignment = Alignment.Center) {
-                Text((user.firstName ?: user.email ?: "N").take(1).uppercase(), style = inter(22.sp, 700, Brand.navy))
-            }
+            // The photo, or the default avatar — never the initials, on the owner's word.
+            ProfileAvatar(56.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 user.name?.let { Text(it, style = inter(18.sp, 700, Brand.ink)) }

@@ -209,8 +209,9 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
         // The member's code follows whoever is signed in: read at sign-in, gone at sign-out.
         LaunchedEffect(app.session.user?.id) {
             // A sign-out forgets the account's address book; a sign-in reads the new one.
-            if (app.session.user == null) app.delivery.signedOut()
+            if (app.session.user == null) { app.delivery.signedOut(); app.profilePhoto.signedOut() }
             app.refreshMemberCode(); app.refreshSeller()
+            if (app.session.user != null) app.profilePhoto.load()
         }
         // A link handed to the app from outside (`netlet://…`) opens its page once the app is drawn.
         LaunchedEffect(app.pendingLink) {

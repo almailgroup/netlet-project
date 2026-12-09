@@ -49,6 +49,8 @@ class AppModel(
     /** The size guide's measurements, kept on this phone only when the shopper asks. */
     val measurements = Measurements(prefs)
     val reminders = RemindersModel(client)
+    /** The account's profile photo, kept in memory only and forgotten at sign-out. */
+    val profilePhoto = ProfilePhotoModel(client)
     val session = SessionModel(client, cart, saved, reminders) { settleReminder() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
     /** Warranty and installation as a seller fills them in, the server's own rule and `portal.json`'s lengths. */

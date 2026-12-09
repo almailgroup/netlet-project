@@ -75,6 +75,9 @@ data class AccountRules(
     val maxReviewTitle: Int = 120,
     val maxReviewBody: Int = 2000,
     val maxReviewPhotos: Int = 4,
+    /** A profile photo's square side and its largest file (`profilePhoto.ts`). */
+    val profilePhotoEdge: Int = 512,
+    val maxProfilePhotoBytes: Int = 400_000,
     val reviewPage: Int = 10,
     /** How long a seller has to answer a price asked, and how long an agreed one lasts (`Shared/commerce/priceOffers.ts`). */
     val askWindowDays: Int = 7,

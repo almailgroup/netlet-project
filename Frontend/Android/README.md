@@ -36,7 +36,7 @@ The shop (home with its seasons and occasions, an occasion's page, Categories, a
 search, every brand and each brand's products, the refurbished section, a product page with its catalogues shown open, its size guide, warranty and installation, and its price for the quantity chosen, and the bag by store with where it goes, each store's delivery type, address, day and time, each line's menu with where it goes and a better price, Saved for later, and the total and Checkout floating over the tab bar while the page's own is out of reach), signing in and creating an account,
 checkout and the orders (each with its receipt as a PDF), and most of the account: Saved items and the
 wishlists, Frequently bought, the address book, the notices, your profile
-(the password and deleting the account included), membership bought with
+(the photo, the password and deleting the account included), membership bought with
 points, the Wallet,
 Preferences, prices in another currency, asking a seller for a better
 price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, warranty claims on what arrived (with photos), rating what arrived (with photos), buying somebody a present off their wishlist (found by their number or name, or opened by its link; a present claimed and bagged in one press, with who it is from), each store's own page and every store (its profile, its shelf narrowed by department, its own search and a sort, its reviews; reached from "Sold by", "Shop by store" on a search or a department, and the search's quick links), the help centre (what happened answered from the shopper's own order, with its acts done on Confirm and a person handed

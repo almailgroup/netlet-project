@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import com.netlet.marketplace.ui.Tab
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.launch
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.CartModel
@@ -2388,6 +2390,54 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("auth.passwordNeedsRules")), timeoutMillis = 5_000)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/33-profile-password-${language.code}.png")
+    }
+
+    /**
+     * The profile photo on "Your profile": the default avatar is offered to
+     * be changed on the picture itself; a saved photo is drawn there and on
+     * the account's card, and Remove asks first and brings the default back.
+     */
+    private fun profilePhoto(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile-details") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("profilePhoto.add")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        // A photo saved through the recorded upload, as the picker's choice would be.
+        val jpeg = ApplicationProvider.getApplicationContext<Context>().assets.open("demo.profile.photo.jpg").use { it.readBytes() }
+        app.scope.launch { app.profilePhoto.save(jpeg, com.netlet.marketplace.app.ProfilePhotoModel.decode(jpeg)!!) }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("profilePhoto.change")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("profilePhoto.remove")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/150-profile-photo-${language.code}.png")
+        compose.onAllNodesWithText(app.t("profilePhoto.remove"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("profilePhoto.removeBody")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("profilePhoto.remove")).onLast().performClick()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("profilePhoto.removed")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("profilePhoto.add")), timeoutMillis = 20_000)
+        org.junit.Assert.assertNull(app.profilePhoto.image)
+    }
+
+    @Test fun profilePhotoEn() = profilePhoto(Language.EN)
+
+    @Test fun profilePhotoAr() = profilePhoto(Language.AR)
+
+    /** The account's card draws the default avatar, never an initial. */
+    @Test fun accountAvatarEn() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.myOrders")), timeoutMillis = 20_000)
+        val name = app.session.user?.name
+        org.junit.Assert.assertNotNull(name)
+        // The name's card holds no initial (the points coin's own "N" further down is NetLet's mark).
+        compose.waitUntilAtLeastOneExists(hasText(name!!), timeoutMillis = 20_000)
+        assertEquals("no initial in place of a photo", 0, compose.onAllNodes(hasText(name.take(1).uppercase()) and hasText(name)).fetchSemanticsNodes().size)
+        val jpeg = ApplicationProvider.getApplicationContext<Context>().assets.open("demo.profile.photo.jpg").use { it.readBytes() }
+        app.scope.launch { app.profilePhoto.save(jpeg, com.netlet.marketplace.app.ProfilePhotoModel.decode(jpeg)!!) }
+        // Reading the screen's nodes lets the main looper run the save's last step;
+        // reading the model alone does not, and the save never finished.
+        compose.waitUntil(20_000) { compose.onAllNodes(isRoot()).fetchSemanticsNodes().isNotEmpty() && app.profilePhoto.image != null }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/151-account-photo-en.png")
     }
 
     /** An account made with a phone has no password: the card offers to set one. */

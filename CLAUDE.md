@@ -16673,6 +16673,28 @@ so a shopper's ticked fitting stays in their bag; the server's own refusal
 (`error.invalidInput`) marks the rows again. Its answer was recorded on the
 coffee maker and put back (`.scratch/android-addons-record.mjs`).
 
+**The account's circle is the profile photo or the default avatar on
+Android too, never the initial** (`ui/account/ProfilePhoto.kt`, the iPhone's
+`ProfileAvatar`, `DefaultAvatar` and `ProfilePhotoControls`;
+`app/ProfilePhotoModel.kt`): the account's card drew the first letter of the
+name, which the owner had asked to go. The default avatar is the 64 grid's
+head and shoulders on a pale circle, drawn on a Canvas. "Your profile" opens
+on the photo beside the name: the circle is the phone's own picker with a
+camera on its corner, the square made on the phone (`PhotoPrep.square` at
+`profilePhotoEdge`, under `maxProfilePhotoBytes`, `rules.json`'s
+`account`) and drawn in the circle before anything is sent, Save under the
+name sending it to `POST /api/media/profile` (`TrpcClient.postFile`), Remove
+under the circle asking first. The picture is read from its owner's own
+route with the session (`fetchFile`), kept in memory only, read again
+whenever the signed-in account changes (`Shell.kt`'s effect) and forgotten
+at sign-out; until 0076 is pasted (`ready` false) nothing is offered.
+**Removing a photo said "Your initials will show in its place"** on all
+three apps; it says the default picture will (`profilePhoto.removeBody`).
+`ProfilePhotoModelTest` reads, saves, removes and forgets a photo over
+answers recorded off the local server (`.scratch/android-profile-photo-record.mjs`,
+which also checked that a stranger reading the photo's address gets a 404),
+and the screen tests save one through the recorded upload and remove it.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

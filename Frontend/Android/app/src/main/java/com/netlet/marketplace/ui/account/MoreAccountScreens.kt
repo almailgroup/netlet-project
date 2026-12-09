@@ -346,6 +346,8 @@ fun ProfileDetailsScreen(go: Go) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         PageTop(app.t("account.sectionProfile"), go)
+        // The photo beside the name, changed on the picture itself (the web's `ProfileIdentity`).
+        Column(Card) { ProfileIdentity(user.name, user.email ?: user.phone) }
         when (val current = details) {
             is LoadState.Failed -> LoadFailed(current.error, title = app.t("account.sectionFailed")) { scope.launch { load() } }
             is LoadState.Loaded -> {
