@@ -16293,6 +16293,20 @@ file, which is its own answer to a file it cannot draw; the demo answers every
 catalogue with its two-page manual (`DemoTransport.download`). Not yet seen
 on a phone from this sandbox.
 
+**The membership card is on Android's account home too**
+(`ui/account/MembershipCard.kt`, the iPhone's `MembershipCard`;
+`ShopperMembershipApi`, `MyMembership`, `MembershipRules.cost` and
+`buyProblem` on `membership.test.ts`'s cases): a member's last day, what
+membership gives, and while NetLet sells it what a month costs in points,
+1, 3, 6 or 12 months as chips, what that comes to against the points held
+(in red when it is not enough), and Buy with points behind a question naming
+the cost. The cost shown is sent with the press (`expectPoints`), so a price
+NetLet changed in between is refused rather than charged, and the card reads
+the account again after any answer. Nothing is drawn for somebody who is not a
+member while nothing is for sale. The screen test's recording is Android's
+own (`app/src/debug/assets/demo.membership.mine.shopper.json`, the points
+recording under the shopper's name).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

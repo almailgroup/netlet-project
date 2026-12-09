@@ -113,6 +113,7 @@ private fun AccountHome(go: Go) {
                 (user.email ?: user.phone)?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
             }
         }
+        MembershipCard(user.id)
         var unread by remember { mutableStateOf(0) }
         var supportUnread by remember { mutableStateOf(0) }
         // Price requests is a row only for somebody who has one: for anybody else it opens an empty page.

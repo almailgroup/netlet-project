@@ -32,3 +32,11 @@ object MembershipDeskApi {
         put("freeDeliveryOver", freeDeliveryOver?.let(::JsonPrimitive) ?: JsonNull)
     }
 }
+
+/** A shopper's own membership: what it is, and months bought with points (`membership.mine`, `membership.buy`). */
+object ShopperMembershipApi {
+    @Serializable data class Buy(val months: Int, val expectPoints: Int)
+
+    val mine = Procedure.query("membership.mine", com.netlet.marketplace.model.MyMembership.serializer())
+    val buy = Procedure.mutation("membership.buy", Buy.serializer(), com.netlet.marketplace.model.BoughtMembership.serializer())
+}

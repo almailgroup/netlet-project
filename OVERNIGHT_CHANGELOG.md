@@ -2166,6 +2166,15 @@ those wait for the owner.
 - Tests for the catalogue's name, the addresses it is read from (whole or in
   parts), the recording, and the section in both languages.
 
+### 259 — Android: buying membership with points
+
+- The Android account home has the membership card: a member's last day,
+  the benefits, and buying 1, 3, 6 or 12 months with points behind a
+  question that names the cost, held to the cost shown and read again after
+  any answer.
+- Tests for the cost and the reasons a purchase cannot be made, the
+  recordings, and the card in both languages.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

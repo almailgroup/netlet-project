@@ -60,6 +60,20 @@ data class MembershipPage(
 object MembershipRules {
     const val MAX_POINTS_PER_MONTH = 1_000_000
 
+    /** The months a shopper may buy at once (`MONTH_CHOICES`). */
+    val monthChoices = listOf(1, 3, 6, 12)
+
+    /** What the months cost in points. */
+    fun cost(pointsPerMonth: Int, months: Int): Int = maxOf(0, pointsPerMonth) * maxOf(0, months)
+
+    /** Why the months cannot be bought now, as a message key, or null (`buyProblem`). */
+    fun buyProblem(pointsPerMonth: Int, months: Int, balance: Int): String? = when {
+        pointsPerMonth <= 0 -> "membership.notForSale"
+        months !in 1..12 -> "membership.badMonths"
+        balance < cost(pointsPerMonth, months) -> "membership.notEnoughPoints"
+        else -> null
+    }
+
     /** Arabic-Indic and extended Arabic-Indic digits read as digits (`latinDigits`). */
     fun latinDigits(text: String): String = text.map {
         when (it) {
@@ -92,3 +106,18 @@ object MembershipRules {
         else -> "membership.statusOver"
     }
 }
+
+/** The account's own membership (`membership.mine`): whether it is a member and until when, the free-delivery floor, what a month costs in points and the points it may spend. */
+@Serializable
+data class MyMembership(
+    val member: Boolean,
+    val until: String? = null,
+    val freeDeliveryOver: String? = null,
+    /** 0 while memberships are not for sale; absent from an answer recorded before they could be bought. */
+    val pointsPerMonth: Int? = null,
+    val points: Int? = null,
+)
+
+/** Months of membership bought with points (`membership.buy`). */
+@Serializable
+data class BoughtMembership(val endsAt: String, val points: Int = 0)

@@ -1486,6 +1486,29 @@ class ShopScreensTest {
     }
 
     /**
+     * The membership card on the account: what a month costs in points, three
+     * months chosen, the question naming the cost, and the months bought.
+     */
+    private fun membershipCard(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.offerTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("membership.monthsOption", "months" to 3))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.costLine", "cost" to "7,500", "points" to "9,400")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/115-membership-${language.code}.png")
+        compose.onAllNodesWithText(app.t("membership.buy"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("membership.buyTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("membership.buyBody", "months" to 3, "cost" to "7,500"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("membership.buyConfirm", "cost" to "7,500"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("membership.buyTitle")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun membershipCardEn() = membershipCard(Language.EN)
+
+    @Test fun membershipCardAr() = membershipCard(Language.AR)
+
+    /**
      * A product's catalogue is shown open under the product: the first one's
      * pages, its name and size, View and Download, and a chip for the other.
      * The demo answers every catalogue with a two-page manual. Robolectric has

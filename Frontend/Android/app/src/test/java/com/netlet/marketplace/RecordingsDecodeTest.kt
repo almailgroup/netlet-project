@@ -7,6 +7,7 @@ import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.MoreAccountApi
 import com.netlet.marketplace.core.Language
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import com.netlet.marketplace.net.HttpResponse
 import com.netlet.marketplace.net.Procedure
@@ -581,6 +582,18 @@ class RecordingsDecodeTest {
     @Test fun theSubcategoryPicturesRecordingsDecode() {
         assertEquals(emptyMap<String, String>(), decode(com.netlet.marketplace.net.SubcategoryPictureApi.list))
         assertFalse(decode(com.netlet.marketplace.net.SubcategoryPictureApi.drawable))
+    }
+
+    /** A shopper's own membership, on sale for points, and months bought with them. */
+    @Test fun aShoppersMembershipDecodes() {
+        val mine = decode(com.netlet.marketplace.net.ShopperMembershipApi.mine, "demo.membership.mine.points.json")
+        assertFalse(mine.member)
+        assertEquals(2500, mine.pointsPerMonth)
+        assertEquals(9400, mine.points)
+        assertNull(com.netlet.marketplace.model.MembershipRules.buyProblem(mine.pointsPerMonth!!, 3, mine.points!!))
+        val bought = decode(com.netlet.marketplace.net.ShopperMembershipApi.buy, "demo.membership.buy.points.json")
+        assertEquals(7500, bought.points)
+        assertTrue(decode(com.netlet.marketplace.net.ShopperMembershipApi.mine, "demo.membership.mine.member.json").member)
     }
 
     /** A product's catalogues for its page: two, named in both languages, one large enough to travel in parts. */
