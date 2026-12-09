@@ -22,9 +22,10 @@
     if (table.base !== "/" && path.indexOf(table.base) === 0) path = "/" + path.slice(table.base.length);
     /* On a portal's own address (Shared/portal.ts) the address bar leaves the
        portal's /admin off: /orders there is the app's /admin/orders. An
-       admin. or vendor. address is the portal by its own name, as there. */
+       admin., vendor. or delivery. address is the portal by its own name, as
+       there. */
     var host = location.hostname.toLowerCase().replace(/\.$/, "");
-    var named = /^(admin|vendor)\.((?:[a-z0-9-]+\.)*[a-z0-9-]+)$/.exec(host);
+    var named = /^(admin|vendor|delivery)\.((?:[a-z0-9-]+\.)*[a-z0-9-]+)$/.exec(host);
     var onPortal = named && (table.portal ? named[2] === table.portal : named[2].indexOf(".") !== -1 || named[2] === "localhost");
     if (onPortal && !/^\/(admin(\/|$)|signin$|invoices\/|terms$|privacy$|seller-agreement$)/.test(path)) {
       path = path === "/" ? "/admin" : "/admin" + path;
@@ -36,6 +37,10 @@
        server already up, its database connections open (/api/readyz asks
        the database). Nothing waits on the answer. */
     if (onPortal && window.fetch) fetch(table.base + "api/readyz", { credentials: "omit", cache: "no-store" }).catch(function () {});
+    /* The delivery portal draws its own few pages at the portal's addresses
+       (/ is the driver's day, not the overview), so the table's row for an
+       address there is somebody else's page: nothing is preloaded. */
+    if (onPortal && named[1] === "delivery") return;
     for (var i = 0; i < table.routes.length; i++) {
       if (!new RegExp(table.routes[i][0]).test(path)) continue;
       var files = table.routes[i][1];

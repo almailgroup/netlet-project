@@ -74,6 +74,7 @@ describe("the token the QR carries", () => {
     const token = handoverToken(42, signature);
     expect(handoverScanPath(token)).toBe(`/admin/dispatch/scan#h=${token}`);
     expect(tokenFromScan(`https://vendor.netlet.net/dispatch/scan#h=${token}`)).toBe(token);
+    expect(tokenFromScan(`https://delivery.netlet.net/dispatch/scan#h=${token}`)).toBe(token);
     expect(tokenFromScan(token)).toBe(token);
     expect(tokenFromScan("https://example.com/")).toBeNull();
   });

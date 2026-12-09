@@ -53,6 +53,7 @@ import {
   Banknote,
   CircleX,
   CreditCard,
+  DoorClosed,
   Eye,
   House,
   LifeBuoy,
@@ -91,7 +92,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useFeature } from "@/hooks/useFeature";
 import { useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
-import { useShortDayFormat } from "@/hooks/useDateFormat";
+import { useDateTimeFormat, useShortDayFormat } from "@/hooks/useDateFormat";
 import { pressHaptic } from "@/lib/haptics";
 import { trpc } from "@/lib/trpc";
 import { MAX_RETURN_NOTE, RETURN_REASONS, type ReturnReason } from "@shared/commerce/returnRequests";
@@ -100,6 +101,7 @@ import { orderProgress } from "@shared/commerce/orderProgress";
 import type { OrderHelpAction } from "@shared/commerce/orderHelp";
 import { chosenState, firstToRate, selectionOffers, type SelectionAction, type SelectionOffer } from "@shared/commerce/orderSelection";
 import type { MessageKey } from "@shared/i18n/dictionary";
+import type { AttemptReason } from "@shared/commerce/deliveryAttempts";
 
 const STEP_LABEL: Record<TrackStep, MessageKey> = {
   placed: "track.placed",
@@ -978,6 +980,9 @@ function ParcelTracker({ parcel, placedAt, items, shortDay }: {
         {promise ? <p className={`mt-0.5 text-[13px] font-semibold leading-5 ${promise.late ? "ink-accent" : "text-[#2f5d33]"}`}>{promise.text}</p> : null}
       </div>
 
+      {/* The last time the driver could not hand it over (0096): why, and when. */}
+      {parcel.attempt ? <AttemptLine reason={parcel.attempt.reason} at={parcel.attempt.at} /> : null}
+
       <ol className="mt-4 grid grid-cols-4">
         {TRACK_STEPS.map((step, index) => {
           const done = index < reached || (index === reached && arrived);
@@ -1010,6 +1015,30 @@ function ParcelTracker({ parcel, placedAt, items, shortDay }: {
         })}
       </ol>
     </>
+  );
+}
+
+/** What the shopper reads about a failed attempt: NetLet's words for the reason, never the driver's note. */
+const ATTEMPT_TRACK: Record<AttemptReason, MessageKey> = {
+  no_answer: "track.attempt.no_answer",
+  wrong_address: "track.attempt.wrong_address",
+  refused: "track.attempt.refused",
+  later: "track.attempt.later",
+  no_cash: "track.attempt.no_cash",
+  other: "track.attempt.other",
+};
+
+function AttemptLine({ reason, at }: { reason: AttemptReason; at: string }) {
+  const { t } = useTranslation();
+  const when = useDateTimeFormat();
+  return (
+    <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-[#f3d9b8] bg-[#fff8ef] px-3.5 py-3">
+      <DoorClosed className="mt-0.5 size-4 shrink-0 text-[#8a4b12]" aria-hidden />
+      <p className="min-w-0 text-[13px] leading-5 text-[#5c3410]">
+        <span className="block font-extrabold">{t("track.attemptTitle", { when: when(at) })}</span>
+        {t(ATTEMPT_TRACK[reason])}
+      </p>
+    </div>
   );
 }
 

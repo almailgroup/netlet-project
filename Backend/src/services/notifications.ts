@@ -42,6 +42,7 @@ import {
   INBOX_PAGE_SIZE,
   NOTICE_KINDS,
   NOTICE_RULES,
+  noticeKey,
   cameBack,
   dedupe,
   emailed,
@@ -102,7 +103,7 @@ export async function notify(input: Notice | readonly Notice[]): Promise<number>
     .values(wanted.map(notice => ({
       userId: notice.userId,
       kind: notice.kind,
-      messageKey: NOTICE_RULES[notice.kind].key,
+      messageKey: noticeKey(notice),
       params: notice.params ?? {},
       link: isSiteLink(notice.link) ? notice.link : null,
       dedupeKey: notice.dedupe.slice(0, 191),

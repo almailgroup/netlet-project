@@ -473,6 +473,8 @@ function SellerEntry() {
   /* The portal is on its own address, not the shop's (`usePortalDoor`). */
   const door = usePortalDoor();
   const side = portalSideFor(me.data) ?? "vendor";
+  /* A delivery company's driver is offered NetLet Delivery (delivery.netlet.net). */
+  const driver = me.data?.kind === "courier";
   if (me.isPending) return null;
   const className = `${PANEL} @container block p-4 hover:bg-[#f0f2f5] sm:p-5`;
   const inside = (
@@ -482,15 +484,17 @@ function SellerEntry() {
           <Store className="size-6" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-bold text-[#0a285a]">{t(seller ? "seller.cardTitle" : "seller.becomeTitle")}</span>
+          <span className="block text-[16px] font-bold text-[#0a285a]">{t(driver ? "header.menuDelivery" : seller ? "seller.cardTitle" : "seller.becomeTitle")}</span>
           <span className="mt-0.5 block text-[13px] leading-5 ink-muted">
-            {seller
-              ? t("seller.cardBody", { store: store.data?.name ? `\u2068${store.data.name}\u2069` : t("account.sellerPlatform") })
-              : t("seller.becomeBody")}
+            {driver
+              ? t("account.deliveryCardBody")
+              : seller
+                ? t("seller.cardBody", { store: store.data?.name ? `\u2068${store.data.name}\u2069` : t("account.sellerPlatform") })
+                : t("seller.becomeBody")}
           </span>
         </span>
       </span>
-      <span className={`${OFFER_BUTTON} bg-[#0a285a] text-white`}>{t(seller ? "seller.open" : "seller.become")}</span>
+      <span className={`${OFFER_BUTTON} bg-[#0a285a] text-white`}>{t(driver ? "account.deliveryOpen" : seller ? "seller.open" : "seller.become")}</span>
     </span>
   );
   return seller

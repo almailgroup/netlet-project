@@ -45,6 +45,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PORTAL_SIDE, portalHref } from "@/lib/portalHost";
 import { portalSideFor, type PortalSide } from "@shared/portal";
+import { DeliveryFrame } from "@/components/admin/delivery/DeliveryFrame";
 import { DeviceGate } from "@/components/admin/DeviceGate";
 import { PortalUnreachable } from "@/pages/SignIn";
 import { roleLabelKey } from "@/lib/roleLabel";
@@ -293,6 +294,18 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const belongs = portalSideFor(actor);
   if (PORTAL_SIDE && belongs && belongs !== PORTAL_SIDE) {
     return <Frame><MoveToPortal side={belongs} address={`${location}${search ? `?${search}` : ""}`} /></Frame>;
+  }
+
+  /* NetLet Delivery (delivery.netlet.net) draws its own frame round its own
+     pages: a driver's bar and the four pages a driver has, never the portal's
+     menu. Everything above — the sign-in, the move to the right portal — is
+     the portal's, settled once for both. */
+  if (PORTAL_SIDE === "delivery") {
+    return (
+      <ActorContext.Provider value={actor}>
+        <DeliveryFrame who={user?.name || user?.email || ""} onSignOut={async () => { await logout(); }}>{children}</DeliveryFrame>
+      </ActorContext.Provider>
+    );
   }
 
   /* The menu is `ADMIN_MENU` as `menuFor` cuts it for this person

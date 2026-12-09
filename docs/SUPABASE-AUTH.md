@@ -126,8 +126,12 @@ shopper reported exactly that after pressing the link in the sign-up email.
 
 - **Site URL**: the shop's own address — `https://netlet.net` since the shop
   moved to its own domain. Any page on that host is then allowed.
-- **Redirect URLs**: `https://netlet.net/**`. Nothing else: the shop answers
-  on that address alone (`www.netlet.net` redirects to it).
+- **Redirect URLs**: `https://netlet.net/**`, and the three portals' own
+  addresses — `https://admin.netlet.net/**`, `https://vendor.netlet.net/**`
+  and `https://delivery.netlet.net/**` — so a reset or a code asked for on a
+  portal comes back to that portal's sign-in (`docs/VERCEL.md`, "The portal's
+  own addresses"). The shop itself answers on `netlet.net` alone
+  (`www.netlet.net` redirects to it).
 
 NetLet names the address from `SITE_URL` when it is set, otherwise from
 Vercel's production address, otherwise from the host the request came to — so

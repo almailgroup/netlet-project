@@ -35,7 +35,7 @@ export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
     title: "notify.cat.orders.title",
     body: "notify.cat.orders.body",
     preference: "delivery_update",
-    switched: ["order_on_the_way", "order_delivered", "exchange_sent"],
+    switched: ["order_on_the_way", "order_delivered", "delivery_attempt", "exchange_sent"],
     always: ["order_placed", "line_cancelled", "return_approved", "return_declined", "refund_done", "auto_purchase_left_out", "auto_purchase_not_placed", "auto_purchase_paused"],
   },
   {

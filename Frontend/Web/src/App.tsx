@@ -11,7 +11,7 @@ import { ConfirmRemovalProvider } from "@/components/ui/ConfirmRemoval";
 import { BASE_PATH } from "@/lib/basePath";
 import { captureReferral } from "@/lib/referral";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-import { matchRoute, Route, Router as WouterRouter, Switch, useLocation, useRouter, useSearch, type RouteComponentProps } from "wouter";
+import { matchRoute, Redirect, Route, Router as WouterRouter, Switch, useLocation, useRouter, useSearch, type RouteComponentProps } from "wouter";
 import { PageFallback, StorefrontShell } from "@/components/layout/StorefrontShell";
 import { useIntentPrefetch } from "@/hooks/useIntentPrefetch";
 import { shelvedProduct } from "@/hooks/useCatalog";
@@ -104,6 +104,9 @@ const AdminVendorDetail = lazyPage(() => import("@/pages/admin/VendorDetail"));
 const AdminTeam = lazyPage(() => import("@/pages/admin/Team"));
 const AdminStoreDocuments = lazyPage(() => import("@/pages/admin/StoreDocuments"));
 const AdminPaymentMethods = lazyPage(() => import("@/pages/admin/PaymentMethods"));
+/* NetLet Delivery's own pages, drawn on delivery.netlet.net alone. */
+const DeliveryToday = lazyPage(() => import("@/pages/admin/delivery/DeliveryToday"));
+const DeliveryRatings = lazyPage(() => import("@/pages/admin/delivery/DeliveryRatings"));
 const NotFound = lazyPage(() => import("@/pages/NotFound"));
 /* The portal's frame too: it is fetched with the first admin page, never by a shopper. */
 const loadAdminFrame = () => import("@/components/admin/AdminShell");
@@ -365,6 +368,26 @@ const ROUTES: { path: string; page: ComponentType<RouteComponentProps>; frame: "
   { path: "/dashboard", page: LegacyAdminRedirect, frame: "bare" },
 ];
 
+/*
+ * NetLet Delivery's pages, on the owner's word ("a delivery page for the
+ * delivery person's. Called delivery.netlet.net"). The delivery portal keeps
+ * the portal's addresses — `/` is the app's `/admin`, so the one-time pass,
+ * the move between portals and every link keep working — and draws its own
+ * few pages there in place of the other portals': the driver's day at `/`,
+ * the scan at the door where the shopper's QR already points
+ * (`/dispatch/scan`), the company's damage claims and its ratings. The
+ * board's old address lands on the day.
+ */
+const DeliveryBoardRedirect = () => <Redirect to="/admin" replace />;
+const DELIVERY_ROUTES: { path: string; page: ComponentType<RouteComponentProps> }[] = [
+  { path: "/admin", page: DeliveryToday },
+  { path: "/admin/dispatch", page: DeliveryBoardRedirect },
+  { path: "/admin/dispatch/scan", page: AdminDispatchScan },
+  { path: "/admin/claims", page: AdminClaims },
+  { path: "/admin/ratings", page: DeliveryRatings },
+];
+const ON_DELIVERY = PORTAL_SIDE === "delivery";
+
 /* Every address the portal answers, whether or not a page does. */
 const ADMIN_AREA = /^\/admin(?:\/.*)?$/;
 
@@ -376,7 +399,7 @@ const isLazy = (page: unknown): page is Preloadable => typeof (page as Partial<P
  * whichever frame it falls in.
  */
 function piecesFor(parser: Parameters<typeof matchRoute>[0], path: string): Preloadable[] {
-  const route = ROUTES.find(entry => matchRoute(parser, entry.path, path)[0]);
+  const route = (ON_DELIVERY ? DELIVERY_ROUTES : ROUTES).find(entry => matchRoute(parser, entry.path, path)[0]);
   const inPortal = ADMIN_AREA.test(path);
   const page = route?.page ?? (inPortal ? AdminNotFound : NotFound);
   const pieces: unknown[] = inPortal ? [page, AdminLayout] : [page];
@@ -449,7 +472,7 @@ function Prefetcher() {
      fetched the shop's product and department pages for anybody to open. */
   const inPortal = PORTAL_SIDE !== null || ADMIN_AREA.test(location);
   useEffect(() => whenIdle(() => {
-    const likely = inPortal ? [AdminLayout, AdminOverview, AdminProducts, AdminOrders] : [ProductDetail, Category];
+    const likely = ON_DELIVERY ? [AdminLayout, DeliveryToday, AdminDispatchScan] : inPortal ? [AdminLayout, AdminOverview, AdminProducts, AdminOrders] : [ProductDetail, Category];
     for (const page of likely) void page.preload().catch(() => undefined);
   }), [inPortal]);
   return null;
@@ -476,7 +499,7 @@ function NavigationProgress() {
 
 function Router() {
   const storefront = ROUTES.filter(route => route.frame === "shop");
-  const portal = ROUTES.filter(route => route.frame === "admin");
+  const portal = ON_DELIVERY ? DELIVERY_ROUTES : ROUTES.filter(route => route.frame === "admin");
   return (
     // `base` keeps <Link> and useLocation correct when the app is served from a
     // sub-directory (GitHub Pages). It is "" for a root deployment.

@@ -29,6 +29,8 @@ import {
 } from "../services/dispatch.js";
 import { resolveActor } from "../services/inventory.js";
 import { handOver, HandoverRefused } from "../services/handovers.js";
+import { AttemptRefused, recordAttempt } from "../services/deliveryAttempts.js";
+import { ATTEMPT_NOTE_MAX, ATTEMPT_REASONS } from "../../../Shared/commerce/deliveryAttempts.js";
 import {
   countOpenClaims,
   damageLedger,
@@ -85,9 +87,11 @@ export const dispatchRouter = router({
    */
   me: protectedProcedure.query(async ({ ctx }) => {
     const actor = await resolveActor(ctx.user);
-    return actor.kind === "courier"
-      ? { kind: "courier" as const, courierId: actor.courierId }
-      : { kind: actor.kind };
+    if (actor.kind !== "courier") return { kind: actor.kind };
+    /* The company's name, for the delivery portal's bar: its own company, the
+       only row `listCouriers` hands a driver. */
+    const [company] = await guard(() => listCouriers(actor));
+    return { kind: "courier" as const, courierId: actor.courierId, name: company?.name ?? null, nameAr: company?.nameAr ?? null };
   }),
 
   board: protectedProcedure
@@ -151,6 +155,28 @@ export const dispatchRouter = router({
       const actor = await resolveActor(ctx.user);
       await guard(() => moveParcel(actor, input.orderId, input.key, input.to));
       return { success: true } as const;
+    }),
+
+  /**
+   * A delivery the driver could not make (0096, on the owner's word): the
+   * reason, and a note NetLet reads. The parcel stays with the driver and the
+   * shopper is told (`services/deliveryAttempts.ts`). The note's length is
+   * the rule's to say under the box (`attemptProblem`), so the schema here
+   * only stops what no form sends.
+   */
+  attempt: protectedProcedure
+    .input(parcelRef.extend({ reason: z.enum(ATTEMPT_REASONS), note: z.string().max(ATTEMPT_NOTE_MAX * 4).nullish() }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = await resolveActor(ctx.user);
+      try {
+        return await guard(() => recordAttempt(actor, input));
+      } catch (error) {
+        if (error instanceof AttemptRefused) {
+          const code = error.message === "attempt.driversOnly" || error.message === "dispatch.notYours" ? "FORBIDDEN" : error.message === "dispatch.unknownParcel" ? "NOT_FOUND" : "BAD_REQUEST";
+          throw new TRPCError({ code, message: error.message });
+        }
+        throw error;
+      }
     }),
 
   /**

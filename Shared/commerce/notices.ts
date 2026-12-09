@@ -35,6 +35,7 @@ export const NOTICE_KINDS = [
   "order_placed",
   "order_on_the_way",
   "order_delivered",
+  "delivery_attempt",
   "line_cancelled",
   "return_approved",
   "return_declined",
@@ -80,6 +81,12 @@ export const NOTICE_KINDS = [
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
+/** The sentence a notice is stored with: a variant its kind allows, else the kind's own. */
+export function noticeKey(notice: Pick<Notice, "kind" | "key">): MessageKey {
+  const rule = NOTICE_RULES[notice.kind];
+  return notice.key && rule.variants?.includes(notice.key) ? notice.key : rule.key;
+}
+
 /**
  * Whether a stored kind is one the shop still has. A kind that went — the
  * shopper–store messages, removed on the owner's word — may still have rows,
@@ -99,6 +106,12 @@ type NoticeRule = {
   email: boolean;
   /** The sentence, with `{placeholders}` from the notice's params. */
   key: MessageKey;
+  /**
+   * Other sentences a notice of this kind may carry instead (`Notice.key`):
+   * one event said several ways, as a delivery attempt is said by its reason.
+   * A key not listed here is never stored for the kind.
+   */
+  variants?: readonly MessageKey[];
 };
 
 /**
@@ -115,6 +128,15 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
   order_placed: { audience: "shopper", preference: null, email: true, key: "notice.orderPlaced" },
   order_on_the_way: { audience: "shopper", preference: "delivery_update", email: true, key: "notice.orderOnTheWay" },
   order_delivered: { audience: "shopper", preference: "delivery_update", email: true, key: "notice.orderDelivered" },
+  /* A delivery the driver could not make (0096): said by its reason, in
+     NetLet's words — never the driver's note. */
+  delivery_attempt: {
+    audience: "shopper",
+    preference: "delivery_update",
+    email: true,
+    key: "attempt.shopper.other",
+    variants: ["attempt.shopper.no_answer", "attempt.shopper.wrong_address", "attempt.shopper.refused", "attempt.shopper.later", "attempt.shopper.no_cash"],
+  },
   line_cancelled: { audience: "shopper", preference: null, email: true, key: "notice.lineCancelled" },
   return_approved: { audience: "shopper", preference: null, email: true, key: "notice.returnApproved" },
   return_declined: { audience: "shopper", preference: null, email: true, key: "notice.returnDeclined" },
@@ -191,6 +213,8 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
 export type Notice = {
   userId: number;
   kind: NoticeKind;
+  /** One of the kind's `variants` in place of its own sentence. */
+  key?: MessageKey;
   params?: Record<string, string | number>;
   /** A path on this site, never another site's address. */
   link?: string | null;
@@ -289,6 +313,8 @@ export const dedupe = {
   cartAdd: (cartKey: string, productId: number) => `cart:${cartKey}:${productId}`,
   /** A store's new listings, one notice a week whatever it publishes. */
   newArrival: (vendorId: number, at: Date) => `new:${vendorId}:${isoWeek(at)}`,
+  /** Each knock at the door is its own event: the attempt's row names it. */
+  attempt: (attemptId: number) => `attempt:${attemptId}`,
 };
 
 /** The ISO week of a Kuwaiti day, as `2026-W42`. */

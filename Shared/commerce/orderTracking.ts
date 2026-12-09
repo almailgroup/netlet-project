@@ -29,6 +29,7 @@ import { parcelsOf, type ParcelLine } from "./parcels.js";
 import { arrivalFor, slowestSpeed, type DeliverySpeed } from "./deliverySpeed.js";
 import type { FulfilmentState } from "./fulfilment.js";
 import { kuwaitDay } from "../kuwaitDay.js";
+import type { AttemptReason } from "./deliveryAttempts.js";
 
 export const TRACK_STEPS = ["placed", "preparing", "onTheWay", "delivered"] as const;
 export type TrackStep = (typeof TRACK_STEPS)[number];
@@ -58,6 +59,12 @@ export type ParcelTrack = {
   deliveredAt: string | null;
   /** What the seller said about when, while it is still coming. */
   promise: TrackPromise | null;
+  /**
+   * The last time a driver could not hand it over (0096), while it is still
+   * on its way: why, in NetLet's words, and when. Absent on a parcel that is
+   * not on its way, and from an answer made before attempts were recorded.
+   */
+  attempt?: { reason: AttemptReason; at: string } | null;
 };
 
 export type OrderTrack = {

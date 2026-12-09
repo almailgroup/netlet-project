@@ -4010,6 +4010,35 @@ export const orderHandovers = pgTable(
 );
 
 /**
+ * A delivery a driver could not make (0096, on the owner's word: "record it,
+ * tell the shopper"): which parcel, which company and driver, why, and when.
+ * The parcel stays with the driver for another try — nothing here moves it —
+ * the shopper is told, and NetLet reads every attempt on the dispatch board.
+ * One row per try, never updated: the record of a door knocked on is what it
+ * was. The reasons are `Shared/commerce/deliveryAttempts.ts`; the check keeps
+ * the column to them. The company and the driver are `set null` like every
+ * reference out of an order, so a removed driver leaves the attempt standing.
+ */
+export const deliveryAttempts = pgTable(
+  "delivery_attempts",
+  {
+    id: serial("id").primaryKey(),
+    orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    parcelKey: varchar("parcel_key", { length: 600 }).notNull(),
+    courierId: integer("courier_id").references(() => couriers.id, { onDelete: "set null" }),
+    driverId: integer("driver_id").references(() => users.id, { onDelete: "set null" }),
+    reason: varchar("reason", { length: 24 }).notNull(),
+    note: varchar("note", { length: 300 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [
+    check("delivery_attempts_reason_known", sql`${table.reason} in ('no_answer', 'wrong_address', 'refused', 'later', 'no_cash', 'other')`),
+    index("delivery_attempts_order_idx").on(table.orderId),
+    index("delivery_attempts_courier_created_idx").on(table.courierId, table.createdAt),
+  ],
+);
+
+/**
  * A product NetLet marked taxed or not taxed on its own (migration 0087, on
  * the owner's word; `Shared/commerce/tax.ts`). No row follows the shop's
  * default — every product, or only those marked — and a row wins over it.

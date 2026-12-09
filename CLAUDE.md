@@ -4680,8 +4680,9 @@ hands the order over in one step**.
   `h1.<order>.<HMAC of the order under JWT_SECRET>`, no table, so it works the
   day the code deploys; beside it eight characters from the same signature
   (`handoverCodeFrom`, an alphabet without the letters people mishear), read
-  out where a camera fails. The QR is the vendor portal's own scan address
-  with the token in the fragment (`/dispatch/scan#h=…`), so a driver's own
+  out where a camera fails. The QR is the delivery portal's own scan address
+  (`delivery.netlet.net`, see "NetLet Delivery") with the token in the
+  fragment (`/dispatch/scan#h=…`), so a driver's own
   camera opens it, and the page keeps the token through a sign-in
   (`lib/handoverScan.ts`, the tab's storage).
 - **The scan is `dispatch.handover`** (`delivery.move`: a delivery company's
@@ -6592,6 +6593,116 @@ the rest of `dispatch.ts` is careful never to say about a rival.
 `/admin/claims` is one page for three parties, which needed `AdminShell`'s
 `need` to accept a list meaning "any of": no single capability is shared by the
 seller who files, the company that answers and NetLet that decides.
+
+## NetLet Delivery
+
+**The delivery companies' drivers have a portal of their own,
+`delivery.netlet.net`, on the owner's word** ("a delivery page for the
+delivery person's. Called delivery.netlet.net"). The owner's four answers
+shape it: **drivers move there** (the vendor portal is the stores' alone now,
+and refuses a driver with `auth.portalVendorsOnly`), **first come** (no
+schema for assigning one driver: every parcel the company was given is every
+one of its drivers' to collect, and "Collected" makes it theirs, as
+`carried_by` always recorded), **a delivery that could not be made is
+recorded and the shopper told** (migration 0096, below), and **website only
+for now** (the iPhone app's portal still has the dispatch board a driver used
+before).
+
+**It is the portal's third side, not a second app.** `PortalSide` is
+`admin | vendor | delivery` (`Shared/portal.ts`: `PORTAL_HOST`, `portalDomain`,
+`portalSideFor` sending a courier actor to `delivery`), so the sign-in on
+that address, the one-time pass (`PortalPass.side`, which refused a driver's
+pass until the type check found it — `portalPass.test.ts` spends one now),
+`MoveToPortal`, the email landing (`linkLanding`), `vercel.json`'s noindex
+and `missing` rules and `route-preload.js` all take it by the same rule.
+**It keeps the portal's addresses**: `/` is the app's `/admin`, so links,
+passes and moves need nothing new, and `App` draws a short route table of its
+own there (`DELIVERY_ROUTES`, `ON_DELIVERY`): the driver's day at `/`
+(`pages/admin/delivery/DeliveryToday.tsx`), the scan at the door where the
+shopper's QR already pointed (`/dispatch/scan`, `AdminDispatchScan`), the
+company's damage claims (`AdminClaims`) and its ratings
+(`DeliveryRatings`, over `components/admin/DeliveryScores.tsx`, which the
+dispatch desk draws too); the board's old address, `/dispatch`, lands on the
+day. `route-preload.js` preloads nothing there (its table's `/` is the
+overview). **`AdminLayout` draws `DeliveryFrame` there** after every gate it
+already has — the sign-in, `MoveToPortal`, a shopper's "no access" — so the
+gates are one copy: a deep navy bar (the portal menu's `#0a1f45`) with the
+white logo, "Delivery" in the light orange (`#ffab85`, about 9:1), the
+driver's name and company (`dispatch.me` now answers the company's name in
+both languages) and Sign out behind its question; the four pages a bar at a
+phone's foot and a row in the bar from `md`, one drawn at a time. Its words
+are `driver.*` in the portal's file (`delivery.*` was already the shopper's
+delivery address and ratings). The hover tint on navy is `hover:bg-white/[.12]`,
+the one `markup.test.ts` allows.
+
+**The driver's day is three lists** (`Shared/commerce/driverDay.ts`, pure):
+To collect (the company's parcels the stores have ready, with the store's
+address, its governorate, Call the store and Directions — `pickup` on the
+board, the store's address and phone, read only for the company carrying its
+parcel), On my way (the driver's own, `carriedByMe`, with the door, its notes,
+Call the shopper, Open in Maps, the preferred slot, past attempts, and Scan
+at the door, Delivered and Couldn't deliver; a line says how many more are
+with the company's other drivers) and Delivered today (Kuwait's day, newest
+first, `deliveredAt` on the board). **The payment is the loudest line on a
+card**: cash to collect in amber with the amount large, "for the whole
+order, once" (`collectsCash`), paid online in green; above the list the cash
+for the day (`cashToCollect`: each order's figure once, however many of its
+parcels the driver carries). Each list's count is in its tab, the three
+boards asked together and again every 20 seconds. A phone number is dialled
+by `dialLink` (eight Kuwaiti digits get `+965`, Arabic-Indic digits count).
+The board gained `carriedByMe`, `carrierName`, `deliveredAt`, `pickup`,
+`attempts` and `attemptsOpen`; the app's `dispatch.board` decoding ignores
+them. **On the shop**, a driver's account menu and account page offer
+"NetLet Delivery" (`header.menuDelivery`, `account.deliveryCardBody`) where
+they offered "Sell on NetLet" and "Your store".
+
+**A delivery that could not be made** (migration 0096, `delivery_attempts`,
+approved as shown; `Shared/commerce/deliveryAttempts.ts` the rule,
+`Backend/src/services/deliveryAttempts.ts` the database half,
+`dispatch.attempt`): the driver picks one of six reasons (nobody answered,
+address wrong or not found, refused, asked for another time, could not pay,
+something else) as big radio rows (`AttemptDialog`, a sheet from a phone's
+foot), with a note NetLet and the company read — needed for "something
+else", at most `ATTEMPT_NOTE_MAX` (300) — said under its box with the press
+(`attemptProblem`, the server's rule). **Nothing moves the parcel**: it stays
+`shipped` and with the driver for another try, so every rule that reads a
+line's state reads what it always did. **Only the driver who has it records
+it**: a courier actor, on a parcel of their company, on its way, that they
+collected or that nobody collected by name (NetLet marked it shipped);
+anybody else is refused (`attempt.anotherDriver`, `dispatch.notYours`,
+`attempt.driversOnly`, `attempt.notOnTheWay`). **One knock is one attempt**:
+under an advisory lock on the parcel, a second within `ATTEMPT_GAP_MS` (10
+minutes) is `attempt.tooSoon`, so two presses at once write one row and tell
+the shopper once. **The shopper is told in NetLet's words, never the
+driver's note**: notice kind `delivery_attempt` (under Orders and delivery's
+switch), its sentence the reason's (`attempt.shopper.*`) through the new
+`NoticeRule.variants` and `Notice.key` (`noticeKey`: a key the kind does not
+list is never stored), the store named in both languages; and the opened
+order's tracker shows the last attempt on a parcel still on its way
+(`ParcelTrack.attempt`, `AttemptLine`, `track.attempt.*`). NetLet's dispatch
+board lists every attempt with who and the note. **Closed, not broken, until
+0096 is pasted** (`attemptsReady`, `to_regclass`): no Couldn't deliver
+button (`attemptsOpen`), nothing read, a press refused with `attempt.notOpen`.
+`deliveryAttempts.test.ts` holds it against a real Postgres (each refusal,
+the race, the notice, the shopper's tracker, the table renamed away), and
+`deliveryAttempts.test.ts` and `driverDay.test.ts` in `Shared` the rules.
+
+**Until `delivery.netlet.net` answers, a driver has nowhere to sign in**:
+the vendor portal refuses them and the door QR points there, so the domain
+is added in Vercel and at the DNS provider, and `https://delivery.netlet.net/**`
+in Supabase's Redirect URLs, with or before the deploy (`docs/VERCEL.md`).
+Walked on a production build against a local Postgres at 320, 390 and 1440
+in both languages (`.scratch/delivery-walk.mjs`): signed out to its own
+sign-in titled NetLet Delivery, the three tabs and their counts, an empty
+Record it saying what is missing with focus on the first reason, the claims,
+ratings and scan pages in the frame, `/dispatch` landing on the day; axe
+clean, no sideways scroll, no page errors. Then a real attempt recorded as
+the driver (a second refused as too soon), the shopper's notice in the
+reason's words with no note, their order page showing it, the QR on
+`delivery.localhost`, a driver refused on `vendor.` and handed a pass for
+`delivery.` from the shop. The main bundle grew 632 KB to 639 KB (189 to
+191 KB gzipped): the shopper's attempt sentences, the counted lines and the
+sign-in refusals, which the first download asks for.
 
 ## Fast checkout
 
@@ -8747,8 +8858,9 @@ Measured on a production build, across eight menu presses at 1440 and four at
 390: the bar and the menu never left the screen, and no outline was drawn.
 
 **The portal has addresses of its own, on the owner's word:
-`admin.netlet.net` for NetLet's staff and `vendor.netlet.net` for the stores
-and the delivery companies** (`Shared/portal.ts` the rule, pure;
+`admin.netlet.net` for NetLet's staff, `vendor.netlet.net` for the stores and
+`delivery.netlet.net` for the delivery companies' drivers** (see "NetLet
+Delivery"; `Shared/portal.ts` the rule, pure;
 `lib/portalHost.ts` the browser's half). It is the same deployment and the
 same route table: on a portal address the address bar leaves the portal's
 `/admin` off (`/orders` there is the app's `/admin/orders`), through a
@@ -8784,8 +8896,9 @@ not carried it.
   a pass — asks on a portal's address whether the account belongs there
   (`portalSideFor`) and refuses before any cookie is set: "This sign-in is
   for NetLet's administrators only" (`auth.portalAdminsOnly`), "… for stores
-  and delivery companies only" (`auth.portalVendorsOnly`). `portalPass.test.ts`
-  holds both portals with the setting and without it, and the shop signing in
+  only" (`auth.portalVendorsOnly`), "… for delivery companies' drivers only"
+  (`auth.portalDeliveryOnly`). `portalPass.test.ts` holds the three portals
+  with the setting and without it, and the shop signing in
   everybody; turning the check off fails three of its tests. A refusal is a
   failed request to the coarse sign-in limiter (20 a quarter hour an address),
   which a walk making two dozen of them meets — restart the server between
@@ -8797,8 +8910,8 @@ not carried it.
   somebody signed in carries the session across by a one-time pass, as below.
 
 - **Who goes where is who they are** (`portalSideFor`): an administrator, and
-  an employee holding a grant, on the admin one; a store's team and a delivery
-  company's people on the vendor one; a shopper on neither. A session on the
+  an employee holding a grant, on the admin one; a store's team on the vendor
+  one; a delivery company's people on the delivery one; a shopper on none. A session on the
   other portal from before the sign-in rule is sent to theirs (`MoveToPortal`).
 - **Each address keeps its own sign-in, and asks for it at once.** The
   session cookie is the host's own, so signing in on the shop does not sign
@@ -8832,8 +8945,8 @@ not carried it.
   with a line saying so. The same pass carries the shop's own `/admin` on and
   one portal's visitor to the other (`auth.portalPass`). A page may open a tab
   only soon after a press, so a browser that refuses gets the toast's button,
-  whose own press opens it. A store's team and a delivery company's people are
-  handed on to the vendor portal the same way. The app never asks for a pass.
+  whose own press opens it. A store's team is handed on to the vendor portal
+  the same way, and a delivery company's people to the delivery one. The app never asks for a pass.
 - **NetLet's administrators never sign in on the shop's website, on the
   owner's word** ("it should not let you sign in from the website itself at
   all … only in admin.netlet.net"), which ended the hand-on above for them:

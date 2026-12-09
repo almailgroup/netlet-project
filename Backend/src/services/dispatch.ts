@@ -46,6 +46,8 @@ import { paidOnlineFor } from "./onlinePayments.js";
 import type { OnlineMethod } from "../../../Shared/commerce/onlinePayment.js";
 import { tellOrderMoved } from "./notifications.js";
 import { extendReferralHold } from "./referral.js";
+import { attemptsForOrders, attemptsReady } from "./deliveryAttempts.js";
+import type { AttemptReason } from "../../../Shared/commerce/deliveryAttempts.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -240,6 +242,26 @@ export type BoardParcel = Parcel & {
   selfDelivered: boolean;
   /** The day and time of day the shopper would like this store's parcel (0085), a preference; null when none was chosen. */
   preferredSlot: { date: string; window: string } | null;
+  /**
+   * Whether the driver asking collected it (`carried_by`), so the delivery
+   * portal can put a driver's own parcels first — false for anybody who is
+   * not a driver. First come, on the owner's choice: a company's parcels are
+   * every one of its drivers' to take, and pressing "Collected" makes it theirs.
+   */
+  carriedByMe: boolean;
+  /** Who collected it, by the name on their account; null before anybody has, or once the account is gone. */
+  carrierName: string | null;
+  /** When the last of it arrived, for a parcel delivered; null otherwise. */
+  deliveredAt: Date | null;
+  /**
+   * Where to collect it from when that is the store's own door rather than a
+   * NetLet centre: the store's name in both languages, its address and phone.
+   * The company carrying the store's parcel is the one reader, the board
+   * being scoped to it. Null when it is collected from a centre (`collectFrom`).
+   */
+  pickup: { name: string; nameAr: string | null; addressLine: string | null; governorate: string | null; phone: string | null } | null;
+  /** Every delivery that could not be made (0096), oldest first: NetLet and the company read the note too. */
+  attempts: { reason: AttemptReason; note: string | null; at: Date; driverName: string | null }[];
   /** The order's own address, which is where a parcel with no door of its own goes. */
   orderAddress: {
     contactName: string | null;
@@ -256,6 +278,8 @@ export type Board = {
   parcels: BoardParcel[];
   /** True when the read stopped at `ORDER_CEILING`, so the page can say so. */
   truncated: boolean;
+  /** Whether a failed delivery can be recorded yet (0096 pasted), so the button is drawn only then. */
+  attemptsOpen: boolean;
 };
 
 /** The line a parcel in each of the board's states must hold, at least. */
@@ -341,7 +365,7 @@ export async function loadBoard(
 
   const truncated = recent.length > ORDER_CEILING;
   const window = truncated ? recent.slice(0, ORDER_CEILING) : recent;
-  if (window.length === 0) return { parcels: [], truncated: false };
+  if (window.length === 0) return { parcels: [], truncated: false, attemptsOpen: await attemptsReady(db) };
 
   const lines = await db
     .select({
@@ -359,16 +383,20 @@ export async function loadBoard(
       courierId: orderItems.courierId,
       centreId: orderItems.centreId,
       deliveryChoice: orderItems.deliveryChoice,
+      carriedBy: orderItems.carriedBy,
+      deliveredAt: orderItems.deliveredAt,
     })
     .from(orderItems)
     .where(inArray(orderItems.orderId, window.map(row => row.id)))
     .orderBy(orderItems.id);
+  const carriers = [...new Set(lines.map(line => line.carriedBy).filter((id): id is number => id !== null))];
+  const storeIds = [...new Set(lines.map(line => line.vendorId).filter((id): id is number => id !== null))];
 
   /* One read for the names, rather than a join that would repeat them on every
      line — and it is a short table by nature. The four reads below need
      nothing from each other, so they go together: one round trip to the
      database where they were four in a row. */
-  const [courierRows, centreRows, selfRows, owed, slots, paid] = await Promise.all([
+  const [courierRows, centreRows, selfRows, owed, slots, paid, carrierRows, storeRows, attempts, attemptsOpen] = await Promise.all([
     db.select({ id: couriers.id, name: couriers.name }).from(couriers),
     db.select({ id: fulfilmentCentres.id, name: fulfilmentCentres.name, addressLine: fulfilmentCentres.addressLine, governorate: fulfilmentCentres.governorate }).from(fulfilmentCentres),
     /* The stores that deliver for themselves with a company not on NetLet. */
@@ -380,7 +408,18 @@ export async function loadBoard(
     slotsForOrders(db, window.map(order => order.id)),
     /* What was paid online (0086); none before the table is pasted. */
     paidOnlineFor(db, window.map(order => order.id)),
+    /* Who collected each parcel, by name. */
+    carriers.length ? db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, carriers)) : Promise.resolve([]),
+    /* Where each store's parcel is collected from. */
+    storeIds.length
+      ? db.select({ id: vendors.id, name: vendors.name, nameAr: vendors.nameAr, addressLine: vendors.addressLine, governorate: vendors.governorate, phone: vendors.contactPhone }).from(vendors).where(inArray(vendors.id, storeIds))
+      : Promise.resolve([]),
+    /* The deliveries that could not be made (0096); none before it is pasted. */
+    attemptsForOrders(db, window.map(order => order.id)),
+    attemptsReady(db),
   ]);
+  const carrierNames = new Map(carrierRows.map(row => [row.id, row.name]));
+  const stores = new Map(storeRows.map(row => [row.id, row]));
   const names = new Map(courierRows.map(row => [row.id, row.name]));
   const centres = new Map(centreRows.map(row => [row.id, { name: row.name, addressLine: row.addressLine, governorate: row.governorate }]));
   const selfDelivering = new Set(selfRows.map(row => row.id));
@@ -402,6 +441,12 @@ export async function loadBoard(
       if (filter.state === "waiting" && parcel.state !== "preparing") continue;
       if (filter.state === "transit" && parcel.state !== "shipped") continue;
       if (filter.state === "done" && parcel.state !== "delivered") continue;
+      const held = parcel.lines as (ParcelLine & { carriedBy?: number | null; deliveredAt?: Date | null })[];
+      const carrier = held.find(line => line.carriedBy != null)?.carriedBy ?? null;
+      const arrived = parcel.state === "delivered"
+        ? held.map(line => line.deliveredAt?.getTime() ?? 0).reduce((latest, at) => Math.max(latest, at), 0)
+        : 0;
+      const store = parcel.vendorId === null ? undefined : stores.get(parcel.vendorId);
       board.push({
         ...parcel,
         orderId: order.id,
@@ -416,6 +461,15 @@ export async function loadBoard(
         member: order.member,
         preferredSlot: ((slot => slot ? { date: slot.date, window: slot.window } : null)((slots.get(order.id) ?? []).find(slot => slot.vendorId !== null && slot.vendorId === parcel.vendorId))),
         selfDelivered: parcel.centreId === null && parcel.courierId === null && parcel.vendorId !== null && selfDelivering.has(parcel.vendorId),
+        carriedByMe: actor.kind === "courier" && carrier === actor.userId,
+        carrierName: carrier === null ? null : carrierNames.get(carrier) ?? null,
+        deliveredAt: arrived ? new Date(arrived) : null,
+        pickup: parcel.centreId === null && store
+          ? { name: store.name, nameAr: store.nameAr, addressLine: store.addressLine, governorate: store.governorate, phone: store.phone }
+          : null,
+        attempts: (attempts.get(order.id) ?? [])
+          .filter(attempt => attempt.parcelKey === parcel.key)
+          .map(attempt => ({ reason: attempt.reason, note: attempt.note, at: attempt.createdAt, driverName: attempt.driverName })),
         orderAddress: {
           contactName: order.contactName,
           contactPhone: order.contactPhone,
@@ -435,7 +489,7 @@ export async function loadBoard(
      goes ahead of the rest. */
   const priority = (parcel: BoardParcel) => (parcel.state === "delivered" ? 0 : parcel.fast ? 2 : parcel.member ? 1 : 0);
   board.sort((a, b) => priority(b) - priority(a));
-  return { parcels: board, truncated };
+  return { parcels: board, truncated, attemptsOpen };
 }
 
 /**

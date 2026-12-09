@@ -1579,6 +1579,30 @@ themselves): clean but for one shift, below.
      that push reached no phone. It is on the main actor now, and a new
      guard (`swiftIsolation.test.ts`) reads the app for the same shape; it
      failed on these two lines and nothing else.
+188. **The app's second Auto purchase build passed but three of its tests
+     failed on the recorded plans**: the script that records them read the
+     eggs' price as the agreed one, and an earlier interrupted run had left
+     it raised, so no plan carried the price rise the tests look for. The
+     price is pinned in the script now, the plans were recorded again, and
+     `autoPurchaseRecording.test.ts` reads the recording in `pnpm test`
+     (it failed on the old file).
+189. **NetLet Delivery, `delivery.netlet.net`** (the owner: "a delivery page
+     for the delivery person's. Called delivery.netlet.net"). A third portal
+     address for delivery companies' drivers, who no longer sign in on the
+     vendor portal: their day in three tabs (to collect, on my way,
+     delivered today), each parcel with where to collect it and deliver it,
+     buttons to call the store and the shopper and open the map, the cash
+     to collect said large, the scan at the door, and "Couldn't deliver".
+     First come: a company's parcels are any of its drivers' to collect.
+     **Migration 0096** (approved as shown) records a delivery that could
+     not be made: the driver picks why, the parcel stays with them, the
+     shopper gets a notice and sees it on their order, and NetLet sees each
+     attempt on the dispatch board. A driver signed in on the shop gets
+     "NetLet Delivery" in their account menu. The type check found that the
+     one-time sign-in pass refused a driver's pass; fixed, with a test that
+     spends one. Tested against a real Postgres and walked at 320, 390 and
+     1440 in both languages. Needs the owner: the domain in Vercel and DNS,
+     the Redirect URL in Supabase, and 0096 pasted.
 
 
 #### Left for the owner (found tonight, not changed)

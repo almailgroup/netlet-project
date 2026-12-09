@@ -164,14 +164,15 @@ export const ordersRouter = router({
     .query(async ({ ctx, input }) => {
       const detail = await orderDetailForShopper(ctx.user.id, input.reference);
       if (!detail) return detail;
-      /* The QR's address is the vendor portal's scan page as this request
-         reaches it, so a driver's own camera opens it signed in. */
+      /* The QR's address is the delivery portal's scan page as this request
+         reaches it, so a driver's own camera opens it signed in — drivers
+         sign in there now, on the owner's choice, not on the vendor portal. */
       const domain = portalDomainFor(ctx.req);
       const path = detail.handover ? externalPath(handoverScanPath(detail.handover.token)) : null;
       return {
         ...detail,
         handover: detail.handover
-          ? { ...detail.handover, url: domain && path ? `${portalOriginFor(ctx.req, "vendor", domain)}${path}` : null }
+          ? { ...detail.handover, url: domain && path ? `${portalOriginFor(ctx.req, "delivery", domain)}${path}` : null }
           : null,
       };
     }),

@@ -20,7 +20,7 @@
 -- If the editor shows a syntax error instead, the paste was cut short — this is
 -- one statement, so a partial paste can never report a clean bill.
 --
--- Checks 97 tables, 972 columns, 160 indexes, 219 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
+-- Checks 98 tables, 980 columns, 162 indexes, 222 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
 
 WITH
 expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
@@ -51,6 +51,7 @@ expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
   ('customer_preferences', 'cart_id,created_at:nd,delivery_zone_id,id:pnd,locale,notify_email:nd,updated_at:nd,user_id:n,wishlist_phone', 'customer_preferences_user_id_unique:u,customer_preferences_wishlist_phone_unique:uw', 'user_id>users:c'),
   ('customer_profiles', 'birthday,first_name,gender,last_name,phone,updated_at:nd,user_id:pn', '', 'user_id>users:c'),
   ('damage_claims', 'awarded_amount,claimed_amount:n,courier_id,courier_responded_at,courier_response,created_at:nd,decided_at,decided_by,decision_note,description:n,evidence_url,filed_as:n,filed_by,id:pnd,line_ids:n,order_id:n,parcel_key:n,status:nd,updated_at:nd,vendor_id,vendor_name', 'damage_claims_courier_idx,damage_claims_open_unique:uw,damage_claims_order_idx', 'courier_id>couriers:n,decided_by>users:n,filed_by>users:n,order_id>orders:c,vendor_id>vendors:n'),
+  ('delivery_attempts', 'courier_id,created_at:nd,driver_id,id:pnd,note,order_id:n,parcel_key:n,reason:n', 'delivery_attempts_courier_created_idx,delivery_attempts_order_idx', 'courier_id>couriers:n,driver_id>users:n,order_id>orders:c'),
   ('delivery_ratings', 'comment,condition,conduct,courier_id,created_at:nd,id:pnd,order_id:n,parcel_key:n,rating:n,speed,updated_at:nd,user_id:n,vendor_id,vendor_name', 'delivery_ratings_courier_idx,delivery_ratings_parcel_unique:u,delivery_ratings_vendor_idx', 'courier_id>couriers:n,order_id>orders:c,user_id>users:c,vendor_id>vendors:n'),
   ('discount_code_products', 'code_id:n,product_id:n', '', 'code_id>discount_codes:c,product_id>products:c'),
   ('discount_codes', 'code:n,created_at:nd,ends_at,funded_by:nd,id:pnd,kind:nd,max_redemptions,min_spend,per_shopper:nd,scope:nd,starts_at,value:n,vendor_id', 'discount_codes_code_unique:u', 'vendor_id>vendors:c'),
@@ -270,7 +271,7 @@ security AS (
   -- Only on Supabase, where the anon role exists: a table the anon key can
   -- read with row-level security off is readable through the Data API.
   SELECT 9 AS sort, 'security' AS area,
-    count(*) || ' of 97 tables' AS object,
+    count(*) || ' of 98 tables' AS object,
     'row-level security is off and the anon role can read them, so the anon key reads them through the Data API if it is on: see docs/SUPABASE-AUTH.md' AS finding
   FROM found_tables t
   JOIN pg_class c ON c.oid = t.rel
@@ -284,7 +285,7 @@ SELECT area, object, finding FROM (
   SELECT * FROM security
   UNION ALL
   SELECT 10, 'result', 'everything',
-    CASE WHEN count(*) = 0 THEN 'complete — 97 tables, 972 columns, 160 indexes, 219 foreign keys, 21 enums, the drops and the seed all match'
+    CASE WHEN count(*) = 0 THEN 'complete — 98 tables, 980 columns, 162 indexes, 222 foreign keys, 21 enums, the drops and the seed all match'
       ELSE count(*) || ' problem' || CASE WHEN count(*) = 1 THEN '' ELSE 's' END || ' above: run docs/supabase-bootstrap.sql again, in full, then this again' END
   FROM problems
 ) AS report

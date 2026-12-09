@@ -25,7 +25,7 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { QueryGate } from "@/components/ui/QueryGate";
-import { EmptyState, fieldClass, isolate, PageHeader, Pill, Segmented, SectionHeading, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
+import { EmptyState, fieldClass, isolate, PageHeader, Pill, Segmented, SkeletonRows, smallButtonClass } from "@/components/admin/ui";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
@@ -33,18 +33,18 @@ import { can, type Actor } from "@shared/inventory/permissions";
 import { courierMoves, type Parcel } from "@shared/commerce/parcels";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { ORDER_CEILING_NOTE } from "@/lib/dispatchCeiling";
-import { BadgeCheck, CalendarDays, PackageCheck, ScanLine, Truck, Warehouse, Zap } from "lucide-react";
+import { BadgeCheck, CalendarDays, DoorClosed, PackageCheck, ScanLine, Truck, Warehouse, Zap } from "lucide-react";
+import { useDateTimeFormat } from "@/hooks/useDateFormat";
+import { ATTEMPT_REASON_KEY } from "@shared/commerce/deliveryAttempts";
 import { Link } from "wouter";
 import { METHOD_NAME } from "@/components/account/OrderHandover";
 import { useSlotWords } from "@/hooks/useSlotWords";
-import { StarRow } from "@/components/product/ProductReviews";
-import { useDateFormat } from "@/hooks/useDateFormat";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PinLink } from "@/components/map/PinLink";
 import { ShareLocation } from "@/components/admin/ShareLocation";
 import { Select } from "@/components/ui/Select";
-import { RATING_PARTS, type RatingPart } from "@shared/commerce/deliveryRatings";
+import { DeliveryScores } from "@/components/admin/DeliveryScores";
 
 const VEHICLE_LABEL = {
   bike: "vehicle.bike",
@@ -68,6 +68,7 @@ function Dispatch({ actor }: { actor: Actor }) {
   const { t, tError } = useTranslation();
   const money = useMoney();
   const slotWords = useSlotWords();
+  const when = useDateTimeFormat();
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("waiting");
 
   /* Asked again while the board is open (0086): a shopper paying online on
@@ -228,6 +229,23 @@ function Dispatch({ actor }: { actor: Actor }) {
                             )}
                           </p>
 
+                          {/* The deliveries a driver could not make (0096): when, why, who, and their note. */}
+                          {parcel.attempts.length > 0 ? (
+                            <ul className="mt-3 space-y-1.5">
+                              {parcel.attempts.map((attempt, index) => (
+                                <li key={index} className="flex items-start gap-2 rounded-xl bg-[#fff8ef] px-3 py-2 text-[13px] leading-5 text-[#5c3410]">
+                                  <DoorClosed className="mt-0.5 size-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0">
+                                    <span className="font-bold">{t("driver.triedAt", { when: when(attempt.at) })}</span>{" "}
+                                    {t(ATTEMPT_REASON_KEY[attempt.reason])}
+                                    {attempt.driverName ? <span className="ink-muted"> · {t("dispatch.triedBy", { name: isolate(attempt.driverName) })}</span> : null}
+                                    {attempt.note ? <span className="block" dir="auto">{attempt.note}</span> : null}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+
                           <ul className="mt-3 divide-y divide-[#f0f2f6] rounded-xl border border-[#e1e7ef]">
                             {parcel.lines.map(line => (
                               <li key={line.lineId} className="flex gap-2 px-3.5 py-2 text-[14px] text-[#0a285a]">
@@ -307,78 +325,5 @@ function Dispatch({ actor }: { actor: Actor }) {
           starts with the page's, above, so it is not a round trip later. */}
       {board.isLoading ? null : <DeliveryScores />}
     </>
-  );
-}
-
-/**
- * What shoppers said about the deliveries themselves (3.4.4).
- *
- * A company sees its own score and an administrator every company's — scoped by
- * the server. Comments carry no shopper's name: the company needs to know the
- * sofa was left in the rain, not who said so.
- */
-const PART_LABEL: Record<RatingPart, MessageKey> = {
-  speed: "delivery.partSpeed",
-  condition: "delivery.partCondition",
-  conduct: "delivery.partConduct",
-};
-
-function DeliveryScores() {
-  const { t } = useTranslation();
-  const formatDate = useDateFormat();
-  const scores = trpc.dispatch.scores.useQuery();
-  return (
-    <section aria-labelledby="delivery-scores" className="mt-10">
-      <SectionHeading description={t("delivery.scoresNote")}><span id="delivery-scores">{t("delivery.scoresHeading")}</span></SectionHeading>
-      <QueryGate queries={[scores]}>
-        {() => {
-          const data = scores.data;
-          if (!data || data.scores.length === 0) return <EmptyState title={t("delivery.noScores")} />;
-          return (
-            <>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {data.scores.map(score => (
-                  <li key={score.courierId ?? "seller"} className="rounded-2xl border border-[#e3e8f0] bg-white shadow-[0_1px_2px_rgba(10,40,90,0.05)] p-4">
-                    <p className="text-[14px] font-bold text-[#0a285a]" dir="auto">{score.courierName ?? t("delivery.sellerCarried")}</p>
-                    <p className="mt-1 flex items-center gap-2 text-[13px] text-[#536b8c]">
-                      <StarRow value={score.average} />
-                      <span>{t(score.count === 1 ? "delivery.scoreLineOne" : "delivery.scoreLine", { average: score.average.toFixed(1), count: score.count })}</span>
-                    </p>
-                    {/* The three parts (3.4.4), from the ratings that gave them. */}
-                    {RATING_PARTS.some(part => score.parts[part] !== null) ? (
-                      <dl className="mt-2 grid grid-cols-3 gap-2 text-[12px]">
-                        {RATING_PARTS.map(part => (
-                          <div key={part}>
-                            <dt className="ink-muted">{t(PART_LABEL[part])}</dt>
-                            <dd className="font-bold text-[#0a285a]"><bdi dir="ltr">{score.parts[part] === null ? "—" : score.parts[part]!.toFixed(1)}</bdi></dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              {data.recent.some(row => row.comment) ? (
-                <>
-                  <h3 className="mt-6 text-[14px] font-bold text-[#0a285a]">{t("delivery.recentHeading")}</h3>
-                  <ul className="mt-2 space-y-2">
-                    {data.recent.filter(row => row.comment).map((row, index) => (
-                      <li key={index} className="rounded-xl border border-[#e1e7ef] bg-white px-4 py-3">
-                        <p className="flex flex-wrap items-center gap-2 text-[12px] text-[#536b8c]">
-                          <StarRow value={row.rating} />
-                          <span>{formatDate(row.createdAt)}</span>
-                          {row.vendorName ? <span dir="auto">· {row.vendorName}</span> : null}
-                        </p>
-                        <p dir="auto" className="mt-1 text-[14px] leading-6 text-[#3d5376]">{row.comment}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-            </>
-          );
-        }}
-      </QueryGate>
-    </section>
   );
 }

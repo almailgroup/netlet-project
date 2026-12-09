@@ -242,12 +242,13 @@ async function startSession(
    * to vendor only for vendor.netlet.net"): on a portal's address a session
    * starts only for somebody who belongs there (`portalSideFor`) — NetLet's
    * administrators and a granted employee on the admin one, a store's team
-   * and a delivery company's people on the vendor one — whichever door they
-   * came through, before any cookie is set. Anybody else is refused there.
+   * on the vendor one, a delivery company's people on the delivery one —
+   * whichever door they came through, before any cookie is set. Anybody else
+   * is refused there.
    */
   const here = portalOfHost(hostOf(ctx.req), portalDomain(process.env.PORTAL_DOMAIN));
   if (here && portalSideFor(await resolveActor(user)) !== here.side) {
-    throw here.side === "admin" ? portalAdminsOnly : portalVendorsOnly;
+    throw here.side === "admin" ? portalAdminsOnly : here.side === "delivery" ? portalDeliveryOnly : portalVendorsOnly;
   }
   /*
    * **NetLet's administrators never sign in on the shop's website, on the
@@ -375,6 +376,7 @@ const portalAdminsOnly = new TRPCError({ code: "FORBIDDEN", message: "auth.porta
 const adminSignsInOnPortal = new TRPCError({ code: "FORBIDDEN", message: "auth.adminSignsInOnPortal" });
 
 const portalVendorsOnly = new TRPCError({ code: "FORBIDDEN", message: "auth.portalVendorsOnly" });
+const portalDeliveryOnly = new TRPCError({ code: "FORBIDDEN", message: "auth.portalDeliveryOnly" });
 
 
 /**

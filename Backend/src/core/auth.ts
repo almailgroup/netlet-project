@@ -19,6 +19,7 @@ import type { User } from "../../database/schema.js";
 import { getUserById } from "../services/db.js";
 import { browserOnShop, gateAdminRights, startDeviceLookup, type AdminDeviceClaim } from "../services/adminDevices.js";
 import { ENV } from "./env.js";
+import type { PortalSide } from "../../../Shared/portal.js";
 
 const ISSUER = "netlet";
 const AUDIENCE = "netlet-web";
@@ -77,7 +78,9 @@ export async function verifySession(token: string | undefined): Promise<number |
 const PASS_AUDIENCE = "netlet-portal-pass";
 export const PORTAL_PASS_MS = 60 * 1000;
 
-export type PortalPass = { userId: number; side: "admin" | "vendor"; remember: boolean; id: string };
+export type PortalPass = { userId: number; side: PortalSide; remember: boolean; id: string };
+
+const PASS_SIDES: readonly string[] = ["admin", "vendor", "delivery"] satisfies readonly PortalSide[];
 
 export async function signPortalPass(userId: number, side: PortalPass["side"], remember: boolean): Promise<string> {
   return new SignJWT({ sub: String(userId), side, remember })
@@ -96,8 +99,8 @@ export async function verifyPortalPass(token: string): Promise<PortalPass | null
     const { payload } = await jwtVerify(token, secretKey(), { issuer: ISSUER, audience: PASS_AUDIENCE });
     const userId = Number(payload.sub);
     const side = payload.side;
-    if (!Number.isInteger(userId) || userId <= 0 || (side !== "admin" && side !== "vendor") || typeof payload.jti !== "string") return null;
-    return { userId, side, remember: payload.remember !== false, id: payload.jti };
+    if (!Number.isInteger(userId) || userId <= 0 || typeof side !== "string" || !PASS_SIDES.includes(side) || typeof payload.jti !== "string") return null;
+    return { userId, side: side as PortalSide, remember: payload.remember !== false, id: payload.jti };
   } catch {
     return null;
   }

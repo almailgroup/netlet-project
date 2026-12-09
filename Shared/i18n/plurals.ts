@@ -403,6 +403,22 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
     param: "count",
     ar: { two: "قطعتان", many: "{count} قطعة", other: "{count} قطعة" },
   },
+  /* NetLet Delivery's day. */
+  "driver.cashOrders": {
+    param: "count",
+    en: { one: "From 1 order" },
+    ar: { one: "من طلب واحد", two: "من طلبين", many: "من {count} طلباً", other: "من {count} طلب" },
+  },
+  "driver.goCollect": {
+    param: "count",
+    en: { one: "1 parcel is waiting to be collected" },
+    ar: { one: "طرد واحد بانتظار الاستلام", two: "طردان بانتظار الاستلام", many: "{count} طرداً بانتظار الاستلام", other: "{count} طرد بانتظار الاستلام" },
+  },
+  "driver.others": {
+    param: "count",
+    en: { one: "1 more parcel is with another driver in your company." },
+    ar: { one: "طرد آخر مع سائق آخر في شركتك.", two: "طردان آخران مع سائقين آخرين في شركتك.", many: "{count} طرداً آخر مع سائقين آخرين في شركتك.", other: "{count} طرد آخر مع سائقين آخرين في شركتك." },
+  },
   "dispatch.truncated": {
     param: "count",
     ar: {

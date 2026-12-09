@@ -12,6 +12,7 @@ describe("the portal's own addresses", () => {
     // A portal's own address typed into the setting is still the shop's domain.
     expect(portalDomain("admin.netlet.net")).toBe("netlet.net");
     expect(portalDomain("https://vendor.netlet.net/orders")).toBe("netlet.net");
+    expect(portalDomain("delivery.netlet.net")).toBe("netlet.net");
   });
 
   it("knows which portal an address is, and nothing else", () => {
@@ -26,6 +27,8 @@ describe("the portal's own addresses", () => {
   it("knows a portal by its own name when the setting was never made", () => {
     expect(portalOfHost("admin.netlet.net", null)).toEqual({ side: "admin", domain: "netlet.net" });
     expect(portalOfHost("vendor.netlet.net.", null)).toEqual({ side: "vendor", domain: "netlet.net" });
+    expect(portalOfHost("delivery.netlet.net", null)).toEqual({ side: "delivery", domain: "netlet.net" });
+    expect(portalOfHost("delivery.localhost", null)).toEqual({ side: "delivery", domain: "localhost" });
     expect(portalOfHost("admin.localhost", null)).toEqual({ side: "admin", domain: "localhost" });
     expect(portalOfHost("netlet.net", null)).toBeNull();
     expect(portalOfHost("www.netlet.net", null)).toBeNull();
@@ -82,6 +85,7 @@ describe("the portal's own addresses", () => {
 
   it("builds a portal's full address for a page", () => {
     expect(portalUrl("vendor", "netlet.net", "/admin/orders")).toBe("https://vendor.netlet.net/orders");
+    expect(portalUrl("delivery", "netlet.net", "/admin/dispatch/scan")).toBe("https://delivery.netlet.net/dispatch/scan");
     expect(portalUrl("admin", "netlet.net", "/admin")).toBe("https://admin.netlet.net/");
     expect(portalUrl("admin", "netlet.net", "/admin/people?q=a#top")).toBe("https://admin.netlet.net/people?q=a#top");
   });
@@ -90,7 +94,8 @@ describe("the portal's own addresses", () => {
     expect(portalSideFor({ kind: "admin", userId: 1 })).toBe("admin");
     expect(portalSideFor({ kind: "customer", userId: 2, grants: ["vendor.setCommission"] })).toBe("admin");
     expect(portalSideFor({ kind: "vendor", userId: 3, vendorId: 1, role: "staff" })).toBe("vendor");
-    expect(portalSideFor({ kind: "courier", userId: 4, courierId: 1 })).toBe("vendor");
+    /* A delivery company's people moved off the vendor portal to their own. */
+    expect(portalSideFor({ kind: "courier", userId: 4, courierId: 1 })).toBe("delivery");
     expect(portalSideFor({ kind: "customer", userId: 5 })).toBeNull();
     expect(portalSideFor(null)).toBeNull();
   });

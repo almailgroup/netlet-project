@@ -165,23 +165,26 @@ domain list, `SITE_URL`, `ALLOWED_ORIGINS` and the app's address.
 
 ### The portal's own addresses
 
-**The portal is `admin.netlet.net` for NetLet's staff and `vendor.netlet.net`
-for the stores and the delivery companies**, on the owner's word. It is the
+**The portal is `admin.netlet.net` for NetLet's staff, `vendor.netlet.net`
+for the stores and `delivery.netlet.net` (NetLet Delivery) for the delivery
+companies' drivers**, on the owner's word. It is the
 same deployment answering three names; one setting switches it on, and it must
 be the last step, because a portal link pointing at a name that does not answer
 yet is a dead link in every email. In this order:
 
-1. **Settings → Domains → Add**: `admin.netlet.net` and `vendor.netlet.net`,
-   both on Production (not a redirect).
-2. **At the DNS provider**: a `CNAME` for `admin` and one for `vendor`, each
-   with the value Vercel shows beside the domain. Wait until both read
-   "Valid Configuration"; the certificate follows by itself.
+1. **Settings → Domains → Add**: `admin.netlet.net`, `vendor.netlet.net` and
+   `delivery.netlet.net`, all on Production (not a redirect).
+2. **At the DNS provider**: a `CNAME` for `admin`, one for `vendor` and one for
+   `delivery`, each with the value Vercel shows beside the domain. Wait until
+   each reads "Valid Configuration"; the certificate follows by itself.
 3. **Supabase → Authentication → URL Configuration → Redirect URLs**: add
-   `https://admin.netlet.net/**` and `https://vendor.netlet.net/**`, so a reset
+   `https://admin.netlet.net/**`, `https://vendor.netlet.net/**` and
+   `https://delivery.netlet.net/**`, so a reset
    or confirmation mail asked for on a portal comes back to that portal's
    sign-in (`linkLanding`).
 4. **Google Cloud → the Maps browser key**, if it is restricted to websites:
-   `https://admin.netlet.net/*` and `https://vendor.netlet.net/*`. (MapKit's
+   `https://admin.netlet.net/*`, `https://vendor.netlet.net/*` and
+   `https://delivery.netlet.net/*`. (MapKit's
    token and reCAPTCHA are not used on the portal's pages.)
 5. Optional: **Settings → Environment Variables**: `PORTAL_DOMAIN` =
    `netlet.net`, on Production, then **Redeploy**. Unset, the portals hang from
@@ -189,14 +192,18 @@ yet is a dead link in every email. In this order:
    `netlet.net`; set it only if the shop is ever served from an address the
    portals do not hang from.
 
-`admin.netlet.net` and `vendor.netlet.net` open the portal — signed out, its own
+`admin.netlet.net`, `vendor.netlet.net` and `delivery.netlet.net` open the portal — signed out, its own
 sign-in — as soon as they answer: the address itself says it is a portal.
 **The shop has no portal of its own**: `netlet.net/admin` is "Page not found",
 and the shop's ways in (the account page, the account menu, `/sell`, a notice)
 go to the portal's address, signed in. Each portal signs in only its own
-people — administrators on `admin.`, a store's team and a delivery company's
-people on `vendor.` — and an administrator or a store's team signing in on
-`netlet.net` gets their portal in a new tab, already signed in. On a preview
+people — administrators on `admin.`, a store's team on `vendor.`, a delivery
+company's drivers on `delivery.` — and anybody of them signing in on
+`netlet.net` gets their portal in a new tab, already signed in. **Until
+`delivery.netlet.net` answers, a driver has no portal to sign in to**: the
+vendor portal now refuses drivers, and the QR a shopper shows at the door
+points at `delivery.netlet.net`. So add the domain before, or with, the deploy
+that carries NetLet Delivery. On a preview
 deployment, whose `admin.` name does not exist, the portal is not reachable;
 on a laptop it is `admin.localhost` and `vendor.localhost`. Both portals tell
 search engines to stay away. The AI

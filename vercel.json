@@ -28,7 +28,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ]
     },
@@ -68,7 +68,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ]
     },
@@ -78,7 +78,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ]
     },
@@ -88,7 +88,7 @@
       "missing": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ]
     },
@@ -129,7 +129,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^(admin|vendor)\\..+$"
+          "value": "^(admin|vendor|delivery)\\..+$"
         }
       ],
       "headers": [

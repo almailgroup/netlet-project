@@ -1216,7 +1216,7 @@ function resolve(path: string, rawInput: unknown): unknown {
     case "dispatch.me":
       return { kind: "vendor" as const };
     case "dispatch.board":
-      return { parcels: [], truncated: false };
+      return { parcels: [], truncated: false, attemptsOpen: false };
     case "dispatch.waiting":
       return 0;
     case "dispatch.couriers.list":
@@ -1236,6 +1236,9 @@ function resolve(path: string, rawInput: unknown): unknown {
     /* No shopper holds a code in the demo, so nothing it is shown is one. */
     case "dispatch.handover":
       throw new Error("dispatch.scanUnknown");
+    /* The demo is a store's manager, never a driver at a door (0096). */
+    case "dispatch.attempt":
+      throw new Error("attempt.driversOnly");
     case "dispatch.claims.respond":
     case "dispatch.claims.decide":
       return { success: true } as const;

@@ -34,6 +34,7 @@ describe("where a link in Supabase's mail comes back to", () => {
     vi.stubEnv("PORTAL_DOMAIN", "netlet.net");
     expect(linkLanding("https://vendor.netlet.net")).toBe("https://vendor.netlet.net/signin");
     expect(linkLanding("https://admin.netlet.net")).toBe("https://admin.netlet.net/signin");
+    expect(linkLanding("https://delivery.netlet.net")).toBe("https://delivery.netlet.net/signin");
   });
 
   it("is what it always was otherwise, whatever address asked", () => {

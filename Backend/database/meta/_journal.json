@@ -673,6 +673,13 @@
       "when": 1796760308085,
       "tag": "0095_auto_purchase",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796801079754,
+      "tag": "0096_delivery_attempts",
+      "breakpoints": true
     }
   ]
 }

@@ -72,7 +72,8 @@ export function AccountMenu() {
 
   /* Cached hard and asked only when signed in: the same read the account page's Selling section makes. */
   const me = trpc.inventory.me.useQuery(undefined, { enabled: isAuthenticated, staleTime: 10 * 60 * 1000, retry: false });
-  const portal: MessageKey | null = me.data?.kind === "admin" || adminHeldBack(me.data) ? "header.menuAdmin" : me.data?.kind === "vendor" ? "header.menuSeller" : null;
+  /* A delivery company's driver is offered NetLet Delivery, never "Sell on NetLet". */
+  const portal: MessageKey | null = me.data?.kind === "admin" || adminHeldBack(me.data) ? "header.menuAdmin" : me.data?.kind === "vendor" ? "header.menuSeller" : me.data?.kind === "courier" ? "header.menuDelivery" : null;
   /* Above the early returns, with every other hook (`hookOrder.test.ts`). */
   const signals = useAccountSignals();
   const door = usePortalDoor();

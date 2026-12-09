@@ -14,7 +14,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { COOKIE_NAME } from "../../../Shared/const.js";
-import { staffGrants, users, vendorMembers, vendors } from "../../database/schema.js";
+import { courierMembers, couriers, staffGrants, users, vendorMembers, vendors } from "../../database/schema.js";
 import type { TrpcContext } from "../core/context.js";
 import type { User } from "../../database/schema.js";
 
@@ -79,6 +79,15 @@ async function storeOwner() {
   return user;
 }
 
+/** A delivery company's driver: a login on a company, nothing else. */
+async function driver() {
+  const user = await account();
+  serial += 1;
+  const [company] = await db.insert(couriers).values({ name: `Couriers ${serial}` }).returning();
+  await db.insert(courierMembers).values({ courierId: company.id, userId: user.id });
+  return user;
+}
+
 /** Signs in on `host` asking for a pass, and returns the answer. */
 async function signInAt(host: string, user: User, remember = true) {
   return appRouter.createCaller(contextAt(host)).auth.login({ email: user.email!, password: PASSWORD, remember, portal: true });
@@ -96,6 +105,13 @@ describe("the shop hands a sign-in on to the portal", () => {
 
     const shopper = await account();
     expect((await signInAt("netlet.net", shopper)).portal).toBeNull();
+  });
+
+  it("hands a delivery company's driver a pass for delivery.<domain>, never vendor.<domain>", async () => {
+    vi.stubEnv("PORTAL_DOMAIN", "netlet.net");
+    const answer = await signInAt("netlet.net", await driver());
+    expect(answer.portal?.side).toBe("delivery");
+    expect(answer.portal?.url).toMatch(/^https:\/\/delivery\.netlet\.net\/signin\?next=%2Fadmin#pass=/);
   });
 
   it("hands a store's owner a pass for vendor.<domain>", async () => {
@@ -146,6 +162,21 @@ describe("the portal spends a pass", () => {
     }
     // Not spent by those refusals: its own portal still takes it.
     expect((await appRouter.createCaller(contextAt("admin.netlet.net")).auth.portalHandoff({ pass })).id).toBe(admin.id);
+  });
+
+  /* A driver's pass is spent on the delivery portal, the address a driver on
+     another portal is moved to (`MoveToPortal`), and nowhere else. */
+  it("signs a driver in on the delivery portal, and only there", async () => {
+    vi.stubEnv("PORTAL_DOMAIN", "netlet.net");
+    const courier = await driver();
+    const pass = passIn((await signInAt("netlet.net", courier)).portal.url);
+    for (const host of ["vendor.netlet.net", "admin.netlet.net"]) {
+      await expect(appRouter.createCaller(contextAt(host)).auth.portalHandoff({ pass })).rejects.toThrow("auth.portalPassRefused");
+    }
+    expect((await appRouter.createCaller(contextAt("delivery.netlet.net")).auth.portalHandoff({ pass })).id).toBe(courier.id);
+    /* And a driver still on the vendor portal is handed one for theirs. */
+    const moved = await appRouter.createCaller(contextAt("vendor.netlet.net", courier)).auth.portalPass({ next: "/admin/dispatch" });
+    expect(moved.url).toMatch(/^https:\/\/delivery\.netlet\.net\/signin\?next=%2Fadmin%2Fdispatch#pass=/);
   });
 
   it("works on a portal address when the setting was never made", async () => {
@@ -206,8 +237,9 @@ describe("the portal spends a pass", () => {
 /*
  * Each portal's sign-in is its own, on the owner's word: on admin.<domain> a
  * session starts only for NetLet's administrators, on vendor.<domain> only for
- * a store's or a delivery company's people, whatever door they come through
- * (`startSession`) — and a refusal sets no cookie.
+ * a store's people and on delivery.<domain> only for a delivery company's,
+ * whatever door they come through (`startSession`) — and a refusal sets no
+ * cookie.
  */
 describe("each portal's sign-in is its own", () => {
   const signIn = (host: string, user: User, cookies: Cookie[] = []) =>
@@ -237,6 +269,21 @@ describe("each portal's sign-in is its own", () => {
       await expect(signIn("vendor.netlet.net", user, refused)).rejects.toThrow("auth.portalVendorsOnly");
       expect(refused).toEqual([]);
     }
+  });
+
+  it("delivery.<domain> signs in a delivery company's people and nobody else", async () => {
+    vi.stubEnv("PORTAL_DOMAIN", "netlet.net");
+    const courier = await driver();
+    const cookies: Cookie[] = [];
+    expect((await signIn("delivery.netlet.net", courier, cookies)).id).toBe(courier.id);
+    expect(cookies.map(cookie => cookie.name)).toEqual([COOKIE_NAME]);
+    for (const user of [await account("admin"), await storeOwner(), await account()]) {
+      const refused: Cookie[] = [];
+      await expect(signIn("delivery.netlet.net", user, refused)).rejects.toThrow("auth.portalDeliveryOnly");
+      expect(refused).toEqual([]);
+    }
+    /* And the vendor portal is the stores' alone now. */
+    await expect(signIn("vendor.netlet.net", courier)).rejects.toThrow("auth.portalVendorsOnly");
   });
 
   it("holds with no setting made, and the shop signs in everybody", async () => {

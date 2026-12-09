@@ -58,6 +58,7 @@ import {
 import { kuwaitDay } from "../../../Shared/kuwaitDay.js";
 import { shopperCancelState, type CancelRefusal } from "../../../Shared/commerce/orderCancel.js";
 import { stepsForOrder, type OrderTrack } from "../../../Shared/commerce/orderTracking.js";
+import { lastAttemptsForShopper } from "./deliveryAttempts.js";
 import { isDeliverySpeed, speedForLine } from "../../../Shared/commerce/deliverySpeed.js";
 import { mayMoveLine } from "../../../Shared/commerce/netletFulfilment.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
@@ -2253,7 +2254,7 @@ export async function orderStepsFor(
     }
   }
 
-  return stepsForOrder(order, lines.map(line => {
+  const track = stepsForOrder(order, lines.map(line => {
     const store = line.vendorId === null ? undefined : vendorSpeeds.get(line.vendorId);
     const fast = line.deliveryChoice === "fast";
     const speed = fast
@@ -2276,6 +2277,17 @@ export async function orderStepsFor(
       speed,
     };
   }));
+  /* A parcel still on its way says the last time the driver could not hand it
+     over (0096): the reason in NetLet's words and when, never the driver's
+     note. Asked only when something is on its way. */
+  const orderId = lines[0]?.orderId;
+  if (orderId !== undefined && track.parcels.some(parcel => parcel.step === "onTheWay")) {
+    const last = await lastAttemptsForShopper(orderId);
+    for (const parcel of track.parcels) {
+      if (parcel.step === "onTheWay") parcel.attempt = last.get(parcel.key) ?? null;
+    }
+  }
+  return track;
 }
 
 /**

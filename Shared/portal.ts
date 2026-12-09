@@ -1,7 +1,9 @@
 /**
- * The portal's own addresses: `admin.<domain>` for NetLet's staff and
- * `vendor.<domain>` for the stores and the delivery companies, on the owner's
- * word. Pure, so the browser, the server's emails and the tests read one rule.
+ * The portal's own addresses, each on the owner's word: `admin.<domain>` for
+ * NetLet's staff, `vendor.<domain>` for the stores and `delivery.<domain>` for
+ * the delivery companies' people ("a delivery page for the delivery person's.
+ * Called delivery.netlet.net"). Pure, so the browser, the server's emails and
+ * the tests read one rule.
  *
  * The app keeps its one route table, where every portal page lives under
  * `/admin`; on a portal address the address bar simply leaves that prefix off
@@ -17,7 +19,7 @@
  */
 import type { Actor } from "./inventory/permissions.js";
 
-export type PortalSide = "admin" | "vendor";
+export type PortalSide = "admin" | "vendor" | "delivery";
 
 /**
  * Paths a portal address keeps as they are rather than reading them as the
@@ -41,7 +43,7 @@ const kept = (path: string) => KEPT.some(rule => rule.test(path));
  * not a host name reads as off.
  */
 export function portalDomain(raw: string | null | undefined): string | null {
-  const host = (raw ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^(www|admin|vendor)\./, "");
+  const host = (raw ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^(www|admin|vendor|delivery)\./, "");
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : null;
 }
 
@@ -57,9 +59,10 @@ export function domainOfShopHost(hostname: string): string | null {
   return portalDomain(host);
 }
 
-/* `admin.` or `vendor.` in front of a host name: `localhost` counts, since a
-   browser answers `admin.localhost` itself and that is how it is tried. */
-const PORTAL_HOST = /^(admin|vendor)\.((?:[a-z0-9-]+\.)*[a-z0-9-]+)$/;
+/* `admin.`, `vendor.` or `delivery.` in front of a host name: `localhost`
+   counts, since a browser answers `admin.localhost` itself and that is how it
+   is tried. */
+const PORTAL_HOST = /^(admin|vendor|delivery)\.((?:[a-z0-9-]+\.)*[a-z0-9-]+)$/;
 
 /**
  * Which portal an address is, and the domain it hangs from — or null for the
@@ -126,13 +129,15 @@ export function portalUrl(side: PortalSide, domain: string, address: string): st
 
 /**
  * Which portal somebody belongs on: NetLet's administrators and an employee
- * holding a grant on the admin one; a store's team and a delivery company's
- * people on the vendor one. An ordinary shopper belongs on neither.
+ * holding a grant on the admin one; a store's team on the vendor one; a
+ * delivery company's people on the delivery one, on the owner's choice
+ * ("Move drivers there"). An ordinary shopper belongs on none.
  */
 export function portalSideFor(actor: Actor | null | undefined): PortalSide | null {
   if (!actor) return null;
   if (actor.kind === "admin") return "admin";
-  if (actor.kind === "vendor" || actor.kind === "courier") return "vendor";
+  if (actor.kind === "vendor") return "vendor";
+  if (actor.kind === "courier") return "delivery";
   /* Rights held back on a device not authorised still belong on the admin
      portal: that is where the device is authorised. */
   return actor.grants?.length || actor.adminLocked ? "admin" : null;
