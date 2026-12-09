@@ -95,6 +95,7 @@ fun HomeScreen(go: Go) {
                 if (shelves.deals.isNotEmpty()) item(key = "deals") { TabbedShelf(app.t("rail.deals.title"), shelves.deals, go) { go.tab(Tab.DEALS) } }
                 if (shelves.trending.isNotEmpty()) item(key = "trending") { TabbedShelf(app.t("rail.trending.title"), shelves.trending, go) }
                 if (shelves.bestsellers.isNotEmpty()) item(key = "best") { TabbedShelf(app.t("rail.bestsellers.title"), shelves.bestsellers, go, ranked = true) }
+                if (app.viewed.ids.isNotEmpty()) item(key = "viewed") { PreviouslyViewed(go) }
                 if (shelves.newest.isNotEmpty()) item(key = "newest") { TabbedShelf(app.t("rail.newest.title"), shelves.newest, go) { go.department("all") } }
             }
             else -> item(key = "loading") {
@@ -105,6 +106,36 @@ fun HomeScreen(go: Go) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Previously viewed: this phone's own history read back by id, so the cards
+ * carry today's price and photo, drawn from one product (it is this shopper's
+ * own list), with "Manage history" opening the account's page. It is read as
+ * the page appears, so a product opened from the shelf joins it on the next
+ * visit and not under the finger.
+ */
+@Composable
+private fun PreviouslyViewed(go: Go) {
+    val app = LocalApp.current
+    val wanted = remember { app.viewed.ids }
+    var products by remember { mutableStateOf<List<Product>>(emptyList()) }
+    LaunchedEffect(app.language) {
+        products = runCatching {
+            com.netlet.marketplace.ui.account.historyInOrder(
+                wanted,
+                app.client.call(com.netlet.marketplace.net.MoreAccountApi.productsByIds, com.netlet.marketplace.net.MoreAccountApi.Ids(wanted, app.language.code)),
+            )
+        }.getOrElse { failure -> if (failure is kotlinx.coroutines.CancellationException) throw failure else products }
+    }
+    // A product taken off the history goes from the shelf at once.
+    val shown = products.filter { it.id in app.viewed.ids }
+    if (shown.isNotEmpty()) {
+        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ShelfTitle(app.t("rail.viewed.title"), { go.history() }, viewAllKey = "history.manage")
+            ProductStrip(shown, go)
         }
     }
 }

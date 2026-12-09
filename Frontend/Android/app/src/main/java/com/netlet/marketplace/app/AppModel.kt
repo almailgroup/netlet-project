@@ -37,6 +37,8 @@ class AppModel(
     val cart = CartModel(client, prefs, scope)
     val home = HomeModel(client)
     val saved = SavedModel(client, prefs)
+    /** What this phone opened lately: Previously viewed and the browsing history. */
+    val viewed = ViewedModel(prefs)
     val session = SessionModel(client, cart, saved)
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
 

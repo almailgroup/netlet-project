@@ -120,6 +120,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("address.book")) { go.addresses() }
             AccountRow(app.t("support.section"), count = supportUnread.takeIf { it > 0 }?.let { app.t("support.newReply") }) { go.help() }
             AccountRow(app.t("account.sectionPreferences")) { go.preferences() }
+            AccountRow(app.t("history.title")) { go.history() }
             AccountRow(app.t("account.sectionProfile"), last = true) { go.profileDetails() }
         }
         LanguageCard()

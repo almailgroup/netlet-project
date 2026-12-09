@@ -157,6 +157,13 @@ class RecordingsDecodeTest {
     }
 
     /** A product's reviews decode with their summary, and every one is a verified purchase. */
+    /** The history reads back in the phone's own order, newest first, and leaves out what the shop no longer answers for. */
+    @Test fun theHistoryReadsBackInThePhonesOrder() {
+        val found = decode(com.netlet.marketplace.net.MoreAccountApi.productsByIds)
+        val shown = com.netlet.marketplace.ui.account.historyInOrder(listOf("8", "gone", "216", "10"), found)
+        assertEquals(listOf("8", "216", "10"), shown.map { it.id })
+    }
+
     @Test fun theProductReviewsRecordingDecodes() {
         val page = decode(com.netlet.marketplace.net.ReviewApi.forProduct)
         assertEquals(1, page.total)

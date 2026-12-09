@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.CartModel
+import com.netlet.marketplace.app.ViewedModel
 import com.netlet.marketplace.core.Language
 import com.netlet.marketplace.ui.NetLetApp
 import org.junit.Rule
@@ -45,16 +46,20 @@ class ShopScreensTest {
      */
     @get:Rule val compose = createComposeRule(effectContext = kotlinx.coroutines.test.StandardTestDispatcher())
 
-    private fun model(language: Language, withBag: Boolean = false, variant: String? = null): AppModel {
+    private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList()): AppModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE)
         prefs.edit().clear().putString(AppModel.LANGUAGE_KEY, language.code).apply()
         if (withBag) prefs.edit().putString(CartModel.KEY, "demo-bag").apply()
+        if (viewed.isNotEmpty()) {
+            val now = System.currentTimeMillis()
+            prefs.edit().putString(ViewedModel.KEY, viewed.mapIndexed { index, id -> "{\"id\":\"$id\",\"at\":${now - index * 60_000}}" }.joinToString(",", "[", "]")).apply()
+        }
         return NetLetApplication.makeModel(context, demo = true, variant = variant)
     }
 
-    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, waitText: ((AppModel) -> String)? = null) {
-        val app = model(language, withBag, variant)
+    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), waitText: ((AppModel) -> String)? = null) {
+        val app = model(language, withBag, variant, viewed)
         compose.setContent { NetLetApp(app, start) }
         try {
             compose.waitUntilAtLeastOneExists(hasText(waitText?.invoke(app) ?: app.t(waitFor), substring = true), timeoutMillis = 20_000)
@@ -186,6 +191,29 @@ class ShopScreensTest {
     @Test fun frequentEn() = shoot("27-frequent", Language.EN, "frequent", "frequent.suggestTitle", variant = "shopper")
 
     @Test fun frequentAr() = shoot("27-frequent", Language.AR, "frequent", "frequent.suggestTitle", variant = "shopper")
+
+    /** The by-id recording's four products, as though this phone had opened them. */
+    private val opened = listOf("216", "10", "223", "8")
+
+    @Test fun historyEn() = shoot("29-history", Language.EN, "history", "history.intro", viewed = opened, waitText = { it.t("cart.chooseAll") })
+
+    @Test fun historyAr() = shoot("29-history", Language.AR, "history", "history.intro", viewed = opened, waitText = { it.t("cart.chooseAll") })
+
+    @Test fun historyEmptyEn() = shoot("29-history-empty", Language.EN, "history", "history.empty")
+
+    /** The home page with this phone's history: Previously viewed and its way to manage it. */
+    @Test fun previouslyViewedEn() = previouslyViewed(Language.EN)
+
+    @Test fun previouslyViewedAr() = previouslyViewed(Language.AR)
+
+    private fun previouslyViewed(language: Language) {
+        val app = model(language, viewed = opened)
+        compose.setContent { NetLetApp(app, "home") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("history.manage")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("history.manage"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/30-previously-viewed-${language.code}.png")
+    }
 
     /**
      * Swipes the page in short steps until the words sit in its top part.

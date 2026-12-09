@@ -92,6 +92,9 @@ fun ProductScreen(go: Go, handle: String) {
         }
     }
     LaunchedEffect(handle, language) { load() }
+    // An opening is remembered by the product's id once it has been found (the web's product page).
+    val found = (state as? LoadState.Loaded)?.data?.id
+    LaunchedEffect(found) { found?.let { app.viewed.remember(it) } }
     Column(Modifier.fillMaxSize().background(Brand.ground)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) { BackChevron { go.back() } }
         when (val current = state) {

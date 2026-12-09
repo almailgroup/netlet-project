@@ -14809,8 +14809,8 @@ run's time** — about half a minute a screen in each language — so the job's
 limit grows with them: the push of the address screens finished 0s inside
 the old 40 minutes, and a run that times out uploads nothing, so it was 60 —
 and 75 once the after-sales sheets were added, the run before them having
-finished in 54 — then 90, and 110 once a run took 83 of them (28 minutes of
-tests, 54 of pictures). **A picture of the phone's home screen is a crash**, and its
+finished in 54 — then 90, 110 once a run took 83 of them (28 minutes of
+tests, 54 of pictures), and 140 now. **A picture of the phone's home screen is a crash**, and its
 report is on the Mac, not in the test log: after every run the job prints
 NetLet's crash reports from `~/Library/Logs/DiagnosticReports` — the reason
 and the faulting thread with file and line — which is what named the portal
@@ -15250,6 +15250,18 @@ Android app yet: the product page's "Add to Frequently bought" and "Notify
 me" for a sold-out item. `ChoiceCircle` (`ui/components/Choice.kt`) is the
 cart's circle, its word ("All") part of the press. The account pages share
 one `Card`; each file had a private copy.
+
+**Browsing history is the phone's, as on the web and the iPhone**
+(`ViewedModel`, `lib/recentlyViewed.ts` rule for rule on its own cases: the
+product page records an opening by the product's id once it is found, newest
+first and once, at most `MOST` (24), for `DAYS` (90), kept under the web's key
+and never sent to be stored). The home page's Previously viewed follows
+Bestsellers, read back by id as the page appears (`historyInOrder`, the
+phone's order, a product the shop no longer shows left out) with "Manage
+history"; the account's Browsing history (`HistoryScreen`, after Preferences)
+takes one product off by its cross after a question, and several by the
+circles and Delete (n), every one chosen being "Clear your browsing history?".
+A history the shop could not read back says so, never "nothing yet".
 
 **A product's page carries its reviews** (`ProductReviews.kt`, the web's
 `ProductReviews`): the average large with bare stars, "N ratings · N

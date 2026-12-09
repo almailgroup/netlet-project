@@ -1733,6 +1733,11 @@ themselves): clean but for one shift, below.
     the photo count read "3 / 1" on the Arabic page (isolated now, with a
     test), and a screen test that ran out of memory because Compose's
     scroll-to never settles under the tests' dispatcher (they swipe now).
+204. **NetLet for Android: browsing history.** What this phone opened, kept
+    on the phone by the web's own rule (newest first, once, at most 24, for
+    90 days): Previously viewed on the home page with "Manage history", and
+    Browsing history under Preferences, taking one product off by its cross
+    or several by the circles and Delete (n), each after a question.
 
 ## Night of 18–19 November 2026
 

@@ -147,13 +147,13 @@ fun SavingBadge(percent: Int, modifier: Modifier = Modifier) {
 
 /** A shelf's heading, with "View all" at its end where there is more. */
 @Composable
-fun ShelfTitle(title: String, onViewAll: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+fun ShelfTitle(title: String, onViewAll: (() -> Unit)? = null, modifier: Modifier = Modifier, viewAllKey: String = "home.viewAll") {
     val app = LocalApp.current
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = inter(20.sp, 700, Brand.ink), modifier = Modifier.weight(1f))
         if (onViewAll != null) {
             Text(
-                app.t("home.viewAll"),
+                app.t(viewAllKey),
                 style = inter(14.sp, 600, Brand.navy),
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onViewAll).padding(horizontal = 8.dp, vertical = 12.dp),
             )
