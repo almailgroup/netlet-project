@@ -1940,6 +1940,59 @@ class ShopScreensTest {
 
     @Test fun returnsPolicyAr() = returnsPolicy(Language.AR)
 
+    /**
+     * The help centre, signed in: a damaged item answered from the order —
+     * the issue, the order, the answer and its act — the return asked for on
+     * Confirm, then a person handed what was done.
+     */
+    private fun helpCentre(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "help-centre") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("help.issuesTitle")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/127-help-centre-${language.code}.png")
+        compose.onAllNodesWithText(app.t("help.issue.damaged"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("NL-20261019-GNVRV", substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("NL-20261019-GNVRV", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val confirm = app.t("help.offer.confirmReturn")
+        compose.waitUntilAtLeastOneExists(hasText(confirm), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("help.fromOrder"))[0].assertExists()
+        swipeUntilNearTop(app.t("help.fromOrder"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/128-help-answer-${language.code}.png")
+        compose.onAllNodesWithText(confirm)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("help.result.approved"), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("orderHelp.toPerson"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orderHelp.personWill")), timeoutMillis = 20_000)
+    }
+
+    @Test fun helpCentreEn() = helpCentre(Language.EN)
+
+    @Test fun helpCentreAr() = helpCentre(Language.AR)
+
+    /**
+     * Signed out: finding an order says each missing box under it with the
+     * press, then answers with the order's state; an answer opens on its words
+     * and the return window the shop keeps.
+     */
+    @Test fun helpCentreFindsAnOrderSignedOut() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "help-centre") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("help.lookupButton")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("help.lookupButton"))
+        compose.onAllNodesWithText(app.t("help.lookupButton"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("help.lookupReferenceRequired")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("auth.emailRequired"))[0].assertExists()
+        compose.onAllNodesWithContentDescription(app.t("help.lookupReference"))[0].performTextInput("NL-20261019-GNVRV")
+        compose.onAllNodesWithContentDescription(app.t("help.lookupEmail"))[0].performTextInput("noura@example.com")
+        compose.onAllNodesWithText(app.t("help.lookupButton"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.linePending"), substring = true), timeoutMillis = 20_000)
+        assertEquals("the sentences leave with the fix", 0, compose.onAllNodesWithText(app.t("help.lookupReferenceRequired")).fetchSemanticsNodes().size)
+        swipeUntilComposed(app.t("help.q.returns"))
+        compose.onAllNodesWithText(app.t("help.q.returns"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("returnsPage.title"), substring = true), timeoutMillis = 10_000)
+    }
+
     /** Creating an account says a code comes next and what continuing agrees to; the terms open over the form. */
     @Test fun signUpSaysWhatItAgreesToAndOpensTheTerms() {
         val app = model(Language.EN)

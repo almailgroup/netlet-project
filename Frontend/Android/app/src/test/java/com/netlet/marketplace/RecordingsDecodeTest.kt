@@ -6,6 +6,7 @@ import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.MoreAccountApi
 import com.netlet.marketplace.core.Language
+import com.netlet.marketplace.core.Reference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
@@ -519,6 +520,31 @@ class RecordingsDecodeTest {
         assertEquals("accepted", decode(api.reviewDocument))
         decode(api.requestMore)
         decode(api.reject)
+    }
+
+    /** The help centre: answers to an issue (one asking which item), a return and a conversation handed to a person, an order found by its number, a change's quote. */
+    @Test fun theHelpCentresRecordingsDecode() {
+        val api = com.netlet.marketplace.net.SelfHelpApi
+        val damaged = decode(api.selfHelp)
+        assertEquals("return", damaged.offers.single().kind)
+        assertEquals(listOf("refund", "exchange"), damaged.offers.single().returnKinds)
+        val picking = decode(api.selfHelp, "demo.support.selfHelp.picking.json")
+        assertTrue("asks which item first", picking.picksItem)
+        val late = decode(api.selfHelp, "demo.support.selfHelp.late.json")
+        assertEquals(listOf("open", "cancelOrder"), late.offers.map { it.kind })
+        assertEquals("help.late.onTime", late.say.first().key)
+        assertEquals("Thu 10 Dec", late.say.first().words["date"])
+        assertEquals("approved", decode(com.netlet.marketplace.net.AfterSalesApi.requestReturn).status)
+        assertTrue(decode(api.open).id > 0)
+        val found = decode(api.lookupOrder)!!
+        assertEquals("NL-20261019-GNVRV", found.reference)
+        assertTrue(found.lines.isNotEmpty())
+        val quote = decode(api.changeQuote)
+        assertTrue("less is owed once an item comes out", quote.owedAfter < quote.owedBefore)
+        decode(api.change)
+        val help = Reference.read(ApplicationProvider.getApplicationContext<Context>().assets).help
+        assertEquals(listOf("orders", "delivery", "returns", "account", "selling"), help.groups.map { it.id })
+        assertEquals("/returns", help.groups.flatMap { it.entries }.first { it.id == "returns" }.link?.href)
     }
 
     /** The applicant's side: an application handed back for more papers, its papers and the contract, and each answer. */

@@ -1,0 +1,50 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "say": [
+          {
+            "key": "help.late.onTime",
+            "params": {
+              "date": "Thu 10 Dec"
+            }
+          },
+          {
+            "key": "help.late.canCancel"
+          }
+        ],
+        "offers": [
+          {
+            "kind": "open",
+            "panel": "track",
+            "lineId": null
+          },
+          {
+            "kind": "cancelOrder"
+          }
+        ],
+        "person": "offer",
+        "items": [
+          {
+            "id": 40088,
+            "title": "Full cream milk 1L",
+            "variant": null,
+            "photo": "/subcategories/grocery-dairy.webp",
+            "fulfilment": "preparing",
+            "variantId": 34,
+            "quantity": 2
+          },
+          {
+            "id": 40089,
+            "title": "Arabic bread, 6 loaves",
+            "variant": null,
+            "photo": "/subcategories/grocery-bakery.webp",
+            "fulfilment": "preparing",
+            "variantId": 37,
+            "quantity": 2
+          }
+        ]
+      }
+    }
+  }
+}

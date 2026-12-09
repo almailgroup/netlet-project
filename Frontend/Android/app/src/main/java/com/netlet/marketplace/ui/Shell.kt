@@ -103,6 +103,7 @@ class Go(private val nav: NavHostController) {
     fun wallet() = nav.navigate("wallet")
     fun returns() = nav.navigate("returns")
     fun help() = nav.navigate("help")
+    fun helpCentre() = nav.navigate("help-centre")
     /** The shop's guides, and one by its address. */
     fun guides() = nav.navigate("guides")
     /** One of the three documents: `terms`, `privacy` or `sellers`. */
@@ -155,6 +156,7 @@ class Go(private val nav: NavHostController) {
             com.netlet.marketplace.model.AppLink.AutoPurchase -> autoPurchases()
             com.netlet.marketplace.model.AppLink.Affiliate -> affiliate()
             com.netlet.marketplace.model.AppLink.Help -> help()
+            com.netlet.marketplace.model.AppLink.HelpCentre -> helpCentre()
             com.netlet.marketplace.model.AppLink.Guides -> guides()
             is com.netlet.marketplace.model.AppLink.Guide -> guide(link.slug)
             is com.netlet.marketplace.model.AppLink.Legal -> legal(link.document)
@@ -174,7 +176,7 @@ class Go(private val nav: NavHostController) {
 val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
 
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "guides", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate", "sell", "returns-policy")
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "guides", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate", "sell", "returns-policy", "help-centre")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -218,6 +220,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("wallet") { com.netlet.marketplace.ui.account.WalletScreen(go) }
                 composable("returns") { com.netlet.marketplace.ui.account.ReturnsScreen(go) }
                 composable("help") { com.netlet.marketplace.ui.account.HelpScreen(go) }
+                composable("help-centre") { com.netlet.marketplace.ui.account.HelpCentreScreen(go) }
                 composable("guides") { com.netlet.marketplace.ui.account.GuidesScreen(go) }
                 composable("legal/{doc}", listOf(navArgument("doc") { type = NavType.StringType })) { entry ->
                     com.netlet.marketplace.ui.account.LegalScreen(go, entry.arguments?.getString("doc").orEmpty())

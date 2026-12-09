@@ -34,6 +34,9 @@ sealed class AppLink {
     data object AutoPurchase : AppLink()
     data object Affiliate : AppLink()
     data object Help : AppLink()
+
+    /** The help centre (`/help`): what happened answered from the order, finding an order, the answers. */
+    data object HelpCentre : AppLink()
     data object Guides : AppLink()
     data class Guide(val slug: String) : AppLink()
     data class Invoice(val number: String) : AppLink()
@@ -87,7 +90,7 @@ sealed class AppLink {
                 first == "search" -> Search(query["q"].orEmpty())
                 first == "saved" -> Saved
                 first == "checkout" -> Checkout
-                first == "help" -> Help
+                first == "help" -> HelpCentre
                 first == "returns" -> ReturnsPolicy
                 first == "terms" -> Legal("terms")
                 first == "privacy" -> Legal("privacy")

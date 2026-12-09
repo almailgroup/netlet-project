@@ -2281,6 +2281,35 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 267 — Android: the help centre
+
+- The Android app has the help centre now (the website's `/help`, the
+  iPhone's): **"What do you need help with?"** — eight issues as tiles, each
+  with its own drawn picture. Choosing one asks which order (and which item,
+  where it is about one), then answers from that order's own facts, the same
+  answer the website and the iPhone give.
+- **What would settle it is done right there, on Confirm**: a return or an
+  exchange (with the reason chosen), cancelling the order or one item (the
+  item's cancel says what the driver will collect after, and is sent at that
+  figure), or buying it again. "Not now" puts a card away, and what happened
+  replaces it.
+- **A person is always one press away**, and is handed the issue, the item
+  and everything that was done, so the shopper never says it twice; the
+  conversation then opens in Help from NetLet.
+- **Find an order** by its number and email works signed out; each missing
+  box is said under it with the press, and only the server's "no such order"
+  is said as one — a request that failed says it failed.
+- How to reach a person (a message in the app, WhatsApp, the phone), the
+  answers to what people ask most (the return window read live), and the
+  guides follow.
+- Links to `/help` open it, and the terms, the returns policy, the guides and
+  the account's "Help and information" lead to it.
+- Tests: the help centre's rules on the iPhone's cases, the handover always
+  writing its nulls, the recordings (made off a local server: an answer that
+  asks which item, a late order's, a return asked for and a conversation
+  handed over), the links, and pictures of the issues and an answer in both
+  languages, with a return confirmed and a person reached.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

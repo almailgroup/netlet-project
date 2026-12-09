@@ -16422,6 +16422,26 @@ test presses a link in a sentence with `performFirstLinkClick`** on the node
 holding that sentence: a page can carry the same words elsewhere as a plain
 row, which has no link.
 
+**The help centre is the iPhone's** (`HelpCentre.kt`, the iPhone's
+`HelpCentreView` and `IssueCentre`; `SelfHelpAnswer`, `HelpOffer` and
+`HelpIssues` in `model/SelfHelp.kt`; `SelfHelpApi`). The issues are
+`rules.json`'s `afterSales.help.issues` as tiles, each picture drawn on a
+Canvas (no icon library in the app); an issue about an order asks which (the
+latest ten), and `support.selfHelp` answers — or asks which item first
+(`picksItem`). An act is a card done on Confirm through the order's own call
+(`orders.requestReturn`, `orders.cancel`, `orders.changeQuote` then
+`orders.change` at the quoted figure, `orders.buyAgain` or one line by its
+variant, `CartModel.add(variantId)`); a panel opens the order. **A person is
+handed the issue, the item and every act** (`support.open`'s `handover`,
+built by hand by `SelfHelpApi.openInput`: its `issue` and `lineId` are
+nullable, not optional, and the client's JSON leaves a null out). Finding an
+order (`help.lookupOrder`) works signed out, its problems said under its boxes
+with the press, and only the server's null is "no order". The answers are
+`content.json`'s `help` (`Reference.help`), the return window read live.
+`/help` is the help centre (`AppLink.HelpCentre`) and `/account/help` stays
+Help from NetLet. The ask box (NetLet AI through the gateway) is not in the
+app yet, there being no chat client on Android.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

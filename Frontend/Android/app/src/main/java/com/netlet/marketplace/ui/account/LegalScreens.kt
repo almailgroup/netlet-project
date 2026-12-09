@@ -66,7 +66,7 @@ fun LegalScreen(go: Go, document: String) {
         LegalContentView(document)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
             Text(app.t("legal.questions"), style = inter(14.sp, 400, Brand.body))
-            OnwardRow(app.t("legal.goToHelp")) { go.help() }
+            OnwardRow(app.t("legal.goToHelp")) { go.helpCentre() }
             if (document == "sellers") {
                 OnwardRow(app.t("footer.sellWithUs")) { go.sell() }
                 OnwardRow(app.t("footer.terms")) { go.legal("terms") }
@@ -168,7 +168,7 @@ fun ReturnsPolicyScreen(go: Go) {
         PolicyRows(app, decided, days)
         Text(app.t("shipping.returns.title"), style = inter(19.sp, 700, Brand.ink), modifier = Modifier.padding(top = 6.dp).semantics { heading() })
         PolicyRows(app, after, days)
-        OnwardRow("${app.t("returnsPage.questions")} ${app.t("support.section")}") { go.help() }
+        OnwardRow("${app.t("returnsPage.questions")} ${app.t("support.section")}") { go.helpCentre() }
     }
 }
 

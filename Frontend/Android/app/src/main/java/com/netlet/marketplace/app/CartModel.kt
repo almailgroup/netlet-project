@@ -72,8 +72,11 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
     }
 
     /** Puts `quantity` of a variant in the bag, making the bag if there is none. */
-    suspend fun add(variant: ProductVariant, quantity: Int = 1): Result<Unit> = change {
-        val line = Api.CartLine(variant.id, quantity)
+    suspend fun add(variant: ProductVariant, quantity: Int = 1): Result<Unit> = add(variant.id, quantity)
+
+    /** The same, by the variant's id alone: an order's line bought again from the help centre. */
+    suspend fun add(variantId: String, quantity: Int = 1): Result<Unit> = change {
+        val line = Api.CartLine(variantId, quantity)
         val id = cartId
         val answer = if (id == null) null else client.call(Api.addToCart, Api.CartAdd(id, listOf(line)))
         answer ?: client.call(Api.createCart, Api.CartCreate(listOf(line)))

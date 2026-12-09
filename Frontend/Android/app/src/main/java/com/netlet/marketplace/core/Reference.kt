@@ -117,7 +117,14 @@ data class SharedRules(
 data class OrderWindows(val claimWindowDays: Int = 7)
 
 @Serializable
-data class AfterSalesRules(val warranty: WarrantyRules = WarrantyRules())
+data class AfterSalesRules(val warranty: WarrantyRules = WarrantyRules(), val help: HelpRules = HelpRules())
+
+/** The help centre's issues, in their order, and those that are about one item (`HELP_ISSUES`, `ITEM_ISSUES`). */
+@Serializable
+data class HelpRules(
+    val issues: List<String> = listOf("late", "damaged", "wrong", "return", "exchange", "warranty", "payment", "account"),
+    val itemIssues: List<String> = listOf("damaged", "wrong", "return", "exchange", "warranty"),
+)
 
 @Serializable
 data class WarrantyRules(
@@ -199,6 +206,8 @@ class Reference(
     val occasions: List<com.netlet.marketplace.model.CalendarOccasion> = emptyList(),
     /** The terms, the privacy policy and the seller agreement (`content.json`'s `legal`). */
     val legal: com.netlet.marketplace.model.LegalContent = com.netlet.marketplace.model.LegalContent(),
+    /** The help page's answers, grouped (`content.json`'s `help`). */
+    val help: com.netlet.marketplace.model.HelpContent = com.netlet.marketplace.model.HelpContent(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -241,6 +250,10 @@ class Reference(
                     val block = json.parseToJsonElement(text("content.json")).jsonObject["legal"]!!
                     json.decodeFromJsonElement(com.netlet.marketplace.model.LegalContent.serializer(), block)
                 }.getOrDefault(com.netlet.marketplace.model.LegalContent()),
+                help = runCatching {
+                    val block = json.parseToJsonElement(text("content.json")).jsonObject["help"]!!
+                    json.decodeFromJsonElement(com.netlet.marketplace.model.HelpContent.serializer(), block)
+                }.getOrDefault(com.netlet.marketplace.model.HelpContent()),
             )
         }
     }

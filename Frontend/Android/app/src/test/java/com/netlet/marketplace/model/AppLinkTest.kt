@@ -51,6 +51,8 @@ class AppLinkTest {
         assertEquals(AppLink.Legal("sellers"), parse("/seller-agreement"))
         assertEquals(AppLink.ReturnsPolicy, parse("/returns"))
         assertEquals(AppLink.Sell, parse("/sell"))
+        assertEquals("the help centre is the web's /help", AppLink.HelpCentre, parse("/help"))
+        assertEquals("Help from NetLet stays the account's", AppLink.Help, parse("/account/help"))
         assertEquals("the account's returns are still the shopper's list", AppLink.Returns, parse("/account/returns"))
     }
 

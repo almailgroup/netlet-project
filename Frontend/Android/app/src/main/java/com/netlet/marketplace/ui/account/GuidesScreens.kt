@@ -94,7 +94,7 @@ fun GuidesScreen(go: Go) {
                     Column(Card, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(app.t("guides.empty"), style = inter(17.sp, 700, Brand.ink))
                         Text(app.t("guides.emptyNote"), style = inter(14.sp, 400, Brand.body))
-                        NavyButton(app.t("support.section")) { go.help() }
+                        NavyButton(app.t("support.section")) { go.helpCentre() }
                     }
                 } else {
                     for ((title, cards) in groups) {
@@ -190,7 +190,7 @@ fun GuideScreen(go: Go, slug: String) {
                 } else {
                     GuideContentView(guide)
                     OutlineButton(app.t("guides.all"), Modifier.fillMaxWidth()) { go.guides() }
-                    OutlineButton(app.t("guides.stillStuck"), Modifier.fillMaxWidth()) { go.help() }
+                    OutlineButton(app.t("guides.stillStuck"), Modifier.fillMaxWidth()) { go.helpCentre() }
                 }
             }
             is LoadState.Failed -> LoadFailed(current.error) { scope.launch { load() } }

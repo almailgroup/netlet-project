@@ -1,0 +1,44 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "say": [
+          {
+            "key": "help.pickItem"
+          }
+        ],
+        "offers": [],
+        "person": "offer",
+        "items": [
+          {
+            "id": 40068,
+            "title": "Full cream milk 1L",
+            "variant": null,
+            "photo": "/subcategories/grocery-dairy.webp",
+            "fulfilment": "delivered",
+            "variantId": 34,
+            "quantity": 2
+          },
+          {
+            "id": 40069,
+            "title": "Free-range eggs, 30",
+            "variant": null,
+            "photo": "/subcategories/grocery-dairy.webp",
+            "fulfilment": "delivered",
+            "variantId": 36,
+            "quantity": 1
+          },
+          {
+            "id": 40070,
+            "title": "Arabic bread, 6 loaves",
+            "variant": null,
+            "photo": "/subcategories/grocery-bakery.webp",
+            "fulfilment": "delivered",
+            "variantId": 37,
+            "quantity": 2
+          }
+        ]
+      }
+    }
+  }
+}
