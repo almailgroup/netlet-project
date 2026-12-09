@@ -1,0 +1,70 @@
+package com.netlet.marketplace.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** The page a link names, the iPhone's `Route.from(link:)` case for case. */
+class AppLinkTest {
+    private fun parse(link: String) = AppLink.parse(link) { it == "grocery" }
+
+    @Test fun theTabsFirstScreens() {
+        assertEquals(AppLink.Tab("home"), parse("/"))
+        assertEquals(AppLink.Tab("cart"), parse("/cart"))
+        assertEquals(AppLink.Tab("categories"), parse("/categories"))
+        assertEquals(AppLink.Tab("profile"), parse("/account"))
+        assertEquals(AppLink.Tab("deals"), parse("/category/all?offer=1"))
+    }
+
+    @Test fun theShopsPages() {
+        assertEquals(AppLink.Product("smart-watch"), parse("/products/smart-watch"))
+        assertEquals(AppLink.Department("electronics"), parse("/category/electronics"))
+        assertEquals(AppLink.Department("electronics", "mobile-phones"), parse("/category/electronics?sub=mobile-phones"))
+        assertEquals(AppLink.Department(null), parse("/category/all"))
+        assertEquals(AppLink.Search("lamp"), parse("/category/electronics?q=lamp"))
+        assertEquals(AppLink.Search("brass lamp"), parse("/search?q=brass%20lamp"))
+        assertEquals(AppLink.Guides, parse("/guides"))
+        assertEquals(AppLink.Guide("how-to-return-an-item"), parse("/guides/how-to-return-an-item"))
+        assertEquals(AppLink.Saved, parse("/saved?tab=wishlists"))
+    }
+
+    @Test fun aDepartmentTheShopDoesNotShowIsTheWholeShop() {
+        assertEquals(AppLink.Department(null), parse("/category/grocery"))
+    }
+
+    @Test fun theAccountsPagesAndTheirOldAddresses() {
+        assertEquals(AppLink.Order("NL-20261019-GNVRV"), parse("/account/orders?order=NL-20261019-GNVRV"))
+        assertEquals(AppLink.Orders, parse("/account/orders"))
+        assertEquals(AppLink.Returns, parse("/account/orders?view=returns"))
+        assertEquals(AppLink.Profile, parse("/account/security"))
+        assertEquals(AppLink.Wallet, parse("/account/rewards"))
+        assertEquals(AppLink.PriceRequests, parse("/account/offers"))
+        assertEquals(AppLink.Help, parse("/account/help"))
+        assertEquals(AppLink.Notices, parse("/account/notifications"))
+        assertEquals(AppLink.Portal("/admin"), parse("/account/selling"))
+    }
+
+    @Test fun aLinkIsReadHoweverItIsWritten() {
+        assertEquals(AppLink.Order("NL-20261019-GNVRV"), parse("netlet:///account/orders?order=NL-20261019-GNVRV"))
+        assertEquals(AppLink.Guide("how-to-return-an-item"), parse("https://netlet.net/guides/how-to-return-an-item#top"))
+        assertEquals(AppLink.Product("café"), parse("/products/caf%C3%A9"))
+        assertEquals(AppLink.Search("a+b"), parse("/search?q=a+b"))
+    }
+
+    @Test fun thePortalKeepsItsAddressAndQuery() {
+        assertEquals(AppLink.Portal("/admin/orders?view=toDo"), parse("/admin/orders?view=toDo"))
+        assertEquals(AppLink.Portal("/admin"), parse("/admin/"))
+    }
+
+    @Test fun invoices() {
+        assertEquals(AppLink.Invoice("INV-2026-000001"), parse("/invoices/INV-2026-000001"))
+        assertEquals(AppLink.VerifyInvoice("INV-2026-000001", "AB12"), parse("/invoices/verify/INV-2026-000001?code=AB12"))
+    }
+
+    @Test fun aLinkTheAppHasNoPageForGoesNowhere() {
+        assertNull(parse("/stores/acme"))
+        assertNull(parse("/account/unknown"))
+        assertNull(parse("mailto:help@netlet.net"))
+        assertNull(parse(""))
+    }
+}

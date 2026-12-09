@@ -201,6 +201,9 @@ class Reference(
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
 
+    /** A department the shop does not show (Grocery, waiting for NetLet Groceries): its address is the whole shop. */
+    fun hiddenFromShop(slug: String): Boolean = departments.any { it.slug == slug && !it.shop }
+
     fun department(slug: String?): Department? = departments.firstOrNull { it.slug == slug }
 
     /** The department a product's type names, by its English name as the server sends it. */

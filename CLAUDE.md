@@ -16346,6 +16346,18 @@ own) for a store's people alone, drawn only when it has any, read only. **A
 published guide's editor has View on the shop** (`guides.viewOnShop`),
 opening `guide/<slug>`.
 
+**Android reads every link through one reader** (`model/AppLink.kt`,
+`AppLink.parse`, the iPhone's `Route.from(link:)` case for case, and
+`Go.open`): a path, `netlet:///…` or `https://netlet.net/…`, its query and
+the old addresses a notice may still carry (`/account/security`,
+`/account/rewards`), with a department the shop does not show read as the
+whole shop (`Reference.hiddenFromShop`). A link the app has no page for goes
+nowhere. **A `netlet://` link opens its page**: the manifest's intent filter
+was there and nothing read it; `MainActivity` hands the link to
+`AppModel.pendingLink` as it launches (not when a closed app is restored) and
+from `onNewIntent`, and `NetLetApp` opens it once drawn. The notices inbox
+uses the same reader (it knew four kinds of link).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

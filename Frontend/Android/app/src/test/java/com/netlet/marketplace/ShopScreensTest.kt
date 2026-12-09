@@ -1504,6 +1504,28 @@ class ShopScreensTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("membership.buyTitle")).fetchSemanticsNodes().isEmpty() }
     }
 
+    /** A `netlet://` link handed to the app from outside opens its page once the app is drawn. */
+    @Test fun aNetletLinkOpensItsPage() {
+        val app = model(Language.EN, variant = "shopper")
+        app.pendingLink = "netlet:///account/orders?order=NL-20261001-J7MWY"
+        compose.setContent { NetLetApp(app) }
+        compose.waitUntilAtLeastOneExists(hasText("USB-C charger 65W"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("NL-20261001-J7MWY")[0].assertExists()
+        assertEquals(null, app.pendingLink)
+    }
+
+    /** A notice opens the page it names, through the one link reader. */
+    @Test fun aNoticeOpensItsPage() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "notices") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("notices.title")), timeoutMillis = 20_000)
+        // The store's answer to a price request links to /account/offers, the shopper's price requests.
+        val answered = androidx.compose.ui.test.hasClickAction() and hasText("Acme Electronics", substring = true)
+        compose.waitUntilAtLeastOneExists(answered, timeoutMillis = 20_000)
+        compose.onAllNodes(answered)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("offers.mine")), timeoutMillis = 20_000)
+    }
+
     /**
      * An order's warranty: the claim already filed with where it stands and
      * Withdraw, and Warranty under the item a claim may be filed on, whose

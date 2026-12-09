@@ -1,0 +1,118 @@
+package com.netlet.marketplace.model
+
+import java.net.URLDecoder
+
+/**
+ * The page a link on the site names — a notice's, an answer's, a `netlet://`
+ * link from outside — or null for one the app has no page for (the iPhone's
+ * `Route.from(link:)`). Nothing opens a browser: a link the app cannot draw
+ * goes nowhere.
+ */
+sealed class AppLink {
+    /** A tab's own first screen — the web's `/`, `/account`, `/cart`, `/categories` and the Deals page. */
+    data class Tab(val name: String) : AppLink()
+    data class Product(val handle: String) : AppLink()
+    /** A department, or the whole shop with none; and one of its subcategories. */
+    data class Department(val slug: String?, val sub: String? = null) : AppLink()
+    data class Search(val query: String) : AppLink()
+    data object Orders : AppLink()
+    data class Order(val reference: String) : AppLink()
+    data object Returns : AppLink()
+    data object Checkout : AppLink()
+    data object Saved : AppLink()
+    data object Addresses : AppLink()
+    data object Notices : AppLink()
+    data object Profile : AppLink()
+    data object Preferences : AppLink()
+    data object History : AppLink()
+    data object Wallet : AppLink()
+    data object Frequent : AppLink()
+    data object PriceRequests : AppLink()
+    data object Subscriptions : AppLink()
+    data object AutoPurchase : AppLink()
+    data object Affiliate : AppLink()
+    data object Help : AppLink()
+    data object Guides : AppLink()
+    data class Guide(val slug: String) : AppLink()
+    data class Invoice(val number: String) : AppLink()
+    data class VerifyInvoice(val number: String, val code: String) : AppLink()
+    /** A page of the seller and admin portal, by its web address (`/admin/...`). */
+    data class Portal(val path: String) : AppLink()
+
+    companion object {
+        /**
+         * Reads a link however it is written — `/account/orders?order=…`,
+         * `netlet:///account/orders?order=…`, `https://netlet.net/…`.
+         * [hidden] says which departments the shop does not show (Grocery,
+         * waiting for NetLet Groceries), whose address is the whole shop.
+         */
+        fun parse(link: String, hidden: (String) -> Boolean = { false }): AppLink? {
+            val raw = link.trim()
+            if (raw.isEmpty()) return null
+            val afterScheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*").find(raw)?.let { raw.substring(it.range.last + 1) } ?: raw
+            val withoutFragment = afterScheme.substringBefore('#')
+            val path = withoutFragment.substringBefore('?').ifEmpty { "/" }
+            val rawQuery = withoutFragment.substringAfter('?', "")
+            if (!path.startsWith("/")) return null
+            val segments = path.split('/').filter { it.isNotEmpty() }.map { decode(it) }
+            val query = rawQuery.split('&').filter { it.isNotEmpty() }.associate { pair ->
+                decode(pair.substringBefore('=')) to decode(pair.substringAfter('=', ""))
+            }
+            val first = segments.firstOrNull()
+            val count = segments.size
+            return when {
+                first == null -> Tab("home")
+                first == "cart" && count == 1 -> Tab("cart")
+                first == "categories" && count == 1 -> Tab("categories")
+                first == "products" && count == 2 -> Product(segments[1])
+                first == "category" && count == 2 -> {
+                    val slug = segments[1].takeUnless { it == "all" || hidden(it) }
+                    val words = query["q"].orEmpty()
+                    when {
+                        words.isNotEmpty() -> Search(words)
+                        slug == null && query["offer"] == "1" && query["occasion"] == null -> Tab("deals")
+                        slug != null && !query["sub"].isNullOrEmpty() -> Department(slug, query["sub"])
+                        else -> Department(slug)
+                    }
+                }
+                first == "search" -> Search(query["q"].orEmpty())
+                first == "saved" -> Saved
+                first == "checkout" -> Checkout
+                first == "help" -> Help
+                first == "guides" && count == 1 -> Guides
+                first == "guides" && count == 2 -> Guide(segments[1])
+                first == "invoices" && count == 3 && segments[1] == "verify" -> VerifyInvoice(segments[2], query["code"].orEmpty())
+                first == "invoices" && count == 2 -> Invoice(segments[1])
+                first == "admin" -> Portal(path.trimEnd('/').ifEmpty { "/admin" } + (rawQuery.takeIf { it.isNotEmpty() }?.let { "?$it" } ?: ""))
+                first == "account" && count == 1 -> Tab("profile")
+                first == "account" -> account(segments[1], query)
+                else -> null
+            }
+        }
+
+        private fun account(section: String, query: Map<String, String>): AppLink? = when (section) {
+            "orders" -> query["order"]?.takeIf { it.isNotEmpty() }?.let(::Order)
+                ?: if (query["view"] == "returns") Returns else Orders
+            "returns" -> Returns
+            "frequent" -> Frequent
+            // Account security went into "Your profile"; a notice sent before still links to its old address.
+            "details", "security" -> Profile
+            "addresses" -> Addresses
+            "preferences" -> Preferences
+            "history" -> History
+            "notifications" -> Notices
+            "wishlists" -> Saved
+            "offers" -> PriceRequests
+            "help" -> Help
+            // NetLet points are the Wallet; a notice sent before still links to the old address.
+            "wallet", "rewards" -> Wallet
+            "affiliate" -> Affiliate
+            "subscriptions" -> Subscriptions
+            "auto-purchase" -> AutoPurchase
+            "selling" -> Portal("/admin")
+            else -> null
+        }
+
+        private fun decode(text: String): String = runCatching { URLDecoder.decode(text.replace("+", "%2B"), "UTF-8") }.getOrDefault(text)
+    }
+}

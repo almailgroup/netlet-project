@@ -124,6 +124,38 @@ class Go(private val nav: NavHostController) {
     }
     fun back() = nav.popBackStack()
 
+    /** The page a link names (`AppLink.parse`): a notice's, an answer's, or a `netlet://` link from outside. */
+    fun open(link: com.netlet.marketplace.model.AppLink) {
+        when (link) {
+            is com.netlet.marketplace.model.AppLink.Tab -> tab(Tab.entries.firstOrNull { it.route == link.name } ?: Tab.HOME)
+            is com.netlet.marketplace.model.AppLink.Product -> product(link.handle)
+            is com.netlet.marketplace.model.AppLink.Department -> department(link.slug ?: "all", link.sub)
+            is com.netlet.marketplace.model.AppLink.Search -> search(link.query.ifEmpty { null })
+            com.netlet.marketplace.model.AppLink.Orders -> orders()
+            is com.netlet.marketplace.model.AppLink.Order -> order(link.reference)
+            com.netlet.marketplace.model.AppLink.Returns -> returns()
+            com.netlet.marketplace.model.AppLink.Checkout -> checkout()
+            com.netlet.marketplace.model.AppLink.Saved -> saved()
+            com.netlet.marketplace.model.AppLink.Addresses -> addresses()
+            com.netlet.marketplace.model.AppLink.Notices -> notices()
+            com.netlet.marketplace.model.AppLink.Profile -> profileDetails()
+            com.netlet.marketplace.model.AppLink.Preferences -> preferences()
+            com.netlet.marketplace.model.AppLink.History -> history()
+            com.netlet.marketplace.model.AppLink.Wallet -> wallet()
+            com.netlet.marketplace.model.AppLink.Frequent -> frequent()
+            com.netlet.marketplace.model.AppLink.PriceRequests -> priceRequests()
+            com.netlet.marketplace.model.AppLink.Subscriptions -> subscriptions()
+            com.netlet.marketplace.model.AppLink.AutoPurchase -> autoPurchases()
+            com.netlet.marketplace.model.AppLink.Affiliate -> affiliate()
+            com.netlet.marketplace.model.AppLink.Help -> help()
+            com.netlet.marketplace.model.AppLink.Guides -> guides()
+            is com.netlet.marketplace.model.AppLink.Guide -> guide(link.slug)
+            is com.netlet.marketplace.model.AppLink.Invoice -> invoice(link.number)
+            is com.netlet.marketplace.model.AppLink.VerifyInvoice -> verifyInvoice(link.number, link.code)
+            is com.netlet.marketplace.model.AppLink.Portal -> portal(link.path)
+        }
+    }
+
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
 }
 
@@ -148,6 +180,12 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
         }
         // The member's code follows whoever is signed in: read at sign-in, gone at sign-out.
         LaunchedEffect(app.session.user?.id) { app.refreshMemberCode(); app.refreshSeller() }
+        // A link handed to the app from outside (`netlet://…`) opens its page once the app is drawn.
+        LaunchedEffect(app.pendingLink) {
+            val link = app.pendingLink ?: return@LaunchedEffect
+            app.pendingLink = null
+            com.netlet.marketplace.model.AppLink.parse(link, app.reference::hiddenFromShop)?.let(go::open)
+        }
         CompositionLocalProvider(LocalGo provides go) { Box(Modifier.fillMaxSize().background(Brand.ground)) {
             NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
                 composable(Tab.HOME.route) { HomeScreen(go) }

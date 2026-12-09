@@ -2206,6 +2206,17 @@ those wait for the owner.
 - Tests for both; a screen test now knows the shop's guide page by what only
   it draws, since the editor's own step box carries the same words.
 
+### 263 — Android: one link reader for netlet:// links and notices
+
+- A `netlet://` link now opens its page in the Android app, whether it
+  starts the app or arrives while it runs; the manifest accepted the scheme
+  and nothing read it.
+- Notices open the page they name through the same reader, which knows every
+  page the app draws (the iPhone's list) — the inbox understood four kinds of
+  link before.
+- Tests for the reader on the iPhone's cases, a link opening an order and a
+  notice opening its page.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

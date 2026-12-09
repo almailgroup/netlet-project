@@ -122,7 +122,9 @@ class AppModel(
     }
 
     /** The toast at the top of the screen, under the header (the website's rule): one at a time, gone after a moment. */
-    var toastText by mutableStateOf<String?>(null)
+    /** A link handed to the app from outside (`netlet://…`), waiting for the app to open its page. */
+    var pendingLink by mutableStateOf<String?>(null)
+        var toastText by mutableStateOf<String?>(null)
         private set
     private var toastJob: kotlinx.coroutines.Job? = null
 

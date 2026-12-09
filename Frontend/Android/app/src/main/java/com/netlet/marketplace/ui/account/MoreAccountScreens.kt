@@ -246,16 +246,9 @@ fun AddressBookScreen(go: Go) {
     }
 }
 
-/** Where a notice's link leads in the app, when it leads anywhere the app draws. */
-private fun openNotice(go: Go, link: String?) {
-    val target = link ?: return
-    val reference = Regex("[?&]order=([^&]+)").find(target)?.groupValues?.get(1)
-    when {
-        reference != null -> go.order(java.net.URLDecoder.decode(reference, "UTF-8"))
-        target.startsWith("/account/orders") -> go.orders()
-        target.startsWith("/saved") -> go.saved()
-        target.startsWith("/products/") -> go.product(target.removePrefix("/products/").substringBefore('?'))
-    }
+/** Where a notice's link leads in the app, when it leads anywhere the app draws (`AppLink.parse`). */
+private fun openNotice(go: Go, link: String?, hidden: (String) -> Boolean) {
+    com.netlet.marketplace.model.AppLink.parse(link ?: return, hidden)?.let(go::open)
 }
 
 /**
@@ -285,7 +278,7 @@ fun NoticesScreen(go: Go) {
                 if (current.data.entries.isEmpty()) item { Text(app.t("notices.empty"), style = inter(15.sp, 400, Brand.body), modifier = Card) }
                 items(current.data.entries, key = { it.id }) { notice ->
                     Column(
-                        Card.clickable(enabled = notice.link != null) { openNotice(go, notice.link) },
+                        Card.clickable(enabled = notice.link != null) { openNotice(go, notice.link, app.reference::hiddenFromShop) },
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (!notice.read) Text(

@@ -1,5 +1,6 @@
 package com.netlet.marketplace
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = (application as NetLetApplication).model
+        // A `netlet://` link that opened the app; a launch restored after it was closed does not open it again.
+        if (savedInstanceState == null) intent?.data?.toString()?.let { app.pendingLink = it }
         setContent { NetLetApp(app) }
+    }
+
+    /** A link opened while the app is already running. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.data?.toString()?.let { (application as NetLetApplication).model.pendingLink = it }
     }
 }
