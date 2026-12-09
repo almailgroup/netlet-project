@@ -98,7 +98,6 @@ export const en = {
   "dispatch.unknownParcel": "We could not find that parcel.",
   "dispatch.unknownCourier": "We could not find that delivery company.",
   "dispatch.courierSuspended": "That company is suspended, so it cannot be given work.",
-  "dispatch.needsName": "Give the company a name.",
   /* An address book, and a parcel per door (3.2.6). */
   "address.book": "Delivery addresses",
   "address.needsLabel": "Give this address a name you will recognise.",
@@ -182,6 +181,7 @@ export const en = {
   "admin.slugRequired": "A web address is required.",
   "admin.slugFormat": "Use lowercase letters, numbers and hyphens only.",
   "admin.emailTaken": "That email already has an account.",
+  "courier.detailsUnavailable": "A delivery company's details can be recorded once the database is updated. Its name, phone and email can be saved now.",
   "admin.invalidIban": "That IBAN's check digits do not add up.",
   "admin.invalidPhone": "Expected eight digits, optionally with +965.",
   "admin.invalidGovernorate": "Choose one of the six governorates.",
@@ -1671,7 +1671,6 @@ export const ar: Record<ShopMessageKey, string> = {
   "dispatch.unknownParcel": "لم نعثر على هذا الطرد.",
   "dispatch.unknownCourier": "لم نعثر على شركة التوصيل هذه.",
   "dispatch.courierSuspended": "هذه الشركة موقوفة، فلا يمكن إسناد عمل إليها.",
-  "dispatch.needsName": "امنح الشركة اسماً.",
   /* An address book, and a parcel per door (3.2.6). */
   "address.book": "عناوين التوصيل",
   "address.needsLabel": "امنح هذا العنوان اسماً تعرفه.",
@@ -1752,6 +1751,7 @@ export const ar: Record<ShopMessageKey, string> = {
   "admin.slugRequired": "العنوان على الويب مطلوب.",
   "admin.slugFormat": "استخدم حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط.",
   "admin.emailTaken": "هذا البريد له حساب بالفعل.",
+  "courier.detailsUnavailable": "يمكن تسجيل بيانات شركة التوصيل بعد تحديث قاعدة البيانات. يمكن حفظ اسمها وهاتفها وبريدها الآن.",
   "admin.invalidIban": "أرقام التحقق في هذا الآيبان غير صحيحة.",
   "admin.invalidPhone": "ثمانية أرقام، ويمكن أن تسبقها +965.",
   "admin.invalidGovernorate": "اختر إحدى المحافظات الست.",

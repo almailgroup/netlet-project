@@ -2606,6 +2606,36 @@ END $$;
 CREATE INDEX IF NOT EXISTS "delivery_attempts_order_idx" ON "delivery_attempts" USING btree ("order_id");
 CREATE INDEX IF NOT EXISTS "delivery_attempts_courier_created_idx" ON "delivery_attempts" USING btree ("courier_id","created_at");
 
+-- ===== 0097_couriers_details.sql =====
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "contact_name" varchar(120);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "address_line" varchar(300);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "governorate" varchar(40);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "commercial_registration" varchar(60);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "trade_licence" varchar(60);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "licence_expires_on" date;
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "areas" text[];
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "vehicles" text[];
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "work_days" text[];
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "works_from" time;
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "works_until" time;
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "collects_cash" boolean DEFAULT true NOT NULL;
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "cash_limit" numeric(12, 3);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "payout_iban" varchar(34);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "payout_account_name" varchar(160);
+ALTER TABLE "couriers" ADD COLUMN IF NOT EXISTS "notes" varchar(1000);
+DO $$ BEGIN
+  ALTER TABLE "couriers" ADD CONSTRAINT "couriers_vehicles_known" CHECK ("couriers"."vehicles" <@ ARRAY['bike','car','van','truck']::text[]);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE "couriers" ADD CONSTRAINT "couriers_areas_known" CHECK ("couriers"."areas" <@ ARRAY['capital','hawalli','farwaniya','ahmadi','jahra','mubarak-al-kabeer']::text[]);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE "couriers" ADD CONSTRAINT "couriers_work_days_known" CHECK ("couriers"."work_days" <@ ARRAY['sun','mon','tue','wed','thu','fri','sat']::text[]);
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 -- ===== seed: departments and the house vendor =====
 -- Mirrors `pnpm db:seed`. Safe to run again: both inserts skip a row that is
 -- already there, so re-running after adding a department disturbs nothing.
@@ -2657,6 +2687,6 @@ COMMIT;
 -- scroll to the end of what you pasted, and paste the file again in full.
 SELECT
   'bootstrap complete' AS status,
-  97 AS migrations_in_this_file,
+  98 AS migrations_in_this_file,
   (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public') AS tables,
   (SELECT count(*) FROM categories) AS departments;

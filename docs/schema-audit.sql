@@ -20,7 +20,7 @@
 -- If the editor shows a syntax error instead, the paste was cut short — this is
 -- one statement, so a partial paste can never report a clean bill.
 --
--- Checks 98 tables, 980 columns, 162 indexes, 222 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
+-- Checks 98 tables, 996 columns, 162 indexes, 222 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
 
 WITH
 expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
@@ -44,7 +44,7 @@ expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
   ('categories', 'created_at:nd,id:pnd,name:n,name_ar,parent_id,position:nd,slug:n', 'categories_slug_unique:u', ''),
   ('commission_proposals', 'created_at:nd,created_by,decided_at,decided_by,decision_note,fixed,id:pnd,percent,product_id,reason,status:nd,vendor_id:n', 'commission_proposals_open_unique:uw,commission_proposals_status_idx', 'created_by>users:n,decided_by>users:n,product_id>products:c,vendor_id>vendors:c'),
   ('courier_members', 'courier_id:n,created_at:nd,id:pnd,user_id:n', 'courier_members_unique:u,courier_members_user_idx', 'courier_id>couriers:c,user_id>users:c'),
-  ('couriers', 'contact_email,contact_phone,created_at:nd,id:pnd,name:n,name_ar,status:nd,updated_at:nd', 'couriers_status_idx', ''),
+  ('couriers', 'address_line,areas,cash_limit,collects_cash:nd,commercial_registration,contact_email,contact_name,contact_phone,created_at:nd,governorate,id:pnd,licence_expires_on,name:n,name_ar,notes,payout_account_name,payout_iban,status:nd,trade_licence,updated_at:nd,vehicles,work_days,works_from,works_until', 'couriers_status_idx', ''),
   ('customer_addresses', 'address_line:n,address_notes,apartment,area,avenue,block,building,contact_name,contact_phone,created_at:nd,floor,governorate,id:pnd,label:n,paci_number,pin,street,updated_at:nd,user_id:n', 'customer_addresses_user_idx', 'user_id>users:c'),
   ('customer_defaults', 'address_id,payment_method:nd,updated_at:nd,user_id:pn', '', 'address_id>customer_addresses:n,user_id>users:c'),
   ('customer_notification_preferences', 'created_at:nd,enabled:nd,id:pnd,kind:n,updated_at:nd,user_id:n', 'customer_notification_user_id_idx,customer_notification_user_kind_unique:u', 'user_id>users:c'),
@@ -285,7 +285,7 @@ SELECT area, object, finding FROM (
   SELECT * FROM security
   UNION ALL
   SELECT 10, 'result', 'everything',
-    CASE WHEN count(*) = 0 THEN 'complete — 98 tables, 980 columns, 162 indexes, 222 foreign keys, 21 enums, the drops and the seed all match'
+    CASE WHEN count(*) = 0 THEN 'complete — 98 tables, 996 columns, 162 indexes, 222 foreign keys, 21 enums, the drops and the seed all match'
       ELSE count(*) || ' problem' || CASE WHEN count(*) = 1 THEN '' ELSE 's' END || ' above: run docs/supabase-bootstrap.sql again, in full, then this again' END
   FROM problems
 ) AS report

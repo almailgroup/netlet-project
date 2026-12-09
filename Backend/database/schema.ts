@@ -40,6 +40,7 @@ import {
   serial,
   smallint,
   text,
+  time,
   timestamp,
   uniqueIndex,
   varchar,
@@ -1181,10 +1182,46 @@ export const couriers = pgTable(
     contactPhone: varchar("contact_phone", { length: 40 }),
     contactEmail: varchar("contact_email", { length: 320 }),
     status: varchar("status", { length: 20 }).notNull().default("active"),
+    /*
+     * The company's details (migration 0097, on the owner's word: "expand the
+     * options available for creating a delivery company"). All of them
+     * optional, as a store's are: a company recorded today whose papers come
+     * next week is a real case. `Shared/inventory/courierProfile.ts` is the rule.
+     */
+    /** The person NetLet deals with there. */
+    contactName: varchar("contact_name", { length: 120 }),
+    /** Its office or depot, and that office's governorate. */
+    addressLine: varchar("address_line", { length: 300 }),
+    governorate: varchar("governorate", { length: 40 }),
+    commercialRegistration: varchar("commercial_registration", { length: 60 }),
+    tradeLicence: varchar("trade_licence", { length: 60 }),
+    /** A Kuwaiti calendar day; the page warns once it has passed. */
+    licenceExpiresOn: date("licence_expires_on", { mode: "string" }),
+    /** The governorates it covers; null or empty is all six. */
+    areas: text("areas").array().$type<string[]>(),
+    /** What it drives: `VEHICLES` in `Shared/commerce/vehicle.ts`. */
+    vehicles: text("vehicles").array().$type<string[]>(),
+    /** The days it works, `sun` to `sat`, and its hours on them. */
+    workDays: text("work_days").array().$type<string[]>(),
+    worksFrom: time("works_from"),
+    worksUntil: time("works_until"),
+    /** Whether its drivers take cash at the door, and the most for one order. */
+    collectsCash: boolean("collects_cash").notNull().default(true),
+    cashLimit: numeric("cash_limit", { precision: 12, scale: 3 }),
+    /** Where NetLet would pay it, checked by mod-97 as a store's is. */
+    payoutIban: varchar("payout_iban", { length: 34 }),
+    payoutAccountName: varchar("payout_account_name", { length: 160 }),
+    /** NetLet's own notes, never shown to the company. */
+    notes: varchar("notes", { length: 1000 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
   },
-  table => [index("couriers_status_idx").on(table.status)]
+  table => [
+    index("couriers_status_idx").on(table.status),
+    check("couriers_vehicles_known", sql`${table.vehicles} <@ ARRAY['bike','car','van','truck']::text[]`),
+    check("couriers_areas_known", sql`${table.areas} <@ ARRAY['capital','hawalli','farwaniya','ahmadi','jahra','mubarak-al-kabeer']::text[]`),
+    check("couriers_work_days_known", sql`${table.workDays} <@ ARRAY['sun','mon','tue','wed','thu','fri','sat']::text[]`),
+  ]
 );
 
 /**

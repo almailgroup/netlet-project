@@ -1,0 +1,104 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "ready": true,
+        "companies": [
+          {
+            "id": 3,
+            "name": "Desert Express",
+            "nameAr": null,
+            "contactPhone": null,
+            "contactEmail": null,
+            "status": "suspended",
+            "contactName": null,
+            "addressLine": null,
+            "governorate": null,
+            "commercialRegistration": null,
+            "tradeLicence": null,
+            "licenceExpiresOn": null,
+            "areas": null,
+            "vehicles": null,
+            "workDays": null,
+            "worksFrom": null,
+            "worksUntil": null,
+            "collectsCash": true,
+            "cashLimit": null,
+            "payoutIban": null,
+            "payoutAccountName": null,
+            "notes": null,
+            "drivers": 0
+          },
+          {
+            "id": 1,
+            "name": "Fast Riders",
+            "nameAr": "فاست رايدرز",
+            "contactPhone": "+965 2200 4411",
+            "contactEmail": "ops@fastriders.example",
+            "status": "active",
+            "contactName": "Yousef Al-Ali",
+            "addressLine": "Shuwaikh Industrial, Block 2, Street 25",
+            "governorate": "capital",
+            "commercialRegistration": "456789",
+            "tradeLicence": "2024/11873",
+            "licenceExpiresOn": "2027-06-30",
+            "areas": [
+              "capital",
+              "hawalli",
+              "farwaniya"
+            ],
+            "vehicles": [
+              "bike",
+              "car",
+              "van"
+            ],
+            "workDays": [
+              "sun",
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "sat"
+            ],
+            "worksFrom": "09:00:00",
+            "worksUntil": "22:00:00",
+            "collectsCash": true,
+            "cashLimit": "250.000",
+            "payoutIban": "KW81CBKU0000000000001234560101",
+            "payoutAccountName": "Fast Riders General Trading Co.",
+            "notes": "Good with fragile parcels.",
+            "drivers": 1
+          },
+          {
+            "id": 2,
+            "name": "Gulf Couriers",
+            "nameAr": "خليج للتوصيل",
+            "contactPhone": "55001122",
+            "contactEmail": "dispatch@gulfcouriers.example",
+            "status": "active",
+            "contactName": null,
+            "addressLine": null,
+            "governorate": null,
+            "commercialRegistration": null,
+            "tradeLicence": null,
+            "licenceExpiresOn": null,
+            "areas": null,
+            "vehicles": [
+              "van",
+              "truck"
+            ],
+            "workDays": null,
+            "worksFrom": null,
+            "worksUntil": null,
+            "collectsCash": false,
+            "cashLimit": null,
+            "payoutIban": null,
+            "payoutAccountName": null,
+            "notes": null,
+            "drivers": 0
+          }
+        ]
+      }
+    }
+  }
+}

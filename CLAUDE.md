@@ -6676,6 +6676,47 @@ collect, or the scan). The phone's bar is 76px with 28px icons, the current
 one white on a navy pill; the driver's initial sits in the top bar. From `lg`
 the column is 1024px and the parcels two to a row.
 
+**A delivery company is a whole record, and NetLet makes its drivers'
+logins, on the owner's word** ("expand the options available for creating a
+delivery company … from there you should be able to create a new delivery
+account, and then you give it to the delivery person"; migration 0097,
+columns on `couriers`, approved as shown; `Shared/inventory/courierProfile.ts`
+the rule, `Backend/src/services/courierDetails.ts` the database half). Beside
+the name, phone and email: who NetLet deals with, the office and its
+governorate, the commercial registration, the trade licence and its last
+day (said on the row as valid, within a month or passed — `licenceState`),
+the governorates it covers (none chosen, or all six, is everywhere), its
+vehicles, its days and hours, whether it collects cash and the most a driver
+carries for one order, the payout IBAN (mod-97, as a store's) and account
+name, and NetLet's own notes. Every one is optional, so a company is still
+a name; `courierProblems` says what is wrong under its box with the press,
+on both sides, as codes the page turns into words (`courier.problem.*`).
+`/admin/couriers` lists each company with its facts as chips and lines and
+Edit in place (one form open at a time, only the changed fields on the
+trail, the IBAN masked there: `delivery.createCompany`,
+`delivery.updateCompany`). **"Create a driver account"**
+(`dispatch.couriers.addNewDriver`, `delivery.assign`): a name, an email and
+a password held to the shop's floor, with "Suggest a password"
+(`makePassword`: three groups of four from characters nobody mixes up) —
+the account is made (`createAccount`, the store team's door) and put on the
+company, and the page then shows what to hand the driver: the delivery
+portal's address (`portalHref("delivery")`), the email and the password,
+shown only then, with Copy and Share. A driver's row offers the reset link
+(`sendDriverReset`), and attaching an account that already exists stays a
+press away. **Closed, not broken, until 0097 is pasted**
+(`courierDetailsReady`, asked of `information_schema`): a new company is
+written through the four old columns, the details are refused with
+`courier.detailsUnavailable` and the page says they wait. The app's page is
+the same (`PortalCouriersView`, `CourierFormSheet`, `NewDriverSheet`;
+`CourierRules` on the TypeScript's cases, `CourierRulesTests`, its demo
+answer `demo.dispatch.couriers.details.json` the list recording's three
+companies). Walked on a production build against a local Postgres at 320,
+390 and 1440 in both languages: the problems under their boxes with focus on
+the first, a company saved with every field, a driver account made, handed
+over and copied, and that account signing in at the delivery address and
+refused at the vendor one; axe clean and no sideways scroll. Not yet seen on
+a phone from this sandbox.
+
 **A delivery that could not be made** (migration 0096, `delivery_attempts`,
 approved as shown; `Shared/commerce/deliveryAttempts.ts` the rule,
 `Backend/src/services/deliveryAttempts.ts` the database half,

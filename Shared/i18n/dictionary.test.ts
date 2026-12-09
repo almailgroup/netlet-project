@@ -111,6 +111,10 @@ describe("dictionary completeness", () => {
       // file picker does — "ملف PDF".
       "catalogue.fileKind", "catalogue.editorIntro", "catalogue.fileLabel", "catalogue.fileHint", "catalogue.stillTooLarge",
       "catalogue.chooseFirst", "catalogue.waitingIntro", "catalogue.notPdf", "catalogue.cutShort",
+      // The delivery companies' page names the dashboard the migration is
+      // pasted into, as Supabase names it — the `features.why` reason — and
+      // shows an email address to type in the shape of one — the `https` reason.
+      "courier.notOpen", "courier.problem.emailShape",
     ]);
     // Placeholders are Latin by design and are filled with translated values
     // at render time, so they are removed before looking for English.

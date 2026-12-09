@@ -100,27 +100,6 @@ export async function listCouriers(actor: Actor): Promise<CourierRow[]> {
     .orderBy(couriers.name);
 }
 
-export async function createCourier(
-  actor: Actor,
-  input: { name: string; nameAr?: string | null; contactPhone?: string | null; contactEmail?: string | null },
-): Promise<CourierRow> {
-  assertCan(actor, "delivery.assign");
-  const name = input.name.trim();
-  if (!name) throw new DispatchError("dispatch.needsName");
-
-  const db = await handle();
-  const [row] = await db
-    .insert(couriers)
-    .values({
-      name,
-      nameAr: input.nameAr?.trim() || null,
-      contactPhone: input.contactPhone?.trim() || null,
-      contactEmail: input.contactEmail?.trim().toLowerCase() || null,
-    })
-    .returning();
-  return row;
-}
-
 /**
  * Suspend a company, or bring it back.
  *

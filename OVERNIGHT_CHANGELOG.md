@@ -1630,6 +1630,21 @@ themselves): clean but for one shift, below.
     56px wide with the number at 16px. Measured 46px tall at 1024 and 1440
     in both languages, axe clean, no sideways scroll.
 
+192. **A delivery company is a whole record, and NetLet makes its drivers'
+    logins** (the owner: "expand the options available for creating a
+    delivery company … create a new delivery account, and then you give it
+    to the delivery person"; migration 0097, approved as shown). The
+    company now keeps a contact person, its office, its registration and
+    licence with the licence's last day, the governorates it covers, its
+    vehicles, days and hours, whether it takes cash and up to how much, its
+    payout IBAN and NetLet's notes — all optional, all editable.
+    "Create a driver account" makes the login with a suggested password and
+    shows what to hand the driver: the delivery address, the email and the
+    password, with Copy and Share. Website and app. Walked at 320, 390 and
+    1440 in both languages; the new account signs in at the delivery
+    address and is refused at the vendor one. Until 0097 is pasted the page
+    keeps the old four fields and says the rest waits.
+
 ## Night of 18–19 November 2026
 
 Autonomous work through the night of 18–19 November 2026, until 08:00 in

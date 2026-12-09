@@ -252,14 +252,7 @@ extension API {
 
     static let guidePicture = Procedure<StepWords, DrawnPicture>(mutation: "guides.picture")
 
-    struct NewCourier: Encodable, Sendable {
-        let name: String
-        let nameAr: OrNull<String>
-        let contactPhone: OrNull<String>
-        let contactEmail: OrNull<String>
-    }
-
-    static let createCourier = Procedure<NewCourier, Acknowledged>(mutation: "dispatch.couriers.create")
+    static let createCourier = Procedure<CourierForm, Acknowledged>(mutation: "dispatch.couriers.create")
 
     struct CourierStatus: Encodable, Sendable {
         let courierId: Int

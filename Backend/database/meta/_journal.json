@@ -680,6 +680,13 @@
       "when": 1796801079754,
       "tag": "0096_delivery_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796806273528,
+      "tag": "0097_couriers_details",
+      "breakpoints": true
     }
   ]
 }

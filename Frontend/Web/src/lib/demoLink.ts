@@ -1222,6 +1222,12 @@ function resolve(path: string, rawInput: unknown): unknown {
     case "dispatch.couriers.list":
     case "dispatch.couriers.members":
       return [];
+    /* The demo is a store's manager, who is not the delivery desk. */
+    case "dispatch.couriers.details":
+      return { ready: true, companies: [] };
+    case "dispatch.couriers.addNewDriver":
+    case "dispatch.couriers.sendDriverReset":
+      throw new Error("error.invalidInput");
     /* Ratings and claims (3.4.2, 3.4.4): the demo's vendor manager files
        claims and reads its own, which in a demo with no orders is none. */
     case "dispatch.scores":
@@ -1245,6 +1251,7 @@ function resolve(path: string, rawInput: unknown): unknown {
     case "dispatch.assign":
     case "dispatch.move":
     case "dispatch.couriers.create":
+    case "dispatch.couriers.update":
     case "dispatch.couriers.setStatus":
     case "dispatch.couriers.addMember":
     case "dispatch.couriers.removeMember":

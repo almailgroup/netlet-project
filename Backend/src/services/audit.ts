@@ -31,6 +31,10 @@ import { getDb } from "./db.js";
  * raw names ("vendor.update") because a label was never written.
  */
 export const AUDIT_ACTIONS = [
+  "delivery.createCompany",
+  "delivery.updateCompany",
+  "delivery.createDriver",
+  "delivery.sendDriverReset",
   "vendor.create",
   "vendor.update",
   "vendor.setCommission",
@@ -180,7 +184,7 @@ export type AuditActor = {
 
 export type AuditRecord = {
   action: AuditAction;
-  subjectType: "vendor" | "product" | "user" | "session" | "variant" | "claim" | "feature" | "setting" | "affiliate" | "payout" | "payoutFile" | "placement" | "guide" | "occasion" | "return" | "proposal" | "order" | "device" | "teamRole" | "bundle";
+  subjectType: "vendor" | "product" | "user" | "session" | "variant" | "claim" | "feature" | "setting" | "affiliate" | "payout" | "payoutFile" | "placement" | "guide" | "occasion" | "return" | "proposal" | "order" | "device" | "teamRole" | "bundle" | "courier";
   subjectId?: number | null;
   subjectLabel?: string | null;
   vendorId?: number | null;

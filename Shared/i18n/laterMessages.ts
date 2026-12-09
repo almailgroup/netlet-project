@@ -127,7 +127,6 @@ export const laterEn = {
   "admin.dispatch": "Dispatch",
   "admin.couriers": "Delivery companies",
   "dispatch.waiting": "Waiting for collection",
-  "dispatch.members": "Logins",
   "dispatch.memberAdded": "Login attached",
   "dispatch.memberRemoved": "Login removed",
   /* An address book, and a parcel per door (3.2.6). */
@@ -2492,7 +2491,6 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "admin.dispatch": "التوزيع",
   "admin.couriers": "شركات التوصيل",
   "dispatch.waiting": "بانتظار الاستلام",
-  "dispatch.members": "الحسابات",
   "dispatch.memberAdded": "رُبط الحساب",
   "dispatch.memberRemoved": "أُزيل الحساب",
   /* An address book, and a parcel per door (3.2.6). */

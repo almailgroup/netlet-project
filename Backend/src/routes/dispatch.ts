@@ -19,7 +19,6 @@ import {
   addCourierMember,
   assignParcel,
   countWaitingParcels,
-  createCourier,
   listCourierMembers,
   listCouriers,
   loadBoard,
@@ -43,6 +42,71 @@ import {
 } from "../services/parcelCare.js";
 import { MAX_CLAIM_DESCRIPTION, MAX_CLAIM_RESPONSE } from "../../../Shared/commerce/damageClaims.js";
 import { protectedProcedure, router } from "../core/trpc.js";
+import { addDriverWithNewAccount, createCourierWithDetails, listCourierDetails, sendDriverReset, updateCourier } from "../services/courierDetails.js";
+import { COURIER_LIMITS, EMPTY_COURIER, WEEK_DAYS, type CourierDraft } from "../../../Shared/inventory/courierProfile.js";
+import { GOVERNORATES } from "../../../Shared/inventory/storeProfile.js";
+import { VEHICLES } from "../../../Shared/commerce/vehicle.js";
+import { checkPassword, MIN_PASSWORD_LENGTH } from "../../../Shared/auth/passwordStrength.js";
+
+/*
+ * A company's form as the API takes it. Every detail is optional, so an
+ * installed app that sends the four fields it always sent still makes a
+ * company; what is sent is held to `courierProblems` by the service, the
+ * form's own rule.
+ */
+const text = (max: number) => z.string().max(max).nullish();
+const courierInput = {
+  name: z.string().min(1).max(COURIER_LIMITS.name),
+  nameAr: text(COURIER_LIMITS.nameAr),
+  contactPhone: text(COURIER_LIMITS.contactPhone),
+  contactEmail: text(COURIER_LIMITS.contactEmail),
+  contactName: text(COURIER_LIMITS.contactName),
+  addressLine: text(COURIER_LIMITS.addressLine),
+  governorate: z.enum(GOVERNORATES).nullish(),
+  commercialRegistration: text(COURIER_LIMITS.commercialRegistration),
+  tradeLicence: text(COURIER_LIMITS.tradeLicence),
+  licenceExpiresOn: z.string().max(10).nullish(),
+  areas: z.array(z.enum(GOVERNORATES)).max(GOVERNORATES.length).nullish(),
+  vehicles: z.array(z.enum(VEHICLES)).max(VEHICLES.length).nullish(),
+  workDays: z.array(z.enum(WEEK_DAYS)).max(WEEK_DAYS.length).nullish(),
+  worksFrom: z.string().max(8).nullish(),
+  worksUntil: z.string().max(8).nullish(),
+  collectsCash: z.boolean().nullish(),
+  cashLimit: z.string().max(20).nullish(),
+  payoutIban: z.string().max(42).nullish(),
+  payoutAccountName: text(COURIER_LIMITS.payoutAccountName),
+  notes: text(COURIER_LIMITS.notes),
+};
+
+const courierObject = z.object(courierInput);
+type CourierInput = z.infer<typeof courierObject>;
+
+/** What the API was sent, as the form's draft, blanks for what was not. */
+function draftOf(input: CourierInput): CourierDraft {
+  return {
+    ...EMPTY_COURIER,
+    name: input.name,
+    nameAr: input.nameAr ?? "",
+    contactPhone: input.contactPhone ?? "",
+    contactEmail: input.contactEmail ?? "",
+    contactName: input.contactName ?? "",
+    addressLine: input.addressLine ?? "",
+    governorate: input.governorate ?? "",
+    commercialRegistration: input.commercialRegistration ?? "",
+    tradeLicence: input.tradeLicence ?? "",
+    licenceExpiresOn: input.licenceExpiresOn ?? "",
+    areas: input.areas ?? [],
+    vehicles: input.vehicles ?? [],
+    workDays: input.workDays ?? [],
+    worksFrom: input.worksFrom ?? "",
+    worksUntil: input.worksUntil ?? "",
+    collectsCash: input.collectsCash ?? true,
+    cashLimit: input.cashLimit ?? "",
+    payoutIban: input.payoutIban ?? "",
+    payoutAccountName: input.payoutAccountName ?? "",
+    notes: input.notes ?? "",
+  };
+}
 
 /** A parcel has no id of its own: it is named by its order and its key. */
 const parcelRef = z.object({ orderId: rowId, key: z.string().min(1).max(200) });
@@ -268,18 +332,49 @@ export const dispatchRouter = router({
       const actor = await resolveActor(ctx.user);
       return guard(() => listCouriers(actor));
     }),
+    /** Every company with all its details, for the delivery desk alone. */
+    details: protectedProcedure.query(async ({ ctx }) => {
+      const actor = await resolveActor(ctx.user);
+      return guard(() => listCourierDetails(actor));
+    }),
     create: protectedProcedure
-      .input(
-        z.object({
-          name: z.string().min(1).max(160),
-          nameAr: z.string().max(160).nullable().optional(),
-          contactPhone: z.string().max(40).nullable().optional(),
-          contactEmail: z.string().max(320).nullable().optional(),
-        }),
-      )
+      .input(courierObject)
       .mutation(async ({ ctx, input }) => {
         const actor = await resolveActor(ctx.user);
-        return guard(() => createCourier(actor, input));
+        return guard(() => createCourierWithDetails(actor, draftOf(input)));
+      }),
+    update: protectedProcedure
+      .input(z.object({ courierId: rowId, ...courierInput }))
+      .mutation(async ({ ctx, input }) => {
+        const { courierId, ...details } = input;
+        const actor = await resolveActor(ctx.user);
+        await guard(() => updateCourier(actor, courierId, draftOf(details)));
+        return { success: true } as const;
+      }),
+    /**
+     * Makes a driver's login and puts it on the company (on the owner's word:
+     * "create a new delivery account … you give it to the delivery person").
+     * The password is held to the shop's own floor, so NetLet cannot hand a
+     * driver one weaker than they could choose themselves.
+     */
+    addNewDriver: protectedProcedure
+      .input(z.object({
+        courierId: rowId,
+        name: z.string().trim().max(255),
+        email: z.string().trim().email().max(320),
+        password: z.string().min(MIN_PASSWORD_LENGTH).max(200).refine(value => checkPassword(value).acceptable, "auth.passwordTooWeak"),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { courierId, ...account } = input;
+        const actor = await resolveActor(ctx.user);
+        return guard(() => addDriverWithNewAccount(actor, courierId, account));
+      }),
+    /** Emails one of a company's drivers a link to choose a new password. */
+    sendDriverReset: protectedProcedure
+      .input(z.object({ courierId: rowId, userId: rowId, locale: z.enum(["en", "ar"]).default("en") }))
+      .mutation(async ({ ctx, input }) => {
+        const actor = await resolveActor(ctx.user);
+        return guard(() => sendDriverReset(actor, input.courierId, input.userId, input.locale));
       }),
     setStatus: protectedProcedure
       .input(z.object({ courierId: rowId, status: z.enum(["active", "suspended"]) }))
