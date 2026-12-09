@@ -15303,6 +15303,25 @@ password, so it took "Password123!" and the server refused it after the press
 (`signUpRefusesACommonShapeBeforeThePress` failed on it). A common shape is
 its letters alone, a repeated character or a run of digits.
 
+**"Your profile" holds the password and deleting the account, as on the
+web and the iPhone** (`ProfileSecurity.kt`). The password row is never said to
+be set before `auth.myProviders` answers (`SecurityState`); Change asks for
+the current one and the new one twice, under the meter (`PasswordMeter`: the
+two ticks from the start, a strength bar once something is typed — which the
+sign-up drew none of, though its refusal says "both requirements below");
+"Forgot your current password?" emails a code (`auth.requestPasswordReset`)
+and the code, the new password and again set it (`auth.resetWithCode`); an
+Apple, Google or phone account sets one by that code. Deleting is one folded
+row: what goes, the points, each blocker named, and **the password (or a
+phone account's texted code) typed on the card, the dialog asking only "for
+good?"** — a text box inside an `AlertDialog` never let the screen tests
+settle, even with the clock stopped, which a box on the card does. An Apple
+or Google account with no password is offered "Set a password" first, Apple's
+and Google's own confirmations being the iPhone's and the website's.
+**A press under a test is the semantics action after a swipe**
+(`performSemanticsAction(OnClick)`): a touch after `swipeUp` was lost, the
+button in plain view in the picture taken just before.
+
 **Every card in a grid's row is the row's height** (`ProductPair`, the
 website's and the iPhone's rule): a department, a search and Saved lay their
 products out in pairs spanning the grid's two columns, each pair at its

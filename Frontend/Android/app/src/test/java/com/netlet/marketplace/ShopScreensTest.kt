@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -231,6 +232,58 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("auth.passwordTooWeak")), timeoutMillis = 5_000)
     }
 
+    /** "Your profile"'s password: Change opens the three boxes and the meter; Change password says what is missing under each. */
+    @Test fun profilePasswordEn() = profilePassword(Language.EN)
+
+    @Test fun profilePasswordAr() = profilePassword(Language.AR)
+
+    private fun profilePassword(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile-details") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("profile.change")), timeoutMillis = 20_000)
+        // Brought up from under the tab bar first, as a thumb would.
+        swipeUntilNearTop(app.t("account.password"))
+        compose.onNodeWithText(app.t("profile.change")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.currentPassword")), timeoutMillis = 5_000)
+        swipeUntilNearTop(app.t("account.currentPassword"))
+        val boxes = compose.onAllNodes(hasSetTextAction())
+        val count = boxes.fetchSemanticsNodes().size
+        boxes[count - 2].performTextInput("short")
+        compose.onNodeWithText(app.t("account.changePassword")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.currentPasswordRequired")), timeoutMillis = 5_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.passwordNeedsRules")), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/33-profile-password-${language.code}.png")
+    }
+
+    /** An account made with a phone has no password: the card offers to set one. */
+    @Test fun profileNoPasswordEn() = shoot("33-profile-no-password", Language.EN, "profile-details", "account.setPassword", variant = "phone")
+
+    /** Deleting the account: what goes, the points, and the press that asks for the password. */
+    @Test fun deleteAccountEn() = deleteAccount(Language.EN)
+
+    @Test fun deleteAccountAr() = deleteAccount(Language.AR)
+
+    private fun deleteAccount(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile-details") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.deleteTitle")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("account.deleteTitle"))
+        compose.onNodeWithText(app.t("account.deleteTitle")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.deleteStart")), timeoutMillis = 10_000)
+        swipeUntilNearTop(app.t("account.deleteTitle"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/34-delete-account-${language.code}.png")
+        // Pressed with no password: said under the press, and nothing is asked.
+        compose.onNodeWithText(app.t("account.deleteStart")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.currentPasswordRequired")), timeoutMillis = 5_000)
+        val boxes = compose.onAllNodes(hasSetTextAction())
+        boxes[boxes.fetchSemanticsNodes().size - 1].performTextInput("a long enough password")
+        compose.onNodeWithText(app.t("account.deleteStart")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.deleteConfirmTitle")), timeoutMillis = 5_000)
+        compose.onRoot().captureRoboImage("build/shots/34-delete-account-ask-${language.code}.png")
+    }
+
     /** The product page's "Add to Frequently bought", for somebody signed in. */
     @Test fun frequentButtonEn() = frequentButton(Language.EN)
 
@@ -275,12 +328,17 @@ class ShopScreensTest {
      * of memory waiting (it did, at the product page's reviews).
      */
     private fun swipeUntilNearTop(text: String) {
+        var last = Float.NaN
         repeat(20) {
             val node = compose.onNodeWithText(text).fetchSemanticsNode()
             val height = compose.onRoot().fetchSemanticsNode().size.height
             // Its unclipped place: `boundsInRoot` is cut to what is on screen, so words below it read as 0.
             val top = node.positionInRoot.y
             if (top >= 0f && top < height * 0.35f) return
+            // At the page's end a swipe only stretches it, and a press on a page still
+            // stretching stops the stretch rather than pressing what is under the finger.
+            if (top == last) return
+            last = top
             compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.4f) }
             compose.waitForIdle()
         }

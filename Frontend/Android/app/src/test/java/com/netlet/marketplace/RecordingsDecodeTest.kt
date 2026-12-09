@@ -157,6 +157,16 @@ class RecordingsDecodeTest {
     }
 
     /** A product's reviews decode with their summary, and every one is a verified purchase. */
+    @Test fun theProfileSecurityRecordingsDecode() {
+        assertTrue(decode(com.netlet.marketplace.net.SecurityApi.ways).password)
+        assertTrue(decode(com.netlet.marketplace.net.SecurityApi.ways, "demo.auth.myProviders.phone.json").noPassword)
+        assertEquals(1250, decode(com.netlet.marketplace.net.SecurityApi.deletionCheck).points)
+        decode(com.netlet.marketplace.net.SecurityApi.resetWithCode)
+        // A code typed on an Arabic keyboard is the same six digits.
+        assertEquals("123456", com.netlet.marketplace.net.SecurityApi.codeDigits("١٢٣ ٤٥٦"))
+        assertEquals("123456", com.netlet.marketplace.net.SecurityApi.codeDigits("12-34-56"))
+    }
+
     @Test fun theFollowRecordingsDecode() {
         assertEquals(listOf("216"), decode(com.netlet.marketplace.net.FollowApi.list).filter { it.backInStock }.map { it.productId })
         decode(com.netlet.marketplace.net.FollowApi.reach)

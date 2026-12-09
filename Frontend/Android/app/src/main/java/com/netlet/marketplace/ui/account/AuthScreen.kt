@@ -173,6 +173,7 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
             }
             if (register || !byCode) {
                 LabeledField(app.t("auth.password"), password, { password = it }, keyboard = KeyboardType.Password, secret = true, problem = if (tried) passwordProblem else null, ltr = true)
+                if (register) com.netlet.marketplace.ui.components.PasswordMeter(password)
             }
             if (!register) TickRow(app.t("auth.remember"), remember) { remember = it }
             val key = captchaKey

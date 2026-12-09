@@ -327,6 +327,8 @@ fun ProfileDetailsScreen(go: Go) {
     var nameBusy by remember { mutableStateOf(false) }
     var phoneBusy by remember { mutableStateOf(false) }
     var phoneProblem by remember { mutableStateOf<String?>(null) }
+    val security = remember { SecurityState() }
+    var passwordOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         details = read { app.client.call(MoreAccountApi.details) }
@@ -402,5 +404,8 @@ fun ProfileDetailsScreen(go: Go) {
             }
             else -> Skeleton(Modifier.fillMaxWidth().height(220.dp))
         }
+        // The password, then deleting the account last (on the owner's word: "Your profile" holds both).
+        PasswordCard(user, security, passwordOpen) { passwordOpen = it }
+        DeleteAccountCard(user, security, go) { passwordOpen = true }
     }
 }

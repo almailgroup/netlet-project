@@ -20,6 +20,20 @@ data class User(
 @Serializable
 data class RegistrationResult(val status: String, val email: String)
 
+/** How the account signs in (`auth.myProviders`): an Apple, Google or phone account has no password until one is set. */
+@Serializable
+data class SignInWays(val password: Boolean, val apple: Boolean = false, val google: Boolean? = null, val phone: Boolean? = null) {
+    val noPassword: Boolean get() = !password
+}
+
+/** A new password from the emailed code: signed in, or a sign-up's own code still to come (`auth.resetWithCode`). */
+@Serializable
+data class ResetAnswer(val status: String, val email: String? = null, val user: User? = null)
+
+/** What stands in the way of deleting the account, and the points that go with it (`auth.deletionCheck`). */
+@Serializable
+data class DeletionCheck(val blockers: List<String> = emptyList(), val points: Int = 0)
+
 @Serializable
 data class CodeStarted(val sent: Boolean = true, val email: String)
 

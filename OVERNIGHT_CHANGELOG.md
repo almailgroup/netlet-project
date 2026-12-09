@@ -1750,6 +1750,12 @@ themselves): clean but for one shift, below.
     It had its own copy, which took "Password123!" and left the server to
     refuse it after the press; it is the shared rule now, on its own cases,
     and a test typing that password failed on the old check first.
+208. **NetLet for Android: the password and deleting the account.** "Your
+    profile" changes the password (the current one, the new one twice, under
+    the meter's two ticks and strength bar, which the sign-up now draws too),
+    resets it by an emailed code when the current one is forgotten, lets an
+    Apple, Google or phone account set one, and deletes the account after
+    naming what goes and anything in the way.
 
 ## Night of 18–19 November 2026
 

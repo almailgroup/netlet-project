@@ -182,6 +182,43 @@ object FrequentApi {
     val remove = Procedure.mutation("frequent.remove", RowId.serializer(), JsonElement.serializer())
 }
 
+/** The password and the account itself, from "Your profile". */
+object SecurityApi {
+    @Serializable data class ChangePassword(val currentPassword: String, val newPassword: String)
+    @Serializable data class ResetWithCode(val email: String, val code: String, val password: String, val remember: Boolean)
+    @Serializable data class DeleteAccount(val currentPassword: String? = null, val phoneCode: String? = null)
+    @Serializable data class Phone(val phone: String)
+
+    val ways = Procedure.query("auth.myProviders", com.netlet.marketplace.model.SignInWays.serializer())
+    val changePassword = Procedure.mutation("auth.changePassword", ChangePassword.serializer(), JsonElement.serializer())
+    val requestReset = Procedure.mutation("auth.requestPasswordReset", AccountApi.Email.serializer(), JsonElement.serializer())
+    val resetWithCode = Procedure.mutation("auth.resetWithCode", ResetWithCode.serializer(), com.netlet.marketplace.model.ResetAnswer.serializer())
+    val deletionCheck = Procedure.query("auth.deletionCheck", com.netlet.marketplace.model.DeletionCheck.serializer())
+    val deleteAccount = Procedure.mutation("auth.deleteAccount", DeleteAccount.serializer(), JsonElement.serializer())
+    val phoneStart = Procedure.mutation("auth.phoneStart", Phone.serializer(), JsonElement.serializer())
+
+    /** What a blocker the server names is said as (`DeleteAccount`'s table). */
+    val BLOCKER = mapOf(
+        "admin" to "account.deleteBlocked.admin",
+        "team" to "account.deleteBlocked.team",
+        "orderOpen" to "account.deleteBlocked.orderOpen",
+        "returnOpen" to "account.deleteBlocked.returnOpen",
+        "warrantyOpen" to "account.deleteBlocked.warrantyOpen",
+        "cashOutOwed" to "account.deleteBlocked.cashOutOwed",
+    )
+
+    /** A typed code as six digits: Arabic-Indic digits folded, anything else dropped (`normaliseCode`). */
+    fun codeDigits(typed: String): String = buildString {
+        for (character in typed) {
+            when (character) {
+                in '0'..'9' -> append(character)
+                in '\u0660'..'\u0669' -> append('0' + (character - '\u0660'))
+                in '\u06F0'..'\u06F9' -> append('0' + (character - '\u06F0'))
+            }
+        }
+    }
+}
+
 /** A product followed: "Notify me when back in stock" is its `backInStock` and nothing else. */
 object FollowApi {
     @Serializable data class Follow(val productId: String, val priceDrop: Boolean? = null, val backInStock: Boolean? = null)
