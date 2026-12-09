@@ -141,4 +141,12 @@ class ShopScreensTest {
     @Test fun wishlistEn() = shoot("20-wishlist", Language.EN, "wishlist/24", "wish.removeConfirm", variant = "shopper")
 
     @Test fun wishlistAr() = shoot("20-wishlist", Language.AR, "wishlist/24", "wish.removeConfirm", variant = "shopper")
+
+    @Test fun pendingOrderEn() = shoot("21-order-pending", Language.EN, "order/NL-20261103-PEND", "orders.cancelOrder", variant = "pending")
+
+    @Test fun pendingOrderAr() = shoot("21-order-pending", Language.AR, "order/NL-20261103-PEND", "orders.cancelOrder", variant = "pending")
+
+    @Test fun returnsEn() = shoot("22-returns", Language.EN, "returns", "returns.statusApproved", variant = "shopper")
+
+    @Test fun returnsAr() = shoot("22-returns", Language.AR, "returns", "returns.statusApproved", variant = "shopper")
 }

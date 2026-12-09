@@ -99,6 +99,7 @@ class Go(private val nav: NavHostController) {
     fun profileDetails() = nav.navigate("profile-details")
     fun wishlist(id: Int) = nav.navigate("wishlist/$id")
     fun wallet() = nav.navigate("wallet")
+    fun returns() = nav.navigate("returns")
     fun preferences() = nav.navigate("preferences")
     fun back() = nav.popBackStack()
 
@@ -109,7 +110,7 @@ class Go(private val nav: NavHostController) {
 val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
 
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences")
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -143,6 +144,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     com.netlet.marketplace.ui.account.WishlistScreen(go, entry.arguments?.getInt("id") ?: 0)
                 }
                 composable("wallet") { com.netlet.marketplace.ui.account.WalletScreen(go) }
+                composable("returns") { com.netlet.marketplace.ui.account.ReturnsScreen(go) }
                 composable("preferences") { com.netlet.marketplace.ui.account.PreferencesScreen(go) }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->

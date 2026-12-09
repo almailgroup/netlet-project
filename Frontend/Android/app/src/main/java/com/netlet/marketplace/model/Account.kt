@@ -119,12 +119,73 @@ data class OrderLine(
     val fulfilment: String = "pending",
     val photo: String? = null,
     val productHandle: String? = null,
+    val returnState: ReturnState? = null,
 ) {
     val variantLabel: String? get() = variantTitle?.takeUnless { it.isBlank() || it == "Default" }
 }
 
 @Serializable
-data class OrderDetail(val order: OrderRecord, val lines: List<OrderLine> = emptyList())
+data class OrderDetail(
+    val order: OrderRecord,
+    val lines: List<OrderLine> = emptyList(),
+    /** Whether the shopper may still cancel it, and why not (`shopperCancelState`). */
+    val cancel: CancelState? = null,
+    /** Each parcel as four steps (`stepsForOrder`). */
+    val steps: OrderSteps? = null,
+)
+
+@Serializable
+data class CancelState(val cancellable: Boolean, val reason: String? = null)
+
+@Serializable
+data class OrderSteps(val placedAt: String? = null, val cancelled: Boolean = false, val parcels: List<Parcel> = emptyList()) {
+    @Serializable data class Parcel(
+        val key: String,
+        val vendorName: String? = null,
+        val destinationLabel: String? = null,
+        val fast: Boolean = false,
+        val lineIds: List<Int> = emptyList(),
+        val items: Int = 0,
+        /** placed, preparing, shipped or delivered. */
+        val step: String,
+        val deliveredAt: String? = null,
+        val promise: Promise? = null,
+    )
+    /** The store's own estimate: a window, a day, made to order or a pre-order. */
+    @Serializable data class Promise(val kind: String, val from: String? = null, val to: String? = null, val at: String? = null, val late: Boolean = false)
+}
+
+/** Whether an item can go back now, and until when (`returnStateFor`). */
+@Serializable
+data class ReturnState(val returnable: Boolean, val reason: String? = null, val closesAt: String? = null, val daysLeft: Int? = null)
+
+@Serializable
+data class RequestedReturn(val status: String, val declineReason: String? = null)
+
+@Serializable
+data class BuyAgainAnswer(val cartId: String? = null, val added: Int = 0, val skipped: List<Skipped> = emptyList()) {
+    @Serializable data class Skipped(val title: String, val reason: String)
+}
+
+/** One of the shopper's return requests, across every order (`orders.myReturns`). */
+@Serializable
+data class ShopperReturn(
+    val id: Int,
+    val orderItemId: Int,
+    val kind: String,
+    val reason: String,
+    val status: String,
+    val declineReason: String? = null,
+    val refundAmount: Money? = null,
+    val refundPaidAt: String? = null,
+    val replacementReference: String? = null,
+    val createdAt: String,
+    val orderReference: String,
+    val productTitle: String,
+    val variantTitle: String? = null,
+    val quantity: Int = 1,
+    val photo: String? = null,
+)
 
 /** A governorate and its areas, Kuwait's list (`kuwait.json`). */
 @Serializable

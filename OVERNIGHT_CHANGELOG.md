@@ -1700,6 +1700,11 @@ themselves): clean but for one shift, below.
     history drew "+899" as "899+" (fixed, with a test), and a screen test
     that failed about one run in four, traced to the test setup rather than
     the app and fixed there (0 failures in 15 runs after).
+199. **NetLet for Android: after the sale.** An order's page tracks each
+    parcel through its four steps with the store's estimate, offers Return
+    or exchange on a delivered item (refund or exchange, the reason and a
+    note), Buy again and Cancel order (asking first, while a driver has not
+    collected it); the account has Returns and refunds.
 
 ## Night of 18–19 November 2026
 

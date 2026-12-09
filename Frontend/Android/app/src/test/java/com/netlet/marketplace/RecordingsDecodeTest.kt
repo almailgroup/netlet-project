@@ -111,4 +111,33 @@ class RecordingsDecodeTest {
             for (language in Language.entries) assertTrue("$reason in ${language.code}", book.text(key, language) != key)
         }
     }
+
+    @Test fun theAfterSalesRecordingsDecode() {
+        val pending = decode(AccountApi.order, "demo.orders.get.pending.json")!!
+        assertEquals(true, pending.cancel?.cancellable)
+        assertTrue("steps", pending.steps?.parcels?.isNotEmpty() == true)
+        val delivered = decode(AccountApi.order)!!
+        assertEquals(false, delivered.cancel?.cancellable)
+        assertEquals(true, delivered.lines.first().returnState?.returnable)
+        assertTrue("returns", decode(com.netlet.marketplace.net.AfterSalesApi.myReturns).isNotEmpty())
+        assertEquals(2, decode(com.netlet.marketplace.net.AfterSalesApi.buyAgain).added)
+    }
+
+    /** Buy again's cart is nullable, not optional: a shopper with no bag yet sends `"cartId":null`, which the server needs. */
+    @Test fun buyAgainSendsANullCart() {
+        val request = client.request(com.netlet.marketplace.net.AfterSalesApi.buyAgain, com.netlet.marketplace.net.AfterSalesApi.buyAgainInput("NL-1", null))
+        assertTrue(request.body.orEmpty(), request.body.orEmpty().contains("\"cartId\":null"))
+    }
+
+    /** Every return reason and status is said in words the dictionary has, in both languages. */
+    @Test fun everyReturnReasonAndStatusHasItsWords() {
+        val assets = ApplicationProvider.getApplicationContext<Context>().assets
+        val book = com.netlet.marketplace.core.Phrasebook.read(
+            assets.open("dictionary.json").bufferedReader().use { it.readText() },
+            assets.open("plurals.json").bufferedReader().use { it.readText() },
+        )
+        val keys = com.netlet.marketplace.net.AfterSalesApi.REASONS.map { "returns.reason" + it.replaceFirstChar { c -> c.uppercase() } } +
+            listOf("requested", "review", "approved", "declined", "collected", "refunded", "exchanged", "cancelled").map { "returns.status" + it.replaceFirstChar { c -> c.uppercase() } }
+        for (key in keys) for (language in Language.entries) assertTrue("$key in ${language.code}", book.text(key, language) != key)
+    }
 }

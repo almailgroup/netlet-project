@@ -15200,6 +15200,19 @@ figure isolated left to right, or Arabic drew "+899" as "899+".
 only once the shopper's own choices are read, account and security always on,
 the email switch where the shop sends email, and the language.
 
+**An order's page does what the web's does after the sale**: each parcel as
+its four steps with the store's estimate in the web's words
+(`promiseWords`, `usePromiseText`'s rule: only facts dated), each delivered
+item's return window or why it cannot go back (an item still coming says
+where it is instead), Return or exchange in a sheet (refund or exchange, the
+reason from `RETURN_REASONS`, a note needed for "Something else", each
+problem said under its box with the press), Buy again at today's prices
+(`orders.buyAgain`, its `cartId` sent as null rather than left out — the
+client's JSON drops nulls, so it is built by hand, `buyAgainInput`), and Cancel
+order while the server says it can be, behind "Cancel this order?" with Keep
+order the safe answer, read again after any answer. Returns and refunds is a
+row of the account: every request with where it stands and its refund.
+
 **The screen tests' effects run on a queued test dispatcher**
 (`createComposeRule(effectContext = StandardTestDispatcher())`): the default
 is unconfined, so a read resumed on the background thread that answered it

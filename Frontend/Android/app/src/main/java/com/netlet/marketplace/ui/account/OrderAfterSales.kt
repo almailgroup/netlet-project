@@ -1,0 +1,361 @@
+package com.netlet.marketplace.ui.account
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.AppModel
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.OrderDetail
+import com.netlet.marketplace.model.OrderLine
+import com.netlet.marketplace.model.OrderSteps
+import com.netlet.marketplace.model.ShopperReturn
+import com.netlet.marketplace.net.AfterSalesApi
+import com.netlet.marketplace.ui.BackChevron
+import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.components.LabeledField
+import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.components.OutlineButton
+import com.netlet.marketplace.ui.components.RemotePhoto
+import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.launch
+
+private val Card: Modifier
+    get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp)
+
+/** A list inside a sentence, joined with the page's own comma (the web's `listText`). */
+fun listText(app: AppModel, items: List<String>): String = items.joinToString(if (app.language == com.netlet.marketplace.core.Language.AR) "، " else ", ")
+
+/** The four steps a parcel goes through, in order (`stepsForOrder`). */
+val PARCEL_STEPS = listOf("placed", "preparing", "shipped", "delivered")
+
+/** Where a parcel is now, in words. */
+fun stepWords(app: AppModel, step: String): String = app.t(
+    when (step) {
+        "placed" -> "track.placed"
+        "preparing" -> "track.preparing"
+        "shipped" -> "track.onTheWay"
+        else -> "track.delivered"
+    },
+)
+
+/**
+ * What the store says is still to come — the web's `usePromiseText`: only
+ * facts are dated, the rest is the store's estimate.
+ */
+fun promiseWords(app: AppModel, parcel: OrderSteps.Parcel): String? {
+    parcel.deliveredAt?.let { return app.t("track.deliveredOn", "date" to shopDate(it, app.language)) }
+    val promise = parcel.promise ?: return null
+    return when (promise.kind) {
+        "madeToOrder" -> app.t("track.madeToOrder")
+        "preorder" -> promise.at?.let { app.t("track.preorder", "date" to shopDate(it, app.language)) } ?: app.t("track.preorderOpen")
+        "window" -> {
+            val from = promise.from?.let { shopDate(it, app.language) } ?: return null
+            val to = promise.to?.let { shopDate(it, app.language) } ?: return null
+            when {
+                promise.late -> app.t("track.late", "date" to to)
+                from == to -> app.t("track.expectedOn", "date" to from)
+                else -> app.t("track.expected", "from" to from, "to" to to)
+            }
+        }
+        else -> null
+    }
+}
+
+/** One parcel: where it is in large type, the store's estimate, and the four steps as one row. */
+@Composable
+fun ParcelTrack(parcel: OrderSteps.Parcel) {
+    val app = LocalApp.current
+    val at = PARCEL_STEPS.indexOf(parcel.step).coerceAtLeast(0)
+    val delivered = parcel.step == "delivered"
+    Column(Card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        parcel.vendorName?.let { Text(app.t("track.from", "store" to it), style = inter(13.sp, 500, Brand.muted)) }
+        Text(stepWords(app, parcel.step), style = inter(20.sp, 700, if (delivered) Brand.success else Brand.navy))
+        promiseWords(app, parcel)?.let { Text(it, style = inter(14.sp, 400, if (parcel.promise?.late == true) Brand.accentInk else Brand.body)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PARCEL_STEPS.forEachIndexed { index, step ->
+                val done = index < at || delivered
+                val now = index == at && !delivered
+                Box(
+                    Modifier.size(if (now) 18.dp else 14.dp).clip(CircleShape)
+                        .background(
+                            when {
+                                delivered -> Brand.success
+                                done -> Brand.navy
+                                now -> Brand.orange
+                                else -> Brand.line
+                            },
+                        )
+                        .semantics {
+                            contentDescription = app.t(
+                                when { done -> "track.stepDone"; now -> "track.stepNow"; else -> "track.stepNext" },
+                                "step" to stepWords(app, step),
+                            )
+                        },
+                )
+                if (index < PARCEL_STEPS.lastIndex) Box(
+                    Modifier.weight(1f).height(3.dp).padding(horizontal = 4.dp)
+                        .background(if (index < at || delivered) (if (delivered) Brand.success else Brand.navy) else Brand.line),
+                )
+            }
+        }
+    }
+}
+
+/** Whether an item can go back, said under it: until when, or why not (`returnStateFor`'s reason). */
+@Composable
+fun LineReturn(line: OrderLine, onStart: () -> Unit) {
+    val app = LocalApp.current
+    val state = line.returnState ?: return
+    if (state.returnable) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (state.closesAt != null && state.daysLeft != null) {
+                Text(app.t("returns.openUntil", "date" to shopDate(state.closesAt, app.language), "days" to state.daysLeft), style = inter(12.sp, 400, Brand.body))
+            }
+            OutlineButton(app.t("returns.start"), onClick = onStart)
+        }
+    } else if (line.fulfilment == "delivered") {
+        // Why an item that arrived cannot go back; an item still coming says where it is instead.
+        state.reason?.let { Text(app.t(it), style = inter(12.sp, 400, Brand.muted)) }
+    }
+}
+
+/** Asking for a return: refund or exchange, why, and a note — said under its box with the press. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReturnSheet(reference: String, line: OrderLine, onClose: () -> Unit, onDone: () -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var kind by remember { mutableStateOf("refund") }
+    var reason by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf("") }
+    var tried by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val reasonProblem = if (tried && reason == null) app.t("returns.needsReason") else null
+    val noteProblem = if (tried && reason == "other" && note.isBlank()) app.t("returns.needsReason") else null
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = Brand.surface) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(app.t("returns.start"), style = inter(20.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+            Text(line.productTitle, style = inter(14.sp, 500, Brand.body))
+            Text(app.t("returns.whatInstead"), style = inter(15.sp, 700, Brand.ink))
+            for (choice in listOf("refund", "exchange")) {
+                Choice(app.t(if (choice == "refund") "returns.kindRefund" else "returns.kindExchange"), kind == choice) { kind = choice }
+            }
+            Text(app.t("returns.why"), style = inter(15.sp, 700, Brand.ink))
+            for (choice in AfterSalesApi.REASONS) {
+                Choice(app.t("returns.reason" + choice.replaceFirstChar { it.uppercase() }), reason == choice) { reason = choice }
+            }
+            reasonProblem?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
+            LabeledField(app.t(if (reason == "other") "returns.noteRequired" else "returns.noteOptional"), note, { note = it }, problem = noteProblem)
+            NavyButton(app.t("returns.submit"), Modifier.fillMaxWidth(), enabled = !busy) {
+                tried = true
+                val chosen = reason ?: return@NavyButton
+                if (chosen == "other" && note.isBlank()) return@NavyButton
+                busy = true
+                scope.launch {
+                    try {
+                        val answer = app.client.call(AfterSalesApi.requestReturn, AfterSalesApi.AskReturn(reference, line.id, kind, chosen, note.trim().ifEmpty { null }))
+                        app.toast(
+                            app.t(
+                                when (answer.status) {
+                                    "approved" -> "returns.toastApproved"
+                                    "declined" -> "returns.toastDeclined"
+                                    else -> "returns.toastRequested"
+                                },
+                            ),
+                        )
+                        onDone()
+                    } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        app.toast(app.t(failure.asApiError().sayKey))
+                    } finally { busy = false }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Choice(label: String, chosen: Boolean, onChoose: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).selectable(chosen, role = Role.RadioButton, onClick = onChoose).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = chosen, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Brand.navy))
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = inter(15.sp, 500, Brand.ink))
+    }
+}
+
+/**
+ * What can be done to the whole order: cancel it before a driver has it
+ * (behind its question, "Keep order" the safe answer), and buy it again at
+ * today's prices.
+ */
+@Composable
+fun OrderActions(detail: OrderDetail, onChanged: () -> Unit, go: Go) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var asking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val reference = detail.order.reference
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlineButton(app.t("orders.buyAgain"), Modifier.fillMaxWidth(), enabled = !busy) {
+            busy = true
+            scope.launch {
+                try {
+                    val answer = app.client.call(AfterSalesApi.buyAgain, AfterSalesApi.buyAgainInput(reference, app.cart.id))
+                    answer.cartId?.let { app.cart.adopt(it) }
+                    app.toast(
+                        when {
+                            answer.added == 0 -> app.t("orders.buyAgainNone")
+                            answer.skipped.isNotEmpty() -> app.t("orders.buyAgainDone", "count" to answer.added) + " " + app.t("orders.buyAgainSkipped", "items" to listText(app, answer.skipped.map { it.title }))
+                            else -> app.t("orders.buyAgainDone", "count" to answer.added)
+                        },
+                    )
+                } catch (failure: Throwable) {
+                    if (failure is kotlinx.coroutines.CancellationException) throw failure
+                    app.toast(app.t(failure.asApiError().sayKey))
+                } finally { busy = false }
+            }
+        }
+        if (detail.cancel?.cancellable == true) {
+            androidx.compose.material3.TextButton({ asking = true }, Modifier.fillMaxWidth(), enabled = !busy) {
+                Text(app.t("orders.cancelOrder"), style = inter(15.sp, 600, Brand.danger))
+            }
+        }
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(app.t("orders.cancelAsk"), style = inter(18.sp, 700, Brand.ink)) },
+        text = { Text(app.t("orders.cancelBody"), style = inter(15.sp, 400, Brand.body)) },
+        confirmButton = {
+            TextButton({
+                asking = false
+                busy = true
+                scope.launch {
+                    try {
+                        app.client.call(AfterSalesApi.cancel, AfterSalesApi.Reference(reference))
+                        app.toast(app.t("orders.cancelDone"))
+                    } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        app.toast(app.t(failure.asApiError().sayKey))
+                    } finally {
+                        busy = false
+                        // Read again after any answer: a lost one may have cancelled it.
+                        onChanged()
+                    }
+                }
+            }) { Text(app.t("orders.cancelOrder"), style = inter(15.sp, 600, Brand.danger)) }
+        },
+        dismissButton = { TextButton({ asking = false }) { Text(app.t("orders.keepOrder"), style = inter(15.sp, 600, Brand.navy)) } },
+        containerColor = Brand.surface,
+    )
+}
+
+/** Returns and refunds: every request across the shopper's orders, newest first, each with where it stands. */
+@Composable
+fun ReturnsScreen(go: Go) {
+    val app = LocalApp.current
+    var state by remember { mutableStateOf<LoadState<List<ShopperReturn>>>(LoadState.Loading) }
+    val scope = rememberCoroutineScope()
+    suspend fun load() {
+        state = try { LoadState.Loaded(app.client.call(AfterSalesApi.myReturns)) } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            LoadState.Failed(failure.asApiError())
+        }
+    }
+    LaunchedEffect(Unit) { load() }
+    LazyColumn(
+        Modifier.fillMaxSize().background(Brand.ground),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BackChevron { go.back() }
+                Spacer(Modifier.width(12.dp))
+                Text(app.t("orders.viewReturns"), style = inter(22.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+            }
+        }
+        when (val current = state) {
+            is LoadState.Loaded -> {
+                if (current.data.isEmpty()) item {
+                    Column(Card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(app.t("returns.mineEmpty"), style = inter(17.sp, 700, Brand.ink))
+                        Text(app.t("returns.mineEmptyNote"), style = inter(14.sp, 400, Brand.body))
+                    }
+                }
+                items(current.data, key = { it.id }) { request ->
+                    Row(Card.clickable { go.order(request.orderReference) }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        RemotePhoto(request.photo, null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(request.productTitle, style = inter(15.sp, 600, Brand.ink), maxLines = 2)
+                            Text(app.t(if (request.kind == "exchange") "returns.kindExchange" else "returns.kindRefund"), style = inter(13.sp, 400, Brand.body))
+                            Text(app.t("returns.status" + request.status.replaceFirstChar { it.uppercase() }), style = inter(14.sp, 700, Brand.navy))
+                            request.refundAmount?.let { amount ->
+                                Text(app.t(if (request.refundPaidAt != null) "returns.refundPaid" else "returns.refundDue", "amount" to amount.exact(app.language)), style = inter(13.sp, 500, Brand.success))
+                            }
+                            request.declineReason?.let { Text(app.t(it), style = inter(13.sp, 400, Brand.danger)) }
+                            Text(request.orderReference, style = inter(12.sp, 400, Brand.muted))
+                        }
+                    }
+                }
+            }
+            is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { load() } } }
+            else -> items(2) { Skeleton(Modifier.fillMaxWidth().height(110.dp)) }
+        }
+    }
+}

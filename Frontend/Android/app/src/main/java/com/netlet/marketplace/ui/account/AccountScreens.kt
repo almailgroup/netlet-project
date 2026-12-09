@@ -108,6 +108,7 @@ private fun AccountHome(go: Go) {
         LaunchedEffect(user.id) { unread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.unread) }.getOrDefault(0) }
         Column(Panel) {
             AccountRow(app.t("account.myOrders")) { go.orders() }
+            AccountRow(app.t("orders.viewReturns")) { go.returns() }
             AccountRow(app.t("saved.andWishlists"), count = app.saved.ids.size.takeIf { it > 0 }?.toString()) { go.saved() }
             AccountRow(app.t("account.wallet")) { go.wallet() }
             AccountRow(app.t("notices.title"), count = unread.takeIf { it > 0 }?.let { app.t("notices.unread", "count" to it) }) { go.notices() }
@@ -230,6 +231,7 @@ fun OrdersScreen(go: Go) {
 fun OrderScreen(go: Go, reference: String) {
     val app = LocalApp.current
     var state by remember(reference, app.language) { mutableStateOf<LoadState<OrderDetail?>>(LoadState.Loading) }
+    var returning by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
@@ -255,8 +257,10 @@ fun OrderScreen(go: Go, reference: String) {
                     Text(app.t("ios.error.notFound"), style = inter(16.sp, 600, Brand.ink))
                 } else {
                     Text(app.t("orders.orderedOn", "date" to shopDate(detail.order.placedAt, app.language)), style = inter(14.sp, 400, Brand.muted))
+                    detail.steps?.takeIf { !it.cancelled }?.parcels?.forEach { ParcelTrack(it) }
                     Column(Panel, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         for (line in detail.lines) {
+                          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 RemotePhoto(line.photo, null, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).let { m -> line.productHandle?.let { h -> m.clickable { go.product(h) } } ?: m })
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -267,6 +271,8 @@ fun OrderScreen(go: Go, reference: String) {
                                 }
                                 Text(app.money(line.lineTotal), style = inter(14.sp, 700, Brand.ink))
                             }
+                            LineReturn(line) { returning = line }
+                          }
                         }
                     }
                     Column(Panel, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -281,6 +287,13 @@ fun OrderScreen(go: Go, reference: String) {
                             detail.order.contactName?.let { Text(it, style = inter(15.sp, 600, Brand.ink)) }
                             Text(line, style = inter(14.sp, 400, Brand.body))
                             detail.order.contactPhone?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+                        }
+                    }
+                    OrderActions(detail, onChanged = { scope.launch { load() } }, go = go)
+                    returning?.let { line ->
+                        ReturnSheet(reference, line, onClose = { returning = null }) {
+                            returning = null
+                            scope.launch { load() }
                         }
                     }
                 }

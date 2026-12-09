@@ -111,3 +111,23 @@ object WishApi {
     val email = Procedure.query("notifications.email", Boolean.serializer())
     val setEmail = Procedure.mutation("notifications.setEmail", EmailChoice.serializer(), JsonElement.serializer())
 }
+
+/** What a shopper can do about an order: cancel it, send an item back, buy it again. */
+object AfterSalesApi {
+    @Serializable data class Reference(val reference: String)
+    @Serializable data class AskReturn(val reference: String, val orderItemId: Int, val kind: String, val reason: String, val note: String? = null)
+    /** `cartId` is nullable, not optional: it is always sent, a null included, which the client's JSON would otherwise leave out. */
+    fun buyAgainInput(reference: String, cartId: String?): kotlinx.serialization.json.JsonObject =
+        kotlinx.serialization.json.buildJsonObject {
+            put("reference", kotlinx.serialization.json.JsonPrimitive(reference))
+            put("cartId", cartId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        }
+
+    val cancel = Procedure.mutation("orders.cancel", Reference.serializer(), JsonElement.serializer())
+    val requestReturn = Procedure.mutation("orders.requestReturn", AskReturn.serializer(), com.netlet.marketplace.model.RequestedReturn.serializer())
+    val buyAgain = Procedure.mutation("orders.buyAgain", kotlinx.serialization.json.JsonObject.serializer(), com.netlet.marketplace.model.BuyAgainAnswer.serializer())
+    val myReturns = Procedure.query("orders.myReturns", ListSerializer(com.netlet.marketplace.model.ShopperReturn.serializer()))
+
+    /** `RETURN_REASONS` in `Shared/commerce/returnRequests.ts`, in its order. */
+    val REASONS = listOf("damaged", "defective", "wrongItem", "notAsDescribed", "tooSmall", "tooLarge", "changedMind", "other")
+}
