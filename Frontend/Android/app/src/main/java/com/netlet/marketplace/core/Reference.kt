@@ -136,7 +136,15 @@ data class AiRules(
 )
 
 @Serializable
-data class OrderWindows(val claimWindowDays: Int = 7)
+data class OrderWindows(
+    val claimWindowDays: Int = 7,
+    /** My orders' filter page: the statuses, the dates and the lists, in their order (`orderFilters.ts`). */
+    val filterStatuses: List<String> = listOf("received", "preparing", "onTheWay", "delivered", "cancelled"),
+    val filterDates: List<String> = listOf("30", "90"),
+    val filterLists: List<String> = listOf("returns"),
+    /** The longest search the server reads (`ORDER_SEARCH_MAX`). */
+    val searchMax: Int = 80,
+)
 
 @Serializable
 data class AfterSalesRules(val warranty: WarrantyRules = WarrantyRules(), val help: HelpRules = HelpRules())

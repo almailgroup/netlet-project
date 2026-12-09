@@ -1,0 +1,418 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [
+          {
+            "id": 20062,
+            "reference": "NL-20261208-7A4TY",
+            "userId": 2,
+            "email": "shopper@example.test",
+            "status": "pending_payment",
+            "currency": "KWD",
+            "itemsTotal": "3.350",
+            "deliveryTotal": "0.000",
+            "grandTotal": "3.350",
+            "pointsSpent": 0,
+            "pointsValue": "0.000",
+            "discountCode": null,
+            "discountValue": "0.000",
+            "giftCardCode": null,
+            "giftCardValue": "0.000",
+            "subscriptionId": null,
+            "member": true,
+            "deliveryWaived": "1.500",
+            "paymentMethod": "cod",
+            "paymentCollectedAt": null,
+            "deliveryBreakdown": [
+              {
+                "fee": "0.000",
+                "waived": "1.500",
+                "vendorId": 34,
+                "vendorName": "Acme Home",
+                "destinationLabel": null
+              }
+            ],
+            "contactName": "Noura Al-Sabah",
+            "contactPhone": "50001234",
+            "deliveryZoneId": "capital",
+            "addressLine": "Sharq, Block 2, Street Jaber Al-Mubarak, House 7",
+            "addressNotes": null,
+            "deliveryPin": null,
+            "deliveryAddressParts": {
+              "area": "Sharq",
+              "block": "2",
+              "street": "Jaber Al-Mubarak",
+              "building": "7"
+            },
+            "placedAt": "2026-12-08T20:38:18.642Z",
+            "updatedAt": "2026-12-08T20:38:18.642Z",
+            "owed": {
+              "owed": "3.350",
+              "droppedGoods": "0.000",
+              "droppedDelivery": "0.000",
+              "reduced": false
+            },
+            "summary": {
+              "lineCount": 3,
+              "first": {
+                "title": "Full cream milk 1L",
+                "variant": "Default"
+              },
+              "photos": [
+                "/subcategories/grocery-dairy.webp",
+                "/subcategories/grocery-bakery.webp"
+              ],
+              "progress": {
+                "kind": "delivered",
+                "at": "2026-12-09T07:35:10.140Z"
+              },
+              "refundable": 0,
+              "reviewable": 0
+            }
+          },
+          {
+            "id": 20061,
+            "reference": "NL-20261208-4V8PC",
+            "userId": 2,
+            "email": "shopper@example.test",
+            "status": "pending_payment",
+            "currency": "KWD",
+            "itemsTotal": "11.000",
+            "deliveryTotal": "0.000",
+            "grandTotal": "11.000",
+            "pointsSpent": 0,
+            "pointsValue": "0.000",
+            "discountCode": null,
+            "discountValue": "0.000",
+            "giftCardCode": null,
+            "giftCardValue": "0.000",
+            "subscriptionId": null,
+            "member": true,
+            "deliveryWaived": "1.500",
+            "paymentMethod": "cod",
+            "paymentCollectedAt": null,
+            "deliveryBreakdown": [
+              {
+                "fee": "0.000",
+                "waived": "1.500",
+                "vendorId": 35,
+                "vendorName": "Gadget Hub",
+                "destinationLabel": null
+              }
+            ],
+            "contactName": "Noura Al-Sabah",
+            "contactPhone": "50001234",
+            "deliveryZoneId": "capital",
+            "addressLine": "Sharq, Block 2, Street Jaber Al-Mubarak, House 7",
+            "addressNotes": null,
+            "deliveryPin": null,
+            "deliveryAddressParts": {
+              "area": "Sharq",
+              "block": "2",
+              "street": "Jaber Al-Mubarak",
+              "building": "7"
+            },
+            "placedAt": "2026-12-08T20:27:07.473Z",
+            "updatedAt": "2026-12-08T20:27:07.473Z",
+            "owed": {
+              "owed": "11.000",
+              "droppedGoods": "0.000",
+              "droppedDelivery": "0.000",
+              "reduced": false
+            },
+            "summary": {
+              "lineCount": 1,
+              "first": {
+                "title": "Building blocks",
+                "variant": "Default"
+              },
+              "photos": [
+                "/media/10f091477f30d0e29ab93a52ec7d9c47.jpg"
+              ],
+              "progress": {
+                "kind": "delivered",
+                "at": "2026-12-09T07:34:10.140Z"
+              },
+              "refundable": 0,
+              "reviewable": 0
+            }
+          },
+          {
+            "id": 49,
+            "reference": "NL-20261201-XCKYW",
+            "userId": 2,
+            "email": "shopper@example.test",
+            "status": "pending_payment",
+            "currency": "KWD",
+            "itemsTotal": "3.200",
+            "deliveryTotal": "1.500",
+            "grandTotal": "4.700",
+            "pointsSpent": 0,
+            "pointsValue": "0.000",
+            "discountCode": null,
+            "discountValue": "0.000",
+            "giftCardCode": null,
+            "giftCardValue": "0.000",
+            "subscriptionId": null,
+            "member": false,
+            "deliveryWaived": "0.000",
+            "paymentMethod": "cod",
+            "paymentCollectedAt": null,
+            "deliveryBreakdown": [
+              {
+                "fee": "1.500",
+                "vendorId": 34,
+                "vendorName": "Acme Home",
+                "destinationLabel": null
+              }
+            ],
+            "contactName": "Noura Al-Sabah",
+            "contactPhone": "50001234",
+            "deliveryZoneId": "hawalli",
+            "addressLine": "Salmiya, Block 5, Street Salem Al-Mubarak, House 12",
+            "addressNotes": null,
+            "deliveryPin": null,
+            "deliveryAddressParts": {
+              "area": "Salmiya",
+              "block": "5",
+              "street": "Salem Al-Mubarak",
+              "building": "12"
+            },
+            "placedAt": "2026-12-01T03:59:26.402Z",
+            "updatedAt": "2026-12-01T03:59:26.402Z",
+            "owed": {
+              "owed": "4.700",
+              "droppedGoods": "0.000",
+              "droppedDelivery": "0.000",
+              "reduced": false
+            },
+            "summary": {
+              "lineCount": 1,
+              "first": {
+                "title": "Basmati rice 5kg",
+                "variant": "Default"
+              },
+              "photos": [
+                "/subcategories/grocery-pantry.webp"
+              ],
+              "progress": {
+                "kind": "delivered",
+                "at": "2026-12-02T11:35:22.648Z"
+              },
+              "refundable": 0,
+              "reviewable": 0
+            }
+          },
+          {
+            "id": 48,
+            "reference": "NL-20261201-2MYVK",
+            "userId": 2,
+            "email": "shopper@example.test",
+            "status": "pending_payment",
+            "currency": "KWD",
+            "itemsTotal": "17.500",
+            "deliveryTotal": "1.500",
+            "grandTotal": "19.000",
+            "pointsSpent": 0,
+            "pointsValue": "0.000",
+            "discountCode": null,
+            "discountValue": "0.000",
+            "giftCardCode": null,
+            "giftCardValue": "0.000",
+            "subscriptionId": null,
+            "member": false,
+            "deliveryWaived": "0.000",
+            "paymentMethod": "cod",
+            "paymentCollectedAt": null,
+            "deliveryBreakdown": [
+              {
+                "fee": "1.500",
+                "vendorId": 34,
+                "vendorName": "Acme Home",
+                "destinationLabel": null
+              }
+            ],
+            "contactName": "Noura Al-Sabah",
+            "contactPhone": "50001234",
+            "deliveryZoneId": "hawalli",
+            "addressLine": "Salmiya, Block 5, Street Salem Al-Mubarak, House 12",
+            "addressNotes": null,
+            "deliveryPin": null,
+            "deliveryAddressParts": {
+              "area": "Salmiya",
+              "block": "5",
+              "street": "Salem Al-Mubarak",
+              "building": "12"
+            },
+            "placedAt": "2026-12-01T03:47:22.798Z",
+            "updatedAt": "2026-12-01T03:47:22.798Z",
+            "owed": {
+              "owed": "19.000",
+              "droppedGoods": "0.000",
+              "droppedDelivery": "0.000",
+              "reduced": false
+            },
+            "summary": {
+              "lineCount": 1,
+              "first": {
+                "title": "Wireless earbuds",
+                "variant": "Default"
+              },
+              "photos": [],
+              "progress": {
+                "kind": "delivered",
+                "at": "2026-12-02T11:35:22.639Z"
+              },
+              "refundable": 0,
+              "reviewable": 0
+            }
+          },
+          {
+            "id": 4,
+            "reference": "NL-20261129-GDW82",
+            "userId": 2,
+            "email": "shopper@example.test",
+            "status": "paid",
+            "currency": "KWD",
+            "itemsTotal": "161.000",
+            "deliveryTotal": "1.500",
+            "grandTotal": "162.500",
+            "pointsSpent": 0,
+            "pointsValue": "0.000",
+            "discountCode": null,
+            "discountValue": "0.000",
+            "giftCardCode": null,
+            "giftCardValue": "0.000",
+            "subscriptionId": null,
+            "member": false,
+            "deliveryWaived": "0.000",
+            "paymentMethod": "cod",
+            "paymentCollectedAt": "2026-11-29T18:41:03.555Z",
+            "deliveryBreakdown": [
+              {
+                "fee": "0.000",
+                "vendorId": 34,
+                "vendorName": "Acme Home",
+                "destinationLabel": null
+              },
+              {
+                "fee": "1.500",
+                "vendorId": 35,
+                "vendorName": "Gadget Hub",
+                "destinationLabel": null
+              }
+            ],
+            "contactName": "Noura Al-Sabah",
+            "contactPhone": "50001234",
+            "deliveryZoneId": "hawalli",
+            "addressLine": "Salmiya, Block 5, Street Salem Al-Mubarak, House 12",
+            "addressNotes": null,
+            "deliveryPin": null,
+            "deliveryAddressParts": {
+              "area": "Salmiya",
+              "block": "5",
+              "street": "Salem Al-Mubarak",
+              "building": "12"
+            },
+            "placedAt": "2026-11-29T18:40:40.969Z",
+            "updatedAt": "2026-11-29T18:41:03.555Z",
+            "owed": {
+              "owed": "150.000",
+              "droppedGoods": "11.000",
+              "droppedDelivery": "1.500",
+              "reduced": true
+            },
+            "summary": {
+              "lineCount": 2,
+              "first": {
+                "title": "Baby stroller",
+                "variant": "Default"
+              },
+              "photos": [
+                "/media/4f3f0ba3bdada5915123343ec6aad471.jpg",
+                "/media/10f091477f30d0e29ab93a52ec7d9c47.jpg"
+              ],
+              "progress": {
+                "kind": "delivered",
+                "at": "2026-11-29T18:41:03.472Z"
+              },
+              "refundable": 0,
+              "reviewable": 2
+            }
+          }
+        ],
+        "total": 5,
+        "page": 1,
+        "pageSize": 20,
+        "counts": {
+          "all": 51,
+          "received": 24,
+          "preparing": 7,
+          "processing": 31,
+          "onTheWay": 10,
+          "delivered": 5,
+          "cancelled": 5
+        },
+        "atCeiling": false,
+        "facets": {
+          "stores": [
+            {
+              "id": 34,
+              "name": "Acme Home",
+              "count": 48,
+              "nameAr": "أكمي للمنزل"
+            },
+            {
+              "id": 35,
+              "name": "Gadget Hub",
+              "count": 6,
+              "nameAr": "غادجت هب"
+            }
+          ],
+          "years": [
+            2026
+          ],
+          "firstDay": "2026-11-29"
+        }
+      },
+      "meta": {
+        "values": {
+          "rows.0.placedAt": [
+            "Date"
+          ],
+          "rows.0.updatedAt": [
+            "Date"
+          ],
+          "rows.1.placedAt": [
+            "Date"
+          ],
+          "rows.1.updatedAt": [
+            "Date"
+          ],
+          "rows.2.placedAt": [
+            "Date"
+          ],
+          "rows.2.updatedAt": [
+            "Date"
+          ],
+          "rows.3.placedAt": [
+            "Date"
+          ],
+          "rows.3.updatedAt": [
+            "Date"
+          ],
+          "rows.4.paymentCollectedAt": [
+            "Date"
+          ],
+          "rows.4.placedAt": [
+            "Date"
+          ],
+          "rows.4.updatedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

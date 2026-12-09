@@ -1,0 +1,42 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [],
+        "total": 0,
+        "page": 1,
+        "pageSize": 20,
+        "counts": {
+          "all": 0,
+          "received": 0,
+          "preparing": 0,
+          "processing": 0,
+          "onTheWay": 0,
+          "delivered": 0,
+          "cancelled": 0
+        },
+        "atCeiling": false,
+        "facets": {
+          "stores": [
+            {
+              "id": 34,
+              "name": "Acme Home",
+              "count": 48,
+              "nameAr": "أكمي للمنزل"
+            },
+            {
+              "id": 35,
+              "name": "Gadget Hub",
+              "count": 6,
+              "nameAr": "غادجت هب"
+            }
+          ],
+          "years": [
+            2026
+          ],
+          "firstDay": "2026-11-29"
+        }
+      }
+    }
+  }
+}

@@ -343,24 +343,29 @@ fun ReturnsScreen(go: Go) {
                         Text(app.t("returns.mineEmptyNote"), style = inter(14.sp, 400, Brand.body))
                     }
                 }
-                items(current.data, key = { it.id }) { request ->
-                    Row(Card.clickable { go.order(request.orderReference) }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        RemotePhoto(request.photo, null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(request.productTitle, style = inter(15.sp, 600, Brand.ink), maxLines = 2)
-                            Text(app.t(if (request.kind == "exchange") "returns.kindExchange" else "returns.kindRefund"), style = inter(13.sp, 400, Brand.body))
-                            Text(app.t("returns.status" + request.status.replaceFirstChar { it.uppercase() }), style = inter(14.sp, 700, Brand.navy))
-                            request.refundAmount?.let { amount ->
-                                Text(app.t(if (request.refundPaidAt != null) "returns.refundPaid" else "returns.refundDue", "amount" to amount.exact(app.language)), style = inter(13.sp, 500, Brand.success))
-                            }
-                            request.declineReason?.let { Text(app.t(it), style = inter(13.sp, 400, Brand.danger)) }
-                            Text(request.orderReference, style = inter(12.sp, 400, Brand.muted))
-                        }
-                    }
-                }
+                items(current.data, key = { it.id }) { request -> ReturnRequestRow(request, go) }
             }
             is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { load() } } }
             else -> items(2) { Skeleton(Modifier.fillMaxWidth().height(110.dp)) }
+        }
+    }
+}
+
+/** One return or refund asked for: the item, refund or exchange, where it stands and what is owed back. */
+@Composable
+internal fun ReturnRequestRow(request: ShopperReturn, go: Go) {
+    val app = LocalApp.current
+    Row(Card.clickable { go.order(request.orderReference) }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        RemotePhoto(request.photo, null, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(request.productTitle, style = inter(15.sp, 600, Brand.ink), maxLines = 2)
+            Text(app.t(if (request.kind == "exchange") "returns.kindExchange" else "returns.kindRefund"), style = inter(13.sp, 400, Brand.body))
+            Text(app.t("returns.status" + request.status.replaceFirstChar { it.uppercase() }), style = inter(14.sp, 700, Brand.navy))
+            request.refundAmount?.let { amount ->
+                Text(app.t(if (request.refundPaidAt != null) "returns.refundPaid" else "returns.refundDue", "amount" to amount.exact(app.language)), style = inter(13.sp, 500, Brand.success))
+            }
+            request.declineReason?.let { Text(app.t(it), style = inter(13.sp, 400, Brand.danger)) }
+            Text(request.orderReference, style = inter(12.sp, 400, Brand.muted))
         }
     }
 }

@@ -160,9 +160,9 @@ class ShopScreensTest {
 
     @Test fun accountAr() = shoot("10-account", Language.AR, "profile", "account.myOrders", variant = "shopper", waitText = { it.t("notices.unread", "count" to 2) })
 
-    @Test fun ordersEn() = shoot("11-orders", Language.EN, "orders", "account.myOrders", variant = "shopper")
+    @Test fun ordersEn() = shoot("11-orders", Language.EN, "orders", "orders.track", variant = "shopper")
 
-    @Test fun ordersAr() = shoot("11-orders", Language.AR, "orders", "account.myOrders", variant = "shopper")
+    @Test fun ordersAr() = shoot("11-orders", Language.AR, "orders", "orders.track", variant = "shopper")
 
     @Test fun orderEn() = shoot("12-order", Language.EN, "order/NL-20261019-GNVRV", "cart.subtotal", variant = "shopper")
 
@@ -3343,4 +3343,60 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanPhoneCamera")), timeoutMillis = 20_000)
         assertEquals(0, compose.onAllNodesWithText(app.t("dispatch.scanOpenCamera")).fetchSemanticsNodes().size)
     }
+
+    /**
+     * My orders narrowed, the iPhone's `OrderFiltersUITests`: the filter page's
+     * status and year applied together as two chips, one taken off by its
+     * cross, Clear all, a search that finds nothing saying so with Clear
+     * filters, and the returns as one of the page's choices.
+     */
+    private fun myOrders(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "orders") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.track")), timeoutMillis = 20_000)
+        val press = { node: androidx.compose.ui.test.SemanticsNodeInteraction -> node.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) }
+        press(compose.onNodeWithContentDescription(app.t("orders.filters")))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.statusTitle")), timeoutMillis = 20_000)
+        press(compose.onNodeWithText(app.t("orders.viewDelivered")))
+        press(compose.onNodeWithText("2026"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/169-order-filters-${language.code}.png")
+        press(compose.onNodeWithText(app.t("orders.whenApply")))
+        // The two chips, and the button counting both.
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("orders.removeFilter", "name" to app.t("orders.viewDelivered"))), timeoutMillis = 20_000)
+        compose.onNodeWithContentDescription(app.t("orders.removeFilter", "name" to "2026")).assertExists()
+        compose.onNodeWithContentDescription(app.t("orders.filters") + " (2)").assertExists()
+        // The delivered orders the server answered with (recorded off the local server).
+        compose.waitUntilAtLeastOneExists(hasText("NL-20261208-7A4TY", substring = true), timeoutMillis = 20_000)
+        assertEquals(0, compose.onAllNodesWithText("NL-20261019-GNVRV", substring = true).fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/170-orders-narrowed-${language.code}.png")
+        press(compose.onNodeWithContentDescription(app.t("orders.removeFilter", "name" to "2026")))
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithContentDescription(app.t("orders.removeFilter", "name" to "2026")).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription(app.t("orders.filters") + " (1)").assertExists()
+        press(compose.onNodeWithText(app.t("orders.clearAll")))
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText(app.t("orders.clearAll")).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription(app.t("orders.filters")).assertExists()
+        // A search that finds nothing says so, and Clear filters brings every order back.
+        compose.onNodeWithContentDescription(app.t("orders.searchLabel")).performTextInput("zzqx")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.noMatchTitle")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("orders.noMatchBody")).assertExists()
+        press(compose.onNodeWithText(app.t("orders.clearFilters")))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.track")), timeoutMillis = 20_000)
+        assertEquals(0, compose.onAllNodesWithText(app.t("orders.noMatchTitle")).fetchSemanticsNodes().size)
+        // The returns are one of the filter page's choices.
+        press(compose.onNodeWithContentDescription(app.t("orders.filters")))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.viewReturns")), timeoutMillis = 20_000)
+        press(compose.onNodeWithText(app.t("orders.viewReturns")))
+        press(compose.onNodeWithText(app.t("orders.whenApply")))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("returns.statusApproved")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/171-orders-returns-${language.code}.png")
+    }
+
+    @Test fun myOrdersEn() = myOrders(Language.EN)
+
+    @Test fun myOrdersAr() = myOrders(Language.AR)
 }

@@ -103,7 +103,25 @@ data class OrderSummary(
 }
 
 @Serializable
-data class OrderPage(val rows: List<OrderSummary> = emptyList(), val total: Int = 0, val page: Int = 1, val pageSize: Int = 20)
+data class OrderPage(
+    val rows: List<OrderSummary> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    val pageSize: Int = 20,
+    /** How many orders each view holds under the same search and dates (`filterOrders`). */
+    val counts: Map<String, Int>? = null,
+    /** Whether the filters read as far back as they may (`ORDER_SCAN_CEILING`). */
+    val atCeiling: Boolean? = null,
+    /** What there is to choose from over every order: the years ordered in and the first order's day. */
+    val facets: OrderFacets? = null,
+)
+
+/** The choices My orders' filter page offers (`orders.list`'s `facets`). */
+@Serializable
+data class OrderFacets(val stores: List<Store> = emptyList(), val years: List<Int> = emptyList(), val firstDay: String? = null) {
+    @Serializable
+    data class Store(val id: Int, val name: String, val nameAr: String? = null, val count: Int = 0)
+}
 
 @Serializable
 data class OrderRecord(

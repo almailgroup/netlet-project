@@ -156,6 +156,10 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
             input.contains("status%22%3A%22pending_review") && read("demo.$procedure.review.json") != null -> read("demo.$procedure.review.json")
             // Paid placements ask the same list for the banners waiting on NetLet.
             input.contains("waiting%22%3Atrue") && read("demo.$procedure.waiting.json") != null -> read("demo.$procedure.waiting.json")
+            // My orders narrowed: a search, else a status (`demo.orders.list.delivered.json`), where one was recorded.
+            procedure == "orders.list" && Regex("q%22%3A%22[^%]").containsMatchIn(input) && read("demo.$procedure.search.json") != null -> read("demo.$procedure.search.json")
+            procedure == "orders.list" && Regex("view%22%3A%22([A-Za-z]+)").find(input)?.groupValues?.get(1)?.let { read("demo.$procedure.$it.json") } != null ->
+                read("demo.$procedure.${Regex("view%22%3A%22([A-Za-z]+)").find(input)!!.groupValues[1]}.json")
             else -> variant?.let { read("demo.$procedure.$it.json") } ?: read("demo.$procedure.json")
         }
         if (body == null) {

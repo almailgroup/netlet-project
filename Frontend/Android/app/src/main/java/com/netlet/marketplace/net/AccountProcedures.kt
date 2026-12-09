@@ -25,7 +25,16 @@ object AccountApi {
     @Serializable data class Email(val email: String)
     @Serializable data class CodeSignIn(val email: String, val code: String, val remember: Boolean)
     @Serializable data class ProfileUpdate(val locale: String? = null, val cartId: String? = null)
-    @Serializable data class OrderList(val page: Int? = null, val pageSize: Int? = null)
+    /** A page of orders under My orders' filters: a status, the words searched, the last days or two days of the shopper's own. */
+    @Serializable data class OrderList(
+        val page: Int? = null,
+        val pageSize: Int? = null,
+        val view: String? = null,
+        val q: String? = null,
+        val period: String? = null,
+        val from: String? = null,
+        val to: String? = null,
+    )
     @Serializable data class Reference(val reference: String)
     @Serializable data class AddressInput(
         val label: String,

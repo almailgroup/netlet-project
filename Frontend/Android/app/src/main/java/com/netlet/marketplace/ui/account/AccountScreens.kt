@@ -366,56 +366,6 @@ fun progressWords(app: com.netlet.marketplace.app.AppModel, progress: OrderProgr
     else -> app.t(if (progress.preordered) "orders.progressPreordered" else "orders.progressReceived")
 }
 
-/** My orders: each order's pictures, number, date, what it comes to and how it is paid; a press opens it. */
-@Composable
-fun OrdersScreen(go: Go) {
-    val app = LocalApp.current
-    var state by remember(app.language) { mutableStateOf<LoadState<OrderPage>>(LoadState.Loading) }
-    val scope = rememberCoroutineScope()
-    suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(AccountApi.orders, AccountApi.OrderList(page = 1, pageSize = 50))) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
-    }
-    LaunchedEffect(app.language) { load() }
-    LazyColumn(Modifier.fillMaxSize().background(Brand.ground), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Row(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BackChevron { go.back() }
-                Spacer(Modifier.width(12.dp))
-                Text(app.t("account.myOrders"), style = inter(22.sp, 700, Brand.ink))
-            }
-        }
-        when (val current = state) {
-            is LoadState.Loaded -> {
-                if (current.data.rows.isEmpty()) item {
-                    Column(Panel, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(app.t("orders.emptyTitle"), style = inter(18.sp, 700, Brand.ink))
-                        Text(app.t("orders.emptyBody"), style = inter(14.sp, 400, Brand.body))
-                    }
-                }
-                items(current.data.rows, key = { it.id }) { order ->
-                    Column(Panel.clickable { go.order(order.reference) }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for (photo in order.summary.photos.take(4)) RemotePhoto(photo, null, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(10.dp)))
-                        }
-                        Text(progressWords(app, order.summary.progress), style = inter(15.sp, 700, Brand.navy))
-                        Text(order.reference, style = inter(15.sp, 600, Brand.ink))
-                        Text(app.t("orders.orderedOn", "date" to shopDate(order.placedAt, app.language)), style = inter(13.sp, 400, Brand.muted))
-                        Row {
-                            Text(app.money(order.grandTotal), style = inter(15.sp, 700, Brand.ink), modifier = Modifier.weight(1f))
-                            if (order.paymentMethod == "cod") Text(app.t("orders.payOnDelivery"), style = inter(13.sp, 500, Brand.body))
-                        }
-                    }
-                }
-            }
-            is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { load() } } }
-            else -> items(3) { Skeleton(Modifier.fillMaxWidth().height(150.dp)) }
-        }
-    }
-}
-
 /** One order: where each item is, what it came to, where it goes and how it is paid. */
 @Composable
 fun OrderScreen(go: Go, reference: String) {

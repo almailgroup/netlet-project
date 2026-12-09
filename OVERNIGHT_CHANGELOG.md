@@ -2281,6 +2281,32 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 285 — Android: My orders searched and filtered
+
+- **My orders on Android is the website's and the iPhone's**: "Your
+  orders" with a search bar and a round filter button beside it, and no
+  tabs. The search finds an order by its number, anything in it or its
+  store, and is sent once typing pauses.
+- **The filter button opens the filter page**, the whole screen:
+  - the order's status (received, being prepared, shipped, delivered,
+    cancelled) or the returns and refunds;
+  - when it was placed: the last 30 days, the last 3 months, two days of
+    the shopper's own on the phone's calendar (never before the first
+    order nor after today), or a year, with "More years" for the earlier
+    ones.
+  Reset clears the page and "Show orders" applies everything at once.
+- **Each filter that is on is a chip with a cross**, with Clear all, and
+  the filter button counts them.
+- A search or filter that finds nothing says so, with Clear filters. More
+  orders load as the list is scrolled, and a part that could not be read
+  says so with Try again, never taken for the end of the list.
+- **Every order has Track order under it**, except one cancelled whole, and
+  shows its photos with the rest counted in a tile.
+- Tests: the filter rules on the iPhone's own cases and what is sent; the
+  filter page, two filters applied as two chips, one taken off by its
+  cross, Clear all, a search that finds nothing, and the returns, in both
+  languages, against answers recorded off a local server.
+
 ### 284 — Android: paying online, the code for the door, and the tracker's steps
 
 - **An order on Android says how it is paid, and can change it**, as on the

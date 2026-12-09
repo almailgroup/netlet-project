@@ -16824,6 +16824,30 @@ each dot says it is (it failed on the old names). **A `QrCode` needs a height**:
 drawn `fillMaxWidth` in a box it was 492 × 0 and the card showed nothing, which
 the test now measures.
 
+**My orders on Android is the iPhone's** (`ui/account/MyOrders.kt`, the
+iPhone's `OrdersView`, `OrdersTop` and `OrderFilterChips`;
+`OrderFilters` and `OrderFilterRules` in `model/OrderFilters.kt`, the
+iPhone's rules on their own cases): "Your orders", a search bar sent once
+typing pauses (at most `rules.json`'s `orders.searchMax`) and a round filter
+button counting what is on, no tabs and no sort. The filter page is the
+whole screen (a `Dialog`, its choices a draft until "Show orders", Reset
+emptying it): the statuses and the returns (`orders.filterStatuses`,
+`filterLists`), and the last 30 days or 3 months, two days of the shopper's
+own (`BoundedDayPicker`, never before the first order's day, the facets'
+`firstDay`, nor after today; either may be left empty) or a year, the
+newest and "More years". Each filter on is a chip with a cross and Clear
+all; the returns draw every request (`ReturnRequestRow`, shared with the
+returns page). `orders.list` takes `view`, `q`, `period`, `from` and `to`
+(`OrderFilterRules.input`, which sends no period with two days), answers
+`counts`, `atCeiling` and `facets`, and an answer to an older filter is
+dropped (`asked`). Empty while narrowed is "No orders match" with Clear
+filters; the next page is read as the list's foot comes into view, a part
+that could not be read said there with Try again; every order but one
+cancelled whole has Track order. The demo answers a search from
+`demo.orders.list.search.json` and a status from
+`demo.orders.list.<view>.json` where recorded (`DemoTransport`), both
+recorded off a local server.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
