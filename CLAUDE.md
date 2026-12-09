@@ -6656,6 +6656,24 @@ them. **On the shop**, a driver's account menu and account page offer
 "NetLet Delivery" (`header.menuDelivery`, `account.deliveryCardBody`) where
 they offered "Sell on NetLet" and "Your store".
 
+**It was redrawn for a phone in a van, on the owner's word** ("this delivery
+page is so basic. The icons should be big and clear. And this should be
+optimized well for mobile devices"). The day opens on a navy band joined to
+the bar (edge to edge on a phone, hanging from the bar with rounded corners
+from `md`): "Hello, {first name}", the company and Kuwait's date, and the
+three lists as big tiles — a 28px icon on a 48px plate, the count at 26px —
+each list's own colour (`TAB_LOOK`: amber for what waits at a store, navy for
+the van, green for what was handed over), the chosen one white. Location
+sharing is the driver's card of `ShareLocation` (`variant="driver"`): a large
+icon that turns green with a live dot while sharing, the state in one line,
+one 48px button, and "Who sees it" folded. A parcel card leads with its
+list's icon, every place has a 40px icon plate, the calls and directions are
+two buttons side by side, and the card's acts are 56px. An empty list has its
+own big icon, a line on what fills it and the next step (the parcels to
+collect, or the scan). The phone's bar is 76px with 28px icons, the current
+one white on a navy pill; the driver's initial sits in the top bar. From `lg`
+the column is 1024px and the parcels two to a row.
+
 **A delivery that could not be made** (migration 0096, `delivery_attempts`,
 approved as shown; `Shared/commerce/deliveryAttempts.ts` the rule,
 `Backend/src/services/deliveryAttempts.ts` the database half,

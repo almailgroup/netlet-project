@@ -1616,6 +1616,14 @@ themselves): clean but for one shift, below.
   is a matter of taste: the names could sit on the right, under each other
   with the prices, if preferred.
 
+190. **The driver's page, redrawn for a phone** (the owner: "this delivery
+    page is so basic. The icons should be big and clear. And this should be
+    optimized well for mobile devices"). A navy band with the greeting, the
+    company and the date and the three lists as big coloured tiles; a
+    compact location card; bigger icons, buttons and empty states; a 76px
+    bar at a phone's foot with 28px icons. Walked at 320, 390 and 1440 in
+    both languages: axe clean, no sideways scroll, no page errors.
+
 ## Night of 18–19 November 2026
 
 Autonomous work through the night of 18–19 November 2026, until 08:00 in

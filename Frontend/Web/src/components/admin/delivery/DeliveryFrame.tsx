@@ -19,7 +19,7 @@
 import { Suspense, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
-import { LogOut, ScanLine, ShieldAlert, Star, Truck } from "lucide-react";
+import { LogOut, ScanLine, ShieldAlert, Star, Truck, type LucideIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SkeletonCards } from "@/components/admin/ui";
 import { usePageEntrance } from "@/hooks/usePageEntrance";
@@ -28,15 +28,22 @@ import { footerLogoImage } from "@/lib/brandAssets";
 import { trpc } from "@/lib/trpc";
 import type { MessageKey } from "@shared/i18n/dictionary";
 
-const PAGES: { href: string; label: MessageKey; icon: ReactNode; exact?: boolean }[] = [
-  { href: "/admin", label: "driver.navToday", icon: <Truck className="size-5" aria-hidden />, exact: true },
-  { href: "/admin/dispatch/scan", label: "driver.navScan", icon: <ScanLine className="size-5" aria-hidden /> },
-  { href: "/admin/claims", label: "driver.navClaims", icon: <ShieldAlert className="size-5" aria-hidden /> },
-  { href: "/admin/ratings", label: "driver.navRatings", icon: <Star className="size-5" aria-hidden /> },
+/* Each page's icon, drawn large on a phone's bar (28px) and in the wide bar (22px). */
+const PAGES: { href: string; label: MessageKey; icon: LucideIcon; exact?: boolean }[] = [
+  { href: "/admin", label: "driver.navToday", icon: Truck, exact: true },
+  { href: "/admin/dispatch/scan", label: "driver.navScan", icon: ScanLine },
+  { href: "/admin/claims", label: "driver.navClaims", icon: ShieldAlert },
+  { href: "/admin/ratings", label: "driver.navRatings", icon: Star },
 ];
 
 const isHere = (location: string, page: (typeof PAGES)[number]) =>
   page.exact ? location === page.href || location === "/admin/dispatch" : location === page.href || location.startsWith(`${page.href}/`);
+
+/** The first letter of a name or an address, for the bar's circle. */
+function initialOf(who: string): string {
+  const first = [...who.trim()][0];
+  return first ? first.toLocaleUpperCase() : "·";
+}
 
 export function DeliveryFrame({ who, onSignOut, children }: {
   /** The signed-in driver's name or address, for the bar. */
@@ -61,32 +68,38 @@ export function DeliveryFrame({ who, onSignOut, children }: {
         {t("nav.skipToContent")}
       </a>
       <header className="sticky top-0 z-30 bg-[#0a1f45] text-white">
-        <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 md:px-6">
           <Link href="/admin" aria-label={t("driver.title")} className="flex min-w-0 items-center gap-2.5 rounded-lg">
-            <img src={footerLogoImage} alt="" loading="eager" decoding="async" width={88} height={22} className="h-[22px] w-auto shrink-0 object-contain" />
+            <img src={footerLogoImage} alt="" loading="eager" decoding="async" width={96} height={24} className="h-6 w-auto shrink-0 object-contain" />
             <span aria-hidden className="h-5 w-px bg-white/25" />
-            <span className="text-[15px] font-bold tracking-tight text-[#ffab85]">{t("driver.word")}</span>
+            <span className="text-[16px] font-bold tracking-tight text-[#ffab85]">{t("driver.word")}</span>
           </Link>
           <nav aria-label={t("driver.pages")} className="ms-4 hidden flex-1 items-center gap-1 md:flex">
             {PAGES.map(page => {
               const here = isHere(location, page);
+              const Icon = page.icon;
               return (
                 <Link
                   key={page.href}
                   href={page.href}
                   aria-current={here ? "page" : undefined}
-                  className={`inline-flex h-10 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold ${here ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/[.12] hover:text-white"}`}
+                  className={`inline-flex h-11 items-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold ${here ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/[.12] hover:text-white"}`}
                 >
-                  {page.icon}
+                  <Icon className="size-[22px]" aria-hidden />
                   {t(page.label)}
                 </Link>
               );
             })}
           </nav>
-          <div className="ms-auto flex min-w-0 items-center gap-2 md:ms-0">
-            <span className="min-w-0 text-end leading-tight">
+          <div className="ms-auto flex min-w-0 items-center gap-2.5 md:ms-0">
+            <span className="hidden min-w-0 text-end leading-tight sm:block">
               <span className="block max-w-[11rem] truncate text-[13px] font-semibold">{who ? <bdi>{who}</bdi> : t("shell.account")}</span>
               {company ? <span className="block max-w-[11rem] truncate text-[12px] text-white/75"><bdi>{company}</bdi></span> : null}
+            </span>
+            {/* The driver's initial: who is signed in, at a glance, on a phone
+                whose bar has no room for the name (the day's band says it). */}
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#ffab85] text-[16px] font-extrabold text-[#0a1f45]">
+              {initialOf(who)}
             </span>
             <button
               type="button"
@@ -123,27 +136,32 @@ export function DeliveryFrame({ who, onSignOut, children }: {
       />
 
       {/* Room at the foot for the phone's bar, which floats over the page. */}
-      <main id="admin-main" tabIndex={-1} className="mx-auto w-full max-w-3xl min-w-0 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 outline-none [overflow-wrap:anywhere] md:pb-12">
+      <main id="admin-main" tabIndex={-1} className="mx-auto w-full max-w-5xl min-w-0 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 outline-none [overflow-wrap:anywhere] md:px-6 md:pb-12">
         <Suspense fallback={<SkeletonCards count={2} label={t("admin.loading")} />}>
           <div key={location} className={enter}>{children}</div>
         </Suspense>
       </main>
 
+      {/* A phone's pages, under the thumb: big icons, the current one white
+          on a navy pill so it reads in sunlight. */}
       <nav
         aria-label={t("driver.pages")}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#dfe5ee] bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#dfe5ee] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(10,40,90,0.06)] md:hidden"
       >
         <ul className="mx-auto grid max-w-md grid-cols-4">
           {PAGES.map(page => {
             const here = isHere(location, page);
+            const Icon = page.icon;
             return (
               <li key={page.href}>
                 <Link
                   href={page.href}
                   aria-current={here ? "page" : undefined}
-                  className={`flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-semibold ${here ? "text-[#0a285a]" : "text-[#536b8c]"}`}
+                  className={`flex h-[4.75rem] flex-col items-center justify-center gap-1 text-[12px] font-bold ${here ? "text-[#0a285a]" : "text-[#536b8c]"}`}
                 >
-                  <span className={`grid h-7 w-12 place-items-center rounded-full ${here ? "bg-[#e6ecf6]" : ""}`}>{page.icon}</span>
+                  <span className={`grid h-10 w-16 place-items-center rounded-full transition-colors ${here ? "bg-[#0a285a] text-white" : ""}`}>
+                    <Icon className="size-7" strokeWidth={here ? 2.25 : 2} aria-hidden />
+                  </span>
                   {t(page.label)}
                 </Link>
               </li>
