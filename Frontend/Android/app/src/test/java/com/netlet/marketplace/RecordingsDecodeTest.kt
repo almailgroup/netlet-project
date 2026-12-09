@@ -906,6 +906,20 @@ class RecordingsDecodeTest {
 
     /** How often a store's products were opened, its own and NetLet's across stores. */
     /** The brands are counted by the app's own reading of a product's Brand row, as the server counts them. */
+    @Test fun aSizeChartAndItsTwoReadsDecode() {
+        val shirt = decode(Api.product, "demo.commerce.products.byHandle.sizes.json")!!
+        val chart = shirt.sizeChart!!
+        assertEquals("Size", chart.axis)
+        assertEquals(listOf("chest", "waist"), chart.measures)
+        assertEquals(listOf("S", "M", "L", "XL"), chart.rows.map { it.size })
+        // The chart's sizes are the shirt's own options, so Choose finds the variant.
+        assertEquals(chart.rows.map { it.size }, shirt.variants.mapNotNull { it.value(chart.axis) })
+        val fit = decode(com.netlet.marketplace.net.SizeGuideApi.fit)
+        assertEquals(com.netlet.marketplace.model.FitFeedback.Tendency.RUNS_SMALL, fit.tendency)
+        val past = decode(com.netlet.marketplace.net.SizeGuideApi.mySizes)
+        assertEquals("L", com.netlet.marketplace.model.PurchaseSuggestion.from(chart, past)?.size)
+    }
+
     @Test fun theBrandsAreCountedAsTheServerCountsThem() {
         val brands = decode(Api.brands)
         assertTrue("brands", brands.size >= 2)

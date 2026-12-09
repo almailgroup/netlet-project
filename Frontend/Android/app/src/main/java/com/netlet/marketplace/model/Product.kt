@@ -33,6 +33,8 @@ data class Product(
     val deliveryProvider: String? = null,
     /** Subscribe & Save, when the store offers standing orders; its saving is already zero while the store's permit is not valid. */
     val subscription: SubscriptionOffer? = null,
+    /** The seller's size chart, sent only once it is one the size guide can read. */
+    val sizeChart: SizeChart? = null,
 ) {
     @Serializable
     data class ReviewScore(val average: Double, val count: Int)

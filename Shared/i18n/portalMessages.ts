@@ -3129,7 +3129,7 @@ export const portalAr: Record<PortalMessageKey, string> = {
   "admin.underPlatformLicence": "يبيع تحت رخصة نت‑لت",
   "admin.underPlatformLicenceHint": "لمن لا يملك رخصة تجارية خاصة به. تُسجَّل صراحةً ولا تُستنتج من خلوّ رقم الرخصة — فمن لم يقدّم أوراقه ليس كمن يتاجر تحت رخصتنا.",
   "admin.payoutsDue": "موعد الاستحقاق",
-  "admin.payoutsDueNote": "يُسوّى النقد بعد {cod} يوم عمل من تسليم المندوب له، وما عداه خلال {cardMin}–{cardMax}. يبدأ العدّ عند وصول المبلغ لا عند إنشاء الطلب.",
+  "admin.payoutsDueNote": "يُسوّى النقد بعد {cod} يوم عمل من تسليم المندوب له، وما عداه خلال \u2066{cardMin}–{cardMax}\u2069. يبدأ العدّ عند وصول المبلغ لا عند إنشاء الطلب.",
   "admin.payoutDueOn": "الاستحقاق {from}",
   "admin.payoutDueBetween": "الاستحقاق بين {from} و{to}",
   "admin.payoutHeld": "محجوز حتى {from}",

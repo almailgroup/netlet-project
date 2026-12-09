@@ -175,6 +175,13 @@ private fun ProductBody(go: Go, product: Product) {
             // A shop of its own: said plainly beside the name, the web's note.
             if (product.isRefurbished) com.netlet.marketplace.ui.components.RefurbishedNote(app.t("refurbished.productNote"))
             if (product.variants.size > 1) VariantChoice(product, chosen) { variant = it; quantity = 1 }
+            // The fitting beside the choosing: the seller's chart and the size that fits, the iPhone's and the website's.
+            product.sizeChart?.let { chart ->
+                SizeGuideLink(product, chart) { size ->
+                    val named = product.variants.filter { (it.value(chart.axis) ?: it.title).equals(size, ignoreCase = true) }
+                    (named.firstOrNull { it.availableForSale } ?: named.firstOrNull())?.let { variant = it; quantity = 1 }
+                }
+            }
             if (chosen?.availableForSale == true) {
                 Text(app.t("product.quantity"), style = inter(14.sp, 600, Brand.ink))
                 val shown = line?.quantity ?: quantity

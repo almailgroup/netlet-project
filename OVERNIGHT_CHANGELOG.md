@@ -2281,6 +2281,29 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 271 — Android: the size guide on the product page
+
+- **A product with a size chart has "Size guide" under its sizes**, as on
+  the website and the iPhone: the seller's chart in centimetres, whether the
+  product runs small or large going by what shoppers sent back, the size
+  the shopper's own past orders suggest (signed in only), and "Find your
+  size": type a chest and a waist, and the sheet says which size fits each
+  measurement or comes closest, and suggests the next size for a product
+  that runs small or large. A size that can be bought has "Choose size",
+  which chooses it on the page; a sold-out size is never offered.
+- **Measurements stay on the phone**, and only when "Remember my
+  measurements on this device" is on. An Arabic keyboard's digits are read
+  as digits.
+- **The answer comes into view**: on a phone it appears below the boxes,
+  off the screen, so "Find my size" now puts the keyboard away and brings
+  the answer up. The website and the iPhone keep theirs where they are.
+- **Fixed on all three: ranges read backwards in Arabic.** In an Arabic
+  sentence "92–97" was drawn "97–92", while the chart beside it drew it the
+  right way. Nine Arabic sentences now draw their range left to right: the
+  size guide's three, the portal's "Showing 1–20 of 96", the delivery
+  windows (9 – 12 and the rest), the iPhone's minutes, and the payouts note.
+  A test fails on any new Arabic sentence with a bare range.
+
 ### 270 — Android: the brands page and the refurbished section
 
 - **Every brand on the shelf** (`/brands`, the website's and the iPhone's

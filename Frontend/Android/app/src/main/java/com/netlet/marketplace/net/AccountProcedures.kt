@@ -256,6 +256,12 @@ object FollowApi {
     val set = Procedure.mutation("customer.follows.set", Follow.serializer(), JsonElement.serializer())
 }
 
+/** The size guide's two reads: how a product's returned sizes lean, and the shopper's own past sizes in its department. */
+object SizeGuideApi {
+    val fit = Procedure.query("returns.fit", FollowApi.ProductId.serializer(), com.netlet.marketplace.model.FitFeedback.serializer())
+    val mySizes = Procedure.query("returns.mySizes", FollowApi.ProductId.serializer(), ListSerializer(com.netlet.marketplace.model.PastSizeLine.serializer()))
+}
+
 /** Frequently bought for one product: which of its options are on the list (`frequent.forProduct`). */
 object FrequentProductApi {
     @Serializable data class Product(val productId: Int)

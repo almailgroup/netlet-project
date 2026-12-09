@@ -11945,6 +11945,16 @@ That rule is about values, not prose: on merchant text `dir="auto"` flipping the
 whole block is the intent, which is why the guard polices `ltr` and leaves
 `auto` alone.
 
+**A range of Latin numbers in an Arabic sentence is isolated in the
+dictionary** (`\u2066{low}–{high}\u2069`; `rangeIsolation.test.ts` fails on
+a bare one). The dash between two numbers takes the sentence's
+right-to-left order, so the size guide's verdict read "97–92" under a chart
+whose cells (`<bdi dir="ltr">` on the web, isolated in the app) read
+"92–97" — the Latin-values rule above, which a placeholder inside a sentence
+escaped. Arabic-Indic digits ("٢–٤") are left as they are, read from the
+right like the words round them. One change to the dictionary reaches the
+website, the iPhone and Android.
+
 **A list inside a sentence takes the page's own comma** (`listText`, ", " or
 "، "): the team page listed a role's areas with Latin commas in Arabic, and the
 payout run's skipped stores with Arabic ones in English. Not
@@ -16510,6 +16520,26 @@ its card and `RefurbishedNote` on its page, in the section's own greens
 (`Brand.renewed`, `renewedFill`, `renewedWash`). Its brands recordings are
 Android's own (`demo.commerce.brands.json`, `.products.list.brands.json`),
 made off a local server with the load-test products set aside and put back.
+
+**The size guide is the iPhone's** (`ui/product/SizeGuide.kt`, the
+iPhone's `SizeGuideSheet`; `SizeChart`, `SizeAnswer`, `FitFeedback` and
+`PurchaseSuggestion` in `model/SizeGuide.kt`, `sizeGuide.ts`'s rules on its
+own cases in `SizeGuideTest`; `SizeGuideApi`): "Size guide" under a
+product's sizes opens a sheet with the seller's chart, whether it runs small
+or large (`returns.fit`, `FIT_MIN_RETURNS` and `FIT_SHARE`), the size the
+shopper's own past orders suggest (`returns.mySizes`, read again once who is
+signed in is known, since the sheet can open before the session answers),
+and "Find your size" — a box per measurement (`typedMeasure`: Arabic-Indic
+digits and "٫" read as a number), the answer with each measurement's verdict
+and the advised next size, and "Choose size" only for a size on sale. The
+measurements are kept on the phone only when Remember is on
+(`Measurements`, `netlet.measurements`). **Find puts the keyboard away and
+brings the answer into view** — on a phone it comes up below the boxes —
+with an instant `scrollTo` (an animated one never settles under the screen
+tests; `performScrollTo` there ran the test out of memory). **A sheet is a
+window of its own**: its focus is cleared by the `LocalFocusManager` read
+inside it, never the page's, and a test pictures it with
+`captureScreenRoboImage` once a second window may be up.
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

@@ -3,6 +3,7 @@ package com.netlet.marketplace
 import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -2602,6 +2603,49 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.entryNote")), timeoutMillis = 20_000)
         compose.onAllNodesWithContentDescription(app.t("refurbished.entryNote"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.note")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * The size guide: the seller's chart, that the shirt runs small, the size the shopper's past orders
+     * suggest, and "Find my size" on the phone. 95 and 80 is a medium, sold out here, so only the size
+     * a runs-small shirt advises is offered, and choosing it chooses the L.
+     */
+    @Test fun sizeGuideEn() = sizeGuide(Language.EN)
+
+    @Test fun sizeGuideAr() = sizeGuide(Language.AR)
+
+    private fun sizeGuide(language: Language) {
+        val app = model(language, variant = "sizes")
+        compose.setContent { NetLetApp(app, "product/cotton-shirt") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sizeGuide.open")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("sizeGuide.open"))
+        compose.onNodeWithText(app.t("sizeGuide.open")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sizeGuide.findMine")), timeoutMillis = 10_000)
+        // The shirt runs small, and two medium shirts that came back too small make the past orders say L.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sizeGuide.fromPurchases", "size" to "L")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("sizeGuide.runsSmall", "count" to 4, "total" to 4))[0].assertExists()
+        compose.onRoot().captureRoboImage("build/shots/139-size-guide-${language.code}.png")
+        val chest = app.t("sizeGuide.yourMeasure", "measure" to app.t("sizeGuide.chest"))
+        val waist = app.t("sizeGuide.yourMeasure", "measure" to app.t("sizeGuide.waist"))
+        compose.onAllNodesWithContentDescription(chest)[0].performTextInput("95")
+        compose.onAllNodesWithContentDescription(waist)[0].performTextInput("80")
+        compose.onNodeWithText(app.t("sizeGuide.find")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sizeGuide.fits", "size" to "M")), timeoutMillis = 10_000)
+        // Find brings the answer into view: on a phone it comes up below the fields, off the screen.
+        compose.waitForIdle()
+        compose.onNodeWithText(app.t("sizeGuide.fits", "size" to "M")).assertIsDisplayed()
+        compose.onAllNodesWithText(app.t("sizeGuide.adviseUp", "size" to "L"))[0].assertExists()
+        // M is sold out: there is no Choose for it, only for the L the returns advise.
+        assertEquals(0, compose.onAllNodesWithText(app.t("sizeGuide.choose", "size" to "M")).fetchSemanticsNodes().size)
+        // The sheet's picture is of the whole screen, whichever windows are up.
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/140-size-guide-answer-${language.code}.png")
+        // Choosing L puts the sheet away with L chosen on the page.
+        compose.onAllNodesWithText(app.t("sizeGuide.choose", "size" to "L"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("sizeGuide.findMine")).fetchSemanticsNodes().isEmpty() }
+        compose.onNode(hasText("L") and androidx.compose.ui.test.isSelected()).assertExists()
+        // Nothing was remembered: Remember was off.
+        assertTrue(app.measurements.read().isEmpty())
     }
 
     @Test fun theHomePageHasARefurbishedShelf() {

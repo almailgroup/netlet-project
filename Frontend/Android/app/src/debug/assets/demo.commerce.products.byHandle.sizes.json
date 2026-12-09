@@ -1,0 +1,250 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": "11",
+        "handle": "cotton-shirt",
+        "title": "Cotton shirt",
+        "description": "A cotton shirt.",
+        "descriptionHtml": "<p>A cotton shirt.</p>",
+        "productType": "Style",
+        "specsFrom": "style",
+        "vendor": "Acme Home",
+        "vendorSlug": "acme",
+        "vendorBadges": [
+          "fastShipping"
+        ],
+        "deliverySpeed": "next_day",
+        "deliveryProvider": null,
+        "tags": [],
+        "attributes": [
+          {
+            "key": "brand",
+            "label": "Brand",
+            "value": "Acme",
+            "namespace": "spec"
+          }
+        ],
+        "media": [
+          {
+            "url": "/media/f8720a25a65f8e156b0cbb835d480b67.jpg",
+            "altText": "Cotton shirt",
+            "kind": "image",
+            "posterUrl": null
+          },
+          {
+            "url": "/media/e4b92f683767d9606a6f21822060a793.jpg",
+            "altText": "Cotton shirt",
+            "kind": "image",
+            "posterUrl": null
+          }
+        ],
+        "images": [
+          {
+            "url": "/media/f8720a25a65f8e156b0cbb835d480b67.jpg",
+            "altText": "Cotton shirt"
+          },
+          {
+            "url": "/media/e4b92f683767d9606a6f21822060a793.jpg",
+            "altText": "Cotton shirt"
+          }
+        ],
+        "priceRange": {
+          "min": {
+            "amount": "8.500",
+            "currencyCode": "KWD"
+          },
+          "max": {
+            "amount": "8.500",
+            "currencyCode": "KWD"
+          }
+        },
+        "options": [
+          {
+            "name": "Size",
+            "values": [
+              "S",
+              "M",
+              "L",
+              "XL"
+            ]
+          }
+        ],
+        "variants": [
+          {
+            "id": "12",
+            "title": "S",
+            "sku": "COTTON-SHI-0",
+            "price": {
+              "amount": "8.500",
+              "currencyCode": "KWD"
+            },
+            "compareAtPrice": null,
+            "memberPrice": null,
+            "availableForSale": true,
+            "preorder": null,
+            "maxQuantity": 20,
+            "measure": {
+              "unit": "each",
+              "stepAmount": 1
+            },
+            "selectedOptions": [
+              {
+                "name": "Size",
+                "value": "S"
+              }
+            ]
+          },
+          {
+            "id": "13",
+            "title": "M",
+            "sku": "COTTON-SHI-1",
+            "price": {
+              "amount": "8.500",
+              "currencyCode": "KWD"
+            },
+            "compareAtPrice": null,
+            "memberPrice": null,
+            "availableForSale": false,
+            "preorder": null,
+            "maxQuantity": 0,
+            "measure": {
+              "unit": "each",
+              "stepAmount": 1
+            },
+            "selectedOptions": [
+              {
+                "name": "Size",
+                "value": "M"
+              }
+            ]
+          },
+          {
+            "id": "14",
+            "title": "L",
+            "sku": "COTTON-SHI-2",
+            "price": {
+              "amount": "8.500",
+              "currencyCode": "KWD"
+            },
+            "compareAtPrice": null,
+            "memberPrice": null,
+            "availableForSale": true,
+            "preorder": null,
+            "maxQuantity": 20,
+            "measure": {
+              "unit": "each",
+              "stepAmount": 1
+            },
+            "selectedOptions": [
+              {
+                "name": "Size",
+                "value": "L"
+              }
+            ]
+          },
+          {
+            "id": "15",
+            "title": "XL",
+            "sku": "COTTON-SHI-3",
+            "price": {
+              "amount": "8.500",
+              "currencyCode": "KWD"
+            },
+            "compareAtPrice": null,
+            "memberPrice": null,
+            "availableForSale": true,
+            "preorder": null,
+            "maxQuantity": 20,
+            "measure": {
+              "unit": "each",
+              "stepAmount": 1
+            },
+            "selectedOptions": [
+              {
+                "name": "Size",
+                "value": "XL"
+              }
+            ]
+          }
+        ],
+        "addons": [],
+        "sizeChart": {
+          "axis": "Size",
+          "rows": [
+            {
+              "size": "S",
+              "ranges": {
+                "chest": [
+                  86,
+                  91
+                ],
+                "waist": [
+                  71,
+                  76
+                ]
+              }
+            },
+            {
+              "size": "M",
+              "ranges": {
+                "chest": [
+                  92,
+                  97
+                ],
+                "waist": [
+                  77,
+                  82
+                ]
+              }
+            },
+            {
+              "size": "L",
+              "ranges": {
+                "chest": [
+                  98,
+                  103
+                ],
+                "waist": [
+                  83,
+                  88
+                ]
+              }
+            },
+            {
+              "size": "XL",
+              "ranges": {
+                "chest": [
+                  104,
+                  110
+                ],
+                "waist": [
+                  89,
+                  95
+                ]
+              }
+            }
+          ],
+          "measures": [
+            "chest",
+            "waist"
+          ]
+        },
+        "subscription": null,
+        "payments": [
+          "cod"
+        ],
+        "reviewSummary": null,
+        "subcategory": "men"
+      },
+      "meta": {
+        "referentialEqualities": {
+          "priceRange.min": [
+            "priceRange.max",
+            "variants.0.price"
+          ]
+        }
+      }
+    }
+  }
+}

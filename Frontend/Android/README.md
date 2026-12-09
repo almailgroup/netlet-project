@@ -33,7 +33,7 @@ has its dependencies.
 ## What is in it
 
 The shop (home with its seasons and occasions, an occasion's page, Categories, a department and its subcategories, Deals,
-search, every brand and each brand's products, the refurbished section, a product page with its catalogues shown open, and the bag), signing in and creating an account,
+search, every brand and each brand's products, the refurbished section, a product page with its catalogues shown open and its size guide, and the bag), signing in and creating an account,
 checkout and the orders, and most of the account: Saved items and the
 wishlists, Frequently bought, the address book, the notices, your profile
 (the password and deleting the account included), membership bought with

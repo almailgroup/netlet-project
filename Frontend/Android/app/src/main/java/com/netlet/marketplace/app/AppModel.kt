@@ -44,6 +44,8 @@ class AppModel(
     val viewed = ViewedModel(prefs)
     /** Presents a guest claimed off a gift list on this phone, sent with the order that buys them. */
     val heldGifts = HeldGifts(prefs, { reference.rules.account.claimHoldDays })
+    /** The size guide's measurements, kept on this phone only when the shopper asks. */
+    val measurements = Measurements(prefs)
     val reminders = RemindersModel(client)
     val session = SessionModel(client, cart, saved, reminders) { settleReminder() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
