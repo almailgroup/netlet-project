@@ -46,5 +46,5 @@ photos, variants), the returns desk, price requests, payouts, discount
 codes and gift cards, the store's team, ways to pay and documents,
 product views, bundles, importing a spreadsheet, warranty claims, damage
 claims, the review queue, commission, the help inbox, finance,
-invoices and the audit trail. An order lists its invoices, each opening the document, its PDF
+invoices, the audit trail and the feature switchboard. An order lists its invoices, each opening the document, its PDF
 and the public page that checks it.

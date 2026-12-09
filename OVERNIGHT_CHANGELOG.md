@@ -2005,6 +2005,13 @@ those wait for the owner.
     authorised them. A second view lists what the sellers changed that
     you have not read, with Mark as read.
 
+239. **NetLet for Android: the feature switchboard.** Every advanced
+    feature in its group, each saying what turning it off does and, while
+    it is on, why it may still show nothing. Turning one off asks first,
+    and turning tax on asks too, saying the rate. Under them the tax rate,
+    the return window and the referral rates, each held to its range and
+    saved on its own, with the problem said under its box.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

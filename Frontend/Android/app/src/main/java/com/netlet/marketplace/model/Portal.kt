@@ -237,6 +237,8 @@ sealed class PortalPage {
     data object Invoices : PortalPage()
     /** The audit trail (`/admin/audit`), a store's own history from its page (`?vendor=`). */
     data class Audit(val vendorId: Int? = null) : PortalPage()
+    /** The switchboard and the numbers set without a deploy (`/admin/features`). */
+    data object Features : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -272,6 +274,7 @@ sealed class PortalPage {
                 "/admin/finance" -> Finance
                 "/admin/invoices" -> Invoices
                 "/admin/audit" -> Audit(query["vendor"]?.toIntOrNull()?.takeIf { it > 0 })
+                "/admin/features" -> Features
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
             }

@@ -417,6 +417,18 @@ class RecordingsDecodeTest {
         decode(api.markSeen)
     }
 
+    /** The switchboard: every switch with why one that is on may show nothing, the numbers set without a deploy, and both answers. */
+    @Test fun theSwitchboardsRecordingsDecode() {
+        val api = com.netlet.marketplace.net.FeatureApi
+        val switches = decode(api.list)
+        assertTrue("switches", switches.size > 10 && switches.any { it.why != null })
+        val settings = decode(api.settings)
+        assertEquals("14", settings.first { it.key == "returns.windowDays" }.value)
+        assertTrue("a window in days", settings.first { it.key == "returns.windowDays" }.isDays)
+        decode(api.set)
+        decode(api.setSetting)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

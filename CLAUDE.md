@@ -15902,6 +15902,19 @@ it or "by the system", the rank they held and who authorised them, on
 Kuwait's clock (`shopDateTime`). `AuditWordsTest` holds the wording on the
 iPhone's rule.
 
+**The switchboard is the iPhone's** (`PortalFeatures.kt`, the iPhone's
+`PortalFeaturesView`; `/admin/features`, `PortalPage.Features`; `FeatureApi`,
+`model/Features.kt`): the switches in the web's groups (`FeatureWords`, the
+web's `GROUP_OF`, which puts Auto purchase under shopping where the
+iPhone's table left it under content), each with what turning it off does
+and, while on, why it may show nothing (`why`); **a stored switch this app
+cannot name is not drawn**, the iPhone's recording still holding the
+removed `chat`. Turning one off asks first; turning tax on asks too, saying
+the rate (`InvoiceWording.rateLabel`). The tax rate, the return window and
+the referral rates are each held to `normaliseSetting`'s rule
+(`PlatformSetting.normalise`, on its cases in `FeaturesTest`), Arabic-Indic
+digits read as digits, the problem said under the box with Save.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

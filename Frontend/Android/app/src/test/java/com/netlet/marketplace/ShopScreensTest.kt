@@ -1029,6 +1029,38 @@ class ShopScreensTest {
 
     @Test fun portalAuditAr() = auditTrail(Language.AR)
 
+    /**
+     * The switchboard as NetLet: a switch turned off after its question, and
+     * the return window held to whole days in its range, then saved.
+     */
+    private fun switchboard(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/features") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("features.groupSearch")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/87-portal-features-${language.code}.png")
+        compose.onNodeWithContentDescription(app.t("features.ai")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("features.confirmTitle", "name" to app.t("features.ai"))), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("features.turnOff")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("features.turnedOff", "name" to app.t("features.ai"))), timeoutMillis = 20_000)
+        val window = app.t("returns.windowDaysLabel")
+        swipeUntilComposed(window)
+        swipeUntilNearTop(window)
+        val box = compose.onAllNodesWithContentDescription(window)[0]
+        box.performTextClearance()
+        box.performTextInput("200")
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("settings.badDays")), timeoutMillis = 20_000)
+        box.performTextClearance()
+        box.performTextInput("21")
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("settings.savedDays")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalFeaturesEn() = switchboard(Language.EN)
+
+    @Test fun portalFeaturesAr() = switchboard(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)
