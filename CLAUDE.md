@@ -16163,6 +16163,29 @@ admin side close the page. The front page counts the devices waiting
 own yet: an administrator on a device the owner has not authorised is told so
 on the front page. The recordings are the iPhone's.
 
+**NetLet's team is the iPhone's** (`PortalStaff.kt`, the iPhone's
+`PortalStaffView`; `/admin/staff`, `PortalPage.Staff`; `TeamApi`,
+`model/Team.kt`, `portal.json`'s `team.areas` and `nameMax` as
+`PortalRules.teamAreas` and `roleNameMax`): People and Roles with their
+counts. People is the add form — somebody who has an account by its email or
+Kuwaiti mobile (`AccountTyped.problem`), or a new account with its email and
+a password held to the shop's floor, and the role to hold (the first chosen
+to start with, a full administrator only for who may make one), each problem
+said under its box with the press and the server's refusal above the button
+— then everybody on NetLet's side, each with their role, the owner's and
+your own marks, how to reach them, what their role opens in the menu's order,
+when they were added and by whom and when they last signed in, and **only
+what the server says the reader may do to them**: the role as a choice,
+asked first, and Take off the team, asked first. Roles are each role with how
+many hold it and what it opens; a full administrator makes one or edits it
+**on the page** (both names, the areas as switches, `TeamRules.problems`,
+`roleProblems` on its cases, said under each box with Save) and deletes one
+nobody holds behind a question; anybody else is told only a full
+administrator changes them. **A full administrator's line is its own
+sentence**, the website's: the iPhone's read "Opens: Opens everything…", and
+reads the website's now too. The recordings are the iPhone's (`admin` and
+`hr`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

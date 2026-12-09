@@ -66,6 +66,9 @@ class PortalRules(
     val grantable: Set<String> = emptySet(),
     /** NetLet's team: which capabilities each area opens. */
     val areaCapabilities: Map<String, Set<String>> = emptyMap(),
+    /** NetLet's team's areas in the menu's order, and the longest a role's name may be (`TEAM_AREAS`, `ROLE_NAME_MAX`). */
+    val teamAreas: List<String> = emptyList(),
+    val roleNameMax: Int = 40,
     /** Where a line may move from each state (`nextStates`). */
     val fulfilment: Map<String, List<String>> = emptyMap(),
     /** How many requests the returns desk reads at once (`RETURN_DESK_PAGE`). */
@@ -169,6 +172,8 @@ class PortalRules(
                 courier = strings(root["courier"]).toSet(),
                 grantable = strings(root["grantable"]).toSet(),
                 areaCapabilities = (team?.get("capabilities") as? JsonObject)?.mapValues { strings(it.value).toSet() }.orEmpty(),
+                teamAreas = strings(team?.get("areas")),
+                roleNameMax = (team?.get("nameMax") as? JsonPrimitive)?.intOrNull ?: 40,
                 fulfilment = (root["fulfilment"] as? JsonObject)?.mapValues { strings(it.value) }.orEmpty(),
                 returnDeskPage = (root["returnDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 settlementCod = ((root["settlement"] as? JsonObject)?.get("cod") as? JsonPrimitive)?.intOrNull ?: 14,
@@ -317,6 +322,8 @@ sealed class PortalPage {
     data class Dispatch(val scan: Boolean = false) : PortalPage()
     /** The owner's devices that may open NetLet Admin. */
     data object Devices : PortalPage()
+    /** NetLet's team: who holds which role, and what each role opens. */
+    data object Staff : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -341,6 +348,7 @@ sealed class PortalPage {
                 "/admin/ads" -> Ads
                 "/admin/sponsored" -> Sponsored
                 "/admin/devices" -> Devices
+                "/admin/staff" -> Staff
                 "/admin/dispatch" -> Dispatch()
                 "/admin/dispatch/scan" -> Dispatch(scan = true)
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })

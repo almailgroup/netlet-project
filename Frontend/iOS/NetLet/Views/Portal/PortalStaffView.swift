@@ -88,7 +88,7 @@ struct PortalStaffView: View {
                 if let contact = member.contact, contact != member.shownName {
                     Text(latin(contact)).font(.inter(13)).foregroundStyle(Brand.body).lineLimit(1).truncationMode(.middle)
                 }
-                Text(l.t("team.opens", ["areas": opens(role?.areas)]))
+                Text(opens(role?.areas))
                     .font(.inter(13)).foregroundStyle(Brand.body)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(dates(member)).font(.inter(12)).foregroundStyle(Brand.muted)
@@ -126,10 +126,12 @@ struct PortalStaffView: View {
         }
     }
 
+    /// What a role opens, as the website says it; a full administrator's is
+    /// its own sentence, never "Opens: Opens everything".
     private func opens(_ areas: [String]?) -> String {
         guard let areas else { return l.t("team.fullAdminNote") }
         let order = PortalRules.shared.team?.areas ?? areas
-        return l.list(order.filter { areas.contains($0) }.map { l.t("team.area.\($0)") })
+        return l.t("team.opens", ["areas": l.list(order.filter { areas.contains($0) }.map { l.t("team.area.\($0)") })])
     }
 
     private func dates(_ member: TeamMemberRow) -> String {
@@ -173,7 +175,7 @@ struct PortalStaffView: View {
                         if role.slug != nil { StatusPill(label: l.t("team.readyMade"), tone: .portal("neutral")) }
                     }
                     Text(l.t("team.membersCount", ["count": "\(role.members)"])).font(.inter(12, .semibold)).foregroundStyle(Brand.muted)
-                    Text(l.t("team.opens", ["areas": opens(role.areas)])).font(.inter(13)).foregroundStyle(Brand.body)
+                    Text(opens(role.areas)).font(.inter(13)).foregroundStyle(Brand.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if desk.mayEditRoles {
@@ -288,7 +290,7 @@ private struct AddToTeamCard: View {
                 }
                 .accessibilityLabel(l.t("team.role"))
                 if roleId != nil {
-                    Text(l.t("team.opens", ["areas": chosenOpens])).font(.inter(13)).foregroundStyle(Brand.body)
+                    Text(chosenOpens).font(.inter(13)).foregroundStyle(Brand.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -323,7 +325,7 @@ private struct AddToTeamCard: View {
     private var chosenOpens: String {
         if roleId == Self.fullChoice { return l.t("team.fullAdminNote") }
         let areas = chosenRole?.areas ?? []
-        return l.list((PortalRules.shared.team?.areas ?? areas).filter { areas.contains($0) }.map { l.t("team.area.\($0)") })
+        return l.t("team.opens", ["areas": l.list((PortalRules.shared.team?.areas ?? areas).filter { areas.contains($0) }.map { l.t("team.area.\($0)") })])
     }
 
     private func add() async {

@@ -1380,6 +1380,46 @@ class ShopScreensTest {
     }
 
     /**
+     * NetLet's team as a full administrator: the people with their roles, the
+     * add form saying what is missing under its box, and a new role refused
+     * with no name and nothing it opens.
+     */
+    private fun staff(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/staff") }
+        compose.waitUntilAtLeastOneExists(hasText("Ahmad Al-Rashid", substring = true), timeoutMillis = 20_000)
+        // A full administrator's line is its own sentence, never "Opens: Opens everything".
+        compose.onAllNodesWithText(app.t("team.fullAdminNote"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/104-portal-staff-${language.code}.png")
+        compose.onAllNodesWithText(app.t("team.addButton"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.accountRequired")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("team.tabRoles"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.newRole")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("team.newRole"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.saveRole")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("team.saveRole"))
+        compose.onAllNodesWithText(app.t("team.saveRole"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.areasNeeded")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("team.nameNeeded"))[0].assertExists()
+        compose.onRoot().captureRoboImage("build/shots/105-portal-staff-role-${language.code}.png")
+    }
+
+    @Test fun portalStaffEn() = staff(Language.EN)
+
+    @Test fun portalStaffAr() = staff(Language.AR)
+
+    /** HR reads the roles and is told only a full administrator changes them. */
+    @Test fun portalStaffHr() {
+        val app = model(Language.EN, variant = "hr")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/staff") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.tabRoles"), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("team.tabRoles"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.rolesFullOnlyNote")), timeoutMillis = 20_000)
+        assertTrue(compose.onAllNodesWithText(app.t("team.newRole")).fetchSemanticsNodes().isEmpty())
+    }
+
+    /**
      * The owner's Devices page: what waits, what is authorised and what is
      * blocked. Declining asks what happens afterwards, its button following
      * the choice; the device being used can be removed but not blocked; and a

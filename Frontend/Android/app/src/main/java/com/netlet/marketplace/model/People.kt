@@ -60,6 +60,9 @@ object AccountTyped {
         return "+965$local"
     }
 
+    /** An email address in the shape the server takes. */
+    fun isEmail(typed: String): Boolean = EMAIL.matches(typed.trim())
+
     /** What is wrong with what was typed, as a message key, or null. */
     fun problem(typed: String): String? {
         val value = typed.trim()

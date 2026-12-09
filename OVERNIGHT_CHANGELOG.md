@@ -2113,6 +2113,14 @@ those wait for the owner.
     renamed, and "Remove all other devices" is one press for a password
     that may have leaked. The front page counts the devices waiting.
 
+253. **NetLet for Android: NetLet's team.** The people on NetLet's side
+    with their roles, added by an existing account's email or mobile or
+    with a new account, their role changed or taken off the team after a
+    question; and the roles with what each opens, made, edited and deleted
+    by a full administrator, each problem said under its box. On the iPhone
+    a full administrator's card read "Opens: Opens everything…"; both apps
+    now say it as the website does.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

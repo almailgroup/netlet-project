@@ -7,6 +7,7 @@ import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.MoreAccountApi
 import com.netlet.marketplace.core.Language
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import com.netlet.marketplace.net.HttpResponse
 import com.netlet.marketplace.net.Procedure
 import com.netlet.marketplace.net.TrpcClient
@@ -574,6 +575,17 @@ class RecordingsDecodeTest {
         assertTrue(netlet.rows.any { it.state == "sent" && it.actions.confirmPayment })
         assertTrue(decode(api.quote).cost.isNotEmpty())
         decode(api.waiting)
+    }
+
+    /** NetLet's team: the roles and who holds them, as a full administrator and as HR reads them. */
+    @Test fun theTeamDesksRecordingsDecode() {
+        val full = decode(com.netlet.marketplace.net.TeamApi.desk, "demo.team.desk.admin.json")
+        assertTrue(full.ready && full.mayEditRoles && full.mayMakeFull)
+        assertEquals("Night shift", full.roles.last().name)
+        assertTrue(full.roles.last().deletable)
+        assertTrue(full.members.single { it.owner }.you)
+        val hr = decode(com.netlet.marketplace.net.TeamApi.desk, "demo.team.desk.hr.json")
+        assertFalse(hr.mayEditRoles)
     }
 
     /** The owner's Devices page: each device by its state, the sign-ins, and the count waiting. */
