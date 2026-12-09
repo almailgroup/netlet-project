@@ -16848,6 +16848,22 @@ cancelled whole has Track order. The demo answers a search from
 `demo.orders.list.<view>.json` where recorded (`DemoTransport`), both
 recorded off a local server.
 
+**Each item of an opened order on Android has its band** (`ItemStatusBand`
+in `ui/account/ItemStatus.kt`, the iPhone's `ItemStatusBar`; `ItemJourney`
+in `model/ItemJourney.kt`, the shared `journeyStage`, `journeyStep` and
+`tracksItem` on their own cases): under the item's row, a white plate with
+NetLet's store, its van (facing the page's end) or the house with a tick
+(a stop or a way back for a cancelled or returned item), where it is in
+bold, the four steps as a strip, the store's estimate while it is still
+coming (`promiseWords`, orange once late), and the press at its end — Track
+order while a parcel holds it (`TrackItemSheet`, that parcel's tracker),
+Rate once it arrived and may be rated, Edit your review over its stars. The
+whole band is the press, its description where it is first and then the
+press; with nothing to do it is the status alone. The item's own text keeps
+only where its review stands (`ReviewStatePill`). **A screen test reaches a
+band by `swipeUntilNearTop` with a matcher**, never `performScrollTo`, which
+ran the test process out of memory on a page that had to move.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

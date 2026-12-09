@@ -375,6 +375,7 @@ fun OrderScreen(go: Go, reference: String) {
     var reviewing by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var claiming by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var paying by remember { mutableStateOf(false) }
+    var tracking by remember { mutableStateOf<com.netlet.marketplace.model.OrderSteps.Parcel?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
@@ -421,11 +422,16 @@ fun OrderScreen(go: Go, reference: String) {
                                     Text(line.productTitle, style = inter(14.sp, 500, Brand.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     line.variantLabel?.let { Text(it, style = inter(12.sp, 400, Brand.muted)) }
                                     Text("${line.quantity} × ${app.money(line.unitPrice)}", style = inter(13.sp, 400, Brand.body))
-                                    Text(progressWords(app, OrderProgress(kind = lineKind(line.fulfilment))), style = inter(13.sp, 600, Brand.navy))
+                                    // The review keeps only where it stands here: its stars and Edit are the band's.
+                                    line.review?.let { ReviewStatePill(it.state) }
                                 }
                                 Text(app.money(line.lineTotal), style = inter(14.sp, 700, Brand.ink))
                             }
-                            LineReview(line) { reviewing = line }
+                            ItemStatusBand(
+                                line, detail.steps,
+                                onTrack = { tracking = com.netlet.marketplace.model.ItemJourney.parcelOf(detail.steps, line.id) },
+                                onRate = { reviewing = line },
+                            )
                             LineReturn(line) { returning = line }
                             LineWarranty(line) { claiming = line }
                           }
@@ -472,6 +478,7 @@ fun OrderScreen(go: Go, reference: String) {
                             scope.launch { load() }
                         }
                     }
+                    tracking?.let { parcel -> TrackItemSheet(parcel) { tracking = null } }
                     if (paying) {
                         OrderPaymentSheet(reference, detail, onClose = { paying = false }) { scope.launch { load() } }
                     }
@@ -489,11 +496,6 @@ fun OrderScreen(go: Go, reference: String) {
     }
 }
 
-private fun lineKind(fulfilment: String): String = when (fulfilment) {
-    "pending" -> "received"
-    "shipped" -> "onTheWay"
-    else -> fulfilment
-}
 
 @Composable
 fun SumRow(label: String, value: String, bold: Boolean = false) {

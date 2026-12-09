@@ -2281,6 +2281,26 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 286 — Android: where each item of an order is
+
+- **Each item of an opened order has a band under it**, as on the website
+  and the iPhone. It shows:
+  - a small picture: the store getting it ready, the van on its way, or
+    the house with a green tick once it arrived;
+  - where it is, in bold;
+  - the tracker's four steps as a strip;
+  - while it is still coming, the store's estimate, in orange when it is
+    late.
+- **At the band's end is what a press does**: Track order while a parcel
+  holds the item (it opens that item's parcel), Rate once it arrived, or
+  Edit your review once rated, with its stars. The whole band is the press;
+  a cancelled or returned item shows its status alone.
+- The rating's stars and the old "Rate this item" button left the item's
+  text; only where the review stands (published, waiting, removed) stays.
+- Tests: the item rules on the shared cases; a parcel on its way with Track
+  order opening its tracker, an order being got ready, and Rate opening the
+  review, in both languages.
+
 ### 285 — Android: My orders searched and filtered
 
 - **My orders on Android is the website's and the iPhone's**: "Your

@@ -219,12 +219,15 @@ class ShopScreensTest {
 
     @Test fun reviewedOrderAr() = shoot("25-order-reviewed", Language.AR, "order/NL-WALK-001", "review.edit", variant = "claimed")
 
-    /** "Rate this item" opens the review; Publish with no stars says so under the stars, and nothing is sent. */
+    /** Rate on the item's band opens the review; Publish with no stars says so under the stars, and nothing is sent. */
     private fun rateWithoutStars(language: Language) {
         val app = model(language, variant = "shopper")
         compose.setContent { NetLetApp(app, "order/NL-20261001-J7MWY") }
-        compose.waitUntilAtLeastOneExists(hasText(app.t("review.rateItem")), timeoutMillis = 20_000)
-        compose.onNodeWithText(app.t("review.rateItem")).performScrollTo().performClick()
+        // The item's band says Rate, and the whole band is the press.
+        val band = hasContentDescription(app.t("review.dialogTitle", "name" to "USB-C charger 65W"), substring = true)
+        compose.waitUntilAtLeastOneExists(band, timeoutMillis = 20_000)
+        swipeUntilNearTop(band)
+        compose.onNode(band).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("review.submit")), timeoutMillis = 20_000)
         compose.onNodeWithText(app.t("review.submit")).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText(app.t("review.ratingRequired")), timeoutMillis = 20_000)
@@ -245,7 +248,8 @@ class ShopScreensTest {
         compose.setContent { NetLetApp(app, "order/NL-WALK-001") }
         compose.waitUntilAtLeastOneExists(hasText(app.t("review.edit")), timeoutMillis = 20_000)
         // The first item is the one whose review carries a photo.
-        compose.onAllNodesWithText(app.t("review.edit"))[0].performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeUntilNearTop(hasText(app.t("review.edit")))
+        compose.onAllNodesWithText(app.t("review.edit"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         val remove = hasContentDescription(app.t("review.removePhoto", "index" to 1))
         compose.waitUntilAtLeastOneExists(remove, timeoutMillis = 20_000)
         compose.onNode(hasText(app.t("review.addPhoto"))).assertExists()
@@ -2568,10 +2572,13 @@ class ShopScreensTest {
      * never settles under the queued test dispatcher, and the test runs out
      * of memory waiting (it did, at the product page's reviews).
      */
-    private fun swipeUntilNearTop(text: String) {
+    private fun swipeUntilNearTop(text: String) = swipeUntilNearTop(hasText(text))
+
+    /** The same for the first node a matcher finds: a band whose words are its description, say. */
+    private fun swipeUntilNearTop(matcher: androidx.compose.ui.test.SemanticsMatcher) {
         var last = Float.NaN
         repeat(20) {
-            val node = compose.onNodeWithText(text).fetchSemanticsNode()
+            val node = compose.onAllNodes(matcher)[0].fetchSemanticsNode()
             val height = compose.onRoot().fetchSemanticsNode().size.height
             // Its unclipped place: `boundsInRoot` is cut to what is on screen, so words below it read as 0.
             val top = node.positionInRoot.y
@@ -3399,4 +3406,40 @@ class ShopScreensTest {
     @Test fun myOrdersEn() = myOrders(Language.EN)
 
     @Test fun myOrdersAr() = myOrders(Language.AR)
+
+    /**
+     * Each item's band, the iPhone's `OrderItemJourneyUITests`: a parcel on its
+     * way says so with its four steps and Track order, the whole band the
+     * press, which opens that item's parcel; an order still being got ready
+     * says "Order received" with the first step lit.
+     */
+    private fun itemBands(language: Language) {
+        val app = model(language, variant = "ontheway")
+        compose.setContent { NetLetApp(app, "order/NL-20261104-HMGQQ") }
+        val track = hasContentDescription(app.t("orders.track") + ": USB-C charger 65W", substring = true)
+        compose.waitUntilAtLeastOneExists(track, timeoutMillis = 20_000)
+        // Where it is is said first, before the press.
+        val spoken = compose.onNode(track).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first()
+        assertTrue(spoken, spoken.startsWith(app.t("orders.progressOnTheWay")))
+        swipeUntilNearTop(track)
+        compose.onRoot().captureRoboImage("build/shots/172-item-bands-${language.code}.png")
+        compose.onNode(track).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("track.title")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/173-item-track-${language.code}.png")
+    }
+
+    @Test fun itemBandsEn() = itemBands(Language.EN)
+
+    @Test fun itemBandsAr() = itemBands(Language.AR)
+
+    /** An order still being got ready: the band says received and offers Track order; an item that arrived and was rated says Edit. */
+    @Test fun itemBandWaysOfBeing() {
+        val app = model(Language.EN, variant = "payable")
+        compose.setContent { NetLetApp(app, "order/NL-20261112-FQ3FX") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("orders.track") + ": Smart watch", substring = true), timeoutMillis = 20_000)
+        val spoken = compose.onNode(hasContentDescription(app.t("orders.track") + ": Smart watch", substring = true)).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first()
+        assertTrue(spoken, spoken.startsWith(app.t("orders.progressReceived")))
+    }
 }
