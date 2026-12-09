@@ -132,6 +132,18 @@ class PortalRulesTest {
         assertEquals("no returns waiting, no tile", emptyList<String>(), waitingTiles(owner, null, emptyMap(), rules, mapOf("returns" to 0)).map { it.label })
     }
 
+    /** Every desk Android draws that something can wait on has its tile, in the iPhone's order, and each opens its page. */
+    @Test fun eachDeskThatCanWaitHasItsTileAndOpensIt() {
+        val waiting = mapOf("offers" to 1, "claims" to 2, "returns" to 3, "warranty" to 4, "proposals" to 5, "bundlesAsked" to 6, "support" to 7)
+        val tiles = waitingTiles(owner, null, emptyMap(), rules, waiting)
+        assertEquals(
+            listOf("admin.offersWaiting", "admin.claimsOpenTile", "admin.returnsWaiting", "warranty.waitingTile", "commission.waitingTile", "admin.bundlesAskedTile", "support.waitingTile"),
+            tiles.map { it.label },
+        )
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), tiles.map { it.value })
+        assertTrue("every tile opens a page the app draws", tiles.all { PortalPage.parse(it.href) != null })
+    }
+
     private data class WaitingTileView(val label: String, val value: Int, val href: String)
 
     @Test fun theReturnsDeskIsOfferedToWhoeverHandlesReturns() {
@@ -403,5 +415,14 @@ class PortalRulesTest {
         assertEquals("7.5", CommissionWords.trimmedNumber("7.50"))
         assertEquals("commission.statusDeclined", CommissionWords.status("declined"))
         assertEquals("danger", CommissionWords.tone("declined"))
+    }
+
+    /** The help inbox's address and a conversation's, never a number that names nothing. */
+    @Test fun theHelpInboxAndAConversationArePortalPages() {
+        assertEquals(PortalPage.Support, PortalPage.parse("/admin/support"))
+        assertEquals(PortalPage.SupportThread(12), PortalPage.parse("/admin/support/12"))
+        assertEquals(null, PortalPage.parse("/admin/support/0"))
+        assertEquals(null, PortalPage.parse("/admin/support/abc"))
+        assertEquals(listOf("open", "waiting", "resolved", "all"), HelpDeskRules.filters)
     }
 }

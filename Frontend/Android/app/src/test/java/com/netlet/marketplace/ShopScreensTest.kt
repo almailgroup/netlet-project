@@ -887,6 +887,40 @@ class ShopScreensTest {
 
     @Test fun portalCommissionAr() = commissionDesk(Language.AR)
 
+    /**
+     * NetLet's help inbox and one conversation: the conversations waiting
+     * first, a row opening the conversation with the shopper's words and the
+     * automatic answer said from its keys; Send with nothing typed says so
+     * under the box and sends nothing, then a reply is sent and the
+     * conversation is marked resolved.
+     */
+    private fun supportDesk(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/support") }
+        compose.waitUntilAtLeastOneExists(hasText("NL-20261002-3WQ6P", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("support.unreadStaff")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/80-portal-support-${language.code}.png")
+        compose.onAllNodes(hasText("NL-20261002-3WQ6P", substring = true))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("هل يمكن أن يصل طلبي قبل الخميس؟", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("support.automaticSent")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/81-portal-support-thread-${language.code}.png")
+        swipeUntilComposed(app.t("support.send"))
+        swipeUntilNearTop(app.t("support.send"))
+        compose.onAllNodesWithText(app.t("support.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("support.empty")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("support.replyAsNetlet"))[0].performTextInput("Yes, the evening works. We will tell the driver.")
+        compose.onAllNodesWithText(app.t("support.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("support.sent")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("support.resolve"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("support.resolvedToast")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalSupportEn() = supportDesk(Language.EN)
+
+    @Test fun portalSupportAr() = supportDesk(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

@@ -47,7 +47,9 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.PortalCounts
 import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.model.SellerIdentity
+import com.netlet.marketplace.net.CommissionDeskApi
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.net.HelpDeskApi
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
@@ -88,6 +90,8 @@ fun PortalScreen(go: Go, path: String) {
         PortalPage.Claims -> PortalClaims(go)
         PortalPage.Review -> PortalReview(go)
         PortalPage.Commission -> PortalCommission(go)
+        PortalPage.Support -> PortalSupport(go)
+        is PortalPage.SupportThread -> PortalSupportThread(go, page.id)
     }
 }
 
@@ -161,15 +165,29 @@ fun PortalHome(go: Go) {
                 val stages = async {
                     if (app.reference.portal.can(actor, "orders.view", own)) runCatching { app.client.call(PortalApi.deskCounts) }.getOrDefault(emptyMap()) else emptyMap()
                 }
-                val returns = async {
-                    if (app.reference.portal.can(actor, "returns.handle", own)) runCatching { app.client.call(DeskApi.returnsWaiting) }.getOrNull() else null
-                }
-                val asks = async {
-                    if (app.reference.portal.can(actor, "offer.answer", own)) runCatching { app.client.call(DeskApi.asksWaiting) }.getOrNull() else null
+                // A count this person may not read is never asked; one that fails is simply not drawn.
+                suspend fun <T> quietly(capability: String, read: suspend () -> T): T? =
+                    if (!app.reference.portal.can(actor, capability, own)) null
+                    else try { read() } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        null
+                    }
+                val returns = async { quietly("returns.handle") { app.client.call(DeskApi.returnsWaiting) } }
+                val asks = async { quietly("offer.answer") { app.client.call(DeskApi.asksWaiting) } }
+                val warranty = async { quietly("returns.handle") { app.client.call(DeskApi.warrantyWaiting) } }
+                val claims = async { quietly("delivery.view") { app.client.call(DeskApi.claimsOpen) } }
+                val proposals = async { quietly("vendor.setCommission") { app.client.call(CommissionDeskApi.waiting) } }
+                val support = async { quietly("support.answer") { app.client.call(HelpDeskApi.waiting) } }
+                val bundles = async {
+                    if (actor.kind == "vendor") quietly("product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
                 }
                 counts = overview.await()
                 desk = stages.await()
-                waiting = listOfNotNull(asks.await()?.let { "offers" to it }, returns.await()?.let { "returns" to it }).toMap()
+                waiting = listOf(
+                    "offers" to asks.await(), "returns" to returns.await(), "warranty" to warranty.await(),
+                    "claims" to claims.await(), "proposals" to proposals.await(), "support" to support.await(),
+                    "bundlesAsked" to bundles.await(),
+                ).mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
             }
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -233,7 +251,12 @@ internal fun waitingTiles(
         add("admin.countLowStock", counts.lowStock, "/admin/stock")
     }
     add("admin.offersWaiting", waiting["offers"], "/admin/offers")
+    add("admin.claimsOpenTile", waiting["claims"], "/admin/claims")
     add("admin.returnsWaiting", waiting["returns"], "/admin/returns")
+    add("warranty.waitingTile", waiting["warranty"], "/admin/warranty")
+    add("commission.waitingTile", waiting["proposals"], "/admin/commission")
+    add("admin.bundlesAskedTile", waiting["bundlesAsked"], "/admin/bundles")
+    add("support.waitingTile", waiting["support"], "/admin/support")
     return tiles
 }
 

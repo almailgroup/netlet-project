@@ -15825,6 +15825,25 @@ null when there is none, so the input is built by hand
 (`CommissionDeskApi.storeRate`). The answers were recorded off a local
 server (a proposal declined and deleted after; the store's rate put back).
 
+**NetLet's help inbox is the iPhone's** (`PortalSupport.kt`, the iPhone's
+`PortalSupportView` and `PortalSupportThreadView`; `/admin/support` and
+`/admin/support/:id`, `PortalPage.Support` and `SupportThread`; the calls in
+`HelpDeskApi`, the models in `model/PortalHelpDesk.kt`): Waiting for NetLet,
+Waiting for you, Answered or All, searched on the server after a pause,
+each conversation its topic, its order, the shopper's email and when, and
+New while the shopper wrote after NetLet last looked. A conversation is the
+shopper's words, the automatic answer said from its keys in the page's
+language, NetLet's replies on the reading side's end (`SupportBubble`, the
+shopper's own bubble with `staffSide`), and the reply box: Send with
+nothing typed says so under the box and sends nothing, a model's draft goes
+into the box only where one can be had and is sent only by a person, and
+Mark resolved while it is open. **The front page counts every desk Android
+draws that something can wait on** (`waitingTiles`): damage claims,
+warranty claims, commission proposals, sets waiting on the store's answer
+and shoppers waiting on support, beside price requests and returns, each
+asked only of whoever may read it (`quietly`, which rethrows a
+cancellation) and each opening its page.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

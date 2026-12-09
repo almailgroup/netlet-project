@@ -254,7 +254,7 @@ fun SupportThreadScreen(go: Go, id: Int) {
                     listOfNotNull(topicWords(app, thread.topic), thread.orderReference, supportStatusWords(app, thread.status)).joinToString(" · "),
                     style = inter(14.sp, 500, Brand.body),
                 )
-                for (message in thread.messages) Bubble(app, message)
+                for (message in thread.messages) SupportBubble(app, message)
                 MessageBox(app.t("support.reply"), body, { body = it }, problem)
                 NavyButton(app.t("support.send"), Modifier.fillMaxWidth(), enabled = !busy) {
                     tried = true
@@ -282,12 +282,13 @@ fun SupportThreadScreen(go: Go, id: Int) {
     }
 }
 
+/** One message of a conversation; `staffSide` draws it as NetLet reads it, NetLet's own replies on the reading side's end. */
 @Composable
-private fun Bubble(app: AppModel, message: SupportThread.Message) {
-    val mine = message.author == "shopper"
+fun SupportBubble(app: AppModel, message: SupportThread.Message, staffSide: Boolean = false) {
+    val mine = message.author == if (staffSide) "staff" else "shopper"
     val who = when (message.author) {
-        "shopper" -> app.t("support.you")
-        "automatic" -> app.t("support.automatic")
+        "shopper" -> app.t(if (staffSide) "support.shopper" else "support.you")
+        "automatic" -> app.t(if (staffSide) "support.automaticSent" else "support.automatic")
         "handover" -> app.t("support.handover.label")
         else -> app.t("support.netlet")
     }

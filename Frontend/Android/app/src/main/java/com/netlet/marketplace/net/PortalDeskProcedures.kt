@@ -186,6 +186,12 @@ object DeskApi {
     // Sets sold together for less (`/admin/bundles`).
     val bundles = Procedure.query("inventory.bundles.list", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.BundleRow.serializer()))
     /** Sets other stores made with this store's products, and its answer to each (3.3.11). */
+    /** How many sets other stores made with this store's products wait on its answer. */
+    @Serializable data class BundlesWaiting(val count: Int = 0)
+    val bundlesWaiting = Procedure.query("inventory.bundles.waiting", BundlesWaiting.serializer())
+    /** Warranty claims waiting on an answer, and damage claims still open. */
+    val warrantyWaiting = Procedure.query("warranty.waitingCount", Int.serializer())
+    val claimsOpen = Procedure.query("dispatch.claims.openCount", Int.serializer())
     val bundlesAsked = Procedure.query("inventory.bundles.asked", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.BundleRow.serializer()))
 
     /**

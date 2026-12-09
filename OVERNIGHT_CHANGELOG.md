@@ -1973,6 +1973,14 @@ those wait for the owner.
     and held to the server's rules (up to 100%, an amount in dinars), with
     the problem said under its box.
 
+235. **NetLet for Android: the help inbox.** Every conversation a shopper
+    opened with NetLet, the ones waiting first, searchable; a conversation
+    shows the shopper's words, the automatic answer they already got and
+    NetLet's replies, with a reply box, a model's draft where one is
+    available, and Mark resolved. The portal's front page now also counts
+    damage claims, warranty claims, commission proposals, sets waiting on a
+    store's answer and shoppers waiting on support.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

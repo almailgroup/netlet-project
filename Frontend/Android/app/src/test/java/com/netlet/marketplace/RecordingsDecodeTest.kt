@@ -358,6 +358,28 @@ class RecordingsDecodeTest {
         decode(desk.setStoreRate)
     }
 
+    /** NetLet's help desk: the inbox, a conversation with its automatic answer as keys, and the answers to its acts. */
+    @Test fun theHelpDesksRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.HelpDeskApi
+        val inbox = decode(desk.inbox)
+        assertTrue(inbox.rows.first().unread)
+        assertEquals("NL-20261002-3WQ6P", inbox.rows.first { it.id == 5 }.orderReference)
+        val thread = decode(desk.thread)
+        assertEquals("Noura Al-Sabah", thread.shopperName)
+        assertEquals(listOf("shopper", "automatic", "staff", "shopper"), thread.messages.map { it.author })
+        assertEquals("support.answerOrderStatus", thread.messages[1].answer!!.first().key)
+        assertEquals(false, decode(desk.draftAvailable))
+        assertEquals("unavailable", decode(desk.draft).kind)
+        decode(desk.reply)
+        decode(desk.resolve)
+        assertEquals(12, decode(desk.waiting, "demo.support.waiting.json"))
+        val counts = com.netlet.marketplace.net.DeskApi
+        assertEquals(1, decode(counts.warrantyWaiting))
+        assertEquals(0, decode(counts.claimsOpen))
+        assertEquals(1, decode(counts.bundlesWaiting).count)
+        assertEquals(1, decode(com.netlet.marketplace.net.CommissionDeskApi.waiting))
+    }
+
     /** Damage claims: a store's two open ones, NetLet's with the company's account, the ledger and a decision. */
     @Test fun theClaimsDesksRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi

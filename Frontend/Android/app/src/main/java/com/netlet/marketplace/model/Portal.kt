@@ -225,6 +225,9 @@ sealed class PortalPage {
     data object Claims : PortalPage()
     data object Review : PortalPage()
     data object Commission : PortalPage()
+    /** NetLet's help inbox (`/admin/support`), and one conversation in it (`/admin/support/:id`). */
+    data object Support : PortalPage()
+    data class SupportThread(val id: Int) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -256,7 +259,9 @@ sealed class PortalPage {
                 "/admin/claims" -> Claims
                 "/admin/review" -> Review
                 "/admin/commission" -> Commission
+                "/admin/support" -> Support
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
+                    ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
             }
         }
     }
