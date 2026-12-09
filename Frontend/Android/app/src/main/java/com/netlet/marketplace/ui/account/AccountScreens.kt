@@ -307,6 +307,12 @@ fun shopDay(day: String, language: com.netlet.marketplace.core.Language): String
     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(if (language.isRightToLeft) "ar-KW-u-nu-latn" else "en-GB")).format(date)
 }.getOrElse { day }
 
+/** A month the report groups by ("2026-10", in UTC), said by its name and year. */
+fun shopMonth(month: String, language: com.netlet.marketplace.core.Language): String = runCatching {
+    val date = java.time.YearMonth.parse(month.take(7))
+    DateTimeFormatter.ofPattern("LLLL yyyy").withLocale(Locale.forLanguageTag(if (language.isRightToLeft) "ar-KW-u-nu-latn" else "en-GB")).format(date)
+}.getOrElse { month }
+
 /** Where an order is, in the shop's words (`orderProgress`). */
 fun progressWords(app: com.netlet.marketplace.app.AppModel, progress: OrderProgress): String = when (progress.kind) {
     "cancelled" -> app.t("orders.progressCancelled")

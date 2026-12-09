@@ -63,7 +63,8 @@ class PortalRulesTest {
         assertEquals(PortalPage.Home, PortalPage.parse("/admin"))
         assertEquals(PortalPage.Orders(view = "toDo", query = "NL 1", open = 43), PortalPage.parse("/admin/orders?view=toDo&q=NL+1&open=43"))
         assertEquals("a stage the desk has not got opens on every order", PortalPage.Orders(), PortalPage.parse("/admin/orders?view=bogus"))
-        assertNull("a page the app does not draw yet", PortalPage.parse("/admin/finance"))
+        assertNull("a page the app does not draw yet", PortalPage.parse("/admin/fraud"))
+        assertNull("nor an address that names nothing", PortalPage.parse("/admin/nothing-here"))
         assertEquals(PortalPage.Products(vendorId = 2, query = "lamp"), PortalPage.parse("/admin/products?vendor=2&q=lamp"))
         assertEquals(PortalPage.Stock, PortalPage.parse("/admin/stock"))
         assertEquals(PortalPage.Editor(10), PortalPage.parse("/admin/products/10"))
@@ -424,5 +425,14 @@ class PortalRulesTest {
         assertEquals(null, PortalPage.parse("/admin/support/0"))
         assertEquals(null, PortalPage.parse("/admin/support/abc"))
         assertEquals(listOf("open", "waiting", "resolved", "all"), HelpDeskRules.filters)
+    }
+
+    /** The finance panel's address, and NetLet's cut as a share of the net, to one decimal, the iPhone's `takeRate`. */
+    @Test fun theFinancePanelIsAPortalPageAndSaysItsTakeRate() {
+        assertEquals(PortalPage.Finance, PortalPage.parse("/admin/finance"))
+        fun totals(net: Long, commission: Long) = FinanceTotals(Money(net), Money(0), Money(net), Money(commission), Money(net - commission))
+        assertEquals("11.9", totals(723_650, 86_312).takeRate)
+        assertEquals("10", totals(100_000, 10_000).takeRate)
+        assertEquals("nothing net, no rate", null, totals(0, 0).takeRate)
     }
 }

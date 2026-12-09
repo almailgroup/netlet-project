@@ -1981,6 +1981,12 @@ those wait for the owner.
     damage claims, warranty claims, commission proposals, sets waiting on a
     store's answer and shoppers waiting on support.
 
+236. **NetLet for Android: the finance panel.** Net sales, NetLet's cut and
+    its share, what the sellers are owed and what was refunded; the same by
+    seller and by month with every figure a reader needs to check it; each
+    seller's weeks; when each order's money comes; and the cash-outs
+    waiting, each marked paid after a question.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

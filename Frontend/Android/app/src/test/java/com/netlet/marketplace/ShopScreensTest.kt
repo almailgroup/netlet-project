@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -920,6 +921,31 @@ class ShopScreensTest {
     @Test fun portalSupportEn() = supportDesk(Language.EN)
 
     @Test fun portalSupportAr() = supportDesk(Language.AR)
+
+    /**
+     * The finance panel as NetLet: net, NetLet's cut and what the sellers are
+     * owed, by seller and by month; and a cash-out marked paid behind its
+     * question.
+     */
+    private fun financeDesk(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/finance") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.financeBySeller")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.financeTakeRate", "rate" to "11.9")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/82-portal-finance-${language.code}.png")
+        swipeUntilComposed(app.t("admin.markPaid"))
+        swipeUntilNearTop(app.t("admin.markPaid"))
+        compose.onAllNodesWithText(app.t("admin.markPaid"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.markPaidBody")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("admin.markPaid")).fetchSemanticsNodes().size.let { assertTrue("the question's own button", it >= 2) }
+        compose.onAllNodesWithText(app.t("admin.markPaid")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.markPaidDone")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalFinanceEn() = financeDesk(Language.EN)
+
+    @Test fun portalFinanceAr() = financeDesk(Language.AR)
 
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 

@@ -92,6 +92,7 @@ fun PortalScreen(go: Go, path: String) {
         PortalPage.Commission -> PortalCommission(go)
         PortalPage.Support -> PortalSupport(go)
         is PortalPage.SupportThread -> PortalSupportThread(go, page.id)
+        PortalPage.Finance -> PortalFinance(go)
     }
 }
 

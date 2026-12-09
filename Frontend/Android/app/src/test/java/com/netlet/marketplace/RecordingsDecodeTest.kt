@@ -380,6 +380,22 @@ class RecordingsDecodeTest {
         assertEquals(1, decode(com.netlet.marketplace.net.CommissionDeskApi.waiting))
     }
 
+    /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
+    @Test fun theFinancePanelsRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.FinanceApi
+        val report = decode(desk.report)
+        assertEquals(report.totals.net.fils, report.totals.commission.fils + report.totals.vendorNet.fils)
+        assertEquals(report.totals.gross.fils - report.totals.refunded.fils, report.totals.net.fils)
+        assertEquals("Acme Electronics", report.vendors.first().vendorName)
+        assertTrue(report.months.all { it.month != null })
+        val weekly = decode(desk.weekly)
+        assertEquals("2026-09-27", weekly.vendors.first().weeks.first().weekStart)
+        val waiting = decode(desk.pendingCashOuts).single()
+        assertEquals("points", waiting.pot)
+        assertEquals(120L, waiting.value.fils)
+        assertTrue(decode(desk.settleCashOut).settled)
+    }
+
     /** Damage claims: a store's two open ones, NetLet's with the company's account, the ledger and a decision. */
     @Test fun theClaimsDesksRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi

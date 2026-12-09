@@ -15844,6 +15844,19 @@ and shoppers waiting on support, beside price requests and returns, each
 asked only of whoever may read it (`quietly`, which rethrows a
 cancellation) and each opening its page.
 
+**The finance panel is the iPhone's** (`PortalFinance.kt`, the iPhone's
+`PortalFinanceView`; `/admin/finance`, `PortalPage.Finance`; `FinanceApi`,
+the models in `model/Finance.kt`): net, NetLet's cut with its share of the
+net (`FinanceTotals.takeRate`, the iPhone's rule to one decimal), what the
+sellers are owed and what was refunded; then by seller and by month (said
+by its name, `shopMonth`), each with every step a reader needs to check the
+row, three figures to a line; each seller's weeks; when each order's money
+comes (the payouts desk's `DueSection`, shared); and the cash-outs waiting,
+each marked paid behind a question. **A headline figure wraps rather than
+ending in an ellipsis**, which in Arabic had hidden the currency and digits.
+"Mark paid" was recorded off a local server over a cash-out made for it and
+deleted after.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

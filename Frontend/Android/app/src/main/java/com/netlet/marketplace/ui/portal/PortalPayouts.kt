@@ -375,7 +375,7 @@ private fun SentForm(fileTarget: Boolean, busy: Boolean, submit: (String) -> Uni
  * reads it (`PayoutWords.dueState`): no figure before the money exists.
  */
 @Composable
-private fun DueSection(due: List<PayoutDue>?) {
+internal fun DueSection(due: List<PayoutDue>?) {
     val app = LocalApp.current
     val rules = app.reference.portal
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
