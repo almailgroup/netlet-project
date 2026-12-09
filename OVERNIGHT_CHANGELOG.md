@@ -1624,6 +1624,12 @@ themselves): clean but for one shift, below.
     bar at a phone's foot with 28px icons. Walked at 320, 390 and 1440 in
     both languages: axe clean, no sideways scroll, no page errors.
 
+191. **The product page's quantity is bigger on a computer** (the owner:
+    "make the quantity field bigger in desktop"): the minus and plus are
+    44px under a mouse as under a thumb, where they were 28px, and the box
+    56px wide with the number at 16px. Measured 46px tall at 1024 and 1440
+    in both languages, axe clean, no sideways scroll.
+
 ## Night of 18–19 November 2026
 
 Autonomous work through the night of 18–19 November 2026, until 08:00 in

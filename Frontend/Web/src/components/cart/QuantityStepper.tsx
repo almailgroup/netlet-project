@@ -58,11 +58,13 @@ export function QuantityStepper({ value, onChange, size = "regular", disabled = 
   const ceiling = Math.max(1, Math.min(MAX_QUANTITY, max));
   const sayLimit = useStockLimit();
   /* The product page's is the cart line's control, on the owner's word
-     ("match the unit selector on the cart page"): the same pill, a 40px
-     minus and plus under a thumb (28px under a mouse), and the number a box
-     a press selects and types into (`TypedCount`). The card keeps its own. */
-  const button = compact ? "grid size-8 place-items-center" : "grid size-10 place-items-center pointer-fine:size-7";
-  const icon = compact ? "size-3.5" : "size-3.5 pointer-fine:size-3";
+     ("match the unit selector on the cart page"): the same pill, and the
+     number a box a press selects and types into (`TypedCount`). It is 44px
+     under a mouse as under a thumb, on the owner's word ("make the quantity
+     field bigger in desktop"): it was 28px there, a third the height of Add
+     to cart beside it. The card keeps its own. */
+  const button = compact ? "grid size-8 place-items-center" : "grid size-11 place-items-center";
+  const icon = compact ? "size-3.5" : "size-[18px]";
 
   return (
     <div className={`inline-flex items-center rounded-full border border-[#d5dfeb] bg-white ${compact ? "h-9" : ""}`}>
@@ -173,7 +175,7 @@ function TypedCount({ value, ceiling, disabled, onChange, onRemove }: { value: n
         }
       }}
       onBlur={commit}
-      className="line-quantity h-8 w-10 rounded-lg bg-[#0a285a]/[.06] text-center text-[14px] font-extrabold tabular-nums text-[#0a285a] outline-none focus:bg-white focus:ring-2 focus:ring-[#0a285a] disabled:opacity-40 pointer-fine:h-6 pointer-fine:w-8 pointer-fine:text-xs"
+      className="line-quantity h-9 w-14 rounded-xl bg-[#0a285a]/[.06] text-center text-[16px] font-extrabold tabular-nums text-[#0a285a] outline-none focus:bg-white focus:ring-2 focus:ring-[#0a285a] disabled:opacity-40"
     />
   );
 }

@@ -1895,9 +1895,11 @@ does not ask.
 Quick View, where the product is the subject rather than one card in a rail.
 `MAX_QUANTITY` lives there and the card imports it, so the two cannot disagree
 about the ceiling. **Its number is a box, and it is the bag's stepper, on the
-owner's word** ("match the unit selector on the cart page"): the same 40px
-minus and plus under a coarse pointer (28px under a mouse), and between them
-the bag's box — a press selects the number and opens the number keypad,
+owner's word** ("match the unit selector on the cart page"): a 44px minus
+and plus under a mouse as under a thumb (it was 28px under a mouse, and the
+owner asked for it bigger on a computer: "make the quantity field bigger in
+desktop"), and between them a box 56px wide with the number at 16px — the
+bag's box — a press selects the number and opens the number keypad,
 `typedQuantity` reads it, over what there is is held to it with the bag's
 toast, and Escape puts it back. **Once the product is in the bag it *is* the
 bag's line, on the owner's word** — a shopper who added from the home page
