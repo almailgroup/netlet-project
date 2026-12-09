@@ -37,6 +37,7 @@ search, a product page and the bag), signing in and creating an account,
 checkout and the orders, and most of the account: Saved items and the
 wishlists, Frequently bought, the address book, the notices, your profile
 (the password and deleting the account included), the Wallet,
-Preferences, prices in another currency, the browsing history, returns, rating what arrived, and help
+Preferences, prices in another currency, asking a seller for a better
+price, the browsing history, returns, rating what arrived, and help
 from NetLet. The
 portal comes last.

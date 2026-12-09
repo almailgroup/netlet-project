@@ -75,6 +75,10 @@ data class AccountRules(
     val maxReviewBody: Int = 2000,
     val maxReviewPhotos: Int = 4,
     val reviewPage: Int = 10,
+    /** How long a seller has to answer a price asked, and how long an agreed one lasts (`Shared/commerce/priceOffers.ts`). */
+    val askWindowDays: Int = 7,
+    val offerWindowDays: Int = 3,
+    val maxOfferNote: Int = 400,
 )
 
 @Serializable

@@ -15352,6 +15352,23 @@ under its total ("What you pay: KWD 9.300"), and checkout keeps the dinar
 total with the converted one and `currency.chargedNote` under it.
 `CurrencyTableTest` holds `currency.ts`'s own conversion cases.
 
+**Asking a seller for a better price is the web's** (`ui/product/
+PriceRequestPanel.kt`, `OffersApi`, `model/Offers.kt`): drawn under Add to
+cart only where `offers.openOn` names the option chosen and the shop's
+`priceOffers` switch is on (`AppModel.isOn`, `features.states` read at the
+start, every feature on until it answers), one line until pressed, a
+standing request drawn open with Withdraw; a guest is offered the sign-in.
+The price typed is read as the server's amount (`typedAmount`: Arabic-Indic
+digits and "٫" folded, at most three decimals) and said under its box with
+Send when there is none, the note held to `maxOfferNote` as it is typed. The
+account's Price requests row is drawn only for somebody who has one
+(`offers.list`), and an agreed price is never said to have no days left
+while it lasts (`daysLeft`). A seller's words inside our sentence are
+isolated, or an English note on the Arabic page put its full stop at the
+front. **The Android tests' own recordings are `src/debug/assets`**: a test
+source set's assets are not what Robolectric reads, the debug variant's are
+(`demo.*.asking.json`: an option the seller takes requests on).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

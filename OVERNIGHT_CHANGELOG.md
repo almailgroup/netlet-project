@@ -1762,6 +1762,11 @@ themselves): clean but for one shift, below.
     shop's prices then read "≈" in that currency at the day's rate, the cart
     says what is paid in dinars under its total, and checkout keeps dinars
     with the estimate under them. Orders and receipts stay in dinars.
+210. **NetLet for Android: asking for a better price.** Where the seller
+    takes requests, the product page offers "Ask for a better price": a
+    price (said under its box when there is none), how many and a note; a
+    request still waiting, or the price agreed, is drawn open with Withdraw.
+    The account gains a Price requests page for somebody who has asked.
 
 ## Night of 18–19 November 2026
 

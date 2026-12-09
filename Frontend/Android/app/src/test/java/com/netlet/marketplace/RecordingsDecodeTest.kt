@@ -174,6 +174,18 @@ class RecordingsDecodeTest {
         assertTrue(decode(com.netlet.marketplace.net.FrequentProductApi.forProduct).ready)
     }
 
+    @Test fun thePriceRequestRecordingsDecode() {
+        val asked = decode(com.netlet.marketplace.net.OffersApi.list)
+        assertTrue(asked.isNotEmpty())
+        val first = asked.first()
+        assertEquals("offered", first.state)
+        assertEquals(8_000L, first.offeredPrice?.fils)
+        assertEquals(null, first.variantLabel)
+        assertEquals(1, decode(com.netlet.marketplace.net.OffersApi.mine)?.id)
+        assertEquals(listOf(2), decode(com.netlet.marketplace.net.OffersApi.openOn))
+        assertTrue(decode(com.netlet.marketplace.net.FeaturesApi.states)["priceOffers"] == true)
+    }
+
     /** The history reads back in the phone's own order, newest first, and leaves out what the shop no longer answers for. */
     @Test fun theHistoryReadsBackInThePhonesOrder() {
         val found = decode(com.netlet.marketplace.net.MoreAccountApi.productsByIds)

@@ -79,8 +79,17 @@ class AppModel(
         return if (value.isZero) written else "≈ $written"
     }
 
+    /** The shop's switches, read once at the start; until then, and if they never come, every feature is on (the web's `useFeature`). */
+    var features by mutableStateOf<Map<String, Boolean>>(emptyMap())
+        private set
+
+    fun isOn(feature: String): Boolean = features[feature] ?: true
+
     init {
         refreshRates()
+        scope.launch {
+            runCatching { client.call(com.netlet.marketplace.net.FeaturesApi.states) }.getOrNull()?.let { features = it }
+        }
     }
 
     /** An amount taken off, its minus on the figure: "≈ −$3.10", never "−≈ $3.10". */

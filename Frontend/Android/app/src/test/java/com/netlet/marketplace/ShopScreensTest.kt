@@ -239,6 +239,30 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("auth.passwordTooWeak")), timeoutMillis = 5_000)
     }
 
+    /** Waits for the seller's own words on the recorded request, so the picture is the list and not its outline. */
+    @Test fun priceRequestsEn() = shoot("35-price-requests", Language.EN, "price-requests", "", variant = "shopper") { "8.000 each is the best" }
+
+    @Test fun priceRequestsAr() = shoot("35-price-requests", Language.AR, "price-requests", "", variant = "shopper") { "8.000 each is the best" }
+
+    /** A product whose seller takes requests: the panel opens, and Send with no price says so under the box. */
+    @Test fun askingForAPriceSaysAMissingPriceEn() = askingForAPrice(Language.EN)
+
+    @Test fun askingForAPriceSaysAMissingPriceAr() = askingForAPrice(Language.AR)
+
+    private fun askingForAPrice(language: Language) {
+        val app = model(language, variant = "asking")
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("offers.heading")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("offers.heading"))
+        compose.onNodeWithText(app.t("offers.heading")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("offers.send")), timeoutMillis = 5_000)
+        swipeUntilNearTop(app.t("offers.yourPrice"))
+        compose.onNodeWithText(app.t("offers.send")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("offers.priceNeeded")), timeoutMillis = 5_000)
+        swipeUntilNearTop(app.t("offers.heading"))
+        compose.onRoot().captureRoboImage("build/shots/36-price-ask-${language.code}.png")
+    }
+
     /** Preferences' currency: the row opens the list with the feed's credit, and a choice is the shop's at once. */
     @Test fun aCurrencyIsChosenFromPreferences() {
         val app = model(Language.EN, variant = "shopper")

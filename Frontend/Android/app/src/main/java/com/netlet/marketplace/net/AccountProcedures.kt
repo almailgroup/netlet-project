@@ -260,3 +260,26 @@ object SupportApi {
         else -> null
     }
 }
+
+/** Asking a seller for a better price, and the prices asked (`offers.*`). */
+object OffersApi {
+    @Serializable data class VariantIds(val variantIds: List<Int>)
+    @Serializable data class VariantId(val variantId: Int)
+    @Serializable data class OfferId(val offerId: Int)
+    @Serializable data class Ask(val variantId: Int, val askedPrice: String, val quantity: Int, val note: String? = null)
+
+    private val requests = ListSerializer(com.netlet.marketplace.model.PriceRequest.serializer())
+
+    /** Which of these options the seller takes requests on. */
+    val openOn = Procedure.query("offers.openOn", VariantIds.serializer(), ListSerializer(Int.serializer()))
+    val mine = Procedure.query("offers.mine", VariantId.serializer(), com.netlet.marketplace.model.PriceRequest.serializer().nullable)
+    val ask = Procedure.mutation("offers.request", Ask.serializer(), JsonElement.serializer())
+    val withdraw = Procedure.mutation("offers.withdraw", OfferId.serializer(), JsonElement.serializer())
+    val list = Procedure.query("offers.list", requests)
+}
+
+/** The shop's switches (`features.states`): an advanced feature NetLet has turned off is not offered. */
+object FeaturesApi {
+    val states = Procedure.query("features.states", kotlinx.serialization.builtins.MapSerializer(String.serializer(), Boolean.serializer()))
+}
+

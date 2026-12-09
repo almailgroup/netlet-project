@@ -185,6 +185,7 @@ private fun ProductBody(go: Go, product: Product) {
                 }
                 failed?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
                 FrequentProductButton(product, chosen, line?.quantity ?: quantity)
+                PriceRequestPanel(chosen)
             }
             // Nothing of it can be bought: the one action is to be told when it can.
             // One sold-out option of a product with others keeps its stock line alone.
