@@ -1061,6 +1061,22 @@ class ShopScreensTest {
 
     @Test fun portalFeaturesAr() = switchboard(Language.AR)
 
+    /** The standing orders desk: both kinds counted, and Run due now says what it did. */
+    private fun standingOrders(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/subscriptions") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("subscriptions.runNow")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auto.adminRunNow")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/88-portal-standing-${language.code}.png")
+        compose.onNodeWithText(app.t("subscriptions.runNow")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("subscriptions.ran", "placed" to 0, "outOfStock" to 0, "paused" to 0)), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalStandingOrdersEn() = standingOrders(Language.EN)
+
+    @Test fun portalStandingOrdersAr() = standingOrders(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

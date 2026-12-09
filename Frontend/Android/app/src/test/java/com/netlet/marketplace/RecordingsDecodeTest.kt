@@ -429,6 +429,16 @@ class RecordingsDecodeTest {
         decode(api.setSetting)
     }
 
+    /** The standing orders desk: Subscribe & Save's counts and run, Auto purchase's with when the scheduler last called. */
+    @Test fun theStandingOrdersDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.StandingDeskApi
+        assertEquals(false, decode(api.subscriptions).scheduled)
+        decode(api.runSubscriptions)
+        val auto = decode(api.autoPurchases)
+        assertTrue("open, with a tick", auto.ready && auto.lastTick != null)
+        decode(api.runAutoPurchases)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

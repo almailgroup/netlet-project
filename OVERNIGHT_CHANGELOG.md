@@ -2012,6 +2012,12 @@ those wait for the owner.
     the return window and the referral rates, each held to its range and
     saved on its own, with the problem said under its box.
 
+240. **NetLet for Android: the standing orders desk.** Subscribe & Save's
+    counts (on, paused, due) and whether the daily run is set up, with
+    "Run due now"; and Auto purchase's, with whether the hourly scheduler
+    has called in the last two hours, and its own "Run due now". Each run
+    says what it did.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

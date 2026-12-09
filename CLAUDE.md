@@ -15915,6 +15915,15 @@ the referral rates are each held to `normaliseSetting`'s rule
 (`PlatformSetting.normalise`, on its cases in `FeaturesTest`), Arabic-Indic
 digits read as digits, the problem said under the box with Save.
 
+**The standing orders desk is the iPhone's** (`PortalSubscriptions.kt`,
+the iPhone's `PortalSubscriptionsView`; `/admin/subscriptions`,
+`PortalPage.Subscriptions`; `StandingDeskApi`, `model/StandingDesk.kt`):
+Subscribe & Save's counts on a line that says whether the daily run is set
+up, and Run due now; then Auto purchase's, saying the hourly scheduler is
+calling only when it called within two hours (on Kuwait's clock), else that
+plans run daily, or that the tables are not pasted; each run's toast says
+what it placed, skipped and paused.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

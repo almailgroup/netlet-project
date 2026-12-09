@@ -1,0 +1,12 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "due": 0,
+        "placed": 0,
+        "outOfStock": 0,
+        "paused": 0
+      }
+    }
+  }
+}
