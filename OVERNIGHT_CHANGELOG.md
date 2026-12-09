@@ -2128,6 +2128,14 @@ those wait for the owner.
     original back. Draw is drawn off, and says why, while no model can be
     asked.
 
+255. **NetLet for Android: occasions.** NetLet's own occasions and the
+    calendar's ten, each with where it stands today and whether it has
+    enough products to be shown; Hide and Show again; and the editor —
+    both names, the address, a 3:1 banner from the phone, the days or the
+    calendar's, the products chosen in order and the stores' tagged ones
+    — with Save, Publish, Take down and Delete. What is wrong is said
+    under its box, and the first problem's card is brought into view.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

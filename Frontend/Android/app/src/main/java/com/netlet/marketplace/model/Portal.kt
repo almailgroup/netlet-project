@@ -104,6 +104,8 @@ class PortalRules(
     val maxAffiliatePercent: Double = 20.0,
     /** The badge a person awards and the floors the measured ones are earned by (`vendorHealth.ts`). */
     val badges: BadgeRules = BadgeRules(),
+    /** The occasions desk's limits (`portal.json`'s `occasions`). */
+    val occasions: OccasionRules.Limits = OccasionRules.Limits(),
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -220,6 +222,10 @@ class PortalRules(
                         fastMinDeliveries = number("fastMinDeliveries")?.toInt() ?: 5,
                     )
                 } ?: BadgeRules(),
+                occasions = (root["occasions"] as? JsonObject)?.let { o ->
+                    fun int(key: String, fallback: Int) = (o[key] as? JsonPrimitive)?.intOrNull ?: fallback
+                    OccasionRules.Limits(titleMax = int("titleMax", 80), slugMax = int("slugMax", 40), maxProducts = int("maxProducts", 60), maxDays = int("maxDays", 366))
+                } ?: OccasionRules.Limits(),
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
@@ -326,6 +332,10 @@ sealed class PortalPage {
     data object Staff : PortalPage()
     /** The picture beside each subcategory on the Categories page. */
     data object SubcategoryPictures : PortalPage()
+    /** NetLet's occasions (`/admin/occasions`): its own, and the calendar's with what stands over each. */
+    data object Occasions : PortalPage()
+    /** One occasion's editor (`/admin/occasions/:id`), or a new one (`/admin/occasions/new`), `?from=` the calendar occasion it customises. */
+    data class OccasionEditor(val id: Int? = null, val from: String? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -352,6 +362,8 @@ sealed class PortalPage {
                 "/admin/devices" -> Devices
                 "/admin/staff" -> Staff
                 "/admin/subcategory-pictures" -> SubcategoryPictures
+                "/admin/occasions" -> Occasions
+                "/admin/occasions/new" -> OccasionEditor(from = query["from"]?.takeIf { Regex("^[a-z0-9-]{1,40}$").matches(it) })
                 "/admin/dispatch" -> Dispatch()
                 "/admin/dispatch/scan" -> Dispatch(scan = true)
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })
@@ -384,6 +396,7 @@ sealed class PortalPage {
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
                     ?: Regex("^/admin/support/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { SupportThread(it) }
                     ?: Regex("^/admin/vendors/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Store(it) }
+                    ?: Regex("^/admin/occasions/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { OccasionEditor(id = it) }
             }
         }
     }

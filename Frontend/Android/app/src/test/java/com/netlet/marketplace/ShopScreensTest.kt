@@ -1426,6 +1426,65 @@ class ShopScreensTest {
         compose.onRoot().captureRoboImage("build/shots/105-portal-staff-role-${language.code}.png")
     }
 
+    /**
+     * NetLet's occasions: the desk with its own occasions and where each
+     * stands, one occasion's editor, and a new one refused with nothing
+     * written, each problem under its own box.
+     */
+    private fun occasions(language: Language) {
+        val app = model(language, variant = "admin")
+        val friday = if (language == Language.AR) "الجمعة البيضاء" else "White Friday"
+        compose.setContent { NetLetApp(app, "portal?path=/admin/occasions") }
+        compose.waitUntilAtLeastOneExists(hasText(friday, substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("occasions.yours"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/107-portal-occasions-${language.code}.png")
+    }
+
+    @Test fun portalOccasionsEn() = occasions(Language.EN)
+
+    @Test fun portalOccasionsAr() = occasions(Language.AR)
+
+    private fun occasionEditor(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/occasions/3") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("occasions.names")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("white-friday")[0].assertExists()
+        compose.onAllNodesWithText(app.t("occasions.slugLocked"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/108-portal-occasion-${language.code}.png")
+    }
+
+    @Test fun portalOccasionEditorEn() = occasionEditor(Language.EN)
+
+    @Test fun portalOccasionEditorAr() = occasionEditor(Language.AR)
+
+    @Test fun aNewOccasionSaysWhatItLacksUnderEachBox() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/occasions/new") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("occasions.names")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("occasions.save"))
+        compose.onAllNodesWithText(app.t("occasions.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Save is at the foot and the names at the top. On a phone the press brings the first problem's
+        // card into view; under the test the pressed button keeps the focus that pulls it back down.
+        compose.waitForIdle()
+        swipeBackUntilComposed(app.t("occasions.needTitle"))
+        compose.onAllNodesWithText(app.t("occasions.needTitleAr"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("occasions.badSlug"))[0].assertExists()
+        compose.onRoot().captureRoboImage("build/shots/109-portal-occasion-new-en.png")
+    }
+
+    /** Customising one of the calendar's starts from its address and both its names, following the calendar's days. */
+    @Test fun customisingACalendarOccasionStartsFromIt() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=" + java.net.URLEncoder.encode("/admin/occasions/new?from=winter", "UTF-8")) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("occasions.names")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("winter")[0].assertExists()
+        compose.onAllNodesWithText(app.tIn(Language.AR, "occasion.winter"))[0].assertExists()
+        swipeUntilComposed(app.t("occasions.followCalendar"))
+        assertTrue("following the calendar asks for no days", compose.onAllNodesWithText(app.t("occasions.chooseDay")).fetchSemanticsNodes().isEmpty())
+    }
+
     @Test fun portalStaffEn() = staff(Language.EN)
 
     @Test fun portalStaffAr() = staff(Language.AR)

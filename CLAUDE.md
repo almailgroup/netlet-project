@@ -16204,6 +16204,33 @@ and Remove asks first and brings the original back. **Two private classes of
 one name in one package clash**, unlike two private functions: a class is
 the package's, so the drawn picture's is `PictureDraft`.
 
+**Occasions are the iPhone's** (`PortalOccasions.kt`, the iPhone's
+`PortalOccasionsView` and `PortalOccasionEditorView`; `/admin/occasions`,
+`/admin/occasions/new` with `?from=` a calendar occasion, and
+`/admin/occasions/:id`, `PortalPage.Occasions` and `OccasionEditor`;
+`OccasionApi`, `model/Occasions.kt`, the calendar's own from `occasions.json`
+as `Reference.occasions` and the limits from `portal.json`'s `occasions`):
+the desk is NetLet's own occasions — a switched-off calendar one in the
+calendar's list alone — each with its banner, status, where it stands today,
+its days or that it follows the calendar, what was chosen and tagged, and
+how many more it needs to be drawn (`Shelves.FLOOR`); then the calendar's
+ten, each with what stands over it, Edit or Customise, and Hide (asked
+first) or Show again. The editor is the names (the address follows the
+English name until typed, and is fixed once published or taken over), a
+3:1 banner made on the phone (`PhotoPrep.banner`, the placements' rule),
+the days on the phone's calendar or the calendar's own for a calendar
+occasion, the products chosen in order (searched from the products list,
+moved up and down, taken off), whether what stores tagged follows with its
+words (`OccasionRules.tagWords`, folded as `foldTag` folds), and Save,
+Publish, Take down, Show again and Delete (asked first). `OccasionRules`
+is `occasionDesk.ts` in Kotlin on its own cases; each problem is said under
+its box, and Save or Publish brings the first problem's card into view.
+**Under the screen tests that jump is pulled back** by the focus the pressed
+button keeps, which a phone's touch never gives it, so the test scrolls back
+to the problems itself. Customise starts as the calendar occasion, its two
+names from the dictionary, following the calendar's days. The shop's own
+occasion bands and pages are not drawn on Android yet.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

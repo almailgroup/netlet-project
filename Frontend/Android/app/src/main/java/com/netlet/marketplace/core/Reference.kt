@@ -175,6 +175,8 @@ class Reference(
     val editor: com.netlet.marketplace.model.EditorRules = com.netlet.marketplace.model.EditorRules(),
     /** What a seller's papers may be (`content.json`'s `selling`). */
     val selling: SellingRules = SellingRules(),
+    /** The calendar's own occasions (`occasions.json`): each one's address, name and tag words. */
+    val occasions: List<com.netlet.marketplace.model.CalendarOccasion> = emptyList(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -209,6 +211,7 @@ class Reference(
                     val block = json.parseToJsonElement(text("content.json")).jsonObject["selling"]!!
                     json.decodeFromJsonElement(SellingRules.serializer(), block)
                 }.getOrDefault(SellingRules()),
+                occasions = runCatching { json.decodeFromString<List<com.netlet.marketplace.model.CalendarOccasion>>(text("occasions.json")) }.getOrDefault(emptyList()),
             )
         }
     }

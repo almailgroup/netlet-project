@@ -583,6 +583,21 @@ class RecordingsDecodeTest {
         assertFalse(decode(com.netlet.marketplace.net.SubcategoryPictureApi.drawable))
     }
 
+    /** NetLet's occasions desk and one occasion's editor, as an administrator reads them. */
+    @Test fun theOccasionsRecordingsDecode() {
+        val desk = decode(com.netlet.marketplace.net.OccasionApi.desk, "demo.occasions.list.admin.json")
+        assertTrue(desk.ready)
+        assertEquals(listOf("hidden", "published", "published"), desk.rows.map { it.status })
+        assertEquals(10, desk.calendar.size)
+        assertEquals("published", desk.calendar.single { it.slug == "winter" }.row?.status)
+        val friday = desk.rows.single { it.slug == "white-friday" }
+        assertEquals(4, friday.has)
+        val detail = decode(com.netlet.marketplace.net.OccasionApi.get, "demo.occasions.get.admin.json")
+        assertEquals("white-friday", detail.slug)
+        assertEquals(detail.products.map { it.id }, detail.draft.productIds)
+        assertTrue(detail.products.all { it.live })
+    }
+
     /** NetLet's team: the roles and who holds them, as a full administrator and as HR reads them. */
     @Test fun theTeamDesksRecordingsDecode() {
         val full = decode(com.netlet.marketplace.net.TeamApi.desk, "demo.team.desk.admin.json")
