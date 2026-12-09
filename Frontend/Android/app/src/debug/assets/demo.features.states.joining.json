@@ -1,0 +1,33 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "ai": true,
+        "assistant": true,
+        "recommendations": true,
+        "boughtTogether": true,
+        "priceOffers": true,
+        "returns": true,
+        "deliveryRatings": true,
+        "damageClaims": true,
+        "wishlists": true,
+        "giftCards": false,
+        "affiliates": true,
+        "ads": true,
+        "subscriptions": false,
+        "autoPurchase": true,
+        "fulfilment": true,
+        "membership": true,
+        "voiceSearch": true,
+        "photoSearch": true,
+        "appBanner": false,
+        "articles": true,
+        "tryOn": false,
+        "cashOnDelivery": true,
+        "testPayments": false,
+        "tax": false,
+        "taxAllProducts": true
+      }
+    }
+  }
+}

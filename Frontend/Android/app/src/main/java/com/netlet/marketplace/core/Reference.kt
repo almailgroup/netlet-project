@@ -86,6 +86,9 @@ data class AccountRules(
     val maxAutoQuantity: Int = 20,
     val maxAutoAheadDays: Int = 90,
     val autoNameMax: Int = 80,
+    /** How long a product link counts after it is opened, and the old programme's payout floor in fils (`Shared/commerce/referral.ts`, `affiliate.ts`). */
+    val productLinkDays: Int = 30,
+    val minAffiliatePayoutFils: Long = 5000,
 )
 
 @Serializable

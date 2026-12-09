@@ -263,8 +263,6 @@ fun reasonKey(reason: String): String = REASON_LABEL[reason] ?: "rewards.reasonA
 fun WalletScreen(go: Go) {
     val app = LocalApp.current
     var state by remember { mutableStateOf<LoadState<Rewards>>(LoadState.Loading) }
-    var converting by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() { state = read { app.client.call(WishApi.rewards) } }
     LaunchedEffect(Unit) { load() }
@@ -277,32 +275,7 @@ fun WalletScreen(go: Go) {
         when (val current = state) {
             is LoadState.Loaded -> {
                 val points = current.data
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.navy).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(app.t("rewards.yourPoints"), style = inter(15.sp, 600, Color.White.copy(alpha = 0.85f)))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PointsCoin(36.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(app.t("rewards.balance", "points" to countText(points.balance)), style = inter(28.sp, 800, Color.White))
-                    }
-                    Text(app.t("rewards.worthInShop", "value" to app.money(points.spendValue)), style = inter(15.sp, 500, Color.White))
-                    Text(app.t("rewards.worthInCash", "value" to points.cashOutValue.exact(app.language)), style = inter(14.sp, 400, Color(0xFFFFAB85)))
-                }
-                Text(app.t("rewards.pointValue", "value" to com.netlet.marketplace.core.Money(1000).exact(app.language)), style = inter(14.sp, 400, Brand.body))
-                points.held?.takeIf { it > 0 }?.let { held ->
-                    Column(Card, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(app.t("rewards.held", "points" to countText(held)), style = inter(14.sp, 500, Brand.ink))
-                        points.nextRelease?.let { Text(app.t("rewards.nextRelease", "date" to shopDate(it, app.language)), style = inter(13.sp, 400, Brand.body)) }
-                    }
-                }
-                if (points.cashOut.ok) NavyButton(app.t("rewards.convert"), Modifier.fillMaxWidth(), enabled = !busy) { converting = true }
-                else Text(
-                    app.t("rewards.cashOutFloor", "minimum" to countText(points.minimumCashOut), "short" to countText(points.cashOut.shortBy ?: (points.minimumCashOut - points.balance).coerceAtLeast(0))),
-                    style = inter(14.sp, 400, Brand.body),
-                    modifier = Card,
-                )
+                PointsWallet(points) { load() }
                 Text(app.t("rewards.rateNote"), style = inter(13.sp, 400, Brand.muted))
                 Text(app.t("rewards.ledger"), style = inter(18.sp, 700, Brand.ink), modifier = Modifier.padding(top = 6.dp).semantics { heading() })
                 if (points.entries.isEmpty()) Text(app.t("rewards.empty"), style = inter(14.sp, 400, Brand.body), modifier = Card)
@@ -326,37 +299,79 @@ fun WalletScreen(go: Go) {
                         if (index < points.entries.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
                     }
                 }
-                if (converting) AlertDialog(
-                    onDismissRequest = { converting = false },
-                    title = { Text(app.t("rewards.convertTitle"), style = inter(18.sp, 700, Brand.ink)) },
-                    text = { Text(app.t("rewards.convertBody", "points" to countText(points.balance), "value" to points.cashOutValue.exact(app.language)), style = inter(15.sp, 400, Brand.body)) },
-                    confirmButton = {
-                        TextButton({
-                            converting = false
-                            busy = true
-                            scope.launch {
-                                try {
-                                    app.client.call(WishApi.cashOut)
-                                    app.toast(app.t("rewards.cashOutRequested"))
-                                } catch (failure: Throwable) {
-                                    if (failure is kotlinx.coroutines.CancellationException) throw failure
-                                    app.toast(app.t(failure.asApiError().sayKey))
-                                } finally {
-                                    busy = false
-                                    // Asked again after any failure too: a lost answer may have converted them.
-                                    load()
-                                }
-                            }
-                        }) { Text(app.t("rewards.convert"), style = inter(15.sp, 600, Brand.navy)) }
-                    },
-                    dismissButton = { TextButton({ converting = false }) { Text(app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
-                    containerColor = Brand.surface,
-                )
             }
             is LoadState.Failed -> LoadFailed(current.error, title = app.t("account.sectionFailed")) { scope.launch { load() } }
             else -> Skeleton(Modifier.fillMaxWidth().height(180.dp))
         }
     }
+}
+
+/**
+ * The points as the Wallet and the affiliate page draw them (`PointsWallet`):
+ * the balance with the coin on navy, what it is worth spent and converted,
+ * what is held and when it frees, and Convert behind its question — the
+ * account read again after any answer, since a lost one may have converted them.
+ */
+@Composable
+fun PointsWallet(points: Rewards, reload: suspend () -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var converting by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.navy).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(app.t("rewards.yourPoints"), style = inter(15.sp, 600, Color.White.copy(alpha = 0.85f)))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PointsCoin(36.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(app.t("rewards.balance", "points" to countText(points.balance)), style = inter(28.sp, 800, Color.White))
+            }
+            Text(app.t("rewards.worthInShop", "value" to app.money(points.spendValue)), style = inter(15.sp, 500, Color.White))
+            Text(app.t("rewards.worthInCash", "value" to points.cashOutValue.exact(app.language)), style = inter(14.sp, 400, Color(0xFFFFAB85)))
+        }
+        Text(app.t("rewards.pointValue", "value" to com.netlet.marketplace.core.Money(1000).exact(app.language)), style = inter(14.sp, 400, Brand.body))
+        points.held?.takeIf { it > 0 }?.let { held ->
+            Column(Card, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(app.t("rewards.held", "points" to countText(held)), style = inter(14.sp, 500, Brand.ink))
+                points.nextRelease?.let { Text(app.t("rewards.nextRelease", "date" to shopDate(it, app.language)), style = inter(13.sp, 400, Brand.body)) }
+            }
+        }
+        if (points.cashOut.ok) NavyButton(app.t("rewards.convert"), Modifier.fillMaxWidth(), enabled = !busy) { converting = true }
+        else Text(
+            app.t("rewards.cashOutFloor", "minimum" to countText(points.minimumCashOut), "short" to countText(points.cashOut.shortBy ?: (points.minimumCashOut - points.balance).coerceAtLeast(0))),
+            style = inter(14.sp, 400, Brand.body),
+            modifier = Card,
+        )
+    }
+    if (converting) AlertDialog(
+        onDismissRequest = { converting = false },
+        title = { Text(app.t("rewards.convertTitle"), style = inter(18.sp, 700, Brand.ink)) },
+        text = { Text(app.t("rewards.convertBody", "points" to countText(points.balance), "value" to points.cashOutValue.exact(app.language)), style = inter(15.sp, 400, Brand.body)) },
+        confirmButton = {
+            TextButton({
+                converting = false
+                busy = true
+                scope.launch {
+                    try {
+                        app.client.call(WishApi.cashOut)
+                        app.toast(app.t("rewards.cashOutRequested"))
+                    } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        app.toast(app.t(failure.asApiError().sayKey))
+                    } finally {
+                        busy = false
+                        // Asked again after any failure too: a lost answer may have converted them.
+                        reload()
+                    }
+                }
+            }) { Text(app.t("rewards.convert"), style = inter(15.sp, 600, Brand.navy)) }
+        },
+        dismissButton = { TextButton({ converting = false }) { Text(app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
+        containerColor = Brand.surface,
+    )
 }
 
 /**

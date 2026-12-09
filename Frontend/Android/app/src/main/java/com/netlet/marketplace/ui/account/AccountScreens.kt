@@ -142,6 +142,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("history.title")) { go.history() }
             AccountRow(app.t("account.sectionProfile"), last = true) { go.profileDetails() }
         }
+        AffiliateCard(go)
         LanguageCard()
         CurrencyCard()
         Row(Panel.clickable { asking = true }) {
@@ -156,6 +157,34 @@ private fun AccountHome(go: Go) {
             confirmButton = { TextButton({ asking = false; scope.launch { app.session.signOut() } }) { Text(app.t("header.signOut"), style = inter(15.sp, 600, Brand.danger)) } },
             dismissButton = { TextButton({ asking = false }) { Text(app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
             containerColor = Brand.surface,
+        )
+    }
+}
+
+/**
+ * The affiliate card, an offer rather than the account: joining for somebody
+ * not in, Open for a member — or for somebody who joined while the switch is
+ * off, whose points stay theirs. Nothing for anybody else while it is off.
+ */
+@Composable
+private fun AffiliateCard(go: Go) {
+    val app = LocalApp.current
+    val joined = app.memberCode?.joined == true
+    if (!joined && !app.isOn("affiliates")) return
+    Row(
+        Panel.clickable { go.affiliate() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        PointsCoin(40.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(app.t("affiliate.section"), style = inter(16.sp, 700, Brand.ink))
+            Text(app.t(if (joined) "affiliate.promoMemberBody" else "affiliate.promoBody"), style = inter(13.sp, 400, Brand.body))
+        }
+        Text(
+            app.t(if (joined) "affiliate.promoOpen" else "affiliate.promoJoin"),
+            style = inter(14.sp, 700, Brand.navy),
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.tint).padding(horizontal = 14.dp, vertical = 9.dp),
         )
     }
 }

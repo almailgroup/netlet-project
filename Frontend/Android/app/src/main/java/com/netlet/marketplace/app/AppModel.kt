@@ -125,6 +125,19 @@ class AppModel(
         }
     }
 
+    /**
+     * The code a member's Share carries and whether the account has joined
+     * the affiliate programme (`affiliates.code`), read for whoever is signed
+     * in and forgotten at sign-out; null for a guest or before it is read.
+     */
+    var memberCode by mutableStateOf<com.netlet.marketplace.model.MemberCode?>(null)
+        private set
+
+    suspend fun refreshMemberCode() {
+        memberCode = if (session.user == null) null
+        else runCatching { client.call(com.netlet.marketplace.net.AffiliateApi.code) }.getOrNull()
+    }
+
     /** A guest's Notify me, set once they have signed in, and said. */
     private suspend fun settleReminder() {
         val pending = reminders.afterSignIn ?: return

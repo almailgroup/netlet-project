@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -314,6 +315,72 @@ class ShopScreensTest {
         compose.onNodeWithText(app.t("auto.create")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         val done = app.t("auto.done", "when" to "").trim().take(10)
         compose.waitUntilAtLeastOneExists(hasText(done, substring = true), timeoutMillis = 10_000)
+    }
+
+    /** A member's page: their code, how their links are doing, the points, a product paying extra and their sales. */
+    @Test fun affiliateMemberEn() = shoot("41-affiliate", Language.EN, "affiliate", "affiliate.yourCode", variant = "member", waitText = { it.t("affiliate.productRate", "rate" to "2.00") })
+
+    @Test fun affiliateMemberAr() = shoot("41-affiliate", Language.AR, "affiliate", "affiliate.yourCode", variant = "member", waitText = { it.t("affiliate.productRate", "rate" to "2.00") })
+
+    /** Somebody not in: the join card, the name prefilled; Join without agreeing says so, and with it joins. */
+    @Test fun joiningAffiliatesEn() = joiningAffiliates(Language.EN)
+
+    @Test fun joiningAffiliatesAr() = joiningAffiliates(Language.AR)
+
+    private fun joiningAffiliates(language: Language) {
+        val app = model(language, variant = "joining")
+        compose.setContent { NetLetApp(app, "affiliate") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.joinNow")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Gadget"), timeoutMillis = 10_000)
+        compose.onRoot().captureRoboImage("build/shots/42-affiliate-join-${language.code}.png")
+        swipeUntilNearTop(app.t("affiliate.displayName"))
+        compose.onNodeWithText(app.t("affiliate.joinNow")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.disclosureRequired")), timeoutMillis = 5_000)
+        compose.onNodeWithContentDescription(app.t("affiliate.disclosure")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilDoesNotExist(hasText(app.t("affiliate.disclosureRequired")), timeoutMillis = 5_000)
+        compose.onNodeWithText(app.t("affiliate.joinNow")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.joined")), timeoutMillis = 10_000)
+    }
+
+    /** A member's Share and earn carries their code in the link; a guest's share disc is the plain address. */
+    @Test fun aMembersShareCarriesTheirCode() {
+        val app = model(Language.EN, variant = "member")
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.shareAndEarn")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("affiliate.shareAndEarn")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val sent = sharedText()
+        assertTrue(sent, sent.endsWith("/products/wireless-earbuds?ref=" + app.memberCode?.code))
+        assertTrue(sent, app.memberCode?.code?.startsWith("NL") == true)
+    }
+
+    @Test fun aGuestsShareIsThePlainAddress() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.quantity")), timeoutMillis = 20_000)
+        assertTrue(compose.onAllNodes(hasText(app.t("affiliate.shareAndEarn"))).fetchSemanticsNodes().isEmpty())
+        val name = compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(app.t("product.share", "name" to ""), substring = true))
+        name[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val sent = sharedText()
+        assertTrue(sent, sent.endsWith("/products/wireless-earbuds"))
+    }
+
+    /** What the last share sheet was handed. */
+    private fun sharedText(): String {
+        val started = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
+            ?: error("no share sheet was opened")
+        assertEquals(android.content.Intent.ACTION_CHOOSER, started.action)
+        @Suppress("DEPRECATION")
+        val inner = started.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT) ?: error("no intent in the sheet")
+        return inner.getStringExtra(android.content.Intent.EXTRA_TEXT).orEmpty()
+    }
+
+    /** The account's affiliate card: Open for a member. */
+    @Test fun aMembersAccountOffersTheirProgramme() {
+        val app = model(Language.EN, variant = "member")
+        compose.setContent { NetLetApp(app, Tab.PROFILE.route) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.promoOpen")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("affiliate.promoOpen")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.yourCode")), timeoutMillis = 20_000)
     }
 
     /** A product whose seller takes requests: the panel opens, and Send with no price says so under the box. */

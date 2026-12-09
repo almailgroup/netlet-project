@@ -1,0 +1,79 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "code": "NLAAAC",
+        "balance": 0,
+        "held": 0,
+        "nextRelease": null,
+        "spendValue": "0.000",
+        "cashOutValue": "0.000",
+        "cashOut": {
+          "ok": false,
+          "shortBy": 1000
+        },
+        "minimumCashOut": 1000,
+        "invited": 0,
+        "qualified": 0,
+        "entries": [
+          {
+            "id": 22,
+            "points": -5000,
+            "reason": "membership_bought",
+            "note": null,
+            "orderReference": null,
+            "settledAt": null,
+            "availableAt": null,
+            "createdAt": "2026-12-07T16:46:30.305Z"
+          },
+          {
+            "id": 10,
+            "points": 5000,
+            "reason": "order_cancelled",
+            "note": null,
+            "orderReference": "NL-20261201-UMBFN",
+            "settledAt": null,
+            "availableAt": null,
+            "createdAt": "2026-12-01T06:40:46.755Z"
+          },
+          {
+            "id": 9,
+            "points": -5000,
+            "reason": "spent_on_order",
+            "note": null,
+            "orderReference": "NL-20261201-UMBFN",
+            "settledAt": null,
+            "availableAt": null,
+            "createdAt": "2026-12-01T06:40:36.660Z"
+          },
+          {
+            "id": 8,
+            "points": 5000,
+            "reason": "admin_adjustment",
+            "note": null,
+            "orderReference": null,
+            "settledAt": null,
+            "availableAt": null,
+            "createdAt": "2026-12-01T06:40:22.582Z"
+          }
+        ]
+      },
+      "meta": {
+        "values": {
+          "entries.0.createdAt": [
+            "Date"
+          ],
+          "entries.1.createdAt": [
+            "Date"
+          ],
+          "entries.2.createdAt": [
+            "Date"
+          ],
+          "entries.3.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

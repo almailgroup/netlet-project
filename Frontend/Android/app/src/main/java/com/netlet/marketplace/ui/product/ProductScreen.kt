@@ -140,7 +140,10 @@ private fun ProductBody(go: Go, product: Product) {
             }
             val percent = chosen?.savingPercent ?: Shelves.bestSaving(product)
             if (percent > 0) SavingBadge(percent, Modifier.align(Alignment.TopStart).padding(12.dp))
-            com.netlet.marketplace.ui.components.HeartButton(product.id, product.title, Modifier.align(Alignment.TopEnd).padding(12.dp), size = 42.dp)
+            Column(Modifier.align(Alignment.TopEnd).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.netlet.marketplace.ui.components.HeartButton(product.id, product.title, size = 42.dp)
+                com.netlet.marketplace.ui.components.ShareDisc(product.handle, product.title)
+            }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             product.vendor?.let { Text(app.t("browse.soldBy", "name" to it), style = inter(13.sp, 500, Brand.muted)) }
@@ -184,6 +187,8 @@ private fun ProductBody(go: Go, product: Product) {
                     OutlineButton(app.t("product.viewCart"), Modifier.fillMaxWidth()) { go.tab(Tab.CART) }
                 }
                 failed?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
+                // A member's links earn them points: Share says so, and carries their code.
+                app.memberCode?.code?.let { code -> ShareAndEarn(product, code) }
                 FrequentProductButton(product, chosen, line?.quantity ?: quantity)
                 if (chosen.preorder == null && product.subscription != null && app.isOn("subscriptions")) {
                     SubscribePanel(product, chosen, line?.quantity ?: quantity)
@@ -357,3 +362,32 @@ fun Stepper(value: Int, ceiling: Int, floor: Int = 0, onChange: (Int) -> Unit) {
         }
     }
 }
+
+/** Under the buy buttons for an affiliate member: Share, with the member's code in the link, and what it earns. */
+@Composable
+private fun ShareAndEarn(product: Product, code: String) {
+    val app = LocalApp.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Brand.tint.copy(alpha = 0.6f)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            Modifier.clip(RoundedCornerShape(50)).background(Brand.surface)
+                .clickable {
+                    shareProductLink(context, app.t("product.share", "name" to product.title), product.title, com.netlet.marketplace.ui.components.productLink(product.handle, code))
+                }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            com.netlet.marketplace.ui.components.ShareGlyph(Modifier.size(18.dp))
+            Text(app.t("affiliate.shareAndEarn"), style = inter(14.sp, 700, Brand.navy))
+        }
+        Text(app.t("affiliate.shareAndEarnHint"), style = inter(12.sp, 400, Brand.muted))
+    }
+}
+
+private fun shareProductLink(context: android.content.Context, sheetTitle: String, title: String, link: String) =
+    com.netlet.marketplace.ui.components.shareProduct(context, sheetTitle, title, link)
+

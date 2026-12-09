@@ -1,0 +1,26 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "status": "active",
+        "code": "NLAAAF",
+        "displayName": "Gadget",
+        "joinedAt": "2026-12-09T12:46:46.993Z",
+        "paidOrders": 0,
+        "waitingOrders": 0,
+        "earnedPoints": 0,
+        "heldPoints": 0,
+        "reversedPoints": 0,
+        "sales": [],
+        "earlier": null
+      },
+      "meta": {
+        "values": {
+          "joinedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

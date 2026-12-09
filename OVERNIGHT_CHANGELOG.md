@@ -1795,6 +1795,16 @@ those wait for the owner.
     is checked word for word, and the screens are drawn in both languages
     (175 Android tests pass).
 
+213. **NetLet for Android: the affiliate programme.** A product's photo has
+    a Share disc under the heart, and a member gets "Share and earn points"
+    under the buy buttons; both open the phone's share sheet with the
+    product's link, carrying the member's code for a member and plain for
+    anybody else. Profile has the affiliate card (Join or Open); the page is
+    the join card (name prefilled, the disclosure switch, problems said with
+    Join) or the member's page: the code, the four counts, the points with
+    Convert, the products that pay extra with their own Share, the sales,
+    and earlier earnings with their payout. 184 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

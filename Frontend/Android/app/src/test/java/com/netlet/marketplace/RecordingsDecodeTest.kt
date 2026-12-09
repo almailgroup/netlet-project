@@ -236,6 +236,34 @@ class RecordingsDecodeTest {
         assertTrue("no name is left out, the server's way to have none", !made.contains("\"name\""))
     }
 
+    /** The affiliate programme: a member's page with its sales, the products paying extra, and somebody not yet in. */
+    @Test fun theAffiliateRecordingsDecode() {
+        val api = com.netlet.marketplace.net.AffiliateApi
+        val member = decode(api.mine)!!
+        assertEquals("active", member.status)
+        assertEquals("NLAAAC", member.code)
+        assertTrue(member.sales.isNotEmpty())
+        assertEquals(member.earnedPoints - member.reversedPoints, member.netEarned)
+        assertEquals(com.netlet.marketplace.model.MemberCode("NLAAAC", true), decode(api.code))
+        val recorded = decode(api.mine, "demo.affiliates.mine.member.json")!!
+        assertTrue(recorded.code.startsWith("NL"))
+        val extra = decode(api.products, "demo.affiliates.products.member.json")!!
+        assertEquals(1, extra.rows.size)
+        assertEquals("laptop-stand", extra.rows.first().handle)
+        assertEquals("2.00", extra.rows.first().percent)
+        assertEquals(null, decode(api.mine, "demo.affiliates.mine.joining.json"))
+        assertEquals(com.netlet.marketplace.model.MemberCode(null, false), decode(api.code, "demo.affiliates.code.joining.json"))
+        assertEquals(true, decode(com.netlet.marketplace.net.FeaturesApi.states, "demo.features.states.joining.json")["affiliates"])
+    }
+
+    /** A member's Share carries their code; anybody else's is the plain address. */
+    @Test fun aProductLinkCarriesTheMembersCode() {
+        assertEquals("/products/smart-watch?ref=NLAAAC", com.netlet.marketplace.model.ReferralLink.productPath("smart-watch", "NLAAAC"))
+        assertEquals("/products/smart-watch", com.netlet.marketplace.model.ReferralLink.productPath("smart-watch", null))
+        assertEquals("/products/smart-watch", com.netlet.marketplace.model.ReferralLink.productPath("smart-watch", ""))
+        assertEquals("/products/a%20b%2Fc?ref=NLAAAC", com.netlet.marketplace.model.ReferralLink.productPath("a b/c", "NLAAAC"))
+    }
+
     @Test fun thePriceRequestRecordingsDecode() {
         val asked = decode(com.netlet.marketplace.net.OffersApi.list)
         assertTrue(asked.isNotEmpty())

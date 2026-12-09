@@ -15406,6 +15406,24 @@ A change is the server's discriminated union, built by hand (`planInput`,
 `itemInput`), a cleared name sent as null. It reads the iPhone's
 recordings, which were made off a local server.
 
+**The affiliate programme is the web's** (`ui/account/AffiliateScreen.kt`,
+`AffiliateApi`, `model/Affiliate.kt`, `ui/components/Share.kt`): the
+member's code (`affiliates.code`) is read for whoever is signed in and
+forgotten at sign-out (`AppModel.memberCode`, an effect on the session's
+user in `NetLetApp`), so every Share — the disc under the product photo's
+heart, "Share and earn points" under the buy buttons for a member, and a
+product paying extra — hands the phone's share sheet the product's address
+with `?ref=` the code (`ReferralLink.productPath`), and anybody else's is the
+plain address. The page is the join card for somebody not in (the three
+steps, the name prefilled with the account's first, the disclosure switch,
+each problem said with Join) or the member's page: the code, how the links
+are doing, `PointsWallet` (the Wallet's balance card, shared now), the
+products whose stores pay extra each with its own Share, the sales, and the
+old programme's money with its payout. The account's card offers Join or
+Open, and Open alone once the switch is off. Its recordings were made off a
+local server (`.scratch/android-affiliate-record.mjs`, everything put back
+after); `aMembersShareCarriesTheirCode` reads the sheet's own intent.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -410,3 +410,24 @@ object AutoPurchaseApi {
         })
     }
 }
+
+/** The affiliate programme (`affiliates.*`), paid in NetLet points — the iPhone's procedures. */
+object AffiliateApi {
+    @Serializable
+    data class Join(
+        /** Null is the account's first name, the server's default. */
+        val displayName: String? = null,
+        val acceptDisclosure: Boolean,
+    )
+
+    @Serializable
+    data class PageOnly(val page: Int)
+
+    val mine = Procedure.query("affiliates.mine", com.netlet.marketplace.model.AffiliateDashboard.serializer().nullable)
+    /** The code a member's Share carries, or null (3.7). */
+    val code = Procedure.query("affiliates.code", com.netlet.marketplace.model.MemberCode.serializer().nullable)
+    val join = Procedure.mutation("affiliates.join", Join.serializer(), JsonElement.serializer())
+    val payout = Procedure.mutation("affiliates.payout", com.netlet.marketplace.model.PayoutRequested.serializer())
+    /** The products stores offer to affiliates, each at its own rate (3.7.1); null for somebody no longer a member. */
+    val products = Procedure.query("affiliates.products", PageOnly.serializer(), com.netlet.marketplace.model.AffiliateProductPage.serializer().nullable)
+}

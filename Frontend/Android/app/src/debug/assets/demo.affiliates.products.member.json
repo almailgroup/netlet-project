@@ -1,0 +1,23 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [
+          {
+            "productId": 24,
+            "handle": "laptop-stand",
+            "title": "Laptop stand",
+            "titleAr": null,
+            "vendorName": "Gadget Hub",
+            "percent": "2.00",
+            "image": "/media/e9731104527ffbb45f91878c4b7dd513.jpg",
+            "price": "9.900"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "pageSize": 24
+      }
+    }
+  }
+}

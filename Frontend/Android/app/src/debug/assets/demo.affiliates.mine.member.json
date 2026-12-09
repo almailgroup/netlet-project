@@ -1,0 +1,26 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "status": "active",
+        "code": "NLAAAC",
+        "displayName": "Noura",
+        "joinedAt": "2026-12-07T15:55:55.089Z",
+        "paidOrders": 0,
+        "waitingOrders": 0,
+        "earnedPoints": 0,
+        "heldPoints": 0,
+        "reversedPoints": 0,
+        "sales": [],
+        "earlier": null
+      },
+      "meta": {
+        "values": {
+          "joinedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

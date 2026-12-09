@@ -1,0 +1,25 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 5,
+        "email": "seller2@example.test",
+        "phone": null,
+        "name": "Gadget Owner",
+        "role": "user",
+        "createdAt": "2026-11-29T18:39:05.377Z",
+        "lastSignedIn": "2026-12-09T12:46:46.955Z"
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "lastSignedIn": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}
