@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 289 — Android: follow the driver live
+
+- **An order on its way shows where the driver is, as on the iPhone.**
+  While a parcel is on the road, the order page (and that item's tracker)
+  shows a card per parcel with:
+  - which company is carrying it;
+  - how many minutes away the driver is, and when their position was sent;
+  - a map with the driver and your door.
+  The card is shown only while the driver chooses to share their position,
+  and it updates every 20 seconds while open. If the driver isn't sharing,
+  it says so.
+- Tested with a real answer recorded from the local server (a driver sharing
+  on a shipped parcel, everything put back after), in both languages, plus
+  the card's wording.
+- Spotted while checking it: Arabic says "قبل 4 دقيقة" ("4 minute ago")
+  where it should use the plural, in all three apps. That is a shared-words
+  fix, so it waits for the iPhone build that is running now.
+
 ### 288 — Android: each page's own search, and the Arabic arrows
 
 - **Four Android pages search themselves, as on the website and the iPhone.**

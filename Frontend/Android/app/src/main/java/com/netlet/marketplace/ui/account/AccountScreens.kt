@@ -628,6 +628,8 @@ fun OrderScreen(go: Go, reference: String) {
                     }
                     WarrantyClaimsList(detail) { scope.launch { load() } }
                     if (detail.documents.isNotEmpty()) OrderDocumentsList(detail.documents) { go.invoice(it) }
+                    // Following the driver while a parcel is on the road (the iPhone's `TrackingPanel`).
+                    if (detail.lines.any { it.fulfilment == "shipped" }) TrackingPanel(reference)
                     reviewing?.let { line ->
                         ReviewSheet(line, onClose = { reviewing = null }) {
                             reviewing = null
@@ -640,7 +642,7 @@ fun OrderScreen(go: Go, reference: String) {
                             scope.launch { load() }
                         }
                     }
-                    tracking?.let { parcel -> TrackItemSheet(parcel) { tracking = null } }
+                    tracking?.let { parcel -> TrackItemSheet(reference, parcel) { tracking = null } }
                     if (paying) {
                         OrderPaymentSheet(reference, detail, onClose = { paying = false }) { scope.launch { load() } }
                     }

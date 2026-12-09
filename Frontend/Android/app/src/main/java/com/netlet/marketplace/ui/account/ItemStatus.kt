@@ -289,7 +289,7 @@ private fun DrawScope.returned() {
 /** Where one item is: its parcel's tracker in a sheet, as the iPhone's `TrackOrderSheet` opens with the item's line. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TrackItemSheet(parcel: OrderSteps.Parcel, onClose: () -> Unit) {
+internal fun TrackItemSheet(reference: String, parcel: OrderSteps.Parcel, onClose: () -> Unit) {
     val app = LocalApp.current
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Brand.surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -298,6 +298,8 @@ internal fun TrackItemSheet(parcel: OrderSteps.Parcel, onClose: () -> Unit) {
         ) {
             Text(app.t("track.title"), style = inter(20.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
             ParcelTrack(parcel)
+            // On the road, the driver too while they share where they are.
+            if (stepKey(parcel.step) == "track.onTheWay") TrackingPanel(reference)
         }
     }
 }

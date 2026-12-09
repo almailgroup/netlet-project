@@ -119,9 +119,9 @@ import kotlin.coroutines.resume
  * to OpenStreetMap's servers, whose terms ask for real use only, and the map
  * is the grey of a map with no tiles.
  */
-private val underTest: Boolean get() = Build.FINGERPRINT == "robolectric"
+internal val underTest: Boolean get() = Build.FINGERPRINT == "robolectric"
 
-private fun mapsReady(context: Context) {
+internal fun mapsReady(context: Context) {
     val settings = Configuration.getInstance()
     if (settings.userAgentValue == context.packageName) return
     settings.userAgentValue = context.packageName

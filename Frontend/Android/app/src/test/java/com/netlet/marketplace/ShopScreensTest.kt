@@ -3447,6 +3447,28 @@ class ShopScreensTest {
         compose.onRoot().captureRoboImage("build/shots/168-order-door-code-${language.code}.png")
     }
 
+    /**
+     * The driver followed live (the iPhone's `TrackingPanel`), from an answer recorded
+     * off the local server with a driver sharing: the company, the minutes as a band
+     * from distance, and the map of the driver and the door.
+     */
+    private fun followTheDriver(language: Language) {
+        val app = model(language, variant = "ontheway")
+        compose.setContent { NetLetApp(app, "order/NL-20261104-HMGQQ") }
+        val heading = app.t("tracking.onTheWay", "courier" to "Swift Delivery")
+        compose.waitUntilAtLeastOneExists(hasText(heading), timeoutMillis = 20_000)
+        swipeUntilNearTop(heading)
+        compose.onAllNodesWithText(app.t("tracking.band", "low" to 15, "high" to 20))[0].assertExists()
+        compose.onAllNodesWithText(app.t("tracking.estimate"), substring = true)[0].assertExists()
+        compose.onAllNodesWithContentDescription(app.t("tracking.mapLabel"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/179-follow-the-driver-${language.code}.png")
+    }
+
+    @Test fun followTheDriverEn() = followTheDriver(Language.EN)
+
+    @Test fun followTheDriverAr() = followTheDriver(Language.AR)
+
     @Test fun showAtTheDoorEn() = showAtTheDoor(Language.EN)
 
     @Test fun showAtTheDoorAr() = showAtTheDoor(Language.AR)

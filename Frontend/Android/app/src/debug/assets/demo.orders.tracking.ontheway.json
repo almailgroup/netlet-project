@@ -1,0 +1,37 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "courierName": "Swift Delivery",
+          "sellers": [
+            "Acme Electronics"
+          ],
+          "doorLabel": null,
+          "driver": {
+            "lat": 29.3601,
+            "lng": 48.0302
+          },
+          "recordedAt": "2026-12-09T23:48:04.748Z",
+          "door": {
+            "lat": 29.3375,
+            "lng": 48.0758
+          },
+          "eta": {
+            "kind": "band",
+            "low": 15,
+            "high": 20,
+            "source": "distance"
+          }
+        }
+      ],
+      "meta": {
+        "values": {
+          "0.recordedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

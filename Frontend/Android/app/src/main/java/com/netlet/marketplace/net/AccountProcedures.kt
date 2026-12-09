@@ -162,6 +162,11 @@ object AfterSalesApi {
     val requestReturn = Procedure.mutation("orders.requestReturn", AskReturn.serializer(), com.netlet.marketplace.model.RequestedReturn.serializer())
     @Serializable data class MoveAddress(val reference: String, val addressId: Int)
     val changeAddress = Procedure.mutation("orders.changeAddress", MoveAddress.serializer(), com.netlet.marketplace.model.AddressMoved.serializer())
+    /** The parcels on the road, with their driver while they share it (the iPhone's `TrackingPanel`); asked again every 20 seconds while shown. */
+    val tracking = Procedure.query(
+        "orders.tracking", Reference.serializer(),
+        kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.TrackedParcel.serializer()),
+    )
     val buyAgain = Procedure.mutation("orders.buyAgain", kotlinx.serialization.json.JsonObject.serializer(), com.netlet.marketplace.model.BuyAgainAnswer.serializer())
     val myReturns = Procedure.query("orders.myReturns", ListSerializer(com.netlet.marketplace.model.ShopperReturn.serializer()))
 

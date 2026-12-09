@@ -57,6 +57,13 @@ class RecordingsDecodeTest {
         decode(Api.cart, "demo.commerce.cart.get.taxed.json")
     }
 
+    @Test fun aParcelOnTheRoadDecodes() {
+        assertTrue("nothing on the road", decode(com.netlet.marketplace.net.AfterSalesApi.tracking).isEmpty())
+        val parcel = decode(com.netlet.marketplace.net.AfterSalesApi.tracking, "demo.orders.tracking.ontheway.json").single()
+        assertTrue(parcel.courierName == "Swift Delivery" && parcel.driver != null && parcel.door != null)
+        assertTrue(parcel.eta?.kind == "band" && parcel.eta?.low == 15 && parcel.eta?.high == 20)
+    }
+
     @Test fun theAccountsRecordingsDecode() {
         assertTrue("guest", decode(AccountApi.me) == null)
         assertTrue("shopper", decode(AccountApi.me, "demo.auth.me.shopper.json")?.email != null)

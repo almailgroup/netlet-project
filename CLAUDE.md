@@ -16894,6 +16894,22 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Android follows the driver live, as the iPhone does** (`TrackingPanel` in
+`ui/account/LiveTracking.kt`, `orders.tracking`, `TrackedParcel` and
+`TrackingWords` in `model/Tracking.kt`): on an opened order while a line is
+shipped, and in an item's tracker while its parcel is on the way, a card per
+parcel on the road — the company carrying it ("the driver" where none is
+named), the sellers and the door, and while the driver shares where they are,
+the minutes as a band (or "Arriving now", or why there is no estimate with no
+pin at the door), when the position was sent and whether the minutes are
+driving time or distance, and both on an OpenStreetMap framed to show them (a
+navy spot for the driver, orange for the door, laid out left to right on
+either page). A driver not sharing is said, never drawn as nothing. Asked
+again every 20 seconds while shown; a read that fails leaves what was shown.
+Its recording (`demo.orders.tracking.ontheway.json`) was made off the local
+server with a driver sharing on a shipped line, everything put back after
+(`.scratch/android-tracking-record.mjs`).
+
 **Each of four Android pages searches itself, as on the website and the
 iPhone** (`ui/components/PageSearch.kt`: `PageSearchField`, `PageSearchRow`,
 `PageSearchMissed`): Categories, the Deals page (and the refurbished section),
