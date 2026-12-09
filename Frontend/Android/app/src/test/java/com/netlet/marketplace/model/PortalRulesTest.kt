@@ -80,6 +80,7 @@ class PortalRulesTest {
         assertEquals(PortalPage.Team, PortalPage.parse("/admin/team"))
         assertEquals(PortalPage.PaymentMethods, PortalPage.parse("/admin/payment-methods"))
         assertEquals(PortalPage.StoreDocuments, PortalPage.parse("/admin/store-documents"))
+        assertEquals(PortalPage.Views, PortalPage.parse("/admin/views"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
@@ -261,5 +262,51 @@ class PortalRulesTest {
         assertNull("a store never asks to keep a file from itself", headers["X-NetLet-Only"])
         assertEquals("1", desk.documentHeaders("other", "a.pdf", null, null, netletOnly = true)["X-NetLet-Only"])
         assertNull("a blank name is no name", desk.documentHeaders("other", "a.pdf", "  ", null, false)["X-NetLet-Document-Title"])
+    }
+
+    private fun viewsRow(id: Int, views: Int, demand: String, orders: Int = 0, units: Int = 0, title: String = "Lamp $id") =
+        ViewsReport.ProductRow(productId = id, title = title, handle = "p-$id", views = views, visitors = views, orders = orders, units = units, demand = demand)
+
+    /** `shareLabel`, `views.ts`'s figures and the iPhone's `ViewsFigures`, on their own cases. */
+    @Test fun aViewsReportIsSaidAsTheWebSaysIt() {
+        assertEquals("a part holding something is never 0%", "<1%", ViewsWords.share(0, some = true))
+        assertEquals("0%", ViewsWords.share(0, some = false))
+        assertEquals("42%", ViewsWords.share(42, some = true))
+        assertEquals("12.5", ViewsWords.decimal(12.46))
+        assertEquals("a whole one has no decimal", "12", ViewsWords.decimal(12.04))
+        assertEquals("warning", ViewsWords.tone("notBuying"))
+        assertEquals("neutral", ViewsWords.tone("unseen"))
+        assertEquals("views.channelPhone", ViewsWords.channel("web_phone"))
+        assertEquals("views.sourceOther", ViewsWords.source("guide"))
+    }
+
+    @Test fun aViewsReportsProductsAreOrderedAsChosen() {
+        val rows = listOf(viewsRow(1, 500, "some", orders = 3), viewsRow(2, 90, "notBuying"), viewsRow(3, 300, "notBuying"), viewsRow(4, 0, "unseen"), viewsRow(5, 80, "strong", orders = 3, units = 6))
+        assertEquals("as the server sent them", listOf(1, 2, 3, 4, 5), ViewsWords.sorted(rows, "views").map { it.productId })
+        assertEquals("orders, then units, then views", listOf(5, 1, 3, 2, 4), ViewsWords.sorted(rows, "orders").map { it.productId })
+        assertEquals("looked at and not bought first, most looked at first", listOf(3, 2, 1, 5, 4), ViewsWords.sorted(rows, "attention").map { it.productId })
+    }
+
+    @Test fun aViewsReportsSearchFindsEveryWordInEitherName() {
+        val row = viewsRow(1, 10, "few", title = "Brass desk lamp").copy(titleAr = "مصباح نحاسي", vendorName = "Acme Home")
+        assertTrue(ViewsWords.matches(row, "lamp BRASS"))
+        assertTrue("its store's name", ViewsWords.matches(row, "acme"))
+        assertTrue("its Arabic name", ViewsWords.matches(row, "مصباح"))
+        assertFalse("every word must be found", ViewsWords.matches(row, "lamp chair"))
+        assertTrue("nothing typed is everything", ViewsWords.matches(row, "  "))
+    }
+
+    /** The rate the period before is worked out as the server rounds it; nothing before means nothing to compare. */
+    @Test fun aViewsReportsConversionChangeIsAgainstThePeriodBefore() {
+        fun report(conversion: Double?, visitorsBefore: Int, ordersBefore: Int) = ViewsReport(
+            totals = ViewsReport.Totals(
+                views = ViewsReport.CountChange(100, 100), visitors = ViewsReport.CountChange(100, visitorsBefore), orders = ViewsReport.CountChange(3, ordersBefore),
+            ),
+            conversion = conversion,
+        )
+        assertEquals(50.0, ViewsWords.conversionChange(report(3.0, 100, 2))!!, 0.0001)
+        assertNull("no visitors before", ViewsWords.conversionChange(report(3.0, 0, 0)))
+        assertNull("no orders before", ViewsWords.conversionChange(report(3.0, 100, 0)))
+        assertNull("no rate now", ViewsWords.conversionChange(report(null, 100, 2)))
     }
 }

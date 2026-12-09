@@ -399,6 +399,18 @@ class RecordingsDecodeTest {
         decode(desk.removeStoreDocument, "demo.storeDocuments.remove.json")
     }
 
+    /** How often a store's products were opened, its own and NetLet's across stores. */
+    @Test fun theProductViewsRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        val own = decode(desk.productViews)
+        assertTrue(own.ready && own.totals.views.current > 0)
+        assertEquals("every channel is listed", com.netlet.marketplace.model.ViewsWords.CHANNELS, own.channels.map { it.channel })
+        assertTrue("a product nobody opened is in the list", own.products.any { it.views == 0 && it.demand == "unseen" })
+        assertTrue("its channel split adds up", own.products.filter { it.views > 0 }.all { it.channels.app + it.channels.webPhone + it.channels.webComputer == it.views })
+        val all = decode(desk.productViews, "demo.inventory.views.admin.json")
+        assertTrue("NetLet's list names each product's store", all.products.any { it.vendorName != null })
+    }
+
     /** A file goes up with what it is in headers, and the route's own refusal is said; a fetched file's refusal too. */
     @Test fun aFileRouteSendsItsHeadersAndSaysItsRefusal() = kotlinx.coroutines.runBlocking {
         var sent: Map<String, String> = emptyMap()

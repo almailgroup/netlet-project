@@ -1912,6 +1912,13 @@ those wait for the owner.
     discount code's or gift card's chosen last day showed as "2026-12-31"
     instead of in words. 265 Android tests pass.
 
+226. **NetLet for Android: product views.** The portal's views page: 7,
+    30 or 90 days (NetLet can pick a store), the four figures against the
+    period before, views each day as a line or a table, the app against
+    the website, where people came from, and every product with its
+    demand, searched and sorted with "looked at, not bought" first. The
+    Android app does not count its own views yet; that is next.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

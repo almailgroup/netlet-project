@@ -178,4 +178,8 @@ object DeskApi {
         expiresOn?.let { put("X-NetLet-Document-Expires", it) }
         if (netletOnly) put("X-NetLet-Only", "1")
     }
+
+    // Product views (`/admin/views`).
+    @Serializable data class ViewsQuery(val range: Int, val vendorId: Int? = null, val productId: Int? = null)
+    val productViews = Procedure.query("inventory.views", ViewsQuery.serializer(), com.netlet.marketplace.model.ViewsReport.serializer())
 }

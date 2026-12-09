@@ -15666,6 +15666,23 @@ drawn by `shopDate`, which reads an instant and gave a plain `2026-12-31`
 back raw; they are `shopDay` now, and the codes screen test edits a code and
 looks for its day in words (it failed on the old code).
 
+**Product views are the iPhone's** (`PortalViews.kt`, the iPhone's
+`PortalViewsView`; `/admin/views`, `PortalPage.Views`; `ViewsReport` and
+`ViewsWords` in `model/ProductViews.kt`): 7, 30 or 90 days, kept on the
+phone (`netlet.viewsRange`), and for NetLet every store's together or one;
+views, visitors, orders and orders per hundred visitors two by two, each
+against the period before (the rate's change worked out as the iPhone
+does, `conversionChange`); views each day as a line over the period
+before's, drawn left to right on either page, with its sentence for a
+screen reader and a table a press away; the app or the website as one bar
+in fixed colours, the app indigo, the website on a phone cyan, on a
+computer amber; where they came from, ranked; and every product with its
+figures, its channel split and its demand in words, searched and sorted by
+views, orders or "looked at, not bought" first, a product nobody opened one
+line. A share holding something is never "0%" (`share`). A press opens the
+product's editor. Android does not count a view yet, so its own product
+page adds nothing to these figures until `commerce.recordView` is wired.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

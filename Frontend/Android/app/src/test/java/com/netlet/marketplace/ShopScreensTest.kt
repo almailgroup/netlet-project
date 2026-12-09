@@ -633,6 +633,35 @@ class ShopScreensTest {
     /** An administrator belongs to no store: each store's papers are on its own page. */
     @Test fun portalDocumentsAsNetLet() = shoot("64-portal-documents-netlet", Language.EN, "portal?path=/admin/store-documents", "storeDocs.adminNote", variant = "admin")
 
+    /**
+     * How often a store's products were opened: the four figures, the line, the
+     * app or the website, where they came from, and every product with its
+     * demand; the attention sort puts what is looked at and not bought first.
+     */
+    private fun productViews(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/views") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("views.trendTitle")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/65-portal-views-${language.code}.png")
+        val watch = if (language == Language.AR) "\u2068ساعة ذكية\u2069" else "\u2068Smart watch\u2069"
+        swipeUntilComposed(watch)
+        compose.onAllNodesWithText(app.t("views.sortAttention"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        val console = if (language == Language.AR) "\u2068جهاز ألعاب\u2069" else "\u2068Gaming console\u2069"
+        swipeBackUntilComposed(console)
+        val top = { text: String -> compose.onAllNodesWithText(text)[0].fetchSemanticsNode().positionInRoot.y }
+        assertTrue("looked at and not bought comes before the watch", top(console) < top(watch))
+        compose.onRoot().captureRoboImage("build/shots/66-portal-views-products-${language.code}.png")
+    }
+
+    @Test fun portalViewsEn() = productViews(Language.EN)
+
+    @Test fun portalViewsAr() = productViews(Language.AR)
+
+    /** NetLet sees every store's together, each product naming its store. */
+    @Test fun portalViewsAsNetLet() = shoot("67-portal-views-netlet", Language.EN, "portal?path=/admin/views", "views.trendTitle", variant = "admin")
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)
