@@ -1,0 +1,50 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 2,
+        "userId": 6,
+        "storeName": "Souq Spices",
+        "storeNameAr": "سوق البهارات",
+        "contactEmail": "spices@souq.test",
+        "contactPhone": "+965 9876 5432",
+        "governorate": "hawalli",
+        "addressLine": "Block 5, Salmiya",
+        "licenceNumber": null,
+        "licenceExpiresAt": null,
+        "licenceDocUrl": null,
+        "identityDocUrl": null,
+        "payoutIban": "KW81CBKU0000000000001234560101",
+        "underPlatformLicence": true,
+        "proposedCommissionPercent": null,
+        "proposedCommissionFixed": null,
+        "commissionNote": null,
+        "agreementVersion": "2026-10-26",
+        "agreedAt": "2026-12-09T19:01:00.058Z",
+        "status": "draft",
+        "rejectionReason": null,
+        "reviewedBy": 1,
+        "reviewedAt": "2026-12-01T15:39:23.406Z",
+        "vendorId": null,
+        "createdAt": "2026-11-29T15:39:23.406Z",
+        "updatedAt": "2026-12-09T19:01:00.058Z"
+      },
+      "meta": {
+        "values": {
+          "agreedAt": [
+            "Date"
+          ],
+          "reviewedAt": [
+            "Date"
+          ],
+          "createdAt": [
+            "Date"
+          ],
+          "updatedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

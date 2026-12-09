@@ -521,6 +521,25 @@ class RecordingsDecodeTest {
         decode(api.reject)
     }
 
+    /** The applicant's side: an application handed back for more papers, its papers and the contract, and each answer. */
+    @Test fun theApplicantsRecordingsDecode() {
+        val api = com.netlet.marketplace.net.ApplicationsApi
+        val mine = decode(api.mine, "demo.inventory.applications.mine.applicant.json")!!
+        assertEquals("more_needed", mine.status)
+        assertEquals("Souq Spices", mine.storeName)
+        val papers = decode(api.myDocuments, "demo.inventory.applications.myDocuments.applicant.json")
+        assertTrue("NetLet's contract is among them", papers.any { it.kind == "contract" })
+        assertEquals("pending", com.netlet.marketplace.model.ApplicationDesk.current("trade_licence", papers)?.latest?.status)
+        decode(api.save)
+        decode(api.removeDocument)
+        val body = ApplicationProvider.getApplicationContext<Context>().assets.open("demo.applications.documents.json").bufferedReader().use { it.readText() }
+        val uploaded = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+            .decodeFromString(com.netlet.marketplace.model.ApplicationDocument.serializer(), body)
+        assertEquals("trade_licence", uploaded.kind)
+        assertTrue(decode(com.netlet.marketplace.net.Api.returnPolicy).returnWindowDays > 0)
+        decode(com.netlet.marketplace.net.Api.mapProviders)
+    }
+
     /** The stores desk: the list with its counts, one store's page with its figures, its warnings and the delivery companies. */
     @Test fun theStoresDesksRecordingsDecode() {
         val list = decode(com.netlet.marketplace.net.StoresApi.list)

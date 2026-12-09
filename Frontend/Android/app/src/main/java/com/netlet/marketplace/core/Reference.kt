@@ -197,6 +197,8 @@ class Reference(
     val selling: SellingRules = SellingRules(),
     /** The calendar's own occasions (`occasions.json`): each one's address, name and tag words. */
     val occasions: List<com.netlet.marketplace.model.CalendarOccasion> = emptyList(),
+    /** The terms, the privacy policy and the seller agreement (`content.json`'s `legal`). */
+    val legal: com.netlet.marketplace.model.LegalContent = com.netlet.marketplace.model.LegalContent(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -235,6 +237,10 @@ class Reference(
                     json.decodeFromJsonElement(SellingRules.serializer(), block)
                 }.getOrDefault(SellingRules()),
                 occasions = runCatching { json.decodeFromString<List<com.netlet.marketplace.model.CalendarOccasion>>(text("occasions.json")) }.getOrDefault(emptyList()),
+                legal = runCatching {
+                    val block = json.parseToJsonElement(text("content.json")).jsonObject["legal"]!!
+                    json.decodeFromJsonElement(com.netlet.marketplace.model.LegalContent.serializer(), block)
+                }.getOrDefault(com.netlet.marketplace.model.LegalContent()),
             )
         }
     }

@@ -2252,6 +2252,35 @@ those wait for the owner.
   after sign-in and a shopper's carrying nothing, and pictures of the gate
   in both languages.
 
+### 266 — Android: Sell with us, the terms and the returns policy
+
+- **Sell with us** is in the Android app now, the iPhone's application rule
+  for rule: the store's details, its governorate, selling under NetLet's
+  licence, the papers (each a file from the phone's own picker, a photo too
+  large made smaller on the phone, Remove asking first), a lower commission
+  proposed as a percentage or a fixed amount, and the seller agreement agreed
+  to this version. What an administrator still needs is listed over Send, a
+  store name taken away is said under its box with Save, and an application
+  handed back says what NetLet asked for. Once NetLet attaches its contract,
+  it can be opened and the signed copy sent back from the same page.
+- The account offers "Sell with us" to anybody without a store, and the
+  shop's links to `/sell` open it.
+- **The terms, the privacy policy and the seller agreement** are drawn from
+  the shared code's own text, with the shop's return window, the standard
+  rate and the agreement's day in their sentences; a paragraph about a
+  service the shop does not run (email, the try-on, driving times) is left
+  out, as on the website. **The returns policy** says how a request is
+  decided and how to start one.
+- Creating an account now says a 6-digit code comes next and that continuing
+  agrees to the terms and the privacy policy, each a link that opens over the
+  form without losing what was typed. "Help and information" on the account
+  and on the guest's tab leads to all three.
+- Tests: the application's rules on the shared test's cases, what is sent
+  (blank boxes left out, Arabic digits read as digits), the legal text and
+  its figures, the links, the applicant's recordings (made off a local
+  server), and pictures of the application, the agreement and the returns
+  policy in both languages.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

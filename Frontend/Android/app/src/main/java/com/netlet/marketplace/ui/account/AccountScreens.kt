@@ -65,6 +65,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
@@ -80,6 +81,7 @@ fun ProfileTab(go: Go) {
             AuthScreen()
             LanguageCard(Modifier.padding(horizontal = 16.dp))
             CurrencyCard(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { HelpAndInformation(go) }
         }
         SessionModel.State.Unreachable -> {
             val scope = rememberCoroutineScope()
@@ -149,6 +151,7 @@ private fun AccountHome(go: Go) {
         AffiliateCard(go)
         LanguageCard()
         CurrencyCard()
+        HelpAndInformation(go)
         Row(Panel.clickable { asking = true }) {
             Text(app.t("header.signOut"), style = inter(16.sp, 600, Brand.danger))
         }
@@ -196,15 +199,28 @@ private fun AffiliateCard(go: Go) {
 /**
  * The seller portal's door, the iPhone's `SellerEntryCard`: somebody who runs
  * a store is named it and taken to the portal, which has its own way back;
- * NetLet's own people are taken there too. The server decides who
- * (`inventory.me`). Offering a shopper "Sell with us" waits for the
- * application, which the Android app does not have yet.
+ * NetLet's own people are taken there too; anybody else is offered Sell with
+ * us, the application. The server decides who (`inventory.me`).
  */
 @Composable
 private fun SellerCard(go: Go) {
     val app = LocalApp.current
     val seller = app.seller ?: return
-    if (!seller.inPortal || seller.kind == "courier") return
+    if (seller.kind == "courier") return
+    if (!seller.inPortal) {
+        Row(
+            Panel.clickable { go.sell() }.semantics { role = androidx.compose.ui.semantics.Role.Button },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(app.t("seller.becomeTitle"), style = inter(16.sp, 700, Brand.navy))
+                Text(app.t("seller.becomeBody"), style = inter(13.sp, 400, Brand.muted))
+            }
+            Text(if (app.language.isRightToLeft) "‹" else "›", style = inter(18.sp, 600, Brand.muted))
+        }
+        return
+    }
     var store by remember(seller.vendorId) { mutableStateOf<String?>(null) }
     LaunchedEffect(seller.vendorId) {
         if (seller.ownVendor != null) store = runCatching { app.client.call(com.netlet.marketplace.net.PortalApi.myStore) }.getOrNull()
@@ -224,6 +240,22 @@ private fun SellerCard(go: Go) {
             style = inter(13.sp, 700, androidx.compose.ui.graphics.Color.White),
             modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.navy).padding(horizontal = 12.dp, vertical = 8.dp),
         )
+    }
+}
+
+/**
+ * What the shop owes a shopper to read (the iPhone's "Help and information"
+ * card): what happens to a return, the terms and the privacy policy — for a
+ * guest too, who has no other way to them.
+ */
+@Composable
+private fun HelpAndInformation(go: Go) {
+    val app = LocalApp.current
+    Column(Panel) {
+        Text(app.t("ios.account.moreTitle"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.padding(bottom = 4.dp).semantics { heading() })
+        AccountRow(app.t("footer.returns")) { go.returnsPolicy() }
+        AccountRow(app.t("footer.terms")) { go.legal("terms") }
+        AccountRow(app.t("footer.privacy"), last = true) { go.legal("privacy") }
     }
 }
 

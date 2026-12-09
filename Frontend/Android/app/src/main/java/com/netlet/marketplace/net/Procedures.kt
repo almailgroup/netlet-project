@@ -67,6 +67,12 @@ object Api {
     val liveOccasions = Procedure.query("occasions.live", LocaleOnly.serializer(), com.netlet.marketplace.model.LiveOccasions.serializer())
     /** One occasion's page: NetLet's at that address with what it chose, or none. */
     val occasionPage = Procedure.query("occasions.bySlug", OccasionSlug.serializer(), com.netlet.marketplace.model.OccasionPage.serializer())
+    /** The return window an administrator set (`commerce.policy`). */
+    @Serializable data class ReturnPolicy(val returnWindowDays: Int)
+    val returnPolicy = Procedure.query("commerce.policy", ReturnPolicy.serializer())
+    /** Which map services are set up; the privacy policy names Apple's driving times only while they are (`maps.providers`). */
+    @Serializable data class MapProviders(val drivingTimes: Boolean? = null)
+    val mapProviders = Procedure.query("maps.providers", MapProviders.serializer())
     val product = Procedure.query("commerce.products.byHandle", ProductHandle.serializer(), Product.serializer().nullable)
     val departmentCounts = Procedure.query("commerce.departmentCounts", MapSerializer(String.serializer(), Int.serializer()))
     val subcategoryCounts = Procedure.query(

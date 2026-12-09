@@ -1,0 +1,11 @@
+{
+  "id": 6,
+  "kind": "trade_licence",
+  "fileName": "trade-licence.pdf",
+  "contentType": "application/pdf",
+  "byteSize": 2684,
+  "status": "pending",
+  "reviewNote": null,
+  "reviewedAt": null,
+  "createdAt": "2026-12-09T19:01:00.020Z"
+}

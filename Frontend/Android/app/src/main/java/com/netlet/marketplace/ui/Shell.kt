@@ -105,6 +105,11 @@ class Go(private val nav: NavHostController) {
     fun help() = nav.navigate("help")
     /** The shop's guides, and one by its address. */
     fun guides() = nav.navigate("guides")
+    /** One of the three documents: `terms`, `privacy` or `sellers`. */
+    fun legal(document: String) = nav.navigate("legal/${enc(document)}")
+    fun returnsPolicy() = nav.navigate("returns-policy")
+    /** Opening a store: the seller application (`/sell`). */
+    fun sell() = nav.navigate("sell")
     fun guide(slug: String) = nav.navigate("guide/${enc(slug)}")
     fun supportThread(id: Int) = nav.navigate("support/$id")
     fun preferences() = nav.navigate("preferences")
@@ -152,6 +157,9 @@ class Go(private val nav: NavHostController) {
             com.netlet.marketplace.model.AppLink.Help -> help()
             com.netlet.marketplace.model.AppLink.Guides -> guides()
             is com.netlet.marketplace.model.AppLink.Guide -> guide(link.slug)
+            is com.netlet.marketplace.model.AppLink.Legal -> legal(link.document)
+            com.netlet.marketplace.model.AppLink.ReturnsPolicy -> returnsPolicy()
+            com.netlet.marketplace.model.AppLink.Sell -> sell()
             is com.netlet.marketplace.model.AppLink.Invoice -> invoice(link.number)
             is com.netlet.marketplace.model.AppLink.VerifyInvoice -> verifyInvoice(link.number, link.code)
             is com.netlet.marketplace.model.AppLink.Portal -> portal(link.path)
@@ -166,7 +174,7 @@ class Go(private val nav: NavHostController) {
 val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
 
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "guides", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate")
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "guides", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate", "sell", "returns-policy")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -211,6 +219,11 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("returns") { com.netlet.marketplace.ui.account.ReturnsScreen(go) }
                 composable("help") { com.netlet.marketplace.ui.account.HelpScreen(go) }
                 composable("guides") { com.netlet.marketplace.ui.account.GuidesScreen(go) }
+                composable("legal/{doc}", listOf(navArgument("doc") { type = NavType.StringType })) { entry ->
+                    com.netlet.marketplace.ui.account.LegalScreen(go, entry.arguments?.getString("doc").orEmpty())
+                }
+                composable("returns-policy") { com.netlet.marketplace.ui.account.ReturnsPolicyScreen(go) }
+                composable("sell") { com.netlet.marketplace.ui.account.SellScreen(go) }
                 composable("guide/{slug}", listOf(navArgument("slug") { type = NavType.StringType })) { entry ->
                     com.netlet.marketplace.ui.account.GuideScreen(go, entry.arguments?.getString("slug").orEmpty())
                 }
@@ -265,7 +278,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route?.startsWith("guide/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route?.startsWith("guide/") == true || route?.startsWith("legal/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
             app.toastText?.let { text ->

@@ -49,6 +49,16 @@ import com.netlet.marketplace.ui.components.assetBitmap
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 /**
  * Signing in, the website's one form: "Welcome to NetLet" over the Sign in |
@@ -190,10 +200,51 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                 enabled = !busy,
                 onClick = ::submit,
             )
+            if (register) {
+                // What happens next, said once, quietly; and what continuing agrees to.
+                Text(app.t("auth.codeWillBeSent"), style = inter(13.sp, 400, Brand.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                AgreeLine()
+            }
         }
     }
 }
 
+
+/**
+ * "By continuing, you agree to NetLet's Terms of use and Privacy policy",
+ * each a link that opens the document over the form, so reading it loses
+ * nothing typed (the iPhone's `agreeLine`).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun AgreeLine() {
+    val app = LocalApp.current
+    var reading by remember { mutableStateOf<String?>(null) }
+    val marker = "\u2063"
+    val parts = app.t("auth.agreeTerms", "terms" to marker, "privacy" to marker).split(marker)
+    val text = buildAnnotatedString {
+        append(parts.getOrElse(0) { "" })
+        listOf("terms" to "footer.terms", "privacy" to "footer.privacy").forEachIndexed { index, (document, label) ->
+            if (parts.size > index + 1) {
+                withLink(
+                    LinkAnnotation.Clickable(document, TextLinkStyles(SpanStyle(color = Brand.navy, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline))) {
+                        reading = document
+                    },
+                ) { append(app.t(label)) }
+                append(parts[index + 1])
+            }
+        }
+    }
+    Text(text, style = inter(13.sp, 400, Brand.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    reading?.let { document ->
+        val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { reading = null }, sheetState = sheet, containerColor = Brand.ground) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
+                LegalContentView(document)
+            }
+        }
+    }
+}
 
 private suspend fun finish(app: AppModel, user: User, onDone: (User) -> Unit) {
     app.session.signedIn(user)

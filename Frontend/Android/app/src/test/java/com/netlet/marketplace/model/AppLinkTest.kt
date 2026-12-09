@@ -45,6 +45,15 @@ class AppLinkTest {
         assertEquals(AppLink.Portal("/admin"), parse("/account/selling"))
     }
 
+    @Test fun theLegalPagesTheReturnsPolicyAndSelling() {
+        assertEquals(AppLink.Legal("terms"), parse("/terms"))
+        assertEquals(AppLink.Legal("privacy"), parse("/privacy"))
+        assertEquals(AppLink.Legal("sellers"), parse("/seller-agreement"))
+        assertEquals(AppLink.ReturnsPolicy, parse("/returns"))
+        assertEquals(AppLink.Sell, parse("/sell"))
+        assertEquals("the account's returns are still the shopper's list", AppLink.Returns, parse("/account/returns"))
+    }
+
     @Test fun aLinkIsReadHoweverItIsWritten() {
         assertEquals(AppLink.Order("NL-20261019-GNVRV"), parse("netlet:///account/orders?order=NL-20261019-GNVRV"))
         assertEquals(AppLink.Guide("how-to-return-an-item"), parse("https://netlet.net/guides/how-to-return-an-item#top"))

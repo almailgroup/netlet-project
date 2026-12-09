@@ -16394,6 +16394,34 @@ account gets the emailed code (`devices.codeStart`, `devices.codeVerify`).
 The app names itself `NetLet/<version> (Android …)`, which the server reads as
 "NetLet app on Android" (`deviceNameFrom`). A demo has no secret.
 
+**Sell with us and the legal pages are the iPhone's** (`SellScreen.kt`,
+`LegalScreens.kt`; the iPhone's `SellView` and `LegalView`; `ApplicationRules`
+and `ApplicationForm` in `model/Applications.kt`, `LegalText` in
+`model/Legal.kt`). The application is `inventory.applications.mine`, saved by
+`save` with every blank box sent as nothing (`ApplicationsApi.input`) and sent
+by `submit`; what an administrator still needs is `ApplicationRules.missing`,
+`missingFromApplication` on its own cases, and a proposal is a lower
+percentage or a fixed amount (`proposalProblem`, `fixedProposalProblem`,
+Arabic-Indic digits read as digits). Each paper is a file from the phone's
+own picker uploaded to `/api/applications/documents` with what it is in
+headers (`applicantHeaders`), a photo too large shrunk by `PhotoPrep`, Remove
+asking first; NetLet's contract opens in whatever reads it and the signed copy
+goes back as `signed_contract`. The account offers it to anybody who is not
+already in a portal (`SellerCard`), and `/sell` opens it (`AppLink.Sell`).
+**The legal pages are `content.json`'s `legal`**, the shared code's own text
+(`Reference.legal`): each sentence a dictionary key filled with the code's
+figures — the return window read live (`commerce.policy`), the agreement's
+version said as its day — and a paragraph with `only` drawn only while the
+shop runs that service (email, the try-on, driving times; analytics never in
+the app). `/terms`, `/privacy` and `/seller-agreement` open them
+(`AppLink.Legal`), `/returns` the returns policy (`AppLink.ReturnsPolicy`,
+`/account/returns` staying the shopper's own list); creating an account says
+the code comes next and what continuing agrees to, the two documents' names
+links opening the text in a sheet over the form (`AgreeLine`). **A screen
+test presses a link in a sentence with `performFirstLinkClick`** on the node
+holding that sentence: a page can carry the same words elsewhere as a plain
+row, which has no link.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -40,6 +40,12 @@ sealed class AppLink {
     data class VerifyInvoice(val number: String, val code: String) : AppLink()
     /** A page of the seller and admin portal, by its web address (`/admin/...`). */
     data class Portal(val path: String) : AppLink()
+    /** The terms, the privacy policy or the seller agreement: `terms`, `privacy` or `sellers`. */
+    data class Legal(val document: String) : AppLink()
+    /** What happens to a return (`/returns`), apart from the account's own returns. */
+    data object ReturnsPolicy : AppLink()
+    /** Opening a store: the seller application. */
+    data object Sell : AppLink()
 
     companion object {
         /**
@@ -82,6 +88,11 @@ sealed class AppLink {
                 first == "saved" -> Saved
                 first == "checkout" -> Checkout
                 first == "help" -> Help
+                first == "returns" -> ReturnsPolicy
+                first == "terms" -> Legal("terms")
+                first == "privacy" -> Legal("privacy")
+                first == "seller-agreement" -> Legal("sellers")
+                first == "sell" -> Sell
                 first == "guides" && count == 1 -> Guides
                 first == "guides" && count == 2 -> Guide(segments[1])
                 first == "invoices" && count == 3 && segments[1] == "verify" -> VerifyInvoice(segments[2], query["code"].orEmpty())

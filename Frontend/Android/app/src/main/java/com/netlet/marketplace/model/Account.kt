@@ -389,7 +389,15 @@ data class OpenedSupport(val id: Int)
 
 /** How to reach a person at NetLet (`support.channels`): each only where it is set. */
 @Serializable
-data class ShopContact(val whatsapp: String? = null, val phone: String? = null, val email: String? = null)
+data class ShopContact(
+    val whatsapp: String? = null,
+    val phone: String? = null,
+    val email: String? = null,
+    /** Who runs the shop, the invoices' own issuer, when it is recorded. */
+    val company: Company? = null,
+) {
+    @Serializable data class Company(val name: String, val nameAr: String? = null)
+}
 
 /** Whether a line may be rated, and why not (`reviewEligibility` on an order line). */
 @Serializable

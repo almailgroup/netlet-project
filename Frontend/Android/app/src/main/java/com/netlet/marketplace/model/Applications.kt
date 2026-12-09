@@ -65,6 +65,133 @@ data class ApplicationPage(
     val counts: Map<String, Int>? = null,
 )
 
+/**
+ * The applicant's own application (`inventory.applications.mine`), the
+ * iPhone's `StoreApplication`: what they gave, where it stands, and NetLet's
+ * last word to them.
+ */
+@Serializable
+data class StoreApplication(
+    val id: Int,
+    val storeName: String,
+    val storeNameAr: String? = null,
+    val contactEmail: String? = null,
+    val contactPhone: String? = null,
+    val governorate: String? = null,
+    val addressLine: String? = null,
+    val licenceNumber: String? = null,
+    val licenceDocUrl: String? = null,
+    val identityDocUrl: String? = null,
+    val payoutIban: String? = null,
+    val underPlatformLicence: Boolean = false,
+    val proposedCommissionPercent: String? = null,
+    val proposedCommissionFixed: String? = null,
+    val commissionNote: String? = null,
+    val agreementVersion: String? = null,
+    /** draft, submitted, more_needed, approved or rejected. */
+    val status: String,
+    val rejectionReason: String? = null,
+)
+
+/**
+ * The applicant's form, as it is typed: every box as text, the switches as
+ * they stand. Filled from the saved application, and turned back into what
+ * `inventory.applications.save` takes (a blank box sent as nothing).
+ */
+data class ApplicationForm(
+    val storeName: String = "",
+    val storeNameAr: String = "",
+    val contactEmail: String = "",
+    val contactPhone: String = "",
+    val governorate: String = "",
+    val addressLine: String = "",
+    val licenceNumber: String = "",
+    val licenceDocUrl: String = "",
+    val identityDocUrl: String = "",
+    val payoutIban: String = "",
+    val underPlatformLicence: Boolean = false,
+    val agreed: Boolean = false,
+    val proposing: Boolean = false,
+    /** A lower percentage, or a fixed amount per sale (3.3.2) — one or the other. */
+    val proposingFixed: Boolean = false,
+    val proposedCommission: String = "",
+    val proposedFixed: String = "",
+    val commissionNote: String = "",
+) {
+    companion object {
+        fun of(row: StoreApplication, agreementVersion: String) = ApplicationForm(
+            storeName = row.storeName,
+            storeNameAr = row.storeNameAr.orEmpty(),
+            contactEmail = row.contactEmail.orEmpty(),
+            contactPhone = row.contactPhone.orEmpty(),
+            governorate = row.governorate.orEmpty(),
+            addressLine = row.addressLine.orEmpty(),
+            licenceNumber = row.licenceNumber.orEmpty(),
+            licenceDocUrl = row.licenceDocUrl.orEmpty(),
+            identityDocUrl = row.identityDocUrl.orEmpty(),
+            payoutIban = row.payoutIban.orEmpty(),
+            underPlatformLicence = row.underPlatformLicence,
+            agreed = row.agreementVersion == agreementVersion,
+            proposing = row.proposedCommissionPercent != null || row.proposedCommissionFixed != null,
+            proposingFixed = row.proposedCommissionFixed != null,
+            proposedCommission = row.proposedCommissionPercent?.let(ApplicationDesk::trimmedRate).orEmpty(),
+            proposedFixed = row.proposedCommissionFixed.orEmpty(),
+            commissionNote = row.commissionNote.orEmpty(),
+        )
+    }
+}
+
+/** The applicant's rules — the shared `sellerApplication.ts` and the iPhone's `ApplicationModel`, rule for rule. */
+object ApplicationRules {
+    /** Whether the form may still change: before it is sent, and once NetLet hands it back. */
+    fun editable(status: String?): Boolean = status == null || status in setOf("draft", "rejected", "more_needed")
+
+    /** What an administrator still needs, as the form's labels (`missingFromApplication`). */
+    fun missing(form: ApplicationForm): List<String> = buildList {
+        if (form.contactEmail.isBlank()) add("sell.fieldEmail")
+        if (form.contactPhone.isBlank()) add("sell.fieldPhone")
+        if (form.governorate.isBlank()) add("sell.fieldGovernorate")
+        if (form.addressLine.isBlank()) add("sell.fieldAddress")
+        if (form.payoutIban.isBlank()) add("sell.fieldIban")
+        if (!form.underPlatformLicence && form.licenceNumber.isBlank()) add("sell.fieldLicence")
+        if (!form.agreed) add("sell.fieldAgreement")
+    }
+
+    /** A proposed percentage: a rate at all, at most 100, and below the standard one (`proposalProblem`). */
+    fun proposalProblem(proposed: String, standard: String): String? {
+        val value = proposed.trim()
+        if (value.isEmpty()) return null
+        if (!Regex("^\\d{1,3}(\\.\\d{1,2})?$").matches(value) || value.toDouble() > 100) return "application.badCommission"
+        return if (value.toDouble() >= (standard.toDoubleOrNull() ?: 10.0)) "application.commissionNotLower" else null
+    }
+
+    /** A proposed fixed amount per sale: an amount in dinars, three decimals at most (`fixedProposalProblem`). */
+    fun fixedProposalProblem(fixed: String): String? {
+        val value = fixed.trim()
+        if (value.isEmpty()) return null
+        return if (Regex("^\\d{1,9}(\\.\\d{1,3})?$").matches(value)) null else "application.badCommission"
+    }
+
+    /** The form's proposal, the kind it is: nothing when it proposes nothing. */
+    fun formProblem(form: ApplicationForm, standard: String): String? = when {
+        !form.proposing -> null
+        form.proposingFixed -> fixedProposalProblem(digits(form.proposedFixed))
+        else -> proposalProblem(digits(form.proposedCommission), standard)
+    }
+
+    /** A link an administrator will open is a web address or nothing. */
+    fun badLink(value: String): Boolean = value.isNotBlank() && ApplicationDesk.webAddress(value.trim()) == null
+
+    /** Arabic-Indic digits and the Arabic decimal mark read as an amount. */
+    fun digits(typed: String): String = typed.map {
+        when (it) {
+            in '٠'..'٩' -> '0' + (it - '٠')
+            '٫' -> '.'
+            else -> it
+        }
+    }.joinToString("")
+}
+
 /** A paper uploaded with an application, and what the reviewer decided. */
 @Serializable
 data class ApplicationDocument(

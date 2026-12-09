@@ -1,0 +1,25 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 6,
+        "email": "shopper2@example.test",
+        "phone": null,
+        "name": "Hessa Tester2739",
+        "role": "user",
+        "createdAt": "2026-11-29T18:39:05.469Z",
+        "lastSignedIn": "2026-12-09T19:09:58.428Z"
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "lastSignedIn": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

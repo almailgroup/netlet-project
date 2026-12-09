@@ -1,0 +1,57 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 8,
+          "kind": "contract",
+          "fileName": "netlet-contract.pdf",
+          "contentType": "application/pdf",
+          "byteSize": 2684,
+          "status": "accepted",
+          "reviewNote": null,
+          "reviewedAt": "2026-12-09T19:01:00.036Z",
+          "createdAt": "2026-12-09T19:01:00.036Z"
+        },
+        {
+          "id": 7,
+          "kind": "iban_letter",
+          "fileName": "iban-letter.png",
+          "contentType": "image/png",
+          "byteSize": 4235,
+          "status": "pending",
+          "reviewNote": null,
+          "reviewedAt": null,
+          "createdAt": "2026-12-09T19:01:00.029Z"
+        },
+        {
+          "id": 6,
+          "kind": "trade_licence",
+          "fileName": "trade-licence.pdf",
+          "contentType": "application/pdf",
+          "byteSize": 2684,
+          "status": "pending",
+          "reviewNote": null,
+          "reviewedAt": null,
+          "createdAt": "2026-12-09T19:01:00.020Z"
+        }
+      ],
+      "meta": {
+        "values": {
+          "0.reviewedAt": [
+            "Date"
+          ],
+          "0.createdAt": [
+            "Date"
+          ],
+          "1.createdAt": [
+            "Date"
+          ],
+          "2.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -40,7 +40,8 @@ wishlists, Frequently bought, the address book, the notices, your profile
 points, the Wallet,
 Preferences, prices in another currency, asking a seller for a better
 price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, warranty claims on what arrived (with photos), rating what arrived (with photos), help
-from NetLet and the shop's step-by-step guides. The
+from NetLet and the shop's step-by-step guides; the terms, the privacy policy, the seller agreement and the returns policy; and
+Sell with us, the seller application with its papers and NetLet's contract to sign. The
 seller portal is all there, behind the owner's device check for an administrator: its front page, the orders desk, the products
 list, the stock page, adding a product, the product editor (details,
 photos, variants), the returns desk, price requests, payouts, discount

@@ -24,6 +24,7 @@ import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -1878,6 +1879,81 @@ class ShopScreensTest {
     @Test fun deviceGateEn() = deviceGate(Language.EN)
 
     @Test fun deviceGateAr() = deviceGate(Language.AR)
+
+    /**
+     * Sell with us, as an applicant whose application NetLet handed back for
+     * more papers: what NetLet said, the papers sent and the contract to sign;
+     * a store name taken away is said under its box with Save, and saving with
+     * it back says so.
+     */
+    private fun sellApplication(language: Language) {
+        val app = model(language, variant = "applicant")
+        compose.setContent { NetLetApp(app, "sell") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sell.moreNeeded")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/124-sell-${language.code}.png")
+        swipeUntilComposed("trade-licence.pdf")
+        swipeUntilComposed(app.t("documents.contractTitle"))
+        compose.onAllNodesWithText("netlet-contract.pdf", substring = true)[0].assertExists()
+        swipeBackUntilComposed(app.t("sell.fieldStoreName"))
+        val name = compose.onAllNodesWithContentDescription(app.t("sell.fieldStoreName"))[0]
+        name.performTextClearance()
+        swipeUntilComposed(app.t("sell.save"))
+        compose.onAllNodesWithText(app.t("sell.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeBackUntilComposed(app.t("sell.needStoreName"))
+        name.performTextInput("Souq Spices")
+        swipeUntilComposed(app.t("sell.save"))
+        compose.onAllNodesWithText(app.t("sell.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sell.saved")), timeoutMillis = 20_000)
+        assertEquals("the sentence leaves with the fix", 0, compose.onAllNodesWithText(app.t("sell.needStoreName")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun sellApplicationEn() = sellApplication(Language.EN)
+
+    @Test fun sellApplicationAr() = sellApplication(Language.AR)
+
+    /** The seller agreement as the shared code writes it, the standard rate and the day it changed in its sentences. */
+    private fun legalPage(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "legal/sellers") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sellerTerms.title")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/125-legal-${language.code}.png")
+        swipeUntilComposed(app.t("footer.terms"))
+    }
+
+    @Test fun legalEn() = legalPage(Language.EN)
+
+    @Test fun legalAr() = legalPage(Language.AR)
+
+    /** What happens to a return, decided by the server's own rules, and the way to start one. */
+    private fun returnsPolicy(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "returns-policy") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("returnsPage.title")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("returnsPage.faultTitle"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/126-returns-policy-${language.code}.png")
+    }
+
+    @Test fun returnsPolicyEn() = returnsPolicy(Language.EN)
+
+    @Test fun returnsPolicyAr() = returnsPolicy(Language.AR)
+
+    /** Creating an account says a code comes next and what continuing agrees to; the terms open over the form. */
+    @Test fun signUpSaysWhatItAgreesToAndOpensTheTerms() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, Tab.PROFILE.route) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.modeRegister")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("auth.modeRegister")).performClick()
+        compose.waitForIdle()
+        swipeUntilComposed(app.t("auth.codeWillBeSent"))
+        // The agreement line names both documents; the Help and information rows under the form name one each.
+        val line = hasText(app.t("footer.terms"), substring = true) and hasText(app.t("footer.privacy"), substring = true)
+        assertEquals("one agreement line", 1, compose.onAllNodes(line).fetchSemanticsNodes().size)
+        compose.onNode(line).performFirstLinkClick()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("terms.title")), timeoutMillis = 20_000)
+    }
 
     /**
      * The dispatch board as NetLet: the parcels on their way with how each is
