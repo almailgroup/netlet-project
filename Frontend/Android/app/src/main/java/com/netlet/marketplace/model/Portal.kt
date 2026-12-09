@@ -224,6 +224,7 @@ sealed class PortalPage {
     data class Warranty(val query: String? = null) : PortalPage()
     data object Claims : PortalPage()
     data object Review : PortalPage()
+    data object Commission : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -254,6 +255,7 @@ sealed class PortalPage {
                 "/admin/warranty" -> Warranty(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/claims" -> Claims
                 "/admin/review" -> Review
+                "/admin/commission" -> Commission
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

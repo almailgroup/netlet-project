@@ -45,4 +45,4 @@ list, the stock page, adding a product, the product editor (details,
 photos, variants), the returns desk, price requests, payouts, discount
 codes and gift cards, the store's team, ways to pay and documents,
 product views, bundles, importing a spreadsheet, warranty claims, damage
-claims and the review queue.
+claims, the review queue and commission.

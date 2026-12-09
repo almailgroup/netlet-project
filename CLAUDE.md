@@ -15807,6 +15807,24 @@ which CI uploads with the rest: the payouts test once waited 20 seconds on
 GitHub (run 48329245032) and passed on the next push and every run here,
 and left nothing to look at.
 
+**The commission desk is the iPhone's** (`PortalCommission.kt`, the
+iPhone's `PortalCommissionView`; `/admin/commission`,
+`PortalPage.Commission`; `CommissionProposal`, `CommissionStore` and
+`CommissionWords` in `model/Commission.kt`, the calls in
+`CommissionDeskApi`): Waiting or Answered, each proposal naming the store
+and the product it is for, what it asks against what the store is charged
+now, the store's reason and NetLet's note once answered; Accept, or
+Decline with a reason the store reads, typed on the card and said under its
+box with the press when it is missing. Then every store's rate, searched on
+the server after a pause, each a percentage and a fixed amount saved on
+their own and only once changed, held to the server's `percentSchema`
+(`CommissionWords.percentProblem`: up to 100, two decimals) and
+`moneySchema` (`fixedProblem`), an Arabic keyboard's digits read as digits,
+said under each box with Save. A store's rate always says its fixed amount,
+null when there is none, so the input is built by hand
+(`CommissionDeskApi.storeRate`). The answers were recorded off a local
+server (a proposal declined and deleted after; the store's rate put back).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

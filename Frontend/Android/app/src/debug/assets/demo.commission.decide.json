@@ -1,0 +1,34 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 1,
+        "vendorId": 35,
+        "vendorName": "Gadget Hub",
+        "productId": null,
+        "productTitle": null,
+        "percent": "8.00",
+        "fixed": null,
+        "reason": "Our margins on electronics are thin",
+        "status": "declined",
+        "decisionNote": "Your sales do not cover a lower rate yet.",
+        "decidedAt": "2026-12-09T15:07:03.961Z",
+        "createdAt": "2026-12-09T15:07:03.855Z",
+        "current": {
+          "percent": "10.00",
+          "fixed": null
+        }
+      },
+      "meta": {
+        "values": {
+          "decidedAt": [
+            "Date"
+          ],
+          "createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

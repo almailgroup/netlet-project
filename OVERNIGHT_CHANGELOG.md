@@ -1966,6 +1966,13 @@ those wait for the owner.
     failed once on GitHub; a test now proves it. A failed screen test now
     keeps a picture of what it showed.
 
+234. **NetLet for Android: the commission desk.** Stores' proposals for a
+    lower rate, each with what it asks against what the store is charged
+    now and the store's reason, accepted or declined with a reason the
+    store reads; and every store's rate, searchable, each saved on its own
+    and held to the server's rules (up to 100%, an amount in dinars), with
+    the problem said under its box.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

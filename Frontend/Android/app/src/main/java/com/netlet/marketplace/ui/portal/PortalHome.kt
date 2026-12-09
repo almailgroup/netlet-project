@@ -87,6 +87,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Warranty -> PortalWarranty(go, page.query)
         PortalPage.Claims -> PortalClaims(go)
         PortalPage.Review -> PortalReview(go)
+        PortalPage.Commission -> PortalCommission(go)
     }
 }
 

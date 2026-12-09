@@ -341,6 +341,23 @@ class RecordingsDecodeTest {
         decode(com.netlet.marketplace.net.ListingReviewApi.decide)
     }
 
+    /** The commission desk: one proposal waiting against what the store is charged now, every store's rate, and both answers. */
+    @Test fun theCommissionDesksRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.CommissionDeskApi
+        val waiting = decode(desk.proposals).rows.single()
+        assertEquals("Acme Electronics", waiting.vendorName)
+        assertEquals("8.00", waiting.percent)
+        assertEquals("10.00", waiting.current.percent)
+        assertEquals("1.000", waiting.current.fixed)
+        val stores = decode(desk.stores).rows
+        assertEquals("أكمي للإلكترونيات", stores.first().nameAr)
+        assertEquals(null, stores.first { it.name == "Dar Home" }.commissionFixed)
+        val declined = decode(desk.decide)
+        assertEquals("declined", declined.status)
+        assertTrue(declined.decisionNote!!.isNotBlank())
+        decode(desk.setStoreRate)
+    }
+
     /** Damage claims: a store's two open ones, NetLet's with the company's account, the ledger and a decision. */
     @Test fun theClaimsDesksRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi

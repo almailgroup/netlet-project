@@ -847,6 +847,46 @@ class ShopScreensTest {
 
     @Test fun portalReviewAr() = reviewQueue(Language.AR)
 
+    /**
+     * The commission desk as NetLet: a store's proposal against what it is
+     * charged now; declining with no reason says why under its box and sends
+     * nothing, then a reason declines it. A store's rate over 100% is said
+     * under its box with Save and nothing is sent.
+     */
+    private fun commissionDesk(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/commission") }
+        compose.waitUntilAtLeastOneExists(hasText("Our margins on electronics are thin", substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/78-portal-commission-${language.code}.png")
+        val decline = app.t("commission.decline")
+        compose.onAllNodesWithText(decline)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("commission.declineBody")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(decline)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("commission.needNote")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("commission.declineNote"))[0].performTextInput("Your sales do not cover a lower rate yet.")
+        compose.waitUntilDoesNotExist(hasText(app.t("commission.needNote")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(decline)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("commission.declinedDone")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("commission.storesTitle"))
+        swipeUntilNearTop(app.t("commission.storesTitle"))
+        val percent = compose.onAllNodesWithContentDescription(app.t("admin.commissionPercent"))[0]
+        percent.performTextClearance()
+        percent.performTextInput("150")
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("commission.badPercent")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/79-portal-commission-rates-${language.code}.png")
+        percent.performTextClearance()
+        percent.performTextInput("9.5")
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalCommissionEn() = commissionDesk(Language.EN)
+
+    @Test fun portalCommissionAr() = commissionDesk(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

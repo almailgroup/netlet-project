@@ -382,4 +382,26 @@ class PortalRulesTest {
         assertTrue(ReviewFlag("contactInText", "serious").serious)
         assertEquals("anything the rules do not name is a model's concern", "admin.flagModelConcern", ReviewFlag("misleading").label)
     }
+
+    /** The commission desk's address, and a rate held to the server's `percentSchema` and `moneySchema`. */
+    @Test fun theCommissionDeskIsAPortalPageAndItsRatesAreTheServers() {
+        assertEquals(PortalPage.Commission, PortalPage.parse("/admin/commission"))
+        assertEquals(null, CommissionWords.percentProblem(""))
+        assertEquals(null, CommissionWords.percentProblem("8"))
+        assertEquals(null, CommissionWords.percentProblem("7.5"))
+        assertEquals(null, CommissionWords.percentProblem("100"))
+        assertEquals("an Arabic keyboard's figure", null, CommissionWords.percentProblem("١٢٫٥"))
+        assertEquals("commission.badPercent", CommissionWords.percentProblem("100.01"))
+        assertEquals("commission.badPercent", CommissionWords.percentProblem("150"))
+        assertEquals("two decimals at most", "commission.badPercent", CommissionWords.percentProblem("1.234"))
+        assertEquals("commission.badPercent", CommissionWords.percentProblem("ten"))
+        assertEquals(null, CommissionWords.fixedProblem(""))
+        assertEquals(null, CommissionWords.fixedProblem("1.000"))
+        assertEquals("commission.badFixed", CommissionWords.fixedProblem("1.0001"))
+        assertEquals("commission.badFixed", CommissionWords.fixedProblem("-1"))
+        assertEquals("8", CommissionWords.trimmedNumber("8.00"))
+        assertEquals("7.5", CommissionWords.trimmedNumber("7.50"))
+        assertEquals("commission.statusDeclined", CommissionWords.status("declined"))
+        assertEquals("danger", CommissionWords.tone("declined"))
+    }
 }
