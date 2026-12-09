@@ -1485,6 +1485,36 @@ class ShopScreensTest {
         assertTrue("following the calendar asks for no days", compose.onAllNodesWithText(app.t("occasions.chooseDay")).fetchSemanticsNodes().isEmpty())
     }
 
+    /**
+     * A product's catalogue is shown open under the product: the first one's
+     * pages, its name and size, View and Download, and a chip for the other.
+     * The demo answers every catalogue with a two-page manual. Robolectric has
+     * no PDF drawing behind `PdfRenderer`, so on the JVM the reader says it
+     * could not show the file; on a phone it draws the pages.
+     */
+    private fun catalogues(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.quantity")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("catalogue.heading"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("catalogue.download")), timeoutMillis = 20_000)
+        val first = if (language == Language.AR) "دليل الاستخدام" else "User manual"
+        val second = if (language == Language.AR) "ورقة المواصفات" else "Spec sheet"
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(app.t("catalogue.pagePicture", "name" to first, "page" to "1", "total" to "2"))).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText(app.t("catalogue.showFailed")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText(second)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(second).fetchSemanticsNodes().size >= 2 }
+        swipeUntilNearTop(app.t("catalogue.heading"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/114-product-catalogue-${language.code}.png")
+    }
+
+    @Test fun productCatalogueEn() = catalogues(Language.EN)
+
+    @Test fun productCatalogueAr() = catalogues(Language.AR)
+
     /** The delivery companies: each with its contact, its facts and its drivers. */
     private fun couriers(language: Language) {
         val app = model(language, variant = "admin")

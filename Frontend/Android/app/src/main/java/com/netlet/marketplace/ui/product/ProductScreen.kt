@@ -224,6 +224,7 @@ private fun ProductBody(go: Go, product: Product) {
                     }
                 }
             }
+            ProductCatalogues(product)
             Spacer(Modifier.height(8.dp))
             ProductReviews(product)
         }

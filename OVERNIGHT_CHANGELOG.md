@@ -2157,6 +2157,15 @@ those wait for the owner.
 - `CourierRules` holds `Shared/inventory/courierProfile.ts`'s cases. A test
   now checks every address in the web's portal menu is drawn on Android.
 
+### 258 — Android: a product's catalogues shown open
+
+- The Android product page shows a product's catalogues under its
+  specifications: the first drawn open by the phone's own PDF renderer, its
+  pages to swipe or step through, a chip for each other one, and View and
+  Download. Nothing is asked until the section is near.
+- Tests for the catalogue's name, the addresses it is read from (whole or in
+  parts), the recording, and the section in both languages.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

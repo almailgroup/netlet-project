@@ -144,7 +144,27 @@ data class SellingRules(
     val defaultCommission: String = "10.00",
     /** An application's papers, in the order the desk lists them (`DOCUMENT_KINDS`). */
     val documentKinds: List<String> = listOf("trade_licence", "signatory_id", "iban_letter", "authorisation", "other", "contract", "signed_contract"),
+    /** A product's catalogues: how large, in what parts they travel, how many (`Shared/inventory/productCatalogues.ts`). */
+    val catalogues: CatalogueLimits = CatalogueLimits(),
 )
+
+/** `content.json`'s `selling.catalogues`: a file over `directBytes` is read in parts of `partBytes`, a function's answer being capped. */
+@Serializable
+data class CatalogueLimits(
+    val maxBytes: Int = 5 * 1024 * 1024,
+    val partBytes: Int = 3_000_000,
+    val directBytes: Int = 4_000_000,
+    val perProduct: Int = 5,
+    val titleMax: Int = 120,
+    val noteMax: Int = 500,
+) {
+    /** How many parts a file of [size] bytes is read in. */
+    fun parts(size: Int): Int = maxOf(1, (size + partBytes - 1) / partBytes)
+
+    /** The addresses a catalogue is read from: whole, or part by part when it is too large for one answer. */
+    fun paths(id: Int, size: Int): List<String> =
+        if (size > directBytes) (0 until parts(size)).map { "/api/catalogues/$id?part=$it" } else listOf("/api/catalogues/$id")
+}
 
 @Serializable
 data class StoreDocumentRules(val kinds: List<StoreDocumentKind> = emptyList(), val titleMax: Int = 120) {

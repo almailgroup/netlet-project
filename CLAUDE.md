@@ -16274,6 +16274,25 @@ password, with Copy and Share — once. A login with an email can be sent a
 reset link; any login is taken off after a question; an existing account is
 attached by its email or Kuwaiti mobile. Suspending a company asks first.
 
+**A product's catalogues are shown open on Android's product page too**
+(`ui/product/ProductCatalogues.kt`, the iPhone's `ProductCataloguesSection`
+and `CatalogueReader`; `CatalogueApi.forProduct`, `model/ProductCatalogues.kt`,
+`CatalogueLimits` in `content.json`'s `selling.catalogues`): under the
+specifications and over the reviews, nothing at all for a product with none,
+and nothing asked until the section is within about two screens of being
+seen. The first is drawn open by the phone's own `PdfRenderer`, one page at a
+time under one lock, its pages a `HorizontalPager` (the Arabic page swipes
+the other way by itself), Previous and Next with "Page n of m" between, a
+press on a page opening the whole file in whatever the phone reads PDFs with;
+several are chips; each card is its name, its size and View and Download (the
+share sheet). The file is read whole or in parts (`CatalogueLimits.paths`,
+`TrpcClient.fetchFile`), checked to start as a PDF, and the newest four kept
+for the next look (`CatalogueFiles`). **Robolectric has no PDF drawing
+behind `PdfRenderer`**, so on the JVM the reader says it could not show the
+file, which is its own answer to a file it cannot draw; the demo answers every
+catalogue with its two-page manual (`DemoTransport.download`). Not yet seen
+on a phone from this sandbox.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

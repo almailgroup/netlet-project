@@ -33,14 +33,14 @@ has its dependencies.
 ## What is in it
 
 The shop (home, Categories, a department and its subcategories, Deals,
-search, a product page and the bag), signing in and creating an account,
+search, a product page with its catalogues shown open, and the bag), signing in and creating an account,
 checkout and the orders, and most of the account: Saved items and the
 wishlists, Frequently bought, the address book, the notices, your profile
 (the password and deleting the account included), the Wallet,
 Preferences, prices in another currency, asking a seller for a better
 price, Subscribe & Save, Auto purchase, the affiliate programme and sharing, the browsing history, returns, rating what arrived (with photos), and help
 from NetLet. The
-seller portal has begun: its front page, the orders desk, the products
+seller portal is all there: its front page, the orders desk, the products
 list, the stock page, adding a product, the product editor (details,
 photos, variants), the returns desk, price requests, payouts, discount
 codes and gift cards, the store's team, ways to pay and documents,

@@ -583,6 +583,14 @@ class RecordingsDecodeTest {
         assertFalse(decode(com.netlet.marketplace.net.SubcategoryPictureApi.drawable))
     }
 
+    /** A product's catalogues for its page: two, named in both languages, one large enough to travel in parts. */
+    @Test fun aProductsCataloguesDecode() {
+        val cards = decode(com.netlet.marketplace.net.CatalogueApi.forProduct)
+        assertEquals(listOf("User manual", "Spec sheet"), cards.map { it.name(com.netlet.marketplace.core.Language.EN) })
+        assertEquals("ورقة المواصفات", cards[1].name(com.netlet.marketplace.core.Language.AR))
+        assertEquals(2, com.netlet.marketplace.core.CatalogueLimits().paths(cards[1].id, cards[1].sizeBytes).size)
+    }
+
     /** The delivery companies with every detail, and one company's drivers. */
     @Test fun theCouriersRecordingsDecode() {
         val list = decode(com.netlet.marketplace.net.CourierApi.details)

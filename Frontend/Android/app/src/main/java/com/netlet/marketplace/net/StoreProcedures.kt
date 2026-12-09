@@ -82,3 +82,10 @@ object StoreApi {
         put("fixed", fixed.trim().ifEmpty { null }?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
     }
 }
+
+/** A product's catalogues for its page (`catalogues.forProduct`): the storefront's id is a string, and one that is not a row's simply has none. */
+object CatalogueApi {
+    @kotlinx.serialization.Serializable data class ForProduct(val productId: String)
+
+    val forProduct = Procedure.query("catalogues.forProduct", ForProduct.serializer(), kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.CatalogueCard.serializer()))
+}

@@ -158,5 +158,18 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
         read("demo.$route.json")?.let { HttpResponse(201, it) } ?: HttpResponse(404, """{"error":"error.serverProblem"}""")
     }
 
+    /**
+     * A product's catalogue is a file, not a procedure: the demo answers every
+     * one with the same two-page manual, whole in the first part, so a
+     * catalogue read in parts adds up to it too — the iPhone's demo's rule.
+     */
+    override suspend fun download(url: String): HttpBytes = withContext(Dispatchers.IO) {
+        val path = url.substringAfter("://").substringAfter('/').let { "/" + it.substringBefore('?') }
+        if (!path.startsWith("/api/catalogues/")) return@withContext HttpBytes(404, ByteArray(0), null)
+        val part = url.substringAfter("part=", "").takeIf { '?' in url && it.isNotEmpty() }
+        val pdf = if (part == null || part == "0") runCatching { assets.open("demo.catalogue.pdf").use { it.readBytes() } }.getOrNull() else ByteArray(0)
+        if (pdf == null) HttpBytes(404, ByteArray(0), null) else HttpBytes(200, pdf, "application/pdf")
+    }
+
     private fun read(name: String): String? = runCatching { assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
 }
