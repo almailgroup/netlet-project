@@ -16095,6 +16095,31 @@ down behind a question. The demo answers `ads.list` asked for `waiting` from
 for it and deleted after, with the quote, a booking, a cancel and NetLet's
 decision.
 
+**Sponsored products are the iPhone's** (`PortalSponsored.kt`, the iPhone's
+`PortalSponsoredView`; `/admin/sponsored`, `PortalPage.Sponsored`;
+`SponsorApi`, `model/Sponsored.kt`, `portal.json`'s `sponsor` as
+`SponsorLimits`): for a store, the four steps, the rate card and what its
+earnings cover, and the ask form — a published product, the first day and how
+many (the placements calendar for the home slot, `PlacementCalendarCard`,
+shared now), a note, and `sponsor.quote`'s cost and room said before Send,
+which asks first. Then each side's requests under views with their counts (a
+store starts on all, NetLet on what waits for it), each with its photo, run
+and price, the reference to write on a transfer, the four-step bar (red where
+it stopped), the store's note and NetLet's reply (isolated, so an English note
+keeps its full stop at its end on the Arabic page), where it stands in a
+sentence for the side reading it, and once paid its results. **Its buttons are
+the server's `actions` and nothing else.** A form opens on the card under them
+(`ActForm`): approving at a day rate and a last day to pay
+(`SponsorRules.rateProblem` and `payByProblem`, the shared rules on their
+cases, said as typed, with the total `approvedRun` asks for), declining with
+a reason the store reads, a transfer with NetLet's account and the reference
+(each copyable) and the bank's reference (`referenceProblem`, said with the
+press), confirming one (from a day chosen once the first has passed), or
+saying it has not arrived with a new last day; paying from earnings,
+withdrawing and stopping ask first, and a store whose earnings fall short is
+told so with Close alone (`AskFirst` with an empty `cancel` draws none). The
+recordings are the iPhone's.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -85,6 +85,8 @@ class PortalRules(
     val inboundMaxUnits: Int = 10_000,
     /** Paid placements' places, rates, room and banner shape (`portal.json`'s `ads`). */
     val ads: AdsRules = AdsRules(),
+    /** Sponsored products' lengths, highest day rate and days to pay (`portal.json`'s `sponsor`). */
+    val sponsor: SponsorLimits = SponsorLimits(),
     /** How many claims the damage desk reads at once (`CLAIM_PAGE`), and a company's longest answer to one. */
     val claimPage: Int = 100,
     val maxClaimResponse: Int = 2000,
@@ -188,6 +190,13 @@ class PortalRules(
                         bannerMinWidth = int("bannerMinWidth", 900), bannerMaxWidth = int("bannerMaxWidth", 2400),
                     )
                 } ?: AdsRules(),
+                sponsor = (root["sponsor"] as? JsonObject)?.let { sponsor ->
+                    fun int(key: String, fallback: Int) = (sponsor[key] as? JsonPrimitive)?.intOrNull ?: fallback
+                    SponsorLimits(
+                        noteMax = int("noteMax", 400), referenceMax = int("referenceMax", 80),
+                        maxRate = (sponsor["maxRate"] as? JsonPrimitive)?.content ?: "999.000", payWithinDays = int("payWithinDays", 3),
+                    )
+                } ?: SponsorLimits(),
                 claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 maxClaimResponse = (root["maxClaimResponse"] as? JsonPrimitive)?.intOrNull ?: 2000,
                 auditAreas = strings(root["auditAreas"]).ifEmpty { listOf("products", "stores", "orders", "money", "people", "settings") },
@@ -302,6 +311,8 @@ sealed class PortalPage {
     data object Fulfilment : PortalPage()
     /** Paid placements (`/admin/ads`): a store books a department's top or a home banner; NetLet reads the banners. */
     data object Ads : PortalPage()
+    /** Sponsored products (`/admin/sponsored`): a store asks for the home page's first products and pays once NetLet approves. */
+    data object Sponsored : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -324,6 +335,7 @@ sealed class PortalPage {
                 "/admin/payouts" -> Payouts
                 "/admin/fulfilment" -> Fulfilment
                 "/admin/ads" -> Ads
+                "/admin/sponsored" -> Sponsored
                 "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/team" -> Team
                 "/admin/payment-methods" -> PaymentMethods

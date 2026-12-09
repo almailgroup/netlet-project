@@ -2085,6 +2085,16 @@ those wait for the owner.
     store's discount permit beside it; turning one down needs a reason the
     store reads.
 
+250. **NetLet for Android: sponsored products.** A store asks for one of its
+    products among the home page's first products, picking its days on the
+    placements calendar, and pays once NetLet approves: from its earnings or by
+    bank transfer, with NetLet's account and the reference to write shown and
+    copyable. NetLet approves at a day rate with a last day to pay, declines
+    with a reason, and confirms a transfer or says it has not arrived. Every
+    request shows its four steps and, once it has run, how it did. A store's
+    English note read with its full stop at the wrong end on the Arabic page;
+    a person's own words keep their own direction now.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

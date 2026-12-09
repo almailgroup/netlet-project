@@ -560,6 +560,22 @@ class RecordingsDecodeTest {
         assertTrue(calendar.days.size > 60)
     }
 
+    /** Sponsored products: each side's requests, their steps and buttons, the quote and what waits. */
+    @Test fun theSponsoredDesksRecordingsDecode() {
+        val api = com.netlet.marketplace.net.SponsorApi
+        val store = decode(api.list)
+        assertTrue(store.ready)
+        assertEquals(store.counts.all, store.rows.size)
+        assertEquals("SP-17", store.rows.first().transferReference)
+        assertTrue(store.rows.any { it.state == "payment" && it.actions.sendTransfer })
+        assertTrue(store.transfer?.iban?.startsWith("KW") == true)
+        val netlet = decode(api.list, "demo.sponsor.list.admin.json")
+        assertTrue(netlet.rows.any { it.state == "review" && it.actions.approve })
+        assertTrue(netlet.rows.any { it.state == "sent" && it.actions.confirmPayment })
+        assertTrue(decode(api.quote).cost.isNotEmpty())
+        decode(api.waiting)
+    }
+
     /** The finance panel: the report's three figures adding up, each seller's weeks, a cash-out waiting and its answer. */
     @Test fun theFinancePanelsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.FinanceApi

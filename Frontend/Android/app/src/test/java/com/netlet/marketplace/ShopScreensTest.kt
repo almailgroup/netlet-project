@@ -1333,6 +1333,51 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("ads.confirmTitle", "total" to total)), timeoutMillis = 20_000)
     }
 
+    /**
+     * Sponsored products as NetLet: what waits for it comes first; approving
+     * opens its form on the card, a rate the server would refuse is said under
+     * its box, and declining asks for words the store reads before anything is sent.
+     */
+    private fun sponsored(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/sponsored") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.approve")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/100-portal-sponsored-${language.code}.png")
+        compose.onAllNodesWithText(app.t("sponsor.approve"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("sponsor.dayRate")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("sponsor.dayRate"))[0].performTextReplacement("0")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.rateBad")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("common.cancel")).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeUntilComposed(app.t("sponsor.decline"))
+        compose.onAllNodesWithText(app.t("sponsor.decline"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("sponsor.declineReason")), timeoutMillis = 20_000)
+        // The form's own Decline, under the reason.
+        compose.onAllNodesWithText(app.t("sponsor.decline")).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.needsReply")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalSponsoredEn() = sponsored(Language.EN)
+
+    @Test fun portalSponsoredAr() = sponsored(Language.AR)
+
+    /** A store's side: paying by transfer shows NetLet's account and the reference, and asks for the bank's own reference. */
+    @Test fun portalSponsoredStore() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/sponsored") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.howTitle")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/101-portal-sponsored-store-en.png")
+        swipeUntilComposed(app.t("sponsor.payTransfer"))
+        compose.onAllNodesWithText(app.t("sponsor.payTransfer"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.accountIban")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("sponsor.transferDone"))
+        compose.onAllNodesWithText(app.t("sponsor.transferDone"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sponsor.referenceNeeded")), timeoutMillis = 20_000)
+    }
+
     /** NetLet's orders desk marks an order fraud watch judged, and says what it noticed when the order is opened. */
     @Test fun portalOrdersRisk() {
         val app = model(Language.EN, variant = "admin")

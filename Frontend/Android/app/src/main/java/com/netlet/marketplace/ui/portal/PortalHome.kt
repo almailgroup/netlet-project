@@ -108,6 +108,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Store -> PortalStore(go, page.vendorId)
         PortalPage.Fulfilment -> PortalFulfilment(go)
         PortalPage.Ads -> PortalPlacements(go)
+        PortalPage.Sponsored -> PortalSponsored(go)
     }
 }
 

@@ -505,7 +505,7 @@ private fun BannerSummary(banner: AdBooking.Banner) {
         banner.imageUrl?.let { RemotePhoto(it, null, Modifier.fillMaxWidth().aspectRatio(rules.bannerAspect.toFloat()).clip(RoundedCornerShape(10.dp))) }
         Text(banner.headline, style = inter(14.sp, 600, Brand.navy))
         banner.headlineAr?.takeIf { it.isNotBlank() }?.let { Text(it, style = inter(14.sp, 400, Brand.navy)) }
-        banner.note?.takeIf { it.isNotBlank() }?.let { Text(app.t("ads.bannerNoteLine", "note" to it), style = inter(12.sp, 400, Brand.danger)) }
+        banner.note?.takeIf { it.isNotBlank() }?.let { Text(app.t("ads.bannerNoteLine", "note" to "\u2068$it\u2069"), style = inter(12.sp, 400, Brand.danger)) }
     }
 }
 
