@@ -97,7 +97,9 @@ class Go(private val nav: NavHostController) {
         if (replaceCheckout) popUpTo("checkout") { inclusive = true }
     }
     fun checkout() = nav.navigate("checkout")
-    fun saved() = nav.navigate("saved")
+    fun saved(wishlists: Boolean = false) = nav.navigate(if (wishlists) "saved-wishlists" else "saved")
+    fun gifts() = nav.navigate("gifts")
+    fun gift(token: String) = nav.navigate("gift/${enc(token)}")
     fun addresses() = nav.navigate("addresses")
     fun notices() = nav.navigate("notices")
     fun profileDetails() = nav.navigate("profile-details")
@@ -145,7 +147,9 @@ class Go(private val nav: NavHostController) {
             is com.netlet.marketplace.model.AppLink.Order -> order(link.reference)
             com.netlet.marketplace.model.AppLink.Returns -> returns()
             com.netlet.marketplace.model.AppLink.Checkout -> checkout()
-            com.netlet.marketplace.model.AppLink.Saved -> saved()
+            is com.netlet.marketplace.model.AppLink.Saved -> saved(link.wishlists)
+            com.netlet.marketplace.model.AppLink.Gifts -> gifts()
+            is com.netlet.marketplace.model.AppLink.Gift -> gift(link.token)
             com.netlet.marketplace.model.AppLink.Addresses -> addresses()
             com.netlet.marketplace.model.AppLink.Notices -> notices()
             com.netlet.marketplace.model.AppLink.Profile -> profileDetails()
@@ -180,7 +184,7 @@ class Go(private val nav: NavHostController) {
 val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
 
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "guides", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate", "sell", "returns-policy", "help-centre")
+private val ACCOUNT_PAGES = setOf("saved", "saved-wishlists", "gifts", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "guides", "frequent", "history", "price-requests", "subscriptions", "auto-purchase", "affiliate", "sell", "returns-policy", "help-centre")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -215,6 +219,11 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 }
                 composable("checkout") { CheckoutScreen(go) }
                 composable("saved") { com.netlet.marketplace.ui.account.SavedScreen(go) }
+                composable("saved-wishlists") { com.netlet.marketplace.ui.account.SavedScreen(go, startOnWishlists = true) }
+                composable("gifts") { com.netlet.marketplace.ui.account.GiftLookupScreen(go) }
+                composable("gift/{token}", listOf(navArgument("token") { type = NavType.StringType })) { entry ->
+                    com.netlet.marketplace.ui.account.GiftListScreen(go, entry.arguments?.getString("token").orEmpty())
+                }
                 composable("addresses") { com.netlet.marketplace.ui.account.AddressBookScreen(go) }
                 composable("notices") { com.netlet.marketplace.ui.account.NoticesScreen(go) }
                 composable("profile-details") { com.netlet.marketplace.ui.account.ProfileDetailsScreen(go) }
@@ -289,7 +298,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val current = Tab.entries.firstOrNull { it.route == route }
                 ?: when {
                     route?.startsWith("department") == true -> Tab.CATEGORIES
-                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("support/") == true || route?.startsWith("guide/") == true || route?.startsWith("legal/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
+                    route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("gift/") == true || route?.startsWith("support/") == true || route?.startsWith("guide/") == true || route?.startsWith("legal/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
             app.toastText?.let { text ->

@@ -2281,6 +2281,33 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 269 — Android: buying somebody a present off their wishlist
+
+- The Android app can find somebody else's wishlist now, as the website's
+  `/gifts` and the iPhone's gift pages do: by their Kuwaiti mobile in any
+  spelling (Arabic digits too), or by the name they show on a public list.
+  "Nobody has that number" and "they publish nothing" are the same answer.
+  The finder is its own page and also ends Saved's Wishlists tab, where a
+  shopper looks for their own lists.
+- **A list opened by its link** (`/gifts/<token>`, also from a `netlet://`
+  link) shows whose it is, each present and whether it is still free,
+  never who took it.
+- **"I will get this"** claims a present and puts it in the bag in one
+  press. A present with sizes asks which first ("Choose which one first.")
+  and claims nothing until one is chosen. Signed in, the shopper can let it
+  go again.
+- **Who it is from**: signed in, the giver chooses to show a name (their
+  first name to start) or stay anonymous; a name with a phone number, an
+  email or a link in it is refused under its box and nothing is claimed.
+  Signed out, a gift stays anonymous and the page says so.
+- **A guest's claim is remembered on the phone** for the claim's two weeks
+  and sent with the order that buys it, so the list's owner sees it bought.
+- `/saved?tab=wishlists` and `/account/wishlists` now open on the Wishlists
+  tab.
+- Tested: the lookup and the giver's name on the website's own test cases,
+  the phone's memory of claims, the order carrying them, the three
+  recordings decoding, and the pages drawn in both languages.
+
 ### 268 — Android: a store's page and the stores list
 
 - The Android app has each store's own page now (the website's

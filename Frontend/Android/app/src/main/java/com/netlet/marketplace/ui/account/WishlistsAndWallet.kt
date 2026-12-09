@@ -109,6 +109,8 @@ fun WishlistsTab(go: Go) {
             Text(app.t("wish.guestNote"), style = inter(14.sp, 400, Brand.body))
             NavyButton(app.t("header.signIn"), Modifier.fillMaxWidth()) { go.tab(Tab.PROFILE) }
         }
+        // Somebody looking for a relative's list looks where their own are — the web's Wishlists tab.
+        if (app.isOn("wishlists")) GiftFinderCard(go)
         return
     }
     var state by remember { mutableStateOf<LoadState<List<WishlistSummary>>>(LoadState.Loading) }
@@ -140,6 +142,18 @@ fun WishlistsTab(go: Go) {
         }
         is LoadState.Failed -> LoadFailed(current.error) { scope.launch { load() } }
         else -> Skeleton(Modifier.fillMaxWidth().height(160.dp))
+    }
+    if (app.isOn("wishlists")) GiftFinderCard(go)
+}
+
+/** Finding a relative's or a friend's list, under the shopper's own: its heading, then the finder. */
+@Composable
+private fun GiftFinderCard(go: Go) {
+    val app = LocalApp.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(app.t("gift.title"), style = inter(19.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+        Text(app.t("gift.intro"), style = inter(13.sp, 400, Brand.body))
+        GiftFinder(go)
     }
 }
 

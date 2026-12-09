@@ -116,11 +116,11 @@ private suspend fun <T> read(call: suspend () -> T): LoadState<T> = try {
  * that could not be read says so; it is never "nothing saved yet".
  */
 @Composable
-fun SavedScreen(go: Go) {
+fun SavedScreen(go: Go, startOnWishlists: Boolean = false) {
     val app = LocalApp.current
     val ids = app.saved.ids
     var state by remember { mutableStateOf<LoadState<SavedRead>>(LoadState.Loading) }
-    var wishlistsTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var wishlistsTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startOnWishlists) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         val asked = ids
@@ -142,7 +142,7 @@ fun SavedScreen(go: Go) {
             }
         }
         val current = state
-        if (wishlistsTab) item(span = { GridItemSpan(2) }) { WishlistsTab(go) }
+        if (wishlistsTab) item(span = { GridItemSpan(2) }) { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { WishlistsTab(go) } }
         else when {
             app.saved.unread || current is LoadState.Failed -> item(span = { GridItemSpan(2) }) {
                 LoadFailed((current as? LoadState.Failed)?.error ?: ApiError.Offline(null), title = app.t("saved.loadFailed")) {

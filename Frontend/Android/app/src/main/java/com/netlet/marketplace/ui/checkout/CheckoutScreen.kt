@@ -252,6 +252,7 @@ fun CheckoutScreen(go: Go) {
                                     addressLine = if (target.parts == null) target.addressLine else null,
                                     pin = target.pin,
                                     expectTotal = current.total.amount,
+                                    giftClaims = app.heldGifts.all().map { AccountApi.HeldGift(it.token, it.productId) }.ifEmpty { null },
                                 ),
                             )
                         } catch (failure: Throwable) {

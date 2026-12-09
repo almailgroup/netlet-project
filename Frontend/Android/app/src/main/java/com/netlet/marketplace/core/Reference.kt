@@ -92,6 +92,9 @@ data class AccountRules(
     /** How long a product link counts after it is opened, and the old programme's payout floor in fils (`Shared/commerce/referral.ts`, `affiliate.ts`). */
     val productLinkDays: Int = 30,
     val minAffiliatePayoutFils: Long = 5000,
+    /** How long a gift claimed off somebody's list is held, and the longest name a giver may show (`Shared/commerce/wishlist.ts`). */
+    val claimHoldDays: Int = 14,
+    val giverNameMax: Int = 60,
 )
 
 @Serializable

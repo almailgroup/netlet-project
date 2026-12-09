@@ -42,6 +42,8 @@ class AppModel(
     val saved = SavedModel(client, prefs)
     /** What this phone opened lately: Previously viewed and the browsing history. */
     val viewed = ViewedModel(prefs)
+    /** Presents a guest claimed off a gift list on this phone, sent with the order that buys them. */
+    val heldGifts = HeldGifts(prefs, { reference.rules.account.claimHoldDays })
     val reminders = RemindersModel(client)
     val session = SessionModel(client, cart, saved, reminders) { settleReminder() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import com.netlet.marketplace.ui.Tab
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
@@ -2466,6 +2467,86 @@ class ShopScreensTest {
         compose.onAllNodesWithText(soldBy)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("stores.products")), timeoutMillis = 20_000)
         compose.onAllNodesWithText("Acme Home")[0].assertExists()
+    }
+
+    /**
+     * A list opened by its link, signed in: who the gift is from starts as the
+     * account's first name; a present with sizes asks which before it is
+     * claimed; a name carrying a phone number is refused under its box and
+     * nothing is claimed; a name the owner may see claims it.
+     */
+    private fun giftList(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "gift/3Uw_z-D7MEV5zRx9dULTA3MyjvZLZnm9") }
+        compose.waitUntilAtLeastOneExists(hasText("Noura's birthday"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Linen shirt"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onAllNodesWithText(app.t("gift.fromTitle"))[0].assertExists()
+        val nameBox = compose.onAllNodesWithContentDescription(app.t("gift.fromNameLabel"))[0]
+        nameBox.assertTextContains("Noura")
+        compose.onRoot().captureRoboImage("build/shots/133-gift-list-${language.code}.png")
+        // The shirt has sizes: a press before one is chosen asks which, and claims nothing.
+        swipeUntilComposed("Size M please")
+        compose.onAllNodesWithText(app.t("gift.claim"))[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("gift.chooseFirst")), timeoutMillis = 5_000)
+        assertTrue("nothing claimed", app.toastText == null)
+        // A name with a phone number in it is refused under its box, and nothing is claimed.
+        swipeBackUntilComposed(app.t("gift.fromNameLabel"))
+        compose.onAllNodesWithContentDescription(app.t("gift.fromNameLabel"))[0].performTextReplacement("Mona 99887766")
+        compose.onAllNodesWithText(app.t("gift.claim"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("wishlist.giverNameContact")), timeoutMillis = 5_000)
+        assertTrue("nothing claimed", app.toastText == null)
+        // A name the owner may see claims it, puts it in the bag and says so.
+        compose.onAllNodesWithContentDescription(app.t("gift.fromNameLabel"))[0].performTextReplacement("Uncle Salem")
+        compose.waitForIdle()
+        assertTrue("the refusal goes with the fix", compose.onAllNodesWithText(app.t("wishlist.giverNameContact")).fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithText(app.t("gift.claim"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("gift.yours"), substring = true), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/134-gift-claimed-${language.code}.png")
+    }
+
+    @Test fun giftListEn() = giftList(Language.EN)
+
+    @Test fun giftListAr() = giftList(Language.AR)
+
+    /**
+     * Finding a list signed out: two letters at least, said under the box; a
+     * name finds the list, which says a guest stays anonymous; a claim is
+     * remembered on the phone, to be sent with the order that buys it.
+     */
+    private fun giftLookup(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "gifts") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("gift.heading")), timeoutMillis = 20_000)
+        val box = compose.onAllNodesWithContentDescription(app.t("gift.lookupLabel"))[0]
+        box.performTextInput("N")
+        compose.onAllNodesWithText(app.t("gift.lookupSubmit"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("gift.lookupInvalid")), timeoutMillis = 5_000)
+        compose.onAllNodesWithContentDescription(app.t("gift.lookupLabel"))[0].performTextReplacement("Noura")
+        compose.onAllNodesWithText(app.t("gift.lookupSubmit"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Noura's birthday"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Wireless earbuds"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("gift.fromSignedOut"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/135-gift-lookup-${language.code}.png")
+        swipeUntilComposed("Wireless earbuds")
+        compose.onAllNodesWithText(app.t("gift.claim"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { app.heldGifts.holds("3Uw_z-D7MEV5zRx9dULTA3MyjvZLZnm9", "216") }
+    }
+
+    @Test fun giftLookupEn() = giftLookup(Language.EN)
+
+    @Test fun giftLookupAr() = giftLookup(Language.AR)
+
+    /** The Wishlists tab of Saved items and wishlists ends on the finder for somebody else's list. */
+    @Test fun theWishlistsTabFindsSomebodyElsesList() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "saved-wishlists") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("wish.publicGroup")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("gift.lookupSubmit"))
+        compose.onAllNodesWithText(app.t("gift.title"))[0].assertExists()
+        compose.onAllNodesWithContentDescription(app.t("gift.lookupLabel"))[0].assertExists()
     }
 
     @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")

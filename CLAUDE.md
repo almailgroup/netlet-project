@@ -16466,6 +16466,27 @@ load-test products, so `demo.commerce.store.json` was recorded with Acme's
 test products set aside and two reviews written for the length of the
 recording (`.scratch/android-store-record.sh`, which puts everything back).
 
+**Buying somebody a present off their wishlist is the iPhone's**
+(`ui/account/GiftScreens.kt`, the iPhone's `GiftLookupView`, `GiftFinder`
+and `GiftListView`; `/gifts` and `/gifts/<token>`, `AppLink.Gifts` and
+`Gift`; `GiftApi`, `model/GiftLists.kt`). The finder reads what was typed
+by `GiftLookup.read` (`giftLookup` and `normalisePhone` on
+`wishlist.test.ts`'s cases: a Kuwaiti number first, then a name of two to
+sixty letters) and ends Saved's Wishlists tab too, where `/saved?tab=wishlists`
+and `/account/wishlists` now land (`AppLink.Saved(wishlists)`, the
+`saved-wishlists` route). A list is its owner's name or "This list", each
+present with its state, and **"I will get this" claims and bags it in one
+press**, a present with sizes asking which first. Who it is from is one
+choice for the page while 0092 is in (`namesOpen`): the account's first
+name (`GiverName.suggested`) or anonymous, a name held to `giverNameProblem`
+and said under its box, which takes focus and claims nothing; a guest stays
+anonymous. **A guest's claim is kept on the phone** (`HeldGifts`,
+`netlet.giftClaims`, `claimHoldDays`, the last 50) and sent with the order
+(`PlaceOrder.giftClaims`), as the web's `giftClaims` and the iPhone's
+`HeldClaims` are; a claim made signed in can be let go
+(`wishlists.release`). The claim and release answers are Android's own
+recordings (`demo.wishlists.claim.json`, `.release.json`, void).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -905,6 +905,14 @@ class RecordingsDecodeTest {
     }
 
     /** How often a store's products were opened, its own and NetLet's across stores. */
+    @Test fun theGiftListRecordingsDecode() {
+        val list = decode(com.netlet.marketplace.net.GiftApi.byToken)!!
+        assertTrue("a list by its link", list.items.isNotEmpty() && list.namesOpen == true)
+        assertTrue("found by number", decode(com.netlet.marketplace.net.GiftApi.byPhone).isNotEmpty())
+        assertTrue("found by name", decode(com.netlet.marketplace.net.GiftApi.byName).isNotEmpty())
+        decode(com.netlet.marketplace.net.GiftApi.claim)
+    }
+
     @Test fun theProductViewsRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi
         val own = decode(desk.productViews)

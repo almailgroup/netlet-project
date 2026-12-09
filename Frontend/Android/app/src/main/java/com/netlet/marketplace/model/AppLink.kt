@@ -21,7 +21,8 @@ sealed class AppLink {
     data class Order(val reference: String) : AppLink()
     data object Returns : AppLink()
     data object Checkout : AppLink()
-    data object Saved : AppLink()
+    /** Saved items and wishlists, on the Wishlists tab for `?tab=wishlists` and `/account/wishlists`. */
+    data class Saved(val wishlists: Boolean = false) : AppLink()
     data object Addresses : AppLink()
     data object Notices : AppLink()
     data object Profile : AppLink()
@@ -53,6 +54,10 @@ sealed class AppLink {
     data object Stores : AppLink()
     /** One store's page (`/stores/<slug>`). */
     data class Store(val slug: String) : AppLink()
+    /** Finding somebody's wishlist by their number or name (`/gifts`). */
+    data object Gifts : AppLink()
+    /** One published list, opened by its link (`/gifts/<token>`). */
+    data class Gift(val token: String) : AppLink()
 
     companion object {
         /**
@@ -92,7 +97,7 @@ sealed class AppLink {
                     }
                 }
                 first == "search" -> Search(query["q"].orEmpty())
-                first == "saved" -> Saved
+                first == "saved" -> Saved(wishlists = query["tab"] == "wishlists")
                 first == "checkout" -> Checkout
                 first == "help" -> HelpCentre
                 first == "returns" -> ReturnsPolicy
@@ -102,6 +107,8 @@ sealed class AppLink {
                 first == "sell" -> Sell
                 first == "stores" && count == 1 -> Stores
                 first == "stores" && count == 2 -> Store(segments[1])
+                first == "gifts" && count == 1 -> Gifts
+                first == "gifts" && count == 2 -> Gift(segments[1])
                 first == "guides" && count == 1 -> Guides
                 first == "guides" && count == 2 -> Guide(segments[1])
                 first == "invoices" && count == 3 && segments[1] == "verify" -> VerifyInvoice(segments[2], query["code"].orEmpty())
@@ -124,7 +131,7 @@ sealed class AppLink {
             "preferences" -> Preferences
             "history" -> History
             "notifications" -> Notices
-            "wishlists" -> Saved
+            "wishlists" -> Saved(wishlists = true)
             "offers" -> PriceRequests
             "help" -> Help
             // NetLet points are the Wallet; a notice sent before still links to the old address.

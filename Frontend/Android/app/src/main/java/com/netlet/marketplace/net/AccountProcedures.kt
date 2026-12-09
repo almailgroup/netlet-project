@@ -48,7 +48,11 @@ object AccountApi {
         val pin: Pin? = null,
         /** The total the shopper was shown: a total that moved is refused for them to see (`order.totalMoved`). */
         val expectTotal: String? = null,
+        /** Presents claimed off a gift list on this phone while signed out, so the order marks them bought. */
+        val giftClaims: List<HeldGift>? = null,
     )
+
+    @Serializable data class HeldGift(val token: String, val productId: String)
 
     val me = Procedure.query("auth.me", User.serializer().nullable)
     val signupOptions = Procedure.query("auth.signupOptions", SignupOptions.serializer())
@@ -64,6 +68,22 @@ object AccountApi {
     val orders = Procedure.query("orders.list", OrderList.serializer(), OrderPage.serializer())
     val order = Procedure.query("orders.get", Reference.serializer(), OrderDetail.serializer().nullable)
     val placeOrder = Procedure.mutation("orders.place", PlaceOrder.serializer(), PlacedOrder.serializer())
+}
+
+/** Somebody else's published wishlist, as a giver sees it: found by number, name or link, a present claimed and let go. */
+object GiftApi {
+    @Serializable data class Token(val token: String)
+    @Serializable data class Phone(val phone: String)
+    @Serializable data class Name(val name: String)
+    /** [shownAs] is the name the owner is shown once it arrives; null (left out) stays anonymous. */
+    @Serializable data class Claim(val token: String, val productId: String, val shownAs: String? = null)
+    @Serializable data class Release(val token: String, val productId: String)
+
+    val byToken = Procedure.query("wishlists.byToken", Token.serializer(), com.netlet.marketplace.model.GiftList.serializer().nullable)
+    val byPhone = Procedure.query("wishlists.findByPhone", Phone.serializer(), ListSerializer(com.netlet.marketplace.model.GiftList.serializer()))
+    val byName = Procedure.query("wishlists.findByName", Name.serializer(), ListSerializer(com.netlet.marketplace.model.GiftList.serializer()))
+    val claim = Procedure.mutation("wishlists.claim", Claim.serializer(), JsonElement.serializer())
+    val release = Procedure.mutation("wishlists.release", Release.serializer(), JsonElement.serializer())
 }
 
 /** Saved items, the notices and the profile's details. */
