@@ -53,7 +53,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /** Kuwait's day today: a standing order's first delivery is a Kuwaiti day, whatever zone the phone is in. */
-private fun kuwaitToday(): LocalDate = LocalDate.now(ZoneOffset.ofHours(3))
+internal fun kuwaitToday(): LocalDate = LocalDate.now(ZoneOffset.ofHours(3))
 
 /**
  * Subscribe & Save — the web's `SubscribePanel`, the iPhone's: drawn where the
@@ -229,7 +229,7 @@ private fun FirstDeliveryPicker(daysAhead: Int, onDismiss: () -> Unit, onPick: (
 
 /** A choice among a few, the shop's chip: navy once chosen. */
 @Composable
-private fun Choice(label: String, chosen: Boolean, onClick: () -> Unit) {
+internal fun Choice(label: String, chosen: Boolean, onClick: () -> Unit) {
     Text(
         label,
         style = inter(14.sp, 600, if (chosen) androidx.compose.ui.graphics.Color.White else Brand.navy),

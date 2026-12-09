@@ -107,6 +107,7 @@ class Go(private val nav: NavHostController) {
     fun history() = nav.navigate("history")
     fun priceRequests() = nav.navigate("price-requests")
     fun subscriptions() = nav.navigate("subscriptions")
+    fun autoPurchases() = nav.navigate("auto-purchase")
     fun back() = nav.popBackStack()
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
@@ -116,7 +117,7 @@ class Go(private val nav: NavHostController) {
 val LocalGo = androidx.compose.runtime.staticCompositionLocalOf<Go?> { null }
 
 /** The account's own pages, under the Profile tab. */
-private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "frequent", "history", "price-requests", "subscriptions")
+private val ACCOUNT_PAGES = setOf("saved", "addresses", "notices", "profile-details", "wallet", "preferences", "returns", "help", "frequent", "history", "price-requests", "subscriptions", "auto-purchase")
 
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
@@ -160,6 +161,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("history") { com.netlet.marketplace.ui.account.HistoryScreen(go) }
                 composable("price-requests") { com.netlet.marketplace.ui.account.PriceRequestsScreen(go) }
                 composable("subscriptions") { com.netlet.marketplace.ui.account.SubscriptionsScreen(go) }
+                composable("auto-purchase") { com.netlet.marketplace.ui.account.AutoPurchasesScreen(go) }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
                     ProductScreen(go, entry.arguments?.getString("handle").orEmpty())

@@ -311,3 +311,102 @@ object SubscriptionsApi {
         }
 }
 
+
+/**
+ * Auto purchase (`autoPurchase.*`), the iPhone's procedures: a shopper's plans,
+ * a new one, a product into one they have, and a change to a plan or an item —
+ * the last two the server's discriminated unions, built by hand.
+ */
+object AutoPurchaseApi {
+    @Serializable
+    data class Item(
+        val variantId: Int,
+        val quantity: Int,
+        /** The price of one the page showed: one that moved since is refused (`auto.priceMoved`). */
+        val expectPrice: String? = null,
+    )
+
+    @Serializable
+    data class Create(
+        val name: String? = null,
+        @kotlinx.serialization.SerialName("repeat") val cadence: String,
+        val day: String,
+        val hour: Int,
+        /** Null takes the account's default address. */
+        val addressId: Int? = null,
+        val items: List<Item>,
+    )
+
+    @Serializable
+    data class Add(val planId: Int, val variantId: Int, val quantity: Int, val expectPrice: String? = null)
+
+    val mine = Procedure.query("autoPurchase.mine", com.netlet.marketplace.model.AutoPlans.serializer())
+    val create = Procedure.mutation("autoPurchase.create", Create.serializer(), com.netlet.marketplace.model.CreatedAutoPurchase.serializer())
+    val add = Procedure.mutation("autoPurchase.add", Add.serializer(), com.netlet.marketplace.model.AddedToAutoPurchase.serializer())
+    val change = Procedure.mutation("autoPurchase.change", kotlinx.serialization.json.JsonObject.serializer(), JsonElement.serializer())
+    val changeItem = Procedure.mutation("autoPurchase.changeItem", kotlinx.serialization.json.JsonObject.serializer(), JsonElement.serializer())
+    val defaults = Procedure.query("customer.defaults.get", com.netlet.marketplace.model.CustomerDefaults.serializer())
+
+    /** A change to a plan as the server reads it: `{ id, change: { action, … } }`. */
+    sealed interface PlanChange {
+        data object Pause : PlanChange
+        data object Resume : PlanChange
+        data object Skip : PlanChange
+        data object Delete : PlanChange
+        /** Null clears the name, sent as null. */
+        data class Rename(val name: String?) : PlanChange
+        data class Address(val addressId: Int) : PlanChange
+        data class Schedule(val cadence: String, val day: String, val hour: Int) : PlanChange
+    }
+
+    /** A change to one item of a plan. */
+    sealed interface ItemChange {
+        data class Quantity(val quantity: Int) : ItemChange
+        /** The price the page showed, so one that moved again is not agreed to. */
+        data class AcceptPrice(val price: String) : ItemChange
+        data object Remove : ItemChange
+    }
+
+    fun planInput(id: Int, change: PlanChange): kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.buildJsonObject {
+        put("id", kotlinx.serialization.json.JsonPrimitive(id))
+        put("change", kotlinx.serialization.json.buildJsonObject {
+            when (change) {
+                PlanChange.Pause -> put("action", kotlinx.serialization.json.JsonPrimitive("pause"))
+                PlanChange.Resume -> put("action", kotlinx.serialization.json.JsonPrimitive("resume"))
+                PlanChange.Skip -> put("action", kotlinx.serialization.json.JsonPrimitive("skip"))
+                PlanChange.Delete -> put("action", kotlinx.serialization.json.JsonPrimitive("delete"))
+                is PlanChange.Rename -> {
+                    put("action", kotlinx.serialization.json.JsonPrimitive("rename"))
+                    put("name", change.name?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+                }
+                is PlanChange.Address -> {
+                    put("action", kotlinx.serialization.json.JsonPrimitive("address"))
+                    put("addressId", kotlinx.serialization.json.JsonPrimitive(change.addressId))
+                }
+                is PlanChange.Schedule -> {
+                    put("action", kotlinx.serialization.json.JsonPrimitive("schedule"))
+                    put("repeat", kotlinx.serialization.json.JsonPrimitive(change.cadence))
+                    put("day", kotlinx.serialization.json.JsonPrimitive(change.day))
+                    put("hour", kotlinx.serialization.json.JsonPrimitive(change.hour))
+                }
+            }
+        })
+    }
+
+    fun itemInput(id: Int, change: ItemChange): kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.buildJsonObject {
+        put("id", kotlinx.serialization.json.JsonPrimitive(id))
+        put("change", kotlinx.serialization.json.buildJsonObject {
+            when (change) {
+                is ItemChange.Quantity -> {
+                    put("action", kotlinx.serialization.json.JsonPrimitive("quantity"))
+                    put("quantity", kotlinx.serialization.json.JsonPrimitive(change.quantity))
+                }
+                is ItemChange.AcceptPrice -> {
+                    put("action", kotlinx.serialization.json.JsonPrimitive("acceptPrice"))
+                    put("price", kotlinx.serialization.json.JsonPrimitive(change.price))
+                }
+                ItemChange.Remove -> put("action", kotlinx.serialization.json.JsonPrimitive("remove"))
+            }
+        })
+    }
+}

@@ -1781,6 +1781,20 @@ whole `pnpm test`, `pnpm build` and `pnpm smoke` before it was pushed to
 `main`, and each fix carries a test that fails without it. No migrations:
 those wait for the owner.
 
+212. **NetLet for Android: Auto purchase.** A product that can be bought
+    has the panel the website and the iPhone draw: a new plan or one the
+    shopper has, the day, the hour on Kuwait's clock, the repeat, the
+    address (the account's default first) and a name, the way to pay said
+    and never asked; a schedule that is too soon or too far, or a name over
+    80, is said with the press and nothing is sent. Profile → Auto purchase
+    lists each plan with its items (an amount changed, a risen price
+    accepted as shown, an item taken off after a question), its last runs
+    with their orders, and pause, skip, resume, a new time, another address
+    and Delete behind its question. The schedule rules are tested on the
+    shared rule's own cases, the iPhone's recordings decode, what is sent
+    is checked word for word, and the screens are drawn in both languages
+    (175 Android tests pass).
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

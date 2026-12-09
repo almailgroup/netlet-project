@@ -15386,6 +15386,26 @@ who has one. A change is the server's discriminated union, built by hand
 (`.scratch/android-subscribe-record.mjs`, everything put back after), not
 written by hand.
 
+**Auto purchase is the web's** (`ui/product/AutoPurchasePanel.kt`,
+`ui/account/AutoPurchasesScreen.kt`, `AutoPurchaseApi`,
+`model/AutoPurchase.kt`): under Add to cart while the option can be bought
+and is not a pre-order and the `autoPurchase` switch is on — the account's
+way to pay said and never asked, and once opened a new plan or one the
+shopper has, the day on the phone's calendar (today to `maxAutoAheadDays`),
+the hour from a menu written on Kuwait's clock, the repeat, the address (the
+account's default first, `customer.defaults.get`) and a name, each problem
+said with the press (`AutoSchedule.problem` and `nameProblem`, the shared
+rule's own cases in `AutoScheduleTest`). The account's page is each plan:
+when it runs next, the address, the way to pay, why it is paused, every
+item with its price now against the price agreed and why the next run would
+leave it out, the last runs with their orders, and pause, skip, resume, a
+new time, another address and Delete behind its question; an item's amount,
+accepting a risen price as shown, and taking it off after a question. Its
+row is there while the switch is on, or for somebody who still has a plan.
+A change is the server's discriminated union, built by hand (`planInput`,
+`itemInput`), a cleared name sent as null. It reads the iPhone's
+recordings, which were made off a local server.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -44,6 +44,9 @@ object Brand {
     val starEmpty = Color(0xFFE2E5EA)
     val tileField = Color(0xFFEEF1F6)
     val tabPill = Color(0xFFE9ECF1)
+    /** A pale green under a state that is on, and the brand's pale orange under one waiting (the iPhone's `successFill`, `accentWash`). */
+    val successFill = Color(0xFFE3EFE4)
+    val accentWash = Color(0xFFFDF3EE)
 }
 
 /** Inter, the website's face, from the iPhone app's variable file. */

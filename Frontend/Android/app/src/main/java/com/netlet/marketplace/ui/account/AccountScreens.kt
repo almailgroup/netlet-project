@@ -117,11 +117,14 @@ private fun AccountHome(go: Go) {
         // Price requests is a row only for somebody who has one: for anybody else it opens an empty page.
         var priceRequests by remember { mutableStateOf(0) }
         var standingOrders by remember { mutableStateOf(0) }
+        // Auto purchase is a row while NetLet offers it, and for somebody who still has a plan after it stops.
+        var autoPlans by remember { mutableStateOf(0) }
         LaunchedEffect(user.id) {
             unread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.unread) }.getOrDefault(0)
             supportUnread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.supportUnread) }.getOrDefault(0)
             priceRequests = runCatching { app.client.call(com.netlet.marketplace.net.OffersApi.list).size }.getOrDefault(0)
             standingOrders = runCatching { app.client.call(com.netlet.marketplace.net.SubscriptionsApi.mine).size }.getOrDefault(0)
+            if (!app.isOn("autoPurchase")) autoPlans = runCatching { app.client.call(com.netlet.marketplace.net.AutoPurchaseApi.mine).plans.size }.getOrDefault(0)
         }
         Column(Panel) {
             AccountRow(app.t("account.myOrders")) { go.orders() }
@@ -130,6 +133,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("frequent.section")) { go.frequent() }
             if (priceRequests > 0) AccountRow(app.t("offers.mine")) { go.priceRequests() }
             if (standingOrders > 0) AccountRow(app.t("subscriptions.section")) { go.subscriptions() }
+            if (app.isOn("autoPurchase") || autoPlans > 0) AccountRow(app.t("auto.section")) { go.autoPurchases() }
             AccountRow(app.t("account.wallet")) { go.wallet() }
             AccountRow(app.t("notices.title"), count = unread.takeIf { it > 0 }?.let { app.t("notices.unread", "count" to it) }) { go.notices() }
             AccountRow(app.t("address.book")) { go.addresses() }

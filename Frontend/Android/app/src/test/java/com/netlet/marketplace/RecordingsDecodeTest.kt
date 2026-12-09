@@ -187,6 +187,55 @@ class RecordingsDecodeTest {
         assertEquals("""{"id":2,"change":{"action":"acceptPrice","price":"27.900"}}""", com.netlet.marketplace.net.SubscriptionsApi.changeInput(2, "acceptPrice", "27.900").toString())
     }
 
+    /** A weekly plan whose second run left the eggs out at a higher price, and a paused one-off, recorded off a local server. */
+    @Test fun theAutoPurchaseRecordingsDecode() {
+        val mine = decode(com.netlet.marketplace.net.AutoPurchaseApi.mine)
+        assertTrue(mine.ready)
+        assertEquals("cod", mine.payment)
+        assertEquals(2, mine.plans.size)
+        val weekly = mine.plans.first { it.cadence == "weekly" }
+        assertEquals("Weekly groceries", weekly.name)
+        assertEquals("active", weekly.status)
+        assertEquals(9, weekly.runHour)
+        assertTrue(weekly.nextRunAt != null)
+        assertEquals(3, weekly.items.size)
+        val eggs = weekly.items.first { it.leftOut != null }
+        assertEquals("priceRose", eggs.leftOut)
+        assertTrue(eggs.priceNow!! > eggs.priceCeiling)
+        assertTrue(weekly.runs.any { it.outcome == "partial" && it.skipped.firstOrNull()?.reason == "priceRose" && it.orderReference != null })
+        assertEquals("بيض بلدي ٣٠ حبة", weekly.leftOutTitle(weekly.runs.first().skipped.first(), arabic = true))
+        val once = mine.plans.first { it.cadence == "once" }
+        assertEquals(null, once.name)
+        assertEquals("paused", once.status)
+        assertEquals("byShopper", once.pausedReason)
+        assertEquals("تمر مجدول ١ كغ", once.items.first().shownTitle(arabic = true))
+        assertTrue(decode(com.netlet.marketplace.net.AutoPurchaseApi.create).id > 0)
+        assertTrue(decode(com.netlet.marketplace.net.AutoPurchaseApi.add).added)
+        assertEquals(8, decode(com.netlet.marketplace.net.AutoPurchaseApi.defaults).addressId)
+    }
+
+    /** A change goes as the server's discriminated union: the repeat under its server name, a cleared name as null. */
+    @Test fun anAutoPurchaseChangeIsSentAsTheServerReadsIt() {
+        val api = com.netlet.marketplace.net.AutoPurchaseApi
+        fun body(request: com.netlet.marketplace.net.HttpRequest) = kotlinx.serialization.json.Json.parseToJsonElement(request.body!!).toString()
+        assertEquals(
+            """{"json":{"id":4,"change":{"action":"schedule","repeat":"weekly","day":"2026-12-17","hour":8}}}""",
+            body(client.request(api.change, api.planInput(4, com.netlet.marketplace.net.AutoPurchaseApi.PlanChange.Schedule("weekly", "2026-12-17", 8)))),
+        )
+        assertEquals(
+            """{"json":{"id":4,"change":{"action":"rename","name":null}}}""",
+            body(client.request(api.change, api.planInput(4, com.netlet.marketplace.net.AutoPurchaseApi.PlanChange.Rename(null)))),
+        )
+        assertEquals(
+            """{"json":{"id":9,"change":{"action":"acceptPrice","price":"2.250"}}}""",
+            body(client.request(api.changeItem, api.itemInput(9, com.netlet.marketplace.net.AutoPurchaseApi.ItemChange.AcceptPrice("2.250")))),
+        )
+        val made = body(client.request(api.create, com.netlet.marketplace.net.AutoPurchaseApi.Create(cadence = "monthly", day = "2026-12-31", hour = 9, addressId = 2, items = listOf(com.netlet.marketplace.net.AutoPurchaseApi.Item(35, 1, "0.450")))))
+        assertTrue(made, made.contains("\"repeat\":\"monthly\""))
+        assertTrue(made, !made.contains("cadence"))
+        assertTrue("no name is left out, the server's way to have none", !made.contains("\"name\""))
+    }
+
     @Test fun thePriceRequestRecordingsDecode() {
         val asked = decode(com.netlet.marketplace.net.OffersApi.list)
         assertTrue(asked.isNotEmpty())

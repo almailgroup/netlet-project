@@ -81,6 +81,11 @@ data class AccountRules(
     val maxOfferNote: Int = 400,
     /** How often a standing order may come, in weeks (`SUBSCRIPTION_INTERVALS`). */
     val subscriptionIntervals: List<Int> = listOf(1, 2, 4, 8),
+    /** Auto purchase's repeats and limits (`Shared/commerce/autoPurchase.ts`). */
+    val autoRepeats: List<String> = listOf("once", "daily", "weekly", "biweekly", "monthly"),
+    val maxAutoQuantity: Int = 20,
+    val maxAutoAheadDays: Int = 90,
+    val autoNameMax: Int = 80,
 )
 
 @Serializable

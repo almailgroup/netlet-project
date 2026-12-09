@@ -188,6 +188,9 @@ private fun ProductBody(go: Go, product: Product) {
                 if (chosen.preorder == null && product.subscription != null && app.isOn("subscriptions")) {
                     SubscribePanel(product, chosen, line?.quantity ?: quantity)
                 }
+                if (chosen.preorder == null && app.isOn("autoPurchase")) {
+                    AutoPurchasePanel(product, chosen, line?.quantity ?: quantity)
+                }
                 PriceRequestPanel(chosen)
             }
             // Nothing of it can be bought: the one action is to be told when it can.

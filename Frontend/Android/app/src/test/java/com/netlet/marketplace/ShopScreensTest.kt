@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import com.netlet.marketplace.ui.Tab
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -266,6 +267,52 @@ class ShopScreensTest {
         swipeUntilNearTop(app.t("subscribe.confirm"))
         compose.onNodeWithText(app.t("subscribe.confirm")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         val done = app.t("subscribe.done", "date" to "").substringBefore("  ").trim().take(12)
+        compose.waitUntilAtLeastOneExists(hasText(done, substring = true), timeoutMillis = 10_000)
+    }
+
+    /** Auto purchase: a weekly plan whose eggs were left out at a higher price, and a paused one-off. */
+    @Test fun autoPurchasesEn() = shoot("39-auto-purchase", Language.EN, "auto-purchase", "auto.why.priceRose")
+
+    @Test fun autoPurchasesAr() = shoot("39-auto-purchase", Language.AR, "auto-purchase", "auto.why.priceRose")
+
+    /** Delete asks first, and Cancel keeps the plan. */
+    @Test fun deletingAnAutoPurchaseAsksFirst() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "auto-purchase") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auto.why.priceRose")), timeoutMillis = 20_000)
+        val delete = compose.onAllNodes(hasText(app.t("auto.delete")))
+        swipeUntilNearTop(app.t("auto.estimate", "total" to app.price(com.netlet.marketplace.core.Money(4_500))))
+        delete[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auto.deleteBody")), timeoutMillis = 5_000)
+        compose.onNodeWithText(app.t("common.cancel")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilDoesNotExist(hasText(app.t("auto.deleteBody")), timeoutMillis = 5_000)
+    }
+
+    /** Setting one up from a product: a name over the limit is said under its box with the press and nothing is sent; fixed, it is made. */
+    @Test fun settingUpAnAutoPurchaseEn() = settingUpAnAutoPurchase(Language.EN)
+
+    @Test fun settingUpAnAutoPurchaseAr() = settingUpAnAutoPurchase(Language.AR)
+
+    private fun settingUpAnAutoPurchase(language: Language) {
+        val app = model(language, variant = "automatic")
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auto.setUp")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("auto.setUp"))
+        compose.onNodeWithText(app.t("auto.setUp")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auto.deliverTo")), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auto.newPlan")), timeoutMillis = 10_000)
+        swipeUntilNearTop(app.t("auto.addTo"))
+        compose.onRoot().captureRoboImage("build/shots/40-auto-setup-${language.code}.png")
+        val boxes = compose.onAllNodes(hasSetTextAction())
+        val name = boxes[boxes.fetchSemanticsNodes().size - 1]
+        name.performTextInput("x".repeat(81))
+        swipeUntilNearTop(app.t("auto.create"))
+        compose.onNodeWithText(app.t("auto.create")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auto.nameTooLong")), timeoutMillis = 5_000)
+        name.performTextReplacement("Weekly earbuds")
+        compose.waitUntilDoesNotExist(hasText(app.t("auto.nameTooLong")), timeoutMillis = 5_000)
+        compose.onNodeWithText(app.t("auto.create")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val done = app.t("auto.done", "when" to "").trim().take(10)
         compose.waitUntilAtLeastOneExists(hasText(done, substring = true), timeoutMillis = 10_000)
     }
 
