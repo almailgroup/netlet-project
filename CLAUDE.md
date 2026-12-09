@@ -16603,6 +16603,18 @@ answers were recorded off the local server as a guest
 (`demo.commerce.cart.setDestination.full.json`,
 `demo.offers.openOn.full.json`, `demo.offers.mine.full.json`).
 
+**The cart's total and Checkout float over the tab bar while the page's own
+Checkout is out of reach** (`CheckoutBar` in `ui/cart/CartScreen.kt`, the
+iPhone's footer): whether any of the page's button is under the tab bar or
+below the screen is read from its foot in the window
+(`onGloballyPositioned`, against the page's height less `TAB_BAR_ROOM` and
+the system's bar) and kept as the flip alone, so a scroll draws nothing
+again. The bar is the total, what the bag saves and Checkout, solid on the
+page's ground and reaching down behind the tab bar, so nothing scrolling
+shows through; it goes while a keyboard is up, and while it is up the
+page's own Checkout is out of TalkBack's reach (`clearAndSetSemantics`), the
+bar's being the one read.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

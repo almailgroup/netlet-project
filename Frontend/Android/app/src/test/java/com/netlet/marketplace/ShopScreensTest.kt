@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
@@ -2689,6 +2690,34 @@ class ShopScreensTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("storeDelivery.typeHeading")).fetchSemanticsNodes().isEmpty() }
         // The day chosen is said under the store's lines.
         compose.waitUntilAtLeastOneExists(hasText(slot), timeoutMillis = 5_000)
+    }
+
+    /**
+     * The total and Checkout float over the tab bar while the page's own
+     * Checkout is out of reach, and go once it is in view — scrolled to, the
+     * page's button is the one pressed and read.
+     */
+    @Test fun checkoutBarEn() = checkoutBar(Language.EN)
+
+    @Test fun checkoutBarAr() = checkoutBar(Language.AR)
+
+    private fun checkoutBar(language: Language) {
+        val app = model(language, withBag = true, variant = "full")
+        compose.setContent { NetLetApp(app, "cart") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.change")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("cart-checkout-bar"), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.price(com.netlet.marketplace.core.Money(36_000)))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/146-cart-checkout-bar-${language.code}.png")
+        var swipes = 0
+        while (compose.onAllNodes(hasTestTag("cart-checkout-bar")).fetchSemanticsNodes().isNotEmpty() && swipes < 12) {
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.4f) }
+            compose.waitForIdle()
+            swipes++
+        }
+        assertEquals("the bar goes once the page's own Checkout is in view", 0, compose.onAllNodes(hasTestTag("cart-checkout-bar")).fetchSemanticsNodes().size)
+        compose.onAllNodesWithText(app.t("cart.checkoutCount", "count" to 5))[0].assertIsDisplayed()
     }
 
     /**

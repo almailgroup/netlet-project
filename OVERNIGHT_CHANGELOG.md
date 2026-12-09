@@ -2281,6 +2281,15 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 275 — Android: the cart's total and Checkout always in reach
+
+- **While the cart's own Checkout button is off the screen or under the tab
+  bar, a bar sits just above the tab bar** with the total, what the bag
+  saves, and Checkout, as on the iPhone. It goes once the page's own
+  Checkout scrolls into view, and while the keyboard is up.
+- A test checks the bar is there at the top of a two-store bag and gone once
+  Checkout is in view, in both languages.
+
 ### 274 — Android: where one item goes, and a better price for it
 
 - **Each item's "⋯" menu in the cart now has "Where it goes"** for somebody

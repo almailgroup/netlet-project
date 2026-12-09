@@ -1,5 +1,13 @@
 package com.netlet.marketplace.ui.cart
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,12 +86,23 @@ import kotlinx.coroutines.launch
  * Each line has its menu (save for later, move to a wishlist, share, view,
  * remove), and nothing leaves the bag without being asked first.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CartScreen(go: Go) {
     val app = LocalApp.current
     val model = app.cart
     val cart = model.cart
     val scope = rememberCoroutineScope()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Whether any of the page's own Checkout is under the tab bar or below the
+    // screen — its foot, so the bar leaves only once the whole button is in
+    // view. Kept as the flip alone, so a scroll draws nothing again.
+    var pageHeight by remember { mutableStateOf(0f) }
+    var checkoutBelow by remember { mutableStateOf(false) }
+    val tabBarTop = with(density) { (TAB_BAR_ROOM + androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp()).toPx() }
+    val keyboardUp = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+    val footerShown = cart != null && !cart.isEmpty && checkoutBelow && !keyboardUp
+    Box(Modifier.fillMaxSize().onGloballyPositioned { pageHeight = it.size.height.toFloat() }) {
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = TAB_BAR_ROOM),
@@ -111,13 +130,62 @@ fun CartScreen(go: Go) {
                 Text(app.t("cart.checkoutNote"), style = inter(13.sp, 400, Brand.body))
                 // Checkout's words are navy on the brand orange (4.65:1), the shop's rule.
                 Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Brand.orange).clickable(enabled = !model.syncing) { go.checkout() }
+                    Modifier.fillMaxWidth().onGloballyPositioned { button ->
+                        val foot = button.positionInRoot().y + button.size.height
+                        val below = pageHeight > 0f && foot > pageHeight - tabBarTop
+                        if (below != checkoutBelow) checkoutBelow = below
+                    }
+                        // While the bar stands in for it, the bar's is the one TalkBack reads.
+                        .then(if (footerShown) Modifier.clearAndSetSemantics {} else Modifier)
+                        .clip(RoundedCornerShape(50)).background(Brand.orange).clickable(enabled = !model.syncing) { go.checkout() }
                         .semantics { role = Role.Button }.padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.navy)) }
                 SavedForLaterRow(go)
             }
         }
+    }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = footerShown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 3 },
+            exit = androidx.compose.animation.fadeOut(),
+        ) { cart?.let { CheckoutBar(it, model.syncing) { go.checkout() } } }
+    }
+}
+
+/**
+ * The total and Checkout over the tab bar while the page's own Checkout is out
+ * of reach (the iPhone's footer): solid, and reaching down behind the tab bar
+ * so nothing scrolling shows through between them.
+ */
+@Composable
+private fun CheckoutBar(cart: Cart, syncing: Boolean, onCheckout: () -> Unit) {
+    val app = LocalApp.current
+    val saved = cart.savings
+    Column(
+        Modifier.fillMaxWidth().shadow(6.dp).background(Brand.ground)
+            .border(androidx.compose.foundation.BorderStroke(0.5.dp, Brand.cardLine), androidx.compose.ui.graphics.RectangleShape),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).testTag("cart-checkout-bar"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f).alpha(if (syncing) 0.5f else 1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(app.t("cart.total"), style = inter(12.sp, 400, Brand.ink))
+                Text(app.price(cart.total), style = inter(17.sp, 800, Brand.navy), maxLines = 1)
+                if (saved.fils > 0) Text(app.t("ios.cart.savingShort", "amount" to app.price(saved)), style = inter(11.sp, 700, Brand.success), maxLines = 1)
+            }
+            // Navy on the brand orange (4.65:1), the shop's rule.
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Brand.orange).clickable(enabled = !syncing, onClick = onCheckout)
+                    .semantics { role = Role.Button }.padding(horizontal = 22.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(15.sp, 700, Brand.navy)) }
+        }
+        // Under the floating tab bar: the bar's height, its gap and the system's own bar.
+        Spacer(Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp))
     }
 }
 
