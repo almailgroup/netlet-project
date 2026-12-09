@@ -5,7 +5,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
@@ -2603,6 +2605,84 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.entryNote")), timeoutMillis = 20_000)
         compose.onAllNodesWithContentDescription(app.t("refurbished.entryNote"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.note")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * The cart drawn by store: where the order goes, Acme Home's delivery with the way to free
+     * delivery, Gadget Hub's free, and Saved for later under Checkout. Nothing leaves the bag
+     * without being asked: the bin at one and Remove in a line's menu each ask, and Cancel keeps it.
+     */
+    @Test fun cartByStoreEn() = cartByStore(Language.EN)
+
+    @Test fun cartByStoreAr() = cartByStore(Language.AR)
+
+    private fun cartByStore(language: Language) {
+        val app = model(language, withBag = true, variant = "full")
+        compose.setContent { NetLetApp(app, "cart") }
+        val toFree = app.t("cart.storeToFree", "amount" to app.price(com.netlet.marketplace.core.Money(10_500)))
+        compose.waitUntilAtLeastOneExists(hasText(toFree), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("cart.storeDeliveryFree"))[0].assertExists()
+        // Where the order goes: the address in use, read from the account's book.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.change")), timeoutMillis = 10_000)
+        val cushion = app.cart.cart!!.items.first { it.productHandle == "cushion-set" }.title(language)
+        compose.onAllNodesWithText(cushion)[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/141-cart-by-store-${language.code}.png")
+        // The cushion set is one: its minus is a bin, and it asks first. Cancel keeps it.
+        compose.onAllNodesWithContentDescription(app.t("cart.removeFromCart"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.cartTitle")), timeoutMillis = 5_000)
+        compose.onNodeWithText(app.t("common.cancel")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("remove.cartTitle")).fetchSemanticsNodes().isEmpty() }
+        assertEquals(2, app.cart.cart!!.items.size)
+        // The line's menu: save for later, share and remove — no View product, the photo and name open it.
+        compose.onNodeWithContentDescription(app.t("cart.lineMenu", "name" to cushion)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.saveForLater")), timeoutMillis = 5_000)
+        compose.onAllNodesWithText(app.t("cart.shareItem"))[0].assertExists()
+        assertEquals(0, compose.onAllNodesWithText(app.t("quick.viewFull")).fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/142-cart-line-menu-${language.code}.png")
+        // Remove from cart asks too.
+        compose.onNodeWithText(app.t("cart.removeFromCart")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.cartTitle")), timeoutMillis = 5_000)
+        compose.onNodeWithText(app.t("common.cancel")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("remove.cartTitle")).fetchSemanticsNodes().isEmpty() }
+        assertEquals(2, app.cart.cart!!.items.size)
+        // Saved for later, under Checkout: the account's hearts, read back by id.
+        swipeUntilComposed(app.t("cart.savedTitle"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.moveToCart")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("product.chooseOption"))[0].assertExists()
+    }
+
+    /**
+     * A card's photo stepper at one: its minus is a bin, and it asks before the line leaves the bag.
+     * It took the last one out at once, with no question. Cancel keeps it.
+     */
+    @Test fun aCardsMinusAtOneAsksFirst() {
+        val app = model(Language.EN, withBag = true, variant = "full")
+        val nine = com.netlet.marketplace.core.Money(9_500)
+        val product = com.netlet.marketplace.model.Product(
+            id = "7", handle = "cushion-set", title = "Cushion set",
+            priceRange = com.netlet.marketplace.model.PriceRange(nine, nine),
+            variants = listOf(com.netlet.marketplace.model.ProductVariant(id = "8", title = "Default", price = nine, availableForSale = true, maxQuantity = 48)),
+        )
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.netlet.marketplace.app.LocalApp provides app) {
+                androidx.compose.runtime.LaunchedEffect(Unit) { app.cart.restore() }
+                com.netlet.marketplace.ui.components.ProductCard(product, androidx.compose.ui.Modifier.width(180.dp)) {}
+            }
+        }
+        val face = app.t("card.changeQuantity", "count" to 1, "name" to "Cushion set")
+        compose.waitUntilAtLeastOneExists(hasContentDescription(face), timeoutMillis = 20_000)
+        compose.onNodeWithContentDescription(face).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("cart.removeFromCart")), timeoutMillis = 5_000)
+        compose.onNodeWithContentDescription(app.t("cart.removeFromCart")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.cartTitle")), timeoutMillis = 5_000)
+        assertEquals("the line is still in the bag while the question is up", 1, app.cart.quantityOf("8"))
+        compose.onNodeWithText(app.t("common.cancel")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("remove.cartTitle")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        assertEquals("Cancel keeps the line", 1, app.cart.quantityOf("8"))
     }
 
     /**

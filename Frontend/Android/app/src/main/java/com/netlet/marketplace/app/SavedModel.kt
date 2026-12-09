@@ -79,6 +79,12 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
         runCatching { client.call(WishApi.wishedIds).toSet() }.getOrNull()?.let { wished = it }
     }
 
+    /** Into Saved, if it is not there already: whether it is there now. */
+    suspend fun save(productId: String): Boolean = productId in ids || toggle(productId)
+
+    /** Out of Saved, if it is there: whether it is out now. */
+    suspend fun unsave(productId: String): Boolean = productId !in ids || toggle(productId)
+
     /** Saves or unsaves, drawn at once and put back if the server refuses. */
     suspend fun toggle(productId: String): Boolean {
         val was = ids

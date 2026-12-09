@@ -182,11 +182,22 @@ fun HeartGlyph(filled: Boolean, size: Dp = 18.dp, color: Color = Brand.deals, ou
 
 /** The toast: NetLet's white card with navy words, at the top under the header. */
 @Composable
-fun ToastCard(text: String, modifier: Modifier = Modifier) {
-    Box(
+fun ToastCard(text: String, modifier: Modifier = Modifier, undo: (() -> Unit)? = null) {
+    val app = LocalApp.current
+    androidx.compose.foundation.layout.Row(
         modifier.shadow(8.dp, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
             .background(Brand.surface)
-            .semantics { liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-    ) { Text(text, style = inter(14.sp, 600, Brand.navy)) }
+            .padding(start = 18.dp, end = if (undo != null) 6.dp else 18.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = inter(14.sp, 600, Brand.navy), modifier = Modifier.weight(1f, fill = false).padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        // Undo, after a move that can be taken back: the site's navy pill.
+        undo?.let {
+            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+            Box(
+                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Brand.navy)
+                    .clickable(onClick = it).semantics { role = Role.Button }.padding(horizontal = 14.dp, vertical = 8.dp),
+            ) { Text(app.t("cart.undo"), style = inter(13.sp, 700, Color.White)) }
+        }
+    }
 }

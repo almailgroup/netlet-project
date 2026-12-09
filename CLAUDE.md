@@ -16541,6 +16541,28 @@ window of its own**: its focus is cleared by the `LocalFocusManager` read
 inside it, never the page's, and a test pictures it with
 `captureScreenRoboImage` once a second window may be up.
 
+**The cart is the iPhone's** (`ui/cart/CartScreen.kt` and `CartParts.kt`,
+the iPhone's `CartView` and `CartParts`): where the order goes as its first
+card (`DeliveryAddressCard`: the address in use with its name, number and
+area, Change opening the book, a guest offered the sign-in), each store's
+lines under "Sold by" (`BagGroup.groups`, the web's `bagGroups`, regular
+parcels before fast) with the store's delivery at the card's foot — the fee
+or Free in green, and while a threshold is left, how much more and a bar
+(`BagGroup.freeProgress`, the server's own figures) — the summary with what
+the bag saves (`Cart.savings`, figures each line already shows, only added
+up), Checkout, and Saved for later under it (`SavedForLaterRow`, the hearts
+newest first less what is in the bag, read by id). **Where the order goes is
+one model, `DeliveryModel`**, which checkout reads too: the address chosen
+last on this phone (`netlet.lastAddress`, the key checkout kept) else the
+book's first, forgotten with the book at sign-out. Each line's "⋯"
+(`LineMenu`) is Save for later — into Saved first and out of the bag only
+once it is there, with Undo on the toast for a plain line (`AppModel.toast`'s
+`undo`) — Move to wishlist (the heart's second question), Share and Remove;
+no View product, on the owner's word. **Nothing leaves the bag without
+asking** (`RemoveFromCartQuestion`): the `Stepper`'s minus at one is a bin
+where it is a bag line (`binAtOne`), on the cart, the product page and the
+card's photo stepper, which before this took the last one out at once.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

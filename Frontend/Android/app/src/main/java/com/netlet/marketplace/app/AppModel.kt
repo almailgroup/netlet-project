@@ -40,6 +40,8 @@ class AppModel(
     val cart = CartModel(client, prefs, scope)
     val home = HomeModel(client, reference.occasions)
     val saved = SavedModel(client, prefs)
+    /** Where the order goes: the address book and the address in use, the cart's and checkout's one rule. */
+    val delivery = DeliveryModel(client, prefs)
     /** What this phone opened lately: Previously viewed and the browsing history. */
     val viewed = ViewedModel(prefs)
     /** Presents a guest claimed off a gift list on this phone, sent with the order that buys them. */
@@ -134,12 +136,28 @@ class AppModel(
         private set
     private var toastJob: kotlinx.coroutines.Job? = null
 
-    fun toast(text: String) {
+    /** The toast's one action, where it has one: Undo, after a move that can be taken back. */
+    var toastUndo by mutableStateOf<(() -> Unit)?>(null)
+        private set
+
+    /** Undo pressed: the toast goes and its action runs, once. */
+    fun undoToast() {
+        val undo = toastUndo ?: return
+        toastJob?.cancel()
+        toastText = null
+        toastUndo = null
+        undo()
+    }
+
+    fun toast(text: String, undo: (() -> Unit)? = null) {
         toastJob?.cancel()
         toastText = text
+        toastUndo = undo
         toastJob = scope.launch {
-            kotlinx.coroutines.delay(TOAST_MS)
+            // A toast with Undo stays long enough to press it.
+            kotlinx.coroutines.delay(if (undo != null) TOAST_MS * 2 else TOAST_MS)
             toastText = null
+            toastUndo = null
         }
     }
 

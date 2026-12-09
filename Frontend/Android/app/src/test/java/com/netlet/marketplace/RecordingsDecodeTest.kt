@@ -904,8 +904,29 @@ class RecordingsDecodeTest {
         decode(desk.saveBundle, "demo.inventory.bundles.save.json")
     }
 
-    /** How often a store's products were opened, its own and NetLet's across stores. */
-    /** The brands are counted by the app's own reading of a product's Brand row, as the server counts them. */
+    /** A product's size chart, whether it runs small or large, and the shopper's own past sizes. */
+    /**
+     * A bag of two stores, read off the local server: Acme Home still short of free delivery,
+     * Gadget Hub over it. The stores keep the order their first lines were added in, each with
+     * its own parcel, and the way to free delivery is the server's own figures.
+     */
+    @Test fun aBagOfTwoStoresIsDrawnByStore() {
+        val cart = decode(Api.cart, "demo.commerce.cart.get.full.json")!!
+        val groups = com.netlet.marketplace.model.BagGroup.groups(cart)!!
+        assertEquals(listOf("acme", "gadget-hub"), groups.map { it.store.slug })
+        assertEquals(listOf(1, 1), groups.map { it.items.size })
+        val acme = groups[0].delivery.single()
+        assertFalse(acme.free)
+        assertEquals(10_500L, acme.toFree?.fils)
+        // 9.500 of a 20.000 threshold.
+        assertEquals(0.475f, com.netlet.marketplace.model.BagGroup.freeProgress(acme)!!, 0.0001f)
+        val hub = groups[1].delivery.single()
+        assertTrue(hub.free)
+        assertNull(com.netlet.marketplace.model.BagGroup.freeProgress(hub))
+        // Nothing lowered a price here, so the bag saves nothing.
+        assertEquals(0L, cart.savings.fils)
+    }
+
     @Test fun aSizeChartAndItsTwoReadsDecode() {
         val shirt = decode(Api.product, "demo.commerce.products.byHandle.sizes.json")!!
         val chart = shirt.sizeChart!!
@@ -920,6 +941,7 @@ class RecordingsDecodeTest {
         assertEquals("L", com.netlet.marketplace.model.PurchaseSuggestion.from(chart, past)?.size)
     }
 
+    /** The brands are counted by the app's own reading of a product's Brand row, as the server counts them. */
     @Test fun theBrandsAreCountedAsTheServerCountsThem() {
         val brands = decode(Api.brands)
         assertTrue("brands", brands.size >= 2)

@@ -1,0 +1,128 @@
+package com.netlet.marketplace.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.netlet.marketplace.ui.theme.Brand
+
+/*
+ * The cart's small pictures, drawn on a 24 grid as the tab bar's are, in one
+ * line weight. They are for the eye: each sits beside words that say the same.
+ */
+
+private fun DrawScope.line(width: Float = 2f) = Stroke(width = size.width * width / 24f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+private fun DrawScope.u(value: Float) = size.width * value / 24f
+
+/** A bin: taking a line out of the bag. */
+@Composable
+fun BinGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    val path = Path().apply {
+        moveTo(u(4f), u(7f)); lineTo(u(20f), u(7f))
+        moveTo(u(9f), u(7f)); lineTo(u(9f), u(4.5f)); lineTo(u(15f), u(4.5f)); lineTo(u(15f), u(7f))
+        moveTo(u(6f), u(7f)); lineTo(u(7f), u(20f)); lineTo(u(17f), u(20f)); lineTo(u(18f), u(7f))
+        moveTo(u(10f), u(11f)); lineTo(u(10f), u(16f))
+        moveTo(u(14f), u(11f)); lineTo(u(14f), u(16f))
+    }
+    drawPath(path, tint, style = line())
+}
+
+/** A map pin: where the order goes. */
+@Composable
+fun PinGlyph(size: Dp = 18.dp, tint: Color = Brand.accentInk) = Canvas(Modifier.size(size)) {
+    val path = Path().apply {
+        moveTo(u(12f), u(21f))
+        cubicTo(u(7f), u(15.5f), u(5f), u(12.5f), u(5f), u(9.5f))
+        cubicTo(u(5f), u(5.4f), u(8.1f), u(2.5f), u(12f), u(2.5f))
+        cubicTo(u(15.9f), u(2.5f), u(19f), u(5.4f), u(19f), u(9.5f))
+        cubicTo(u(19f), u(12.5f), u(17f), u(15.5f), u(12f), u(21f))
+        close()
+    }
+    drawPath(path, tint, style = line())
+    drawCircle(tint, radius = u(2.4f), center = Offset(u(12f), u(9.5f)), style = line())
+}
+
+/** A shop front: "Sold by". */
+@Composable
+fun StoreGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    val path = Path().apply {
+        moveTo(u(3.5f), u(9f)); lineTo(u(5f), u(4f)); lineTo(u(19f), u(4f)); lineTo(u(20.5f), u(9f)); close()
+        moveTo(u(5f), u(9f)); lineTo(u(5f), u(20f)); lineTo(u(19f), u(20f)); lineTo(u(19f), u(9f))
+        moveTo(u(10f), u(20f)); lineTo(u(10f), u(14f)); lineTo(u(14f), u(14f)); lineTo(u(14f), u(20f))
+    }
+    drawPath(path, tint, style = line())
+}
+
+/** A delivery van, facing the page's way. */
+@Composable
+fun TruckGlyph(size: Dp = 16.dp, tint: Color = Brand.body) {
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Canvas(Modifier.size(size).scale(if (mirrored) -1f else 1f, 1f)) {
+        val path = Path().apply {
+            moveTo(u(2.5f), u(6f)); lineTo(u(14f), u(6f)); lineTo(u(14f), u(16.5f)); lineTo(u(2.5f), u(16.5f)); close()
+            moveTo(u(14f), u(9.5f)); lineTo(u(18.5f), u(9.5f)); lineTo(u(21.5f), u(13f)); lineTo(u(21.5f), u(16.5f)); lineTo(u(14f), u(16.5f))
+        }
+        drawPath(path, tint, style = line())
+        drawCircle(Brand.surface, radius = u(2.2f), center = Offset(u(7f), u(17.5f)))
+        drawCircle(tint, radius = u(2.2f), center = Offset(u(7f), u(17.5f)), style = line())
+        drawCircle(Brand.surface, radius = u(2.2f), center = Offset(u(17.5f), u(17.5f)))
+        drawCircle(tint, radius = u(2.2f), center = Offset(u(17.5f), u(17.5f)), style = line())
+    }
+}
+
+/** A tick: free, done. */
+@Composable
+fun TickGlyph(size: Dp = 14.dp, tint: Color = Brand.success) = Canvas(Modifier.size(size)) {
+    val path = Path().apply { moveTo(u(4.5f), u(12.5f)); lineTo(u(9.5f), u(17.5f)); lineTo(u(19.5f), u(6.5f)) }
+    drawPath(path, tint, style = line(2.6f))
+}
+
+/** A chevron pointing onward: right on an English page, left on an Arabic one. */
+@Composable
+fun ChevronGlyph(size: Dp = 12.dp, tint: Color = Brand.muted) {
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Canvas(Modifier.size(size).scale(if (mirrored) -1f else 1f, 1f)) {
+        val path = Path().apply { moveTo(u(9f), u(5f)); lineTo(u(16f), u(12f)); lineTo(u(9f), u(19f)) }
+        drawPath(path, tint, style = line(2.4f))
+    }
+}
+
+/** Three dots: a line's menu. */
+@Composable
+fun DotsGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    for (x in listOf(5f, 12f, 19f)) drawCircle(tint, radius = u(1.9f), center = Offset(u(x), u(12f)))
+}
+
+/** A bookmark: save for later. */
+@Composable
+fun BookmarkGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    val path = Path().apply { moveTo(u(6f), u(3.5f)); lineTo(u(18f), u(3.5f)); lineTo(u(18f), u(20.5f)); lineTo(u(12f), u(16f)); lineTo(u(6f), u(20.5f)); close() }
+    drawPath(path, tint, style = line())
+}
+
+/** A present: a wishlist. */
+@Composable
+fun GiftGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    drawRoundRect(tint, topLeft = Offset(u(4f), u(10f)), size = Size(u(16f), u(10.5f)), cornerRadius = CornerRadius(u(1.5f)), style = line())
+    drawRoundRect(tint, topLeft = Offset(u(3f), u(7f)), size = Size(u(18f), u(3f)), cornerRadius = CornerRadius(u(1f)), style = line())
+    val path = Path().apply {
+        moveTo(u(12f), u(7f)); lineTo(u(12f), u(20.5f))
+        moveTo(u(12f), u(7f)); cubicTo(u(10f), u(3f), u(6f), u(4f), u(8f), u(7f))
+        moveTo(u(12f), u(7f)); cubicTo(u(14f), u(3f), u(18f), u(4f), u(16f), u(7f))
+    }
+    drawPath(path, tint, style = line())
+}

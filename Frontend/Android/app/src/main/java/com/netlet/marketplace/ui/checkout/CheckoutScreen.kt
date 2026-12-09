@@ -61,13 +61,6 @@ import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
 
-/** The address used last on this phone: where the next order starts, as checkout's own fallback on the web. */
-object LastAddress {
-    private const val KEY = "netlet.lastAddress"
-    fun read(context: Context): Int? = context.getSharedPreferences("netlet", Context.MODE_PRIVATE).getInt(KEY, -1).takeIf { it > 0 }
-    fun write(context: Context, id: Int) = context.getSharedPreferences("netlet", Context.MODE_PRIVATE).edit().putInt(KEY, id).apply()
-}
-
 /**
  * Checkout confirms; it does not ask. Where it goes (the address book, with
  * Change and a new address), the driver's number when nothing has one, the
@@ -81,8 +74,10 @@ fun CheckoutScreen(go: Go) {
     val app = LocalApp.current
     val context = LocalContext.current
     val cart = app.cart.cart
-    var addresses by remember { mutableStateOf<LoadState<List<SavedAddress>>>(LoadState.Idle) }
-    var chosen by remember { mutableStateOf<Int?>(LastAddress.read(context)) }
+    // The address book and the address in use are the cart's too (`DeliveryModel`).
+    val delivery = app.delivery
+    val addresses = delivery.book
+    val chosen = delivery.chosen
     var phone by remember { mutableStateOf("") }
     var choosing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
@@ -93,20 +88,14 @@ fun CheckoutScreen(go: Go) {
     val scope = rememberCoroutineScope()
     val signedIn = app.session.state is SessionModel.State.SignedIn
 
-    suspend fun loadBook() {
-        addresses = try { LoadState.Loaded(app.client.call(AccountApi.addresses)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
-    }
+    suspend fun loadBook() = delivery.refresh()
     LaunchedEffect(signedIn) { if (signedIn) loadBook() }
 
     placed?.let { order -> Placed(go, order); return }
     if (adding) {
         AddressForm(onBack = { adding = false }) { saved ->
             adding = false
-            chosen = saved.id
-            LastAddress.write(context, saved.id)
+            delivery.choose(saved.id)
             scope.launch { loadBook() }
         }
         return
@@ -134,7 +123,7 @@ fun CheckoutScreen(go: Go) {
         }
         // Where it goes.
         val book = addresses
-        val inUse = book.value?.let { list -> list.firstOrNull { it.id == chosen } ?: list.firstOrNull() }
+        val inUse = delivery.inUse
         Column(Card, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(app.t("checkout.deliveryDetails"), style = inter(16.sp, 700, Brand.ink))
             when {
@@ -206,7 +195,7 @@ fun CheckoutScreen(go: Go) {
                     for (address in addresses.value.orEmpty()) {
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (address.id == chosen) Brand.tint else Brand.surface)
-                                .clickable { chosen = address.id; LastAddress.write(context, address.id); choosing = false }.padding(12.dp),
+                                .clickable { delivery.choose(address.id); choosing = false }.padding(12.dp),
                         ) {
                             Text(address.label, style = inter(15.sp, 700, Brand.navy))
                             address.addressLine?.let { Text(it, style = inter(13.sp, 400, Brand.body)) }
@@ -220,7 +209,7 @@ fun CheckoutScreen(go: Go) {
         )
     }
     if (confirming) {
-        val address = addresses.value?.let { list -> list.firstOrNull { it.id == chosen } ?: list.firstOrNull() }
+        val address = delivery.inUse
         AlertDialog(
             onDismissRequest = { if (!placing) confirming = false },
             title = { Text(app.t("checkout.confirmTitle"), style = inter(18.sp, 700, Brand.ink)) },

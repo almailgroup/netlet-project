@@ -2281,6 +2281,34 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 272 — Android: the cart as the website's and the iPhone's
+
+- **Where the order goes is the cart's first card**: the address in use,
+  with the name and number the driver calls and the area, and Change to
+  choose another from the address book. A guest is offered the sign-in.
+  Checkout now reads the same address book, so the cart and checkout always
+  name the same address.
+- **Each store's delivery sits at the foot of its card**: its fee, or Free
+  delivery in green, and while a store's free-delivery threshold is still
+  ahead, how much more to add, with a bar showing how far along.
+- **Each line has its menu** ("⋯"): Save for later (into Saved, with Undo),
+  Move to wishlist, Share, and Remove from cart. There is no View product:
+  the line's photo and name open it.
+- **Nothing leaves the bag without asking**, on the website's and the
+  iPhone's rule: the minus at one is now a bin on every stepper — the cart's,
+  the product page's and the card's — and it, and Remove in the menu, ask
+  "Remove from your cart?" first. Before this, the card's and the product
+  page's minus took the last one out at once. A test presses the card's bin
+  and checks the question comes and Cancel keeps the line; it failed on the
+  old card.
+- **The summary says what the order saves** (agreed prices, codes, a
+  member's free delivery), and a line shows its agreed price or where it is
+  going.
+- **Saved for later sits under Checkout**: the hearts, newest first, less
+  what is already in the bag, each with Move to cart, Choose an option or
+  Sold out. It also shows under an empty bag.
+- **A heart beside the title** opens Saved items, counted.
+
 ### 271 — Android: the size guide on the product page
 
 - **A product with a size chart has "Size guide" under its sizes**, as on

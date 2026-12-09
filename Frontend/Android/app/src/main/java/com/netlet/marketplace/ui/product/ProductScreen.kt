@@ -126,6 +126,7 @@ private fun ProductBody(go: Go, product: Product) {
     var variant by remember(product.id) { mutableStateOf(product.variants.firstOrNull { it.availableForSale } ?: product.variants.firstOrNull()) }
     var quantity by remember(product.id) { mutableIntStateOf(1) }
     var failed by remember { mutableStateOf<String?>(null) }
+    var removing by remember { mutableStateOf(false) }
     val chosen = variant
     val line = chosen?.let { app.cart.cart?.plainLine(it.id) }
     val photos = product.gallery.filterNot { it.isVideo }
@@ -187,12 +188,22 @@ private fun ProductBody(go: Go, product: Product) {
                 val shown = line?.quantity ?: quantity
                 val ceiling = (line?.maxQuantity ?: chosen.maxQuantity).takeIf { it > 0 } ?: 99
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Stepper(shown, ceiling) { next ->
+                    Stepper(shown, ceiling, binAtOne = line != null) { next ->
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        if (line != null) scope.launch {
+                        // The bin at one asks before the line leaves the bag.
+                        if (line != null && next == 0) removing = true
+                        else if (line != null) scope.launch {
                             val done = app.cart.setQuantity(line.lineId, next)
                             failed = done.exceptionOrNull()?.let { app.t((it as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "error.serverProblem") }
                         } else quantity = next.coerceAtLeast(1)
+                    }
+                    if (removing && line != null) {
+                        com.netlet.marketplace.ui.components.RemoveFromCartQuestion(product.title, { removing = false }) {
+                            scope.launch {
+                                val done = app.cart.setQuantity(line.lineId, 0)
+                                failed = done.exceptionOrNull()?.let { app.t((it as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "cart.updateFailed") }
+                            }
+                        }
                     }
                     if (line != null) {
                         Text(
@@ -373,19 +384,31 @@ private fun VariantChoice(product: Product, chosen: ProductVariant?, onChoose: (
     }
 }
 
-/** Minus, the number and plus, 44 to press; the minus stops at one off the bag. */
+/**
+ * Minus, the number and plus, 44 to press; the minus stops at one off the bag.
+ * On a line in the bag (`binAtOne`) the minus at one is a bin, and the caller
+ * asks before taking the line out (`RemoveFromCartQuestion`). `compact` is the
+ * cart line's, 40 tall, so it sits beside the line's price.
+ */
 @Composable
-fun Stepper(value: Int, ceiling: Int, floor: Int = 0, onChange: (Int) -> Unit) {
+fun Stepper(value: Int, ceiling: Int, floor: Int = 0, binAtOne: Boolean = false, compact: Boolean = false, onChange: (Int) -> Unit) {
     val app = LocalApp.current
+    val edge = if (compact) 40.dp else 48.dp
+    val bin = binAtOne && value == 1
     Row(
-        Modifier.height(48.dp).clip(RoundedCornerShape(50)).border(1.dp, Brand.line, RoundedCornerShape(50)).background(Brand.surface),
+        Modifier.height(edge).clip(RoundedCornerShape(50)).border(1.dp, Brand.line, RoundedCornerShape(50)).background(Brand.surface),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = value > floor) { onChange(value - 1) }, contentAlignment = Alignment.Center) {
-            PlusMinus(plus = false, color = if (value > floor) Brand.navy else Brand.muted)
+        Box(
+            Modifier.size(edge).clip(CircleShape).clickable(enabled = value > floor) { onChange(value - 1) }
+                .then(if (bin) Modifier.semantics { contentDescription = app.t("cart.removeFromCart") } else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (bin) com.netlet.marketplace.ui.components.BinGlyph(if (compact) 16.dp else 18.dp, Brand.navy)
+            else PlusMinus(plus = false, color = if (value > floor) Brand.navy else Brand.muted)
         }
-        Text("$value", style = inter(16.sp, 700, Brand.ink), modifier = Modifier.width(40.dp).semantics { contentDescription = app.t("product.quantity") + " $value" }, textAlign = TextAlign.Center)
-        Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = value < ceiling) { onChange(value + 1) }, contentAlignment = Alignment.Center) {
+        Text("$value", style = inter(if (compact) 15.sp else 16.sp, 700, Brand.ink), modifier = Modifier.width(if (compact) 32.dp else 40.dp).semantics { contentDescription = app.t("product.quantity") + " $value" }, textAlign = TextAlign.Center)
+        Box(Modifier.size(edge).clip(CircleShape).clickable(enabled = value < ceiling) { onChange(value + 1) }, contentAlignment = Alignment.Center) {
             PlusMinus(plus = true, color = if (value < ceiling) Brand.navy else Brand.muted)
         }
     }

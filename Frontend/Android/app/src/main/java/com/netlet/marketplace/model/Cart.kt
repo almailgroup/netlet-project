@@ -24,6 +24,64 @@ data class Cart(
 
     /** The plain line for a variant — no extras, no set — which a card adds to and counts. */
     fun plainLine(variantId: String): CartItem? = items.firstOrNull { it.variantId == variantId && it.addons.isNullOrEmpty() && it.bundleName == null }
+
+    /**
+     * What the bag saves, from figures the server sent and each line already
+     * shows, only added up (the iPhone's `Cart.savings`): each line's own price
+     * below the shelf's — `agreedFrom` is per unit, so times its quantity — the
+     * lines' codes, and a member's free delivery. Never a struck-through price
+     * or a percentage, the advertised claim a permit governs.
+     */
+    val savings: Money
+        get() {
+            val lines = items.sumOf { item ->
+                val listed = item.agreedFrom ?: return@sumOf 0L
+                if (listed.fils > item.unitPrice.fils) (listed.fils - item.unitPrice.fils) * item.quantity else 0L
+            }
+            val codes = (codeDiscount?.fils ?: 0L).coerceAtLeast(0L)
+            val waived = (delivery.memberWaived?.fils ?: 0L).coerceAtLeast(0L)
+            return Money(lines + codes + waived, total.currencyCode)
+        }
+}
+
+/**
+ * One store's part of the bag: its lines, and the parcels the server priced
+ * for it — the web's `bagGroups`, the iPhone's `BagGroup`.
+ */
+data class BagGroup(val store: CartStore, val items: List<CartItem>, val delivery: List<CartDeliveryLine>) {
+    companion object {
+        /**
+         * Each store's lines together, in the order the first of them was
+         * added, with its parcels regular first; null when any line names no
+         * store, and the bag is then drawn as one list.
+         */
+        fun groups(cart: Cart): List<BagGroup>? {
+            if (cart.items.isEmpty() || cart.items.any { it.vendor == null }) return null
+            val order = mutableListOf<String>()
+            val stores = mutableMapOf<String, CartStore>()
+            val lines = mutableMapOf<String, MutableList<CartItem>>()
+            for (item in cart.items) {
+                val store = item.vendor ?: continue
+                if (store.slug !in stores) { order += store.slug; stores[store.slug] = store }
+                if (stores[store.slug]?.id == null && store.id != null) stores[store.slug] = store
+                lines.getOrPut(store.slug) { mutableListOf() } += item
+            }
+            return order.mapNotNull { slug ->
+                val store = stores[slug] ?: return@mapNotNull null
+                val parcels = cart.delivery.perVendor.filter { it.vendorId != null && it.vendorId == store.id }
+                BagGroup(store, lines[slug].orEmpty(), parcels.filter { it.choice != "fast" } + parcels.filter { it.choice == "fast" })
+            }
+        }
+
+        /** How far a parcel is toward free delivery, 0 to 1, from the server's own figures; null with no threshold left. */
+        fun freeProgress(line: CartDeliveryLine): Float? {
+            val toFree = line.toFree?.takeIf { !it.isZero } ?: return null
+            val goods = line.goods ?: return null
+            val threshold = goods.fils + toFree.fils
+            if (threshold <= 0) return null
+            return (goods.fils.toFloat() / threshold).coerceIn(0f, 1f)
+        }
+    }
 }
 
 @Serializable
@@ -40,11 +98,20 @@ data class CartDelivery(
 data class CartDeliveryLine(
     val vendorId: Int? = null,
     val vendorName: String? = null,
+    val vendorNameAr: String? = null,
     val fee: Money = Money.ZERO,
+    /** Free by the store's threshold, or waived for a member. */
+    val free: Boolean = false,
     val goods: Money? = null,
     val toFree: Money? = null,
+    /** "fast" on a fast parcel, which is charged its own fee. */
     val choice: String? = null,
+    /** The door this delivery goes to, when a line was sent elsewhere. */
+    val destinationLabel: String? = null,
 )
+
+@Serializable
+data class CartDestination(val id: Int? = null, val label: String = "")
 
 @Serializable
 data class CartAddon(val id: String? = null, val label: String = "", val labelAr: String? = null, val price: Money? = null)
@@ -71,7 +138,13 @@ data class CartItem(
     val vendor: CartStore? = null,
     val productId: String? = null,
     val maxQuantity: Int? = null,
+    /** The list price, when something lowered this line's: an agreed price, a subscriber's or a member's, which `priceReason` names. */
     val agreedFrom: Money? = null,
+    val priceReason: String? = null,
+    /** The agreed price was one the store sent to this cart unasked (0094). */
+    val agreedByStore: Boolean? = null,
+    /** The saved address this line goes to, when not where the order goes. */
+    val destination: CartDestination? = null,
 ) {
     fun title(language: Language): String = if (language == Language.AR && !productTitleAr.isNullOrBlank()) productTitleAr else productTitle
 

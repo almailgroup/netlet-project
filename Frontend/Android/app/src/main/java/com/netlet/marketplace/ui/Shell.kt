@@ -207,7 +207,11 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             app.session.restore()
         }
         // The member's code follows whoever is signed in: read at sign-in, gone at sign-out.
-        LaunchedEffect(app.session.user?.id) { app.refreshMemberCode(); app.refreshSeller() }
+        LaunchedEffect(app.session.user?.id) {
+            // A sign-out forgets the account's address book; a sign-in reads the new one.
+            if (app.session.user == null) app.delivery.signedOut()
+            app.refreshMemberCode(); app.refreshSeller()
+        }
         // A link handed to the app from outside (`netlet://…`) opens its page once the app is drawn.
         LaunchedEffect(app.pendingLink) {
             val link = app.pendingLink ?: return@LaunchedEffect
@@ -316,7 +320,11 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     else -> null
                 }
             app.toastText?.let { text ->
-                com.netlet.marketplace.ui.components.ToastCard(text, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp, start = 16.dp, end = 16.dp))
+                com.netlet.marketplace.ui.components.ToastCard(
+                    text,
+                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp, start = 16.dp, end = 16.dp),
+                    undo = app.toastUndo?.let { { app.undoToast() } },
+                )
             }
             // Checkout keeps a bare page: every exit on a payment page is an invitation to take it.
             if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->

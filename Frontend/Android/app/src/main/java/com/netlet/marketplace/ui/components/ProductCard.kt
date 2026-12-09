@@ -102,6 +102,7 @@ private fun PhotoCartControl(product: Product, inBag: Int, modifier: Modifier, o
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var presses by remember { mutableIntStateOf(0) }
+    var removing by remember { mutableStateOf(false) }
     val variant = product.leadVariant ?: return
     LaunchedEffect(open, presses) {
         if (open) {
@@ -144,12 +145,18 @@ private fun PhotoCartControl(product: Product, inBag: Int, modifier: Modifier, o
                 Modifier.height(40.dp).background(Brand.navy, RoundedCornerShape(50)).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(36.dp).clip(CircleShape).clickable { press(-1) }, contentAlignment = Alignment.Center) { PlusMinus(plus = false, color = Color.White) }
+                // At one the minus is a bin, and asks before the line leaves the bag.
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).clickable { if (inBag == 1) { presses += 1; removing = true } else press(-1) }
+                        .then(if (inBag == 1) Modifier.semantics { contentDescription = app.t("cart.removeFromCart") } else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) { if (inBag == 1) BinGlyph(16.dp, Color.White) else PlusMinus(plus = false, color = Color.White) }
                 Text("$inBag", style = inter(15.sp, 700, Color.White), modifier = Modifier.width(28.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Box(Modifier.size(36.dp).clip(CircleShape).clickable { press(1) }, contentAlignment = Alignment.Center) { PlusMinus(plus = true, color = Color.White) }
             }
         }
     }
+    if (removing) RemoveFromCartQuestion(product.title, { removing = false }) { press(-1) }
 }
 
 @Composable
