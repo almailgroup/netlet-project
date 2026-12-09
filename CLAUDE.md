@@ -15232,10 +15232,22 @@ The sheet is five stars (a radio group), a headline and the words; each
 problem is said under its own box with Publish, the first one first
 (`ReviewApi.problem`: no stars, a box over `rules.json`'s length, then
 contact details), and the toast says whether the review is on the page or
-waiting. Editing starts from what was written and keeps its photos as they
-are — **adding a photo is not in the Android app yet** — and `photos` has no
-default, so it is always sent, since leaving it out of an edit means "no
-change". Delete asks first. **`ContactFilter` is the Kotlin twin** of
+waiting. The sheet opens whole (`skipPartiallyExpanded`), as the web's
+dialog and the iPhone's sheet do. Editing starts from what was written and
+its photos, and `photos` has no default, so it is always sent, since leaving
+it out of an edit means "no change". Delete asks first. **Its photos are
+the iPhone's `ShopperPhotoStrip`** (`ReviewPhotos.kt`): up to
+`maxReviewPhotos`, each with a ✕ that asks first ("Remove this photo?"), a
+tile for each still on its way, and Add a photo from the phone's own picker
+(`PickVisualMedia`, one or several, so the app holds no permission to the
+library). A photo is made ready on the phone (`PhotoPrep.jpeg`, the shared
+`media` rule from `rules.json`: refused under `minEdge` on its short side,
+turned by its EXIF, shrunk to `maxEdge`, a JPEG under `maxUploadBytes`) and
+stored the moment it is chosen (`TrpcClient.upload` to
+`POST /api/media/review`, raw bytes, the transport's `upload`), so the review
+sends `/media/…` paths the server checks are the shopper's own; a refusal is
+said in the server's words (`media.tooMany`) or as "That photo could not be
+added", and Publish waits while one is on its way, saying so. **`ContactFilter` is the Kotlin twin** of
 `Shared/commerce/contactFilter.ts` (and the iPhone's), pattern for pattern
 with Unicode character classes as ICU has them, tested on the web's own cases.
 

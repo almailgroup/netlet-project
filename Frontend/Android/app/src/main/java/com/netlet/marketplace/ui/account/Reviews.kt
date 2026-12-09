@@ -98,7 +98,8 @@ fun ReviewStatePill(state: String) {
 /**
  * Rating something that arrived, the web's `ReviewDialog`: five stars, a
  * headline, what somebody else should know. Editing starts from what was
- * written, its photos kept as they are. Each problem is said under its own
+ * written, its photos with it — more added, or one taken off after a
+ * question (`ShopperPhotoStrip`). Each problem is said under its own
  * box with the press, the first one first (`ReviewApi.problem`); the answer
  * says whether the review is on the product page now or waiting for a quick
  * look, and the toast says which.
@@ -116,11 +117,16 @@ fun ReviewSheet(line: OrderLine, onClose: () -> Unit, onDone: () -> Unit) {
     var tried by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    val photos = remember { androidx.compose.runtime.mutableStateListOf<String>().apply { addAll(existing?.photos.orEmpty()) } }
+    val uploading = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val problem = if (tried) ReviewApi.problem(rating, title, body, rules) else null
     fun said(field: String): String? = problem?.takeIf { it.field == field }?.let { found ->
         if (found.max != null) app.t(found.key, "max" to found.max) else app.t(found.key)
     }
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = Brand.surface) {
+    // A form taller than half a screen opens whole, as the web's dialog and the iPhone's sheet do,
+    // so its own scroll reaches the photos and Publish.
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = Brand.surface) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -147,13 +153,10 @@ fun ReviewSheet(line: OrderLine, onClose: () -> Unit, onDone: () -> Unit) {
             said("rating")?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
             LabeledField(app.t("review.titleLabel"), title, { title = it }, placeholder = app.t("review.titlePlaceholder"), problem = said("title"))
             MessageBox(app.t("review.bodyLabel"), body, { body = it }, said("body"))
-            existing?.photos?.takeIf { it.isNotEmpty() }?.let { photos ->
-                Text(app.t("review.photosLabel"), style = inter(14.sp, 600, Brand.ink))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    photos.forEach { RemotePhoto(it, null, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp))) }
-                }
-            }
-            NavyButton(app.t("review.submit"), Modifier.fillMaxWidth(), enabled = !busy) {
+            ShopperPhotoStrip(photos, uploading, rules.maxReviewPhotos, app.t("review.photosLabel"), app.t("review.photosHint", "max" to rules.maxReviewPhotos))
+            // A photo still on its way goes with the review, so Publish waits for it and says why.
+            if (uploading.intValue > 0) Text(app.t("review.uploading"), style = inter(13.sp, 500, Brand.muted))
+            NavyButton(app.t("review.submit"), Modifier.fillMaxWidth(), enabled = !busy && uploading.intValue == 0) {
                 tried = true
                 if (ReviewApi.problem(rating, title, body, rules) != null) return@NavyButton
                 busy = true
@@ -161,11 +164,11 @@ fun ReviewSheet(line: OrderLine, onClose: () -> Unit, onDone: () -> Unit) {
                     try {
                         val heading = title.trim().ifEmpty { null }
                         val words = body.trim().ifEmpty { null }
-                        val photos = existing?.photos.orEmpty()
+                        val sent = photos.toList()
                         val outcome = if (existing != null) {
-                            app.client.call(ReviewApi.edit, ReviewApi.Edit(existing.id, rating, heading, words, photos))
+                            app.client.call(ReviewApi.edit, ReviewApi.Edit(existing.id, rating, heading, words, sent))
                         } else {
-                            app.client.call(ReviewApi.write, ReviewApi.Write(line.id, rating, heading, words, photos))
+                            app.client.call(ReviewApi.write, ReviewApi.Write(line.id, rating, heading, words, sent))
                         }
                         app.toast(app.t(reviewToastKey(outcome.state, editing = existing != null)))
                         onDone()

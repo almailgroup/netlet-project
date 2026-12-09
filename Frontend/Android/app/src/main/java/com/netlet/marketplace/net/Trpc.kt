@@ -115,6 +115,29 @@ class TrpcClient(
         return decode(answer, output)
     }
 
+    /**
+     * A photo posted to one of the server's upload routes, its answer read as
+     * the iPhone's `send` reads it: 2xx is the stored file, anything else the
+     * route's own `{ error }` key, or [fallback] where it gave none.
+     */
+    suspend fun upload(path: String, contentType: String, bytes: ByteArray, fallback: String): UploadedPhoto {
+        val answer = try {
+            transport.upload("$baseUrl$path", contentType, bytes)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: IOException) {
+            throw ApiError.Offline(failure)
+        }
+        val body = runCatching { json.parseToJsonElement(answer.body).jsonObject }.getOrNull()
+        if (answer.status in 200..299) {
+            return body?.let { runCatching { json.decodeFromJsonElement(UploadedPhoto.serializer(), it) }.getOrNull() }
+                ?: throw ApiError.Unreadable("upload answer")
+        }
+        val reason = (body?.get("error") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull ?: fallback
+        val code = when (answer.status) { 401 -> "UNAUTHORIZED"; 403 -> "FORBIDDEN"; 429 -> "TOO_MANY_REQUESTS"; else -> "BAD_REQUEST" }
+        throw ApiError.Server(reason, code, answer.status)
+    }
+
     fun <O> decode(answer: HttpResponse, output: KSerializer<O>): O {
         val root = runCatching { json.parseToJsonElement(answer.body).jsonObject }.getOrElse {
             throw if (answer.status >= 500) ApiError.Server("error.serverProblem", null, answer.status) else ApiError.Unreadable("not JSON (${answer.status})")
@@ -140,3 +163,8 @@ class TrpcClient(
         fun encode(text: String): String = URLEncoder.encode(text, "UTF-8").replace("+", "%20").replace("*", "%2A").replace("%7E", "~")
     }
 }
+
+/** A photo the server stored (`/media/…`) and its size. */
+@kotlinx.serialization.Serializable
+data class UploadedPhoto(val url: String, val width: Int = 0, val height: Int = 0)
+

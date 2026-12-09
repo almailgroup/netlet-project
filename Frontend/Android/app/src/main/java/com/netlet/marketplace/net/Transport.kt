@@ -29,6 +29,14 @@ data class HttpResponse(val status: Int, val body: String)
 /** Sends a request and answers it — the network, or the recorded demo. */
 interface Transport {
     suspend fun send(request: HttpRequest): HttpResponse
+
+    /**
+     * A file's bytes posted as they are (`POST /api/media/review`): the
+     * upload routes are plain Express routes, not tRPC, and take the image
+     * whole. A transport that cannot send one answers the server's "not found".
+     */
+    suspend fun upload(url: String, contentType: String, bytes: ByteArray): HttpResponse =
+        HttpResponse(404, """{"error":"error.serverProblem"}""")
 }
 
 /**
@@ -58,6 +66,13 @@ class OkHttpTransport(context: Context) : Transport {
             builder.get()
         }
         return client.newCall(builder.build()).await()
+    }
+
+    override suspend fun upload(url: String, contentType: String, bytes: ByteArray): HttpResponse {
+        val request = Request.Builder().url(url).header("Accept", "application/json")
+            .post(bytes.toRequestBody(contentType.toMediaType()))
+            .build()
+        return client.newCall(request).await()
     }
 }
 
@@ -120,6 +135,12 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
         } else {
             HttpResponse(200, body)
         }
+    }
+
+    /** An upload answers from `demo.<route>.json`, `/api/media/review` reading `demo.media.review.json`. */
+    override suspend fun upload(url: String, contentType: String, bytes: ByteArray): HttpResponse = withContext(Dispatchers.IO) {
+        val route = url.substringAfter("/api/").substringBefore('?').replace('/', '.')
+        read("demo.$route.json")?.let { HttpResponse(201, it) } ?: HttpResponse(404, """{"error":"error.serverProblem"}""")
     }
 
     private fun read(name: String): String? = runCatching { assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()

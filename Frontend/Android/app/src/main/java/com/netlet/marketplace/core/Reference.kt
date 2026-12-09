@@ -98,7 +98,12 @@ data class SharedRules(
     /** `MIN_PASSWORD_LENGTH` and `COMMON_PASSWORDS`, the password floor's own (`Shared/auth/passwordStrength.ts`). */
     val minPasswordLength: Int = 8,
     val commonPasswords: List<String> = emptyList(),
+    /** How a photo is made ready on the phone before it goes up (`Shared/commerce/media.ts`). */
+    val media: MediaRules = MediaRules(),
 )
+
+@Serializable
+data class MediaRules(val maxEdge: Int = 1200, val minEdge: Int = 300, val maxUploadBytes: Int = 1_500_000)
 
 class Reference(
     val departments: List<Department>,

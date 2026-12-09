@@ -1805,6 +1805,17 @@ those wait for the owner.
     Convert, the products that pay extra with their own Share, the sales,
     and earlier earnings with their payout. 184 Android tests pass.
 
+214. **NetLet for Android: photos on a review.** Rating an item now takes
+    up to four photos, as on the website and the iPhone: Add a photo opens
+    the phone's own picker, each photo is shrunk and turned the right way
+    on the phone and stored as it is chosen, each has a ✕ that asks first,
+    and Publish waits for a photo still on its way. Editing a review starts
+    from its photos. The review form opens whole rather than half-way.
+    The photo rules are tested (a large photo shrunk to 1200, a small one
+    and a non-photo refused, the server's refusal said in its words), the
+    upload's recorded answer decodes, and the form is drawn in both
+    languages (194 Android tests pass).
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

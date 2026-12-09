@@ -2,12 +2,14 @@ package com.netlet.marketplace
 
 import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import com.netlet.marketplace.ui.Tab
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -203,6 +205,39 @@ class ShopScreensTest {
     @Test fun reviewSheetEn() = rateWithoutStars(Language.EN)
 
     @Test fun reviewSheetAr() = rateWithoutStars(Language.AR)
+
+    /**
+     * Editing a review starts from its photos: each with a ✕ that asks first,
+     * Cancel keeping it and Remove taking it off, and Add a photo while there is room.
+     */
+    private fun editAReviewsPhotos(language: Language) {
+        val app = model(language, variant = "claimed")
+        compose.setContent { NetLetApp(app, "order/NL-WALK-001") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("review.edit")), timeoutMillis = 20_000)
+        // The first item is the one whose review carries a photo.
+        compose.onAllNodesWithText(app.t("review.edit"))[0].performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val remove = hasContentDescription(app.t("review.removePhoto", "index" to 1))
+        compose.waitUntilAtLeastOneExists(remove, timeoutMillis = 20_000)
+        compose.onNode(hasText(app.t("review.addPhoto"))).assertExists()
+        compose.onNode(remove).performScrollTo()
+        compose.waitForIdle()
+        // The strip, before the question: Roborazzi stacks a dialog under the sheet it was opened
+        // over, which a phone, putting the later window on top, does not.
+        compose.onRoot().captureRoboImage("build/shots/43-review-photos-${language.code}.png")
+        compose.onNode(remove).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.photoTitle")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("common.cancel")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilDoesNotExist(hasText(app.t("remove.photoTitle")), timeoutMillis = 20_000)
+        compose.onNode(remove).assertExists()
+        compose.onNode(remove).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.photoTitle")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("admin.remove")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilDoesNotExist(remove, timeoutMillis = 20_000)
+    }
+
+    @Test fun reviewPhotosEn() = editAReviewsPhotos(Language.EN)
+
+    @Test fun reviewPhotosAr() = editAReviewsPhotos(Language.AR)
 
     @Test fun frequentEn() = shoot("27-frequent", Language.EN, "frequent", "frequent.suggestTitle", variant = "shopper")
 
