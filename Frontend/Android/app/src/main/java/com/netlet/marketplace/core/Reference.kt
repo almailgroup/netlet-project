@@ -117,6 +117,22 @@ data class SharedRules(
     val afterSales: AfterSalesRules = AfterSalesRules(),
     /** An order's after-sales windows: how long after arrival a damage claim may be filed (`orderRules`). */
     val orders: OrderWindows = OrderWindows(),
+    /** The shop's conversations: the gateway's route, how many turns and how long a turn (`Shared/ai/gateway.ts`). */
+    val ai: AiRules = AiRules(),
+)
+
+/** The AI gateway's limits and the product assistant's questions (`Shared/ai/gateway.ts`, `assistant.ts`). */
+@Serializable
+data class AiRules(
+    val chatPath: String = "/api/ai/chat",
+    val maxChatTurns: Int = 12,
+    val maxChatText: Int = 1000,
+    val maxQuestion: Int = 300,
+    val maxBriefDescription: Int = 1500,
+    val maxSpecRows: Int = 24,
+    val maxSuggestions: Int = 4,
+    /** The two questions a department's shoppers ask first, as message keys. */
+    val departmentQuestions: Map<String, List<String>> = emptyMap(),
 )
 
 @Serializable

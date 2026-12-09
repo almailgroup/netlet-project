@@ -40,7 +40,7 @@ import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
-import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.ProductPair
@@ -90,7 +90,7 @@ fun OccasionScreen(go: Go, slug: String) {
     }
     LazyColumn(
         Modifier.fillMaxSize().background(Brand.ground),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = shopFootRoom()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "top") {

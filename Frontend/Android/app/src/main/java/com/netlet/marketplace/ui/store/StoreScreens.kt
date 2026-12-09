@@ -70,7 +70,7 @@ import com.netlet.marketplace.model.StoreShelf
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
-import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.PayWithLine
@@ -107,7 +107,7 @@ fun StoresScreen(go: Go) {
     LaunchedEffect(app.language) { load() }
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+            .padding(start = 16.dp, end = 16.dp, bottom = shopFootRoom()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +165,7 @@ fun StoreScreen(go: Go, slug: String) {
     LazyVerticalGrid(
         GridCells.Fixed(2),
         Modifier.fillMaxSize().background(Brand.ground),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = shopFootRoom()),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

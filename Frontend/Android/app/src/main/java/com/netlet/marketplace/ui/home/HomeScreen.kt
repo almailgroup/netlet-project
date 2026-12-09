@@ -50,7 +50,7 @@ import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.LogoRow
 import com.netlet.marketplace.ui.SearchRow
-import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.ProductCard
@@ -77,7 +77,7 @@ fun HomeScreen(go: Go) {
     val language = app.language
     LaunchedEffect(language) { home.load(language) }
     val shelves = home.shelves
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = TAB_BAR_ROOM)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = shopFootRoom())) {
         item(key = "logo") { LogoRow(go) }
         stickyHeader(key = "search") { SearchRow(go) }
         item(key = "hero") { HomeHero() }

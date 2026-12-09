@@ -1,0 +1,12 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "available": true,
+        "url": "https://ai.netlet.test",
+        "token": "demo-chat-token",
+        "expiresAt": 4102444800000
+      }
+    }
+  }
+}

@@ -44,7 +44,7 @@ import com.netlet.marketplace.model.BrandCount
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
-import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.theme.Brand
@@ -70,7 +70,7 @@ fun BrandsScreen(go: Go) {
     LaunchedEffect(Unit) { load() }
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+            .padding(start = 16.dp, end = 16.dp, bottom = shopFootRoom()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

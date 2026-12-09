@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.SearchRow
-import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.assetBitmap
 import com.netlet.marketplace.ui.home.DepartmentTile
 import com.netlet.marketplace.ui.theme.Brand
@@ -64,7 +64,7 @@ fun CategoriesScreen(go: Go, startOpen: String? = null) {
     val rows = departments.chunked(3)
     val list = rememberLazyListState()
     LaunchedEffect(app.language) { app.home.load(app.language) }
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = TAB_BAR_ROOM)) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = shopFootRoom())) {
         stickyHeader(key = "search") { SearchRow(go, topInset = true) }
         item(key = "title") {
             Text(app.t("nav.categories"), style = inter(24.sp, 700, Brand.ink), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp))

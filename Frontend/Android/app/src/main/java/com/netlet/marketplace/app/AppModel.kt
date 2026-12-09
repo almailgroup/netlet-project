@@ -109,10 +109,42 @@ class AppModel(
 
     fun isOn(feature: String): Boolean = features[feature] ?: true
 
+    /** Whether the shop's conversations are on (`ai.available`): the gateway is set up and the `ai` and `assistant` switches are on. */
+    var aiChat by mutableStateOf(false)
+        private set
+
+    /** What sends a question to the gateway and reads the answer: OkHttp on a phone, a stand-in under the tests. */
+    var chatLines: com.netlet.marketplace.net.ChatLines = com.netlet.marketplace.net.OkHttpChatLines()
+    private val gateway by lazy {
+        com.netlet.marketplace.net.AIGateway(client, { reference.rules.ai }, { url, token, json, onLine -> chatLines.post(url, token, json, onLine) })
+    }
+    /** The shop's conversation, kept while the app runs; "New chat" empties it. */
+    val shopChat by lazy {
+        ChatModel(gateway, scope, { reference.rules.ai }, { language }).also { chat ->
+            chat.onAnswered = { if (!chatOpen) chatUnread = true }
+        }
+    }
+    var chatOpen by mutableStateOf(false)
+    /** An answer arrived while the sheet was shut: a dot on the button until it is opened. */
+    var chatUnread by mutableStateOf(false)
+    /** The product whose page is open, so "Need help?" there asks about it. */
+    var shownProduct by mutableStateOf<com.netlet.marketplace.model.Product?>(null)
+
+    /** Opens the conversation, about a product when it is opened from one. */
+    fun openChat(about: com.netlet.marketplace.model.Product? = null) {
+        val brief = about?.let { com.netlet.marketplace.net.ProductBrief.of(it, reference.rules.ai) }
+        if (brief?.title != shopChat.product?.title) shopChat.product = brief
+        chatUnread = false
+        chatOpen = true
+    }
+
     init {
         refreshRates()
         scope.launch {
             runCatching { client.call(com.netlet.marketplace.net.FeaturesApi.states) }.getOrNull()?.let { features = it }
+        }
+        scope.launch {
+            runCatching { client.call(com.netlet.marketplace.net.AIApi.available) }.getOrNull()?.let { aiChat = it.chat }
         }
     }
 

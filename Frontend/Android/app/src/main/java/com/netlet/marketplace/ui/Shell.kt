@@ -327,6 +327,19 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     undo = app.toastUndo?.let { { app.undoToast() } },
                 )
             }
+            // "Need help?" above the tab bar on the shopping pages, folded to
+            // its mark on a product's (the iPhone's rule), and the conversation.
+            // On a product's page it waits for the product, so a press while
+            // the page loads never opens a conversation about nothing.
+            val onProduct = route?.startsWith("product/") == true
+            if (assistantOn(route) && (!onProduct || app.shownProduct != null)) {
+                com.netlet.marketplace.ui.assistant.ShopAssistantButton(
+                    product = if (onProduct) app.shownProduct else null,
+                    folded = onProduct,
+                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 84.dp),
+                )
+            }
+            com.netlet.marketplace.ui.assistant.ShopChatSheet()
             // Checkout keeps a bare page: every exit on a payment page is an invitation to take it.
             if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->
                 if (tab == current && route == tab.route) return@TabBar
@@ -379,6 +392,21 @@ fun TabBar(current: Tab?, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit
 
 /** Room under a page's last row for the floating tab bar. */
 val TAB_BAR_ROOM = 96.dp
+
+/**
+ * Room under a shopping page's last row for the tab bar and, while the shop's
+ * conversations are on, the assistant's button above it — so the last row is
+ * never under "Need help?" (the iPhone's room under the last row).
+ */
+@Composable
+fun shopFootRoom(): androidx.compose.ui.unit.Dp = if (LocalApp.current.aiChat) TAB_BAR_ROOM + 60.dp else TAB_BAR_ROOM
+
+/** The routes "Need help?" floats over: the shopping pages, as the web's shell's. */
+internal fun assistantOn(route: String?): Boolean {
+    val r = route ?: return false
+    return r == "home" || r == "categories" || r == "deals" || r == "brands" || r == "stores" ||
+        listOf("department", "refurbished", "brand/", "search", "store/", "occasion/", "product/").any { r.startsWith(it) }
+}
 
 /**
  * The header, the website's phone header: the logo row (the logo at the

@@ -2281,6 +2281,37 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 280 — Android: the shop assistant ("Need help?")
+
+- **"Need help?" floats over the Android app's shopping pages**, as on the
+  website and the iPhone: home, Categories, Deals, a department, the
+  refurbished section, the brands, search, a store and the stores, an
+  occasion and a product, above the tab bar at the page's end corner (the
+  left in Arabic). On a product's page it is the mark alone and asks about
+  that product. It is drawn only while the shop's conversations are on
+  (`ai.available`), and the pages keep room under their last row for it.
+- **The conversation is a sheet over the page**: the assistant's name and
+  that its answers are a model's, a welcome and four starters fitted to the
+  page, each answer streaming in from the AI gateway (`ai.chatSession`'s
+  token, the chat route's Server-Sent Events, the token asked for again once
+  when the gateway refuses it), Stop where it is, Try again in place of an
+  answer that did not come, New chat, Copy and "AI answer" on each.
+- **A search the model suggests is NetLet's own shelf**, never a product it
+  names: the first four the shop's search finds, each opening its page, with
+  See all, and a product with nothing to choose goes in the bag from there.
+  The questions to ask next are one row above the box.
+- **Nothing about the shopper is sent**: the product's public listing and the
+  turns, never a price, stock or the account. A question carrying a phone
+  number, an email or a link is named back and never sent (`ContactFilter`).
+- **Found while testing**: pressed while a product's page was still loading,
+  the button opened a conversation about nothing. On a product's page it now
+  appears once the product is shown (the Arabic test failed on the old shell).
+- Tests: the stream's lines and the gateway's token and refusals
+  (`AIGatewayTest`), the chat text's rules on the website's cases
+  (`ChatTextTest`), and screen tests in both languages with a stand-in
+  gateway: an answer with its shelf and follow-up, a product's brief, no
+  gateway said as one, and a phone number never sent.
+
 ### 279 — Android: the map pin on an address, and "Add an address" no longer closes the app
 
 - **"Add an address" in the Android account's address book closed the app.**

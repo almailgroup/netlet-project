@@ -16722,6 +16722,35 @@ infinity maximum height constraints"; it draws the form on its own now, as
 checkout does (`addressBookOpensTheFormEn`, which failed on the old book). A form
 that scrolls itself is never put inside another scroll. Not yet seen on a phone.
 
+**"Need help?" is on Android's shopping pages, as on the website and the
+iPhone** (`ui/assistant/ShopAssistant.kt`, `app/ChatModel.kt`,
+`net/AIGateway.kt`, `model/ChatText.kt`; the web's `ShopAssistant` and
+`useAIChat`, the iPhone's `ChatModel` and `AIGateway`): the button floats
+above the tab bar at the page's end corner on home, Categories, Deals, a
+department, the refurbished section, the brands, search, a store and the
+stores, an occasion and a product (`assistantOn` in `Shell.kt`), folded to
+its mark on a product's page and drawn there only once the product is shown
+(`AppModel.shownProduct`), so a press while the page loads never opens a
+conversation about nothing; only while `ai.available` says `chat`, and those
+pages keep room for it under their last row (`shopFootRoom()`, the tab bar's
+96 plus 60). The conversation is a sheet: the welcome and four starters
+fitted to the page, each answer streamed from the gateway — the token from
+`ai.chatSession`, kept until it is about to lapse and asked for again once
+when the gateway refuses it, then the chat route's Server-Sent Events read a
+line at a time (`OkHttpChatLines`, cancelled with the call) — Stop, Try
+again in place of an answer that did not come, New chat, Copy, and "AI
+answer" on each. `ChatText.pieces` is `chatPieces` on its own cases (at most
+three searches and three follow-ups, held to their lengths and the contact
+filter, a marker still being written held back); a search is NetLet's own
+shelf (`search.products`, limit 4, See all), never a product the model
+names, and a product with one option in stock goes in the bag from it. The
+product brief is the public listing (`ProductBrief.of`), never a price or
+stock, sent as `"product": null` when there is none; a question carrying
+contact details is named back and never sent. An answer that finishes while
+the sheet is shut puts a dot on the button. The screen tests stand in for
+the gateway (`AppModel.chatLines`) with `demo.ai.chatSession.assistant.json`,
+a test recording with a made-up address and token.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

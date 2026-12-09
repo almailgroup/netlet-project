@@ -3044,4 +3044,110 @@ class ShopScreensTest {
     }
 
     @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")
+
+    /** A stand-in for the AI gateway: every question answered by streaming these lines, and what was asked kept. */
+    private class StandInGateway(private val lines: List<String>) : com.netlet.marketplace.net.ChatLines {
+        val asked = mutableListOf<String>()
+        override suspend fun post(url: String, token: String, json: String, onLine: suspend (String) -> Unit): com.netlet.marketplace.net.ChatReply {
+            asked += json
+            lines.forEach { onLine(it) }
+            return com.netlet.marketplace.net.ChatReply(200, null)
+        }
+    }
+
+    private val streamedReply = listOf(
+        """data: {"type":"delta","text":"These are worth a look.\n\n[[search: watch]]\n"}""",
+        """data: {"type":"delta","text":"[[ask: Which one is waterproof?]]"}""",
+        """data: {"type":"done","finish":"stop"}""",
+    )
+
+    /** Opens the conversation from "Need help?" and waits for its welcome. */
+    private fun openAssistant(app: AppModel, start: String) {
+        compose.setContent { NetLetApp(app, start) }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("shopChat.needHelpName")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("shopChat.needHelpName"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("shopChat.welcome")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * "Need help?" above the tab bar opens the conversation; a starter asks
+     * the gateway, the answer streams in, its search is drawn as NetLet's own
+     * shelf and its follow-up is offered above the box.
+     */
+    private fun assistantAnswers(language: Language) {
+        val app = model(language, variant = "assistant")
+        val gateway = StandInGateway(streamedReply)
+        app.chatLines = gateway
+        compose.setContent { NetLetApp(app, "home") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("shopChat.needHelpName")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("home.shopByCategory"), substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/155-assistant-button-${language.code}.png")
+        compose.onAllNodesWithContentDescription(app.t("shopChat.needHelpName"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("shopChat.welcome")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("shopChat.askFind"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("These are worth a look.", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Which one is waterproof?"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Smart watch"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("shopChat.followUps"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("shopChat.generated"))[0].assertExists()
+        // The marker is never drawn as words.
+        assertEquals(0, compose.onAllNodesWithText("[[", substring = true).fetchSemanticsNodes().size)
+        val asked = gateway.asked.single()
+        assertTrue(asked, asked.contains("\"locale\":\"${language.code}\"") && asked.contains(app.t("shopChat.askFind")) && asked.contains("\"product\":null"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/156-assistant-answer-${language.code}.png")
+    }
+
+    @Test fun assistantAnswersEn() = assistantAnswers(Language.EN)
+
+    @Test fun assistantAnswersAr() = assistantAnswers(Language.AR)
+
+    /** With no gateway the question is never lost in silence: what went wrong, and Try again. */
+    @Test fun assistantWithoutAGatewaySaysSoEn() {
+        val app = model(Language.EN)
+        val gateway = StandInGateway(streamedReply)
+        app.chatLines = gateway
+        openAssistant(app, "home")
+        compose.onAllNodesWithText(app.t("shopChat.askFind"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ai.error.unavailable")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("shopChat.retry"))[0].assertExists()
+        assertTrue(gateway.asked.isEmpty())
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/157-assistant-failed-en.png")
+    }
+
+    /** A question carrying a phone number is named back and never sent. */
+    @Test fun assistantRefusesContactDetailsEn() {
+        val app = model(Language.EN, variant = "assistant")
+        val gateway = StandInGateway(streamedReply)
+        app.chatLines = gateway
+        openAssistant(app, "home")
+        compose.onAllNodesWithContentDescription(app.t("shopChat.inputLabel"))[0].performTextInput("Call me on 99887766")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ai.error.contact")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("shopChat.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue(gateway.asked.isEmpty())
+        assertEquals(0, compose.onAllNodesWithText(app.t("shopChat.you"), substring = true).fetchSemanticsNodes().size)
+    }
+
+    /** On a product's page the button is its mark, and the question is about that product. */
+    private fun assistantOnAProduct(language: Language) {
+        val app = model(language, variant = "assistant")
+        val gateway = StandInGateway(streamedReply)
+        app.chatLines = gateway
+        openAssistant(app, "product/wireless-earbuds")
+        compose.onAllNodesWithText(app.t("shopChat.aboutProduct"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("shopChat.askProduct"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("These are worth a look.", substring = true), timeoutMillis = 20_000)
+        val asked = gateway.asked.single()
+        assertTrue(asked, asked.contains("\"product\":{\"title\":\"Wireless earbuds\""))
+        assertTrue(asked, !asked.contains("\"price") && !asked.contains("\"stock"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/158-assistant-product-${language.code}.png")
+    }
+
+    @Test fun assistantOnAProductEn() = assistantOnAProduct(Language.EN)
+
+    @Test fun assistantOnAProductAr() = assistantOnAProduct(Language.AR)
 }

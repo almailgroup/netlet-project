@@ -58,7 +58,7 @@ import com.netlet.marketplace.model.ProductVariant
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
-import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -132,7 +132,12 @@ private fun ProductBody(go: Go, product: Product) {
     // The stepper is the bag's plain line only while no extra is ticked: a line with extras is a line of its own.
     val line = chosen?.takeIf { extras.isEmpty() }?.let { app.cart.cart?.plainLine(it.id) }
     val photos = product.gallery.filterNot { it.isVideo }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = TAB_BAR_ROOM)) {
+    // The assistant's button asks about the product on screen.
+    androidx.compose.runtime.DisposableEffect(product.id) {
+        app.shownProduct = product
+        onDispose { if (app.shownProduct?.id == product.id) app.shownProduct = null }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = shopFootRoom())) {
         val pager = rememberPagerState { photos.size.coerceAtLeast(1) }
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
