@@ -3278,6 +3278,62 @@ class ShopScreensTest {
 
     @Test fun scanAtTheDoorAr() = scanAtTheDoor(Language.AR)
 
+    /**
+     * A cash order paid online instead, on NetLet's test page: "Change payment
+     * method", KNET chosen, the page that says it takes no money, Pay, and the
+     * order read again.
+     */
+    private fun payOnline(language: Language) {
+        val app = model(language, variant = "payable")
+        compose.setContent { NetLetApp(app, "order/NL-20261112-FQ3FX") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.changePayment")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/165-order-payment-line-${language.code}.png")
+        compose.onAllNodesWithText(app.t("orders.changePayment"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.payKnet")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("checkout.payKnet"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.payTestNote")), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/166-order-payment-sheet-${language.code}.png")
+        val amount = app.money(com.netlet.marketplace.core.Money.parse("66.250")!!)
+        compose.onAllNodesWithText(app.t("orders.payNow", "amount" to amount))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("pay.testNote")), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/167-test-payment-${language.code}.png")
+        compose.onAllNodesWithText(app.t("pay.pay", "amount" to amount))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Paid, the sheet is put away whole — backing out would go back to the ways to pay instead.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("orders.payNowCod", "amount" to amount)).fetchSemanticsNodes().isEmpty() }
+        assertEquals(0, compose.onAllNodesWithText(app.t("pay.testNote")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun payOnlineEn() = payOnline(Language.EN)
+
+    @Test fun payOnlineAr() = payOnline(Language.AR)
+
+    /** An order on its way: paid online, so the driver collects nothing, and the QR with its code to show at the door. */
+    private fun showAtTheDoor(language: Language) {
+        val app = model(language, variant = "ontheway")
+        compose.setContent { NetLetApp(app, "order/NL-20261104-HMGQQ") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("orders.handoverTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("orders.paidOnlineNothing"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("orders.handoverPaid"))[0].assertExists()
+        compose.onAllNodesWithText("99VM CR2R", substring = true)[0].assertExists()
+        // The code is drawn the box's size, not at no height under its name.
+        val qr = compose.onAllNodesWithContentDescription(app.t("orders.handoverQrAlt"))[0].fetchSemanticsNode().size
+        assertTrue("the QR is drawn: $qr", qr.height > 300 && qr.width > 300)
+        // The parcel is on its way: said so, with its third step the one it is at (it read "Delivered" with the first lit).
+        compose.onAllNodesWithContentDescription(app.t("track.stepNow", "step" to app.t("track.onTheWay")))[0].assertExists()
+        compose.onAllNodesWithContentDescription(app.t("track.stepDone", "step" to app.t("track.preparing")))[0].assertExists()
+        // Paid online, the way to pay no longer changes.
+        assertEquals(0, compose.onAllNodesWithText(app.t("orders.changePayment")).fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/168-order-door-code-${language.code}.png")
+    }
+
+    @Test fun showAtTheDoorEn() = showAtTheDoor(Language.EN)
+
+    @Test fun showAtTheDoorAr() = showAtTheDoor(Language.AR)
+
     /** A phone with no camera is told its own camera app opens the QR, and offered none to open. */
     @Test fun scanWithNoCamera() {
         val context = ApplicationProvider.getApplicationContext<Context>()

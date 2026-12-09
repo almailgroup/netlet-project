@@ -46,6 +46,10 @@ object Brand {
     val tabPill = Color(0xFFE9ECF1)
     /** A pale green under a state that is on, and the brand's pale orange under one waiting (the iPhone's `successFill`, `accentWash`). */
     val successFill = Color(0xFFE3EFE4)
+    /** NetLet's own test payment page, which takes no money: its amber ink, wash and dashed rim (the iPhone's `testInk`, `testWash`, `testRim`). */
+    val testInk = Color(0xFF6B4A12)
+    val testWash = Color(0xFFFFF8EB)
+    val testRim = Color(0xFFE4B363)
     /** The refurbished section's own green (the iPhone's `renewed`), its fill and its wash. */
     val renewed = Color(0xFF1F4D36)
     val renewedFill = Color(0xFFE3F1E8)

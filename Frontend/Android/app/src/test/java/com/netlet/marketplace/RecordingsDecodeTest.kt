@@ -1142,4 +1142,31 @@ class RecordingsDecodeTest {
         val plain = client.request(Api.createCart, Api.CartCreate(listOf(Api.CartLine("7", 1)))).body.orEmpty()
         assertFalse(plain, plain.contains("addonIds"))
     }
+    /** A cash order may still be paid online, and one on its way carries the QR the driver scans and its code. */
+    @Test fun anOrdersPaymentAndItsDoorCodeDecode() {
+        val payable = decode(AccountApi.order, "demo.orders.get.payable.json")!!
+        assertTrue(payable.paymentChange.open)
+        assertTrue(payable.paymentChange.live)
+        assertNull(payable.paymentChange.paidOnline)
+        assertNull(payable.handover)
+        val onTheWay = decode(AccountApi.order, "demo.orders.get.ontheway.json")!!
+        assertEquals("knet", onTheWay.paymentChange.paidOnline?.method)
+        assertEquals("33.875", onTheWay.paymentChange.paidOnline?.amount?.amount)
+        assertTrue(onTheWay.paymentChange.paidOnline!!.test)
+        val handover = onTheWay.handover!!
+        assertEquals("99VM CR2R", handover.spacedCode)
+        assertEquals(handover.url, handover.qrText)
+        // The QR the order draws reads back, through the driver's reader, as the order's own token.
+        val modules = com.netlet.marketplace.ui.account.QrModules.of(handover.qrText)
+        val cell = 6
+        val edge = modules.size * cell + 40
+        val frame = ByteArray(edge * edge) { 245.toByte() }
+        for (y in modules.indices) for (x in modules.indices) if (modules[y][x]) {
+            for (dy in 0 until cell) for (dx in 0 until cell) frame[(20 + y * cell + dy) * edge + 20 + x * cell + dx] = 10
+        }
+        val read = com.netlet.marketplace.core.QrDecoder.decode(frame, edge, edge)!!
+        assertEquals(handover.token, com.netlet.marketplace.model.DispatchWords.tokenFromScan(read))
+        assertEquals(15, decode(AccountApi.paymentStart, "demo.orders.paymentStart.json").paymentId)
+        assertEquals("paid", decode(AccountApi.paymentTest, "demo.orders.paymentTest.json").status)
+    }
 }

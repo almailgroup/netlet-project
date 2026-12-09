@@ -194,6 +194,10 @@ data class OrderDetail(
     /** The tax the order froze, and what is still to pay at the door. */
     val tax: OrderTax? = null,
     val owedNow: Money? = null,
+    /** Whether the order may still be paid online instead of in cash (`paymentChangeState`, 0086). */
+    val paymentChange: PaymentChange = PaymentChange(),
+    /** The QR the driver scans at the door and the code under it, sent only while a parcel is on its way. */
+    val handover: OrderHandover? = null,
 ) {
     /** Where the whole order is, read off its lines (`orderProgress`). */
     val progress: OrderProgress
@@ -240,6 +244,44 @@ object ClaimWording {
         else -> "warranty.remedyRepair"
     }
 }
+
+/**
+ * Whether the order may still be paid online instead of in cash — the server's
+ * `paymentChangeState`, until it is delivered (0086, on the owner's word).
+ * `live` says pressing Pay opens NetLet's test page (the `testPayments` switch,
+ * the table pasted); otherwise it is the mockup that draws KNET, a card and
+ * Apple Pay as coming. `paidOnline` is what was paid, so the page says the
+ * driver collects nothing. `live` and `paidOnline` are absent before 0086.
+ */
+@Serializable
+data class PaymentChange(val open: Boolean = false, val method: String? = null, val live: Boolean = false, val paidOnline: PaidOnline? = null)
+
+/** A payment that went through online: the method, the amount, and whether it was NetLet's test page, which took no money. */
+@Serializable
+data class PaidOnline(val method: String, val amount: Money, val test: Boolean = false)
+
+/**
+ * The QR the driver scans at the door and the code under it (`handover`).
+ * `url` is the delivery portal's scan address, so a driver's own camera opens
+ * it; null on a server that cannot say where that is, when the token itself is
+ * the QR.
+ */
+@Serializable
+data class OrderHandover(val token: String, val code: String, val url: String? = null) {
+    /** "ABCD EFGH", as it is drawn and read aloud (`formatHandoverCode`). */
+    val spacedCode: String get() = if (code.length == 8) code.take(4) + " " + code.takeLast(4) else code
+
+    /** What the QR holds. */
+    val qrText: String get() = url ?: token
+}
+
+/** A payment started on NetLet's test page (`orders.paymentStart`). */
+@Serializable
+data class StartedPayment(val paymentId: Int, val reference: String, val method: String, val amount: Money)
+
+/** One of the shopper's own payments, as the test page draws it: started, paid, failed or refunded. */
+@Serializable
+data class TestPayment(val paymentId: Int, val reference: String, val method: String, val amount: Money, val status: String, val test: Boolean = true)
 
 @Serializable
 data class CancelState(val cancellable: Boolean, val reason: String? = null)

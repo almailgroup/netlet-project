@@ -53,8 +53,13 @@ object AccountApi {
     )
 
     @Serializable data class HeldGift(val token: String, val productId: String)
+    /** Paying a cash order online instead (0086): the way chosen, and the figure the sheet showed. */
+    @Serializable data class PayStart(val reference: String, val method: String, val expectOwed: String)
+    @Serializable data class PayFinish(val paymentId: Int, val outcome: String)
 
     val me = Procedure.query("auth.me", User.serializer().nullable)
+    val paymentStart = Procedure.mutation("orders.paymentStart", PayStart.serializer(), com.netlet.marketplace.model.StartedPayment.serializer())
+    val paymentTest = Procedure.mutation("orders.paymentTest", PayFinish.serializer(), com.netlet.marketplace.model.TestPayment.serializer())
     val signupOptions = Procedure.query("auth.signupOptions", SignupOptions.serializer())
     val signIn = Procedure.mutation("auth.login", SignIn.serializer(), User.serializer())
     val register = Procedure.mutation("auth.register", Register.serializer(), RegistrationResult.serializer())

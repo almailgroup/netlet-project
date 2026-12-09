@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 284 — Android: paying online, the code for the door, and the tracker's steps
+
+- **An order on Android says how it is paid, and can change it**, as on the
+  website and the iPhone: "Pay on delivery" with "Change payment method" under
+  the order's date, a sheet of the four ways, and — while NetLet's test
+  payments are switched on — NetLet's own test page in the sheet, which says
+  before anything else that it takes no money. Paid, the order says the
+  driver collects nothing.
+- **While a parcel is on its way the order shows the QR and its eight
+  characters** for the driver, the same code the driver's camera now reads.
+- **Fixed: a parcel on its way was said to be delivered.** Android's tracker
+  used another name for the third step than the server sends, so it read
+  "Delivered" with only the first step lit. It now says "On the way" with the
+  first two done.
+- **Fixed before it shipped: the QR was drawn at no height**, so the card
+  showed an empty white box; the test now measures it.
+- Tests: the payment and the code decode from the recordings, the order's QR
+  read back through the driver's reader to the order's token, the sheet and
+  the test page in both languages, and the order on its way with its code and
+  its tracker's steps.
+
 ### 283 — Android: the door's QR read by the camera
 
 - **A driver on Android scans the shopper's QR in the app**: "Open the

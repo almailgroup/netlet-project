@@ -424,6 +424,7 @@ fun OrderScreen(go: Go, reference: String) {
     var returning by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var reviewing by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var claiming by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
+    var paying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
@@ -453,6 +454,13 @@ fun OrderScreen(go: Go, reference: String) {
                     Text(app.t("ios.error.notFound"), style = inter(16.sp, 600, Brand.ink))
                 } else {
                     Text(app.t("orders.orderedOn", "date" to shopDate(detail.order.placedAt, app.language)), style = inter(14.sp, 400, Brand.muted))
+                    // Paid online (0086), how the whole order is paid and the one place it is
+                    // changed, and the code the driver scans at the door while a parcel is on its way.
+                    detail.paymentChange.paidOnline?.let { PaidOnlineNote(it) }
+                    if (detail.paymentChange.open) OrderPaymentLine { paying = true }
+                    detail.handover?.let { handover ->
+                        HandoverCard(handover, paidOnline = detail.paymentChange.paidOnline != null, owed = detail.owedNow ?: detail.order.grandTotal)
+                    }
                     detail.steps?.takeIf { !it.cancelled }?.parcels?.forEach { ParcelTrack(it) }
                     Column(Panel, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         for (line in detail.lines) {
@@ -490,7 +498,7 @@ fun OrderScreen(go: Go, reference: String) {
                             }
                             SumRow(label, value, bold = row.strong)
                         }
-                        if (detail.order.paymentMethod == "cod") Text(app.t("orders.payOnDelivery"), style = inter(13.sp, 500, Brand.body))
+                        if (detail.order.paymentMethod == "cod" && !detail.paymentChange.open) Text(app.t("orders.payOnDelivery"), style = inter(13.sp, 500, Brand.body))
                     }
                     detail.order.addressLine?.let { line ->
                         Column(Panel, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -513,6 +521,9 @@ fun OrderScreen(go: Go, reference: String) {
                             returning = null
                             scope.launch { load() }
                         }
+                    }
+                    if (paying) {
+                        OrderPaymentSheet(reference, detail, onClose = { paying = false }) { scope.launch { load() } }
                     }
                     claiming?.let { line ->
                         WarrantySheet(reference, line, onClose = { claiming = null }) {

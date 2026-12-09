@@ -16801,6 +16801,29 @@ required) is not offered it. **A screen test hands over a stand-in camera**
 runs on the JVM; `QrDecoderTest` reads codes drawn into frames with padded
 rows, light on dark and from noise. Not yet seen on a phone from this sandbox.
 
+**An order on Android says how it is paid and shows the code for the door**
+(`ui/account/OnlinePayment.kt`, the iPhone's `OnlinePayment.swift`; the
+models `PaymentChange`, `PaidOnline`, `OrderHandover`, `StartedPayment` and
+`TestPayment` on `OrderDetail`, `orders.paymentStart` and `orders.paymentTest`):
+"Pay on delivery" with "Change payment method" under the order's date while
+`paymentChange.open`, a sheet of the four ways (cash current, KNET, a card and
+Apple Pay as "Test" while `live`, as coming otherwise, never pressable then),
+and on `live` NetLet's test page in the sheet — the amber dashed note that it
+takes no money, the way, the amount, Pay and Cancel — sending the figure shown
+(`expectOwed`) and reading the order again on `orders.payMoved`. Paid online,
+a green note says the driver collects nothing (and that it was the test page).
+**While a parcel is on its way the QR and its eight characters are shown**
+(`HandoverCard`: the delivery portal's scan address drawn by `QrCode`, the code
+as "ABCD EFGH" left to right on either page), which the driver's own reader
+reads back (`anOrdersPaymentAndItsDoorCodeDecode` draws the order's QR into a
+frame and reads it with `QrDecoder` to the order's token). **The tracker had
+the server's step names wrong**: it named the third "shipped" where the server
+sends "onTheWay" (`TRACK_STEPS`), so a parcel on its way read "Delivered" with
+its first step lit; `stepKey` reads both, and `showAtTheDoor` checks the step
+each dot says it is (it failed on the old names). **A `QrCode` needs a height**:
+drawn `fillMaxWidth` in a box it was 492 × 0 and the card showed nothing, which
+the test now measures.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

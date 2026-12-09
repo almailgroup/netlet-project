@@ -75,17 +75,23 @@ import kotlinx.coroutines.launch
 fun listText(app: AppModel, items: List<String>): String = items.joinToString(if (app.language == com.netlet.marketplace.core.Language.AR) "، " else ", ")
 
 /** The four steps a parcel goes through, in order (`stepsForOrder`). */
-val PARCEL_STEPS = listOf("placed", "preparing", "shipped", "delivered")
+/** The four steps a parcel goes through, as the server names them (`TRACK_STEPS`). */
+val PARCEL_STEPS = listOf("placed", "preparing", "onTheWay", "delivered")
+
+/**
+ * Where a parcel is now, as a dictionary key. The server says "onTheWay" for a
+ * parcel a driver has (`STEP_OF`'s shipped); it was read as "shipped" here, so a
+ * parcel on its way was said to be delivered with its first step lit.
+ */
+fun stepKey(step: String): String = when (step) {
+    "placed" -> "track.placed"
+    "preparing" -> "track.preparing"
+    "onTheWay", "shipped" -> "track.onTheWay"
+    else -> "track.delivered"
+}
 
 /** Where a parcel is now, in words. */
-fun stepWords(app: AppModel, step: String): String = app.t(
-    when (step) {
-        "placed" -> "track.placed"
-        "preparing" -> "track.preparing"
-        "shipped" -> "track.onTheWay"
-        else -> "track.delivered"
-    },
-)
+fun stepWords(app: AppModel, step: String): String = app.t(stepKey(step))
 
 /**
  * What the store says is still to come — the web's `usePromiseText`: only
