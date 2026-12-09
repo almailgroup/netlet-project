@@ -343,6 +343,17 @@ class ShopScreensTest {
     }
 
     /** Swipes up until a node with these words is composed: a lazy list draws only what is near the screen. */
+    /** The other way: toward the page's top, until [text] is drawn. */
+    private fun swipeBackUntilComposed(text: String) {
+        repeat(25) {
+            if (compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) return
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.75f) }
+            compose.waitForIdle()
+        }
+        compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = 5_000)
+    }
+
     private fun swipeUntilComposed(text: String) {
         repeat(25) {
             if (compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) return
@@ -506,6 +517,15 @@ class ShopScreensTest {
         swipeUntilComposed("\u2066WELCOME10\u2069")
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/$shot-list-${language.code}.png")
+        // Edit puts the code back in the form, its last day said as a day, never as the server's "2026-12-31".
+        compose.onAllNodesWithText(app.t("admin.codeEdit"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        // The form is above the list, which may have scrolled it away: back up to it.
+        val lastDay = com.netlet.marketplace.ui.account.shopDay("2026-12-31", language)
+        swipeBackUntilComposed(app.t("admin.codeEditing", "code" to "\u2066WELCOME10\u2069"))
+        swipeUntilComposed(lastDay)
+        assertTrue("the last day said as a day", compose.onAllNodesWithText(lastDay).fetchSemanticsNodes().isNotEmpty())
+        assertEquals("never the server's form", 0, compose.onAllNodesWithText("2026-12-31").fetchSemanticsNodes().size)
     }
 
     @Test fun portalCodesEn() = codesDesk(Language.EN, "shopper", "57-portal-codes")
@@ -576,6 +596,42 @@ class ShopScreensTest {
 
     /** An administrator belongs to no store: each store's ways are on its own page. */
     @Test fun portalPaymentsAsNetLet() = shoot("62-portal-payments-netlet", Language.EN, "portal?path=/admin/payment-methods", "storePay.adminElsewhere", variant = "admin")
+
+    /**
+     * The store's documents: each paper with where its last day stands (an
+     * expired permit said, and the attention line over the list); Upload with
+     * nothing chosen says what is missing under each box and sends nothing;
+     * Remove asks first, and Cancel keeps the paper.
+     */
+    private fun storeDocuments(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/store-documents") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storeDocs.attention")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("\u2068Trade licence 2026\u2069"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/63-portal-documents-${language.code}.png")
+        val expired = app.t("storeDocs.expired", "date" to com.netlet.marketplace.ui.account.shopDay("2026-10-30", language))
+        swipeUntilComposed(expired)
+        val removeName = app.t("storeDocs.removeNamed", "name" to "Trade licence 2026")
+        swipeBackUntilComposed("\u2068Trade licence 2026\u2069")
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(removeName))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storeDocs.removeTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("common.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("Cancel keeps it", 0, compose.onAllNodesWithText(app.t("storeDocs.removeTitle")).fetchSemanticsNodes().size)
+        swipeUntilComposed(app.t("storeDocs.upload"))
+        compose.onAllNodesWithText(app.t("storeDocs.upload"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storeDocs.needFile")), timeoutMillis = 20_000)
+        swipeBackUntilComposed(app.t("storeDocs.chooseKind"))
+        assertEquals("nothing went up", 0, compose.onAllNodesWithText(app.t("storeDocs.uploaded")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun portalDocumentsEn() = storeDocuments(Language.EN)
+
+    @Test fun portalDocumentsAr() = storeDocuments(Language.AR)
+
+    /** An administrator belongs to no store: each store's papers are on its own page. */
+    @Test fun portalDocumentsAsNetLet() = shoot("64-portal-documents-netlet", Language.EN, "portal?path=/admin/store-documents", "storeDocs.adminNote", variant = "admin")
 
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 

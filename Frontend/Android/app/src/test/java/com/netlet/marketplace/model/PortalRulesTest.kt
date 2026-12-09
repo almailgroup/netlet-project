@@ -79,6 +79,7 @@ class PortalRulesTest {
         assertEquals("a code the portal's search found", PortalPage.Promotions(query = "WELCOME"), PortalPage.parse("/admin/promotions?q=WELCOME"))
         assertEquals(PortalPage.Team, PortalPage.parse("/admin/team"))
         assertEquals(PortalPage.PaymentMethods, PortalPage.parse("/admin/payment-methods"))
+        assertEquals(PortalPage.StoreDocuments, PortalPage.parse("/admin/store-documents"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
@@ -239,5 +240,26 @@ class PortalRulesTest {
         assertNull("an Arabic keyboard's digits are digits", StorePay.ceilingProblem(true, "\u0662\u0665\u0660"))
         assertEquals("storePay.badCeiling", StorePay.ceilingProblem(true, "a lot"))
         assertNull("a limit is not asked about while cash is off", StorePay.ceilingProblem(false, "a lot"))
+    }
+
+    /** A file's size as people read one, the iPhone's `DocumentWords.size`. */
+    @Test fun aFilesSizeIsSaidAsPeopleReadOne() {
+        assertEquals("documents.sizeMb" to "1.3", FileSize.key(1_260_015))
+        assertEquals("documents.sizeKb" to "934", FileSize.key(934_004))
+        assertEquals("never nothing", "documents.sizeKb" to "1", FileSize.key(12))
+    }
+
+    /** What rides with a store's document: its words percent-encoded, so an Arabic name never rides raw in a header. */
+    @Test fun aDocumentsHeadersCarryItsWordsSafely() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        val headers = desk.documentHeaders("trade_licence", "رخصة 2026.pdf", " رخصة ", "2027-07-09", netletOnly = false)
+        assertEquals("trade_licence", headers["X-NetLet-Document-Kind"])
+        assertTrue(headers.getValue("X-NetLet-File-Name").all { it.code < 128 })
+        assertEquals("رخصة 2026.pdf", java.net.URLDecoder.decode(headers.getValue("X-NetLet-File-Name"), "UTF-8"))
+        assertEquals("%D8%B1%D8%AE%D8%B5%D8%A9", headers["X-NetLet-Document-Title"])
+        assertEquals("2027-07-09", headers["X-NetLet-Document-Expires"])
+        assertNull("a store never asks to keep a file from itself", headers["X-NetLet-Only"])
+        assertEquals("1", desk.documentHeaders("other", "a.pdf", null, null, netletOnly = true)["X-NetLet-Only"])
+        assertNull("a blank name is no name", desk.documentHeaders("other", "a.pdf", "  ", null, false)["X-NetLet-Document-Title"])
     }
 }

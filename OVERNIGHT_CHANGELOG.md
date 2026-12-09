@@ -1903,6 +1903,15 @@ those wait for the owner.
     nobody can pay yet. An administrator is told where each store's ways
     are. 258 Android tests pass.
 
+225. **NetLet for Android: a store's documents.** The portal's documents
+    page: each paper with its kind, file, size, who added it and when its
+    last day falls (an expired permit said, with a line over the list);
+    Download opens it on the phone, Remove asks first, and a new paper goes
+    up with its kind, an optional name and last day, and a file from the
+    phone (the types and size the server allows). Fixed on the way: a
+    discount code's or gift card's chosen last day showed as "2026-12-31"
+    instead of in words. 265 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

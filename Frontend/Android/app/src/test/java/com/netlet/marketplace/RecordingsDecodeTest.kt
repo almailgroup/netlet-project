@@ -389,6 +389,41 @@ class RecordingsDecodeTest {
         decode(desk.setStorePayments, "demo.storePayments.set.json")
     }
 
+    /** A store's documents, its own list and NetLet's. */
+    @Test fun theStoreDocumentsRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        val own = decode(desk.storeDocuments)
+        assertTrue(own.ready && !own.netlet)
+        assertTrue(own.documents.any { it.expiry.kind == "expired" && it.needsAttention })
+        assertTrue(decode(desk.storeDocuments, "demo.storeDocuments.list.admin.json").netlet)
+        decode(desk.removeStoreDocument, "demo.storeDocuments.remove.json")
+    }
+
+    /** A file goes up with what it is in headers, and the route's own refusal is said; a fetched file's refusal too. */
+    @Test fun aFileRouteSendsItsHeadersAndSaysItsRefusal() = kotlinx.coroutines.runBlocking {
+        var sent: Map<String, String> = emptyMap()
+        val stored = object : com.netlet.marketplace.net.Transport {
+            override suspend fun send(request: com.netlet.marketplace.net.HttpRequest) = error("not asked")
+            override suspend fun upload(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String>): HttpResponse {
+                sent = headers
+                return HttpResponse(201, """{"id":9,"kind":"trade_licence","fileName":"a.pdf","contentType":"application/pdf","byteSize":4,"createdAt":"2026-12-09T10:00:00.000Z"}""")
+            }
+            override suspend fun download(url: String) = com.netlet.marketplace.net.HttpBytes(404, """{"error":"storeDocs.notFound"}""".toByteArray(), "application/json")
+        }
+        val client = TrpcClient("https://netlet.net", stored)
+        val document = client.postFile("/api/vendors/2/documents", "application/pdf", ByteArray(4),
+            com.netlet.marketplace.net.DeskApi.documentHeaders("trade_licence", "a.pdf", null, null, false), "documents.failed",
+            com.netlet.marketplace.model.StoreDocument.serializer())
+        assertEquals(9, document.id)
+        assertEquals("trade_licence", sent["X-NetLet-Document-Kind"])
+        try {
+            client.fetchFile("/api/vendors/documents/9", "documents.failed")
+            org.junit.Assert.fail("a refused file was taken as fetched")
+        } catch (refusal: com.netlet.marketplace.net.ApiError) {
+            assertEquals("storeDocs.notFound", refusal.sayKey)
+        }
+    }
+
     /** A message is said wrong with the press: empty, or past what the server takes. */
     @Test fun aMessageIsHeldToTheServersRule() {
         val rule = com.netlet.marketplace.net.SupportApi

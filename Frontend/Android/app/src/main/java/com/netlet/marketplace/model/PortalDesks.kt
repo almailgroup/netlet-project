@@ -450,3 +450,51 @@ object StorePay {
     }
 }
 
+/**
+ * One of a store's documents as the server lists it
+ * (`Backend/src/services/storeDocuments.ts`). The server decides what each
+ * person may do and says so on the row: `mayRemove` is the Remove button,
+ * `netletOnly` is only ever true in NetLet's own list, and `expiry` is where
+ * the paper's last day stands on Kuwait's calendar today.
+ */
+@Serializable
+data class StoreDocument(
+    val id: Int,
+    val kind: String,
+    val title: String? = null,
+    val fileName: String,
+    val contentType: String,
+    val byteSize: Int,
+    val expiresOn: String? = null,
+    val expiry: Expiry = Expiry("none"),
+    val netletOnly: Boolean = false,
+    /** `netlet`, `store`, or null once the account that added it is gone. */
+    val by: String? = null,
+    val uploader: String? = null,
+    val mayRemove: Boolean = false,
+    val createdAt: String,
+) {
+    @Serializable
+    data class Expiry(val kind: String, val days: Int? = null)
+
+    val needsAttention: Boolean get() = expiry.kind == "expired" || expiry.kind == "soon"
+}
+
+@Serializable
+data class StoreDocumentList(
+    /** False until the table exists on the server: the section says it is not open yet. */
+    val ready: Boolean = true,
+    /** Whether the person asking is NetLet, who may also keep a file from the store. */
+    val netlet: Boolean = false,
+    /** How many more files this store can hold. */
+    val room: Int = 0,
+    val documents: List<StoreDocument> = emptyList(),
+)
+
+/** A file's size as people read one (`DocumentWords.size`): megabytes to one decimal from a million, else whole kilobytes. */
+object FileSize {
+    fun key(bytes: Int): Pair<String, String> =
+        if (bytes >= 1_000_000) "documents.sizeMb" to String.format(java.util.Locale.ROOT, "%.1f", bytes / 1_000_000.0)
+        else "documents.sizeKb" to maxOf(1, Math.round(bytes / 1000.0).toInt()).toString()
+}
+

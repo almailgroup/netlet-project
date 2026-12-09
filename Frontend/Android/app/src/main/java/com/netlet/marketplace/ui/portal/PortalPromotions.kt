@@ -55,6 +55,7 @@ import com.netlet.marketplace.net.DeskApi
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
+import com.netlet.marketplace.ui.account.shopDay
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -261,7 +262,7 @@ private fun CodeFormCard(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(app.t("admin.codeEndsAt"), style = inter(14.sp, 600, Brand.ink))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlineButton(form.endsOn?.let { shopDate(it, app.language) } ?: app.t("admin.codeNoEnd")) { choosingDay = true }
+                OutlineButton(form.endsOn?.let { shopDay(it, app.language) } ?: app.t("admin.codeNoEnd")) { choosingDay = true }
                 if (form.endsOn != null) OutlineButton(app.t("admin.codeNoEnd")) { change(form.copy(endsOn = null)) }
             }
             Text(app.t("admin.codeEndsHint"), style = inter(12.sp, 400, Brand.muted))
@@ -343,7 +344,7 @@ private fun GiftCardForm(busy: Boolean, made: (done: () -> Unit) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(app.t("admin.cardExpires"), style = inter(14.sp, 600, Brand.ink))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlineButton(expiresOn?.let { shopDate(it, app.language) } ?: app.t("admin.codeNoEnd")) { choosingDay = true }
+                OutlineButton(expiresOn?.let { shopDay(it, app.language) } ?: app.t("admin.codeNoEnd")) { choosingDay = true }
                 if (expiresOn != null) OutlineButton(app.t("admin.codeNoEnd")) { expiresOn = null }
             }
             Text(app.t("admin.cardExpiresHint"), style = inter(12.sp, 400, Brand.muted))

@@ -26,6 +26,9 @@ data class HttpRequest(val method: String, val url: String, val body: String? = 
 /** An answer: its status and its body. */
 data class HttpResponse(val status: Int, val body: String)
 
+/** A file's answer: its status, its bytes, and what the server says it is. */
+class HttpBytes(val status: Int, val bytes: ByteArray, val contentType: String?)
+
 /** Sends a request and answers it — the network, or the recorded demo. */
 interface Transport {
     suspend fun send(request: HttpRequest): HttpResponse
@@ -35,8 +38,11 @@ interface Transport {
      * upload routes are plain Express routes, not tRPC, and take the image
      * whole. A transport that cannot send one answers the server's "not found".
      */
-    suspend fun upload(url: String, contentType: String, bytes: ByteArray): HttpResponse =
+    suspend fun upload(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String> = emptyMap()): HttpResponse =
         HttpResponse(404, """{"error":"error.serverProblem"}""")
+
+    /** A file's bytes fetched as they are (`GET /api/vendors/documents/:id`). A transport that cannot answers "not found". */
+    suspend fun download(url: String): HttpBytes = HttpBytes(404, ByteArray(0), null)
 }
 
 /**
@@ -68,11 +74,16 @@ class OkHttpTransport(context: Context) : Transport {
         return client.newCall(builder.build()).await()
     }
 
-    override suspend fun upload(url: String, contentType: String, bytes: ByteArray): HttpResponse {
-        val request = Request.Builder().url(url).header("Accept", "application/json")
-            .post(bytes.toRequestBody(contentType.toMediaType()))
-            .build()
-        return client.newCall(request).await()
+    override suspend fun upload(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String>): HttpResponse {
+        val builder = Request.Builder().url(url).header("Accept", "application/json")
+        headers.forEach { (name, value) -> builder.header(name, value) }
+        return client.newCall(builder.post(bytes.toRequestBody(contentType.toMediaType())).build()).await()
+    }
+
+    override suspend fun download(url: String): HttpBytes = withContext(Dispatchers.IO) {
+        client.newCall(Request.Builder().url(url).get().build()).execute().use { response ->
+            HttpBytes(response.code, response.body?.bytes() ?: ByteArray(0), response.header("Content-Type"))
+        }
     }
 }
 
@@ -138,7 +149,7 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
     }
 
     /** An upload answers from `demo.<route>.json`, `/api/media/review` reading `demo.media.review.json`. */
-    override suspend fun upload(url: String, contentType: String, bytes: ByteArray): HttpResponse = withContext(Dispatchers.IO) {
+    override suspend fun upload(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String>): HttpResponse = withContext(Dispatchers.IO) {
         val route = url.substringAfter("/api/").substringBefore('?').replace('/', '.')
         read("demo.$route.json")?.let { HttpResponse(201, it) } ?: HttpResponse(404, """{"error":"error.serverProblem"}""")
     }

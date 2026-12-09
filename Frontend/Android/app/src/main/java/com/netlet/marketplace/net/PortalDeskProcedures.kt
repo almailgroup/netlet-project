@@ -154,4 +154,28 @@ object DeskApi {
         put("online", kotlinx.serialization.json.JsonArray(online.map { kotlinx.serialization.json.JsonPrimitive(it) }))
     }
     val setStorePayments = Procedure.mutation("storePayments.set", JsonElement.serializer(), com.netlet.marketplace.model.StorePaymentsView.serializer())
+
+    // A store's documents (`/admin/store-documents`, and a section of a store's page).
+    @Serializable data class StoreDocumentScope(val vendorId: Int? = null)
+    @Serializable data class StoreDocumentId(val id: Int)
+    val storeDocuments = Procedure.query("storeDocuments.list", StoreDocumentScope.serializer(), com.netlet.marketplace.model.StoreDocumentList.serializer())
+    val removeStoreDocument = Procedure.mutation("storeDocuments.remove", StoreDocumentId.serializer(), JsonElement.serializer())
+
+    /**
+     * Words made safe for a header, which the server reads back with
+     * `decodeURIComponent`: every character outside ASCII percent-encoded, so
+     * an Arabic name never rides raw (the iPhone's `headerWords`).
+     */
+    fun headerWords(text: String): String? = text.trim().takeIf(String::isNotEmpty)?.let {
+        java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20")
+    }
+
+    /** What rides with a store's document (`POST /api/vendors/:id/documents`): what it is, its name, its last day and, for NetLet, whether the store sees it. */
+    fun documentHeaders(kind: String, fileName: String, title: String?, expiresOn: String?, netletOnly: Boolean): Map<String, String> = buildMap {
+        put("X-NetLet-Document-Kind", kind)
+        put("X-NetLet-File-Name", headerWords(fileName) ?: "document")
+        title?.let(::headerWords)?.let { put("X-NetLet-Document-Title", it) }
+        expiresOn?.let { put("X-NetLet-Document-Expires", it) }
+        if (netletOnly) put("X-NetLet-Only", "1")
+    }
 }

@@ -80,6 +80,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Promotions -> PortalPromotions(go, page.query)
         PortalPage.Team -> PortalTeam(go)
         PortalPage.PaymentMethods -> PortalPaymentMethods(go)
+        PortalPage.StoreDocuments -> PortalStoreDocuments(go)
     }
 }
 

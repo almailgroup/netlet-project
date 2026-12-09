@@ -109,6 +109,27 @@ data class SharedRules(
     val storePayments: StorePaymentRules = StorePaymentRules(),
 )
 
+/**
+ * A seller's papers: the files a route takes, how large, and the kinds a
+ * store's own documents can be with their names' keys
+ * (`Shared/inventory/storeDocuments.ts`, written to `content.json`).
+ */
+@Serializable
+data class SellingRules(
+    val documentTypes: List<String> = listOf("application/pdf", "image/jpeg", "image/png", "image/webp"),
+    val maxDocumentBytes: Int = 4_000_000,
+    val storeDocuments: StoreDocumentRules = StoreDocumentRules(),
+)
+
+@Serializable
+data class StoreDocumentRules(val kinds: List<StoreDocumentKind> = emptyList(), val titleMax: Int = 120) {
+    /** The dictionary's name for a kind, "Other" for one the app does not know. */
+    fun label(kind: String): String = kinds.firstOrNull { it.kind == kind }?.label ?: "documents.kindOther"
+}
+
+@Serializable
+data class StoreDocumentKind(val kind: String, val label: String)
+
 @Serializable
 data class StorePaymentRules(val methods: List<String> = listOf("cod", "knet", "card", "apple_pay"), val onlineLive: Boolean = false)
 
@@ -127,6 +148,8 @@ class Reference(
     val portal: com.netlet.marketplace.model.PortalRules = com.netlet.marketplace.model.PortalRules(),
     /** The product editor's units, stock reasons and option ceilings (`portal.json`'s `editor`). */
     val editor: com.netlet.marketplace.model.EditorRules = com.netlet.marketplace.model.EditorRules(),
+    /** What a seller's papers may be (`content.json`'s `selling`). */
+    val selling: SellingRules = SellingRules(),
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -157,6 +180,10 @@ class Reference(
                     val block = json.parseToJsonElement(text("portal.json")).jsonObject["editor"]!!
                     json.decodeFromJsonElement(com.netlet.marketplace.model.EditorRules.serializer(), block)
                 }.getOrDefault(com.netlet.marketplace.model.EditorRules()),
+                selling = runCatching {
+                    val block = json.parseToJsonElement(text("content.json")).jsonObject["selling"]!!
+                    json.decodeFromJsonElement(SellingRules.serializer(), block)
+                }.getOrDefault(SellingRules()),
             )
         }
     }

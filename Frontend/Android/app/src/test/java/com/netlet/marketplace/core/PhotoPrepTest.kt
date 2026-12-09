@@ -80,7 +80,7 @@ class PhotoPrepTest {
     @Test fun anUploadTheServerRefusesSaysItsReason() = runBlocking {
         val refused = object : com.netlet.marketplace.net.Transport {
             override suspend fun send(request: com.netlet.marketplace.net.HttpRequest) = error("not asked")
-            override suspend fun upload(url: String, contentType: String, bytes: ByteArray) =
+            override suspend fun upload(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String>) =
                 com.netlet.marketplace.net.HttpResponse(429, """{"error":"media.tooMany"}""")
         }
         try {
@@ -94,7 +94,7 @@ class PhotoPrepTest {
     @Test fun anUploadRefusedWithNoWordsSaysTheFallback() = runBlocking {
         val bare = object : com.netlet.marketplace.net.Transport {
             override suspend fun send(request: com.netlet.marketplace.net.HttpRequest) = error("not asked")
-            override suspend fun upload(url: String, contentType: String, bytes: ByteArray) =
+            override suspend fun upload(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String>) =
                 com.netlet.marketplace.net.HttpResponse(413, "Payload Too Large")
         }
         try {

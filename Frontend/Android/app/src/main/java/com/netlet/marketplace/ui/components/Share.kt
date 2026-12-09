@@ -69,6 +69,24 @@ fun shareFile(context: Context, sheetTitle: String, filename: String, mimeType: 
     context.startActivity(Intent.createChooser(send, sheetTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }.isSuccess
 
+/**
+ * A file the server sent, opened in whatever the phone reads it with — a PDF
+ * viewer, the gallery — through the same `shared/` folder and file provider,
+ * read-only and for that one view. False where nothing on the phone opens it.
+ */
+fun openFile(context: Context, sheetTitle: String, filename: String, mimeType: String, bytes: ByteArray): Boolean = runCatching {
+    val folder = java.io.File(context.cacheDir, "shared").apply { mkdirs() }
+    val safe = filename.replace(Regex("[^A-Za-z0-9._-]"), "-").ifBlank { "netlet-file" }
+    val file = java.io.File(folder, safe)
+    file.writeBytes(bytes)
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val view = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mimeType.ifBlank { "application/octet-stream" })
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(view, sheetTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}.isSuccess
+
 /** The share disc on a product's photo, beside the heart: the arrow out of a tray, the iPhone's share mark. */
 @Composable
 fun ShareDisc(handle: String, title: String, modifier: Modifier = Modifier, size: Dp = 42.dp) {

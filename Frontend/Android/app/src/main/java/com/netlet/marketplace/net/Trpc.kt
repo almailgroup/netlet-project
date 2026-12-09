@@ -120,9 +120,17 @@ class TrpcClient(
      * the iPhone's `send` reads it: 2xx is the stored file, anything else the
      * route's own `{ error }` key, or [fallback] where it gave none.
      */
-    suspend fun upload(path: String, contentType: String, bytes: ByteArray, fallback: String): UploadedPhoto {
+    suspend fun upload(path: String, contentType: String, bytes: ByteArray, fallback: String): UploadedPhoto =
+        postFile(path, contentType, bytes, emptyMap(), fallback, UploadedPhoto.serializer())
+
+    /**
+     * A file posted to one of the server's plain routes, with what it is in
+     * [headers]; 2xx is the route's own JSON read as [output], anything else
+     * the route's `{ error }` key, or [fallback] where it gave none.
+     */
+    suspend fun <O> postFile(path: String, contentType: String, bytes: ByteArray, headers: Map<String, String>, fallback: String, output: KSerializer<O>): O {
         val answer = try {
-            transport.upload("$baseUrl$path", contentType, bytes)
+            transport.upload("$baseUrl$path", contentType, bytes, headers)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: IOException) {
@@ -130,12 +138,30 @@ class TrpcClient(
         }
         val body = runCatching { json.parseToJsonElement(answer.body).jsonObject }.getOrNull()
         if (answer.status in 200..299) {
-            return body?.let { runCatching { json.decodeFromJsonElement(UploadedPhoto.serializer(), it) }.getOrNull() }
+            return body?.let { runCatching { json.decodeFromJsonElement(output, it) }.getOrNull() }
                 ?: throw ApiError.Unreadable("upload answer")
         }
+        throw routeRefusal(answer.status, body, fallback)
+    }
+
+    /** A file's bytes from one of the server's plain routes; anything but 2xx is the route's refusal, or [fallback]. */
+    suspend fun fetchFile(path: String, fallback: String): HttpBytes {
+        val answer = try {
+            transport.download("$baseUrl$path")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: IOException) {
+            throw ApiError.Offline(failure)
+        }
+        if (answer.status in 200..299) return answer
+        val body = runCatching { json.parseToJsonElement(answer.bytes.decodeToString()).jsonObject }.getOrNull()
+        throw routeRefusal(answer.status, body, fallback)
+    }
+
+    private fun routeRefusal(status: Int, body: JsonObject?, fallback: String): ApiError {
         val reason = (body?.get("error") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull ?: fallback
-        val code = when (answer.status) { 401 -> "UNAUTHORIZED"; 403 -> "FORBIDDEN"; 429 -> "TOO_MANY_REQUESTS"; else -> "BAD_REQUEST" }
-        throw ApiError.Server(reason, code, answer.status)
+        val code = when (status) { 401 -> "UNAUTHORIZED"; 403 -> "FORBIDDEN"; 404 -> "NOT_FOUND"; 429 -> "TOO_MANY_REQUESTS"; else -> "BAD_REQUEST" }
+        return ApiError.Server(reason, code, status)
     }
 
     fun <O> decode(answer: HttpResponse, output: KSerializer<O>): O {

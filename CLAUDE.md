@@ -15637,6 +15637,35 @@ built by hand (`DeskApi.paymentsInput`). `LabeledField` gained `enabled`:
 the limit cannot be typed while cash is off. An administrator is told each
 store's ways are on its own page.
 
+**A store's documents are the iPhone's** (`PortalStoreDocuments.kt`, the
+iPhone's `StoreDocumentsCard` and `PortalStoreDocumentsView`;
+`/admin/store-documents`, `PortalPage.StoreDocuments`; `StoreDocumentsCard`
+is drawn for NetLet on a store's page too, `netletView`): each paper with
+what it is, its file's name on a line of its own, its size, when and by
+whom, and where its last day stands (`expiry`, worked out by the server on
+Kuwait's calendar, a line over the list while any has passed or ends
+soon); Download opens it in whatever the phone reads it with (`openFile`:
+the cache's `shared/` folder through the `FileProvider`, `ACTION_VIEW`),
+and Remove asks first, the server's `mayRemove` deciding whether it is
+drawn. Adding one is a kind (`content.json`'s `selling.storeDocuments`,
+`Reference.selling`), an optional name, an optional last day, the file from
+the phone's own document picker (`OpenDocument`, the types and size the
+shared rule allows, a photo too large shrunk by `PhotoPrep`) and, for
+NetLet, whether the store sees it; each problem is said under its box with
+Upload. **The file goes up as its bytes with what it is in headers**
+(`TrpcClient.postFile`, `Transport.upload`'s `headers`,
+`DeskApi.documentHeaders`: words percent-encoded, as the iPhone's
+`headerWords`, so an Arabic name never rides raw) and **comes down as its
+bytes** (`TrpcClient.fetchFile`, `Transport.download`), each refusal said in
+the route's own words. **A file's name beside its size pulled the size's
+digits from its unit on the Arabic page**, so it has its own line; nesting
+isolates to keep them apart was tried and Robolectric drew it worse.
+
+**A day is said as a day**: a code's chosen last day and a gift card's were
+drawn by `shopDate`, which reads an instant and gave a plain `2026-12-31`
+back raw; they are `shopDay` now, and the codes screen test edits a code and
+looks for its day in words (it failed on the old code).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
