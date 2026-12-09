@@ -2,6 +2,7 @@ package com.netlet.marketplace
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.HttpResponse
 import com.netlet.marketplace.net.Procedure
@@ -45,5 +46,24 @@ class RecordingsDecodeTest {
         decode(Api.addToCart)
         decode(Api.updateCart)
         decode(Api.cart, "demo.commerce.cart.get.taxed.json")
+    }
+
+    @Test fun theAccountsRecordingsDecode() {
+        assertTrue("guest", decode(AccountApi.me) == null)
+        assertTrue("shopper", decode(AccountApi.me, "demo.auth.me.shopper.json")?.email != null)
+        decode(AccountApi.me, "demo.auth.me.phone.json")
+        decode(AccountApi.signupOptions)
+        decode(AccountApi.signIn)
+        decode(AccountApi.register)
+        decode(AccountApi.verifyEmail)
+        decode(AccountApi.codeStart)
+        decode(AccountApi.codeSignIn)
+        decode(AccountApi.updateProfile)
+        assertTrue("addresses", decode(AccountApi.addresses).isNotEmpty())
+        assertTrue("orders", decode(AccountApi.orders).rows.isNotEmpty())
+        for (variant in listOf("", ".pending", ".ontheway", ".payable", ".claimed", ".taxed")) {
+            assertTrue("order$variant", decode(AccountApi.order, "demo.orders.get$variant.json")?.lines?.isNotEmpty() == true)
+        }
+        decode(AccountApi.placeOrder)
     }
 }

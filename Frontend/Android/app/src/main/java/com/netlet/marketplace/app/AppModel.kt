@@ -35,6 +35,8 @@ class AppModel(
 
     val cart = CartModel(client, prefs, scope)
     val home = HomeModel(client)
+    val session = SessionModel(client, cart)
+    val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
 
     /** A word in the shop's language, its `{placeholders}` filled. */
     fun t(key: String, vararg params: Pair<String, Any>): String =

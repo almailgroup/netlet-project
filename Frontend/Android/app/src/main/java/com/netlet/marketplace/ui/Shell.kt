@@ -51,7 +51,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.ui.account.OrderScreen
+import com.netlet.marketplace.ui.account.OrdersScreen
+import com.netlet.marketplace.ui.account.ProfileTab
 import com.netlet.marketplace.ui.cart.CartScreen
+import com.netlet.marketplace.ui.checkout.CheckoutScreen
 import com.netlet.marketplace.ui.categories.CategoriesScreen
 import com.netlet.marketplace.ui.categories.DepartmentScreen
 import com.netlet.marketplace.ui.components.CountBadge
@@ -83,6 +87,11 @@ class Go(private val nav: NavHostController) {
         launchSingleTop = true
         restoreState = true
     }
+    fun orders() = nav.navigate("orders")
+    fun order(reference: String, replaceCheckout: Boolean = false) = nav.navigate("order/${enc(reference)}") {
+        if (replaceCheckout) popUpTo("checkout") { inclusive = true }
+    }
+    fun checkout() = nav.navigate("checkout")
     fun back() = nav.popBackStack()
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
@@ -97,13 +106,21 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
     ) {
         val nav = rememberNavController()
         val go = Go(nav)
-        LaunchedEffect(Unit) { app.cart.restore() }
+        LaunchedEffect(Unit) {
+            app.cart.restore()
+            app.session.restore()
+        }
         Box(Modifier.fillMaxSize().background(Brand.ground)) {
             NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
                 composable(Tab.HOME.route) { HomeScreen(go) }
                 composable(Tab.CATEGORIES.route) { CategoriesScreen(go) }
                 composable(Tab.DEALS.route) { DepartmentScreen(go, slug = null, sub = null, dealsOnly = true) }
-                composable(Tab.PROFILE.route) { ProfileScreen(go) }
+                composable(Tab.PROFILE.route) { ProfileTab(go) }
+                composable("orders") { OrdersScreen(go) }
+                composable("order/{reference}", listOf(navArgument("reference") { type = NavType.StringType })) { entry ->
+                    OrderScreen(go, entry.arguments?.getString("reference").orEmpty())
+                }
+                composable("checkout") { CheckoutScreen(go) }
                 composable(Tab.CART.route) { CartScreen(go) }
                 composable("product/{handle}", listOf(navArgument("handle") { type = NavType.StringType })) { entry ->
                     ProductScreen(go, entry.arguments?.getString("handle").orEmpty())
@@ -122,8 +139,13 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val entry by nav.currentBackStackEntryAsState()
             val route = entry?.destination?.route
             val current = Tab.entries.firstOrNull { it.route == route }
-                ?: if (route?.startsWith("department") == true) Tab.CATEGORIES else null
-            TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->
+                ?: when {
+                    route?.startsWith("department") == true -> Tab.CATEGORIES
+                    route == "orders" || route?.startsWith("order/") == true -> Tab.PROFILE
+                    else -> null
+                }
+            // Checkout keeps a bare page: every exit on a payment page is an invitation to take it.
+            if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->
                 if (tab == current && route == tab.route) return@TabBar
                 go.tab(tab)
             }

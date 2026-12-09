@@ -39,6 +39,23 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
 
     val count: Int get() = cart?.itemCount ?: 0
 
+    /** This device's bag, if it has one. */
+    val id: String? get() = cartId
+
+    /** The account's bag, which the server answered with at sign-in, becomes this device's. */
+    suspend fun adopt(id: String) {
+        if (id == cartId && cart != null) return
+        cartId = id
+        restore()
+    }
+
+    /** Signing out leaves the bag with the account: the next person on this phone starts with none. */
+    fun forget() {
+        cartId = null
+        cart = null
+        unread = false
+    }
+
     fun quantityOf(variantId: String): Int = cart?.plainLine(variantId)?.quantity ?: 0
 
     suspend fun restore() = lock.withLock {

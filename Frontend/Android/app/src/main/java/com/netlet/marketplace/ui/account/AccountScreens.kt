@@ -1,0 +1,287 @@
+package com.netlet.marketplace.ui.account
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.app.SessionModel
+import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.OrderDetail
+import com.netlet.marketplace.model.OrderPage
+import com.netlet.marketplace.model.OrderProgress
+import com.netlet.marketplace.net.AccountApi
+import com.netlet.marketplace.ui.BackChevron
+import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.components.OutlineButton
+import com.netlet.marketplace.ui.components.RemotePhoto
+import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.launch
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/** The Profile tab: the sign-in for a guest, the account for somebody signed in. */
+@Composable
+fun ProfileTab(go: Go) {
+    val app = LocalApp.current
+    when (val state = app.session.state) {
+        is SessionModel.State.SignedIn -> AccountHome(go)
+        SessionModel.State.SignedOut -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = TAB_BAR_ROOM)) {
+            AuthScreen()
+            LanguageCard(Modifier.padding(horizontal = 16.dp))
+        }
+        SessionModel.State.Unreachable -> {
+            val scope = rememberCoroutineScope()
+            Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+                LoadFailed(com.netlet.marketplace.net.ApiError.Offline(null), title = app.t("ios.error.network")) { scope.launch { app.session.restore() } }
+            }
+        }
+        SessionModel.State.Checking -> Box(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) { Skeleton(Modifier.fillMaxWidth().height(120.dp)) }
+    }
+}
+
+@Composable
+private fun AccountHome(go: Go) {
+    val app = LocalApp.current
+    val user = app.session.user ?: return
+    var asking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(
+        Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = TAB_BAR_ROOM),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(app.t("header.accountMenu"), style = inter(24.sp, 700, Brand.ink))
+        Row(Panel, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).background(Brand.tint, CircleShape), contentAlignment = Alignment.Center) {
+                Text((user.firstName ?: user.email ?: "N").take(1).uppercase(), style = inter(22.sp, 700, Brand.navy))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                user.name?.let { Text(it, style = inter(18.sp, 700, Brand.ink)) }
+                (user.email ?: user.phone)?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
+            }
+        }
+        Column(Panel) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.orders() }.padding(vertical = 14.dp)) {
+                Text(app.t("account.myOrders"), style = inter(16.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
+                Text("›", style = inter(18.sp, 600, Brand.muted))
+            }
+        }
+        LanguageCard()
+        Row(Panel.clickable { asking = true }) {
+            Text(app.t("header.signOut"), style = inter(16.sp, 600, Brand.danger))
+        }
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(app.t("account.signOutTitle"), style = inter(18.sp, 700, Brand.ink)) },
+            text = { Text(app.t("account.signOutBody"), style = inter(15.sp, 400, Brand.body)) },
+            confirmButton = { TextButton({ asking = false; scope.launch { app.session.signOut() } }) { Text(app.t("header.signOut"), style = inter(15.sp, 600, Brand.danger)) } },
+            dismissButton = { TextButton({ asking = false }) { Text(app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
+            containerColor = Brand.surface,
+        )
+    }
+}
+
+private val Panel: Modifier
+    get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp)
+
+@Composable
+fun LanguageCard(modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    Row(modifier.then(Panel), verticalAlignment = Alignment.CenterVertically) {
+        Text(app.t("header.changeLanguage"), style = inter(15.sp, 500, Brand.ink), modifier = Modifier.weight(1f))
+        OutlineButton(app.t("header.language")) { app.choose(app.language.other) }
+    }
+}
+
+/** A date as the shop writes it, on Kuwait's clock (UTC+3) whoever is reading. */
+fun shopDate(iso: String, language: com.netlet.marketplace.core.Language): String = runCatching {
+    val instant = OffsetDateTime.parse(iso).withOffsetSameInstant(ZoneOffset.ofHours(3))
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(if (language.isRightToLeft) "ar-KW-u-nu-latn" else "en-GB")).format(instant)
+}.getOrElse { iso.take(10) }
+
+/** Where an order is, in the shop's words (`orderProgress`). */
+fun progressWords(app: com.netlet.marketplace.app.AppModel, progress: OrderProgress): String = when (progress.kind) {
+    "cancelled" -> app.t("orders.progressCancelled")
+    "returned" -> app.t("orders.progressReturned")
+    "delivered" -> progress.at?.let { app.t("orders.progressDeliveredOn", "date" to shopDate(it, app.language)) } ?: app.t("orders.progressDelivered")
+    "partlyDelivered" -> app.t("orders.progressPartly", "delivered" to (progress.delivered ?: 0), "of" to (progress.of ?: 0))
+    "onTheWay" -> app.t("orders.progressOnTheWay")
+    "preparing" -> app.t("orders.progressPreparing")
+    else -> app.t(if (progress.preordered) "orders.progressPreordered" else "orders.progressReceived")
+}
+
+/** My orders: each order's pictures, number, date, what it comes to and how it is paid; a press opens it. */
+@Composable
+fun OrdersScreen(go: Go) {
+    val app = LocalApp.current
+    var state by remember(app.language) { mutableStateOf<LoadState<OrderPage>>(LoadState.Loading) }
+    val scope = rememberCoroutineScope()
+    suspend fun load() {
+        state = try { LoadState.Loaded(app.client.call(AccountApi.orders, AccountApi.OrderList(page = 1, pageSize = 50))) } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            LoadState.Failed(failure.asApiError())
+        }
+    }
+    LaunchedEffect(app.language) { load() }
+    LazyColumn(Modifier.fillMaxSize().background(Brand.ground), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BackChevron { go.back() }
+                Spacer(Modifier.width(12.dp))
+                Text(app.t("account.myOrders"), style = inter(22.sp, 700, Brand.ink))
+            }
+        }
+        when (val current = state) {
+            is LoadState.Loaded -> {
+                if (current.data.rows.isEmpty()) item {
+                    Column(Panel, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(app.t("orders.emptyTitle"), style = inter(18.sp, 700, Brand.ink))
+                        Text(app.t("orders.emptyBody"), style = inter(14.sp, 400, Brand.body))
+                    }
+                }
+                items(current.data.rows, key = { it.id }) { order ->
+                    Column(Panel.clickable { go.order(order.reference) }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (photo in order.summary.photos.take(4)) RemotePhoto(photo, null, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(10.dp)))
+                        }
+                        Text(progressWords(app, order.summary.progress), style = inter(15.sp, 700, Brand.navy))
+                        Text(order.reference, style = inter(15.sp, 600, Brand.ink))
+                        Text(app.t("orders.orderedOn", "date" to shopDate(order.placedAt, app.language)), style = inter(13.sp, 400, Brand.muted))
+                        Row {
+                            Text(app.money(order.grandTotal), style = inter(15.sp, 700, Brand.ink), modifier = Modifier.weight(1f))
+                            if (order.paymentMethod == "cod") Text(app.t("orders.payOnDelivery"), style = inter(13.sp, 500, Brand.body))
+                        }
+                    }
+                }
+            }
+            is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { load() } } }
+            else -> items(3) { Skeleton(Modifier.fillMaxWidth().height(150.dp)) }
+        }
+    }
+}
+
+/** One order: where each item is, what it came to, where it goes and how it is paid. */
+@Composable
+fun OrderScreen(go: Go, reference: String) {
+    val app = LocalApp.current
+    var state by remember(reference, app.language) { mutableStateOf<LoadState<OrderDetail?>>(LoadState.Loading) }
+    val scope = rememberCoroutineScope()
+    suspend fun load() {
+        state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            LoadState.Failed(failure.asApiError())
+        }
+    }
+    LaunchedEffect(reference, app.language) { load() }
+    Column(
+        Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackChevron { go.back() }
+            Spacer(Modifier.width(12.dp))
+            Text(reference, style = inter(20.sp, 700, Brand.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        when (val current = state) {
+            is LoadState.Loaded -> {
+                val detail = current.data
+                if (detail == null) {
+                    Text(app.t("ios.error.notFound"), style = inter(16.sp, 600, Brand.ink))
+                } else {
+                    Text(app.t("orders.orderedOn", "date" to shopDate(detail.order.placedAt, app.language)), style = inter(14.sp, 400, Brand.muted))
+                    Column(Panel, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        for (line in detail.lines) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                RemotePhoto(line.photo, null, Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).let { m -> line.productHandle?.let { h -> m.clickable { go.product(h) } } ?: m })
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(line.productTitle, style = inter(14.sp, 500, Brand.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    line.variantLabel?.let { Text(it, style = inter(12.sp, 400, Brand.muted)) }
+                                    Text("${line.quantity} × ${app.money(line.unitPrice)}", style = inter(13.sp, 400, Brand.body))
+                                    Text(progressWords(app, OrderProgress(kind = lineKind(line.fulfilment))), style = inter(13.sp, 600, Brand.navy))
+                                }
+                                Text(app.money(line.lineTotal), style = inter(14.sp, 700, Brand.ink))
+                            }
+                        }
+                    }
+                    Column(Panel, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SumRow(app.t("cart.subtotal"), app.money(detail.order.itemsTotal))
+                        SumRow(app.t("cart.delivery"), if (detail.order.deliveryTotal.fils == 0L) app.t("cart.deliveryFree") else app.money(detail.order.deliveryTotal))
+                        detail.order.discountValue?.takeIf { it.fils > 0 }?.let { SumRow(app.t("checkout.discountRow"), "−" + app.money(it)) }
+                        SumRow(app.t("cart.total"), app.money(detail.order.grandTotal), bold = true)
+                        if (detail.order.paymentMethod == "cod") Text(app.t("orders.payOnDelivery"), style = inter(13.sp, 500, Brand.body))
+                    }
+                    detail.order.addressLine?.let { line ->
+                        Column(Panel, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            detail.order.contactName?.let { Text(it, style = inter(15.sp, 600, Brand.ink)) }
+                            Text(line, style = inter(14.sp, 400, Brand.body))
+                            detail.order.contactPhone?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+                        }
+                    }
+                }
+            }
+            is LoadState.Failed -> LoadFailed(current.error) { scope.launch { load() } }
+            else -> Skeleton(Modifier.fillMaxWidth().height(220.dp))
+        }
+    }
+}
+
+private fun lineKind(fulfilment: String): String = when (fulfilment) {
+    "pending" -> "received"
+    "shipped" -> "onTheWay"
+    else -> fulfilment
+}
+
+@Composable
+fun SumRow(label: String, value: String, bold: Boolean = false) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(label, style = inter(if (bold) 17.sp else 14.sp, if (bold) 700 else 400, Brand.body), modifier = Modifier.weight(1f))
+        Text(value, style = inter(if (bold) 17.sp else 14.sp, if (bold) 700 else 500, Brand.ink))
+    }
+}

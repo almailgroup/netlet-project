@@ -1673,6 +1673,14 @@ themselves): clean but for one shift, below.
     answer with the app's own models. The `Android` workflow builds an APK a
     phone can install and draws every screen in both languages. Signing in,
     checkout and orders come next.
+196. **NetLet for Android, phase two: signing in, checkout and orders.** The
+    Profile tab signs in by password or an emailed one-time code and creates
+    an account with the emailed code; signed in it shows the account, My
+    orders and an order's page. Checkout picks the delivery address (or adds
+    one), asks for the driver's number only when nothing has one, pays cash
+    on delivery and places the order at the total shown. Found by its tests:
+    the sign-in form crashed whenever it sat inside a scrolling page — the
+    signed-out Profile tab and checkout — and is fixed.
 
 ## Night of 18–19 November 2026
 

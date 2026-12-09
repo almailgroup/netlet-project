@@ -63,6 +63,7 @@ class Reference(
     val departments: List<Department>,
     val assets: SharedAssets,
     val tabIcons: TabIcons,
+    val kuwait: com.netlet.marketplace.model.Kuwait,
 ) {
     /** The departments a shopper browses: Grocery is NetLet Groceries' own, not the shop's. */
     val shopDepartments: List<Department> get() = departments.filter { it.shop }.sortedBy { it.position }
@@ -85,6 +86,7 @@ class Reference(
                 departments = json.decodeFromString(text("departments.json")),
                 assets = json.decodeFromString(text("assets.json")),
                 tabIcons = json.decodeFromString(text("tabIcons.json")),
+                kuwait = json.decodeFromString(text("kuwait.json")),
             )
         }
     }

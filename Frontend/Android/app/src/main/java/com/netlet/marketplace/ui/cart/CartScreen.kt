@@ -73,6 +73,11 @@ fun CartScreen(go: Go) {
                 for ((store, lines) in groups(cart)) StoreCard(store, lines, go)
                 Summary(cart, model.syncing)
                 Text(app.t("cart.checkoutNote"), style = inter(13.sp, 400, Brand.body))
+                // Checkout's words are navy on the brand orange (4.65:1), the shop's rule.
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Brand.orange).clickable(enabled = !model.syncing) { go.checkout() }.padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.navy)) }
             }
         }
     }

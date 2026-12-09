@@ -1,0 +1,171 @@
+package com.netlet.marketplace.ui.checkout
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.model.AddressParts
+import com.netlet.marketplace.model.SavedAddress
+import com.netlet.marketplace.net.AccountApi
+import com.netlet.marketplace.net.ApiError
+import com.netlet.marketplace.ui.BackChevron
+import com.netlet.marketplace.ui.components.LabeledField
+import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.launch
+
+/**
+ * A new address in its parts, `AddressPartsFields`' order: the governorate
+ * (it prices each seller's delivery), the area from that governorate's own
+ * list or typed, block, street, avenue, house, floor, apartment and the
+ * PACI number, then who receives it and the number the driver calls. Area,
+ * block, street and house are required, said under the form with Save.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
+    val app = LocalApp.current
+    val kuwait = app.kuwait
+    var label by rememberSaveable { mutableStateOf("") }
+    var governorate by rememberSaveable { mutableStateOf<String?>(null) }
+    var area by rememberSaveable { mutableStateOf("") }
+    var block by rememberSaveable { mutableStateOf("") }
+    var street by rememberSaveable { mutableStateOf("") }
+    var avenue by rememberSaveable { mutableStateOf("") }
+    var building by rememberSaveable { mutableStateOf("") }
+    var floor by rememberSaveable { mutableStateOf("") }
+    var apartment by rememberSaveable { mutableStateOf("") }
+    var paci by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(app.session.user?.name.orEmpty()) }
+    var phone by rememberSaveable { mutableStateOf(app.session.user?.phone.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var tried by remember { mutableStateOf(false) }
+    var choosingArea by remember { mutableStateOf(false) }
+    var refusal by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val problems = buildList {
+        if (label.isBlank()) add(app.t("address.needsLabel"))
+        if (governorate == null) add(app.t("address.needsGovernorate"))
+        if (listOf(area, block, street, building).any { it.isBlank() }) add(app.t("address.needsParts"))
+    }
+    Column(Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row { BackChevron(onBack); Spacer(Modifier.width(12.dp)); Text(app.t("address.addTitle"), style = inter(22.sp, 700, Brand.ink)) }
+        LabeledField(app.t("address.label"), label, { label = it }, placeholder = app.t("address.labelPlaceholder"))
+        Text(app.t("address.governorate"), style = inter(14.sp, 600, Brand.ink))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (zone in kuwait.governorates) Chip(zone.label(app.language), governorate == zone.id) {
+                if (governorate != zone.id) { governorate = zone.id; area = "" }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(app.t("address.area"), style = inter(14.sp, 600, Brand.ink))
+            Text(
+                area.ifBlank { app.t("address.areaChoose") }.let { shown -> kuwait.areas[governorate].orEmpty().firstOrNull { it.en == area }?.name(app.language) ?: shown },
+                style = inter(16.sp, 400, if (area.isBlank()) Brand.muted else Brand.ink),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(com.netlet.marketplace.ui.components.CalmField)
+                    .border(1.dp, com.netlet.marketplace.ui.components.CalmRim, RoundedCornerShape(14.dp))
+                    .clickable(enabled = governorate != null) { choosingArea = true }.padding(horizontal = 14.dp, vertical = 15.dp),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LabeledField(app.t("address.block"), block, { block = it }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            LabeledField(app.t("address.street"), street, { street = it }, Modifier.weight(2f))
+        }
+        LabeledField(app.t("address.avenue"), avenue, { avenue = it })
+        LabeledField(app.t("address.building"), building, { building = it })
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LabeledField(app.t("address.floor"), floor, { floor = it }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            LabeledField(app.t("address.apartment"), apartment, { apartment = it }, Modifier.weight(1f))
+        }
+        LabeledField(app.t("address.paci"), paci, { paci = it.filter(Char::isDigit).take(8) }, keyboard = KeyboardType.Number, ltr = true)
+        LabeledField(app.t("address.contactName"), name, { name = it })
+        LabeledField(app.t("address.contactPhone"), phone, { phone = it }, keyboard = KeyboardType.Phone, ltr = true)
+        LabeledField(app.t("address.notes"), notes, { notes = it })
+        if (tried) for (problem in problems) Text(problem, style = inter(14.sp, 500, Brand.danger))
+        refusal?.let { Text(it, style = inter(14.sp, 500, Brand.danger)) }
+        NavyButton(app.t("address.save"), Modifier.fillMaxWidth(), enabled = !busy) {
+            tried = true
+            if (problems.isNotEmpty()) return@NavyButton
+            busy = true
+            scope.launch {
+                try {
+                    val saved = app.client.call(
+                        AccountApi.addAddress,
+                        AccountApi.AddressInput(
+                            label = label.trim(),
+                            contactName = name.trim().ifEmpty { null },
+                            contactPhone = phone.trim().ifEmpty { null },
+                            governorate = governorate,
+                            addressNotes = notes.trim().ifEmpty { null },
+                            parts = AddressParts(
+                                area = area.trim(), block = block.trim(), street = street.trim(), avenue = avenue.trim().ifEmpty { null },
+                                building = building.trim(), floor = floor.trim().ifEmpty { null }, apartment = apartment.trim().ifEmpty { null },
+                                paciNumber = paci.ifEmpty { null },
+                            ),
+                        ),
+                    )
+                    onSaved(saved)
+                } catch (failure: Throwable) {
+                    if (failure is kotlinx.coroutines.CancellationException) throw failure
+                    refusal = app.t((failure as? ApiError)?.sayKey ?: "error.serverProblem")
+                } finally { busy = false }
+            }
+        }
+        Spacer(Modifier.heightIn(min = 120.dp))
+    }
+    val zone = governorate
+    if (choosingArea && zone != null) {
+        AlertDialog(
+            onDismissRequest = { choosingArea = false },
+            title = { Text(app.t("address.areaChoose"), style = inter(18.sp, 700, Brand.ink)) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(kuwait.areas[zone].orEmpty()) { item ->
+                        Text(
+                            item.name(app.language),
+                            style = inter(16.sp, 400, Brand.ink),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { area = item.en; choosingArea = false }.padding(vertical = 12.dp, horizontal = 6.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton({ choosingArea = false }) { Text(app.t("common.close"), style = inter(15.sp, 600, Brand.navy)) } },
+            containerColor = Brand.surface,
+        )
+    }
+}

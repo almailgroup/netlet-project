@@ -31,16 +31,16 @@ import org.robolectric.annotation.GraphicsMode
 class ShopScreensTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun model(language: Language, withBag: Boolean = false): AppModel {
+    private fun model(language: Language, withBag: Boolean = false, variant: String? = null): AppModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE)
         prefs.edit().clear().putString(AppModel.LANGUAGE_KEY, language.code).apply()
         if (withBag) prefs.edit().putString(CartModel.KEY, "demo-bag").apply()
-        return NetLetApplication.makeModel(context, demo = true)
+        return NetLetApplication.makeModel(context, demo = true, variant = variant)
     }
 
-    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false) {
-        val app = model(language, withBag)
+    private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null) {
+        val app = model(language, withBag, variant)
         compose.setContent { NetLetApp(app, start) }
         compose.waitUntilAtLeastOneExists(hasText(app.t(waitFor), substring = true), timeoutMillis = 20_000)
         compose.waitForIdle()
@@ -78,4 +78,24 @@ class ShopScreensTest {
     @Test fun searchEn() = shoot("08-search", Language.EN, "search?q=watch", "browse.countOne")
 
     @Test fun searchAr() = shoot("08-search", Language.AR, "search?q=watch", "browse.countOne")
+
+    @Test fun signInEn() = shoot("09-sign-in", Language.EN, "profile", "auth.welcome")
+
+    @Test fun signInAr() = shoot("09-sign-in", Language.AR, "profile", "auth.welcome")
+
+    @Test fun accountEn() = shoot("10-account", Language.EN, "profile", "account.myOrders", variant = "shopper")
+
+    @Test fun accountAr() = shoot("10-account", Language.AR, "profile", "account.myOrders", variant = "shopper")
+
+    @Test fun ordersEn() = shoot("11-orders", Language.EN, "orders", "account.myOrders", variant = "shopper")
+
+    @Test fun ordersAr() = shoot("11-orders", Language.AR, "orders", "account.myOrders", variant = "shopper")
+
+    @Test fun orderEn() = shoot("12-order", Language.EN, "order/NL-20261019-GNVRV", "cart.subtotal", variant = "shopper")
+
+    @Test fun orderAr() = shoot("12-order", Language.AR, "order/NL-20261019-GNVRV", "cart.subtotal", variant = "shopper")
+
+    @Test fun checkoutEn() = shoot("13-checkout", Language.EN, "checkout", "checkout.payCod", withBag = true, variant = "shopper")
+
+    @Test fun checkoutAr() = shoot("13-checkout", Language.AR, "checkout", "checkout.payCod", withBag = true, variant = "shopper")
 }

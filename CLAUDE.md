@@ -15133,8 +15133,34 @@ the server's, delivery said as Free in green and the Tax line always there.
 The card adds from its photo (a plus, then the navy stepper, folding to the
 cart and the count after `SETTLE_MS`). The floating tab bar is the web's five
 icons and no words. Arabic lays out right to left (`LocalLayoutDirection`),
-and the language is chosen from the logo row. Signing in, checkout and orders
-are phase two, the rest of the account three, the portal four.
+and the language is chosen from the logo row.
+
+**Phase two is signing in, checkout and the orders.** The Profile tab is the
+website's one form for a guest (`AuthScreen`: "Welcome to NetLet" over the
+Sign in | Create account switch, the password or a one-time code emailed, the
+shopper's choice; creating an account emails a 6-digit code first and makes
+the account only when it comes back, a sign-up nobody confirmed going to the
+same step; Google's reCAPTCHA in a web view on NetLet's own address when the
+shop asks for it), problems said under their boxes with the press. Signed in
+it is the account (`AccountHome`: the name, My orders, the language, Sign out
+behind its question), and **a check that failed is never "signed out"**
+(`SessionModel`'s `Unreachable`, the web's `unknown`). Signing in brings this
+device's bag into the account's (`customer.profile.update` with the bag's id,
+the device then keeping the bag the account answers with), and signing out
+forgets the bag on the device. **Checkout confirms, as the web's does**
+(`CheckoutScreen`, with no tab bar): where it goes (the address used last on
+this phone, else the first saved, with Change and a new address —
+`AddressForm`, the governorate, the area from its own list, block, street,
+house and the rest, the four required said with Save), the driver's number
+only when nothing has one, cash on delivery with KNET, a card and Apple Pay
+drawn as coming, and the server's total; Place order asks once more and sends
+`expectTotal`, and a lost answer is said as "could not confirm", never as "not
+placed". My orders lists each order's pictures, where it is, its number, its
+date on Kuwait's clock and its total; an order opens on its items, what it
+came to and where it goes. **A form inside a scrolling page never scrolls
+itself**: the sign-in did, and the signed-out Profile tab and checkout crashed
+on it — a screenshot test found it. The rest of the account is phase three,
+the portal four.
 
 **The screens are drawn on the JVM** (Robolectric, native graphics,
 Roborazzi): `ShopScreensTest` opens each one from the recordings in both
