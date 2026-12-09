@@ -174,6 +174,19 @@ class RecordingsDecodeTest {
         assertTrue(decode(com.netlet.marketplace.net.FrequentProductApi.forProduct).ready)
     }
 
+    @Test fun theSubscribeAndSaveRecordingsDecode() {
+        val mine = decode(com.netlet.marketplace.net.SubscriptionsApi.mine, "demo.subscriptions.mine.subscribing.json")
+        assertEquals(listOf("paused", "active"), mine.map { it.status })
+        assertTrue(mine.first().priceRose)
+        assertEquals(listOf("acceptPrice", "cancel"), mine.first().actions)
+        assertTrue(Regex("^\\d{4}-\\d{2}-\\d{2}").containsMatchIn(decode(com.netlet.marketplace.net.SubscriptionsApi.create, "demo.subscriptions.create.subscribing.json").nextRunOn))
+        val product = decode(com.netlet.marketplace.net.Api.product, "demo.commerce.products.byHandle.subscribing.json")
+        assertEquals(10.0, product?.subscription?.savingPercent ?: 0.0, 0.0)
+        assertEquals(true, decode(com.netlet.marketplace.net.FeaturesApi.states, "demo.features.states.subscribing.json")["subscriptions"])
+        // The change goes as the server's discriminated union.
+        assertEquals("""{"id":2,"change":{"action":"acceptPrice","price":"27.900"}}""", com.netlet.marketplace.net.SubscriptionsApi.changeInput(2, "acceptPrice", "27.900").toString())
+    }
+
     @Test fun thePriceRequestRecordingsDecode() {
         val asked = decode(com.netlet.marketplace.net.OffersApi.list)
         assertTrue(asked.isNotEmpty())

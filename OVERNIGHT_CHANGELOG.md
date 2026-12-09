@@ -1767,6 +1767,11 @@ themselves): clean but for one shift, below.
     price (said under its box when there is none), how many and a note; a
     request still waiting, or the price agreed, is drawn open with Withdraw.
     The account gains a Price requests page for somebody who has asked.
+211. **NetLet for Android: Subscribe & Save.** Where a store offers
+    standing orders, the product page shows the subscriber's price and its
+    promise, and opens on how often, the first delivery (the phone's own
+    calendar) and where; the account gains the standing orders, each with
+    skip, pause, resume, accepting a risen price, and Stop after asking.
 
 ## Night of 18–19 November 2026
 

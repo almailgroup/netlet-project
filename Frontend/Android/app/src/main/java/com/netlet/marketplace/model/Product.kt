@@ -31,9 +31,14 @@ data class Product(
     val variants: List<ProductVariant> = emptyList(),
     val deliverySpeed: String? = null,
     val deliveryProvider: String? = null,
+    /** Subscribe & Save, when the store offers standing orders; its saving is already zero while the store's permit is not valid. */
+    val subscription: SubscriptionOffer? = null,
 ) {
     @Serializable
     data class ReviewScore(val average: Double, val count: Int)
+
+    @Serializable
+    data class SubscriptionOffer(val savingPercent: Double = 0.0)
 
     /** The first variant that can be bought, or the first at all: what a card adds. */
     val leadVariant: ProductVariant? get() = variants.firstOrNull { it.availableForSale } ?: variants.firstOrNull()

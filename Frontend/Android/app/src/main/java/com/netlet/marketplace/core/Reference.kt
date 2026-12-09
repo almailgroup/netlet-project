@@ -79,6 +79,8 @@ data class AccountRules(
     val askWindowDays: Int = 7,
     val offerWindowDays: Int = 3,
     val maxOfferNote: Int = 400,
+    /** How often a standing order may come, in weeks (`SUBSCRIPTION_INTERVALS`). */
+    val subscriptionIntervals: List<Int> = listOf(1, 2, 4, 8),
 )
 
 @Serializable

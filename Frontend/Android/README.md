@@ -38,6 +38,6 @@ checkout and the orders, and most of the account: Saved items and the
 wishlists, Frequently bought, the address book, the notices, your profile
 (the password and deleting the account included), the Wallet,
 Preferences, prices in another currency, asking a seller for a better
-price, the browsing history, returns, rating what arrived, and help
+price, Subscribe & Save, the browsing history, returns, rating what arrived, and help
 from NetLet. The
 portal comes last.

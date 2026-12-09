@@ -283,3 +283,31 @@ object FeaturesApi {
     val states = Procedure.query("features.states", kotlinx.serialization.builtins.MapSerializer(String.serializer(), Boolean.serializer()))
 }
 
+/** Subscribe & Save: starting a standing order, the shopper's, and changing one (`subscriptions.*`). */
+object SubscriptionsApi {
+    @Serializable
+    data class Subscribe(
+        val variantId: Int,
+        val quantity: Int,
+        val intervalWeeks: Int,
+        val addressId: Int,
+        val firstRunOn: String,
+        /** The price of one the panel showed: a price that moved since is refused, never promised unseen. */
+        val expectPrice: String,
+    )
+
+    val create = Procedure.mutation("subscriptions.create", Subscribe.serializer(), com.netlet.marketplace.model.StartedSubscription.serializer())
+    val mine = Procedure.query("subscriptions.mine", ListSerializer(com.netlet.marketplace.model.StandingOrder.serializer()))
+    val change = Procedure.mutation("subscriptions.change", kotlinx.serialization.json.JsonObject.serializer(), JsonElement.serializer())
+
+    /** A change as the server's discriminated union takes it: `{ id, change: { action, price? } }`. */
+    fun changeInput(id: Int, action: String, price: String? = null): kotlinx.serialization.json.JsonObject =
+        kotlinx.serialization.json.buildJsonObject {
+            put("id", kotlinx.serialization.json.JsonPrimitive(id))
+            put("change", kotlinx.serialization.json.buildJsonObject {
+                put("action", kotlinx.serialization.json.JsonPrimitive(action))
+                if (price != null) put("price", kotlinx.serialization.json.JsonPrimitive(price))
+            })
+        }
+}
+

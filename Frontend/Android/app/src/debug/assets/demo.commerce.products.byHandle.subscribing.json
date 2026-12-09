@@ -1,0 +1,105 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": "7",
+        "handle": "cushion-set",
+        "title": "Cushion set",
+        "description": "Four soft cushions.",
+        "descriptionHtml": "<p>Four soft cushions.</p>",
+        "productType": "Home & Kitchen",
+        "specsFrom": "home-and-kitchen",
+        "vendor": "Acme Home",
+        "vendorSlug": "acme",
+        "vendorBadges": [
+          "fastShipping"
+        ],
+        "deliverySpeed": "next_day",
+        "deliveryProvider": null,
+        "tags": [],
+        "attributes": [
+          {
+            "key": "brand",
+            "label": "Brand",
+            "value": "Acme",
+            "namespace": "spec"
+          }
+        ],
+        "media": [
+          {
+            "url": "/media/acedc388f5e1868fbc789d0c56dbdeed.jpg",
+            "altText": "Cushion set",
+            "kind": "image",
+            "posterUrl": null
+          },
+          {
+            "url": "/media/74fff3d72b899cda46dfefb87a2779d1.jpg",
+            "altText": "Cushion set",
+            "kind": "image",
+            "posterUrl": null
+          }
+        ],
+        "images": [
+          {
+            "url": "/media/acedc388f5e1868fbc789d0c56dbdeed.jpg",
+            "altText": "Cushion set"
+          },
+          {
+            "url": "/media/74fff3d72b899cda46dfefb87a2779d1.jpg",
+            "altText": "Cushion set"
+          }
+        ],
+        "priceRange": {
+          "min": {
+            "amount": "9.500",
+            "currencyCode": "KWD"
+          },
+          "max": {
+            "amount": "9.500",
+            "currencyCode": "KWD"
+          }
+        },
+        "options": [],
+        "variants": [
+          {
+            "id": "8",
+            "title": "Default",
+            "sku": "CUSHION-SE-0",
+            "price": {
+              "amount": "9.500",
+              "currencyCode": "KWD"
+            },
+            "compareAtPrice": null,
+            "memberPrice": null,
+            "availableForSale": true,
+            "preorder": null,
+            "maxQuantity": 48,
+            "measure": {
+              "unit": "each",
+              "stepAmount": 1
+            },
+            "selectedOptions": []
+          }
+        ],
+        "addons": [],
+        "sizeChart": null,
+        "subscription": {
+          "savingPercent": 10
+        },
+        "payments": [
+          "cod"
+        ],
+        "reviewSummary": null,
+        "subcategory": null
+      },
+      "meta": {
+        "referentialEqualities": {
+          "priceRange.min": [
+            "priceRange.max",
+            "variants.0.price"
+          ]
+        }
+      }
+    }
+  }
+}

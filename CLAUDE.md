@@ -15369,6 +15369,23 @@ front. **The Android tests' own recordings are `src/debug/assets`**: a test
 source set's assets are not what Robolectric reads, the debug variant's are
 (`demo.*.asking.json`: an option the seller takes requests on).
 
+**Subscribe & Save is the web's** (`ui/product/SubscribePanel.kt`,
+`ui/account/SubscriptionsScreen.kt`, `SubscriptionsApi`,
+`model/Subscriptions.kt`): drawn where the product carries a subscription
+offer, the option can be bought now and is not a pre-order, and the
+`subscriptions` switch is on — the subscriber's price (`subscriberPrice`,
+rounded down to the fil, on `subscriptions.ts`' own cases), how often
+(`subscriptionIntervals` from `rules.json`), the first delivery on the
+phone's own calendar (Material's `DatePickerDialog`, only tomorrow to sixty
+days on, a Kuwaiti day), where it goes, and Subscribe sending the price
+shown (`expectPrice`). The account's page is each standing order with what
+its state offers (`StandingOrder.actions`: accept a risen price as shown,
+skip, pause, resume, Stop behind its question); its row only for somebody
+who has one. A change is the server's discriminated union, built by hand
+(`changeInput`). Its recordings were made off a local server
+(`.scratch/android-subscribe-record.mjs`, everything put back after), not
+written by hand.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -244,6 +245,30 @@ class ShopScreensTest {
 
     @Test fun priceRequestsAr() = shoot("35-price-requests", Language.AR, "price-requests", "", variant = "shopper") { "8.000 each is the best" }
 
+    @Test fun standingOrdersEn() = shoot("37-standing-orders", Language.EN, "subscriptions", "subscriptions.pausedPrice", variant = "subscribing")
+
+    @Test fun standingOrdersAr() = shoot("37-standing-orders", Language.AR, "subscriptions", "subscriptions.pausedPrice", variant = "subscribing")
+
+    /** A store offering standing orders at 10% off: the panel opens on how often, the first delivery and where, and Subscribe says when the first is ordered. */
+    @Test fun subscribingEn() = subscribing(Language.EN)
+
+    @Test fun subscribingAr() = subscribing(Language.AR)
+
+    private fun subscribing(language: Language) {
+        val app = model(language, variant = "subscribing")
+        compose.setContent { NetLetApp(app, "product/cushion-set") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("subscribe.start")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("subscribe.start"))
+        compose.onNodeWithText(app.t("subscribe.start")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("subscribe.deliverTo")), timeoutMillis = 10_000)
+        swipeUntilNearTop(app.t("subscribe.every"))
+        compose.onRoot().captureRoboImage("build/shots/38-subscribe-${language.code}.png")
+        swipeUntilNearTop(app.t("subscribe.confirm"))
+        compose.onNodeWithText(app.t("subscribe.confirm")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val done = app.t("subscribe.done", "date" to "").substringBefore("  ").trim().take(12)
+        compose.waitUntilAtLeastOneExists(hasText(done, substring = true), timeoutMillis = 10_000)
+    }
+
     /** A product whose seller takes requests: the panel opens, and Send with no price says so under the box. */
     @Test fun askingForAPriceSaysAMissingPriceEn() = askingForAPrice(Language.EN)
 
@@ -384,7 +409,9 @@ class ShopScreensTest {
             // stretching stops the stretch rather than pressing what is under the finger.
             if (top == last) return
             last = top
-            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.4f) }
+            // Above the screen it is brought down; below, up.
+            if (top < 0f) compose.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.6f) }
+            else compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.4f) }
             compose.waitForIdle()
         }
     }

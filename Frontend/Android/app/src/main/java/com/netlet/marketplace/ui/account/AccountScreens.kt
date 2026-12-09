@@ -116,10 +116,12 @@ private fun AccountHome(go: Go) {
         var supportUnread by remember { mutableStateOf(0) }
         // Price requests is a row only for somebody who has one: for anybody else it opens an empty page.
         var priceRequests by remember { mutableStateOf(0) }
+        var standingOrders by remember { mutableStateOf(0) }
         LaunchedEffect(user.id) {
             unread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.unread) }.getOrDefault(0)
             supportUnread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.supportUnread) }.getOrDefault(0)
             priceRequests = runCatching { app.client.call(com.netlet.marketplace.net.OffersApi.list).size }.getOrDefault(0)
+            standingOrders = runCatching { app.client.call(com.netlet.marketplace.net.SubscriptionsApi.mine).size }.getOrDefault(0)
         }
         Column(Panel) {
             AccountRow(app.t("account.myOrders")) { go.orders() }
@@ -127,6 +129,7 @@ private fun AccountHome(go: Go) {
             AccountRow(app.t("saved.andWishlists"), count = app.saved.ids.size.takeIf { it > 0 }?.toString()) { go.saved() }
             AccountRow(app.t("frequent.section")) { go.frequent() }
             if (priceRequests > 0) AccountRow(app.t("offers.mine")) { go.priceRequests() }
+            if (standingOrders > 0) AccountRow(app.t("subscriptions.section")) { go.subscriptions() }
             AccountRow(app.t("account.wallet")) { go.wallet() }
             AccountRow(app.t("notices.title"), count = unread.takeIf { it > 0 }?.let { app.t("notices.unread", "count" to it) }) { go.notices() }
             AccountRow(app.t("address.book")) { go.addresses() }
@@ -228,6 +231,12 @@ fun shopDate(iso: String, language: com.netlet.marketplace.core.Language): Strin
     val instant = OffsetDateTime.parse(iso).withOffsetSameInstant(ZoneOffset.ofHours(3))
     DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(if (language.isRightToLeft) "ar-KW-u-nu-latn" else "en-GB")).format(instant)
 }.getOrElse { iso.take(10) }
+
+/** A Kuwaiti day the server keeps as "2026-12-10" (a standing order's next run), written as the shop writes a date. */
+fun shopDay(day: String, language: com.netlet.marketplace.core.Language): String = runCatching {
+    val date = java.time.LocalDate.parse(day.take(10))
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.forLanguageTag(if (language.isRightToLeft) "ar-KW-u-nu-latn" else "en-GB")).format(date)
+}.getOrElse { day }
 
 /** Where an order is, in the shop's words (`orderProgress`). */
 fun progressWords(app: com.netlet.marketplace.app.AppModel, progress: OrderProgress): String = when (progress.kind) {

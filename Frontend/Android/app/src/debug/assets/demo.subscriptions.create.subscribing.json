@@ -1,0 +1,11 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 1,
+        "priceCeiling": "8.550",
+        "nextRunOn": "2026-12-10"
+      }
+    }
+  }
+}
