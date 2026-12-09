@@ -1451,7 +1451,7 @@ export const en = {
 
   // --- the iOS app (Frontend/iOS), where it has no web sentence to share
   "ios.tutorial.ordersBody": "Pay cash when your order arrives. Follow each parcel from {profile} → {orders}, and return an item within {days} days.",
-  "ios.permission.location": "NetLet uses your location only to move the map to where you are, so you can pin your door for the driver.",
+  "ios.permission.location": "NetLet uses your location to move the map to where you are, so you can pin your door for the driver, and, only for a driver who turns sharing on, to show shoppers where their parcel is.",
   "ios.permission.microphone": "NetLet listens only while you hold a search or a question open, so you can say it instead of typing.",
   "ios.permission.speech": "Your words are turned into text by Apple's speech recognition and written into the box for you to check before anything is sent.",
   "ios.permission.camera": "Take a photo of a product to search for it on NetLet (sent only when you press search), or, when you deliver for NetLet, scan a shopper's code at the door.",
@@ -2996,7 +2996,7 @@ export const ar: Record<ShopMessageKey, string> = {
 
   // --- the iOS app (Frontend/iOS), where it has no web sentence to share
   "ios.tutorial.ordersBody": "ادفع نقداً عند وصول طلبك. تابع كل طرد من {profile} ← {orders}، ويمكنك إرجاع المنتج خلال {days} يوماً.",
-  "ios.permission.location": "يستخدم نت‑لت موقعك فقط لتحريك الخريطة إلى مكانك، لتحدد بابك للسائق.",
+  "ios.permission.location": "يستخدم نت‑لت موقعك لتحريك الخريطة إلى مكانك لتحدد بابك للسائق، ولعرض مكان الطرد للمتسوقين فقط إذا كنت سائقاً وشغّلت المشاركة.",
   "ios.permission.microphone": "يستمع نت‑لت فقط أثناء فتحك للبحث أو السؤال، لتقوله بدلاً من كتابته.",
   "ios.permission.speech": "يحوّل التعرّف على الكلام من أبل كلماتك إلى نص يُكتب في الخانة لتراجعه قبل إرسال أي شيء.",
   "ios.permission.camera": "التقط صورة لمنتج للبحث عنه في نت‑لت (لا تُرسل إلا عند الضغط على البحث)، أو امسح رمز المتسوّق عند الباب حين توصّل طلبات نت‑لت.",

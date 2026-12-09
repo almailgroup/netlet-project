@@ -142,6 +142,8 @@ fun PortalDispatch(go: Go, scanFirst: Boolean = false) {
     }
 
     PortalFrame(go, app.t("admin.dispatch"), app.t("admin.dispatchNote")) {
+        // A driver shares where they are from here, by choice, every time.
+        if (courier) item(key = "share") { ShareLocationCard() }
         if (scanning != null) {
             item(key = "scan") { HandoverCard(scanning?.takeIf { it > 0 }, onClose = { scanning = null }) { scope.launch { load() } } }
         }

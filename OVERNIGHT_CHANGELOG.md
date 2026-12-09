@@ -2281,6 +2281,28 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 282 — Android: a driver shares their location from the dispatch board
+
+- **A driver's board on Android leads with "Share my location while
+  delivering"**, as on the website and the iPhone: off whenever the board
+  opens, started by a press (the phone's own location permission asked the
+  first time), a position handed over at most once in fifteen seconds while
+  it is on, "Sharing your location · last sent 01:32" under the buttons, and
+  Stop, which takes the position off the server. A position the server
+  refuses stops the sharing and says why; leaving the board stops it too.
+  Shoppers whose parcels the driver has collected see where they are, as
+  they do from the other two.
+- **"Allow it in the browser" said inside an app was wrong**: both apps now
+  say to allow location for NetLet in the phone's settings
+  (`ios.tracking.denied`).
+- **The iPhone's location permission text said location was used "only to
+  move the map"**, which is not true for a driver who turns sharing on. It
+  now says both, in English and Arabic.
+- Tests: the fifteen-second rule, the sharer against simulated positions
+  (one sent, one held back, one sent fifteen seconds on, nothing after Stop,
+  a refusal stopping it, no way to find the phone said), and the card on a
+  driver's board in both languages, recorded off a local server as a driver.
+
 ### 281 — Android: "Ask about this product" and the help page's question box
 
 - **A product's page asks about itself**, after everything that buys, as on

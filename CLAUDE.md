@@ -16764,6 +16764,23 @@ help centre's box, under "What happened", is one question and one answer
 shop assistant's answer, box and questions row, and neither is drawn while
 `ai.available` says no chat.
 
+**A driver shares their location from Android's dispatch board too**
+(`ui/portal/ShareLocation.kt`; the iPhone's `ShareLocationCard` and
+`PositionSharer`): drawn first on the board for a delivery company's people
+(`seller.kind == "courier"`), off whenever the board opens and started only
+by a press, the phone's location permission asked then. `PositionSharer`
+listens through `LocationManagerCompat` (the fused provider, else GPS, else
+the network) and hands a position to `dispatch.sharePosition` at most once
+in `ShareRule.GAP_MS` (15 seconds); a refusal stops it and is said, leaving
+the board stops it, and Stop calls `dispatch.stopSharing`, a refused stop
+leaving "Remove my last position" (`dispatch.mySharing` read as the board
+opens). A refused permission says to allow it in the phone's settings
+(`ios.tracking.denied`, which the iPhone now says too where it said "in the
+browser"). **A test location needs its elapsed-time stamp**
+(`elapsedRealtimeNanos`): Robolectric spaces a listener's updates by it, as a
+phone does, and a fix left at zero after one already delivered is dropped as
+too soon.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

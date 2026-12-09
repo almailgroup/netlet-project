@@ -1,0 +1,17 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "sharing": true,
+        "recordedAt": "2026-12-09T22:27:17.777Z"
+      },
+      "meta": {
+        "values": {
+          "recordedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

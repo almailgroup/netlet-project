@@ -3200,4 +3200,39 @@ class ShopScreensTest {
         assertEquals(1, compose.onAllNodesWithText("Returns are free within 14 days.").fetchSemanticsNodes().size)
         compose.onRoot().captureRoboImage("build/shots/160-help-ask-en.png")
     }
+
+    /**
+     * A driver's board leads with sharing their location: off until pressed,
+     * then a position handed over and the card saying so, and Stop.
+     */
+    private fun driverSharesLocation(language: Language) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        org.robolectric.Shadows.shadowOf(context as android.app.Application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        org.robolectric.Shadows.shadowOf(manager).setProviderEnabled(android.location.LocationManager.FUSED_PROVIDER, false)
+        org.robolectric.Shadows.shadowOf(manager).setProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER, false)
+        org.robolectric.Shadows.shadowOf(manager).setProviderEnabled(android.location.LocationManager.GPS_PROVIDER, true)
+        val app = model(language, variant = "courier")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/dispatch") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tracking.shareTitle")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tracking.start")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/161-share-location-${language.code}.png")
+        compose.onAllNodesWithText(app.t("tracking.start"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tracking.locating")), timeoutMillis = 10_000)
+        org.robolectric.Shadows.shadowOf(manager).simulateLocation(android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
+            latitude = 29.3375; longitude = 48.0257; accuracy = 12f; time = System.currentTimeMillis(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
+        })
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tracking.sharing"), substring = true), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("tracking.stop"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/162-sharing-location-${language.code}.png")
+        compose.onAllNodesWithText(app.t("tracking.stop"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tracking.start")), timeoutMillis = 10_000)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("tracking.clear")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun driverSharesLocationEn() = driverSharesLocation(Language.EN)
+
+    @Test fun driverSharesLocationAr() = driverSharesLocation(Language.AR)
 }

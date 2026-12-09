@@ -2165,6 +2165,7 @@ export const laterEn = {
   // --- the iOS app (Frontend/iOS), where it has no web sentence to share
   "ios.error.signIn": "Sign in to do that.",
   "ios.home.earlierShelf": "NetLet can't be reached just now, so this is what it showed earlier today.",
+  "ios.tracking.denied": "Location access was refused, so nothing is being shared. Allow it for NetLet in your phone's settings to share.",
   "ios.cart.savingTotal": "You're saving {amount} on this order",
   "ios.cart.savingShort": "You save {amount}",
   "ios.savings.open": "Shows its box",
@@ -4508,6 +4509,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
   // --- the iOS app (Frontend/iOS), where it has no web sentence to share
   "ios.error.signIn": "سجّل الدخول للقيام بذلك.",
   "ios.home.earlierShelf": "تعذّر الوصول إلى نت‑لت الآن، فهذا ما عرضه في وقت سابق اليوم.",
+  "ios.tracking.denied": "رُفض الوصول إلى الموقع، فلا تتم مشاركة شيء. اسمح به لنت‑لت في إعدادات هاتفك للمشاركة.",
   "ios.cart.savingTotal": "توفّر {amount} في هذا الطلب",
   "ios.cart.savingShort": "توفّر {amount}",
   "ios.savings.open": "يُظهر خانته",

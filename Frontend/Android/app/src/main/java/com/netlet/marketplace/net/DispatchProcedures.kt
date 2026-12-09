@@ -22,6 +22,16 @@ object DispatchApi {
     val assign = Procedure.mutation("dispatch.assign", JsonElement.serializer(), JsonElement.serializer())
     val handover = Procedure.mutation("dispatch.handover", Handover.serializer(), HandoverAnswer.serializer())
 
+    /** A driver's live location (3.4.3): theirs alone, shared while they choose to. */
+    @Serializable data class Position(val lat: Double, val lng: Double, val accuracy: Double? = null)
+    @Serializable data class Sharing(val sharing: Boolean, val recordedAt: String? = null)
+    @Serializable data class Kept(val kept: Boolean)
+    @Serializable data class Stopped(val success: Boolean = true)
+
+    val mySharing = Procedure.query("dispatch.mySharing", Sharing.serializer())
+    val sharePosition = Procedure.mutation("dispatch.sharePosition", Position.serializer(), Kept.serializer())
+    val stopSharing = Procedure.mutation("dispatch.stopSharing", Stopped.serializer())
+
     /** Giving a parcel to a company says which, or null to take it back: the server needs the key. */
     fun assignment(orderId: Int, key: String, courierId: Int?): JsonElement = buildJsonObject {
         put("orderId", JsonPrimitive(orderId))

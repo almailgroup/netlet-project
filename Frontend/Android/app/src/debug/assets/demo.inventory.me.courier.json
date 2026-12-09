@@ -1,0 +1,11 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "kind": "courier",
+        "userId": 7,
+        "courierId": 1
+      }
+    }
+  }
+}

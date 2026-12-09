@@ -333,7 +333,7 @@ final class PositionSharer: NSObject, CLLocationManagerDelegate {
         problem = false
         switch manager.authorizationStatus {
         case .denied, .restricted:
-            fail("tracking.denied")
+            fail("ios.tracking.denied")
         case .notDetermined:
             on = true
             status = "tracking.locating"
@@ -376,7 +376,7 @@ final class PositionSharer: NSObject, CLLocationManagerDelegate {
             guard self.on else { return }
             switch status {
             case .authorizedWhenInUse, .authorizedAlways: self.manager.startUpdatingLocation()
-            case .denied, .restricted: self.fail("tracking.denied")
+            case .denied, .restricted: self.fail("ios.tracking.denied")
             default: break
             }
         }
