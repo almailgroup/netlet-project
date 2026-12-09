@@ -64,7 +64,6 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.PlusMinus
-import com.netlet.marketplace.ui.components.PriceLine
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.SavingBadge
 import com.netlet.marketplace.ui.components.Skeleton
@@ -127,8 +126,11 @@ private fun ProductBody(go: Go, product: Product) {
     var quantity by remember(product.id) { mutableIntStateOf(1) }
     var failed by remember { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf(false) }
+    // The extras ticked for this purchase: none until the shopper picks one.
+    var extras by remember(product.id) { mutableStateOf(emptySet<String>()) }
     val chosen = variant
-    val line = chosen?.let { app.cart.cart?.plainLine(it.id) }
+    // The stepper is the bag's plain line only while no extra is ticked: a line with extras is a line of its own.
+    val line = chosen?.takeIf { extras.isEmpty() }?.let { app.cart.cart?.plainLine(it.id) }
     val photos = product.gallery.filterNot { it.isVideo }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = TAB_BAR_ROOM)) {
         val pager = rememberPagerState { photos.size.coerceAtLeast(1) }
@@ -166,7 +168,16 @@ private fun ProductBody(go: Go, product: Product) {
             }
             Text(product.title, style = inter(22.sp, 700, Brand.ink, lineHeight = 28.sp))
             product.reviewSummary?.takeIf { it.count > 0 }?.let { StarRow(it.average, it.count, size = 15.dp) }
-            PriceLine(chosen, product.priceRange.min, size = 26)
+            // The price for the quantity chosen, the extras ticked included (`priceForQuantity`).
+            QuantityPriceBlock(
+                com.netlet.marketplace.model.QuantityPrice.of(
+                    price = chosen?.price ?: product.priceRange.min,
+                    compareAt = chosen?.compareAtPrice,
+                    quantity = line?.quantity ?: quantity,
+                    extras = product.addons.filter { it.id in extras }.map { it.price },
+                    measure = chosen?.measure,
+                ),
+            )
             Text(
                 app.t(if (chosen?.availableForSale == true) "product.inStock" else "product.outOfStock"),
                 style = inter(14.sp, 600, if (chosen?.availableForSale == true) Brand.success else Brand.danger),
@@ -184,6 +195,8 @@ private fun ProductBody(go: Go, product: Product) {
                 }
             }
             if (chosen?.availableForSale == true) {
+                // Warranty and installation sit with the quantity and the button: they are about this purchase.
+                AddonPicker(product.addons, extras) { extras = it }
                 Text(app.t("product.quantity"), style = inter(14.sp, 600, Brand.ink))
                 val shown = line?.quantity ?: quantity
                 val ceiling = (line?.maxQuantity ?: chosen.maxQuantity).takeIf { it > 0 } ?: 99
@@ -217,7 +230,7 @@ private fun ProductBody(go: Go, product: Product) {
                     NavyButton(if (quantity > 1) app.t("product.addToCartCount", "count" to quantity) else app.t("product.addToCart"), Modifier.fillMaxWidth()) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         scope.launch {
-                            val done = app.cart.add(chosen, quantity)
+                            val done = app.cart.add(chosen.id, quantity, extras.toList())
                             failed = done.exceptionOrNull()?.let { app.t((it as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "error.serverProblem") }
                         }
                     }

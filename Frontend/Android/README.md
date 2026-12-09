@@ -33,7 +33,7 @@ has its dependencies.
 ## What is in it
 
 The shop (home with its seasons and occasions, an occasion's page, Categories, a department and its subcategories, Deals,
-search, every brand and each brand's products, the refurbished section, a product page with its catalogues shown open and its size guide, and the bag by store with where it goes, each store's delivery type, address, day and time, each line's menu with where it goes and a better price, Saved for later, and the total and Checkout floating over the tab bar while the page's own is out of reach), signing in and creating an account,
+search, every brand and each brand's products, the refurbished section, a product page with its catalogues shown open, its size guide, warranty and installation, and its price for the quantity chosen, and the bag by store with where it goes, each store's delivery type, address, day and time, each line's menu with where it goes and a better price, Saved for later, and the total and Checkout floating over the tab bar while the page's own is out of reach), signing in and creating an account,
 checkout and the orders (each with its receipt as a PDF), and most of the account: Saved items and the
 wishlists, Frequently bought, the address book, the notices, your profile
 (the password and deleting the account included), membership bought with
@@ -45,7 +45,7 @@ from NetLet and the shop's step-by-step guides; the terms, the privacy policy, t
 Sell with us, the seller application with its papers and NetLet's contract to sign. The
 seller portal is all there, behind the owner's device check for an administrator: its front page, the orders desk, the products
 list, the stock page, adding a product, the product editor (details,
-photos, variants), the returns desk, price requests, payouts, discount
+photos, variants, warranty and installation), the returns desk, price requests, payouts, discount
 codes and gift cards, the store's team, ways to pay and documents,
 product views, bundles, importing a spreadsheet, warranty claims, damage
 claims, the review queue, commission, the help inbox, finance,

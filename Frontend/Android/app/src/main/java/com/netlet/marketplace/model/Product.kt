@@ -35,6 +35,8 @@ data class Product(
     val subscription: SubscriptionOffer? = null,
     /** The seller's size chart, sent only once it is one the size guide can read. */
     val sizeChart: SizeChart? = null,
+    /** Installation, extended warranty plans and any other extra the seller prices, named in the reader's language. */
+    val addons: List<ProductAddon> = emptyList(),
 ) {
     @Serializable
     data class ReviewScore(val average: Double, val count: Int)
@@ -63,6 +65,16 @@ data class Product(
     /** The specification rows a shopper reads: the `spec` namespace, never the condition, none left blank. */
     val specifications: List<ProductAttribute>
         get() = attributes.filter { it.namespace == "spec" && it.key != "condition" && it.value.isNotBlank() }
+}
+
+/**
+ * An extra a shopper may add to this purchase (3.1.2): installation, an
+ * extended warranty plan of a length, or another the seller named — its name
+ * already in the reader's language, a plan's length in it, priced per unit.
+ */
+@Serializable
+data class ProductAddon(val id: String, val kind: String, val label: String, val price: Money, val warrantyMonths: Int? = null) {
+    val isWarranty: Boolean get() = kind == "warranty"
 }
 
 @Serializable

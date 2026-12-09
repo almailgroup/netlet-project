@@ -51,6 +51,7 @@ import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.core.Money
 import com.netlet.marketplace.core.PhotoPrep
+import com.netlet.marketplace.model.AddonRules
 import com.netlet.marketplace.model.EditableProduct
 import com.netlet.marketplace.model.ListingChecks
 import com.netlet.marketplace.model.OptionPair
@@ -145,6 +146,11 @@ fun PortalProductEditor(go: Go, productId: Int) {
                     item(key = "variants") {
                         Fold(app.t("admin.variants"), "variants" in open, { toggle("variants") }) {
                             VariantsSection(p, mayEdit, mayStock) { scope.launch { load() } }
+                        }
+                    }
+                    item(key = "extras") {
+                        Fold(app.t("admin.addons"), "extras" in open, { toggle("extras") }) {
+                            AddonsSection(p, mayEdit) { scope.launch { load() } }
                         }
                     }
                 }
@@ -386,6 +392,153 @@ private fun GallerySection(product: EditableProduct, mayEdit: Boolean, saved: ()
             removing = null
         }
     }
+}
+
+// Warranty and installation
+
+/** One extra as the section holds it: a key for the screen, the row it came from, and the draft. */
+private data class AddonRow(val key: String, val stored: Int?, val draft: AddonRules.Draft)
+
+/**
+ * Warranty and installation (3.1.2), the iPhone's `AddonsSection` and the
+ * web's `AddonsEditor`: an installation fee of its own, extended warranty
+ * plans each with a length and a price, and any other extra, every one named
+ * in English and Arabic or named for the seller. A problem is said under its
+ * box once Save is pressed, the server's own rule; a row sent back with its id
+ * is updated where it stands, so a shopper's ticked fitting stays in the bag.
+ */
+@Composable
+private fun AddonsSection(product: EditableProduct, mayEdit: Boolean, saved: () -> Unit) {
+    val app = LocalApp.current
+    val rules = app.addonRules
+    val scope = rememberCoroutineScope()
+    val rows = remember(product.addons) {
+        mutableStateListOf<AddonRow>().apply {
+            product.addons.forEach { addon ->
+                add(AddonRow(java.util.UUID.randomUUID().toString(), addon.id, rules.draft(addon.kind, addon.label, addon.labelAr, addon.price, addon.warrantyMonths)))
+            }
+        }
+    }
+    var attempted by remember(product.addons) { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<String?>(null) }
+    val sent = rows.filter { !rules.isBlank(it.draft) }
+    val problems = sent.map { it.key }.zip(rules.problems(sent.map { it.draft })).toMap()
+
+    Text(app.t("admin.addonsNote"), style = inter(13.sp, 400, Brand.muted))
+    AddonRules.GROUPS.forEach { kind ->
+        val own = rows.filter { it.draft.kind == kind }
+        // One installation fee: a second would be the same visit twice.
+        val mayAdd = mayEdit && rows.size < rules.maxAddons && (kind != "installation" || own.isEmpty())
+        val (title, note, add) = addonWords(kind)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(app.t(title), style = inter(15.sp, 600, Brand.navy), modifier = Modifier.semantics { heading() })
+                Text(app.t(note), style = inter(13.sp, 400, Brand.muted))
+            }
+            own.forEach { row ->
+                AddonItem(row, if (attempted) problems[row.key].orEmpty() else emptyList(), mayEdit, { removing = row.key }) { draft ->
+                    val index = rows.indexOfFirst { it.key == row.key }
+                    if (index >= 0) rows[index] = rows[index].copy(draft = draft)
+                }
+            }
+            if (mayAdd) {
+                OutlineButton("+ " + app.t(add)) { rows.add(AddonRow(java.util.UUID.randomUUID().toString(), null, AddonRules.Draft(kind))) }
+            }
+        }
+        HorizontalDivider(color = Brand.cardLine)
+    }
+    if (mayEdit) {
+        NavyButton(app.t("admin.save"), enabled = !saving) {
+            if (problems.values.any { it.isNotEmpty() }) {
+                attempted = true
+                app.toast(app.t("admin.addonsFix"))
+                return@NavyButton
+            }
+            attempted = false
+            saving = true
+            scope.launch {
+                try {
+                    app.client.call(PortalApi.setAddons, PortalApi.ProductAddons(product.id, sent.map { rules.input(it.stored, it.draft) }))
+                    app.toast(app.t("admin.saved"))
+                    saved()
+                } catch (failure: Throwable) {
+                    if (failure is kotlinx.coroutines.CancellationException) throw failure
+                    // The form asks the same rule first, so this is a row the server saw differently; the boxes say which.
+                    val notSellable = (failure.asApiError() as? com.netlet.marketplace.net.ApiError.Server)?.key == "error.invalidInput"
+                    if (notSellable) attempted = true
+                    app.toast(if (notSellable) app.t("admin.addonsFix") else saveRefusal(app, failure))
+                } finally { saving = false }
+            }
+        }
+    }
+    removing?.let { key ->
+        RemoveRowQuestion(onCancel = { removing = null }) {
+            rows.removeAll { it.key == key }
+            removing = null
+        }
+    }
+}
+
+@Composable
+private fun AddonItem(row: AddonRow, problems: List<AddonRules.Problem>, enabled: Boolean, remove: () -> Unit, change: (AddonRules.Draft) -> Unit) {
+    val app = LocalApp.current
+    val rules = app.addonRules
+    val draft = row.draft
+    fun said(vararg parts: AddonRules.Problem) = problems.firstOrNull { it in parts }?.let { app.t(it.key) }
+    val optional = " (${app.t("admin.optional")})"
+    val named = draft.kind != "other"
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, Brand.line, RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (draft.kind == "warranty") {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(app.t("admin.warrantyLength"), style = inter(14.sp, 600, Brand.ink))
+                    MenuChoice(
+                        draft.warrantyMonths?.let { rules.lengthWords(it, app.language) } ?: app.t("admin.warrantyLengthChoose"),
+                        app.t("admin.warrantyLength"),
+                        rules.warrantyMonths.map { it to rules.lengthWords(it, app.language) },
+                        Modifier.fillMaxWidth(),
+                    ) { if (enabled) change(draft.copy(warrantyMonths = it)) }
+                    said(AddonRules.Problem.WARRANTY_LENGTH, AddonRules.Problem.WARRANTY_TWICE)?.let {
+                        Text(it, style = inter(13.sp, 500, Brand.danger))
+                    }
+                }
+            }
+            LabeledField(
+                app.t("admin.addonPrice"), draft.price, { change(draft.copy(price = it.take(13))) }, Modifier.weight(1f),
+                keyboard = KeyboardType.Decimal, ltr = true, placeholder = "5.000", problem = said(AddonRules.Problem.PRICE), enabled = enabled,
+            )
+            if (enabled) {
+                Box(
+                    Modifier.padding(top = 26.dp).size(44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = remove)
+                        .semantics { role = Role.Button; contentDescription = app.t("admin.addonRemove") },
+                    contentAlignment = Alignment.Center,
+                ) { Text("✕", style = inter(16.sp, 700, Brand.danger)) }
+            }
+        }
+        LabeledField(
+            app.t("admin.addonNameEn") + if (named) optional else "", draft.label, { change(draft.copy(label = it.take(rules.nameMax))) },
+            placeholder = if (named) rules.defaultName(draft.kind, draft.warrantyMonths, com.netlet.marketplace.core.Language.EN) else null,
+            problem = said(AddonRules.Problem.NAME, AddonRules.Problem.NAME_LONG), enabled = enabled, ltr = true,
+        )
+        LabeledField(
+            app.t("admin.addonNameAr") + optional, draft.labelAr, { change(draft.copy(labelAr = it.take(rules.nameMax))) },
+            placeholder = if (named) rules.defaultName(draft.kind, draft.warrantyMonths, com.netlet.marketplace.core.Language.AR) else null, enabled = enabled, rtl = true,
+        )
+        val fallback = rules.defaultName(draft.kind, draft.warrantyMonths, app.language)
+        if (fallback != null && draft.label.isBlank() && draft.labelAr.isBlank()) {
+            Text(app.t("admin.addonNamedForYou", "name" to "⁨$fallback⁩"), style = inter(12.sp, 400, Brand.muted))
+        }
+    }
+}
+
+private fun addonWords(kind: String): Triple<String, String, String> = when (kind) {
+    "installation" -> Triple("admin.installTitle", "admin.installNote", "admin.installAdd")
+    "warranty" -> Triple("admin.warrantyTitle", "admin.warrantyNote", "admin.warrantyAdd")
+    else -> Triple("admin.otherTitle", "admin.otherNote", "admin.otherAdd")
 }
 
 /** A row off a form asks first; nothing changes in the shop until the form is saved. */

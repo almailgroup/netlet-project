@@ -94,6 +94,11 @@ object PortalApi {
     val setStatus = Procedure.mutation("inventory.products.setStatus", ProductStatus.serializer(), String.serializer())
     val setImages = Procedure.mutation("inventory.products.setImages", JsonElement.serializer(), JsonElement.serializer())
     val saveVariant = Procedure.mutation("inventory.variants.save", JsonElement.serializer(), JsonElement.serializer())
+    /** Warranty and installation, the whole list at once; a row sent with its id is updated where it stands. */
+    val setAddons = Procedure.mutation("inventory.products.setAddons", ProductAddons.serializer(), JsonElement.serializer())
+
+    @kotlinx.serialization.Serializable
+    data class ProductAddons(val id: Int, val addons: List<com.netlet.marketplace.model.AddonRules.Input>)
 
     @Serializable data class RowIdInput(val id: Int)
 

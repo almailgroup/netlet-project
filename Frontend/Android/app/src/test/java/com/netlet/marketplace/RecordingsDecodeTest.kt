@@ -1122,4 +1122,19 @@ class RecordingsDecodeTest {
         assertEquals(app.t("receipt.methodCod"), words.facts[2].second.single())
         assertEquals(app.t("orders.progressReceived"), words.facts[1].second.single())
     }
+
+    @Test fun aProductsExtrasDecodeAndALineCarriesThem() {
+        val product = decode(Api.product, "demo.commerce.products.byHandle.extras.json")!!
+        assertEquals(listOf("installation", "warranty", "warranty"), product.addons.map { it.kind })
+        assertEquals(listOf(null, 12, 24), product.addons.map { it.warrantyMonths })
+        assertEquals("Gold care, 2 years", product.addons[2].label)
+        val bag = decode(Api.createCart, "demo.commerce.cart.create.extras.json")
+        assertEquals(2, bag.items.single().addons?.size)
+        assertEquals("32.000", bag.items.single().lineTotal.amount)
+        // The extras' ids go with the line, in order; a plain line sends none.
+        val withExtras = client.request(Api.createCart, Api.CartCreate(listOf(Api.CartLine("7", 1, listOf("3", "1").sorted())))).body.orEmpty()
+        assertTrue(withExtras, withExtras.contains("\"addonIds\":[\"1\",\"3\"]"))
+        val plain = client.request(Api.createCart, Api.CartCreate(listOf(Api.CartLine("7", 1)))).body.orEmpty()
+        assertFalse(plain, plain.contains("addonIds"))
+    }
 }

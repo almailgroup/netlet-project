@@ -368,6 +368,54 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.stockUpdated", "count" to 6)), timeoutMillis = 20_000)
     }
 
+    /**
+     * Warranty and installation in the editor: Save with a row left half done
+     * says what is missing under each box and sends nothing; one installation
+     * fee only; with a price and a length it saves.
+     */
+    private fun editorExtras(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/10") }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.addons")), timeoutMillis = 20_000)
+        press(app.t("admin.addons"))
+        val addInstall = "+ " + app.t("admin.installAdd")
+        compose.waitUntilAtLeastOneExists(hasText(addInstall), timeoutMillis = 20_000)
+        press(addInstall)
+        compose.waitForIdle()
+        assertEquals("one installation fee only", 0, compose.onAllNodesWithText(addInstall).fetchSemanticsNodes().size)
+        press("+ " + app.t("admin.warrantyAdd"))
+        // Half done: a free installation, and a plan with a price and no length. A row left blank would not be sent at all.
+        compose.onAllNodesWithContentDescription(app.t("admin.addonPrice"))[0].performTextInput("0")
+        compose.onAllNodesWithContentDescription(app.t("admin.addonPrice"))[1].performTextInput("4.500")
+        swipeUntilComposed(app.t("admin.save"))
+        press(app.t("admin.save"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.warrantyLengthProblem")), timeoutMillis = 20_000)
+        assertEquals("the free installation is refused", 1, compose.onAllNodesWithText(app.t("admin.addonPriceProblem")).fetchSemanticsNodes().size)
+        assertEquals("nothing was saved", 0, compose.onAllNodesWithText(app.t("admin.saved")).fetchSemanticsNodes().size)
+        compose.onAllNodesWithContentDescription(app.t("admin.addonPrice"))[0].performTextReplacement("3.000")
+        compose.onAllNodesWithContentDescription("${app.t("admin.warrantyLength")}: ${app.t("admin.warrantyLengthChoose")}")[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val year = app.addonRules.lengthWords(12, language)
+        compose.waitUntilAtLeastOneExists(hasText(year), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(year).onLast().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("${app.t("admin.warrantyLength")}: $year"), timeoutMillis = 20_000)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("admin.warrantyLengthProblem")).fetchSemanticsNodes().isEmpty() }
+        swipeBackUntilComposed(app.t("admin.warrantyTitle"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/149-portal-extras-${language.code}.png")
+        swipeUntilComposed(app.t("admin.save"))
+        press(app.t("admin.save"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+        assertEquals("the sentences leave with the fix", 0, compose.onAllNodesWithText(app.t("admin.addonPriceProblem")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun portalEditorExtrasEn() = editorExtras(Language.EN)
+
+    @Test fun portalEditorExtrasAr() = editorExtras(Language.AR)
+
     /** Swipes up until a node with these words is composed: a lazy list draws only what is near the screen. */
     /** The other way: toward the page's top, until [text] is drawn. */
     private fun swipeBackUntilComposed(text: String) {
@@ -1619,6 +1667,33 @@ class ShopScreensTest {
     @Test fun orderReceiptEn() = orderReceipt(Language.EN)
 
     @Test fun orderReceiptAr() = orderReceipt(Language.AR)
+
+    /**
+     * Warranty and installation on the product page: none chosen to start,
+     * a plan chosen alone among the plans, the price for one with the extras
+     * said, and Add to cart putting a line with its extras in the bag.
+     */
+    private fun productExtras(language: Language) {
+        val app = model(language, variant = "extras")
+        compose.setContent { NetLetApp(app, "product/coffee-maker") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.warrantyPlans")), timeoutMillis = 20_000)
+        // Nothing is chosen by default: "No extended warranty" is the plan until another is picked.
+        compose.onNode(hasText(app.t("product.noWarrantyPlan")) and androidx.compose.ui.test.isSelected()).assertExists()
+        compose.onAllNodesWithText("Installation")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.onAllNodesWithText("1-year extended warranty")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.onAllNodesWithText("Gold care, 2 years")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // One plan at most: the second replaces the first, so one unit is 22 + 3 + 7.
+        val each = app.t("product.priceEachExtras", "price" to app.price(com.netlet.marketplace.core.Money.parse("32.000")!!))
+        compose.waitUntilAtLeastOneExists(hasText(each), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/148-product-extras-${language.code}.png")
+        compose.onAllNodesWithText(app.t("product.addToCart"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { app.cart.cart?.items?.singleOrNull()?.addons?.size == 2 }
+    }
+
+    @Test fun productExtrasEn() = productExtras(Language.EN)
+
+    @Test fun productExtrasAr() = productExtras(Language.AR)
 
     @Test fun orderWarrantyEn() = orderWarranty(Language.EN)
 

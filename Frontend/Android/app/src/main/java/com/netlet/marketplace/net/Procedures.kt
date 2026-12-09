@@ -46,7 +46,8 @@ object Api {
     data class StoresSelling(val department: String, val sub: String? = null, val locale: String)
 
     @Serializable
-    data class CartLine(val variantId: String, val quantity: Int)
+    /** A line to put in the bag; `addonIds` only for a line with extras, which the server prices. */
+    data class CartLine(val variantId: String, val quantity: Int, val addonIds: List<String>? = null)
 
     @Serializable
     data class CartCreate(val lines: List<CartLine>)

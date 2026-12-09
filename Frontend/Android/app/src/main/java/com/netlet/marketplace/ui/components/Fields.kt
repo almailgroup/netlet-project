@@ -64,10 +64,14 @@ fun LabeledField(
     enabled: Boolean = true,
     /** A search box that asks on the keyboard's Search key (the invoices list), not as it is typed. */
     onSearch: (() -> Unit)? = null,
+    /** Words always written right to left (an Arabic name on the English page): the box and its example read from the right, the label stays the page's. */
+    rtl: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(if (enabled) modifier else modifier.alpha(0.55f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = inter(14.sp, 600, Brand.ink))
+        val writing = if (rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.platform.LocalLayoutDirection.current
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides writing) {
         Box(
             Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp))
                 .background(if (focused) Brand.surface else CalmField)
@@ -84,7 +88,13 @@ fun LabeledField(
                     onValueChange = onChange,
                     enabled = enabled,
                     singleLine = true,
-                    textStyle = inter(16.sp, 400, Brand.ink).let { if (ltr) it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left) else it },
+                    textStyle = inter(16.sp, 400, Brand.ink).let {
+                        when {
+                            ltr -> it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left)
+                            rtl -> it.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl, textAlign = androidx.compose.ui.text.style.TextAlign.Right)
+                            else -> it
+                        }
+                    },
                     cursorBrush = SolidColor(Brand.navy),
                     keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (onSearch != null) androidx.compose.ui.text.input.ImeAction.Search else androidx.compose.ui.text.input.ImeAction.Default),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSearch?.invoke() }),
@@ -100,6 +110,7 @@ fun LabeledField(
                     box(field)
                 }
             }
+        }
         }
         if (problem != null) Text(problem, style = inter(13.sp, 500, Brand.danger))
     }

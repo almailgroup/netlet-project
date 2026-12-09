@@ -2281,6 +2281,34 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 277 — Android: warranty and installation on the product page and in the editor
+
+- **A product whose seller offers extras now shows them under the price**,
+  as on the website and the iPhone: installation and any other extra as
+  ticks, and extended warranty plans as one choice, with "No extended
+  warranty" chosen until another plan is picked. Each says what it costs for
+  one. Nothing is ticked to start with.
+- **The price is now the total for the quantity chosen**, with the extras in
+  it, and a line under it always says the price of one ("KWD 32 each with
+  extras", or "per 500 g" for something sold by weight). Before, the page
+  showed the price of one alone.
+- **Add to cart sends the extras with the line**; the bag prices them.
+  While extras are ticked, the quantity is for a new line of its own, not
+  the plain line already in the bag.
+- **A store sets them in the product's editor**, in a "Warranty and
+  installation" section of its own: one installation fee, warranty plans each
+  with a length and a price, and other extras, each with optional English and
+  Arabic names (left blank, the shop names it, and the page says what it will
+  show). Save says what is missing under each box — a price, a name for an
+  "other" extra, a length, the same length twice — and sends nothing until
+  it is fixed. Removing a row asks first.
+- Tests: the website's own price-for-quantity cases, a recorded coffee maker
+  with installation and two plans (choosing the second plan replaces the
+  first, so one costs 22 + 3 + 7), and the line reaching the bag with its two
+  extras, in both languages; the seller's rules on the website's own cases,
+  and the editor refusing two half-done rows, offering one installation only,
+  and saving once fixed, in both languages.
+
 ### 276 — Android: an order's receipt as a PDF
 
 - **An opened order now has a "Receipt" button at its top**, beside its

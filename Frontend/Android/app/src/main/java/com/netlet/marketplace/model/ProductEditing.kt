@@ -25,7 +25,20 @@ data class EditableProduct(
     val offerHidden: String? = null,
     val images: List<Image> = emptyList(),
     val variants: List<Variant> = emptyList(),
+    /** Its warranty plans, installation and other extras, each with the id a save sends back. */
+    val addons: List<Addon> = emptyList(),
 ) {
+    @Serializable
+    data class Addon(
+        val id: Int,
+        val kind: String,
+        val label: String,
+        val labelAr: String? = null,
+        val price: String,
+        /** A warranty plan's length in months (migration 0083). */
+        val warrantyMonths: Int? = null,
+    )
+
     @Serializable
     data class Image(val url: String, val altText: String? = null, val kind: String = "image", val posterUrl: String? = null)
 
@@ -68,6 +81,10 @@ data class EditorRules(
     val optionValueMax: Int = 120,
     /** The shipping bands a seller picks from (`DELIVERY_SPEEDS`). */
     val deliverySpeeds: List<String> = listOf("same_day", "next_day", "two_to_four", "up_to_week", "made_to_order"),
+    /** Warranty and installation (`addons.ts`): the lengths a plan may run, how many extras a product carries, a name's longest. */
+    val warrantyMonths: List<Int> = listOf(6, 12, 24, 36, 48, 60),
+    val maxAddons: Int = 10,
+    val addonNameMax: Int = 160,
 )
 
 /** The listing's ceilings (`rules.json`'s `listing`, `productDraft.ts`). */

@@ -1,0 +1,147 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 6,
+        "vendorId": 35,
+        "categoryId": 2,
+        "handle": "coffee-maker",
+        "title": "Coffee maker",
+        "titleAr": "صانعة قهوة",
+        "description": "Makes coffee.",
+        "descriptionAr": "صانعة قهوة. وصف المنتج.",
+        "status": "published",
+        "reviewNote": null,
+        "tags": [],
+        "commissionPercent": null,
+        "commissionFixed": null,
+        "acceptsOffers": null,
+        "affiliatePercent": null,
+        "deliverySpeed": null,
+        "sizeClass": null,
+        "attributes": [
+          {
+            "key": "brand",
+            "label": "Brand",
+            "value": "Zed",
+            "namespace": "spec"
+          }
+        ],
+        "sizeChart": null,
+        "createdAt": "2026-11-29T18:39:14.258Z",
+        "updatedAt": "2026-11-29T18:39:14.258Z",
+        "variants": [
+          {
+            "id": 7,
+            "productId": 6,
+            "sku": "COFFEE-MAK-0",
+            "title": "Default",
+            "price": "22.000",
+            "compareAtPrice": null,
+            "stock": 5,
+            "lowStockAt": 5,
+            "preorderStock": 0,
+            "preorderReleaseAt": null,
+            "centreId": null,
+            "memberPrice": null,
+            "unit": "each",
+            "stepAmount": "1.000",
+            "options": {},
+            "position": 0,
+            "createdAt": "2026-11-29T18:39:14.260Z",
+            "updatedAt": "2026-11-29T18:39:14.260Z"
+          }
+        ],
+        "images": [
+          {
+            "id": 11,
+            "productId": 6,
+            "url": "/media/d6f7720a07a3e174c6951cd201bf02ab.jpg",
+            "altText": "Coffee maker",
+            "position": 13,
+            "kind": "image",
+            "posterUrl": null,
+            "createdAt": "2026-11-29T18:39:14.263Z"
+          },
+          {
+            "id": 12,
+            "productId": 6,
+            "url": "/media/05b8125e016051d44f3534d22b98d099.jpg",
+            "altText": "Coffee maker",
+            "position": 14,
+            "kind": "image",
+            "posterUrl": null,
+            "createdAt": "2026-11-29T18:39:14.268Z"
+          }
+        ],
+        "addons": [
+          {
+            "id": 7,
+            "productId": 6,
+            "kind": "installation",
+            "label": "Installation",
+            "labelAr": "التركيب",
+            "price": "3.000",
+            "position": 0,
+            "createdAt": "2026-12-09T21:37:54.767Z",
+            "warrantyMonths": null
+          },
+          {
+            "id": 8,
+            "productId": 6,
+            "kind": "warranty",
+            "label": "1-year extended warranty",
+            "labelAr": "ضمان ممتد لمدة سنة",
+            "price": "4.500",
+            "position": 1,
+            "createdAt": "2026-12-09T21:37:54.767Z",
+            "warrantyMonths": 12
+          },
+          {
+            "id": 9,
+            "productId": 6,
+            "kind": "warranty",
+            "label": "Gold care",
+            "labelAr": "العناية الذهبية",
+            "price": "7.000",
+            "position": 2,
+            "createdAt": "2026-12-09T21:37:54.767Z",
+            "warrantyMonths": 24
+          }
+        ],
+        "offerHidden": null
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "updatedAt": [
+            "Date"
+          ],
+          "variants.0.createdAt": [
+            "Date"
+          ],
+          "variants.0.updatedAt": [
+            "Date"
+          ],
+          "images.0.createdAt": [
+            "Date"
+          ],
+          "images.1.createdAt": [
+            "Date"
+          ],
+          "addons.0.createdAt": [
+            "Date"
+          ],
+          "addons.1.createdAt": [
+            "Date"
+          ],
+          "addons.2.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

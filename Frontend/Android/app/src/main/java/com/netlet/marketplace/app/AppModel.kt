@@ -51,6 +51,10 @@ class AppModel(
     val reminders = RemindersModel(client)
     val session = SessionModel(client, cart, saved, reminders) { settleReminder() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
+    /** Warranty and installation as a seller fills them in, the server's own rule and `portal.json`'s lengths. */
+    val addonRules by lazy {
+        com.netlet.marketplace.model.AddonRules(book, reference.editor.warrantyMonths, reference.editor.maxAddons, reference.editor.addonNameMax)
+    }
     /** The password floor, the server's own rule. */
     val passwords = com.netlet.marketplace.core.PasswordRules(reference.rules.minPasswordLength, reference.rules.commonPasswords)
 

@@ -16637,6 +16637,42 @@ and `owedNow`), and **the order page's own sum is `ReceiptRules.rows` too**,
 so it shows the tax, points and a gift card it left out. The file is first
 seen on a phone: Robolectric has no PDF writer.
 
+**Warranty and installation are on Android's product page, and its price is
+the total for the quantity** (`ui/product/AddonPicker.kt`, the web's and the
+iPhone's `AddonPicker` and `QuantityPriceBlock`; `QuantityPrice` in
+`model/QuantityPrice.kt`, `quantityPrice.ts` in Kotlin on its own cases, its
+step `measureOf`'s rule; `Product.addons`, named by the server in the reader's
+language): installation and any other extra as ticks (`toggleable`), the
+warranty plans as one choice (`selectable` radios) with "No extended warranty"
+first and chosen until another is, nothing ticked to start; the headline the
+price of one plus the extras, times the quantity, the was-price the same sum
+struck beside it, and the unit line always drawn ("each with extras", "per
+500 g"), TalkBack hearing the new total. Add to cart sends the extras' ids
+with the line (`Api.CartLine.addonIds`, sorted, left out for a plain line),
+and while any is ticked the stepper is the quantity for a new line rather
+than the bag's plain one. The recorded coffee maker with installation and two
+plans (`demo.commerce.products.byHandle.extras.json`, and the bag it makes,
+`demo.commerce.cart.create.extras.json`) was made off the local server with
+the extras put on for the recording and taken off after
+(`.scratch/android-extras-record.mjs`). **A seller sets them in the
+product's editor** ("Warranty and installation", a section that folds and
+saves alone in `PortalProductEditor.kt`, the iPhone's `AddonsSection` over
+`AddonsEditor`): the installation fee (one only), the warranty plans each
+with a length from a menu and a price, and other extras, each with its
+English and Arabic names marked optional where the server names a blank one,
+the name it would show said under them, and a cross that asks first.
+`AddonRules` (`model/AddonRules.kt`) is `addons.ts` in Kotlin on its own
+cases (`AddonRulesTest`), its lengths and ceilings `portal.json`'s
+(`EditorRules.warrantyMonths`, `maxAddons`, `addonNameMax`): a price above
+nothing, a name for an "other" extra, a length for a plan with no name of its
+own, one plan per length, each said under its box once Save is pressed; a row
+left blank is not sent, and a stored default name is shown blank again, so a
+new length renames the plan. A save sends each row with the id it came from
+(`EditableProduct.addons`, `AddonRules.Input`, `inventory.products.setAddons`),
+so a shopper's ticked fitting stays in their bag; the server's own refusal
+(`error.invalidInput`) marks the rows again. Its answer was recorded on the
+coffee maker and put back (`.scratch/android-addons-record.mjs`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy
