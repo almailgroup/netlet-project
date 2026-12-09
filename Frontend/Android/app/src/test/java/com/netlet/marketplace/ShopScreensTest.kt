@@ -1698,6 +1698,33 @@ class ShopScreensTest {
         compose.onRoot().captureRoboImage("build/shots/111-portal-guide-${language.code}.png")
     }
 
+    /** A published guide's editor is one press from the page shoppers read. */
+    @Test fun aPublishedGuideOpensOnTheShop() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/guides/1") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.viewOnShop")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("guides.viewOnShop"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // The editor's own step box says "Open your orders" too, so the shop's page is known by what only it draws.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("guides.stillStuck")), timeoutMillis = 20_000)
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(app.t("guides.stepN", "n" to 1)))[0].assertExists()
+    }
+
+    /** A store's own standing warnings are on its portal front page, read only. */
+    private fun storeWarningsHome(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("warnings.title")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("Listing photos showed a different model from the one shipped", substring = true)[0].assertExists()
+        assertEquals(0, compose.onAllNodesWithText(app.t("warnings.issue")).fetchSemanticsNodes().size)
+        swipeUntilNearTop(app.t("warnings.title"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/120-portal-warnings-${language.code}.png")
+    }
+
+    @Test fun storeWarningsHomeEn() = storeWarningsHome(Language.EN)
+
+    @Test fun storeWarningsHomeAr() = storeWarningsHome(Language.AR)
+
     @Test fun portalGuideEditorEn() = guideEditor(Language.EN)
 
     @Test fun portalGuideEditorAr() = guideEditor(Language.AR)

@@ -185,6 +185,8 @@ fun PortalHome(go: Go) {
     var counts by remember { mutableStateOf<PortalCounts?>(null) }
     var desk by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var waiting by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    /** The store's own warnings (3.3.18), read with the rest of the front page; drawn only when it has any. */
+    var warnings by remember { mutableStateOf<com.netlet.marketplace.model.StoreWarnings?>(null) }
     suspend fun load() {
         try {
             val actor = app.client.call(PortalApi.me)
@@ -213,10 +215,18 @@ fun PortalHome(go: Go) {
                 val support = async { quietly("support.answer") { app.client.call(HelpDeskApi.waiting) } }
                 val applications = async { quietly("stores.manage") { app.client.call(ApplicationsApi.waiting) } }
                 val devices = async { quietly("platform.devices") { app.client.call(com.netlet.marketplace.net.DeviceApi.waiting) } }
+                val standing = async {
+                    if (actor.kind != "vendor") null
+                    else try { app.client.call(com.netlet.marketplace.net.StoreApi.warnings, com.netlet.marketplace.net.StoreApi.WarningScope(null)) } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        null
+                    }
+                }
                 val bundles = async {
                     if (actor.kind == "vendor") quietly("product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
                 }
                 counts = overview.await()
+                warnings = standing.await() ?: warnings
                 desk = stages.await()
                 waiting = listOf(
                     "offers" to asks.await(), "returns" to returns.await(), "warranty" to warranty.await(),
@@ -239,6 +249,9 @@ fun PortalHome(go: Go) {
                     !actor.inPortal -> item { Notice(app.t("admin.noAccess"), app.t("admin.noAccessNote")) }
                     else -> {
                         item { Waiting(waitingTiles(actor, counts, desk, app.reference.portal, waiting), go, allClear = app.t("admin.allClear")) }
+                        warnings?.takeIf { actor.kind == "vendor" && it.rows.isNotEmpty() }?.let { standing ->
+                            item(key = "warnings") { StoreWarningsCard(vendorId = null, storeName = null, manage = false, initial = standing) }
+                        }
                         counts?.let { shelf ->
                             if (app.reference.portal.can(actor, "product.view", actor.ownVendor)) item {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

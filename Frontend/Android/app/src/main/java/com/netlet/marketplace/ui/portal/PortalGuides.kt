@@ -171,6 +171,8 @@ fun PortalGuideEditor(go: Go, guideId: Int?) {
     var keys by remember { mutableStateOf(listOf(0)) }
     var drawings by remember { mutableStateOf<Map<Int, StepDrawing>>(emptyMap()) }
     var status by remember { mutableStateOf("draft") }
+    /** The guide's address on the shop, once saved. */
+    var slug by remember { mutableStateOf<String?>(null) }
     var topic by remember { mutableStateOf("") }
     var aiAvailable by remember { mutableStateOf(false) }
     var drafting by remember { mutableStateOf(false) }
@@ -184,6 +186,7 @@ fun PortalGuideEditor(go: Go, guideId: Int?) {
     fun adopt(guide: AdminGuide) {
         id = guide.id
         status = guide.status
+        slug = guide.slug
         saved = guide.content
         if (guide.content.steps.size != keys.size) keys = freshKeys(guide.content.steps.size)
         content = guide.content
@@ -284,7 +287,14 @@ fun PortalGuideEditor(go: Go, guideId: Int?) {
             !loaded && failure != null -> item(key = "failed") { LoadFailed(failure!!.asApiError()) { scope.launch { load() } } }
             !loaded -> items(3) { Skeleton(Modifier.fillMaxWidth().height(140.dp)) }
             else -> {
-                item(key = "status") { StatusPill(app.t(if (status == "published") "guides.published" else "guides.draft"), if (status == "published") "good" else "neutral") }
+                item(key = "status") {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatusPill(app.t(if (status == "published") "guides.published" else "guides.draft"), if (status == "published") "good" else "neutral")
+                        // A published guide is one press from the page shoppers read.
+                        val shown = slug
+                        if (status == "published" && shown != null) OutlineButton(app.t("guides.viewOnShop")) { go.guide(shown) }
+                    }
+                }
                 if (aiAvailable) item(key = "draft") {
                     GuideCard(app.t("guides.draftTitle")) {
                         Text(app.t("guides.draftNote"), style = inter(13.sp, 400, Brand.muted))

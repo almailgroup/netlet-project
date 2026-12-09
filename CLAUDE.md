@@ -16339,6 +16339,13 @@ answer, when it was filed, that a replacement or refund now travels as a
 return, and Withdraw while nobody has answered (the iPhone's: no question,
 since it takes nothing the shopper keeps).
 
+**A store's own warnings are on Android's portal front page**
+(`PortalHome`, the iPhone's `StoreWarningsCard(manage: false)`): read with
+the rest of the page (`warnings.list` with no store, which is the asker's
+own) for a store's people alone, drawn only when it has any, read only. **A
+published guide's editor has View on the shop** (`guides.viewOnShop`),
+opening `guide/<slug>`.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

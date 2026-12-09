@@ -2197,6 +2197,15 @@ those wait for the owner.
 - Tests for the claim's words on the website's own cases, the recordings,
   the order and the sheet in both languages, and withdrawing.
 
+### 262 — Android portal: a store's own warnings, and a guide's page on the shop
+
+- A store's people see its standing warnings on the portal's front page,
+  read only, as the website and the iPhone show them.
+- A published guide's editor has View on the shop, opening the page shoppers
+  read.
+- Tests for both; a screen test now knows the shop's guide page by what only
+  it draws, since the editor's own step box carries the same words.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run
