@@ -123,6 +123,26 @@ class RecordingsDecodeTest {
         assertEquals(2, decode(com.netlet.marketplace.net.AfterSalesApi.buyAgain).added)
     }
 
+    /** An order line says whether it may be rated, and carries the shopper's own review whole, so editing starts from it. */
+    @Test fun theReviewFieldsDecode() {
+        val delivered = decode(AccountApi.order)!!
+        assertTrue("may rate", delivered.lines.first().mayRate)
+        val reviewed = decode(AccountApi.order, "demo.orders.get.claimed.json")!!
+        val line = reviewed.lines.first()
+        val review = line.review!!
+        assertEquals(5, review.rating)
+        assertEquals("published", review.state)
+        assertEquals(1, review.photos.size)
+        assertEquals(false, line.mayRate)
+    }
+
+    /** A review always sends its photos, an empty set included: on an edit, leaving them out would mean "no change". */
+    @Test fun aReviewAlwaysSendsItsPhotos() {
+        val request = client.request(com.netlet.marketplace.net.ReviewApi.edit, com.netlet.marketplace.net.ReviewApi.Edit(5, 4, null, null, emptyList()))
+        assertTrue(request.body.orEmpty(), request.body.orEmpty().contains("\"photos\":[]"))
+        assertTrue(request.body.orEmpty(), !request.body.orEmpty().contains("title"))
+    }
+
     /** Buy again's cart is nullable, not optional: a shopper with no bag yet sends `"cartId":null`, which the server needs. */
     @Test fun buyAgainSendsANullCart() {
         val request = client.request(com.netlet.marketplace.net.AfterSalesApi.buyAgain, com.netlet.marketplace.net.AfterSalesApi.buyAgainInput("NL-1", null))

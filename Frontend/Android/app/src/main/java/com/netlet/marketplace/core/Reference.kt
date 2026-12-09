@@ -67,7 +67,14 @@ data class NoticeCategory(val id: String, val title: String, val body: String, v
 data class NotificationKind(val kind: String, val label: String = "", val enabledByDefault: Boolean = true)
 
 @Serializable
-data class AccountRules(val noticeCategories: List<NoticeCategory> = emptyList(), val notificationKinds: List<NotificationKind> = emptyList())
+data class AccountRules(
+    val noticeCategories: List<NoticeCategory> = emptyList(),
+    val notificationKinds: List<NotificationKind> = emptyList(),
+    val ratingMax: Int = 5,
+    val maxReviewTitle: Int = 120,
+    val maxReviewBody: Int = 2000,
+    val maxReviewPhotos: Int = 4,
+)
 
 @Serializable
 data class SharedRules(val account: AccountRules = AccountRules())

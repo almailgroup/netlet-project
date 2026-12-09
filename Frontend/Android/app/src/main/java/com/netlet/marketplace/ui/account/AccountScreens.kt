@@ -237,6 +237,7 @@ fun OrderScreen(go: Go, reference: String) {
     val app = LocalApp.current
     var state by remember(reference, app.language) { mutableStateOf<LoadState<OrderDetail?>>(LoadState.Loading) }
     var returning by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
+    var reviewing by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
@@ -276,6 +277,7 @@ fun OrderScreen(go: Go, reference: String) {
                                 }
                                 Text(app.money(line.lineTotal), style = inter(14.sp, 700, Brand.ink))
                             }
+                            LineReview(line) { reviewing = line }
                             LineReturn(line) { returning = line }
                           }
                         }
@@ -295,6 +297,12 @@ fun OrderScreen(go: Go, reference: String) {
                         }
                     }
                     OrderActions(detail, onChanged = { scope.launch { load() } }, go = go)
+                    reviewing?.let { line ->
+                        ReviewSheet(line, onClose = { reviewing = null }) {
+                            reviewing = null
+                            scope.launch { load() }
+                        }
+                    }
                     returning?.let { line ->
                         ReturnSheet(reference, line, onClose = { returning = null }) {
                             returning = null

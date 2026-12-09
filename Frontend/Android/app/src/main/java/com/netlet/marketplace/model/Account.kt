@@ -120,8 +120,14 @@ data class OrderLine(
     val photo: String? = null,
     val productHandle: String? = null,
     val returnState: ReturnState? = null,
+    /** The shopper's own review of this line, and whether it may be rated. */
+    val review: MyReview? = null,
+    val reviewEligibility: ReviewEligibility? = null,
 ) {
     val variantLabel: String? get() = variantTitle?.takeUnless { it.isBlank() || it == "Default" }
+
+    /** "Rate this item" is offered for a line with no review that may be rated. */
+    val mayRate: Boolean get() = review == null && reviewEligibility?.allowed == true
 }
 
 @Serializable
@@ -319,3 +325,22 @@ data class OpenedSupport(val id: Int)
 /** How to reach a person at NetLet (`support.channels`): each only where it is set. */
 @Serializable
 data class ShopContact(val whatsapp: String? = null, val phone: String? = null, val email: String? = null)
+
+/** Whether a line may be rated, and why not (`reviewEligibility` on an order line). */
+@Serializable
+data class ReviewEligibility(val allowed: Boolean, val reason: String? = null)
+
+/** The shopper's own review: `published`, `waiting` for its quick check, or `removed`. */
+@Serializable
+data class MyReview(
+    val id: Int,
+    val rating: Int,
+    val title: String? = null,
+    val body: String? = null,
+    val photos: List<String> = emptyList(),
+    val state: String = "published",
+)
+
+/** What writing or changing a review answers: where it stands now. */
+@Serializable
+data class ReviewOutcome(val state: String)

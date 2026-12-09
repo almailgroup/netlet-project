@@ -133,6 +133,37 @@ object AfterSalesApi {
     val REASONS = listOf("damaged", "defective", "wrongItem", "notAsDescribed", "tooSmall", "tooLarge", "changedMind", "other")
 }
 
+/**
+ * Rating what arrived: a review is anchored to an order line, so it is always
+ * a verified purchase. `photos` has no default, so it is always sent: on an
+ * edit it is the whole set, and leaving it out would mean "no change".
+ */
+object ReviewApi {
+    @Serializable data class Write(val orderItemId: Int, val rating: Int, val title: String? = null, val body: String? = null, val photos: List<String>)
+    @Serializable data class Edit(val reviewId: Int, val rating: Int, val title: String? = null, val body: String? = null, val photos: List<String>)
+    @Serializable data class ReviewId(val reviewId: Int)
+
+    val write = Procedure.mutation("reviews.write", Write.serializer(), com.netlet.marketplace.model.ReviewOutcome.serializer())
+    val edit = Procedure.mutation("reviews.edit", Edit.serializer(), com.netlet.marketplace.model.ReviewOutcome.serializer())
+    val remove = Procedure.mutation("reviews.remove", ReviewId.serializer(), JsonElement.serializer())
+
+    /** What stops a review going, and which box it is said under. */
+    data class Problem(val field: String, val key: String, val max: Int? = null)
+
+    /**
+     * Said with the press, first problem first: no stars, a box over the
+     * server's length, or words carrying contact details (the contact
+     * filter, which the server asks again). Null when it may go.
+     */
+    fun problem(rating: Int, title: String, body: String, rules: com.netlet.marketplace.core.AccountRules): Problem? = when {
+        rating < 1 || rating > rules.ratingMax -> Problem("rating", "review.ratingRequired")
+        title.trim().length > rules.maxReviewTitle -> Problem("title", "ios.tooLong", rules.maxReviewTitle)
+        body.trim().length > rules.maxReviewBody -> Problem("body", "ios.tooLong", rules.maxReviewBody)
+        com.netlet.marketplace.core.ContactFilter.findings("$title\n$body").isNotEmpty() -> Problem("body", "review.offPlatform")
+        else -> null
+    }
+}
+
 /** Talking to NetLet: the conversations, opening one, replying, and the other ways to reach a person. */
 object SupportApi {
     @Serializable data class RowId(val id: Int)

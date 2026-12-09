@@ -5,6 +5,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.netlet.marketplace.app.AppModel
@@ -155,6 +158,28 @@ class ShopScreensTest {
     @Test fun helpAr() = shoot("23-help", Language.AR, "help", "support.statusResolved", variant = "shopper")
 
     @Test fun threadEn() = shoot("24-support-thread", Language.EN, "support/1", "support.automatic", variant = "shopper")
+
+    /** An item already rated says its stars, where the review stands and "Edit your review". */
+    @Test fun reviewedOrderEn() = shoot("25-order-reviewed", Language.EN, "order/NL-WALK-001", "review.edit", variant = "claimed")
+
+    @Test fun reviewedOrderAr() = shoot("25-order-reviewed", Language.AR, "order/NL-WALK-001", "review.edit", variant = "claimed")
+
+    /** "Rate this item" opens the review; Publish with no stars says so under the stars, and nothing is sent. */
+    private fun rateWithoutStars(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "order/NL-20261001-J7MWY") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("review.rateItem")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("review.rateItem")).performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("review.submit")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("review.submit")).performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("review.ratingRequired")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/26-review-sheet-${language.code}.png")
+    }
+
+    @Test fun reviewSheetEn() = rateWithoutStars(Language.EN)
+
+    @Test fun reviewSheetAr() = rateWithoutStars(Language.AR)
 
     @Test fun threadAr() = shoot("24-support-thread", Language.AR, "support/1", "support.automatic", variant = "shopper")
 }

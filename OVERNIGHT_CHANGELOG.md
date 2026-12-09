@@ -1716,6 +1716,13 @@ themselves): clean but for one shift, below.
     with a test that failed first); and the previous push's Android check
     failed when Robolectric's own 191 MB download from Maven Central broke —
     the tests now run offline against the copy Gradle fetches and caches.
+201. **NetLet for Android: rating what arrived.** A delivered item offers
+    "Rate this item" on its order, and one already rated shows its stars,
+    where the review stands and "Edit your review": five stars, a headline
+    and the words, each problem said under its box (no stars, too long, or a
+    phone number, email or link — the contact filter ported to Kotlin and
+    tested on the website's own cases), and Delete behind its question.
+    Adding photos to a review is not in the Android app yet.
 
 ## Night of 18–19 November 2026
 

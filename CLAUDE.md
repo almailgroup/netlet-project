@@ -15215,14 +15215,29 @@ row of the account: every request with where it stands and its refund.
 
 **Help from NetLet is the web's help leg** (`HelpScreens.kt`): Ask NetLet —
 a topic (`SupportApi.TOPICS`), the order it is about or none, the message,
-held to the server's own rule (`messageProblem`: two characters to
-`MAX_MESSAGE`, never a phone number, an email or a link) and said under its
-box with Send — the conversations so far with where each stands, and
+held to the server's own rule (`messageProblem`: not empty and at most
+`MAX_MESSAGE`) and said under its box with Send — the conversations so far
+with where each stands, and
 WhatsApp, the phone and the email where the shop has them, each number
 written as it is read out (`displayNumber`). A conversation draws the
 shopper's words, the automatic answer said from its message keys in the
 page's language, NetLet's replies and the reply box; the account's row
 counts what NetLet has answered and not been read.
+
+**A delivered item is rated from its order** (`Reviews.kt`, the web's
+`ReviewDialog`): "Rate this item" while `reviewEligibility` allows it, or the
+stars given, where the review stands (on the product page, waiting for its
+quick check, taken down) and "Edit your review", the pieces wrapping whole.
+The sheet is five stars (a radio group), a headline and the words; each
+problem is said under its own box with Publish, the first one first
+(`ReviewApi.problem`: no stars, a box over `rules.json`'s length, then
+contact details), and the toast says whether the review is on the page or
+waiting. Editing starts from what was written and keeps its photos as they
+are — **adding a photo is not in the Android app yet** — and `photos` has no
+default, so it is always sent, since leaving it out of an edit means "no
+change". Delete asks first. **`ContactFilter` is the Kotlin twin** of
+`Shared/commerce/contactFilter.ts` (and the iPhone's), pattern for pattern
+with Unicode character classes as ICU has them, tested on the web's own cases.
 
 **Every line takes its own direction and the page's side**: `inter()` sets
 `TextDirection.Content` with `textAlign` on the page's start (`pageStart()`,

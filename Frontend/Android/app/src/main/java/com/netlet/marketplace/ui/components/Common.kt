@@ -98,7 +98,7 @@ fun StarRow(average: Double, count: Int, modifier: Modifier = Modifier, size: Dp
 }
 
 @Composable
-private fun Star(fill: Float, size: Dp) {
+fun Star(fill: Float, size: Dp) {
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val w = this.size.width
         val path = androidx.compose.ui.graphics.Path().apply {
