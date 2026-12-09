@@ -3,6 +3,7 @@ package com.netlet.marketplace
 import android.app.Application
 import android.content.Context
 import com.netlet.marketplace.app.AppModel
+import com.netlet.marketplace.core.AdminDeviceSecret
 import com.netlet.marketplace.core.Language
 import com.netlet.marketplace.core.Phrasebook
 import com.netlet.marketplace.core.Reference
@@ -29,9 +30,11 @@ class NetLetApplication : Application() {
                 assets.open("plurals.json").bufferedReader().use { it.readText() },
             )
             val transport = if (demo) DemoTransport(assets, variant) else OkHttpTransport(context)
-            val client = TrpcClient(BuildConfig.API_BASE_URL, transport)
+            /* The install's device secret: never in a demo, which answers from recordings. */
+            val device = if (demo) null else AdminDeviceSecret(context.getSharedPreferences(AdminDeviceSecret.PREFS, Context.MODE_PRIVATE))
+            val client = TrpcClient(BuildConfig.API_BASE_URL, transport, device = { device?.header() })
             val prefs = context.getSharedPreferences(if (demo) "netlet.demo" else "netlet", Context.MODE_PRIVATE)
-            return AppModel(client, Reference.read(assets), book, prefs, Language.preferred(Locale.getDefault().toLanguageTag()), demo)
+            return AppModel(client, Reference.read(assets), book, prefs, Language.preferred(Locale.getDefault().toLanguageTag()), demo, device)
         }
     }
 }

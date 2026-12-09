@@ -877,7 +877,7 @@ class RecordingsDecodeTest {
                 sent = headers
                 return HttpResponse(201, """{"id":9,"kind":"trade_licence","fileName":"a.pdf","contentType":"application/pdf","byteSize":4,"createdAt":"2026-12-09T10:00:00.000Z"}""")
             }
-            override suspend fun download(url: String) = com.netlet.marketplace.net.HttpBytes(404, """{"error":"storeDocs.notFound"}""".toByteArray(), "application/json")
+            override suspend fun download(url: String, headers: Map<String, String>) = com.netlet.marketplace.net.HttpBytes(404, """{"error":"storeDocs.notFound"}""".toByteArray(), "application/json")
         }
         val client = TrpcClient("https://netlet.net", stored)
         val document = client.postFile("/api/vendors/2/documents", "application/pdf", ByteArray(4),

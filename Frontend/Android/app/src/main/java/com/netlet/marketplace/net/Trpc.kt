@@ -70,7 +70,13 @@ class TrpcClient(
     private val baseUrl: String,
     val transport: Transport,
     private val retryPauseMs: Long = 1500,
+    /** This install's device secret, once an administrator has signed in here (`AdminDeviceSecret.header`). */
+    private val device: () -> String? = { null },
 ) {
+    /** What every request to NetLet carries beyond itself: the device secret, when there is one to send. */
+    private fun extra(): Map<String, String> =
+        device()?.let { mapOf(com.netlet.marketplace.core.AdminDeviceSecret.HEADER to it) } ?: emptyMap()
+
     val json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
@@ -98,9 +104,9 @@ class TrpcClient(
             buildJsonObject { put("json", json.encodeToJsonElement(procedure.input, input)) }.toString()
         } else null
         return if (procedure.isMutation) {
-            HttpRequest("POST", url, wrapped ?: "{\"json\":null}")
+            HttpRequest("POST", url, wrapped ?: "{\"json\":null}", extra())
         } else {
-            HttpRequest("GET", if (wrapped == null) url else "$url?input=${encode(wrapped)}")
+            HttpRequest("GET", if (wrapped == null) url else "$url?input=${encode(wrapped)}", headers = extra())
         }
     }
 
@@ -130,7 +136,7 @@ class TrpcClient(
      */
     suspend fun <O> postFile(path: String, contentType: String, bytes: ByteArray, headers: Map<String, String>, fallback: String, output: KSerializer<O>): O {
         val answer = try {
-            transport.upload("$baseUrl$path", contentType, bytes, headers)
+            transport.upload("$baseUrl$path", contentType, bytes, headers + extra())
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: IOException) {
@@ -147,7 +153,7 @@ class TrpcClient(
     /** A file's bytes from one of the server's plain routes; anything but 2xx is the route's refusal, or [fallback]. */
     suspend fun fetchFile(path: String, fallback: String): HttpBytes {
         val answer = try {
-            transport.download("$baseUrl$path")
+            transport.download("$baseUrl$path", extra())
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: IOException) {

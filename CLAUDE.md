@@ -16374,6 +16374,26 @@ about to be drawn. "View all" opens `occasion/<slug>` (`OccasionScreen`:
 products; a hidden or unknown occasion says nothing is here), and a link's
 `/category/all?occasion=` opens the same (`AppLink.Occasion`).
 
+**An administrator's Android phone waits for the owner's yes, as an
+iPhone does** (`core/AdminDeviceSecret.kt`, `ui/portal/DeviceGate.kt`; the
+iPhone's `AdminDeviceSecret` and `DeviceGateView`). The install keeps 32
+random bytes in base64url in its own preferences (`netlet.adminDevice`; the
+app allows no backup, so it never leaves the phone) and sends them in
+`X-NetLet-Device` on every request to NetLet — a procedure, an upload and a
+file (`TrpcClient`'s `device`, `HttpRequest.headers`, `Transport.download`'s
+headers) — **only once an account on it has turned out to be an
+administrator's, one held back, or an employee's with a grant**
+(`AdminDeviceSecret.carries`; `AppModel.carryDeviceSecret`, asked by
+`refreshSeller` and by the portal's front page, which then asks who is asking
+again with it). Without it the server held an Android administrator back on
+every request, for good. Held back, the front page draws only the gate
+(`devices.access`): an install that has not asked asks at once
+(`devices.request`), a waiting one is asked again every five seconds and opens
+by itself on the owner's yes, a turned-away one says so, and the owner's own
+account gets the emailed code (`devices.codeStart`, `devices.codeVerify`).
+The app names itself `NetLet/<version> (Android …)`, which the server reads as
+"NetLet app on Android" (`deviceNameFrom`). A demo has no secret.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

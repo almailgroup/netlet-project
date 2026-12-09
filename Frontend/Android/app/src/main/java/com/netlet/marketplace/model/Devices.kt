@@ -126,3 +126,55 @@ object DeviceWords {
     /** A name as it is saved: trimmed, at most [NAME_MAX]; null when nothing is left. */
     fun name(typed: String): String? = typed.trim().take(NAME_MAX).takeIf { it.isNotEmpty() }
 }
+
+/**
+ * Where this install stands for an administrator's rights — `devices.access`,
+ * `Shared/auth/adminDevice.ts`, the iPhone's `DeviceAccessAnswer`. `access` is
+ * `trusted`, `pending`, `none`, `denied`, `revoked` or `closed` (before 0079).
+ */
+@Serializable
+data class DeviceAccessAnswer(
+    val signedIn: Boolean = false,
+    val rule: Boolean = false,
+    val applies: Boolean? = null,
+    val access: String? = null,
+    val owner: Boolean? = null,
+    val deviceName: String? = null,
+    val requestedAt: String? = null,
+) {
+    /** The account is one the rule is about, and this install may not carry its rights. */
+    val heldBack: Boolean get() = signedIn && rule && applies == true && access != "trusted"
+
+    /** What the gate says: a trusted answer while rights are still held back reads as waiting. */
+    val gateState: String get() = when (access) {
+        "trusted" -> "pending"
+        null -> "none"
+        else -> access
+    }
+}
+
+@Serializable data class DeviceAccessReply(val access: String)
+@Serializable data class DeviceCodeSent(val sent: Boolean = false, val email: String = "")
+
+/** The device gate's words, by where the install stands (the iPhone's `DeviceGateView`). */
+object DeviceGateWords {
+    fun title(state: String): String = when (state) {
+        "pending" -> "devices.waitingTitle"
+        "denied" -> "devices.deniedTitle"
+        "revoked" -> "devices.revokedTitle"
+        "closed" -> "devices.closedTitle"
+        else -> "devices.noneTitle"
+    }
+
+    fun body(state: String): String = when (state) {
+        "pending" -> "devices.waitingBody"
+        "denied" -> "devices.deniedBody"
+        "revoked" -> "devices.revokedBody"
+        "closed" -> "devices.closedBody"
+        else -> "devices.noneBody"
+    }
+
+    /** Six digits, Arabic-Indic ones read as digits, anything else dropped. */
+    fun code(typed: String): String =
+        typed.map { if (it in '٠'..'٩') '0' + (it - '٠') else it }.filter { it in '0'..'9' }.joinToString("").take(6)
+}

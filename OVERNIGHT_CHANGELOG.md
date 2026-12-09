@@ -2233,6 +2233,25 @@ those wait for the owner.
   day, tags), the shelf rules, the link, the recordings, and pictures of the
   band and the page in both languages.
 
+### 265 — Android: an administrator's phone waits for the owner's yes
+
+- The Android app now keeps a device secret of its own (32 random bytes,
+  made once, in the app's private storage, which is never backed up) and
+  sends it with every request to NetLet once an administrator has signed in
+  on the phone — never for a shopper. Before, an administrator on Android
+  could never use the portal at all, since the server holds their rights
+  back on any device the owner has not authorised.
+- The portal's front page then shows only where the phone stands: waiting
+  for the owner (checked every five seconds, opening by itself on their yes),
+  asking if it has not asked yet, turned away, or — for the owner — a code
+  emailed to their own address that authorises it.
+- The app calls itself "NetLet app on Android" now, so the owner's Devices
+  page can tell an Android phone from an iPhone.
+- Tests: the secret made once and kept, only an administrator's account
+  carrying it, every request (a procedure, an upload, a file) carrying it
+  after sign-in and a shopper's carrying nothing, and pictures of the gate
+  in both languages.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

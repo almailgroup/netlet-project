@@ -29,6 +29,8 @@ class AppModel(
     deviceLanguage: Language,
     /** Answering from recordings: nothing is remembered between launches. */
     val demo: Boolean = false,
+    /** This install's secret for the admin side; none in a demo (`AdminDeviceSecret`). */
+    private val deviceSecret: com.netlet.marketplace.core.AdminDeviceSecret? = null,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -170,8 +172,25 @@ class AppModel(
         private set
 
     suspend fun refreshSeller() {
-        seller = if (session.user == null) null
+        var who = if (session.user == null) null
         else answerOrNull { client.call(com.netlet.marketplace.net.PortalApi.me) }
+        if (who != null && carryDeviceSecret(who)) {
+            who = answerOrNull { client.call(com.netlet.marketplace.net.PortalApi.me) } ?: who
+        }
+        seller = who
+    }
+
+    /**
+     * An administrator on this install, or one held back on it: from now on its
+     * requests carry the install's secret, since the rights hold only on an
+     * install the owner authorised. True when it was turned on just now, so who
+     * they are is asked again with it (the iPhone's `carryDeviceSecret`).
+     */
+    fun carryDeviceSecret(actor: com.netlet.marketplace.model.SellerIdentity): Boolean {
+        val secret = deviceSecret ?: return false
+        if (secret.enabled || !com.netlet.marketplace.core.AdminDeviceSecret.carries(actor)) return false
+        secret.enable()
+        return true
     }
 
     /** `can`, by the exported rules, for whoever is signed in. */

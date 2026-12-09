@@ -1858,6 +1858,28 @@ class ShopScreensTest {
     @Test fun portalDevicesAr() = devices(Language.AR)
 
     /**
+     * An administrator on an install the owner has not authorised: the portal
+     * draws nothing of itself, only that this device waits for the owner, its
+     * name and when it asked, and — the owner's own account — the emailed code
+     * that authorises it.
+     */
+    private fun deviceGate(language: Language) {
+        val app = model(language, variant = "newdevice")
+        compose.setContent { NetLetApp(app, "portal") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("devices.waitingTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("NetLet app on iPhone", substring = true)[0].assertExists()
+        compose.onAllNodesWithText(app.t("devices.emailMeCode"))[0].assertExists()
+        // Nothing of the portal is drawn behind it.
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.allClear")).fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/123-device-gate-${language.code}.png")
+    }
+
+    @Test fun deviceGateEn() = deviceGate(Language.EN)
+
+    @Test fun deviceGateAr() = deviceGate(Language.AR)
+
+    /**
      * The dispatch board as NetLet: the parcels on their way with how each is
      * paid, and the check at the door — a code too short is said under its
      * box, the right one answers how the order was paid and hands it over.

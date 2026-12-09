@@ -189,7 +189,9 @@ fun PortalHome(go: Go) {
     var warnings by remember { mutableStateOf<com.netlet.marketplace.model.StoreWarnings?>(null) }
     suspend fun load() {
         try {
-            val actor = app.client.call(PortalApi.me)
+            var actor = app.client.call(PortalApi.me)
+            // An administrator here for the first time: carry the install's secret and ask again with it.
+            if (app.carryDeviceSecret(actor)) actor = app.client.call(PortalApi.me)
             who = LoadState.Loaded(actor)
             if (!actor.inPortal || actor.adminLocked == true) return
             coroutineScope {
@@ -245,7 +247,13 @@ fun PortalHome(go: Go) {
             is LoadState.Loaded -> {
                 val actor = state.data
                 when {
-                    actor.adminLocked == true -> item { Notice(app.t("devices.refusedTitle"), app.t("devices.refusedBody")) }
+                    // This install is not one the owner authorised: nothing of the portal, only where it stands.
+                    actor.adminLocked == true -> item(key = "device-gate") {
+                        DeviceGate(onAuthorised = {
+                            app.refreshSeller()
+                            load()
+                        })
+                    }
                     !actor.inPortal -> item { Notice(app.t("admin.noAccess"), app.t("admin.noAccessNote")) }
                     else -> {
                         item { Waiting(waitingTiles(actor, counts, desk, app.reference.portal, waiting), go, allClear = app.t("admin.allClear")) }

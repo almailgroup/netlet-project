@@ -20,8 +20,12 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** A request as the client makes it, apart from any one HTTP library. */
-data class HttpRequest(val method: String, val url: String, val body: String? = null)
+/**
+ * A request as the client makes it, apart from any one HTTP library; its
+ * [headers] are the install's device secret once an administrator has signed
+ * in here (`AdminDeviceSecret`), and nothing else.
+ */
+data class HttpRequest(val method: String, val url: String, val body: String? = null, val headers: Map<String, String> = emptyMap())
 
 /** An answer: its status and its body. */
 data class HttpResponse(val status: Int, val body: String)
@@ -42,7 +46,7 @@ interface Transport {
         HttpResponse(404, """{"error":"error.serverProblem"}""")
 
     /** A file's bytes fetched as they are (`GET /api/vendors/documents/:id`). A transport that cannot answers "not found". */
-    suspend fun download(url: String): HttpBytes = HttpBytes(404, ByteArray(0), null)
+    suspend fun download(url: String, headers: Map<String, String> = emptyMap()): HttpBytes = HttpBytes(404, ByteArray(0), null)
 }
 
 /**
@@ -51,11 +55,17 @@ interface Transport {
  * app never holds a token of its own. The cookie is kept in the app's
  * private storage, so a session survives the app being closed.
  */
+/** What the app calls itself to NetLet: `NetLet/<version> (Android <release>; <model>)` (`deviceNameFrom`). */
+internal val USER_AGENT: String =
+    "NetLet/${com.netlet.marketplace.BuildConfig.VERSION_NAME} (Android ${android.os.Build.VERSION.RELEASE}; ${android.os.Build.MODEL.filter { it.code in 0x20..0x7e }})"
+
 class OkHttpTransport(context: Context) : Transport {
     private val cookies = KeptCookies(context)
 
     val client: OkHttpClient = OkHttpClient.Builder()
         .cookieJar(cookies)
+        /* The app names itself, so the owner's Devices page reads "NetLet app on Android". */
+        .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build()) }
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .build()
@@ -66,6 +76,7 @@ class OkHttpTransport(context: Context) : Transport {
 
     override suspend fun send(request: HttpRequest): HttpResponse {
         val builder = Request.Builder().url(request.url).header("Accept", "application/json")
+        request.headers.forEach { (name, value) -> builder.header(name, value) }
         if (request.method == "POST") {
             builder.post((request.body ?: "{\"json\":null}").toRequestBody("application/json".toMediaType()))
         } else {
@@ -80,8 +91,10 @@ class OkHttpTransport(context: Context) : Transport {
         return client.newCall(builder.post(bytes.toRequestBody(contentType.toMediaType())).build()).await()
     }
 
-    override suspend fun download(url: String): HttpBytes = withContext(Dispatchers.IO) {
-        client.newCall(Request.Builder().url(url).get().build()).execute().use { response ->
+    override suspend fun download(url: String, headers: Map<String, String>): HttpBytes = withContext(Dispatchers.IO) {
+        val builder = Request.Builder().url(url).get()
+        headers.forEach { (name, value) -> builder.header(name, value) }
+        client.newCall(builder.build()).execute().use { response ->
             HttpBytes(response.code, response.body?.bytes() ?: ByteArray(0), response.header("Content-Type"))
         }
     }
@@ -163,7 +176,7 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
      * one with the same two-page manual, whole in the first part, so a
      * catalogue read in parts adds up to it too — the iPhone's demo's rule.
      */
-    override suspend fun download(url: String): HttpBytes = withContext(Dispatchers.IO) {
+    override suspend fun download(url: String, headers: Map<String, String>): HttpBytes = withContext(Dispatchers.IO) {
         val path = url.substringAfter("://").substringAfter('/').let { "/" + it.substringBefore('?') }
         if (!path.startsWith("/api/catalogues/")) return@withContext HttpBytes(404, ByteArray(0), null)
         val part = url.substringAfter("part=", "").takeIf { '?' in url && it.isNotEmpty() }

@@ -1,5 +1,8 @@
 package com.netlet.marketplace.net
 
+import com.netlet.marketplace.model.DeviceAccessAnswer
+import com.netlet.marketplace.model.DeviceAccessReply
+import com.netlet.marketplace.model.DeviceCodeSent
 import com.netlet.marketplace.model.DeviceDecided
 import com.netlet.marketplace.model.DeviceDesk
 import com.netlet.marketplace.model.DevicesRemoved
@@ -18,4 +21,12 @@ object DeviceApi {
     val decide = Procedure.mutation("devices.decide", Decision.serializer(), DeviceDecided.serializer())
     val rename = Procedure.mutation("devices.rename", Rename.serializer(), JsonElement.serializer())
     val removeOthers = Procedure.mutation("devices.removeOthers", DevicesRemoved.serializer())
+
+    /* The gate an administrator meets on an install the owner has not authorised. */
+    @Serializable data class Code(val code: String)
+
+    val access = Procedure.query("devices.access", DeviceAccessAnswer.serializer())
+    val request = Procedure.mutation("devices.request", DeviceAccessReply.serializer())
+    val codeStart = Procedure.mutation("devices.codeStart", DeviceCodeSent.serializer())
+    val codeVerify = Procedure.mutation("devices.codeVerify", Code.serializer(), DeviceAccessReply.serializer())
 }
