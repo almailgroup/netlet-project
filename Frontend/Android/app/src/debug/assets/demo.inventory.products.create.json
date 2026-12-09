@@ -1,0 +1,41 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 3040,
+        "vendorId": 35,
+        "categoryId": null,
+        "handle": "brass-table-lamp",
+        "title": "Brass table lamp",
+        "titleAr": "مصباح طاولة نحاسي",
+        "description": "A warm brass lamp.",
+        "descriptionAr": null,
+        "status": "draft",
+        "reviewNote": null,
+        "tags": [
+          "lamp"
+        ],
+        "commissionPercent": null,
+        "commissionFixed": null,
+        "acceptsOffers": null,
+        "affiliatePercent": null,
+        "deliverySpeed": null,
+        "sizeClass": null,
+        "attributes": [],
+        "sizeChart": null,
+        "createdAt": "2026-12-09T13:34:12.615Z",
+        "updatedAt": "2026-12-09T13:34:12.615Z"
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "updatedAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

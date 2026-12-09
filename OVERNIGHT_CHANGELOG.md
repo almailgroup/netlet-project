@@ -1848,6 +1848,14 @@ those wait for the owner.
     sent. The rules are the website's own, tested on its cases. 224
     Android tests pass.
 
+218. **NetLet for Android: adding a product.** The portal's products list
+    has "New product", which opens the website's form in four steps: the
+    basics (names in both languages, department, warranty, new or
+    refurbished), photos from the phone or by address with a cover, the
+    price and opening stock, and the description and tags. Create says what
+    is missing under each box; Create and publish publishes (or sends it for
+    review) and opens the new product's editor. 227 Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

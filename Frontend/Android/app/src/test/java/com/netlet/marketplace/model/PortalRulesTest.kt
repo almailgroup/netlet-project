@@ -67,7 +67,8 @@ class PortalRulesTest {
         assertEquals(PortalPage.Products(vendorId = 2, query = "lamp"), PortalPage.parse("/admin/products?vendor=2&q=lamp"))
         assertEquals(PortalPage.Stock, PortalPage.parse("/admin/stock"))
         assertEquals(PortalPage.Editor(10), PortalPage.parse("/admin/products/10"))
-        assertNull("the new-product form is not drawn yet", PortalPage.parse("/admin/products/new"))
+        assertEquals(PortalPage.NewProduct(), PortalPage.parse("/admin/products/new"))
+        assertEquals("in the store an administrator came from", PortalPage.NewProduct(vendorId = 2), PortalPage.parse("/admin/products/new?vendor=2"))
         assertNull("an id that cannot be one names nothing", PortalPage.parse("/admin/products/99999999999"))
     }
 

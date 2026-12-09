@@ -47,7 +47,7 @@ data class SellerIdentity(
 
 /** A store's own name, for the account's seller card (`inventory.myStore`). */
 @Serializable
-data class OwnStore(val id: Int, val name: String, val nameAr: String? = null, val slug: String? = null)
+data class OwnStore(val id: Int, val name: String, val nameAr: String? = null, val slug: String? = null, val autoPublish: Boolean = false)
 
 /**
  * The portal's menu and the permission model it is filtered by — the web's
@@ -156,6 +156,8 @@ sealed class PortalPage {
     data object Stock : PortalPage()
     /** One product's editor (`/admin/products/:id`). */
     data class Editor(val productId: Int) : PortalPage()
+    /** Adding a product (`/admin/products/new`), in the store an administrator came from. */
+    data class NewProduct(val vendorId: Int? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -172,11 +174,23 @@ sealed class PortalPage {
                 )
                 "/admin/products" -> Products(vendorId = query["vendor"]?.toIntOrNull(), query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/stock" -> Stock
+                "/admin/products/new" -> NewProduct(vendorId = query["vendor"]?.toIntOrNull())
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }
     }
 }
+
+/** A store as the stores list shows it (`inventory.vendors.list`); an administrator chooses where a product goes from these. */
+@Serializable
+data class StoreListRow(val id: Int, val slug: String, val name: String, val nameAr: String? = null, val status: String = "approved")
+
+@Serializable
+data class StoreListPage(val rows: List<StoreListRow> = emptyList(), val total: Int = 0)
+
+/** What Create answers: where the product was left. */
+@Serializable
+data class CreatedListing(val id: Int, val handle: String, val status: String)
 
 /** The overview's counts (`inventory.overview`). */
 @Serializable

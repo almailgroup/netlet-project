@@ -15511,6 +15511,25 @@ commission, catalogues, views, condition, moving and deleting) follow; the
 saves' answers were recorded off a local server saving a store's product as
 it was (`.scratch/android-editor-record.mjs`).
 
+**A product is added from the list's "New product"** (`PortalNewProduct.kt`,
+the iPhone's `NewListingView`; `/admin/products/new`, `?vendor=` for the store
+an administrator came from, `PortalPage.NewProduct`): four numbered steps —
+the basics (the store, for an administrator, from `inventory.vendors.list`;
+both names; the department; the warranty, asked for where the department
+needs one; new or refurbished), the photos (from the phone, stored as they are
+chosen, or by address; the first is the cover, another made the cover by a
+press; a photo off after a question), the price and stock (price, was-price,
+SKU, opening stock) and the description in both languages with the tags.
+`ListingChecks.draftProblems` is `draftProblems` (productDraft.ts), on its own
+cases, said under each box with Create and counted above the buttons; a SKU
+the store already uses comes back on the SKU box. Create is one call
+(`inventory.products.create`, `PortalApi.createInput`); Create and publish
+then publishes, saying "sent for review" for a store whose listings are
+checked first, and a product made but not published says why; either opens
+its editor. Generate with AI, the Arabic draft, the specification rows, the
+extras and the search preview follow. The answer was recorded by creating a
+product on a local server and deleting it (`.scratch/android-create-record.mjs`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

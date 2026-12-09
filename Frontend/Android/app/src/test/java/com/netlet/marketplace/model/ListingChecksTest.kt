@@ -47,6 +47,30 @@ class ListingChecksTest {
         assertEquals("admin.tooManyTags", ListingChecks.tagsProblem((0..ListingChecks.MAX_TAGS).joinToString(",") { "t$it" })?.first)
     }
 
+    /** `draftProblems` (productDraft.ts), on its own cases. */
+    @Test fun theNewProductFormSaysWhatCreateWouldRefuse() {
+        val base = ProductDraft(title = "Walnut tray", titleAr = "صينية جوز", price = "9.750")
+        fun found(draft: ProductDraft, department: String? = null) = ListingChecks.draftProblems(draft, department)
+        assertEquals(emptyMap<String, String>(), found(base))
+        assertEquals(mapOf("title" to "admin.newTitleRequired", "price" to "admin.newPriceRequired"), found(base.copy(title = "  ", price = "")))
+        assertEquals("admin.newTitleArRequired", found(base.copy(titleAr = " "))["titleAr"])
+        assertEquals("admin.newWarrantyRequired", found(base, "electronics")["warranty"])
+        assertNull(found(base.copy(warranty = "No warranty"), "electronics")["warranty"])
+        assertNull(found(base, "home-and-kitchen")["warranty"])
+        assertEquals("admin.newPriceShape", found(base.copy(price = "9.7505"))["price"])
+        assertEquals("admin.newPriceShape", found(base.copy(price = "-1"))["price"])
+        assertEquals("admin.newPriceShape", found(base.copy(price = "1,5"))["price"])
+        assertEquals("admin.newPricePositive", found(base.copy(price = "0.000"))["price"])
+        assertEquals("admin.newWasHigher", found(base.copy(compareAtPrice = "9.750"))["compareAtPrice"])
+        assertEquals("admin.newWasHigher", found(base.copy(compareAtPrice = "5"))["compareAtPrice"])
+        assertNull(found(base.copy(compareAtPrice = "12.000"))["compareAtPrice"])
+        assertNull(found(base.copy(compareAtPrice = ""))["compareAtPrice"])
+        assertEquals("admin.newStockShape", found(base.copy(stock = "2.5"))["stock"])
+        assertEquals("admin.newStockShape", found(base.copy(stock = "1000001"))["stock"])
+        assertNull(found(base.copy(stock = "12"))["stock"])
+        assertEquals("the form's order", listOf("title", "titleAr", "price"), found(ProductDraft()).keys.toList())
+    }
+
     @Test fun aVariantsProblemsAreTheServersRefusals() {
         fun found(title: String = "Black", sku: String = "LMP-1", price: String = "12.500", compareAt: String = "", preorder: String = "0", held: Boolean = false) =
             ListingChecks.variantProblems(title, sku, price, compareAt, preorder, held)

@@ -149,6 +149,36 @@ object PortalApi {
         options?.let { record -> put("options", kotlinx.serialization.json.JsonObject(record.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) })) }
     }
 
+    @Serializable data class StoreQuery(val pageSize: Int = 200, val status: String? = null)
+
+    /** The stores an administrator may put a product in. */
+    val storeList = Procedure.query("inventory.vendors.list", StoreQuery.serializer(), com.netlet.marketplace.model.StoreListPage.serializer())
+    /** A new product: its first variant, opening count and gallery in one transaction, so Create is one outcome. */
+    val create = Procedure.mutation("inventory.products.create", JsonElement.serializer(), com.netlet.marketplace.model.CreatedListing.serializer())
+
+    fun createInput(
+        vendorId: Int, draft: com.netlet.marketplace.model.ProductDraft, descriptionAr: String, categoryId: Int?, tags: List<String>,
+        images: List<String>, refurbished: Boolean,
+    ): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        fun trimmed(value: String): JsonElement = value.trim().let { if (it.isEmpty()) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(it) }
+        put("vendorId", kotlinx.serialization.json.JsonPrimitive(vendorId))
+        put("title", kotlinx.serialization.json.JsonPrimitive(draft.title.trim()))
+        put("titleAr", trimmed(draft.titleAr))
+        put("description", trimmed(draft.description))
+        put("descriptionAr", trimmed(descriptionAr))
+        put("categoryId", categoryId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        put("tags", kotlinx.serialization.json.JsonArray(tags.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+        put("warranty", trimmed(draft.warranty))
+        put("variant", kotlinx.serialization.json.buildJsonObject {
+            put("price", kotlinx.serialization.json.JsonPrimitive(draft.price.trim()))
+            put("compareAtPrice", trimmed(draft.compareAtPrice))
+            put("sku", trimmed(draft.sku))
+            put("stock", kotlinx.serialization.json.JsonPrimitive(draft.stock.trim().toIntOrNull() ?: 0))
+        })
+        put("images", kotlinx.serialization.json.JsonArray(images.map { url -> kotlinx.serialization.json.buildJsonObject { put("url", kotlinx.serialization.json.JsonPrimitive(url)) } }))
+        if (refurbished) put("condition", kotlinx.serialization.json.JsonPrimitive("refurbished"))
+    }
+
     fun reorderInput(variantId: Int, lowStockAt: Int?): JsonElement = kotlinx.serialization.json.buildJsonObject {
         put("variantId", kotlinx.serialization.json.JsonPrimitive(variantId))
         put("lowStockAt", lowStockAt?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)

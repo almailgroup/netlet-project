@@ -76,6 +76,20 @@ data class ListingLimits(
     val maxStock: Int = 1_000_000,
     val maxDescription: Int = 20_000,
     val maxPhotos: Int = 12,
+    /** Where a listing is published only with its warranty stated (`WARRANTY_REQUIRED_DEPARTMENTS`). */
+    val warrantyRequiredDepartments: List<String> = listOf("electronics"),
+)
+
+/** The new-product form's boxes, as typed (`ProductDraft` in `productDraft.ts`). */
+data class ProductDraft(
+    val title: String = "",
+    val titleAr: String = "",
+    val price: String = "",
+    val compareAtPrice: String = "",
+    val sku: String = "",
+    val stock: String = "",
+    val description: String = "",
+    val warranty: String = "",
 )
 
 /** A name and value of a variant's option, as typed. */
@@ -131,6 +145,42 @@ object ListingChecks {
             poster = rows.map { if (it.kind == "video" && it.url.isNotBlank()) photoUrlProblem(it.posterUrl.orEmpty()) else null },
             tooMany = filled > maxPhotos,
         )
+    }
+
+    /**
+     * What Create would be refused for, box by box, in the form's order
+     * (`draftProblems`): both names, a warranty where the department needs
+     * one, a price above nothing, a was-price that is really higher, the SKU,
+     * a whole number of items, the description's length.
+     */
+    fun draftProblems(draft: ProductDraft, departmentSlug: String?, limits: ListingLimits = ListingLimits()): Map<String, String> {
+        val problems = linkedMapOf<String, String>()
+        val title = draft.title.trim()
+        if (title.isEmpty()) problems["title"] = "admin.newTitleRequired" else if (title.length > limits.maxTitle) problems["title"] = "admin.newTooLong"
+        // Required: the Arabic page showed the English name for every product whose seller skipped it.
+        val titleAr = draft.titleAr.trim()
+        if (titleAr.isEmpty()) problems["titleAr"] = "admin.newTitleArRequired" else if (titleAr.length > limits.maxTitle) problems["titleAr"] = "admin.newTooLong"
+        val warranty = draft.warranty.trim()
+        if (departmentSlug != null && departmentSlug in limits.warrantyRequiredDepartments && warranty.isEmpty()) problems["warranty"] = "admin.newWarrantyRequired"
+        else if (warranty.length > 200) problems["warranty"] = "admin.newTooLong"
+        val price = draft.price.trim()
+        when {
+            price.isEmpty() -> problems["price"] = "admin.newPriceRequired"
+            !MONEY.matches(price) -> problems["price"] = "admin.newPriceShape"
+            // A product at nothing is buyable for nothing the moment it is live, which publishing refuses.
+            (Money.parseFils(price) ?: 0) <= 0 -> problems["price"] = "admin.newPricePositive"
+        }
+        val was = draft.compareAtPrice.trim()
+        if (was.isNotEmpty()) {
+            if (!MONEY.matches(was)) problems["compareAtPrice"] = "admin.newPriceShape"
+            // Equal or lower is not a saving, and the shop would strike through a price that is not higher.
+            else if (MONEY.matches(price) && (Money.parseFils(was) ?: 0) <= (Money.parseFils(price) ?: 0)) problems["compareAtPrice"] = "admin.newWasHigher"
+        }
+        if (draft.sku.trim().length > limits.maxSku) problems["sku"] = "admin.newTooLong"
+        val stock = draft.stock.trim()
+        if (stock.isNotEmpty() && (!stock.all { it in '0'..'9' } || (stock.toLongOrNull() ?: Long.MAX_VALUE) > limits.maxStock)) problems["stock"] = "admin.newStockShape"
+        if (draft.description.length > limits.maxDescription) problems["description"] = "admin.newTooLong"
+        return problems
     }
 
     /** What a variant's Save would be refused for, box by box: title, sku, price, compareAtPrice, preorderStock. */

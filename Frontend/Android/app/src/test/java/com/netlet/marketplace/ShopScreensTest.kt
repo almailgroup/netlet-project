@@ -342,6 +342,52 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.stockUpdated", "count" to 6)), timeoutMillis = 20_000)
     }
 
+    /** Swipes up until a node with these words is composed: a lazy list draws only what is near the screen. */
+    private fun swipeUntilComposed(text: String) {
+        repeat(25) {
+            if (compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) return
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.3f) }
+            compose.waitForIdle()
+        }
+    }
+
+    /**
+     * Adding a product: Create with nothing typed says what is missing under
+     * each box and sends nothing; with a name in both languages and a price
+     * it creates a draft, says so, and opens the editor on it.
+     */
+    private fun newProduct(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/new") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.newStepBasics")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/50-portal-new-product-${language.code}.png")
+        swipeUntilComposed(app.t("admin.newCreateDraft"))
+        compose.onAllNodesWithText(app.t("admin.newCreateDraft"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.newFixMany", "count" to 3)), timeoutMillis = 20_000)
+        // Back to the top, where the boxes are.
+        repeat(25) {
+            if (compose.onAllNodesWithContentDescription(app.t("admin.newTitle")).fetchSemanticsNodes().isNotEmpty()) return@repeat
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.75f) }
+            compose.waitForIdle()
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.newTitleRequired")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("admin.newTitle"))[0].performTextInput("Brass table lamp")
+        compose.onAllNodesWithContentDescription(app.t("admin.newTitleAr"))[0].performTextInput("مصباح طاولة نحاسي")
+        swipeUntilComposed(app.t("admin.newPrice"))
+        compose.onAllNodesWithContentDescription(app.t("admin.newPrice"))[0].performTextInput("12.500")
+        swipeUntilComposed(app.t("admin.newCreateDraft"))
+        compose.onAllNodesWithText(app.t("admin.newCreateDraft"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Made: the editor opens on it.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalNewProductEn() = newProduct(Language.EN)
+
+    @Test fun portalNewProductAr() = newProduct(Language.AR)
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

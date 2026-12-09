@@ -124,6 +124,12 @@ fun PortalProducts(go: Go, start: PortalPage.Products) {
     PortalFrame(go, app.t("admin.products"), null) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // A new product goes into the store an administrator came from.
+                if (app.sellerCan("product.create", app.seller?.ownVendor)) {
+                    com.netlet.marketplace.ui.components.NavyButton(app.t("admin.newProduct")) {
+                        go.portal(start.vendorId?.let { "/admin/products/new?vendor=$it" } ?: "/admin/products/new")
+                    }
+                }
                 LabeledField(label = app.t("admin.searchProducts"), value = search, onChange = { search = it })
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     STATUSES.forEach { option ->
