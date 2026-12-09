@@ -1,6 +1,7 @@
 package com.netlet.marketplace
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsDisplayed
@@ -3235,4 +3236,55 @@ class ShopScreensTest {
     @Test fun driverSharesLocationEn() = driverSharesLocation(Language.EN)
 
     @Test fun driverSharesLocationAr() = driverSharesLocation(Language.AR)
+
+    /**
+     * The door's QR read through the camera: no camera runs on the JVM, so a
+     * stand-in hands over what it "sees" — first a QR that is not NetLet's, which
+     * is said and leaves the camera reading, then the shopper's, which is checked
+     * and handed over with no code typed.
+     */
+    private fun scanAtTheDoor(language: Language) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        org.robolectric.Shadows.shadowOf(context as android.app.Application).grantPermissions(android.Manifest.permission.CAMERA)
+        org.robolectric.Shadows.shadowOf(context.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, true)
+        val app = model(language, variant = "admin")
+        val shopperQr = "https://delivery.netlet.net/dispatch/scan#h=h1.42.AbCdEfGhIjKlMnOpQrStUvWx"
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.netlet.marketplace.ui.portal.LocalQrCamera provides { modifier, onText, _ ->
+                    androidx.compose.foundation.layout.Column(modifier) {
+                        androidx.compose.material3.Text("A menu's QR", androidx.compose.ui.Modifier.clickable { onText("https://example.com/menu") })
+                        androidx.compose.material3.Text("The shopper's QR", androidx.compose.ui.Modifier.clickable { onText(shopperQr) })
+                    }
+                },
+            ) { NetLetApp(app, "portal?path=/admin/dispatch/scan") }
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanOpenCamera")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/163-scan-door-${language.code}.png")
+        compose.onAllNodesWithText(app.t("dispatch.scanOpenCamera"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("A menu's QR"), timeoutMillis = 10_000)
+        compose.onAllNodesWithText("A menu's QR")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanNotNetLet")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("dispatch.scanStopCamera"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/164-scan-not-netlet-${language.code}.png")
+        compose.onAllNodesWithText("The shopper's QR")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanHandedOver")), timeoutMillis = 20_000)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("The shopper's QR").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun scanAtTheDoorEn() = scanAtTheDoor(Language.EN)
+
+    @Test fun scanAtTheDoorAr() = scanAtTheDoor(Language.AR)
+
+    /** A phone with no camera is told its own camera app opens the QR, and offered none to open. */
+    @Test fun scanWithNoCamera() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        org.robolectric.Shadows.shadowOf(context.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, false)
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/dispatch/scan") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dispatch.scanPhoneCamera")), timeoutMillis = 20_000)
+        assertEquals(0, compose.onAllNodesWithText(app.t("dispatch.scanOpenCamera")).fetchSemanticsNodes().size)
+    }
 }

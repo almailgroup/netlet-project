@@ -1,7 +1,11 @@
 package com.netlet.marketplace.ui.portal
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,11 +35,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
@@ -350,10 +357,12 @@ private fun Part(label: String, value: Double?, modifier: Modifier) {
 
 /**
  * The driver's check at the door (0086) — the web's `/admin/dispatch/scan`:
- * the eight characters under the shopper's QR, typed against an order on the
- * way, to see how it is paid and hand it over. Paid online is one step; cash
- * is two, "Cash received, hand over" once the money is in hand. The phone's
- * own camera app opens the QR's address in the browser.
+ * the shopper's QR read by the camera (`LocalQrCamera`), or the eight
+ * characters under it typed against an order on the way, to see how it is paid
+ * and hand it over. Paid online is one step; cash is two, "Cash received, hand
+ * over" once the money is in hand. The camera opens only on a press, which is
+ * when the permission is asked; a phone with no camera is told its own camera
+ * app opens the QR's address, as the web's page says where it cannot read one.
  */
 @Composable
 private fun HandoverCard(orderId: Int?, onClose: () -> Unit, handedOver: () -> Unit) {
@@ -367,6 +376,15 @@ private fun HandoverCard(orderId: Int?, onClose: () -> Unit, handedOver: () -> U
     var checking by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf<HandoverAnswer?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    var cameraOn by remember { mutableStateOf(false) }
+    var cameraRefused by remember { mutableStateOf(false) }
+    var cameraGone by remember { mutableStateOf(false) }
+    var notNetLet by remember { mutableStateOf(false) }
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) cameraOn = true else cameraRefused = true
+    }
 
     LaunchedEffect(Unit) {
         try {
@@ -396,8 +414,17 @@ private fun HandoverCard(orderId: Int?, onClose: () -> Unit, handedOver: () -> U
     }
 
     fun reset() {
-        answer = null; failure = null; asked = null; code = ""
+        answer = null; failure = null; asked = null; code = ""; notNetLet = false
     }
+
+    fun openCamera() {
+        cameraRefused = false
+        notNetLet = false
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) cameraOn = true
+        else askCamera.launch(Manifest.permission.CAMERA)
+    }
+
+    val camera = LocalQrCamera.current
 
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp)).padding(16.dp),
@@ -417,7 +444,36 @@ private fun HandoverCard(orderId: Int?, onClose: () -> Unit, handedOver: () -> U
         if (got != null) {
             AnswerCard(got, checking, cashIn = { asked?.let { ask(it.copy(cashReceived = true)) } }, again = { reset() })
         } else {
-            Text(app.t("dispatch.scanPhoneCamera"), style = inter(13.sp, 400, Brand.body))
+            Text(app.t("dispatch.scanCameraTitle"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })
+            if (hasCamera && !cameraGone) {
+                Text(app.t("dispatch.scanCameraNote"), style = inter(13.sp, 400, Brand.body))
+                when {
+                    cameraOn -> {
+                        camera(
+                            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Brand.ink)
+                                .semantics { contentDescription = app.t("dispatch.scanCameraTitle") },
+                            { text ->
+                                val token = DispatchWords.tokenFromScan(text)
+                                if (token == null) notNetLet = true
+                                else if (!checking) {
+                                    cameraOn = false
+                                    notNetLet = false
+                                    ask(DispatchApi.Handover(token = token))
+                                }
+                            },
+                            { cameraOn = false; cameraGone = true },
+                        )
+                        if (notNetLet) Text(app.t("dispatch.scanNotNetLet"), style = inter(14.sp, 600, Brand.danger))
+                        OutlineButton(app.t("dispatch.scanStopCamera")) { cameraOn = false; notNetLet = false }
+                    }
+                    else -> {
+                        if (cameraRefused) StoreNotice(app.t("dispatch.scanCameraRefused"), warning = true)
+                        NavyButton(app.t("dispatch.scanOpenCamera"), enabled = !checking) { openCamera() }
+                    }
+                }
+            } else {
+                Text(app.t("dispatch.scanPhoneCamera"), style = inter(13.sp, 400, Brand.body))
+            }
             Text(app.t("dispatch.scanCodeTitle"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })
             Text(app.t("dispatch.scanCodeNote"), style = inter(13.sp, 400, Brand.body))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 283 — Android: the door's QR read by the camera
+
+- **A driver on Android scans the shopper's QR in the app**: "Open the
+  camera" on the check at the door asks for the camera the first time, shows
+  the back camera's picture, and the moment it reads the shopper's code it
+  checks it and says how the order is paid — paid online is handed over at
+  once, cash still asks for the press once the money is in hand. It was the
+  typed eight characters alone, or the phone's camera app opening the page in
+  a browser.
+- **It needs nothing of Google Play's**, so it works on Huawei phones too:
+  the frames are read by the same QR library the app uses to draw the
+  invoice's code. A code on a phone in dark mode is read as well.
+- **Any other QR says "That QR isn't a NetLet code"** and the camera keeps
+  reading; a refused camera says to type the code; a phone with no camera is
+  not offered it.
+- Tests: the token read out of the scan address or alone, on the shared
+  tests' cases; codes read out of drawn frames (padded rows, a last row not
+  padded, light on dark, nothing out of noise); and the door check in both
+  languages with a stand-in camera handing over a menu's QR and then the
+  shopper's, handed over with nothing typed.
+
 ### 282 — Android: a driver shares their location from the dispatch board
 
 - **A driver's board on Android leads with "Share my location while

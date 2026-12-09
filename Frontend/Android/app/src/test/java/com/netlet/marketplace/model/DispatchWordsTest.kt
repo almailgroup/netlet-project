@@ -14,6 +14,25 @@ class DispatchWordsTest {
         assertNull(DispatchWords.normalise("ABCDEFG"))
     }
 
+    @Test fun theQrsTokenNamesTheOrderAndTheSignatureAndNothingElse() {
+        val signature = "AbCdEfGhIjKlMnOpQrStUvWx"
+        assertEquals(true, DispatchWords.isToken("h1.42.$signature"))
+        assertEquals(false, DispatchWords.isToken("h1.0.$signature"))
+        assertEquals(false, DispatchWords.isToken("h1.99999999999.$signature"))
+        assertEquals(false, DispatchWords.isToken("h1.42.short"))
+        assertEquals(false, DispatchWords.isToken("h2.42.$signature"))
+    }
+
+    @Test fun aScannedQrGivesItsTokenOutOfAnAddressOrAlone() {
+        val token = "h1.42.AbCdEfGhIjKlMnOpQrStUvWx"
+        assertEquals(token, DispatchWords.tokenFromScan("https://vendor.netlet.net/dispatch/scan#h=$token"))
+        assertEquals(token, DispatchWords.tokenFromScan("https://delivery.netlet.net/dispatch/scan#h=$token"))
+        assertEquals(token, DispatchWords.tokenFromScan(token))
+        assertEquals(token, DispatchWords.tokenFromScan("  $token\n"))
+        assertNull(DispatchWords.tokenFromScan("https://example.com/"))
+        assertNull(DispatchWords.tokenFromScan("https://delivery.netlet.net/dispatch/scan#h=h1.0.AbCdEfGhIjKlMnOpQrStUvWx"))
+    }
+
     @Test fun aParcelMovesOneStepAtATime() {
         fun parcel(state: String) = BoardParcel(key = "v2|dorder", orderId = 3, reference = "NL-1", state = state)
         assertEquals(listOf("shipped"), parcel("preparing").courierMoves)

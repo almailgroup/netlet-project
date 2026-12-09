@@ -16148,9 +16148,9 @@ order chosen from the parcels out with a driver and its eight characters
 cases — Arabic-Indic digits read as digits, spaces and dashes dropped, a
 letter the alphabet leaves out refused), a wrong length said under the box
 with the press; the answer says how the order was paid, and cash takes a
-second press once it is in hand. A QR is read by the phone's own camera,
-which opens the scan address — the app has no camera reader yet, nor the
-driver's location sharing. The recordings are the iPhone's.
+second press once it is in hand. The QR is read by the app's own camera
+(below), and a phone with no camera is told its camera app opens the scan
+address. The recordings are the iPhone's.
 
 **The owner's Devices page is the iPhone's** (`PortalDevices.kt`, the
 iPhone's `PortalDevicesView`; `/admin/devices`, `PortalPage.Devices`;
@@ -16780,6 +16780,26 @@ browser"). **A test location needs its elapsed-time stamp**
 (`elapsedRealtimeNanos`): Robolectric spaces a listener's updates by it, as a
 phone does, and a fix left at zero after one already delivered is dropped as
 too soon.
+
+**The door's QR is read by Android's camera, inside the app** (`core/QrDecoder.kt`,
+`ui/portal/QrCamera.kt`; the iPhone's `HandoverScanSheet`, VisionKit's
+reader): "Open the camera" on the check at the door asks the camera
+permission on the press, then shows the back camera's picture (CameraX,
+`PreviewView` as a TextureView so it scrolls with the board) and reads each
+frame's brightness off the main thread with ZXing, which the app already
+carried for the invoice's code — **nothing of Google Play's, so a Huawei,
+common in Kuwait, reads it too**. A frame that reads as nothing is tried once
+inverted, for a shopper's phone in dark mode, and a code is reported only when
+it differs from the last. What it read is a token by `DispatchWords.tokenFromScan`
+(`tokenFromScan` and `parseHandoverToken` on the shared tests' cases: the scan
+address's `#h=` fragment or the bare token), which is asked of
+`dispatch.handover` at once; any other QR says "That QR isn't a NetLet code"
+and the camera keeps reading. Refused, it says to type the code instead; a
+phone with no camera (`FEATURE_CAMERA_ANY`, the manifest's camera not
+required) is not offered it. **A screen test hands over a stand-in camera**
+(`LocalQrCamera`, a composable that reports what it "sees"), since no camera
+runs on the JVM; `QrDecoderTest` reads codes drawn into frames with padded
+rows, light on dark and from noise. Not yet seen on a phone from this sandbox.
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

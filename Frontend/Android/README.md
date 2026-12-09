@@ -50,5 +50,5 @@ codes and gift cards, the store's team, ways to pay and documents,
 product views, bundles, importing a spreadsheet, warranty claims, damage
 claims, the review queue, commission, the help inbox, finance,
 invoices, the audit trail, the feature switchboard, standing
-orders, people, membership, affiliates, fraud watch, seller applications, stores, Fulfilled by NetLet, paid placements, sponsored products, the dispatch board (a driver sharing their location from it), the owner's devices, NetLet's team, the subcategory pictures, the occasions, the guides and the delivery companies — every page of the web's portal menu. An order lists its invoices, each opening the document, its PDF
+orders, people, membership, affiliates, fraud watch, seller applications, stores, Fulfilled by NetLet, paid placements, sponsored products, the dispatch board (a driver sharing their location from it, and the shopper's QR read by the camera at the door), the owner's devices, NetLet's team, the subcategory pictures, the occasions, the guides and the delivery companies — every page of the web's portal menu. An order lists its invoices, each opening the document, its PDF
 and the public page that checks it.

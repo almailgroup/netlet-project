@@ -119,6 +119,25 @@ object DispatchWords {
         return folded.takeIf { it.length == CODE_LENGTH && it.all { char -> char in ALPHABET } }
     }
 
+    /** `parseHandoverToken`: h1, an order id a Postgres integer holds, a signature. */
+    fun isToken(text: String): Boolean {
+        val match = Regex("^h1\\.(\\d{1,10})\\.[A-Za-z0-9_-]{16,64}$").matchEntire(text.trim()) ?: return false
+        val id = match.groupValues[1].toLongOrNull() ?: return false
+        return id in 1..2_147_483_647
+    }
+
+    /**
+     * `tokenFromScan`: what a QR held — the delivery portal's scan address with
+     * the token in its fragment (`#h=`), or the bare token — read as a token, or
+     * nothing for any other QR.
+     */
+    fun tokenFromScan(scanned: String): String? {
+        val text = scanned.trim()
+        val fragment = Regex("#h=([^&\\s]+)").find(text)
+        val candidate = fragment?.let { runCatching { java.net.URLDecoder.decode(it.groupValues[1].replace("+", "%2B"), "UTF-8") }.getOrNull() ?: it.groupValues[1] } ?: text
+        return candidate.takeIf(::isToken)
+    }
+
     fun vehicleKey(vehicle: String): String = when (vehicle) {
         "bike" -> "vehicle.bike"
         "car" -> "vehicle.car"
