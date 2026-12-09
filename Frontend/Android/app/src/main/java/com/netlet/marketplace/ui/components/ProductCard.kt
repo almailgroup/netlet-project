@@ -84,6 +84,8 @@ fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Produc
             Text(product.title, style = inter(14.sp, 500, Brand.ink, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             product.reviewSummary?.takeIf { it.count > 0 }?.let { StarRow(it.average, it.count) }
             PriceLine(variant, product.priceRange.min, size = 15)
+            // Nothing of it can be bought: the one action is to be told when it can.
+            if (!product.isAvailable) ReminderPill(product, Modifier.padding(top = 4.dp))
         }
     }
 }

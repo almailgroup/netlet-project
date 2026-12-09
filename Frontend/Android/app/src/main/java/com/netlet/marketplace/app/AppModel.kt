@@ -39,7 +39,8 @@ class AppModel(
     val saved = SavedModel(client, prefs)
     /** What this phone opened lately: Previously viewed and the browsing history. */
     val viewed = ViewedModel(prefs)
-    val session = SessionModel(client, cart, saved)
+    val reminders = RemindersModel(client)
+    val session = SessionModel(client, cart, saved, reminders) { settleReminder() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
 
     /** A word in the shop's language, its `{placeholders}` filled. */
@@ -63,6 +64,27 @@ class AppModel(
             kotlinx.coroutines.delay(TOAST_MS)
             toastText = null
         }
+    }
+
+    /** A guest's Notify me, set once they have signed in, and said. */
+    private suspend fun settleReminder() {
+        val pending = reminders.afterSignIn ?: return
+        reminders.afterSignIn = null
+        setReminder(pending.productId, pending.title, on = true)
+    }
+
+    /** Sets or clears a reminder and says how it will arrive; a refusal is said too. */
+    suspend fun setReminder(productId: String, title: String, on: Boolean) {
+        reminders.load()
+        try {
+            reminders.set(productId, on)
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            toast(t("follow.failed"))
+            return
+        }
+        val key = if (!on) "remind.off" else if (reminders.byEmail) "remind.setEmail" else "remind.setInbox"
+        toast(t(key, "name" to "\u2068$title\u2069"))
     }
 
     fun choose(next: Language) {

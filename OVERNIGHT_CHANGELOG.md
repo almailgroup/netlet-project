@@ -1738,6 +1738,11 @@ themselves): clean but for one shift, below.
     90 days): Previously viewed on the home page with "Manage history", and
     Browsing history under Preferences, taking one product off by its cross
     or several by the circles and Delete (n), each after a question.
+205. **NetLet for Android: Notify me, and Frequently bought from the
+    product.** A sold-out product offers "Notify me when back in stock" on
+    its page and its card, set for a guest once they sign in, and the toast
+    says whether it will be emailed; the product page adds the option chosen
+    to Frequently bought, and takes it off again after a question.
 
 ## Night of 18–19 November 2026
 

@@ -192,6 +192,25 @@ class ShopScreensTest {
 
     @Test fun frequentAr() = shoot("27-frequent", Language.AR, "frequent", "frequent.suggestTitle", variant = "shopper")
 
+    /** A sold-out product's card offers Notify me where the bag would be. */
+    @Test fun notifyMeEn() = shoot("31-notify-me", Language.EN, "department/all", "remind.short", variant = "soldout")
+
+    @Test fun notifyMeAr() = shoot("31-notify-me", Language.AR, "department/all", "remind.short", variant = "soldout")
+
+    /** The product page's "Add to Frequently bought", for somebody signed in. */
+    @Test fun frequentButtonEn() = frequentButton(Language.EN)
+
+    @Test fun frequentButtonAr() = frequentButton(Language.AR)
+
+    private fun frequentButton(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("frequent.productAdd"), substring = true), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("frequent.productNote"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/32-frequent-button-${language.code}.png")
+    }
+
     /** The by-id recording's four products, as though this phone had opened them. */
     private val opened = listOf("216", "10", "223", "8")
 

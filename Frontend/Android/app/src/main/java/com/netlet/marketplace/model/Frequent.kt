@@ -22,6 +22,21 @@ data class FrequentSuggestion(val productId: String, val variantId: String, val 
 @Serializable
 data class FrequentSaved(val id: Int, val quantity: Int)
 
+/** Which options of one product are on the list, and whether the list is open yet (migration 0073). */
+@Serializable
+data class FrequentForProduct(val ready: Boolean, val entries: List<Entry> = emptyList()) {
+    @Serializable
+    data class Entry(val id: Int, val variantId: String, val quantity: Int)
+}
+
+/** A product the shopper follows (`customer.follows.list`). */
+@Serializable
+data class ProductFollow(val productId: String, val priceDrop: Boolean = false, val backInStock: Boolean = false)
+
+/** Whether a reminder is emailed as well as sent to the inbox (`customer.follows.reach`). */
+@Serializable
+data class FollowReach(val email: Boolean = false)
+
 /** `Shared/commerce/frequentItems.ts` in Kotlin, rule for rule, tested on its cases. */
 object FrequentRules {
     enum class State { READY, SOLD_OUT, GONE }

@@ -157,6 +157,13 @@ class RecordingsDecodeTest {
     }
 
     /** A product's reviews decode with their summary, and every one is a verified purchase. */
+    @Test fun theFollowRecordingsDecode() {
+        assertEquals(listOf("216"), decode(com.netlet.marketplace.net.FollowApi.list).filter { it.backInStock }.map { it.productId })
+        decode(com.netlet.marketplace.net.FollowApi.reach)
+        assertEquals(0, decode(com.netlet.marketplace.net.FollowApi.demand))
+        assertTrue(decode(com.netlet.marketplace.net.FrequentProductApi.forProduct).ready)
+    }
+
     /** The history reads back in the phone's own order, newest first, and leaves out what the shop no longer answers for. */
     @Test fun theHistoryReadsBackInThePhonesOrder() {
         val found = decode(com.netlet.marketplace.net.MoreAccountApi.productsByIds)

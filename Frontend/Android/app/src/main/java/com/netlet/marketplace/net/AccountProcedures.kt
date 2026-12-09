@@ -182,6 +182,24 @@ object FrequentApi {
     val remove = Procedure.mutation("frequent.remove", RowId.serializer(), JsonElement.serializer())
 }
 
+/** A product followed: "Notify me when back in stock" is its `backInStock` and nothing else. */
+object FollowApi {
+    @Serializable data class Follow(val productId: String, val priceDrop: Boolean? = null, val backInStock: Boolean? = null)
+    @Serializable data class ProductId(val productId: String)
+
+    val list = Procedure.query("customer.follows.list", ListSerializer(com.netlet.marketplace.model.ProductFollow.serializer()))
+    val reach = Procedure.query("customer.follows.reach", com.netlet.marketplace.model.FollowReach.serializer())
+    val demand = Procedure.query("customer.follows.demand", ProductId.serializer(), Int.serializer())
+    val set = Procedure.mutation("customer.follows.set", Follow.serializer(), JsonElement.serializer())
+}
+
+/** Frequently bought for one product: which of its options are on the list (`frequent.forProduct`). */
+object FrequentProductApi {
+    @Serializable data class Product(val productId: Int)
+
+    val forProduct = Procedure.query("frequent.forProduct", Product.serializer(), com.netlet.marketplace.model.FrequentForProduct.serializer())
+}
+
 /** Talking to NetLet: the conversations, opening one, replying, and the other ways to reach a person. */
 object SupportApi {
     @Serializable data class RowId(val id: Int)

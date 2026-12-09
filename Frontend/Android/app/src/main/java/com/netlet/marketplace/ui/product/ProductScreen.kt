@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -51,6 +52,7 @@ import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.Shelves
 import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.net.FrequentApi
 import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.model.ProductVariant
 import com.netlet.marketplace.net.Api
@@ -182,7 +184,11 @@ private fun ProductBody(go: Go, product: Product) {
                     OutlineButton(app.t("product.viewCart"), Modifier.fillMaxWidth()) { go.tab(Tab.CART) }
                 }
                 failed?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
+                FrequentProductButton(product, chosen, line?.quantity ?: quantity)
             }
+            // Nothing of it can be bought: the one action is to be told when it can.
+            // One sold-out option of a product with others keeps its stock line alone.
+            if (!product.isAvailable) com.netlet.marketplace.ui.components.ReminderButton(product)
             if (product.description.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 Text(app.t("product.information"), style = inter(18.sp, 700, Brand.ink))
@@ -205,6 +211,98 @@ private fun ProductBody(go: Go, product: Product) {
             ProductReviews(product)
         }
     }
+}
+
+/**
+ * "Add to Frequently bought", the web's `FrequentButton`: keeps the option
+ * chosen and the amount in the stepper, which is what a regular purchase is.
+ * Pressed again it takes that option off, after a question; while it is on,
+ * a link opens the list. A guest is taken to sign in, the list being the
+ * account's, and before migration 0073 is pasted nothing is drawn.
+ */
+@Composable
+private fun FrequentProductButton(product: Product, variant: ProductVariant, quantity: Int) {
+    val app = LocalApp.current
+    val go = com.netlet.marketplace.ui.LocalGo.current
+    val scope = rememberCoroutineScope()
+    val signedIn = app.session.user != null
+    val productId = product.id.toIntOrNull()
+    val variantId = variant.id.toIntOrNull()
+    var answer by remember(product.id, signedIn) { mutableStateOf<com.netlet.marketplace.model.FrequentForProduct?>(null) }
+    var working by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    suspend fun load() {
+        answer = if (!signedIn || productId == null) null
+        else runCatching { app.client.call(com.netlet.marketplace.net.FrequentProductApi.forProduct, com.netlet.marketplace.net.FrequentProductApi.Product(productId)) }.getOrNull()
+    }
+    LaunchedEffect(product.id, signedIn) { load() }
+    if (productId == null || variantId == null || answer?.ready == false) return
+    val entry = answer?.entries?.firstOrNull { it.variantId == variant.id }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                .background(if (entry != null) Brand.navy else Brand.surface)
+                .then(if (entry != null) Modifier else Modifier.border(1.dp, Brand.line, RoundedCornerShape(12.dp)))
+                .clickable(enabled = !working) {
+                    when {
+                        !signedIn -> go?.tab(Tab.PROFILE)
+                        entry != null -> asking = true
+                        else -> scope.launch {
+                            working = true
+                            try {
+                                app.client.call(FrequentApi.add, FrequentApi.Add(productId, variantId, quantity.coerceAtLeast(1)))
+                                app.toast(app.t("frequent.addedToList"))
+                                load()
+                            } catch (failure: Throwable) {
+                                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                                app.toast(app.t(failure.asApiError().sayKey))
+                            } finally { working = false }
+                        }
+                    }
+                }
+                .semantics { role = Role.Switch; selected = entry != null }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                (if (entry != null) "✓  " else "↻  ") + app.t(if (entry != null) "frequent.productOn" else "frequent.productAdd"),
+                style = inter(14.sp, 700, if (entry != null) Color.White else Brand.navy),
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (entry != null) {
+            Text(
+                app.t("frequent.productOpen"),
+                style = inter(12.sp, 600, Brand.navy),
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { go?.frequent() }.padding(horizontal = 8.dp, vertical = 8.dp),
+            )
+        } else {
+            Text(app.t("frequent.productNote"), style = inter(12.sp, 400, Brand.muted), textAlign = TextAlign.Center)
+        }
+    }
+    if (asking && entry != null) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(app.t("frequent.removeTitle", "title" to "\u2068${product.title}\u2069"), style = inter(18.sp, 700, Brand.ink)) },
+        text = { Text(app.t("frequent.removeBody"), style = inter(15.sp, 400, Brand.body)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton({
+                asking = false
+                scope.launch {
+                    working = true
+                    try {
+                        app.client.call(FrequentApi.remove, FrequentApi.RowId(entry.id))
+                        app.toast(app.t("frequent.removed"))
+                        load()
+                    } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        app.toast(app.t(failure.asApiError().sayKey))
+                    } finally { working = false }
+                }
+            }) { Text(app.t("frequent.removeConfirm"), style = inter(15.sp, 600, Brand.danger)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton({ asking = false }) { Text(app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
+        containerColor = Brand.surface,
+    )
 }
 
 /**

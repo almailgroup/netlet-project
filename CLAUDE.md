@@ -15245,9 +15245,18 @@ amount, a stepper from one (`Stepper`'s `floor`) written to the account once
 the presses stop, Add to cart held to what there is less what the bag holds
 (`FrequentRules`, `frequentItems.ts` rule for rule, on its cases), the bin
 behind its question, the cart's choice circles with "Add to cart (n)" and
-"Remove (n)", and "From your past orders" one press each. What is not in the
-Android app yet: the product page's "Add to Frequently bought" and "Notify
-me" for a sold-out item. `ChoiceCircle` (`ui/components/Choice.kt`) is the
+"Remove (n)", and "From your past orders" one press each. The product page
+has "Add to Frequently bought" under Add to cart (`FrequentProductButton`,
+`frequent.forProduct`: the option chosen at the stepper's amount, pressed
+again it comes off after a question, "Open the list" while it is on, a guest
+sent to sign in, nothing drawn before migration 0073). **A product nothing of
+which can be bought offers "Notify me when back in stock"** where Add to cart
+would be, and a sold-out card "Notify me" under its price (`RemindersModel`,
+`Reminder.kt`): the follow row's `backInStock` alone, never the price drop
+with it (`RemindersModelTest` reads what is sent), the toast naming how it
+arrives (`customer.follows.reach`), how many are waiting under the button, and
+a guest's press kept through the sign-in and set once the session exists
+(`AppModel.settleReminder`, from `SessionModel.signedIn`). `ChoiceCircle` (`ui/components/Choice.kt`) is the
 cart's circle, its word ("All") part of the press. The account pages share
 one `Card`; each file had a private copy.
 

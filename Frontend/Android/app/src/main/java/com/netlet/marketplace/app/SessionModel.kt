@@ -14,7 +14,14 @@ import com.netlet.marketplace.net.TrpcClient
  * asked again, rather than shown a sign-in form for an account they are in
  * (`useAuth`'s `unknown`, the iPhone's `unreachable`).
  */
-class SessionModel(private val client: TrpcClient, private val cart: CartModel, private val saved: SavedModel) {
+class SessionModel(
+    private val client: TrpcClient,
+    private val cart: CartModel,
+    private val saved: SavedModel,
+    private val reminders: RemindersModel,
+    /** What waits on a sign-in: a guest's Notify me. */
+    private val afterSignIn: suspend () -> Unit = {},
+) {
     sealed interface State {
         data object Checking : State
         data object SignedOut : State
@@ -36,6 +43,7 @@ class SessionModel(private val client: TrpcClient, private val cart: CartModel, 
         if (state is State.SignedIn) {
             bringBagIn()
             saved.adoptAccount()
+            reminders.load()
         }
     }
 
@@ -44,6 +52,8 @@ class SessionModel(private val client: TrpcClient, private val cart: CartModel, 
         state = State.SignedIn(user)
         bringBagIn()
         saved.adoptAccount()
+        reminders.load()
+        afterSignIn()
     }
 
     fun renamed(user: User) {
@@ -59,6 +69,7 @@ class SessionModel(private val client: TrpcClient, private val cart: CartModel, 
         runCatching { client.call(AccountApi.signOut) }
         cart.forget()
         saved.signedOut()
+        reminders.signedOut()
         state = State.SignedOut
     }
 }
