@@ -350,4 +350,27 @@ class PortalRulesTest {
         assertEquals(PortalPage.Warranty(null), PortalPage.parse("/admin/warranty"))
         assertEquals(PortalPage.Warranty("NL-1"), PortalPage.parse("/admin/warranty?q=NL-1"))
     }
+
+    /** `amountRefusal`, rule for rule: blank awards what was claimed; an award is an amount above nothing and at most the claim. */
+    @Test fun aClaimsAwardIsTheServersAmountRule() {
+        val claimed = Money(11_000)
+        assertEquals(null to null, ClaimWords.award("  ", claimed))
+        assertEquals("10.500" to null, ClaimWords.award("10.500", claimed))
+        assertEquals("an Arabic keyboard's figure", "5" to null, ClaimWords.award("٥", claimed))
+        assertEquals(null to "claims.badAmount", ClaimWords.award("ten", claimed))
+        assertEquals(null to "claims.badAmount", ClaimWords.award("0", claimed))
+        assertEquals("three decimals at most", null to "claims.badAmount", ClaimWords.award("1.0001", claimed))
+        assertEquals(null to "claims.overValue", ClaimWords.award("11.001", claimed))
+        assertEquals("admin.claimsFiledBy.seller", ClaimWords.filedBy("seller"))
+        assertEquals("admin.claimsTabRejected", ClaimWords.status("rejected"))
+        assertEquals("warning", ClaimWords.tone("open"))
+    }
+
+    /** The damage desk's address, and its limits read from portal.json. */
+    @Test fun theClaimsDeskIsAPortalPage() {
+        assertEquals(PortalPage.Claims, PortalPage.parse("/admin/claims"))
+        assertEquals(100, rules.claimPage)
+        assertEquals(2000, rules.maxClaimResponse)
+        assertEquals("rules.json's window", 7, Reference.read(ApplicationProvider.getApplicationContext<Context>().assets).rules.orders.claimWindowDays)
+    }
 }

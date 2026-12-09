@@ -109,7 +109,12 @@ data class SharedRules(
     val storePayments: StorePaymentRules = StorePaymentRules(),
     /** After the sale: a warranty claim's words, photos and the remedies a store offers (`Shared/commerce/warranty.ts`). */
     val afterSales: AfterSalesRules = AfterSalesRules(),
+    /** An order's after-sales windows: how long after arrival a damage claim may be filed (`orderRules`). */
+    val orders: OrderWindows = OrderWindows(),
 )
+
+@Serializable
+data class OrderWindows(val claimWindowDays: Int = 7)
 
 @Serializable
 data class AfterSalesRules(val warranty: WarrantyRules = WarrantyRules())

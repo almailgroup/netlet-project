@@ -329,6 +329,24 @@ class RecordingsDecodeTest {
         assertEquals(false, decode(desk.returnReadAvailable))
     }
 
+    /** Damage claims: a store's two open ones, NetLet's with the company's account, the ledger and a decision. */
+    @Test fun theClaimsDesksRecordingsDecode() {
+        val desk = com.netlet.marketplace.net.DeskApi
+        assertTrue("the iPhone's recording is empty", decode(desk.damageClaims).isEmpty())
+        val store = decode(desk.damageClaims, "demo.dispatch.claims.list.shopper.json")
+        assertEquals(listOf("seller", "shopper"), store.map { it.filedAs })
+        assertEquals("Acme Electronics", store.first().vendorName)
+        assertEquals("Building blocks", store.first().lines.single().productTitle)
+        assertEquals(11_000L, store.first().claimedAmount.fils)
+        val admin = decode(desk.damageClaims, "demo.dispatch.claims.list.admin.json")
+        assertTrue(admin.first().courierResponse!!.startsWith("The parcel left our van"))
+        assertEquals(null, admin.last().courierResponse)
+        val ledger = decode(desk.claimLedger, "demo.dispatch.claims.ledger.admin.json").single()
+        assertEquals("Swift Delivery", ledger.courierName)
+        assertEquals(2, ledger.open)
+        decode(desk.decideClaim)
+    }
+
     /** The warranty desk: one claim waiting, the store's to accept or decline; the answers to both acts. */
     @Test fun theWarrantyDesksRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi

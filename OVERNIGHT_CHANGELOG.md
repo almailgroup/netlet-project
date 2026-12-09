@@ -1946,6 +1946,13 @@ those wait for the owner.
     a reason the shopper reads, or Mark done for a repair. A decline with
     no reason says so under its box and sends nothing.
 
+231. **NetLet for Android: damage claims.** Parcels that arrived damaged,
+    charged to the company that carried them: open, accepted and declined
+    claims with their items, what was claimed, the photo and the company's
+    account; what each company owes; a company's answer; and NetLet's
+    decision, its award checked against what was claimed before the final
+    question is asked.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

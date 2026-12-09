@@ -640,3 +640,82 @@ object WarrantyWords {
     }
 }
 
+/**
+ * A damage claim (`dispatch.claims.list`, `Backend/src/services/parcelCare.ts`):
+ * against the company frozen as carrying the parcel when it was filed, capped
+ * by the frozen totals of the lines it names. A store reads its own, a
+ * delivery company those against it, NetLet every one.
+ */
+@Serializable
+data class DamageClaim(
+    val id: Int,
+    val reference: String,
+    val vendorName: String? = null,
+    val courierName: String? = null,
+    /** seller, shopper or admin. */
+    val filedAs: String = "shopper",
+    val lines: List<Line> = emptyList(),
+    val claimedAmount: Money,
+    val description: String = "",
+    val evidenceUrl: String? = null,
+    val courierResponse: String? = null,
+    /** open, accepted or rejected. */
+    val status: String = "open",
+    val awardedAmount: Money? = null,
+    val decisionNote: String? = null,
+    val createdAt: String,
+) {
+    @Serializable
+    data class Line(val lineId: Int, val productTitle: String, val lineTotal: Money)
+}
+
+/** What each company owes on claims NetLet accepted, with how many stand open and were turned down. */
+@Serializable
+data class ClaimLedgerRow(
+    val courierId: Int? = null,
+    val courierName: String? = null,
+    val owed: Money,
+    val accepted: Int = 0,
+    val open: Int = 0,
+    val rejected: Int = 0,
+)
+
+/** A claim's words (the iPhone's `ClaimWords`). */
+object ClaimWords {
+    fun filedBy(filer: String) = when (filer) {
+        "seller" -> "admin.claimsFiledBy.seller"
+        "admin" -> "admin.claimsFiledBy.admin"
+        else -> "admin.claimsFiledBy.shopper"
+    }
+
+    fun status(status: String) = when (status) {
+        "accepted" -> "admin.claimsTabAccepted"
+        "rejected" -> "admin.claimsTabRejected"
+        else -> "admin.claimsTabOpen"
+    }
+
+    fun tone(status: String) = when (status) {
+        "open" -> "warning"
+        "accepted" -> "good"
+        else -> "neutral"
+    }
+
+    /**
+     * `amountRefusal`, rule for rule: an award is an amount in dinars above
+     * nothing (`claims.badAmount`) and at most what was claimed
+     * (`claims.overValue`). Blank awards what was claimed, as the server does;
+     * an Arabic keyboard's digits are read as digits. Answers the amount to
+     * send, or the refusal.
+     */
+    fun award(typed: String, claimed: Money): Pair<String?, String?> {
+        val text = UploadPlan.figure(typed.trim())
+        if (text.isEmpty()) return null to null
+        if (!AMOUNT.matches(text)) return null to "claims.badAmount"
+        val fils = Money.parseFils(text) ?: return null to "claims.badAmount"
+        if (fils <= 0) return null to "claims.badAmount"
+        if (fils > claimed.fils) return null to "claims.overValue"
+        return text to null
+    }
+
+    private val AMOUNT = Regex("^\\d{1,9}(\\.\\d{1,3})?$")
+}

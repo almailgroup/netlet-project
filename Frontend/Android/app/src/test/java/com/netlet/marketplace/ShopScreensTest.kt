@@ -775,6 +775,39 @@ class ShopScreensTest {
 
     @Test fun portalWarrantyAr() = warrantyDesk(Language.AR)
 
+    /**
+     * Damage claims as NetLet: what each company owes, the company's
+     * account of the crushed box, an award over the claim said under its box
+     * before anything is asked, then a fair one asked once and decided.
+     */
+    private fun claimsDesk(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/claims") }
+        compose.waitUntilAtLeastOneExists(hasText("The box arrived crushed", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.claimsLedger")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/75-portal-claims-${language.code}.png")
+        val award = compose.onAllNodesWithContentDescription(app.t("admin.claimsAwardLabel"))[0]
+        award.performTextClearance()
+        award.performTextInput("50")
+        val accept = app.t("admin.claimsAccept")
+        compose.onAllNodesWithText(accept)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("claims.overValue")), timeoutMillis = 20_000)
+        award.performTextClearance()
+        award.performTextInput("10")
+        compose.onAllNodesWithText(accept)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.claimsConfirmBody")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("admin.claimsAcceptShort"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.claimsDecided")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalClaimsEn() = claimsDesk(Language.EN)
+
+    @Test fun portalClaimsAr() = claimsDesk(Language.AR)
+
+    /** A store's own claims: who filed each and against whom, with nothing to decide. */
+    @Test fun portalClaimsAsAStore() = shoot("76-portal-claims-store", Language.EN, "portal?path=/admin/claims", "admin.claimsFiledBy.shopper", variant = "shopper")
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

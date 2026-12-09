@@ -79,6 +79,9 @@ class PortalRules(
     val warrantyDeskPage: Int = 100,
     /** The longest words a store gives with its answer to a set (`BUNDLE_NOTE_MAX`). */
     val bundleNoteMax: Int = 500,
+    /** How many claims the damage desk reads at once (`CLAIM_PAGE`), and a company's longest answer to one. */
+    val claimPage: Int = 100,
+    val maxClaimResponse: Int = 2000,
     /** The spreadsheet import's columns, department words, limits and template. */
     val upload: UploadRules = UploadRules(),
 ) {
@@ -157,6 +160,8 @@ class PortalRules(
                 maxBankReference = (root["maxBankReference"] as? JsonPrimitive)?.intOrNull ?: 80,
                 warrantyDeskPage = (root["warrantyDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 bundleNoteMax = ((root["bundles"] as? JsonObject)?.get("noteMax") as? JsonPrimitive)?.intOrNull ?: 500,
+                claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,
+                maxClaimResponse = (root["maxClaimResponse"] as? JsonPrimitive)?.intOrNull ?: 2000,
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback
@@ -217,6 +222,7 @@ sealed class PortalPage {
     data object Bundles : PortalPage()
     data object Import : PortalPage()
     data class Warranty(val query: String? = null) : PortalPage()
+    data object Claims : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -245,6 +251,7 @@ sealed class PortalPage {
                 "/admin/bundles" -> Bundles
                 "/admin/import" -> Import
                 "/admin/warranty" -> Warranty(query = query["q"]?.takeIf { it.isNotBlank() })
+                "/admin/claims" -> Claims
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

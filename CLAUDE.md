@@ -15755,6 +15755,26 @@ in a dialog, and are held to the server's own rule
 says why, at most `maxResponse` once spaces are folded, no contact
 details), said under the box with the press.
 
+**Damage claims are the iPhone's** (`PortalClaims.kt`, the iPhone's
+`PortalClaimsView`; `/admin/claims`, `PortalPage.Claims`; `DamageClaim`,
+`ClaimLedgerRow` and `ClaimWords` in `model/PortalDesks.kt`): Open,
+Accepted or Declined, each claim's order, store, who filed it against
+which company and when, its items with their frozen totals, what was
+claimed and awarded, the evidence photo (https only, its address opened
+only when pressed) and the company's account of what happened. NetLet and
+a company read what each company owes above the list. **A company's
+people answer** a claim against them (an empty answer said under its box
+with Send); **NetLet decides**, with an award and a note on the card: the
+award is held to the server's own `amountRefusal` (`ClaimWords.award`:
+above nothing, at most what was claimed, Arabic-Indic digits read as
+digits, blank awarding the claim) and said under its box before anything
+is asked, and only then the final question. The decision sends its note
+as null when empty, so its input is built by hand
+(`DeskApi.claimDecision`). The claim window's days are `rules.json`'s
+`orders.claimWindowDays` (`SharedRules.orders`). The iPhone's recording is
+empty, so Android's were recorded off a local server over two temporary
+claims, deleted after (`.scratch/android-claims-record.mjs`).
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

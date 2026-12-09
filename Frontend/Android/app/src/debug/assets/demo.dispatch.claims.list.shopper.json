@@ -1,0 +1,75 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 5,
+          "orderId": 20061,
+          "reference": "NL-20261208-4V8PC",
+          "vendorId": 2,
+          "vendorName": "Acme Electronics",
+          "courierId": 1,
+          "courierName": "Swift Delivery",
+          "filedAs": "seller",
+          "claimedAmount": "11.000",
+          "description": "The box arrived crushed and two of the blocks are cracked.",
+          "evidenceUrl": null,
+          "courierResponse": "The parcel left our van sealed; the shopper signed for it.",
+          "courierRespondedAt": "2026-12-09T13:50:50.025Z",
+          "status": "open",
+          "awardedAmount": null,
+          "decisionNote": null,
+          "decidedAt": null,
+          "createdAt": "2026-12-09T12:50:50.025Z",
+          "lines": [
+            {
+              "lineId": 40067,
+              "productTitle": "Building blocks",
+              "lineTotal": "11.000"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "orderId": 1,
+          "reference": "NL-20261129-UDACF",
+          "vendorId": 2,
+          "vendorName": "Acme Electronics",
+          "courierId": 1,
+          "courierName": "Swift Delivery",
+          "filedAs": "shopper",
+          "claimedAmount": "9.900",
+          "description": "The stand was bent when it arrived.",
+          "evidenceUrl": null,
+          "courierResponse": null,
+          "courierRespondedAt": null,
+          "status": "open",
+          "awardedAmount": null,
+          "decisionNote": null,
+          "decidedAt": null,
+          "createdAt": "2026-12-08T14:50:50.025Z",
+          "lines": [
+            {
+              "lineId": 2,
+              "productTitle": "Laptop stand",
+              "lineTotal": "9.900"
+            }
+          ]
+        }
+      ],
+      "meta": {
+        "values": {
+          "0.courierRespondedAt": [
+            "Date"
+          ],
+          "0.createdAt": [
+            "Date"
+          ],
+          "1.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

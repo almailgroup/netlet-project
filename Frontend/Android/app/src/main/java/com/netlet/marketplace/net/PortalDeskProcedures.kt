@@ -248,4 +248,20 @@ object DeskApi {
     val decideWarranty = Procedure.mutation("warranty.decide", DecideWarranty.serializer(), JsonElement.serializer())
     @Serializable data class CompleteWarranty(val id: Int, val note: String)
     val completeWarranty = Procedure.mutation("warranty.complete", CompleteWarranty.serializer(), JsonElement.serializer())
+
+    // Damage claims (`dispatch.claims.*`).
+    @Serializable data class ClaimFilter(val status: String)
+    val damageClaims = Procedure.query("dispatch.claims.list", ClaimFilter.serializer(), kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.DamageClaim.serializer()))
+    val claimLedger = Procedure.query("dispatch.claims.ledger", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.ClaimLedgerRow.serializer()))
+    @Serializable data class ClaimResponse(val claimId: Int, val response: String)
+    val respondToClaim = Procedure.mutation("dispatch.claims.respond", ClaimResponse.serializer(), JsonElement.serializer())
+
+    /** A decision; the note is always said, null when there is none, and the award only when accepting. */
+    fun claimDecision(claimId: Int, outcome: String, awardedAmount: String?, note: String): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("claimId", kotlinx.serialization.json.JsonPrimitive(claimId))
+        put("outcome", kotlinx.serialization.json.JsonPrimitive(outcome))
+        if (outcome == "accepted" && awardedAmount != null) put("awardedAmount", kotlinx.serialization.json.JsonPrimitive(awardedAmount))
+        put("note", note.trim().ifEmpty { null }?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+    }
+    val decideClaim = Procedure.mutation("dispatch.claims.decide", JsonElement.serializer(), JsonElement.serializer())
 }

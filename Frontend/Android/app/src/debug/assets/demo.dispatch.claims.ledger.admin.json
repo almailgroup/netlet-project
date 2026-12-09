@@ -1,0 +1,16 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "courierId": 1,
+          "owed": "0.000",
+          "accepted": 0,
+          "open": 2,
+          "rejected": 0,
+          "courierName": "Swift Delivery"
+        }
+      ]
+    }
+  }
+}

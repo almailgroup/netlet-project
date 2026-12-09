@@ -44,4 +44,5 @@ seller portal has begun: its front page, the orders desk, the products
 list, the stock page, adding a product, the product editor (details,
 photos, variants), the returns desk, price requests, payouts, discount
 codes and gift cards, the store's team, ways to pay and documents,
-product views, bundles, importing a spreadsheet and warranty claims.
+product views, bundles, importing a spreadsheet, warranty claims and damage
+claims.
