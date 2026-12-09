@@ -1827,6 +1827,18 @@ those wait for the owner.
     once. Who may do what is the same exported rule the website and the
     iPhone use. 207 Android tests pass.
 
+216. **NetLet for Android: the products list and the stock page.** The
+    portal's products list searches, filters by status, department and
+    stock, sorts, and pages through every product with its photo, status,
+    price and stock; an owner can choose several and publish, archive,
+    reprice or receive stock across them. The stock page counts what is
+    sold out, pre-order only, running low and in stock, lists what needs
+    attention with how long each lasts and who is waiting for it, and lets
+    whoever moves stock set a reorder point (with a suggestion) or record a
+    delivery where the shelf stands, under every recent movement and its
+    reason. Both read the same rules as the website and the iPhone. 214
+    Android tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

@@ -45,4 +45,45 @@ object PortalApi {
     val moveLine = Procedure.mutation("orders.setFulfilment", LineMove.serializer(), JsonElement.serializer())
     val moveOrders = Procedure.mutation("orders.moveMany", OrdersMove.serializer(), DeskMoveResult.serializer())
     val recordCash = Procedure.mutation("orders.markCollected", OrderId.serializer(), CashRecorded.serializer())
+
+    /** The seller's product list (`inventory.products.list`), narrowed on the server, a page at a time. */
+    @Serializable
+    data class ProductList(
+        val vendorId: Int? = null,
+        val page: Int? = null,
+        val pageSize: Int? = null,
+        val query: String? = null,
+        val status: String? = null,
+        val categoryId: Int? = null,
+        /** "out" or "low". */
+        val stock: String? = null,
+        val noDepartment: Boolean? = null,
+        /** The list's order (`PRODUCT_SORTS`); recently changed when absent. */
+        val sort: String? = null,
+    )
+
+    /** Many products at once, each through the single-product operation (`inventory.products.bulk`). */
+    @Serializable
+    data class Bulk(val ids: List<Int>, val action: String, val percent: Double? = null, val amount: Int? = null)
+
+    /** The stock page's list: one state of it alone, and the words it is narrowed by. */
+    @Serializable data class LowStockQuery(val page: Int? = null, val state: String? = null, val query: String? = null)
+    @Serializable data class Limit(val limit: Int)
+    @Serializable data class StockChange(val variantId: Int, val delta: Int, val reason: String)
+
+    val categories = Procedure.query("inventory.categories", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.PortalCategory.serializer()))
+    val products = Procedure.query("inventory.products.list", ProductList.serializer(), com.netlet.marketplace.model.SellerProductPage.serializer())
+    val bulk = Procedure.mutation("inventory.products.bulk", Bulk.serializer(), com.netlet.marketplace.model.BulkResult.serializer())
+    val lowStock = Procedure.query("inventory.lowStock", LowStockQuery.serializer(), com.netlet.marketplace.model.LowStockPage.serializer())
+    val stockHealth = Procedure.query("inventory.stockHealth", com.netlet.marketplace.model.ShelfHealth.serializer())
+    val stockHistory = Procedure.query("inventory.stockHistory", Limit.serializer(), kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.StockMove.serializer()))
+    /** Stock moves by a delta with a reason, never by typing a total: "we received 12" is what happened. */
+    val adjustStock = Procedure.mutation("inventory.variants.adjustStock", StockChange.serializer(), Int.serializer())
+    /** A shelf's reorder point, or none: built by hand, since the client's JSON leaves a null out and the server needs it said. */
+    val setReorderPoint = Procedure.mutation("inventory.variants.setReorderPoint", JsonElement.serializer(), com.netlet.marketplace.model.ReorderSaved.serializer())
+
+    fun reorderInput(variantId: Int, lowStockAt: Int?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("variantId", kotlinx.serialization.json.JsonPrimitive(variantId))
+        put("lowStockAt", lowStockAt?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+    }
 }

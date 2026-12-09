@@ -150,6 +150,10 @@ sealed class PortalPage {
     data object Home : PortalPage()
     /** The orders desk; `view` a stage to open on (`?view=toDo`), `query` the search, `open` an order to open. */
     data class Orders(val view: String? = null, val query: String? = null, val open: Int? = null) : PortalPage()
+    /** The store's products; `vendorId` a store an administrator came from, `query` the search. */
+    data class Products(val vendorId: Int? = null, val query: String? = null) : PortalPage()
+    /** What has run out or is running low, and what came in. */
+    data object Stock : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -164,6 +168,8 @@ sealed class PortalPage {
                     query = query["q"]?.takeIf { it.isNotBlank() },
                     open = query["open"]?.toIntOrNull(),
                 )
+                "/admin/products" -> Products(vendorId = query["vendor"]?.toIntOrNull(), query = query["q"]?.takeIf { it.isNotBlank() })
+                "/admin/stock" -> Stock
                 else -> null
             }
         }
@@ -321,3 +327,142 @@ object DeskStages {
     fun shown(digits: String): String =
         if (digits.length == 11 && digits.startsWith("965")) "+965 ${digits.substring(3, 7)} ${digits.substring(7)}" else "+$digits"
 }
+
+/** A product on the seller's list (`inventory.products.list`): the status a shopper never sees, and its options' prices and stock. */
+@Serializable
+data class SellerProduct(
+    val id: Int,
+    val handle: String,
+    val title: String,
+    val titleAr: String? = null,
+    val status: String,
+    val reviewNote: String? = null,
+    val variants: List<Variant> = emptyList(),
+    val vendorId: Int? = null,
+    val vendorName: String? = null,
+    val categoryName: String? = null,
+    val images: List<Image> = emptyList(),
+) {
+    @Serializable data class Variant(val id: Int, val price: Money, val stock: Int, val sku: String? = null, val title: String? = null)
+    @Serializable data class Image(val url: String, val kind: String? = null)
+
+    /** The first still photograph: a video is no thumbnail. */
+    val cover: String? get() = images.firstOrNull { it.kind != "video" }?.url
+    val cheapest: Money? get() = variants.minByOrNull { it.price.fils }?.price
+    val stock: Int get() = variants.sumOf { it.stock }
+    fun shownTitle(arabic: Boolean): String = if (arabic) titleAr?.takeIf { it.isNotBlank() } ?: title else title
+}
+
+@Serializable
+data class SellerProductPage(val rows: List<SellerProduct>, val total: Int, val page: Int, val pageSize: Int)
+
+/** What a bulk action did: how many changed, and each refused with why. */
+@Serializable
+data class BulkResult(val done: Int, val refused: List<Refusal> = emptyList()) {
+    @Serializable data class Refusal(val id: Int, val reason: String)
+}
+
+/** A department as the portal files products under it (`inventory.categories`). */
+@Serializable
+data class PortalCategory(val id: Int, val slug: String, val name: String, val nameAr: String? = null)
+
+/** Where a shelf stands (`stockState`): sold out, pre-order only, running low at or under its reorder point, or in stock. */
+enum class ShelfState(val label: String) {
+    HEALTHY("dashboard.stockHealthy"), LOW("dashboard.stockLow"), OUT("dashboard.stockOut"), PREORDER("dashboard.stockPreorder");
+
+    /** As the server names it in a filter (`ATTENTION_STATES`). */
+    val key: String get() = name.lowercase()
+
+    companion object {
+        /** The states the stock page's list holds, in the order its filter offers them. */
+        val attention = listOf(OUT, PREORDER, LOW)
+
+        fun of(stock: Int, reorderAt: Int?, preorderStock: Int): ShelfState = when {
+            stock <= 0 -> if (preorderStock > 0) PREORDER else OUT
+            reorderAt != null && stock <= reorderAt -> LOW
+            else -> HEALTHY
+        }
+    }
+}
+
+/** The stock page's small rules, the TypeScript's own (`Shared/commerce/dashboard.ts`). */
+object StockRules {
+    /** The reorder point suggested covers this many days. */
+    const val REORDER_COVER_DAYS = 14
+    const val MAX_REORDER_POINT = 100_000
+
+    /** How many days a shelf lasts at the last four weeks' pace; null with nothing on it or no sales. */
+    fun daysOfCover(stock: Int, soldLast28: Int): Int? = if (stock > 0 && soldLast28 > 0) stock * 28 / soldLast28 else null
+
+    /** Two weeks of sales at the last four weeks' pace; null with no sales. */
+    fun reorderFor(soldLast28: Int): Int? {
+        if (soldLast28 <= 0) return null
+        val level = (soldLast28 * REORDER_COVER_DAYS + 27) / 28
+        return level.coerceIn(1, MAX_REORDER_POINT)
+    }
+}
+
+/** A shelf at or under its own reorder point (`inventory.lowStock`). */
+@Serializable
+data class LowStockRow(
+    val variantId: Int,
+    val variantTitle: String,
+    val stock: Int,
+    val lowStockAt: Int? = null,
+    val productId: Int,
+    val productTitle: String,
+    val vendorName: String? = null,
+    val waiting: Int = 0,
+    val preorderStock: Int? = null,
+    /** Units sold over the last four weeks, which gives the shelf its pace. */
+    val soldLately: Int? = null,
+    val photoUrl: String? = null,
+) {
+    val state: ShelfState get() = ShelfState.of(stock, lowStockAt, preorderStock ?: 0)
+    val daysOfCover: Int? get() = StockRules.daysOfCover(stock, soldLately ?: 0)
+    val suggestedReorderAt: Int? get() = StockRules.reorderFor(soldLately ?: 0)
+    /** The product, and its option when it has one worth naming. */
+    val name: String get() = if (variantTitle == "Default") productTitle else "$productTitle — $variantTitle"
+}
+
+@Serializable
+data class LowStockPage(val rows: List<LowStockRow>, val total: Int, val page: Int, val pageSize: Int, val counts: AttentionCounts? = null)
+
+/** How many of the list's shelves are in each state, over the words typed. */
+@Serializable
+data class AttentionCounts(val out: Int = 0, val preorder: Int = 0, val low: Int = 0) {
+    val all: Int get() = out + preorder + low
+    fun count(state: ShelfState): Int = when (state) { ShelfState.OUT -> out; ShelfState.PREORDER -> preorder; ShelfState.LOW -> low; else -> 0 }
+}
+
+/** The shelf's four states, counted (`inventory.stockHealth`). */
+@Serializable
+data class ShelfHealth(val healthy: Int = 0, val low: Int = 0, val out: Int = 0, val preorder: Int = 0) {
+    fun count(state: ShelfState): Int = when (state) { ShelfState.HEALTHY -> healthy; ShelfState.LOW -> low; ShelfState.OUT -> out; ShelfState.PREORDER -> preorder }
+}
+
+/** A stock movement, as the trail records it (`inventory.stockHistory`). */
+@Serializable
+data class StockMove(
+    val id: Int,
+    val delta: Int,
+    val resulting: Int,
+    val reason: String,
+    val createdAt: String,
+    val variantTitle: String,
+    val productId: Int,
+    val productTitle: String,
+    val actorEmail: String? = null,
+    val actorName: String? = null,
+    val photoUrl: String? = null,
+) {
+    companion object {
+        fun reasonKey(reason: String): String? = when (reason) {
+            "received", "sold", "returned", "damaged", "correction", "netletReceived", "netletHandedOver", "netletReturned" -> "reason.$reason"
+            else -> null
+        }
+    }
+}
+
+@Serializable
+data class ReorderSaved(val variantId: Int, val lowStockAt: Int? = null)

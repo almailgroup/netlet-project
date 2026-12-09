@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -266,6 +267,35 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("admin.moveToPreparing"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.fulfilmentSaved")), timeoutMillis = 20_000)
     }
+
+    /**
+     * The products list: each product with its photo, status, price and stock,
+     * how many there are, and — for an owner, once who is asking is known — the
+     * way to choose several at once.
+     */
+    @Test fun portalProductsEn() = shoot("46-portal-products", Language.EN, "portal?path=/admin/products", "admin.bulkActions", variant = "shopper")
+
+    @Test fun portalProductsAr() = shoot("46-portal-products", Language.AR, "portal?path=/admin/products", "admin.bulkActions", variant = "shopper")
+
+    /**
+     * The stock page: the shelf's states counted, what is low with its pace, and
+     * a delivery received where the shelf stands.
+     */
+    private fun stockPage(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/stock") }
+        compose.waitUntilAtLeastOneExists(hasText("USB-C charger 65W", substring = true), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/47-portal-stock-${language.code}.png")
+        val box = app.t("stock.receiveFor", "name" to "USB-C charger 65W")
+        compose.onAllNodesWithContentDescription(box, substring = true)[0].performTextInput("6")
+        compose.onAllNodesWithText(app.t("stock.receive"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("stock.receivedNow", "count" to 6)), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalStockEn() = stockPage(Language.EN)
+
+    @Test fun portalStockAr() = stockPage(Language.AR)
 
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 

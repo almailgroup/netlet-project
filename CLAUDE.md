@@ -15462,6 +15462,29 @@ us", the application not being in the app. The demo's store name
 (`demo.inventory.myStore.json`) is the server's answer's shape with the demo
 store's own facts, the local database's stores being other ones.
 
+**The products list and the stock page are the iPhone's** (`PortalProducts.kt`,
+`PortalStock.kt`, the iPhone's `PortalProductsView` and `PortalStockView`).
+The list asks `inventory.products.list` with the search (after a pause), the
+status, the department, the stock level and the order (`productSorts` from
+`portal.json`), page by page, each product with its photo, status, cheapest
+price, stock and department, and for whoever may edit products the way to
+choose several and publish, archive, make draft, reprice by a percentage or
+receive stock across them (`inventory.products.bulk`, each problem said under
+its box, the refused named). The stock page counts the shelf's four states
+(`ShelfState.of`, `stockState` in `Shared/commerce/dashboard.ts`), lists what
+is out, pre-order only or running low, narrowed by state and words on the
+server, each with how long it lasts at its pace (`StockRules.daysOfCover`) and
+the shoppers waiting for it, and — for whoever moves stock — its reorder point
+set where it stands with the two weeks' suggestion (`reorderFor`, copilot.ts;
+`setReorderPoint` sends a cleared point as a JSON null, built by hand) and a
+delivery received (`adjustStock`, "received"); then every recent movement with
+its reason and who made it. It is asked again every 30 seconds while open.
+What the search finds is said under its box, not as a placeholder a phone
+would cut. **Who is asking arrives after the list can**: a page that draws
+more for an owner (the bulk choice, the stock editors) draws it once
+`AppModel.seller` is read, so the screen test waits for the bulk choice
+before its picture.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

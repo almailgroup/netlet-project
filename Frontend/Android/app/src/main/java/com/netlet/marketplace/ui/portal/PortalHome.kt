@@ -69,6 +69,8 @@ fun PortalScreen(go: Go, path: String) {
     when (val page = PortalPage.parse(path) ?: PortalPage.Home) {
         is PortalPage.Home -> PortalHome(go)
         is PortalPage.Orders -> PortalOrders(go, page)
+        is PortalPage.Products -> PortalProducts(go, page)
+        is PortalPage.Stock -> PortalStock(go)
     }
 }
 

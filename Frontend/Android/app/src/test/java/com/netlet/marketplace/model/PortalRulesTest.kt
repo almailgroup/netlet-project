@@ -64,6 +64,34 @@ class PortalRulesTest {
         assertEquals(PortalPage.Orders(view = "toDo", query = "NL 1", open = 43), PortalPage.parse("/admin/orders?view=toDo&q=NL+1&open=43"))
         assertEquals("a stage the desk has not got opens on every order", PortalPage.Orders(), PortalPage.parse("/admin/orders?view=bogus"))
         assertNull("a page the app does not draw yet", PortalPage.parse("/admin/payouts"))
+        assertEquals(PortalPage.Products(vendorId = 2, query = "lamp"), PortalPage.parse("/admin/products?vendor=2&q=lamp"))
+        assertEquals(PortalPage.Stock, PortalPage.parse("/admin/stock"))
+    }
+
+    @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
+        val hrefs = rules.menu(owner).flatMap { group -> group.links.map { it.href } }
+        assertTrue("$hrefs", "/admin/products" in hrefs && "/admin/stock" in hrefs)
+    }
+
+    /** `stockState` in `Shared/commerce/dashboard.ts`, on its own cases. */
+    @Test fun aShelfsStateIsTheServersRule() {
+        assertEquals(ShelfState.OUT, ShelfState.of(stock = 0, reorderAt = 5, preorderStock = 0))
+        assertEquals(ShelfState.PREORDER, ShelfState.of(stock = -1, reorderAt = null, preorderStock = 4))
+        assertEquals(ShelfState.LOW, ShelfState.of(stock = 5, reorderAt = 5, preorderStock = 0))
+        assertEquals(ShelfState.HEALTHY, ShelfState.of(stock = 6, reorderAt = 5, preorderStock = 0))
+        assertEquals(ShelfState.HEALTHY, ShelfState.of(stock = 1, reorderAt = null, preorderStock = 0))
+        assertEquals(listOf("out", "preorder", "low"), ShelfState.attention.map { it.key })
+    }
+
+    /** `daysOfCover` (dashboard.ts) and `reorderFor` (copilot.ts), on their own cases. */
+    @Test fun aShelfsPaceAndSuggestedReorderAreTheServersArithmetic() {
+        assertEquals(10, StockRules.daysOfCover(10, 28))
+        assertEquals(3, StockRules.daysOfCover(3, 28))
+        assertNull(StockRules.daysOfCover(10, 0))
+        assertNull(StockRules.daysOfCover(0, 50))
+        assertEquals(14, StockRules.reorderFor(28))
+        assertEquals(1, StockRules.reorderFor(1))
+        assertNull(StockRules.reorderFor(0))
     }
 
     @Test fun anOrderThatCameToNothingSaysWhatItWasPlacedAtStruck() {
