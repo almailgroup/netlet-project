@@ -1880,6 +1880,15 @@ those wait for the owner.
     NetLet's sections stayed empty when the page opened before the app knew
     who was asking. 242 Android tests pass.
 
+222. **NetLet for Android: discount codes and gift cards.** The portal's
+    codes page. NetLet makes a code for the whole order, a store or chosen
+    products and says who pays; a store makes codes on its own products.
+    Each box is held to the server's own rules and said under it once Save
+    is pressed, so a code with no letters or no value sends nothing. NetLet
+    also mints gift cards. Both lists are searched and say when there are
+    more than a hundred; a code can be edited from its row. 249 Android
+    tests pass.
+
 ### Cycle 1 — 21:20 UTC
 
 #### Audits run

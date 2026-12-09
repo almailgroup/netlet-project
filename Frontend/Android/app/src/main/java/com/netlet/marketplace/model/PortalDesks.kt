@@ -289,3 +289,88 @@ object PayoutWords {
     /** No figure before the money exists (`owedIsKnown`): "KWD 0" over "Waiting on payment" read as owed nothing. */
     fun owedIsKnown(row: PayoutDue) = row.due.state != "unpaid"
 }
+
+/** A discount code on the codes desk (`orders.vouchers`): what it takes off, what it covers and who pays (0074). */
+@Serializable
+data class DiscountCode(
+    val id: Int,
+    val code: String,
+    /** "percent" or "fixed". */
+    val kind: String,
+    val value: String,
+    val minSpend: String? = null,
+    val endsAt: String? = null,
+    val maxRedemptions: Int? = null,
+    val perShopper: Int = 1,
+    val used: Int = 0,
+    val scope: String = "order",
+    val vendorId: Int? = null,
+    val vendorName: String? = null,
+    val fundedBy: String = "netlet",
+    val productIds: List<Int> = emptyList(),
+)
+
+@Serializable
+data class GiftCardRow(val id: Int, val code: String, val initialBalance: Money, val remaining: Money, val expiresAt: String? = null, val note: String? = null)
+
+@Serializable
+data class Vouchers(
+    val codes: List<DiscountCode> = emptyList(),
+    val cards: List<GiftCardRow> = emptyList(),
+    /** How many there are, matching the search: each list is the newest hundred. */
+    val codeCount: Int? = null,
+    val cardCount: Int? = null,
+)
+
+@Serializable data class MintedCard(val code: String)
+
+/**
+ * A code's boxes, held to the server's own rules (`Shared/commerce/vouchers.ts`)
+ * so each problem is said under its box before Save sends anything.
+ */
+object CodeRules {
+    const val MAX_CODE_REDEMPTIONS = 1_000_000
+    const val MAX_PER_SHOPPER = 100
+    private val AMOUNT = Regex("^\\d{1,9}(\\.\\d{1,3})?$")
+
+    fun isAmount(text: String) = AMOUNT.matches(text.trim())
+
+    /** A code is at least three letters or digits. */
+    fun codeProblem(code: String): String? = if (code.trim().length >= 3) null else "admin.codeNeedCode"
+
+    /** It takes off something, and a percentage at most a hundred (`codeValueProblem`). */
+    fun valueProblem(kind: String, value: String): String? {
+        val typed = ListingChecks.fold(value).trim()
+        if (!isAmount(typed) || (typed.toDoubleOrNull() ?: 0.0) <= 0.0) return "admin.codeNeedValue"
+        return if (kind == "percent" && (typed.toDoubleOrNull() ?: 0.0) > 100.0) "admin.codePercentTooHigh" else null
+    }
+
+    /** A whole number from one to the ceiling, or nothing where nothing means no limit (`codeLimitProblem`). */
+    fun limitProblem(text: String, max: Int, optional: Boolean): String? {
+        val typed = ListingChecks.fold(text).trim()
+        if (typed.isEmpty()) return if (optional) null else "admin.codeLimitRange"
+        val number = typed.takeIf { it.all(Char::isDigit) }?.toLongOrNull()
+        return if (number != null && number in 1..max) null else "admin.codeLimitRange"
+    }
+
+    fun minSpendProblem(text: String): String? {
+        val typed = ListingChecks.fold(text).trim()
+        return if (typed.isEmpty() || isAmount(typed)) null else "admin.codeNeedMinSpend"
+    }
+
+    /** What the code covers is complete: a store for a store's or products' code, and products chosen for the latter. */
+    fun shapeProblem(scope: String, netlet: Boolean, store: Int?, products: List<Int>): String? = when {
+        scope == "order" -> if (netlet) null else "promotion.orderIsNetlet"
+        store == null -> "promotion.needsStore"
+        scope == "products" && products.isEmpty() -> "promotion.needsProducts"
+        else -> null
+    }
+
+    /** A percentage shown as typed, without the server's trailing zeros ("10.00" is 10). */
+    fun trimmedRate(value: String): String = value.trimEnd('0').trimEnd('.').ifEmpty { "0" }
+
+    /** The Kuwaiti day an end-of-day instant names ("2026-12-31T20:59:59.999Z" is the 31st). */
+    fun kuwaitDay(iso: String): String? = runCatching {
+        java.time.Instant.parse(iso).atOffset(java.time.ZoneOffset.ofHours(3)).toLocalDate().toString()
+    }.getOrNull()
+}

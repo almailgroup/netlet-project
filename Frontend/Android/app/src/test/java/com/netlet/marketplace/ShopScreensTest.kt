@@ -486,6 +486,39 @@ class ShopScreensTest {
 
     @Test fun portalPayoutsNetLetAr() = payoutsAsNetLet(Language.AR)
 
+    /**
+     * The codes desk: Save with nothing typed says what the code and its value
+     * need under their boxes, and sends nothing. A store makes codes on its own
+     * products; NetLet sees every code and the gift cards too.
+     */
+    private fun codesDesk(language: Language, variant: String, shot: String) {
+        val app = model(language, variant = variant)
+        compose.setContent { NetLetApp(app, "portal?path=/admin/promotions") }
+        // Who is asking arrives after the page opens: NetLet's title once it is known.
+        compose.waitUntilAtLeastOneExists(hasText(app.t(if (variant == "admin") "admin.promotions" else "admin.codeOwnTitle")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.codeSave")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/$shot-${language.code}.png")
+        compose.onAllNodesWithText(app.t("admin.codeSave"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.codeNeedCode")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.codeNeedValue")), timeoutMillis = 20_000)
+        assertEquals("nothing was saved", 0, compose.onAllNodesWithText(app.t("admin.codeSaved")).fetchSemanticsNodes().size)
+        swipeUntilComposed("\u2066WELCOME10\u2069")
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/$shot-list-${language.code}.png")
+    }
+
+    @Test fun portalCodesEn() = codesDesk(Language.EN, "shopper", "57-portal-codes")
+
+    @Test fun portalCodesAr() = codesDesk(Language.AR, "shopper", "57-portal-codes")
+
+    @Test fun portalCodesNetLetEn() {
+        codesDesk(Language.EN, "admin", "58-portal-codes-netlet")
+        swipeUntilComposed("\u2066NL96VWXDAM8MZE4CAF\u2069")
+    }
+
+    @Test fun portalCodesNetLetAr() = codesDesk(Language.AR, "admin", "58-portal-codes-netlet")
+
     @Test fun portalOrdersEn() = deskOrder(Language.EN)
 
     @Test fun portalOrdersAr() = deskOrder(Language.AR)

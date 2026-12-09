@@ -356,6 +356,17 @@ class RecordingsDecodeTest {
         assertEquals("unpaid", decode(desk.payoutsDue).first().due.state)
     }
 
+    /** The codes desk's recording: a code from before 0074 reads as the whole order's, NetLet's to pay. */
+    @Test fun theCodesRecordingDecodes() {
+        val vouchers = decode(com.netlet.marketplace.net.DeskApi.vouchers)
+        val code = vouchers.codes.single()
+        assertEquals("WELCOME10", code.code)
+        assertEquals("order", code.scope)
+        assertEquals("netlet", code.fundedBy)
+        assertEquals(2, vouchers.cards.size)
+        assertEquals("2026-12-31", com.netlet.marketplace.model.CodeRules.kuwaitDay(code.endsAt!!))
+    }
+
     /** A message is said wrong with the press: empty, or past what the server takes. */
     @Test fun aMessageIsHeldToTheServersRule() {
         val rule = com.netlet.marketplace.net.SupportApi

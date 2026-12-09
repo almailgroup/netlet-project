@@ -15586,6 +15586,27 @@ opens**, so the page is read again once it is known (`admin` is one of its
 effect's keys): without it NetLet's sections were never read, which the
 NetLet screen test caught.
 
+**Discount codes and gift cards are the iPhone's** (`PortalPromotions.kt`,
+the iPhone's `PortalPromotionsView`; `/admin/promotions`, `?q=` from the
+portal's search, `PortalPage.Promotions`). NetLet (`promotion.netlet`) makes
+a code for the whole order, a store or chosen products, and says who pays;
+a store makes codes for everything it sells or chosen products of its own,
+always paid by the store. A code is its letters (upper-cased, fixed once
+saved), a percentage or an amount, a minimum basket, a last Kuwaiti day on
+the phone's calendar (`ReleaseDayPicker`), total uses and uses per shopper,
+and its products ticked from the store's own, searched on the server. Each
+box is held to the server's own rules (`CodeRules`: `codeValueProblem` and
+`codeLimitProblem` from `vouchers.ts` on their cases, a limit's problem
+naming its ceiling) and said under it once Save is pressed; a shape the
+server would refuse (`promotion.needsStore`, `needsProducts`) is said under
+the form. Saving sends nulls the server needs said, so the input is built by
+hand (`DeskApi.codeInput`). NetLet mints a gift card (an amount, an optional
+last day, what it is for; the code shown in the toast) while `giftCards` is
+on. Each list is the newest hundred, searched on the server, and says when
+there are more; a code says what it takes off, what it covers, who pays,
+how often it went and when it ends, and Edit puts it back in the form. A
+code from before 0074 reads as the whole order's, NetLet's to pay.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

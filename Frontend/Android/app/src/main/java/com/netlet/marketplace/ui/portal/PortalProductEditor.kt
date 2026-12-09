@@ -625,7 +625,7 @@ private fun StepButton(sign: String, label: String, onClick: () -> Unit) {
 /** A pre-order's release day on the phone's own calendar: a Kuwaiti day from today on. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ReleaseDayPicker(current: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+internal fun ReleaseDayPicker(current: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val app = LocalApp.current
     val today = kuwaitToday()
     val dayMs = 86_400_000L

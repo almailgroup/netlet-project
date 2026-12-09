@@ -177,6 +177,8 @@ sealed class PortalPage {
     data class Offers(val inCarts: Boolean = false) : PortalPage()
     /** What each store is owed and when (`/admin/payouts`); NetLet also prepares, files and records. */
     data object Payouts : PortalPage()
+    /** Discount codes and gift cards (`/admin/promotions`); `query` a search the portal's search pointed at. */
+    data class Promotions(val query: String? = null) : PortalPage()
 
     companion object {
         fun parse(href: String): PortalPage? {
@@ -197,6 +199,7 @@ sealed class PortalPage {
                 "/admin/returns" -> Returns(query = query["q"]?.takeIf { it.isNotBlank() })
                 "/admin/offers" -> Offers(inCarts = query["view"] == "carts")
                 "/admin/payouts" -> Payouts
+                "/admin/promotions" -> Promotions(query = query["q"]?.takeIf { it.isNotBlank() })
                 else -> Regex("^/admin/products/(\\d{1,9})$").find(path)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { Editor(it) }
             }
         }

@@ -75,6 +75,8 @@ class PortalRulesTest {
         assertEquals(PortalPage.Offers(), PortalPage.parse("/admin/offers"))
         assertEquals(PortalPage.Payouts, PortalPage.parse("/admin/payouts"))
         assertEquals("a notice about a cart opens on the carts", PortalPage.Offers(inCarts = true), PortalPage.parse("/admin/offers?view=carts"))
+        assertEquals(PortalPage.Promotions(), PortalPage.parse("/admin/promotions"))
+        assertEquals("a code the portal's search found", PortalPage.Promotions(query = "WELCOME"), PortalPage.parse("/admin/promotions?q=WELCOME"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {
@@ -188,5 +190,38 @@ class PortalRulesTest {
         assertEquals("returns.statusRequested", ReturnWords.status("requested"))
         assertEquals("warning", ReturnWords.tone("review"))
         assertEquals("returns.reasonOther", ReturnWords.reason("somethingNew"))
+    }
+
+    /** `codeValueProblem` and `codeLimitProblem` in `Shared/commerce/vouchers.ts`, on their own cases. */
+    @Test fun aCodesBoxesAreTheServersRules() {
+        assertNull(CodeRules.valueProblem("percent", "10"))
+        assertNull(CodeRules.valueProblem("percent", "100"))
+        assertNull(CodeRules.valueProblem("percent", "12.5"))
+        assertEquals("admin.codePercentTooHigh", CodeRules.valueProblem("percent", "150"))
+        assertNull(CodeRules.valueProblem("fixed", "150"))
+        assertEquals("admin.codeNeedValue", CodeRules.valueProblem("fixed", "0.000"))
+        assertEquals("admin.codeNeedValue", CodeRules.valueProblem("fixed", "abc"))
+        assertNull("Arabic-Indic digits are digits", CodeRules.valueProblem("percent", "\u0661\u0660"))
+        assertNull(CodeRules.limitProblem("", CodeRules.MAX_CODE_REDEMPTIONS, optional = true))
+        assertEquals("admin.codeLimitRange", CodeRules.limitProblem("", CodeRules.MAX_PER_SHOPPER, optional = false))
+        assertEquals("admin.codeLimitRange", CodeRules.limitProblem("0", CodeRules.MAX_CODE_REDEMPTIONS, optional = true))
+        assertEquals("admin.codeLimitRange", CodeRules.limitProblem((CodeRules.MAX_CODE_REDEMPTIONS + 1).toString(), CodeRules.MAX_CODE_REDEMPTIONS, optional = true))
+        assertEquals("admin.codeLimitRange", CodeRules.limitProblem("500", CodeRules.MAX_PER_SHOPPER, optional = false))
+        assertNull(CodeRules.limitProblem("5", CodeRules.MAX_PER_SHOPPER, optional = false))
+        assertEquals("admin.codeNeedCode", CodeRules.codeProblem(" a "))
+        assertEquals("admin.codeNeedMinSpend", CodeRules.minSpendProblem("five"))
+        assertNull(CodeRules.minSpendProblem(""))
+    }
+
+    /** What a code covers is complete before it is sent: a store's code is never the whole order's, and products need a store and products. */
+    @Test fun aCodesShapeIsComplete() {
+        assertNull(CodeRules.shapeProblem("order", netlet = true, store = null, products = emptyList()))
+        assertEquals("promotion.orderIsNetlet", CodeRules.shapeProblem("order", netlet = false, store = 2, products = emptyList()))
+        assertEquals("promotion.needsStore", CodeRules.shapeProblem("store", netlet = true, store = null, products = emptyList()))
+        assertEquals("promotion.needsProducts", CodeRules.shapeProblem("products", netlet = false, store = 2, products = emptyList()))
+        assertNull(CodeRules.shapeProblem("products", netlet = false, store = 2, products = listOf(10)))
+        assertEquals("10", CodeRules.trimmedRate("10.00"))
+        assertEquals("12.5", CodeRules.trimmedRate("12.50"))
+        assertEquals("the last moment of a Kuwaiti day is that day", "2026-12-31", CodeRules.kuwaitDay("2026-12-31T20:59:59.999Z"))
     }
 }

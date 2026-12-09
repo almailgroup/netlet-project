@@ -3,6 +3,8 @@ package com.netlet.marketplace.net
 import com.netlet.marketplace.model.BankFiles
 import com.netlet.marketplace.model.CartInterestPage
 import com.netlet.marketplace.model.MadeFile
+import com.netlet.marketplace.model.MintedCard
+import com.netlet.marketplace.model.Vouchers
 import com.netlet.marketplace.model.MarkedSent
 import com.netlet.marketplace.model.PayoutBatch
 import com.netlet.marketplace.model.PayoutDue
@@ -92,4 +94,43 @@ object DeskApi {
     val cancelPayout = Procedure.mutation("finance.cancelPayout", RunId.serializer(), JsonElement.serializer())
     val markPayoutSent = Procedure.mutation("finance.markPayoutSent", RunSent.serializer(), MarkedSent.serializer())
     val downloadPayoutFile = Procedure.mutation("finance.downloadPayoutFile", FileFormat.serializer(), PayoutFileContent.serializer())
+
+    // Discount codes and gift cards
+
+    /** `q` finds a code by its letters, or a gift card by its code or note. */
+    @Serializable data class VoucherQuery(val q: String? = null)
+
+    val vouchers = Procedure.query("orders.vouchers", VoucherQuery.serializer(), Vouchers.serializer())
+    /** Create or edit a code: its input carries nulls the server needs said, so it is built by hand (`codeInput`). */
+    val saveDiscountCode = Procedure.mutation("orders.saveDiscountCode", JsonElement.serializer(), JsonElement.serializer())
+    val createGiftCard = Procedure.mutation("orders.createGiftCard", JsonElement.serializer(), MintedCard.serializer())
+
+    /** A code as Save sends it: an emptied minimum, last day, limit or store is a null, which clears it. */
+    fun codeInput(
+        code: String, kind: String, value: String, minSpend: String, endsOn: String?, maxRedemptions: Int?,
+        perShopper: Int, scope: String, vendorId: Int?, fundedBy: String, productIds: List<Int>,
+    ): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        fun nullable(value: Any?) = when (value) {
+            null -> kotlinx.serialization.json.JsonNull
+            is Number -> kotlinx.serialization.json.JsonPrimitive(value)
+            else -> kotlinx.serialization.json.JsonPrimitive(value.toString())
+        }
+        put("code", kotlinx.serialization.json.JsonPrimitive(code))
+        put("kind", kotlinx.serialization.json.JsonPrimitive(kind))
+        put("value", kotlinx.serialization.json.JsonPrimitive(value))
+        put("minSpend", nullable(minSpend.ifBlank { null }))
+        put("endsAt", nullable(endsOn))
+        put("maxRedemptions", nullable(maxRedemptions))
+        put("perShopper", kotlinx.serialization.json.JsonPrimitive(perShopper))
+        put("scope", kotlinx.serialization.json.JsonPrimitive(scope))
+        put("vendorId", nullable(vendorId))
+        put("fundedBy", kotlinx.serialization.json.JsonPrimitive(fundedBy))
+        put("productIds", kotlinx.serialization.json.JsonArray(productIds.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+    }
+
+    fun cardInput(amount: String, note: String, expiresOn: String?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("amount", kotlinx.serialization.json.JsonPrimitive(amount))
+        put("note", note.trim().ifEmpty { null }?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        put("expiresAt", expiresOn?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+    }
 }
