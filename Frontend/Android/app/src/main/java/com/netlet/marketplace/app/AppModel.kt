@@ -51,7 +51,7 @@ class AppModel(
     val reminders = RemindersModel(client)
     /** The account's profile photo, kept in memory only and forgotten at sign-out. */
     val profilePhoto = ProfilePhotoModel(client)
-    val session = SessionModel(client, cart, saved, reminders) { settleReminder() }
+    val session = SessionModel(client, cart, saved, reminders, atCheckout = { checkoutShowing }) { settleReminder() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
     /** Warranty and installation as a seller fills them in, the server's own rule and `portal.json`'s lengths. */
     val addonRules by lazy {
@@ -130,6 +130,12 @@ class AppModel(
     /** The product whose page is open, so "Need help?" there asks about it. */
     var shownProduct by mutableStateOf<com.netlet.marketplace.model.Product?>(null)
 
+    /** Checkout is on screen: a sign-in there keeps the account's own lines out of the order (`CartChoice.afterMerge`). */
+    var checkoutShowing = false
+
+    /** The product held on a card, shown in the preview sheet (the iPhone's `previewing`). */
+    var previewing by mutableStateOf<com.netlet.marketplace.model.Product?>(null)
+
     /** A product page's own conversation, about that product alone (the iPhone's `productChat`). */
     fun productChat(product: com.netlet.marketplace.model.Product): ChatModel =
         ChatModel(gateway, scope, { reference.rules.ai }, { language }).also { it.product = com.netlet.marketplace.net.ProductBrief.of(product, reference.rules.ai) }
@@ -153,7 +159,13 @@ class AppModel(
         scope.launch {
             runCatching { client.call(com.netlet.marketplace.net.AIApi.available) }.getOrNull()?.let { aiChat = it.chat }
         }
+        scope.launch {
+            runCatching { client.call(com.netlet.marketplace.net.Api.photoAvailable) }.getOrNull()?.let { photoReadable = it.available }
+        }
     }
+
+    /** Whether a model can read a photo for search (`search.photoAvailable`): the camera is drawn only then. */
+    var photoReadable by mutableStateOf(false)
 
     /** An amount taken off, its minus on the figure: "≈ −$3.10", never "−≈ $3.10". */
     fun priceOff(value: Money): String = price(value).let { if (it.startsWith("≈ ")) "≈ −" + it.removePrefix("≈ ") else "−$it" }

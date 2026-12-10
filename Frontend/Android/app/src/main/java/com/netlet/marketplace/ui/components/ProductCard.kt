@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,14 +58,26 @@ import kotlinx.coroutines.launch
  * A product with sizes gets a plus that opens its page, a sold-out one no
  * plus at all.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Product) -> Unit) {
     val app = LocalApp.current
     val variant = product.leadVariant
     val inBag = variant?.let { app.cart.quantityOf(it.id) } ?: 0
+    val haptics = LocalHapticFeedback.current
     Column(
         modifier.testTag("card-${product.id}").clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
-            .clickable { onOpen(product) },
+            // A press opens the product; holding it opens the preview over the
+            // page (the iPhone's). The plus, the stepper, the heart and Buy now
+            // take their own presses, so a hold on them is theirs.
+            .combinedClickable(
+                onLongClickLabel = app.t("quick.title"),
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    app.previewing = product
+                },
+                onClick = { onOpen(product) },
+            ),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             RemotePhoto(product.images.firstOrNull()?.url, product.images.firstOrNull()?.altText ?: product.title, Modifier.fillMaxWidth().aspectRatio(1f))
@@ -89,11 +102,41 @@ fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Produc
             PriceLine(variant, product.priceRange.min, size = 15)
             // Nothing of it can be bought: the one action is to be told when it can.
             if (!product.isAvailable) ReminderPill(product, Modifier.padding(top = 4.dp))
+            // Once the plus has put it in the bag, "Buy N now" buys that line
+            // alone (the web's card rule); a product not in the bag has none.
+            else if (variant != null && inBag > 0 && !product.needsChoice) BuyNowPill(product, variant.id, inBag, Modifier.padding(top = 4.dp))
         }
     }
 }
 
 const val SETTLE_MS = 2500L
+
+/** "Buy N now" under a card's price: the bag's plain line, bought on its own. */
+@Composable
+private fun BuyNowPill(product: Product, variantId: String, inBag: Int, modifier: Modifier) {
+    val app = LocalApp.current
+    val go = com.netlet.marketplace.ui.LocalGo.current
+    val scope = rememberCoroutineScope()
+    var buying by remember { mutableStateOf(false) }
+    val words = if (inBag > 1) app.t("product.buyNowCount", "count" to inBag) else app.t("product.buyNow")
+    Box(
+        modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(50)).background(Brand.surface)
+            .border(1.dp, Brand.navy.copy(alpha = 0.22f), RoundedCornerShape(50))
+            .clickable(enabled = !buying) {
+                scope.launch {
+                    buying = true
+                    val refused = app.cart.buyNow(variantId, inBag)
+                    buying = false
+                    if (refused == null) go?.checkout() else app.toast(app.t(refused))
+                }
+            }
+            // Its name starts with the words drawn, so a voice can say what it sees.
+            .semantics { contentDescription = app.t("card.buyCountName", "count" to inBag, "name" to product.title); this[androidx.compose.ui.semantics.SemanticsProperties.Role] = androidx.compose.ui.semantics.Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(words, style = inter(14.sp, 500, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 @Composable
 private fun PhotoCartControl(product: Product, inBag: Int, modifier: Modifier, onOpen: (Product) -> Unit) {

@@ -41,7 +41,11 @@ data class CodeStarted(val sent: Boolean = true, val email: String)
 data class SignupOptions(val captchaSiteKey: String? = null)
 
 @Serializable
-data class ProfileAnswer(val locale: String? = null, val deliveryZoneId: String? = null, val cartId: String? = null)
+data class ProfileAnswer(val locale: String? = null, val deliveryZoneId: String? = null, val cartId: String? = null, val merged: MergedCart? = null)
+
+/** A guest's bag that joined the account's at sign-in: which line each guest line became, and the bag's lines now. */
+@Serializable
+data class MergedCart(val cartId: String, val lines: List<CartChoice.MergedLine> = emptyList(), val all: List<String> = emptyList())
 
 /** A Kuwaiti address in its parts, in the order a driver reads them. */
 @Serializable

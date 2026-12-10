@@ -37,15 +37,52 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
         get() = prefs.getString(KEY, null)
         set(value) = prefs.edit().apply { if (value == null) remove(KEY) else putString(KEY, value) }.apply()
 
+    /**
+     * What this checkout leaves out, kept with the bag it is about
+     * (`netlet.cartSkip`, the iPhone's key) and sent with every read and write
+     * of the bag, so its totals are of the chosen lines alone. Only Buy now
+     * leaves anything out (`chooseOnly`); opening the cart chooses it all again.
+     */
+    var skip by mutableStateOf(storedSkip(prefs.getString(KEY, null)))
+        private set
+
+    private fun keepSkip(value: List<String>) {
+        skip = value.take(com.netlet.marketplace.model.CartChoice.MAX_SKIPPED)
+        val id = cartId
+        prefs.edit().apply {
+            if (id == null || skip.isEmpty()) remove(SKIP_KEY)
+            else putString(SKIP_KEY, kotlinx.serialization.json.Json.encodeToString(StoredSkip.serializer(), StoredSkip(id, skip)))
+        }.apply()
+    }
+
+    private fun storedSkip(id: String?): List<String> {
+        id ?: return emptyList()
+        val text = prefs.getString(SKIP_KEY, null) ?: return emptyList()
+        val stored = runCatching { kotlinx.serialization.json.Json.decodeFromString(StoredSkip.serializer(), text) }.getOrNull() ?: return emptyList()
+        return if (stored.cartId == id) stored.skip.take(com.netlet.marketplace.model.CartChoice.MAX_SKIPPED) else emptyList()
+    }
+
+    private val sent: List<String>? get() = skip.takeIf { it.isNotEmpty() }
+
     val count: Int get() = cart?.itemCount ?: 0
 
     /** This device's bag, if it has one. */
     val id: String? get() = cartId
 
-    /** The account's bag, which the server answered with at sign-in, becomes this device's. */
-    suspend fun adopt(id: String) {
-        if (id == cartId && cart != null) return
+    /**
+     * The account's bag, which the server answered with at sign-in, becomes
+     * this device's. `merged` is a guest's bag that joined it: the guest's
+     * lines keep their choice, and a checkout in progress is not added to
+     * (`CartChoice.afterMerge`).
+     */
+    suspend fun adopt(id: String, merged: com.netlet.marketplace.model.MergedCart? = null, atCheckout: Boolean = false) {
+        val choice = merged?.takeIf { it.cartId == id }?.let {
+            com.netlet.marketplace.model.CartChoice.afterMerge(it.lines, it.all, skip, atCheckout)
+        }
+        if (id == cartId && cart != null && choice == null) return
         cartId = id
+        skip = choice ?: storedSkip(id)
+        keepSkip(skip)
         restore()
     }
 
@@ -54,6 +91,52 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
         cartId = null
         cart = null
         unread = false
+        skip = emptyList()
+        prefs.edit().remove(SKIP_KEY).apply()
+    }
+
+    /**
+     * Buy now: only the plain line of this variant chosen, everything else
+     * left out of the checkout it opens — "Buy 3 now" buys those three and
+     * not the rest of the bag, which stays in it. The bag is read again so
+     * its totals are of that line alone.
+     */
+    suspend fun chooseOnly(variantId: String, addonIds: List<String> = emptyList()) {
+        val bag = cart ?: return
+        val wanted = addonIds.sorted()
+        // The line Buy now made: the plain one, or the one with exactly these extras.
+        val line = if (wanted.isEmpty()) bag.plainLine(variantId)
+        else bag.items.firstOrNull { item ->
+            item.variantId == variantId && item.bundleName == null && item.addons.orEmpty().mapNotNull { it.id }.sorted() == wanted
+        }
+        keepSkip(com.netlet.marketplace.model.CartChoice.only(com.netlet.marketplace.model.CartChoice.lines(bag.items), listOfNotNull(line?.lineId)))
+        restore()
+    }
+
+    /**
+     * Buy now: the item goes in the bag like any other (leaving checkout
+     * finds it waiting), then that line alone is chosen for the checkout it
+     * opens. A plain line already in the bag is bought as it stands, the
+     * website's rule. Null when it took; otherwise why not, as a message key.
+     */
+    suspend fun buyNow(variantId: String, quantity: Int, addonIds: List<String> = emptyList()): String? {
+        if (addonIds.isNotEmpty() || cart?.plainLine(variantId) == null) {
+            val done = add(variantId, quantity, addonIds)
+            done.exceptionOrNull()?.let { return (it as? ApiError)?.sayKey?.takeUnless { key -> key == "error.serverProblem" } ?: "cart.buyFailed" }
+        }
+        chooseOnly(variantId, addonIds)
+        return null
+    }
+
+    /**
+     * Everything chosen again — as the cart opens, which draws no circles, and
+     * after an order — so only Buy now ever leaves a line out, and only for the
+     * checkout it opened.
+     */
+    suspend fun forgetChoice() {
+        if (skip.isEmpty()) return
+        keepSkip(emptyList())
+        restore()
     }
 
     fun quantityOf(variantId: String): Int = cart?.plainLine(variantId)?.quantity ?: 0
@@ -61,9 +144,9 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
     suspend fun restore() = lock.withLock {
         val id = cartId ?: return@withLock
         try {
-            val answer = client.call(Api.cart, Api.CartId(id))
+            val answer = client.call(Api.cart, Api.CartId(id, sent))
             if (answer == null) cartId = null
-            cart = answer
+            keep(answer)
             unread = false
         } catch (failure: ApiError) {
             // A refusal of the request names a bag that is not there; anything else keeps the id.
@@ -78,14 +161,14 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
     suspend fun add(variantId: String, quantity: Int = 1, addonIds: List<String> = emptyList()): Result<Unit> = change {
         val line = Api.CartLine(variantId, quantity, addonIds.takeIf { it.isNotEmpty() }?.sorted())
         val id = cartId
-        val answer = if (id == null) null else client.call(Api.addToCart, Api.CartAdd(id, listOf(line)))
+        val answer = if (id == null) null else client.call(Api.addToCart, Api.CartAdd(id, listOf(line), sent))
         answer ?: client.call(Api.createCart, Api.CartCreate(listOf(line)))
     }
 
     /** Sets a line's quantity; nothing takes it out. */
     suspend fun setQuantity(lineId: String, quantity: Int): Result<Unit> = change {
         val id = cartId ?: return@change null
-        client.call(Api.updateCart, Api.CartUpdate(id, listOf(Api.CartLineUpdate(lineId, quantity.coerceAtLeast(0)))))
+        client.call(Api.updateCart, Api.CartUpdate(id, listOf(Api.CartLineUpdate(lineId, quantity.coerceAtLeast(0))), sent))
     }
 
     /**
@@ -95,7 +178,7 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
      */
     suspend fun setDestination(lineId: String, addressId: Int?): Boolean {
         val id = cartId ?: return false
-        return change { client.call(Api.setLineDestination, Api.lineDestinationInput(id, lineId, addressId)) }.isSuccess
+        return change { client.call(Api.setLineDestination, Api.lineDestinationInput(id, lineId, addressId, skip)) }.isSuccess
     }
 
     /**
@@ -106,7 +189,7 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
      */
     suspend fun setStoreDelivery(vendorId: Int, change: com.netlet.marketplace.model.StoreDeliveryChange): String? {
         val id = cartId ?: return "delivery.noStore"
-        val done = change { client.call(Api.setStoreDelivery, Api.storeDeliveryInput(id, vendorId, change)) }
+        val done = change { client.call(Api.setStoreDelivery, Api.storeDeliveryInput(id, vendorId, change, skip)) }
         return done.exceptionOrNull()?.let { (it as? ApiError)?.sayKey ?: "cart.updateFailed" }
     }
 
@@ -125,22 +208,34 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
         try {
             val answer = send()
             if (answer != null) {
-                cart = answer
                 cartId = answer.id
+                keep(answer)
                 unread = false
             }
             Result.success(Unit)
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             // A refused change may have half-happened: read the bag again.
-            runCatching { cartId?.let { client.call(Api.cart, Api.CartId(it)) } }.getOrNull()?.let { cart = it }
+            runCatching { cartId?.let { client.call(Api.cart, Api.CartId(it, sent)) } }.getOrNull()?.let { keep(it) }
             Result.failure(failure.asApiError())
         } finally {
             syncing = false
         }
     }
 
+    /** The server's answer, and the skip list less any line the bag no longer has. */
+    private fun keep(answer: Cart?) {
+        cart = answer
+        if (answer == null || skip.isEmpty()) return
+        val pruned = com.netlet.marketplace.model.CartChoice.prune(com.netlet.marketplace.model.CartChoice.lines(answer.items), skip)
+        if (pruned != skip) keepSkip(pruned)
+    }
+
+    @kotlinx.serialization.Serializable
+    private data class StoredSkip(val cartId: String, val skip: List<String>)
+
     companion object {
         const val KEY = "netlet.cartId"
+        const val SKIP_KEY = "netlet.cartSkip"
     }
 }

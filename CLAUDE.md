@@ -16894,6 +16894,43 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Buy now and a card's preview are on Android, as on the iPhone**
+(`model/CartChoice.kt`, `app/CartModel.kt`, `ui/product/PurchasePair.kt`,
+`ui/product/QuickView.kt`). **Buy now buys its own line and not the rest of
+the bag**: `CartChoice` is `Shared/commerce/cartChoice.ts` in Kotlin on its
+own cases (`CartChoiceTest`), and the cart keeps what is *not* chosen with
+the bag's id (`netlet.cartSkip`, the iPhone's key), sends it with every read
+and write of the bag (`skip` on `commerce.cart.get`, `addLines`,
+`updateLines`, `setDestination` and `setStoreDelivery`) and with
+`orders.place`, and prunes it to the lines the bag still has. `buyNow`
+puts the item in the bag like any other (a plain line already there is
+bought as it stands; one with extras is its own line), then chooses that
+line alone (`chooseOnly`) and reads the bag again, so checkout's lines and
+totals are of it alone and checkout says the rest stays in the cart
+(`checkout.leftInCart`, `Cart.forCheckout`, from each line's `chosen` and
+`chosenCount`). Opening the cart and placing the order choose everything
+again (`forgetChoice`); signing out forgets the list; a guest's bag joining
+the account's keeps the choice (`afterMerge`, `ProfileAnswer.merged`, with
+the account's own lines kept out of a checkout in progress,
+`AppModel.checkoutShowing`). `BuyNowTest` holds it against a bag server that
+answers `chosen` from the list it is sent. **The product page's Add to cart
+and Buy now are one row** (`PurchasePair`: Add to cart navy and turning green
+with "Added" for a moment, Buy now white with a navy rim; View cart and "Buy
+N now" once the line is in the bag), where Add to cart stood alone. **A card's
+press opens the product and holding it opens its preview**
+(`combinedClickable`, the long press `quick.title` to TalkBack;
+`app.previewing`; `QuickViewSheet`, drawn by the shell): a sheet under a navy
+band (Quick view, the heart, Share, Close), the photos in a 4:3 window with
+their thumbnails, the store, the name (which opens the page), the stars, the
+price for the quantity, the stock or a pre-order's day, a few lines of the
+description (`summaryOf`), the choice of option, how many — the bag's line
+once in, with its bin asking first — "Full product details", and the pair at
+its foot (Notify me for something nothing of which can be bought). It starts
+on the card's copy and reads the product again behind it. The plus, the
+stepper, the heart and the card's new **"Buy N now"** under its price (once
+the plus has put it in the bag, the web's card rule) take their own presses.
+`quickView` and `productBuyNow` hold both in both languages (picture 180).
+
 **Android follows the driver live, as the iPhone does** (`TrackingPanel` in
 `ui/account/LiveTracking.kt`, `orders.tracking`, `TrackedParcel` and
 `TrackingWords` in `model/Tracking.kt`): on an opened order while a line is

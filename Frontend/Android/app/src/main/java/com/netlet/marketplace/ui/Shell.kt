@@ -340,6 +340,8 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 )
             }
             com.netlet.marketplace.ui.assistant.ShopChatSheet()
+            // A card held: its preview over the page.
+            com.netlet.marketplace.ui.product.QuickViewSheet()
             // Checkout keeps a bare page: every exit on a payment page is an invitation to take it.
             if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->
                 if (tab == current && route == tab.route) return@TabBar

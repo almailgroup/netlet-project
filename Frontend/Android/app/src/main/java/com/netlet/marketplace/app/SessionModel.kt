@@ -19,6 +19,8 @@ class SessionModel(
     private val cart: CartModel,
     private val saved: SavedModel,
     private val reminders: RemindersModel,
+    /** Whether checkout is on screen: a sign-in there keeps the account's own lines out of that order. */
+    private val atCheckout: () -> Boolean = { false },
     /** What waits on a sign-in: a guest's Notify me. */
     private val afterSignIn: suspend () -> Unit = {},
 ) {
@@ -61,8 +63,8 @@ class SessionModel(
     }
 
     private suspend fun bringBagIn() {
-        runCatching { client.call(AccountApi.updateProfile, AccountApi.ProfileUpdate(cartId = cart.id)) }
-            .getOrNull()?.cartId?.let { cart.adopt(it) }
+        val answer = runCatching { client.call(AccountApi.updateProfile, AccountApi.ProfileUpdate(cartId = cart.id)) }.getOrNull()
+        answer?.cartId?.let { cart.adopt(it, answer.merged, atCheckout()) }
     }
 
     suspend fun signOut() {

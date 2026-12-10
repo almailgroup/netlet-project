@@ -25,7 +25,18 @@ data class Cart(
     val stores: List<CartStoreDelivery>? = null,
     /** Whether a day and time can be chosen at all: false until 0085 is pasted. */
     val slotsReady: Boolean? = null,
+    /** The units chosen for this checkout; the totals are of these alone. Absent from a bag read before the choice: all of it. */
+    val chosenCount: Int? = null,
 ) {
+    /** The lines this checkout takes: all of them but what Buy now left out (`CartChoice`). */
+    val chosenItems: List<CartItem> get() = items.filter { it.chosen != false }
+
+    /** Something in the bag is left out of this checkout: checkout says it stays in the cart. */
+    val leftOut: Boolean get() = items.any { it.chosen == false }
+
+    /** The bag as checkout shows it: the chosen lines and their count (the iPhone's `forCheckout`). */
+    val forCheckout: Cart get() = if (!leftOut) this else copy(items = chosenItems, itemCount = chosenCount ?: chosenItems.sumOf { it.quantity })
+
     /** A store's delivery as the server answered it, by the store's id. */
     fun store(vendorId: Int?): CartStoreDelivery? = vendorId?.let { id -> stores?.firstOrNull { it.vendorId == id } }
 
@@ -46,7 +57,7 @@ data class Cart(
      */
     val savings: Money
         get() {
-            val lines = items.sumOf { item ->
+            val lines = chosenItems.sumOf { item ->
                 val listed = item.agreedFrom ?: return@sumOf 0L
                 if (listed.fils > item.unitPrice.fils) (listed.fils - item.unitPrice.fils) * item.quantity else 0L
             }
@@ -219,6 +230,10 @@ data class CartItem(
     val quantity: Int,
     val lineTotal: Money,
     val bundleName: String? = null,
+    /** The set this line belongs to: a set is chosen or left out whole. */
+    val bundleId: String? = null,
+    /** Whether this checkout takes the line; null from a bag read before the choice. */
+    val chosen: Boolean? = null,
     val addons: List<CartAddon>? = null,
     val vendor: CartStore? = null,
     val productId: String? = null,

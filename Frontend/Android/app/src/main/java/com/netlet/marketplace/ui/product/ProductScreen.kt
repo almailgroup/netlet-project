@@ -126,6 +126,10 @@ private fun ProductBody(go: Go, product: Product) {
     var quantity by remember(product.id) { mutableIntStateOf(1) }
     var failed by remember { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf(false) }
+    var buying by remember { mutableStateOf(false) }
+    // Add to cart's tick, for a moment after it took.
+    var added by remember { mutableStateOf(false) }
+    LaunchedEffect(added) { if (added) { kotlinx.coroutines.delay(ADDED_MS); added = false } }
     // The extras ticked for this purchase: none until the shopper picks one.
     var extras by remember(product.id) { mutableStateOf(emptySet<String>()) }
     val chosen = variant
@@ -231,17 +235,35 @@ private fun ProductBody(go: Go, product: Product) {
                         )
                     }
                 }
-                if (line == null) {
-                    NavyButton(if (quantity > 1) app.t("product.addToCartCount", "count" to quantity) else app.t("product.addToCart"), Modifier.fillMaxWidth()) {
+                // Add to cart and Buy now side by side, the iPhone's pair. Buy now
+                // puts the item in the bag like any other and opens checkout on it
+                // alone; the rest of the bag stays in it.
+                PurchasePair(
+                    addLabel = addToCartLabel(line != null, chosen.preorder != null, quantity),
+                    buyLabel = buyNowLabel(line?.quantity ?: quantity),
+                    enabled = !buying,
+                    added = added,
+                    onAdd = {
+                        if (line != null) go.tab(Tab.CART)
+                        else {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            scope.launch {
+                                val done = app.cart.add(chosen.id, quantity, extras.toList())
+                                failed = done.exceptionOrNull()?.let { app.t((it as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "error.serverProblem") }
+                                if (done.isSuccess) added = true
+                            }
+                        }
+                    },
+                    onBuy = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         scope.launch {
-                            val done = app.cart.add(chosen.id, quantity, extras.toList())
-                            failed = done.exceptionOrNull()?.let { app.t((it as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "error.serverProblem") }
+                            buying = true
+                            val refused = app.cart.buyNow(chosen.id, line?.quantity ?: quantity, extras.toList())
+                            buying = false
+                            if (refused == null) go.checkout() else failed = app.t(refused)
                         }
-                    }
-                } else {
-                    OutlineButton(app.t("product.viewCart"), Modifier.fillMaxWidth()) { go.tab(Tab.CART) }
-                }
+                    },
+                )
                 failed?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }
                 // A member's links earn them points: Share says so, and carries their code.
                 app.memberCode?.code?.let { code -> ShareAndEarn(product, code) }
@@ -376,6 +398,9 @@ private fun FrequentProductButton(product: Product, variant: ProductVariant, qua
     )
 }
 
+/** How long Add to cart's tick stays: the iPhone's 1.6 seconds, longer under a test, which reads it. */
+internal val ADDED_MS: Long get() = if (com.netlet.marketplace.ui.checkout.underTest) 8000L else 1600L
+
 /**
  * "1 / 3" over the photos, isolated left to right: digits and a slash have
  * no direction of their own, so on the Arabic page they read "3 / 1".
@@ -385,7 +410,7 @@ fun photoCounter(index: Int, count: Int): String = "\u2066${index + 1} / $count\
 /** The options a shopper chooses between: by option values when they tell every variant apart, else by name. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun VariantChoice(product: Product, chosen: ProductVariant?, onChoose: (ProductVariant) -> Unit) {
+internal fun VariantChoice(product: Product, chosen: ProductVariant?, onChoose: (ProductVariant) -> Unit) {
     val app = LocalApp.current
     Text(app.t("product.chooseOption"), style = inter(14.sp, 600, Brand.ink))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

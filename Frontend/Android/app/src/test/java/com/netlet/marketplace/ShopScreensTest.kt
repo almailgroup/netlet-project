@@ -3083,6 +3083,47 @@ class ShopScreensTest {
      * A card's photo stepper at one: its minus is a bin, and it asks before the line leaves the bag.
      * It took the last one out at once, with no question. Cancel keeps it.
      */
+    /**
+     * Holding a card opens its preview over the page, the iPhone's Quick view:
+     * the navy band, the photo, the price, Add to cart that answers with its
+     * tick where the finger is, and Buy now, which lands on checkout.
+     */
+    @Test fun quickViewEn() = quickView(Language.EN)
+
+    @Test fun quickViewAr() = quickView(Language.AR)
+
+    private fun quickView(language: Language) {
+        val app = model(language, withBag = true, variant = "shopper")
+        compose.setContent { NetLetApp(app, "department/style") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("card-226"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        // Held, not pressed: the preview, and the page stays under it.
+        compose.onNodeWithTag("card-226").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("quick.fullDetails")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("quick.title"))[0].assertExists()
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/180-quick-view-${language.code}.png")
+        compose.onAllNodesWithText(app.t("product.addToCart")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ios.product.added"), substring = true), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("product.buyNow")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.payCod")), timeoutMillis = 20_000)
+        compose.waitUntil(5_000) { app.previewing == null }
+    }
+
+    /** The product page's pair: Add to cart and Buy now side by side, and Buy now opens checkout. */
+    @Test fun productBuyNowEn() = productBuyNow(Language.EN)
+
+    @Test fun productBuyNowAr() = productBuyNow(Language.AR)
+
+    private fun productBuyNow(language: Language) {
+        val app = model(language, withBag = true, variant = "shopper")
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.buyNow")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("product.addToCart"))[0].assertExists()
+        compose.onNodeWithText(app.t("product.buyNow")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.payCod")), timeoutMillis = 20_000)
+    }
+
     @Test fun aCardsMinusAtOneAsksFirst() {
         val app = model(Language.EN, withBag = true, variant = "full")
         val nine = com.netlet.marketplace.core.Money(9_500)

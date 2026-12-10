@@ -53,16 +53,16 @@ object Api {
     data class CartCreate(val lines: List<CartLine>)
 
     @Serializable
-    data class CartId(val cartId: String)
+    data class CartId(val cartId: String, val skip: List<String>? = null)
 
     @Serializable
-    data class CartAdd(val cartId: String, val lines: List<CartLine>)
+    data class CartAdd(val cartId: String, val lines: List<CartLine>, val skip: List<String>? = null)
 
     @Serializable
     data class CartLineUpdate(val lineId: String, val quantity: Int)
 
     @Serializable
-    data class CartUpdate(val cartId: String, val lines: List<CartLineUpdate>)
+    data class CartUpdate(val cartId: String, val lines: List<CartLineUpdate>, val skip: List<String>? = null)
 
     private val products = ListSerializer(Product.serializer())
 
@@ -100,6 +100,21 @@ object Api {
     val refurbishedSummary = Procedure.query("commerce.refurbishedSummary", com.netlet.marketplace.model.RefurbishedSummary.serializer())
     val search = Procedure.query("search.products", Search.serializer(), SearchResult.serializer())
 
+    /** A photo for search, as a data URL, and the page's language. */
+    @Serializable
+    data class PhotoInput(val image: String, val locale: String)
+
+    /** What a photo was read as: words to search for, nothing it could read, or no model. */
+    @Serializable
+    data class PhotoQuery(val kind: String, val query: String? = null)
+
+    @Serializable
+    data class PhotoAvailability(val available: Boolean = false)
+
+    /** Whether a model can read a photo for search: the camera is drawn only while one can. */
+    val photoAvailable = Procedure.query("search.photoAvailable", PhotoAvailability.serializer())
+    val photoSearch = Procedure.mutation("search.photo", PhotoInput.serializer(), PhotoQuery.serializer())
+
     val createCart = Procedure.mutation("commerce.cart.create", CartCreate.serializer(), Cart.serializer())
     val cart = Procedure.query("commerce.cart.get", CartId.serializer(), Cart.serializer().nullable)
     val addToCart = Procedure.mutation("commerce.cart.addLines", CartAdd.serializer(), Cart.serializer().nullable)
@@ -118,19 +133,21 @@ object Api {
      */
     val setLineDestination = Procedure.mutation("commerce.cart.setDestination", kotlinx.serialization.json.JsonObject.serializer(), Cart.serializer().nullable)
 
-    fun lineDestinationInput(cartId: String, lineId: String, addressId: Int?): kotlinx.serialization.json.JsonObject =
+    fun lineDestinationInput(cartId: String, lineId: String, addressId: Int?, skip: List<String> = emptyList()): kotlinx.serialization.json.JsonObject =
         kotlinx.serialization.json.buildJsonObject {
             put("cartId", kotlinx.serialization.json.JsonPrimitive(cartId))
             put("lineId", kotlinx.serialization.json.JsonPrimitive(lineId))
             put("addressId", addressId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+            if (skip.isNotEmpty()) put("skip", kotlinx.serialization.json.JsonArray(skip.map { kotlinx.serialization.json.JsonPrimitive(it) }))
         }
 
     val setStoreDelivery = Procedure.mutation("commerce.cart.setStoreDelivery", kotlinx.serialization.json.JsonObject.serializer(), Cart.serializer().nullable)
 
-    fun storeDeliveryInput(cartId: String, vendorId: Int, change: com.netlet.marketplace.model.StoreDeliveryChange): kotlinx.serialization.json.JsonObject =
+    fun storeDeliveryInput(cartId: String, vendorId: Int, change: com.netlet.marketplace.model.StoreDeliveryChange, skip: List<String> = emptyList()): kotlinx.serialization.json.JsonObject =
         kotlinx.serialization.json.buildJsonObject {
             put("cartId", kotlinx.serialization.json.JsonPrimitive(cartId))
             put("vendorId", kotlinx.serialization.json.JsonPrimitive(vendorId))
+            if (skip.isNotEmpty()) put("skip", kotlinx.serialization.json.JsonArray(skip.map { kotlinx.serialization.json.JsonPrimitive(it) }))
             change.choice?.let { put("choice", kotlinx.serialization.json.JsonPrimitive(it)) }
             when (val door = change.door) {
                 is com.netlet.marketplace.model.StoreDeliveryChange.Door.Order -> put("addressId", kotlinx.serialization.json.JsonNull)

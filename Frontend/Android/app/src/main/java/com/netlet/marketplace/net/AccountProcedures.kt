@@ -59,6 +59,8 @@ object AccountApi {
         val expectTotal: String? = null,
         /** Presents claimed off a gift list on this phone while signed out, so the order marks them bought. */
         val giftClaims: List<HeldGift>? = null,
+        /** The lines left out of this checkout (Buy now's), which stay in the bag. */
+        val skip: List<String>? = null,
     )
 
     @Serializable data class HeldGift(val token: String, val productId: String)

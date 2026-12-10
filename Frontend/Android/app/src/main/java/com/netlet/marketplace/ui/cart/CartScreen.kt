@@ -95,6 +95,9 @@ fun CartScreen(go: Go) {
     val model = app.cart
     val cart = model.cart
     val scope = rememberCoroutineScope()
+    // The cart draws no circles: whatever Buy now left out is chosen again as
+    // it opens, so its totals and Checkout are all of what is shown.
+    androidx.compose.runtime.LaunchedEffect(Unit) { model.forgetChoice() }
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Whether any of the page's own Checkout is under the tab bar or below the
     // screen — its foot, so the bar leaves only once the whole button is in

@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 291 — Android: Buy now, and a card's preview
+
+- **Buy now on Android buys that item alone, as on the website and the
+  iPhone.** The product page has Add to cart and Buy now side by side. Buy
+  now puts the item in the bag and opens checkout with only that item; the
+  rest of the bag stays where it is, and checkout says so. Opening the cart
+  or placing the order puts everything back in the next checkout.
+- **Holding a product card opens a preview**, as on the iPhone: photos to
+  swipe, the price, stock, a short description, the choice of option, how
+  many, Add to cart (which turns green with "Added") and Buy now, and a link
+  to the full page. A tap still opens the product.
+- **A card shows "Buy N now" under its price** once its plus has put it in
+  the bag.
+- Tested against a stand-in shop that answers which lines are chosen from
+  what the app sends, plus screen tests in both languages. Not yet seen on a
+  real phone.
+
 ### 290 — The driver's minutes counted properly in Arabic (all three apps)
 
 - **"Updated 4 minutes ago" and "4 to 6 minutes away" now use the right

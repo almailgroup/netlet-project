@@ -73,7 +73,13 @@ import kotlinx.coroutines.launch
 fun CheckoutScreen(go: Go) {
     val app = LocalApp.current
     val context = LocalContext.current
-    val cart = app.cart.cart
+    val whole = app.cart.cart
+    // Only the lines this checkout takes: Buy now leaves the rest of the bag in it.
+    val cart = whole?.forCheckout
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        app.checkoutShowing = true
+        onDispose { app.checkoutShowing = false }
+    }
     // The address book and the address in use are the cart's too (`DeliveryModel`).
     val delivery = app.delivery
     val addresses = delivery.book
@@ -159,6 +165,7 @@ fun CheckoutScreen(go: Go) {
         Column(Card.alpha(if (app.cart.syncing) 0.5f else 1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(app.t("checkout.itemsTitle", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.ink))
             for (line in cart.items) SumRow("${line.quantity} × ${line.title(app.language)}", app.money(line.lineTotal))
+            if (whole?.leftOut == true) Text(app.t("checkout.leftInCart"), style = inter(13.sp, 400, Brand.muted))
             // The day and time asked of each store (0085), said as the shopper's
             // preference; a day no longer offered is said in red, and the order waits.
             if (cart.slotsReady == true) {
@@ -260,6 +267,7 @@ fun CheckoutScreen(go: Go) {
                                     pin = target.pin,
                                     expectTotal = current.total.amount,
                                     giftClaims = app.heldGifts.all().map { AccountApi.HeldGift(it.token, it.productId) }.ifEmpty { null },
+                                    skip = app.cart.skip.ifEmpty { null },
                                 ),
                             )
                         } catch (failure: Throwable) {
@@ -269,7 +277,8 @@ fun CheckoutScreen(go: Go) {
                         } finally {
                             placing = false
                             confirming = false
-                            app.cart.restore()
+                            // What was left in the bag is chosen again, for the next order.
+                            if (placed != null && app.cart.skip.isNotEmpty()) app.cart.forgetChoice() else app.cart.restore()
                         }
                     }
                 }) { Text(app.t("checkout.confirmPlace"), style = inter(15.sp, 700, Brand.navy)) }
