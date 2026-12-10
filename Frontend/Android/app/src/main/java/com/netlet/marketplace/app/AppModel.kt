@@ -151,6 +151,10 @@ class AppModel(
         chatOpen = true
     }
 
+    /** Whether a model can read a photo for search (`search.photoAvailable`): the camera is drawn only then.
+     *  Declared above `init`, which can answer it before the constructor ends (`AppModelStartTest`). */
+    var photoReadable by mutableStateOf(false)
+
     init {
         refreshRates()
         scope.launch {
@@ -163,9 +167,6 @@ class AppModel(
             runCatching { client.call(com.netlet.marketplace.net.Api.photoAvailable) }.getOrNull()?.let { photoReadable = it.available }
         }
     }
-
-    /** Whether a model can read a photo for search (`search.photoAvailable`): the camera is drawn only then. */
-    var photoReadable by mutableStateOf(false)
 
     /** An amount taken off, its minus on the figure: "≈ −$3.10", never "−≈ $3.10". */
     fun priceOff(value: Money): String = price(value).let { if (it.startsWith("≈ ")) "≈ −" + it.removePrefix("≈ ") else "−$it" }
