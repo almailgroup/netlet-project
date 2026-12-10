@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -220,7 +221,13 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             com.netlet.marketplace.model.AppLink.parse(link, app.reference::hiddenFromShop)?.let(go::open)
         }
         CompositionLocalProvider(LocalGo provides go) { Box(Modifier.fillMaxSize().background(Brand.ground)) {
-            NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize()) {
+            // The shop settles from a little large to its own size as the opening's roof opens onto it.
+            val settle by androidx.compose.animation.core.animateFloatAsState(
+                if (app.splashShowing && !app.splashRevealed) 1.08f else 1f,
+                androidx.compose.animation.core.tween(800, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)),
+                label = "settle",
+            )
+            NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = settle; scaleY = settle }) {
                 composable(Tab.HOME.route) { HomeScreen(go) }
                 composable(Tab.CATEGORIES.route) { CategoriesScreen(go) }
                 composable(Tab.DEALS.route) { DepartmentScreen(go, slug = null, sub = null, dealsOnly = true) }
@@ -352,6 +359,8 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             // "Sign in faster with your fingerprint or face?", once per address, after signing in some other way.
             app.biometricOffer?.let { com.netlet.marketplace.ui.account.BiometricOfferSheet(it) }
             // Opening NetLet with a fingerprint or a face: the lock screen, a window of its own over everything.
+            // The opening, over everything but the lock.
+            if (app.splashShowing) LaunchSplash(revealing = { app.splashRevealed = true }, done = { app.splashShowing = false })
             if (app.lock.locked) com.netlet.marketplace.ui.account.AppLockScreen()
             com.netlet.marketplace.ui.account.HideFromRecents(app.lock.enabled)
         } }

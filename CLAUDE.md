@@ -16894,6 +16894,30 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Android opens as the iPhone does: the roof zooms open onto the shop, with
+its sound** (`ui/LaunchSplash.kt`, `ui/components/RoofMark.kt`; the iPhone's
+`LaunchSplash` and `RoofMark`). A cold launch only (`MainActivity`, which sets
+`AppModel.splashShowing`, and never a locked one, which opens on the lock's
+navy): the orange roof springs up on the navy, lands at 0.3s with a light tap,
+draws back a touch and becomes a window that grows into the apex until the
+screen is all window, while the shop behind settles from 108% to its own size
+(the NavHost's `graphicsLayer`). **The roof is the icon's own geometry in its
+1024 grid**, two rounded bars turned forty-five degrees, mirrored and unioned,
+the holes cut (`android.graphics.Path.op`), so it is as sharp at a hundred
+times its size; the curtain is the screen with the roof cut out, even-odd.
+`RoofMarkTest` reads the filled pixels: the apex inside and the notch above
+outside, and every corner and edge of a 360 to 1024 dp screen inside the roof
+at `zoomToCover`'s zoom, so the last frame is all window. **Measure a path by
+the pixels it fills** (`Region.setPath`), never `computeBounds`, which counts
+the curves' control points: the union splits them differently on each side
+and put a mirror-image roof 2.8px off its middle. The sound is the iPhone's
+`launch-chime.wav`, read from its `Sounds` folder like the words and pictures,
+played as a sonification only while the ringer is on (the iPhone's silent
+switch). From Android 12 the system's own launch screen is the same navy
+(`values-v31/themes.xml`). With the phone's animations off the roof fades in
+and the curtain fades away. The screen test drives the test clock through
+both beats (picture 190). Not yet seen on a phone from this sandbox.
+
 **An Android phone can open NetLet with a fingerprint, a face or its own
 screen lock, as an iPhone can with Face ID** (`core/AppLock.kt`,
 `ui/account/AppLockViews.kt`; the iPhone's `AppLock.swift`). The

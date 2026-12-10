@@ -3659,6 +3659,26 @@ class ShopScreensTest {
     @Test fun appLockRowAr() = appLockRow(Language.AR)
 
     /**
+     * The opening, frame by frame on the test's clock: the roof landed in the
+     * navy, then mid-zoom with the shop seen through it, and gone once it has
+     * opened onto the shop.
+     */
+    @Test fun launchSplash() {
+        val app = model(Language.EN)
+        app.splashShowing = true
+        compose.mainClock.autoAdvance = false
+        compose.setContent { NetLetApp(app, "home") }
+        compose.mainClock.advanceTimeBy(450)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/190-launch-landed-en.png")
+        compose.mainClock.advanceTimeBy(700)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/190-launch-zoom-en.png")
+        assertTrue("the roof has opened onto the shop", app.splashRevealed)
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(10_000) { !app.splashShowing }
+    }
+
+    /**
      * The first launch's tutorial: Skip on its first page puts it away for
      * good, a swipe turns the page, Next walks to the last, and its Create
      * account opens the Profile tab's form already on Create account.

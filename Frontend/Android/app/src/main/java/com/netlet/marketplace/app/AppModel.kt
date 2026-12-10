@@ -58,6 +58,10 @@ class AppModel(
     val biometrics = com.netlet.marketplace.core.BiometricModel(biometricKeys, prefs)
     /** The address "Sign in faster with your fingerprint or face?" is asked about, after signing in some other way. */
     var biometricOffer by mutableStateOf<String?>(null)
+    /** The opening animation is on screen (`LaunchSplash`): a cold launch only, never a screen test's. */
+    var splashShowing by mutableStateOf(false)
+    /** The opening's roof has become a window, and the shop behind it settles from a little large to its own size. */
+    var splashRevealed by mutableStateOf(false)
     /** Opening NetLet with a fingerprint or a face, the phone's alone: on or off, how soon it asks again, and whether NetLet is locked now. */
     val lock = com.netlet.marketplace.core.AppLockModel(prefs)
     val session = SessionModel(client, cart, saved, reminders, atCheckout = { checkoutShowing }, afterSignOut = { lock.turnOff() }) { settleReminder(); offerBiometric() }

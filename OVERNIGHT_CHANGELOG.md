@@ -2281,6 +2281,20 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 296 — Android: the opening animation
+
+- **The Android app now opens as the iPhone app does**: NetLet's orange roof
+  springs up on the navy, lands with a light tap, and then becomes a window
+  that rushes at the viewer until the screen is the shop, which settles to
+  its own size behind it. Just over a second, with the iPhone's own sound.
+- The sound plays only while the phone's ringer is on. With the phone's
+  animations turned off, the roof fades in and out instead.
+- Only on a cold start, and never when the app lock is on (that opens on the
+  lock screen instead). From Android 12 the phone's own launch screen is the
+  same navy, so nothing jumps where it hands over.
+- Tests check that the roof's last frame covers the whole screen on phones
+  and tablets of every size. Not yet seen on a phone.
+
 ### 295 — Android: open NetLet with a fingerprint or a face
 
 - **An Android phone can keep NetLet locked until it recognises its owner**,

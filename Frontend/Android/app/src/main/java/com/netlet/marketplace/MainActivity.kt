@@ -17,6 +17,8 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) intent?.data?.toString()?.let { app.pendingLink = it }
         // A new install opens on the tutorial; an update of somebody signed in does not.
         if (savedInstanceState == null) app.tutorialShowing = app.tutorialAtLaunch(com.netlet.marketplace.net.keptSession(this))
+        // A cold launch opens on the roof zooming into the shop; a locked one on the lock's navy instead, so no account shows.
+        if (savedInstanceState == null) app.splashShowing = !app.lock.locked
         setContent { NetLetApp(app) }
     }
 
