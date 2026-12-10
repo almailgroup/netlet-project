@@ -349,6 +349,8 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             }
             // A new install's tutorial, or the one opened again from Help and information, over everything.
             if (app.tutorialShowing) com.netlet.marketplace.ui.tutorial.AppTutorial(go)
+            // "Sign in faster with your fingerprint or face?", once per address, after signing in some other way.
+            app.biometricOffer?.let { com.netlet.marketplace.ui.account.BiometricOfferSheet(it) }
         } }
     }
 }

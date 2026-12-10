@@ -16894,6 +16894,51 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**An Android phone signs in with a fingerprint or a face, as an iPhone does
+with Face ID** (`core/Biometrics.kt`, `ui/account/BiometricPrompt.kt` and
+`BiometricViews.kt`; the iPhone's `FaceIDModel`, `FaceIDOfferSheet` and
+`FaceIDCard`). The server's procedures are the iPhone's, unchanged
+(`auth.biometricChallenge`, `biometricSignIn`, `biometricRegister`,
+`biometricKeys`, `biometricRemove`): the phone makes a P-256 key in the
+Android Keystore that signs only after a strong biometric
+(`setUserAuthenticationRequired`, per use, and gone when a fingerprint or a
+face is added, `setInvalidatedByBiometricEnrollment`), hands NetLet its
+public half as base64 of 0x04 || X || Y — each coordinate padded or trimmed
+to exactly 32 bytes (`BiometricWire.publicKey`), since `toByteArray` gives a
+sign byte or a short one — and signs `netlet-face-id:<challenge>` with
+SHA-256 ECDSA through AndroidX's `BiometricPrompt` with the signature as its
+`CryptoObject`. Which account each key is for is an email → key id map in
+the app's preferences under the iPhone's keys (`netlet.faceIdKeys`,
+`netlet.faceIdDeclined`), and the way chosen last is kept as the web's and the
+iPhone's (`netlet.signInMethod`: password, code or biometric). **The sign-in
+form offers a third tile, "Fingerprint or face", only once an address this
+phone holds a key for is typed**, then asks the server whether it still holds
+it (600ms after the typing stops, the challenge kept 90 seconds for the
+press), so nobody learns from the form whether an address has an account;
+chosen, the password box goes and the button reads "Sign in with your
+fingerprint or face". A closed prompt says nothing; a key NetLet no longer
+holds is forgotten; one the phone's enrolled set changed under is retired with
+its id kept for "Set up again"; too many tries is the server's "That didn't
+sign you in". **Signing in some other way asks once per address** ("Sign in
+faster with your fingerprint or face?", `BiometricOfferSheet`, from
+`SessionModel.signedIn` through `AppModel.offerBiometric`), only where the
+phone has one set up, the address has no key, it was not turned down and the
+server can keep a key (`ready`, after 0078); never in a demo. **"Your
+profile" has the card** (`BiometricCard`, after the password): on or off for
+this phone, Set up again, and the other phones with Remove behind a question.
+The server's refusals name the iPhone, so Android says its own
+(`AppModel.biometricSayKey`, `android.biometric.*`). **MainActivity is a
+`FragmentActivity`**, which the prompt needs, and **only Android 9 and up is
+offered it**: below that AndroidX draws its own fingerprint dialog, which
+needs an AppCompat theme this app does not wear. The tests hold a software key
+in place of the Keystore (`SoftBiometricKeys`) and a stand-in prompt
+(`LocalBiometricAsker`): `BiometricsTest` reads the public half and checks the
+signature as the server does over 1,500 keys (short and long coordinates
+both met), `BiometricOfferTest` the offer's conditions, and the screen tests
+the tile, the card and the offer in both languages. Opening the app with a
+fingerprint (the iPhone's app lock) is not built. Not yet seen on a phone from
+this sandbox.
+
 **A new install of the Android app opens on the iPhone's tutorial**
 (`ui/tutorial/AppTutorial.kt`, the iPhone's `AppTutorial`, its `ios.tutorial.*`
 words): five pages in a `HorizontalPager` (mirrored on the Arabic page by

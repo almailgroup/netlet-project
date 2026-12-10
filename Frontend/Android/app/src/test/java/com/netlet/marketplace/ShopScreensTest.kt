@@ -93,7 +93,7 @@ class ShopScreensTest {
         }
     }
 
-    private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null): AppModel {
+    private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null, biometricKeys: com.netlet.marketplace.core.BiometricKeys? = null): AppModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE)
         prefs.edit().clear().putString(AppModel.LANGUAGE_KEY, language.code).apply()
@@ -103,7 +103,7 @@ class ShopScreensTest {
             val now = System.currentTimeMillis()
             prefs.edit().putString(ViewedModel.KEY, viewed.mapIndexed { index, id -> "{\"id\":\"$id\",\"at\":${now - index * 60_000}}" }.joinToString(",", "[", "]")).apply()
         }
-        return NetLetApplication.makeModel(context, demo = true, variant = variant)
+        return NetLetApplication.makeModel(context, demo = true, variant = variant, biometricKeys = biometricKeys)
     }
 
     private fun shoot(name: String, language: Language, start: String, waitFor: String, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null, waitText: ((AppModel) -> String)? = null) {
@@ -3490,6 +3490,109 @@ class ShopScreensTest {
     @Test fun voiceAndPhotoSearchEn() = voiceAndPhotoSearch(Language.EN)
 
     @Test fun voiceAndPhotoSearchAr() = voiceAndPhotoSearch(Language.AR)
+
+    /** The recorded "this phone" key (`demo.auth.biometricKeys`), and a stand-in Keystore holding it for the demo shopper. */
+    private val DEMO_FACE_KEY = "demo-face-id-key-0000000000"
+
+    private fun keysForNoura(): com.netlet.marketplace.core.SoftBiometricKeys {
+        val keys = com.netlet.marketplace.core.SoftBiometricKeys()
+        keys.makeKey(DEMO_FACE_KEY)
+        return keys
+    }
+
+    private fun holdNourasKey() {
+        ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("netlet.demo", Context.MODE_PRIVATE).edit()
+            .putString(com.netlet.marketplace.core.BiometricModel.MAP_KEY, "{\"noura@shop.test\":\"$DEMO_FACE_KEY\"}").commit()
+    }
+
+    /**
+     * Signing in with a fingerprint or a face: the third way appears only once
+     * an address this phone holds a key for is typed, the password box goes,
+     * and the stand-in prompt signs the server's challenge, which signs in.
+     */
+    private fun biometricSignIn(language: Language) {
+        val app = model(language, biometricKeys = keysForNoura())
+        holdNourasKey()
+        var asked = 0
+        val asker = com.netlet.marketplace.core.BiometricAsker { _, _, signature -> asked++; signature }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.netlet.marketplace.ui.account.LocalBiometricAsker provides asker) { NetLetApp(app, "profile") }
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.welcome")), timeoutMillis = 20_000)
+        val tile = hasText(app.t("android.biometric.name"))
+        assertEquals(0, compose.onAllNodes(tile).fetchSemanticsNodes().size)
+        val email = compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("auth.email")))[0]
+        email.performTextInput("salem@shop.test")
+        compose.waitForIdle()
+        assertEquals("no key for this address, so no third way", 0, compose.onAllNodes(tile).fetchSemanticsNodes().size)
+        email.performTextClearance()
+        email.performTextInput("Noura@shop.test")
+        compose.waitUntilAtLeastOneExists(tile, timeoutMillis = 10_000)
+        compose.onAllNodes(tile)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("android.biometric.methodNote")), timeoutMillis = 10_000)
+        assertEquals(0, compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("auth.password"))).fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/185-biometric-sign-in-${language.code}.png")
+        compose.onAllNodesWithText(app.t("android.biometric.signIn"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { app.session.user != null }
+        assertEquals(1, asked)
+        assertEquals("biometric", app.signInMethod())
+    }
+
+    @Test fun biometricSignInEn() = biometricSignIn(Language.EN)
+
+    @Test fun biometricSignInAr() = biometricSignIn(Language.AR)
+
+    /**
+     * The card on "Your profile": on for this phone, the other phone the
+     * account has it on with Remove (asked first), and Set up again.
+     */
+    private fun biometricCard(language: Language) {
+        val app = model(language, variant = "shopper", biometricKeys = keysForNoura())
+        holdNourasKey()
+        compose.setContent { NetLetApp(app, "profile-details") }
+        val title = app.t("android.biometric.name")
+        compose.waitUntilAtLeastOneExists(hasText(title), timeoutMillis = 20_000)
+        swipeUntilNearTop(title)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("android.biometric.cardOn")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText("Noura's iPhone 15", substring = true)[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/186-biometric-card-${language.code}.png")
+        compose.onAllNodesWithText(app.t("ios.biometric.remove"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("android.biometric.removeName", "device" to "\u2068Noura's iPhone 15\u2069")), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/186-biometric-remove-${language.code}.png")
+    }
+
+    @Test fun biometricCardEn() = biometricCard(Language.EN)
+
+    @Test fun biometricCardAr() = biometricCard(Language.AR)
+
+    /** "Sign in faster with your fingerprint or face?": Turn it on keeps a key for the address and puts the question away. */
+    private fun biometricOffer(language: Language) {
+        val keys = com.netlet.marketplace.core.SoftBiometricKeys()
+        val app = model(language, variant = "shopper", biometricKeys = keys)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.netlet.marketplace.ui.account.LocalBiometricAsker provides com.netlet.marketplace.core.BiometricAsker { _, _, signature -> signature }) {
+                NetLetApp(app, "profile")
+            }
+        }
+        // Asked once the account's page is up, as it is after a sign-in.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.myOrders")), timeoutMillis = 20_000)
+        compose.runOnIdle { app.biometricOffer = "noura@shop.test" }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("android.biometric.offerTitle")), timeoutMillis = 20_000)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/187-biometric-offer-${language.code}.png")
+        compose.onAllNodesWithText(app.t("android.biometric.offerYes"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { app.biometricOffer == null }
+        assertTrue(app.biometrics.isOn("noura@shop.test"))
+        assertEquals(1, keys.pairs.size)
+    }
+
+    @Test fun biometricOfferEn() = biometricOffer(Language.EN)
+
+    @Test fun biometricOfferAr() = biometricOffer(Language.AR)
 
     /**
      * The first launch's tutorial: Skip on its first page puts it away for

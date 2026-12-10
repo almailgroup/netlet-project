@@ -10,6 +10,7 @@ import com.netlet.marketplace.core.Language
 import com.netlet.marketplace.core.Money
 import com.netlet.marketplace.core.Phrasebook
 import com.netlet.marketplace.core.Reference
+import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.TrpcClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,8 @@ class AppModel(
     val demo: Boolean = false,
     /** This install's secret for the admin side; none in a demo (`AdminDeviceSecret`). */
     private val deviceSecret: com.netlet.marketplace.core.AdminDeviceSecret? = null,
+    /** The phone's keys for signing in with a fingerprint or a face; none in a demo or under the tests. */
+    biometricKeys: com.netlet.marketplace.core.BiometricKeys = com.netlet.marketplace.core.NoBiometrics,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -51,7 +54,11 @@ class AppModel(
     val reminders = RemindersModel(client)
     /** The account's profile photo, kept in memory only and forgotten at sign-out. */
     val profilePhoto = ProfilePhotoModel(client)
-    val session = SessionModel(client, cart, saved, reminders, atCheckout = { checkoutShowing }) { settleReminder() }
+    /** Signing in with a fingerprint or a face: which account each key on this phone is for (`BiometricModel`). */
+    val biometrics = com.netlet.marketplace.core.BiometricModel(biometricKeys, prefs)
+    /** The address "Sign in faster with your fingerprint or face?" is asked about, after signing in some other way. */
+    var biometricOffer by mutableStateOf<String?>(null)
+    val session = SessionModel(client, cart, saved, reminders, atCheckout = { checkoutShowing }) { settleReminder(); offerBiometric() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
     /** Warranty and installation as a seller fills them in, the server's own rule and `portal.json`'s lengths. */
     val addonRules by lazy {
@@ -327,6 +334,55 @@ class AppModel(
         }
     }
 
+    /**
+     * "Sign in faster with your fingerprint or face?" — asked once per
+     * address, after signing in some other way, where the phone has one set
+     * up, this address has no key on it yet, and NetLet can keep one
+     * (`ready`, after migration 0078). Never in a demo, where nobody signs in
+     * for real (the iPhone's `offerFaceID`).
+     */
+    /** How the sign-in form opens: the way chosen last on this phone, else the password. */
+    fun signInMethod(): String = prefs.getString(com.netlet.marketplace.core.BiometricModel.METHOD_KEY, null)?.takeIf { it in setOf("password", "code", "biometric") } ?: "password"
+
+    fun rememberSignInMethod(method: String) {
+        prefs.edit().putString(com.netlet.marketplace.core.BiometricModel.METHOD_KEY, method).apply()
+    }
+
+    private suspend fun offerBiometric() {
+        val email = session.user?.email ?: return
+        if (demo || biometrics.state != com.netlet.marketplace.core.BiometricState.READY || biometrics.isOn(email) || biometrics.declined(email)) return
+        val keys = runCatching { client.call(AccountApi.biometricKeys) }.getOrNull() ?: return
+        if (!keys.ready || session.user?.email != email) return
+        biometricOffer = email
+    }
+
+    /**
+     * Turns fingerprint or face sign-in on for `email` on this phone — the
+     * offer's button and the card's — and makes it the way the next sign-in
+     * opens on. Answers whether it took.
+     */
+    suspend fun turnOnBiometric(email: String, asker: com.netlet.marketplace.core.BiometricAsker): Boolean {
+        return try {
+            biometrics.turnOn(email, asker, t("android.biometric.setupPrompt"), t("common.cancel")) { keyId, publicKey ->
+                client.call(AccountApi.biometricRegister, AccountApi.BiometricRegister(keyId, publicKey, android.os.Build.MODEL?.takeIf { it.isNotBlank() }))
+            }
+            prefs.edit().putString(com.netlet.marketplace.core.BiometricModel.METHOD_KEY, "biometric").apply()
+            toast(t("android.biometric.turnedOn"))
+            true
+        } catch (failure: com.netlet.marketplace.core.BiometricFailure) {
+            when (failure) {
+                com.netlet.marketplace.core.BiometricFailure.Cancelled -> Unit
+                com.netlet.marketplace.core.BiometricFailure.Failed -> toast(t("auth.faceIdFailed"))
+                else -> toast(t("android.biometric.unavailable"))
+            }
+            false
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            toast(t(biometricSayKey((failure as? com.netlet.marketplace.net.ApiError)?.sayKey ?: "error.serverProblem")))
+            false
+        }
+    }
+
     private suspend fun settleReminder() {
         val pending = reminders.afterSignIn ?: return
         reminders.afterSignIn = null
@@ -354,6 +410,15 @@ class AppModel(
     }
 
     companion object {
+        /** The server's Face ID refusals name the iPhone; Android says its own. */
+        fun biometricSayKey(key: String): String = when (key) {
+            "auth.faceIdOff" -> "android.biometric.off"
+            "auth.faceIdBadKey" -> "android.biometric.badKey"
+            "auth.faceIdTooMany" -> "android.biometric.tooMany"
+            "auth.faceIdUnavailable" -> "android.biometric.serverOff"
+            else -> key
+        }
+
         const val LANGUAGE_KEY = "netlet.language"
         /** The tutorial has been seen, or skipped: it does not open on its own again (the iPhone's key). */
         const val TUTORIAL_SEEN_KEY = "netlet.tutorialSeen"

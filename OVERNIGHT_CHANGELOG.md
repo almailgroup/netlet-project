@@ -2281,6 +2281,25 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 294 — Android: sign in with a fingerprint or a face
+
+- **An Android phone can sign in with a fingerprint or a face**, as an
+  iPhone does with Face ID, through the same server procedures. NetLet never
+  sees either: the phone keeps a key that only unlocks after it recognises
+  its owner, and signs the server's challenge with it.
+- **The sign-in form shows a third way, "Fingerprint or face", only once an
+  email this phone holds a key for is typed**, so the form never says
+  whether an address has an account. Chosen, the password box goes and one
+  button signs in.
+- **After signing in some other way, the phone asks once** "Sign in faster
+  with your fingerprint or face?" — "Not now" is remembered for that
+  address.
+- **"Your profile" has a card**: on or off for this phone, Set up again for a
+  fingerprint or face added since, and the other phones with Remove.
+- Offered on Android 9 and up. Checked with a software key standing in for
+  the phone's: the public half and the signature are read exactly as the
+  server reads them, over 1,500 keys. Not yet seen on a phone.
+
 ### 293 — Android: the first-launch tutorial
 
 - **A new install of the Android app opens on the iPhone's tutorial.**

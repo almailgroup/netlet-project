@@ -23,7 +23,13 @@ class NetLetApplication : Application() {
     }
 
     companion object {
-        fun makeModel(context: Context, demo: Boolean, variant: String? = null): AppModel {
+        fun makeModel(
+            context: Context,
+            demo: Boolean,
+            variant: String? = null,
+            /** The phone's fingerprint and face keys: the Keystore's, but none in a demo; a test hands its own. */
+            biometricKeys: com.netlet.marketplace.core.BiometricKeys? = null,
+        ): AppModel {
             val assets = context.assets
             val book = Phrasebook.read(
                 assets.open("dictionary.json").bufferedReader().use { it.readText() },
@@ -34,7 +40,8 @@ class NetLetApplication : Application() {
             val device = if (demo) null else AdminDeviceSecret(context.getSharedPreferences(AdminDeviceSecret.PREFS, Context.MODE_PRIVATE))
             val client = TrpcClient(BuildConfig.API_BASE_URL, transport, device = { device?.header() })
             val prefs = context.getSharedPreferences(if (demo) "netlet.demo" else "netlet", Context.MODE_PRIVATE)
-            return AppModel(client, Reference.read(assets), book, prefs, Language.preferred(Locale.getDefault().toLanguageTag()), demo, device)
+            val keys = biometricKeys ?: if (demo) com.netlet.marketplace.core.NoBiometrics else com.netlet.marketplace.core.KeystoreBiometricKeys(context)
+            return AppModel(client, Reference.read(assets), book, prefs, Language.preferred(Locale.getDefault().toLanguageTag()), demo, device, keys)
         }
     }
 }

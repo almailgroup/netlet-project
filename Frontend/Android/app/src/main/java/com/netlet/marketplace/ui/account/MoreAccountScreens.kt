@@ -401,6 +401,8 @@ fun ProfileDetailsScreen(go: Go) {
         }
         // The password, then deleting the account last (on the owner's word: "Your profile" holds both).
         PasswordCard(user, security, passwordOpen) { passwordOpen = it }
+        // The fingerprint or face beside the password: another way to sign in, and "Set up again" for one added since.
+        user.email?.let { BiometricCard(it) }
         DeleteAccountCard(user, security, go) { passwordOpen = true }
     }
 }

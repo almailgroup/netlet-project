@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,7 +74,15 @@ import androidx.compose.foundation.verticalScroll
 fun AuthScreen(onDone: (User) -> Unit = {}) {
     val app = LocalApp.current
     var register by rememberSaveable { mutableStateOf(false) }
-    var byCode by rememberSaveable { mutableStateOf(false) }
+    /** How signing in goes: "password", "code" or "biometric", the last chosen kept on the phone (the iPhone's and the web's). */
+    var method by rememberSaveable { mutableStateOf(app.signInMethod()) }
+    /** The key this phone holds for the typed address, while NetLet still holds it too. */
+    var biometricKey by remember { mutableStateOf<String?>(null) }
+    /** A challenge fetched with that check, used for a press within 90 seconds (`BIOMETRIC_CHALLENGE_MS` is two minutes). */
+    var pendingChallenge by remember { mutableStateOf<Triple<String, String, Long>?>(null) }
+    val asker = rememberBiometricAsker()
+    val byBiometric = !register && method == "biometric" && biometricKey != null
+    val byCode = method == "code"
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -98,6 +108,22 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
     LaunchedEffect(register) {
         if (register) captchaKey = runCatching { app.client.call(AccountApi.signupOptions).captchaSiteKey }.getOrNull()
     }
+    // Whether this phone holds a key for the address, and, a moment after the typing stops,
+    // whether NetLet still holds it — so nobody learns from the form whether an address has an account.
+    LaunchedEffect(email, register) {
+        val address = email.trim()
+        val found = if (register || address.isEmpty() || app.biometrics.state != com.netlet.marketplace.core.BiometricState.READY) null else app.biometrics.keyId(address)
+        biometricKey = found
+        if (found == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(600)
+        val answer = runCatching { app.client.call(AccountApi.biometricChallenge, AccountApi.BiometricKeyInput(found)) }.getOrNull() ?: return@LaunchedEffect
+        if (answer.active) {
+            pendingChallenge = Triple(found, answer.challenge, System.currentTimeMillis())
+        } else if (biometricKey == found) {
+            app.biometrics.forget(address)
+            biometricKey = null
+        }
+    }
     val emailProblem = when {
         email.isBlank() -> app.t("auth.emailRequired")
         !Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$").matches(email.trim()) -> app.t("auth.emailInvalid")
@@ -107,15 +133,68 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
     val passwordProblem = when {
         register && com.netlet.marketplace.core.PasswordRules.Rule.LENGTH in verdict.unmet -> app.t("auth.passwordNeedsRules")
         register && !verdict.acceptable -> app.t("auth.passwordTooWeak")
-        !register && !byCode && password.isEmpty() -> app.t("auth.passwordRequired")
+        !register && !byCode && !byBiometric && password.isEmpty() -> app.t("auth.passwordRequired")
         else -> null
     }
 
     fun said(failure: Throwable): String = app.t((failure as? ApiError)?.sayKey ?: "error.serverProblem")
 
+    /**
+     * A challenge from the server, the fingerprint or face (the key signs only
+     * after it), and the signature back. Closing the prompt says nothing; a key
+     * NetLet no longer holds is forgotten here, and one the phone's enrolled set
+     * changed under is put away for "Set up again" (the iPhone's `signInWithFaceID`).
+     */
+    fun signInWithBiometric() {
+        val keyId = biometricKey ?: return
+        val address = email.trim()
+        busy = true
+        scope.launch {
+            try {
+                val held = pendingChallenge?.takeIf { it.first == keyId && System.currentTimeMillis() - it.third < 90_000 }
+                pendingChallenge = null
+                val started = held?.let { AccountApi.BiometricChallenge(it.second, true) }
+                    ?: app.client.call(AccountApi.biometricChallenge, AccountApi.BiometricKeyInput(keyId))
+                if (!started.active) {
+                    app.biometrics.forget(address)
+                    biometricKey = null
+                    refusal = app.t("android.biometric.off")
+                    return@launch
+                }
+                val signature = app.biometrics.sign(address, started.challenge, asker, app.t("ios.biometric.prompt"), app.t("common.cancel"))
+                finish(app, app.client.call(AccountApi.biometricSignIn, AccountApi.BiometricSignIn(keyId, started.challenge, signature, remember)), onDone)
+            } catch (failure: com.netlet.marketplace.core.BiometricFailure) {
+                when (failure) {
+                    com.netlet.marketplace.core.BiometricFailure.Cancelled -> Unit
+                    com.netlet.marketplace.core.BiometricFailure.Changed -> {
+                        app.biometrics.retire(address)
+                        biometricKey = null
+                        refusal = app.t("android.biometric.changed")
+                    }
+                    com.netlet.marketplace.core.BiometricFailure.Failed -> refusal = app.t("auth.faceIdFailed")
+                    com.netlet.marketplace.core.BiometricFailure.Unavailable -> refusal = app.t("android.biometric.unavailable")
+                }
+            } catch (failure: Throwable) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                val key = (failure as? ApiError)?.sayKey ?: "error.serverProblem"
+                if (key == "auth.faceIdOff") {
+                    app.biometrics.forget(address)
+                    biometricKey = null
+                }
+                refusal = app.t(AppModel.biometricSayKey(key))
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     fun submit() {
         tried = true
         refusal = null
+        if (byBiometric) {
+            if (emailProblem == null) signInWithBiometric()
+            return
+        }
         if (emailProblem != null || (!byCode || register) && passwordProblem != null) return
         busy = true
         scope.launch {
@@ -185,12 +264,16 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
             if (!register) {
                 Text(app.t("auth.methodLabel"), style = inter(14.sp, 600, Brand.ink))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MethodTile(app.t("auth.methodPassword"), !byCode, Modifier.weight(1f)) { byCode = false }
-                    MethodTile(app.t("auth.methodCode"), byCode, Modifier.weight(1f)) { byCode = true }
+                    fun choose(chosen: String) { method = chosen; app.rememberSignInMethod(chosen); tried = false; refusal = null }
+                    MethodTile(app.t("auth.methodPassword"), !byCode && !byBiometric, Modifier.weight(1f)) { choose("password") }
+                    MethodTile(app.t("auth.methodCode"), byCode, Modifier.weight(1f)) { choose("code") }
+                    // Only where this phone holds a key for the address typed.
+                    if (biometricKey != null) MethodTile(app.t("android.biometric.name"), byBiometric, Modifier.weight(1f)) { choose("biometric") }
                 }
                 if (byCode) Text(app.t("auth.methodCodeNote"), style = inter(13.sp, 400, Brand.body))
+                if (byBiometric) Text(app.t("android.biometric.methodNote"), style = inter(13.sp, 400, Brand.body))
             }
-            if (register || !byCode) {
+            if (register || !byCode && !byBiometric) {
                 LabeledField(app.t("auth.password"), password, { password = it }, keyboard = KeyboardType.Password, secret = true, problem = if (tried) passwordProblem else null, ltr = true)
                 if (register) com.netlet.marketplace.ui.components.PasswordMeter(password)
             }
@@ -203,6 +286,7 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                     busy -> app.t("auth.signingIn")
                     register -> app.t("auth.continue")
                     byCode -> app.t("auth.sendSignInCode")
+                    byBiometric -> app.t("android.biometric.signIn")
                     else -> app.t("auth.signInTitle")
                 },
                 Modifier.fillMaxWidth(),
@@ -263,10 +347,12 @@ private suspend fun finish(app: AppModel, user: User, onDone: (User) -> Unit) {
 @Composable
 private fun MethodTile(label: String, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(56.dp).clip(RoundedCornerShape(14.dp)).background(if (chosen) Brand.tint else Brand.surface)
-            .border(if (chosen) 2.dp else 1.dp, if (chosen) Brand.navy else Brand.line, RoundedCornerShape(14.dp)).clickable(onClick = onClick),
+        modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp)).background(if (chosen) Brand.tint else Brand.surface)
+            .border(if (chosen) 2.dp else 1.dp, if (chosen) Brand.navy else Brand.line, RoundedCornerShape(14.dp))
+            .selectable(selected = chosen, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, style = inter(14.sp, if (chosen) 700 else 500, Brand.navy)) }
+    ) { Text(label, style = inter(14.sp, if (chosen) 700 else 500, Brand.navy), textAlign = TextAlign.Center) }
 }
 
 /** The emailed code: six digits in one box, sent by itself on the sixth, Arabic digits read as digits. */
