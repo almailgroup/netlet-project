@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -38,6 +39,8 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
@@ -3487,6 +3490,52 @@ class ShopScreensTest {
     @Test fun voiceAndPhotoSearchEn() = voiceAndPhotoSearch(Language.EN)
 
     @Test fun voiceAndPhotoSearchAr() = voiceAndPhotoSearch(Language.AR)
+
+    /**
+     * The first launch's tutorial: Skip on its first page puts it away for
+     * good, a swipe turns the page, Next walks to the last, and its Create
+     * account opens the Profile tab's form already on Create account.
+     */
+    private fun tutorial(language: Language) {
+        val app = model(language)
+        app.tutorialShowing = true
+        compose.setContent { NetLetApp(app) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ios.tutorial.welcomeTitle")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/183-tutorial-welcome-${language.code}.png")
+        // A swipe toward the page's end turns to the next page, whichever way the language reads.
+        compose.onAllNodesWithText(app.t("ios.tutorial.welcomeTitle"))[0].performTouchInput { if (language == Language.AR) swipeRight() else swipeLeft() }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ios.tutorial.accountTitle")), timeoutMillis = 10_000)
+        for (title in listOf("ios.tutorial.findTitle", "ios.tutorial.cartTitle", "ios.tutorial.ordersTitle")) {
+            compose.onAllNodesWithText(app.t("ios.tutorial.next"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            compose.waitUntilAtLeastOneExists(hasText(app.t(title)), timeoutMillis = 10_000)
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.modeRegister")), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/184-tutorial-last-${language.code}.png")
+        compose.onAllNodesWithText(app.t("auth.modeRegister")).fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+        compose.onAllNodes(hasText(app.t("auth.modeRegister")) and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("ios.tutorial.ordersTitle")).fetchSemanticsNodes().isEmpty() }
+        // The Profile tab's form, on Create account: it asks for the name.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.name")), timeoutMillis = 10_000)
+        assertFalse("seen, the tutorial does not open on its own again", app.tutorialAtLaunch(signedIn = false))
+    }
+
+    @Test fun tutorialEn() = tutorial(Language.EN)
+
+    @Test fun tutorialAr() = tutorial(Language.AR)
+
+    /** Skip, on any page, puts the tutorial away and leaves the shop as it was. */
+    @Test fun tutorialSkips() {
+        val app = model(Language.EN)
+        app.tutorialShowing = true
+        compose.setContent { NetLetApp(app) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ios.tutorial.skip")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("ios.tutorial.skip"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("ios.tutorial.welcomeTitle")).fetchSemanticsNodes().isEmpty() }
+        assertFalse(app.tutorialShowing)
+        assertFalse(app.tutorialAtLaunch(signedIn = false))
+    }
 
     @Test fun scanAtTheDoorEn() = scanAtTheDoor(Language.EN)
 

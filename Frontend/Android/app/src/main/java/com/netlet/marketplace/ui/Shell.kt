@@ -347,6 +347,8 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 if (tab == current && route == tab.route) return@TabBar
                 go.tab(tab)
             }
+            // A new install's tutorial, or the one opened again from Help and information, over everything.
+            if (app.tutorialShowing) com.netlet.marketplace.ui.tutorial.AppTutorial(go)
         } }
     }
 }

@@ -274,6 +274,7 @@ private fun HelpAndInformation(go: Go) {
     Column(Panel) {
         Text(app.t("ios.account.moreTitle"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.padding(bottom = 4.dp).semantics { heading() })
         AccountRow(app.t("footer.helpCentre")) { go.helpCentre() }
+        AccountRow(app.t("ios.tutorial.open")) { app.tutorialShowing = true }
         AccountRow(app.t("footer.returns")) { go.returnsPolicy() }
         AccountRow(app.t("footer.terms")) { go.legal("terms") }
         AccountRow(app.t("footer.privacy"), last = true) { go.legal("privacy") }

@@ -16894,6 +16894,26 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**A new install of the Android app opens on the iPhone's tutorial**
+(`ui/tutorial/AppTutorial.kt`, the iPhone's `AppTutorial`, its `ios.tutorial.*`
+words): five pages in a `HorizontalPager` (mirrored on the Arabic page by
+itself), each picture the shop's own controls drawn small and acted out once
+as its page arrives (`scene`: steps a few hundred milliseconds apart; the
+page showing as the tutorial opens is drawn at once, the others rise in), the
+language and **Skip on every page** (Back skips too), Next aiming one past
+where the pager is heading, and the last page's Create account and Sign in
+opening the Profile tab's form in that mode (`AppModel.authModePreset`, which
+`AuthScreen` applies and clears) or Start shopping. **It shows once**
+(`AppModel.finishTutorial` writes `netlet.tutorialSeen`, the iPhone's key):
+`tutorialAtLaunch` answers false in a demo, once seen, and for an install that
+already holds a session cookie (`keptSession`, an update rather than a new
+shopper, marked seen), and `MainActivity` asks it only on a fresh launch.
+"How to use the app" under Help and information opens it again. With the
+phone's animations off (`ANIMATOR_DURATION_SCALE` 0) every picture is drawn
+finished and the pages cut. **A screen test presses Next and waits for each
+page's title in turn**: the queued test dispatcher runs a press's scroll only
+later, so three presses in a row all aimed at the same page.
+
 **Search by voice and by a photo are on Android too** (`ui/search/SearchModes.kt`;
 the iPhone's `Dictation` and `PhotoSearchSheet`). While the search field is
 empty it carries a microphone, drawn only where the phone has a recogniser

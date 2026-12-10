@@ -151,6 +151,40 @@ class AppModel(
         chatOpen = true
     }
 
+    /** The first launch's tutorial is over the app (`AppTutorial`): a new install's, or opened again from Help and information. */
+    var tutorialShowing by mutableStateOf(false)
+    /** How the Profile tab's sign-in form opens next — the tutorial's Create account (true) or Sign in (false). */
+    var authModePreset by mutableStateOf<Boolean?>(null)
+
+    /** How the tutorial was left. */
+    enum class TutorialExit { SKIP, SIGN_IN, REGISTER, SHOP }
+
+    /**
+     * Puts the tutorial away for good — it is not shown again on its own —
+     * and, for Create account or Sign in, readies the Profile tab's form in
+     * that mode; the shell opens the tab.
+     */
+    fun finishTutorial(exit: TutorialExit) {
+        prefs.edit().putBoolean(TUTORIAL_SEEN_KEY, true).apply()
+        when (exit) {
+            TutorialExit.REGISTER -> authModePreset = true
+            TutorialExit.SIGN_IN -> authModePreset = false
+            else -> Unit
+        }
+        tutorialShowing = false
+    }
+
+    /**
+     * Whether the app opens on the tutorial: once, on a new install. Never
+     * in a demo, and not for somebody already signed in (an update, not a new
+     * shopper), who is marked as having seen it.
+     */
+    fun tutorialAtLaunch(signedIn: Boolean): Boolean {
+        if (demo || prefs.getBoolean(TUTORIAL_SEEN_KEY, false)) return false
+        if (signedIn) { prefs.edit().putBoolean(TUTORIAL_SEEN_KEY, true).apply(); return false }
+        return true
+    }
+
     /** Whether a model can read a photo for search (`search.photoAvailable`): the camera is drawn only then.
      *  Declared above `init`, which can answer it before the constructor ends (`AppModelStartTest`). */
     var photoReadable by mutableStateOf(false)
@@ -321,6 +355,8 @@ class AppModel(
 
     companion object {
         const val LANGUAGE_KEY = "netlet.language"
+        /** The tutorial has been seen, or skipped: it does not open on its own again (the iPhone's key). */
+        const val TUTORIAL_SEEN_KEY = "netlet.tutorialSeen"
         const val CURRENCY_KEY = "netlet.currency"
         const val TOAST_MS = 3200L
     }

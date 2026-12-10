@@ -86,6 +86,15 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
     var captcha by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    // The tutorial's Create account or Sign in opens the form in that mode.
+    LaunchedEffect(app.authModePreset) {
+        val preset = app.authModePreset ?: return@LaunchedEffect
+        register = preset
+        step = null
+        tried = false
+        refusal = null
+        app.authModePreset = null
+    }
     LaunchedEffect(register) {
         if (register) captchaKey = runCatching { app.client.call(AccountApi.signupOptions).captchaSiteKey }.getOrNull()
     }

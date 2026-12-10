@@ -14,6 +14,8 @@ class MainActivity : ComponentActivity() {
         val app = (application as NetLetApplication).model
         // A `netlet://` link that opened the app; a launch restored after it was closed does not open it again.
         if (savedInstanceState == null) intent?.data?.toString()?.let { app.pendingLink = it }
+        // A new install opens on the tutorial; an update of somebody signed in does not.
+        if (savedInstanceState == null) app.tutorialShowing = app.tutorialAtLaunch(com.netlet.marketplace.net.keptSession(this))
         setContent { NetLetApp(app) }
     }
 

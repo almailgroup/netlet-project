@@ -114,6 +114,9 @@ private suspend fun Call.await(): HttpResponse = suspendCancellableCoroutine { c
 }
 
 /** The server's cookies, kept between launches in the app's own preferences. */
+/** Whether this install holds a session cookie from an earlier launch — an update, not a new shopper. */
+fun keptSession(context: Context): Boolean = KeptCookies(context).any()
+
 private class KeptCookies(context: Context) : CookieJar {
     private val store = context.getSharedPreferences("netlet.cookies", Context.MODE_PRIVATE)
 

@@ -2281,6 +2281,25 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 293 — Android: the first-launch tutorial
+
+- **A new install of the Android app opens on the iPhone's tutorial.**
+  Five pages, swiped or stepped with Next: what NetLet is, signing in or
+  creating an account (the switch, the email and the six-digit code filling
+  in), finding things (the search field typing, its microphone and camera,
+  the departments), adding to the cart (the plus on a photo becoming the
+  count, the cart's badge hopping in) and paying at the door with a
+  parcel's four steps. Each picture is drawn from the shop's own controls
+  and acts itself out once as its page arrives.
+- **Skip is on every page**, beside the language switch, and Back skips
+  too. The last page offers Create account and Sign in, which open the
+  Profile tab's form already in that mode, and Start shopping.
+- **It shows once.** However it ends it does not open on its own again,
+  and somebody updating the app while signed in never sees it. "How to use
+  the app" under Help and information opens it again. With animations
+  turned off in the phone's settings, every picture is drawn finished.
+- The words are the iPhone's, so nothing new to translate.
+
 ### 292 — Android: search by voice and by a photo
 
 - **Android's search field has a microphone and a camera, as the website's
