@@ -58,7 +58,9 @@ class AppModel(
     val biometrics = com.netlet.marketplace.core.BiometricModel(biometricKeys, prefs)
     /** The address "Sign in faster with your fingerprint or face?" is asked about, after signing in some other way. */
     var biometricOffer by mutableStateOf<String?>(null)
-    val session = SessionModel(client, cart, saved, reminders, atCheckout = { checkoutShowing }) { settleReminder(); offerBiometric() }
+    /** Opening NetLet with a fingerprint or a face, the phone's alone: on or off, how soon it asks again, and whether NetLet is locked now. */
+    val lock = com.netlet.marketplace.core.AppLockModel(prefs)
+    val session = SessionModel(client, cart, saved, reminders, atCheckout = { checkoutShowing }, afterSignOut = { lock.turnOff() }) { settleReminder(); offerBiometric() }
     val kuwait: com.netlet.marketplace.model.Kuwait = reference.kuwait
     /** Warranty and installation as a seller fills them in, the server's own rule and `portal.json`'s lengths. */
     val addonRules by lazy {

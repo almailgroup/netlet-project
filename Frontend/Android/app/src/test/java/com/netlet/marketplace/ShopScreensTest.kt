@@ -93,12 +93,13 @@ class ShopScreensTest {
         }
     }
 
-    private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null, biometricKeys: com.netlet.marketplace.core.BiometricKeys? = null): AppModel {
+    private fun model(language: Language, withBag: Boolean = false, variant: String? = null, viewed: List<String> = emptyList(), currency: String? = null, biometricKeys: com.netlet.marketplace.core.BiometricKeys? = null, lockOn: Boolean = false): AppModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE)
         prefs.edit().clear().putString(AppModel.LANGUAGE_KEY, language.code).apply()
         if (withBag) prefs.edit().putString(CartModel.KEY, "demo-bag").apply()
         currency?.let { prefs.edit().putString(AppModel.CURRENCY_KEY, it).apply() }
+        if (lockOn) prefs.edit().putBoolean(com.netlet.marketplace.core.AppLockModel.ENABLED_KEY, true).apply()
         if (viewed.isNotEmpty()) {
             val now = System.currentTimeMillis()
             prefs.edit().putString(ViewedModel.KEY, viewed.mapIndexed { index, id -> "{\"id\":\"$id\",\"at\":${now - index * 60_000}}" }.joinToString(",", "[", "]")).apply()
@@ -3593,6 +3594,69 @@ class ShopScreensTest {
     @Test fun biometricOfferEn() = biometricOffer(Language.EN)
 
     @Test fun biometricOfferAr() = biometricOffer(Language.AR)
+
+    /**
+     * Opening NetLet with a fingerprint or a face: launched with it on, NetLet
+     * opens on its lock screen and asks once by itself; closing that prompt
+     * keeps it locked, and Unlock asks again and opens the shop.
+     */
+    private fun appLockScreen(language: Language) {
+        val app = model(language, lockOn = true)
+        val phone = com.netlet.marketplace.core.StandInLock(com.netlet.marketplace.core.AppLockAnswer.CANCELLED)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.netlet.marketplace.ui.account.LocalLockAsker provides phone) { NetLetApp(app, "home") }
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ios.appLock.locked")), timeoutMillis = 20_000)
+        compose.waitUntil(10_000) { phone.asked == 1 }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertTrue("a closed prompt keeps it locked", app.lock.locked)
+        assertEquals("a closed prompt is not opened again by itself", 1, phone.asked)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/188-app-lock-${language.code}.png")
+        compose.onAllNodesWithText(app.t("ios.appLock.unlockPlain"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { !app.lock.locked }
+        assertEquals(2, phone.asked)
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText(app.t("ios.appLock.locked"))).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun appLockScreenEn() = appLockScreen(Language.EN)
+
+    @Test fun appLockScreenAr() = appLockScreen(Language.AR)
+
+    /**
+     * The switch under the fingerprint card: it turns on only once the phone
+     * has said yes, then offers when to ask again; the choice is kept.
+     */
+    private fun appLockRow(language: Language) {
+        val app = model(language, variant = "shopper", biometricKeys = keysForNoura())
+        holdNourasKey()
+        val phone = com.netlet.marketplace.core.StandInLock(com.netlet.marketplace.core.AppLockAnswer.CANCELLED)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.netlet.marketplace.ui.account.LocalLockAsker provides phone) { NetLetApp(app, "profile-details") }
+        }
+        val title = app.t("android.appLock.title")
+        compose.waitUntilAtLeastOneExists(hasText(title), timeoutMillis = 20_000)
+        swipeUntilNearTop(title)
+        val switch = hasContentDescription(title) and androidx.compose.ui.test.isToggleable()
+        compose.onAllNodes(switch)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { phone.asked == 1 }
+        compose.waitForIdle()
+        assertFalse("a closed prompt leaves it off", app.lock.enabled)
+        compose.onAllNodes(switch)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { app.lock.enabled }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ios.appLock.askAgain")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("ios.appLock.fifteenMinutes"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(com.netlet.marketplace.core.AppLockDelay.FIFTEEN_MINUTES, app.lock.delay)
+        assertFalse("turning it on does not lock the app at once", app.lock.locked)
+        swipeUntilNearTop(app.t("ios.appLock.askAgain"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/189-app-lock-row-${language.code}.png")
+    }
+
+    @Test fun appLockRowEn() = appLockRow(Language.EN)
+
+    @Test fun appLockRowAr() = appLockRow(Language.AR)
 
     /**
      * The first launch's tutorial: Skip on its first page puts it away for

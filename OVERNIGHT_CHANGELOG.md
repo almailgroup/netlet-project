@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 295 — Android: open NetLet with a fingerprint or a face
+
+- **An Android phone can keep NetLet locked until it recognises its owner**,
+  as an iPhone can with Face ID. "Open NetLet with your fingerprint or face"
+  is a switch at the foot of the fingerprint card on "Your profile"; it turns
+  on only once the phone has said yes.
+- **While it is on, NetLet opens on its own lock screen** — the navy, the
+  logo, "NetLet is locked" and Unlock — and asks once by itself. Closing the
+  prompt keeps it locked; Unlock asks again.
+- **"When to ask again"**: every time, after a minute, 15 minutes or an hour
+  away. The phone's own PIN, pattern or password always works too, so nobody
+  is shut out by a finger the phone misses.
+- From Android 13 the recent apps show no picture of NetLet while the lock is
+  on. Signing out turns the lock off.
+- A test caught that the phone's PIN screen, on Android 9 and 10, could make
+  the lock ask a second time straight after the shopper closed it. Fixed, and
+  the test fails without the fix. Not yet seen on a phone.
+
 ### 294 — Android: sign in with a fingerprint or a face
 
 - **An Android phone can sign in with a fingerprint or a face**, as an

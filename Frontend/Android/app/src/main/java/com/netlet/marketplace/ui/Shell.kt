@@ -351,6 +351,9 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             if (app.tutorialShowing) com.netlet.marketplace.ui.tutorial.AppTutorial(go)
             // "Sign in faster with your fingerprint or face?", once per address, after signing in some other way.
             app.biometricOffer?.let { com.netlet.marketplace.ui.account.BiometricOfferSheet(it) }
+            // Opening NetLet with a fingerprint or a face: the lock screen, a window of its own over everything.
+            if (app.lock.locked) com.netlet.marketplace.ui.account.AppLockScreen()
+            com.netlet.marketplace.ui.account.HideFromRecents(app.lock.enabled)
         } }
     }
 }

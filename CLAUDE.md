@@ -16894,6 +16894,37 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**An Android phone can open NetLet with a fingerprint, a face or its own
+screen lock, as an iPhone can with Face ID** (`core/AppLock.kt`,
+`ui/account/AppLockViews.kt`; the iPhone's `AppLock.swift`). The
+fingerprint card on "Your profile" ends, under a line, with "Open NetLet with
+your fingerprint or face" (`AppLockRow`), which turns on only once the phone
+has said yes, and while it is on, "When to ask again": every time, after a
+minute, 15 minutes or an hour (`AppLockDelay`, the iPhone's keys
+`netlet.appLock` and `netlet.appLockDelay`; `AppLockRule`, a clock moved
+backwards counting as long enough). It is a card of its own where signing in
+with a fingerprint is not offered (the server not ready, a phone with no
+fingerprint), since a PIN alone opens it. **The phone's PIN, pattern or
+password always works too** (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL`, nothing
+being signed; AndroidX refuses strong biometrics beside the screen lock on
+Android 9 and 10), so a finger the phone misses never shuts anybody out, and
+a phone that can no longer ask at all turns the lock off. While it is on,
+NetLet opens on its lock screen (`AppLockScreen`: a full-screen window of its
+own over every sheet and dialog, the launch's navy, the logo, "NetLet is
+locked" and Unlock; Back puts NetLet away), asks once by itself as it comes
+in front, and after a closed prompt only from the button. `MainActivity`
+counts the time away (`onStop`, never for a turn of the phone; `onStart`).
+**A prompt that sends NetLet to the background is not leaving**
+(`AppLockModel.left` while `asking`): the PIN screen on Android 9 and 10 is an
+activity of its own, and if its answer landed before NetLet was back in front,
+the arrival asked again at once — `AppLockTest` fails without the guard. From
+Android 13 the recent apps show no picture of NetLet while it is on
+(`HideFromRecents`, `setRecentsScreenshotEnabled`). It is the phone's alone,
+apart from signing in with a fingerprint, and **signing out turns it off**
+(`SessionModel`'s `afterSignOut`, `AppLockSessionTest`). The screen tests hand
+over a stand-in (`LocalLockAsker`, `StandInLock`). Not yet seen on a phone
+from this sandbox.
+
 **An Android phone signs in with a fingerprint or a face, as an iPhone does
 with Face ID** (`core/Biometrics.kt`, `ui/account/BiometricPrompt.kt` and
 `BiometricViews.kt`; the iPhone's `FaceIDModel`, `FaceIDOfferSheet` and

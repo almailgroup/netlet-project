@@ -20,6 +20,18 @@ class MainActivity : FragmentActivity() {
         setContent { NetLetApp(app) }
     }
 
+    /** Back in front: the lock counts the time away and locks NetLet again if it was long enough. */
+    override fun onStart() {
+        super.onStart()
+        (application as NetLetApplication).model.lock.returned()
+    }
+
+    /** Gone to the background: the lock's clock starts. A turn of the phone is not leaving. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) (application as NetLetApplication).model.lock.left()
+    }
+
     /** A link opened while the app is already running. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

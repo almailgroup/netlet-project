@@ -21,6 +21,8 @@ class SessionModel(
     private val reminders: RemindersModel,
     /** Whether checkout is on screen: a sign-in there keeps the account's own lines out of that order. */
     private val atCheckout: () -> Boolean = { false },
+    /** What a sign-out ends on this phone: the app lock, so the next person is not held behind somebody else's. */
+    private val afterSignOut: () -> Unit = {},
     /** What waits on a sign-in: a guest's Notify me. */
     private val afterSignIn: suspend () -> Unit = {},
 ) {
@@ -73,5 +75,6 @@ class SessionModel(
         saved.signedOut()
         reminders.signedOut()
         state = State.SignedOut
+        afterSignOut()
     }
 }

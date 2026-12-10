@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -117,9 +118,15 @@ fun BiometricCard(email: String) {
         }
     }
     LaunchedEffect(email) { load() }
+    val lockAsker = rememberLockAsker()
+    val lockOffered = app.lock.enabled || lockAsker.canAsk()
     val list = keys ?: return
     val state = app.biometrics.state
-    if (!list.ready || state == BiometricState.NONE) return
+    if (!list.ready || state == BiometricState.NONE) {
+        // Signing in with a fingerprint is not offered here (the server is not ready, or the phone has none), but opening NetLet with the phone's own lock still is.
+        if (lockOffered) Column(Card) { AppLockRow() }
+        return
+    }
     val enrolled = state == BiometricState.READY
     val on = revision >= 0 && app.biometrics.isOn(email)
     val thisPhone = app.biometrics.storedId(email)
@@ -206,6 +213,10 @@ fun BiometricCard(email: String) {
                     }
                 }
             }
+        }
+        if (lockOffered) {
+            HorizontalDivider(color = Brand.cardLine)
+            AppLockRow()
         }
     }
     removing?.let { key ->
