@@ -2203,6 +2203,7 @@ export const laterEn = {
   "ios.documents.fromPhotos": "Choose a photo",
   "ios.tooLong": "That is too long. Keep it under {max} characters.",
   "ios.voice.privacy": "Apple's speech recognition turns what you say into text; NetLet gets only the words.",
+  "android.voice.privacy": "Your phone's speech service turns what you say into text — on most Android phones that is Google's. NetLet gets only the words.",
   "ios.voice.denied": "NetLet cannot use the microphone. Allow it in Settings, under NetLet, or type instead.",
   "ios.voice.unsupported": "This phone cannot listen in this language. Type instead.",
 
@@ -4545,6 +4546,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "ios.documents.fromPhotos": "اختر صورة",
   "ios.tooLong": "النص طويل جداً. اجعله أقل من {max} حرف.",
   "ios.voice.privacy": "يحوّل التعرّف على الكلام من أبل ما تقوله إلى نص، ولا يصل إلى نت‑لت إلا الكلمات.",
+  "android.voice.privacy": "خدمة الكلام في هاتفك هي التي تحوّل كلامك إلى نص — وهي خدمة جوجل في معظم هواتف أندرويد. لا يصل إلى نت‑لت سوى الكلمات.",
   "ios.voice.denied": "لا يستطيع نت‑لت استخدام الميكروفون. اسمح به من الإعدادات ضمن نت‑لت، أو اكتب بدلاً من ذلك.",
   "ios.voice.unsupported": "لا يستطيع هذا الهاتف الاستماع بهذه اللغة. اكتب بدلاً من ذلك.",
 

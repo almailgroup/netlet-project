@@ -42,6 +42,55 @@ fun BinGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(
     drawPath(path, tint, style = line())
 }
 
+/** A microphone: searching by voice. */
+@Composable
+fun MicGlyph(size: Dp = 18.dp, tint: Color = Brand.muted) = Canvas(Modifier.size(size)) {
+    val path = Path().apply {
+        moveTo(u(12f), u(2.5f))
+        cubicTo(u(10.3f), u(2.5f), u(9f), u(3.8f), u(9f), u(5.5f))
+        lineTo(u(9f), u(11.5f))
+        cubicTo(u(9f), u(13.2f), u(10.3f), u(14.5f), u(12f), u(14.5f))
+        cubicTo(u(13.7f), u(14.5f), u(15f), u(13.2f), u(15f), u(11.5f))
+        lineTo(u(15f), u(5.5f))
+        cubicTo(u(15f), u(3.8f), u(13.7f), u(2.5f), u(12f), u(2.5f))
+        close()
+        moveTo(u(5.5f), u(10.5f))
+        cubicTo(u(5.5f), u(14.1f), u(8.4f), u(17.5f), u(12f), u(17.5f))
+        cubicTo(u(15.6f), u(17.5f), u(18.5f), u(14.1f), u(18.5f), u(10.5f))
+        moveTo(u(12f), u(17.5f)); lineTo(u(12f), u(21.5f))
+    }
+    drawPath(path, tint, style = line())
+}
+
+/** A camera: searching by a photo. */
+@Composable
+fun CameraGlyph(size: Dp = 18.dp, tint: Color = Brand.muted) = Canvas(Modifier.size(size)) {
+    val path = Path().apply {
+        moveTo(u(3f), u(8.5f))
+        cubicTo(u(3f), u(7.4f), u(3.9f), u(6.5f), u(5f), u(6.5f))
+        lineTo(u(7.5f), u(6.5f)); lineTo(u(9.2f), u(4f)); lineTo(u(14.8f), u(4f)); lineTo(u(16.5f), u(6.5f))
+        lineTo(u(19f), u(6.5f))
+        cubicTo(u(20.1f), u(6.5f), u(21f), u(7.4f), u(21f), u(8.5f))
+        lineTo(u(21f), u(18f))
+        cubicTo(u(21f), u(19.1f), u(20.1f), u(20f), u(19f), u(20f))
+        lineTo(u(5f), u(20f))
+        cubicTo(u(3.9f), u(20f), u(3f), u(19.1f), u(3f), u(18f))
+        close()
+    }
+    drawPath(path, tint, style = line())
+    drawCircle(tint, radius = u(3.5f), center = Offset(u(12f), u(13f)), style = line())
+}
+
+/** A cross: emptying the search field. */
+@Composable
+fun CrossGlyph(size: Dp = 16.dp, tint: Color = Brand.muted) = Canvas(Modifier.size(size)) {
+    val path = Path().apply {
+        moveTo(u(6f), u(6f)); lineTo(u(18f), u(18f))
+        moveTo(u(18f), u(6f)); lineTo(u(6f), u(18f))
+    }
+    drawPath(path, tint, style = line())
+}
+
 /** A map pin: where the order goes. */
 @Composable
 fun PinGlyph(size: Dp = 18.dp, tint: Color = Brand.accentInk) = Canvas(Modifier.size(size)) {

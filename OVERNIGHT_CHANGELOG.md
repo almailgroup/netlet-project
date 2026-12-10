@@ -2281,6 +2281,32 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 292 — Android: search by voice and by a photo
+
+- **Android's search field has a microphone and a camera, as the website's
+  and the iPhone's do.** While the field is empty, the microphone asks the
+  phone's own speech recogniser (in Arabic or English, as the page is) and
+  the camera opens "Search by photo"; once there are words, a cross empties
+  the field. Each is drawn only where it works: the microphone where the
+  phone has a recogniser and voice search is on, the camera only while
+  NetLet AI can read a photo.
+- **Nothing is searched by itself.** What was heard goes into the field,
+  with a line under it: read it back before searching, and that the phone's
+  speech service (Google's on most Android phones) turns the sound into
+  text and NetLet gets only the words. Hearing nothing says so.
+- **A photo is shown back before it is sent.** Take one or choose one from
+  the phone's own pickers (the app holds no photo library permission), see
+  it with the line saying it goes, shrunk, to Google's Gemini and is not
+  kept, and only "Search with this photo" sends it. The words it is read as
+  go into the field, the same as speech.
+- **A start-up fault found on the way, fixed.** The app asks whether a
+  photo can be read as it starts, and an answer that came back before the
+  start-up had finished was written to a setting not yet made: it was lost,
+  and the camera was never offered. A test now answers at once and failed
+  on the old code.
+- One new sentence in both languages, the Android wording of where the
+  sound goes; the iPhone and the website keep theirs.
+
 ### 291 — Android: Buy now, and a card's preview
 
 - **Buy now on Android buys that item alone, as on the website and the

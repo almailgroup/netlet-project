@@ -110,6 +110,8 @@ data class AccountPlace(val id: String, val label: String, val within: String? =
 data class SharedRules(
     val account: AccountRules = AccountRules(),
     val maxLineQuantity: Int = 99,
+    /** `RETURN_WINDOW_DAYS`, the default an administrator's setting starts from (`commerce.policy` says the setting). */
+    val returnWindowDays: Int = 14,
     /** `MIN_PASSWORD_LENGTH` and `COMMON_PASSWORDS`, the password floor's own (`Shared/auth/passwordStrength.ts`). */
     val minPasswordLength: Int = 8,
     val commonPasswords: List<String> = emptyList(),
@@ -137,6 +139,10 @@ data class AiRules(
     val maxBriefDescription: Int = 1500,
     val maxSpecRows: Int = 24,
     val maxSuggestions: Int = 4,
+    /** A photo for search is shrunk to this longest edge (`PHOTO_MAX_EDGE`)... */
+    val photoMaxEdge: Int = 768,
+    /** ...and sent as a data URL of at most this many characters (`MAX_PHOTO_CHARS`). */
+    val maxPhotoChars: Int = 240_000,
     /** The two questions a department's shoppers ask first, as message keys. */
     val departmentQuestions: Map<String, List<String>> = emptyMap(),
 )

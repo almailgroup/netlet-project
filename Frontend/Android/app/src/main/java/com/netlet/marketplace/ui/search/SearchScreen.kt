@@ -43,7 +43,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +60,10 @@ import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.SearchGlyph
 import com.netlet.marketplace.ui.shopFootRoom
+import com.netlet.marketplace.ui.components.CameraGlyph
+import com.netlet.marketplace.ui.components.CrossGlyph
 import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.MicGlyph
 import com.netlet.marketplace.ui.components.ProductCard
 import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.ui.components.RemotePhoto
@@ -86,6 +91,13 @@ fun SearchScreen(go: Go, start: String?) {
     var recent by remember { mutableStateOf(RecentSearches.read(context)) }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
+    val phone = phoneListener()
+    val listener = (LocalListener.current ?: phone).takeIf { app.isOn("voiceSearch") }
+    val photo = app.photoReadable && app.isOn("photoSearch")
+    var photoOpen by remember { mutableStateOf(false) }
+    // What the microphone last said: "heard" (the words are in the field to
+    // be read and changed) or "nothing"; typing puts it away.
+    var voiceSaid by remember { mutableStateOf<String?>(null) }
 
     fun submit(term: String) {
         val clean = term.trim()
@@ -131,7 +143,7 @@ fun SearchScreen(go: Go, start: String?) {
                     }
                     BasicTextField(
                         value = text,
-                        onValueChange = { text = it; if (submitted != null && it != submitted) submitted = null },
+                        onValueChange = { text = it; voiceSaid = null; if (submitted != null && it != submitted) submitted = null },
                         singleLine = true,
                         textStyle = inter(15.sp, 400, Brand.ink),
                         cursorBrush = SolidColor(Brand.navy),
@@ -140,12 +152,53 @@ fun SearchScreen(go: Go, start: String?) {
                         modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = app.t("header.searchAria") },
                     )
                 }
+                if (text.isEmpty()) {
+                    if (listener != null) {
+                        FieldControl(app.t("search.voice"), onClick = {
+                            listener.listen(if (app.language.code == "ar") "ar-KW" else "en-US", app.t("search.voiceTitle")) { heard ->
+                                if (heard.isNullOrBlank()) voiceSaid = "nothing"
+                                else {
+                                    text = heard
+                                    submitted = null
+                                    voiceSaid = "heard"
+                                    focus.requestFocus()
+                                }
+                            }
+                        }) { MicGlyph(20.dp) }
+                    }
+                    if (photo) {
+                        FieldControl(app.t("search.photo"), onClick = { keyboard?.hide(); photoOpen = true }) { CameraGlyph(20.dp, Brand.muted) }
+                    }
+                } else {
+                    FieldControl(app.t("header.searchClear"), onClick = {
+                        text = ""
+                        submitted = null
+                        voiceSaid = null
+                        focus.requestFocus()
+                    }) { CrossGlyph(16.dp, Brand.muted) }
+                }
+                Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(24.dp).background(Brand.line))
                 Box(
                     Modifier.size(36.dp).clip(CircleShape).background(Brand.navy).clickable { submit(text) }
                         .semantics { contentDescription = app.t("header.searchSubmit") },
                     contentAlignment = Alignment.Center,
                 ) { SearchGlyph(androidx.compose.ui.graphics.Color.White) }
             }
+        }
+        voiceSaid?.let { said ->
+            Text(
+                if (said == "heard") app.t("search.voiceConfirmNote") + " " + app.t("android.voice.privacy")
+                else app.t("search.voiceNothing") + ". " + app.t("search.voiceNothingNote"),
+                style = inter(12.sp, 400, if (said == "heard") Brand.body else Brand.danger),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 6.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (photoOpen) {
+            PhotoSearchSheet(
+                onWords = { words -> text = words; submitted = null; voiceSaid = null; focus.requestFocus() },
+                onClose = { photoOpen = false },
+            )
         }
         val current = submitted
         when {

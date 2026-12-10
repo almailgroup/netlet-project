@@ -16894,6 +16894,34 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Search by voice and by a photo are on Android too** (`ui/search/SearchModes.kt`;
+the iPhone's `Dictation` and `PhotoSearchSheet`). While the search field is
+empty it carries a microphone, drawn only where the phone has a recogniser
+(`canListen`, which needs the manifest's `queries` for
+`RECOGNIZE_SPEECH` from Android 11) and `voiceSearch` is on, and a camera,
+drawn only while `search.photoAvailable` says a model can read a photo
+(`AppModel.photoReadable`) and `photoSearch` is on; once there are words, a
+cross empties it (`header.searchClear`). **The microphone is the phone's own
+recogniser** (`RecognizerIntent`, in `ar-KW` or `en-US` as the page is), and
+what it heard is written into the field and never searched by itself, with
+a line under it saying to read it back and where the sound went
+(`android.voice.privacy`: the phone's speech service, Google's on most
+Android phones); nothing heard says so. **The photo is the website's
+flow**: taken (the camera permission asked on the press) or chosen (the
+phone's own picker, so no library permission), shown back with where it
+goes (`search.photoConsent`), and sent only on "Search with this photo",
+shrunk on the phone to `ai.photoMaxEdge` and under `maxPhotoChars` as a
+data URL (`PhotoPrep.searchDataUrl`); its words go into the field, and
+`unavailable`, nothing found and a refusal are each said in the sheet. A
+test stands in a recogniser (`LocalListener`) and a picture
+(`LocalPhotoPick`), none running on the JVM. **A state the app model's
+start-up writes is declared above `init`**: Kotlin sets properties in the
+order they are written, and the model's scope runs on the main thread at
+once, so an answer that came before the constructor ended wrote a property
+still null — the write threw and the declaration then set it back to false
+(`AppModelStartTest`, which answers on the spot and failed on the old
+order).
+
 **Buy now and a card's preview are on Android, as on the iPhone**
 (`model/CartChoice.kt`, `app/CartModel.kt`, `ui/product/PurchasePair.kt`,
 `ui/product/QuickView.kt`). **Buy now buys its own line and not the rest of

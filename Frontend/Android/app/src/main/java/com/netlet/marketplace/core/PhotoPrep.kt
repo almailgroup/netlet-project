@@ -63,6 +63,41 @@ object PhotoPrep {
         return width to (width / aspect).roundToInt()
     }
 
+    /**
+     * A photo for search, as the data URL `search.photo` takes
+     * (`acceptablePhoto`): turned the way the camera held it, shrunk to
+     * [maxEdge] on its long side, a JPEG stepped down in quality until the
+     * URL is under [maxChars] (the iPhone's `PhotoShrinker`). Null when it
+     * cannot be read or will not fit.
+     */
+    fun searchDataUrl(bytes: ByteArray, maxEdge: Int, maxChars: Int): String? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxEdge * 2) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        return searchDataUrl(decoded, maxEdge, maxChars, orientation(bytes))
+    }
+
+    /** The same from a picture already decoded — the camera's preview. */
+    fun searchDataUrl(picture: Bitmap, maxEdge: Int, maxChars: Int, turn: Float? = null): String? {
+        val long = max(picture.width, picture.height)
+        val scale = if (long > maxEdge) maxEdge.toFloat() / long else 1f
+        val matrix = Matrix().apply {
+            if (scale < 1f) postScale(scale, scale)
+            turn?.let { postRotate(it) }
+        }
+        val shaped = if (matrix.isIdentity) picture else Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, matrix, true)
+        for (quality in listOf(80, 65, 50, 35)) {
+            val out = ByteArrayOutputStream()
+            shaped.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            val url = "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            if (url.length <= maxChars) return url
+        }
+        return null
+    }
+
     fun jpeg(bytes: ByteArray, rules: MediaRules = MediaRules()): ByteArray {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

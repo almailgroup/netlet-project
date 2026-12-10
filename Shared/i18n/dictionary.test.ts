@@ -183,9 +183,10 @@ describe("dictionary hygiene", () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
         // The dictionary defines the keys; it cannot also be what justifies them.
-        // The iOS app's Swift asks for keys too (`l.t("cart.title")`), and the
-        // JSON copy it reads is left out for the dictionary's own reason.
-        else if (/\.(tsx?|swift)$/.test(entry.name) && !/i18n\/(dictionary|portalMessages|laterMessages)\.ts$/.test(full)) {
+        // The iOS app's Swift asks for keys too (`l.t("cart.title")`), and so
+        // does the Android app's Kotlin (`app.t("cart.title")`); the JSON copy
+        // both read is left out for the dictionary's own reason.
+        else if (/\.(tsx?|swift|kt)$/.test(entry.name) && !/i18n\/(dictionary|portalMessages|laterMessages)\.ts$/.test(full)) {
           sources.push(readFileSync(full, "utf-8"));
         }
       }

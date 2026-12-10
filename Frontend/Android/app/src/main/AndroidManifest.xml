@@ -10,6 +10,17 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
+    <!-- Search by voice asks the phone's own recogniser; from Android 11 an app
+         sees only the apps it names here, so without this the microphone is never drawn. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
         android:name=".NetLetApplication"
         android:allowBackup="false"

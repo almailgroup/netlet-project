@@ -3432,6 +3432,62 @@ class ShopScreensTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("The shopper's QR").fetchSemanticsNodes().isEmpty() }
     }
 
+    /**
+     * Searching by voice and by a photo. No recogniser and no camera run on
+     * the JVM, so a stand-in hears nothing and then "a small coffee grinder",
+     * and a stand-in picture is chosen: what is heard goes into the field to
+     * be read and is never searched by itself, the privacy line says where the
+     * sound went, clear brings the microphone and the camera back, and the
+     * photo's words go into the field the same way.
+     */
+    private fun voiceAndPhotoSearch(language: Language) {
+        val app = model(language, variant = "phototest")
+        var asked = 0
+        val heard = mutableListOf<String>()
+        val listener = com.netlet.marketplace.ui.search.Listener { spoken, _, answer ->
+            heard += spoken
+            asked += 1
+            answer(if (asked == 1) null else "a small coffee grinder")
+        }
+        val picture = android.graphics.Bitmap.createBitmap(900, 700, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(120, 80, 40)) }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.netlet.marketplace.ui.search.LocalListener provides listener,
+                com.netlet.marketplace.ui.search.LocalPhotoPick provides { picture },
+            ) { NetLetApp(app, "search") }
+        }
+        val mic = hasContentDescription(app.t("search.voice"))
+        val camera = hasContentDescription(app.t("search.photo"))
+        compose.waitUntilAtLeastOneExists(camera, timeoutMillis = 20_000)
+        compose.onAllNodes(mic)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("search.voiceNothing"), substring = true), timeoutMillis = 10_000)
+        compose.onAllNodes(mic)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("android.voice.privacy"), substring = true), timeoutMillis = 10_000)
+        compose.onAllNodesWithText("a small coffee grinder")[0].assertExists()
+        assertEquals(listOf(if (language == Language.AR) "ar-KW" else "en-US"), heard.distinct())
+        // Heard words are read before anything is searched: no results yet, and the microphone gives way to clear.
+        assertEquals(0, compose.onAllNodes(mic).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(app.t("browse.countOne"), substring = true).fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/181-voice-heard-${language.code}.png")
+        compose.onAllNodes(hasContentDescription(app.t("header.searchClear")))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(mic, timeoutMillis = 10_000)
+        compose.onAllNodes(camera)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("search.photoChoose")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("search.photoChoose"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("search.photoUse")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("search.photoConsent"))[0].assertExists()
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/182-photo-search-${language.code}.png")
+        compose.onAllNodesWithText(app.t("search.photoUse"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("search.photoUse")).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntilAtLeastOneExists(hasText("coffee grinder"), timeoutMillis = 10_000)
+    }
+
+    @Test fun voiceAndPhotoSearchEn() = voiceAndPhotoSearch(Language.EN)
+
+    @Test fun voiceAndPhotoSearchAr() = voiceAndPhotoSearch(Language.AR)
+
     @Test fun scanAtTheDoorEn() = scanAtTheDoor(Language.EN)
 
     @Test fun scanAtTheDoorAr() = scanAtTheDoor(Language.AR)
