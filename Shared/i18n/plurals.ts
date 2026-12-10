@@ -45,6 +45,15 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
     en: { one: "1 item chosen" },
     ar: { one: "تم اختيار منتج واحد", two: "تم اختيار منتجين", many: "تم اختيار {count} منتجاً", other: "تم اختيار {count} منتج" },
   },
+  /* ------------------------------------------------ following the driver --- */
+  "tracking.updated": {
+    param: "minutes",
+    ar: { one: "حُدّث الموقع قبل دقيقة", two: "حُدّث الموقع قبل دقيقتين", few: "حُدّث الموقع قبل {minutes} دقائق" },
+  },
+  "tracking.band": {
+    param: "high",
+    ar: { few: "على بُعد {low} إلى {high} دقائق تقريباً" },
+  },
   "track.parcelCount": {
     param: "count",
     en: { one: "1 parcel" },

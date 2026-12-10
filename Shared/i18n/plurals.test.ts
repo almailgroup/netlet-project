@@ -22,6 +22,17 @@ describe("Arabic counts", () => {
     expect(say(103)).toBe("103 منتجات");
   });
 
+  it("counts a driver's minutes in their own form", () => {
+    /* "قبل 4 دقيقة" on every app's tracking card until these were added. */
+    expect(translate("ar", "tracking.updated", { minutes: 1 })).toBe("حُدّث الموقع قبل دقيقة");
+    expect(translate("ar", "tracking.updated", { minutes: 2 })).toBe("حُدّث الموقع قبل دقيقتين");
+    expect(translate("ar", "tracking.updated", { minutes: 4 })).toBe("حُدّث الموقع قبل 4 دقائق");
+    expect(translate("ar", "tracking.updated", { minutes: 12 })).toBe("حُدّث الموقع قبل 12 دقيقة");
+    expect(translate("ar", "tracking.band", { low: 5, high: 10 })).toBe("على بُعد 5 إلى 10 دقائق تقريباً");
+    expect(translate("ar", "tracking.band", { low: 15, high: 20 })).toBe("على بُعد 15 إلى 20 دقيقة تقريباً");
+    expect(translate("en", "tracking.updated", { minutes: 4 })).toBe("Location updated 4 min ago");
+  });
+
   it("takes a number passed as text", () => {
     expect(translate("ar", "returns.openUntil", { date: "١ نوفمبر", days: "3" })).toContain("بقي 3 أيام");
     expect(translate("ar", "returns.openUntil", { date: "١ نوفمبر", days: "0" })).toContain("اليوم آخر يوم");

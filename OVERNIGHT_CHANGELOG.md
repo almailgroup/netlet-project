@@ -2281,6 +2281,17 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 290 — The driver's minutes counted properly in Arabic (all three apps)
+
+- **"Updated 4 minutes ago" and "4 to 6 minutes away" now use the right
+  Arabic plural.** They read "قبل 4 دقيقة" and "4 إلى 6 دقيقة", the
+  singular after every number. Each now takes the form its number needs
+  (one minute, two minutes, three to ten minutes), on the website, the
+  iPhone and Android, which all read the same shared words.
+- A test now checks the form for each count; it failed on the old words.
+- The two sentences moved to the dictionary every first download carries,
+  where every counted sentence has to live. That adds a few dozen bytes.
+
 ### 289 — Android: follow the driver live
 
 - **An order on its way shows where the driver is, as on the iPhone.**
