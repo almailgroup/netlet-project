@@ -287,9 +287,70 @@ class ShopScreensTest {
 
     @Test fun signInAr() = shoot("09-sign-in", Language.AR, "profile", "auth.welcome")
 
-    @Test fun accountEn() = shoot("10-account", Language.EN, "profile", "account.myOrders", variant = "shopper", waitText = { it.t("notices.unread", "count" to 2) })
+    @Test fun accountEn() = shoot("10-account", Language.EN, "profile", "account.myOrders", variant = "shopper", waitText = { "+965 5500 1122" })
 
-    @Test fun accountAr() = shoot("10-account", Language.AR, "profile", "account.myOrders", variant = "shopper", waitText = { it.t("notices.unread", "count" to 2) })
+    @Test fun accountAr() = shoot("10-account", Language.AR, "profile", "account.myOrders", variant = "shopper", waitText = { "+965 5500 1122" })
+
+    /**
+     * The account home is the iPhone's: the bell counts what is unread and opens
+     * the notices, the name's card opens Your profile, the four tiles open their
+     * pages, and Quick settings offers Kuwait alone, the rest of the Gulf coming.
+     */
+    private fun accountHome(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasText("+965 5500 1122", substring = true), timeoutMillis = 20_000)
+        // The bell says how many are unread to a screen reader, and opens the notices.
+        val bell = hasContentDescription(app.t("notices.menu"), substring = true)
+        compose.waitUntilAtLeastOneExists(bell and hasContentDescription(app.t("header.unreadCount", "count" to 2), substring = true), timeoutMillis = 20_000)
+        // The four tiles, the wallet's balance among them.
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("rewards.balance", "points" to "7,200"), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("account.myOrders"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("saved.andWishlists"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("frequent.section"))[0].assertExists()
+        // The country is Kuwait; the menu names the rest of the Gulf as coming and chooses none of them.
+        swipeUntilNearTop(app.t("quick.settingsTitle"))
+        compose.onNodeWithContentDescription(app.t("quick.country")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val coming = hasText(app.t("quick.comingSoon"), substring = true)
+        compose.waitUntilAtLeastOneExists(coming, timeoutMillis = 10_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/230-account-country-${language.code}.png")
+        compose.onAllNodes(coming)[0].assertIsNotEnabled()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitUntil(10_000) { compose.onAllNodes(coming).fetchSemanticsNodes().isEmpty() }
+        // The bell opens the notices.
+        swipeUntilNearTop(app.t("account.yourWay"))
+        compose.onAllNodes(bell)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("notices.title")), timeoutMillis = 20_000)
+    }
+
+    @Test fun accountHomeEn() = accountHome(Language.EN)
+
+    @Test fun accountHomeAr() = accountHome(Language.AR)
+
+    /** The name's card is one press to Your profile. */
+    @Test fun theProfileCardOpensYourProfile() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasText("+965 5500 1122", substring = true), timeoutMillis = 20_000)
+        compose.onNodeWithContentDescription(app.t("account.editDetails")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("profile.nameTitle")), timeoutMillis = 20_000)
+    }
+
+    /** Payment methods: the saved cards and a way to add one, coming, and never a card number kept. */
+    @Test fun paymentMethodsEn() = shoot("231-payment-methods", Language.EN, "payments", "payments.neverStored")
+
+    @Test fun paymentMethodsAr() = shoot("231-payment-methods", Language.AR, "payments", "payments.neverStored")
+
+    /** The account's Payment methods row opens the page. */
+    @Test fun theAccountOpensPaymentMethods() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("account.paymentMethods")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("account.paymentMethods"))
+        compose.onAllNodesWithText(app.t("account.paymentMethods"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.noCards")), timeoutMillis = 20_000)
+    }
 
     @Test fun ordersEn() = shoot("11-orders", Language.EN, "orders", "orders.track", variant = "shopper")
 

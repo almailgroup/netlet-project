@@ -16917,6 +16917,35 @@ and the iPhone's receipts joined them raw, so an Arabic receipt put the "+"
 at the far end too. The iPhone's opened order writes the number the same way
 (`AccountNaming.readable`).
 
+**Android's account page is the iPhone's** (`ui/account/AccountHomeViews.kt`,
+`AccountHome` in `AccountScreens.kt`; the iPhone's `AccountHome`,
+`profileCard`, `TileGrid`, `QuickSettingsCard` and `PaymentMethodsView`;
+`model/AccountTiles.kt`). "Your account" with the bell in its end corner
+(the unread counted on it, opening the notices — it was a row), the page's
+own search, the name's card one press to "Your profile" (the photo or the
+default avatar, the email, the phone the driver calls written as it is read
+out, or "Add a phone number", and a pencil), and four tiles two by two, each
+the height of the taller: My orders with what is on the way and the last
+four orders' photos, Saved items and wishlists (the hearts, Saved first),
+Frequently bought, and the Wallet's points with the coin (`AccountHomeData`,
+the five reads side by side, `AccountTiles.firstPhotos`, never the empty line
+over a read that failed). **A tile's "N on the way" wraps under its name**
+(`FlowRow`) rather than squeezing the name onto two lines, and **the bell's
+count sits in an unclipped wrapper**, the circle's clip having cut it off —
+both found in the first pictures. Then Quick settings — the country (Kuwait,
+its flag and its name in the page's language, the rest of `rules.json`'s
+`afterSales.countries` in its menu as coming and not choosable), the
+currency and the language — the membership card, Addresses with **Payment
+methods** under it (`payments`, `/account/payments`: the saved cards, none
+yet, "Add a payment method" drawn as coming, and that NetLet never stores a
+card number), price requests, Subscribe & Save and Auto purchase where there
+is one, Preferences with Browsing history, Help and information, the seller
+card, the affiliate card on navy, Sign out alone in red behind its question,
+and the copyright. The returns, notices and Help from NetLet rows left it, as
+they left the iPhone's (My orders' filter, the bell and the help centre).
+The icons are lucide's paths drawn from their SVG (`AccountGlyph`,
+`PathParser`), the arrows mirrored on the Arabic page.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the

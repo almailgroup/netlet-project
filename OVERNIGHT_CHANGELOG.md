@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 321 — Android: the account page as the iPhone's
+
+- The Profile tab, signed in, is drawn as the iPhone's: the bell with the
+  unread counted (opening the notices), the name's card opening "Your
+  profile", four tiles (My orders, Saved items and wishlists, Frequently
+  bought, the Wallet) with their photos and points, Quick settings (country,
+  currency, language), the membership card, then the rows in white cards with
+  outline icons, the affiliate card on navy, and Sign out alone in red.
+- **New page: Payment methods** (`/account/payments`), the saved cards and a
+  way to add one, as coming.
+- **Fixes found in the first pictures**: the bell's count was cut off by its
+  circle, and "10 on the way" squeezed "My orders" onto two lines; the count
+  now sits outside the clip and the badge wraps under the name.
+- Tests: `AccountTilesTest`, a payments link in `AppLinkTest`, and screen
+  tests for the page in both languages, the country menu, the bell, the name's
+  card and Payment methods (pictures 10, 230, 231).
+
 ### 320 — The receipt names who it goes to as it is said, on all three
 
 - **Fix**: the order receipt on the website and the iPhone joined the

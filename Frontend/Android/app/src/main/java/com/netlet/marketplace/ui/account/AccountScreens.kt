@@ -105,29 +105,31 @@ private fun AccountHome(go: Go) {
     val user = app.session.user ?: return
     var asking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // What the tiles and the profile card show, read as the page appears.
+    val data = remember(user.id) { AccountHomeData() }
+    LaunchedEffect(user.id, app.language) { data.load(app) }
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = TAB_BAR_ROOM),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(app.t("header.accountMenu"), style = inter(24.sp, 700, Brand.ink))
-        // The account searches itself: every place on it answering the words, never the shop's suggestions.
-        var term by rememberSaveable { mutableStateOf("") }
-        com.netlet.marketplace.ui.components.PageSearchField(term, { term = it }, app.t("search.inAccount"))
         var unread by remember { mutableStateOf(0) }
-        var supportUnread by remember { mutableStateOf(0) }
-        // Price requests is a row only for somebody who has one: for anybody else it opens an empty page.
+        // Price requests and Subscribe & Save are rows only for somebody who has one: for anybody else they open an empty page.
         var priceRequests by remember { mutableStateOf(0) }
         var standingOrders by remember { mutableStateOf(0) }
         // Auto purchase is a row while NetLet offers it, and for somebody who still has a plan after it stops.
         var autoPlans by remember { mutableStateOf(0) }
         LaunchedEffect(user.id) {
             unread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.unread) }.getOrDefault(0)
-            supportUnread = runCatching { app.client.call(com.netlet.marketplace.net.MoreAccountApi.supportUnread) }.getOrDefault(0)
             priceRequests = runCatching { app.client.call(com.netlet.marketplace.net.OffersApi.list).size }.getOrDefault(0)
             standingOrders = runCatching { app.client.call(com.netlet.marketplace.net.SubscriptionsApi.mine).size }.getOrDefault(0)
             if (!app.isOn("autoPurchase")) autoPlans = runCatching { app.client.call(com.netlet.marketplace.net.AutoPurchaseApi.mine).plans.size }.getOrDefault(0)
         }
+        // The page's name, and the notifications as a bell with what is unread counted on it.
+        AccountTop(unread) { go.notices() }
+        // The account searches itself: every place on it answering the words, never the shop's suggestions.
+        var term by rememberSaveable { mutableStateOf("") }
+        com.netlet.marketplace.ui.components.PageSearchField(term, { term = it }, app.t("search.inAccount"))
         if (app.reference.search.queryWords(term).isNotEmpty()) {
             AccountSearchResults(term, go, signOut = { asking = true }) { needs ->
                 when (needs) {
@@ -135,47 +137,59 @@ private fun AccountHome(go: Go) {
                     "subscriptions" -> standingOrders > 0
                     "auto-purchase" -> app.isOn("autoPurchase") || autoPlans > 0
                     "affiliate" -> app.memberCode?.joined == true || app.isOn("affiliates")
-                    "frequent" -> true
+                    "frequent", "haptics" -> true
                     else -> false
                 }
             }
             return@Column
         }
-        Row(Panel.clickable { go.profileDetails() }, verticalAlignment = Alignment.CenterVertically) {
-            // The photo, or the default avatar — never the initials, on the owner's word.
-            ProfileAvatar(56.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                user.name?.let { Text(it, style = inter(18.sp, 700, Brand.ink)) }
-                (user.email ?: user.phone?.let(::displayNumber))?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
-            }
-        }
+        // The whole card is one press that opens "Your profile", on the owner's word.
+        ProfileCard(user, data.phone) { go.profileDetails() }
+        // Four tiles, two by two, every one the height of the taller beside it.
+        TilePair(
+            { modifier ->
+                PreviewTile(
+                    app.t("account.myOrders"), data.orderPhotos, "orders" in data.failed, app.t("orders.emptyTitle"),
+                    data.onTheWay.takeIf { it > 0 }?.let { app.t("header.onTheWay", "count" to it) }, modifier,
+                ) { go.orders() }
+            },
+            { modifier ->
+                PreviewTile(
+                    app.t("saved.andWishlists"), data.savedPhotos, "saved" in data.failed || (app.saved.unread && data.savedPhotos.isNullOrEmpty()),
+                    app.t("saved.emptyTitle"), null, modifier,
+                ) { go.saved() }
+            },
+        )
+        TilePair(
+            { modifier -> PreviewTile(app.t("frequent.section"), data.frequentPhotos, "frequent" in data.failed, app.t("frequent.emptyTitle"), null, modifier) { go.frequent() } },
+            { modifier -> WalletTile(data.points, modifier) { go.wallet() } },
+        )
+        // Country, currency and language on the page itself, on the owner's word.
+        QuickSettingsCard()
         MembershipCard(user.id)
-        Column(Panel) {
-            AccountRow(app.t("account.myOrders")) { go.orders() }
-            AccountRow(app.t("orders.viewReturns")) { go.returns() }
-            AccountRow(app.t("saved.andWishlists"), count = app.saved.ids.size.takeIf { it > 0 }?.toString()) { go.saved() }
-            AccountRow(app.t("frequent.section")) { go.frequent() }
-            if (priceRequests > 0) AccountRow(app.t("offers.mine")) { go.priceRequests() }
-            if (standingOrders > 0) AccountRow(app.t("subscriptions.section")) { go.subscriptions() }
-            if (app.isOn("autoPurchase") || autoPlans > 0) AccountRow(app.t("auto.section")) { go.autoPurchases() }
-            AccountRow(app.t("account.wallet")) { go.wallet() }
-            AccountRow(app.t("notices.title"), count = unread.takeIf { it > 0 }?.let { app.t("notices.unread", "count" to it) }) { go.notices() }
-            AccountRow(app.t("address.book")) { go.addresses() }
-            AccountRow(app.t("support.section"), count = supportUnread.takeIf { it > 0 }?.let { app.t("support.newReply") }) { go.help() }
-            if (app.isOn("articles")) AccountRow(app.t("guides.title")) { go.guides() }
-            AccountRow(app.t("account.sectionPreferences")) { go.preferences() }
-            AccountRow(app.t("history.title")) { go.history() }
-            AccountRow(app.t("account.sectionProfile"), last = true) { go.profileDetails() }
-        }
+        // Only the rows somebody needs, in pairs the owner asked for: where it goes with how it is paid, and the settings with the history.
+        RowsCard(listOf(
+            { IconRow(AccountGlyph.Pin, app.t("address.book")) { go.addresses() } },
+            { IconRow(AccountGlyph.Card, app.t("account.paymentMethods")) { go.payments() } },
+        ))
+        RowsCard(buildList {
+            if (priceRequests > 0) add { IconRow(AccountGlyph.Tag, app.t("offers.mine")) { go.priceRequests() } }
+            if (standingOrders > 0) add { IconRow(AccountGlyph.Repeat, app.t("subscriptions.section")) { go.subscriptions() } }
+            if (app.isOn("autoPurchase") || autoPlans > 0) add { IconRow(AccountGlyph.CalendarClock, app.t("auto.section")) { go.autoPurchases() } }
+        })
+        RowsCard(listOf(
+            { IconRow(AccountGlyph.Sliders, app.t("account.sectionPreferences")) { go.preferences() } },
+            { IconRow(AccountGlyph.History, app.t("history.title")) { go.history() } },
+        ))
+        // What the footer carried: the help centre, the guides, the tutorial and the terms.
+        HelpAndInformation(go)
+        // The seller portal's door and the affiliate programme at the foot, on the owner's word.
         SellerCard(go)
         AffiliateCard(go)
-        LanguageCard()
-        CurrencyCard()
-        HelpAndInformation(go)
-        Row(Panel.clickable { asking = true }) {
-            Text(app.t("header.signOut"), style = inter(16.sp, 600, Brand.danger))
-        }
+        // Signing out is the page's last thing, a card of its own, and asks first.
+        RowsCard(listOf({ IconRow(AccountGlyph.SignOut, app.t("header.signOut"), ink = AccountInk.signOut, chevron = false) { asking = true } }))
+        // Who the shop is, under everything.
+        ShopCopyright()
     }
     if (asking) {
         AlertDialog(
@@ -199,20 +213,24 @@ private fun AffiliateCard(go: Go) {
     val app = LocalApp.current
     val joined = app.memberCode?.joined == true
     if (!joined && !app.isOn("affiliates")) return
+    // The iPhone's navy card: a megaphone, what the programme is, and Join or Open.
     Row(
-        Panel.clickable { go.affiliate() },
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brand.navyFill).clickable { go.affiliate() }
+            .semantics { role = androidx.compose.ui.semantics.Role.Button }.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PointsCoin(40.dp)
+        Box(Modifier.size(48.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+            AccountGlyphMark(AccountGlyph.Megaphone, 22.dp, androidx.compose.ui.graphics.Color(0xFFFFAB85))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(app.t("affiliate.section"), style = inter(16.sp, 700, Brand.ink))
-            Text(app.t(if (joined) "affiliate.promoMemberBody" else "affiliate.promoBody"), style = inter(13.sp, 400, Brand.body))
+            Text(app.t("affiliate.section"), style = inter(16.sp, 700, androidx.compose.ui.graphics.Color.White))
+            Text(app.t(if (joined) "affiliate.promoMemberBody" else "affiliate.promoBody"), style = inter(13.sp, 400, androidx.compose.ui.graphics.Color(0xFFD6DEEA)))
         }
         Text(
             app.t(if (joined) "affiliate.promoOpen" else "affiliate.promoJoin"),
-            style = inter(14.sp, 700, Brand.navy),
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.tint).padding(horizontal = 14.dp, vertical = 9.dp),
+            style = inter(13.sp, 700, Brand.deepNavy),
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }
@@ -275,8 +293,8 @@ private fun HelpAndInformation(go: Go) {
     Column(Panel) {
         Text(app.t("ios.account.moreTitle"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.padding(bottom = 4.dp).semantics { heading() })
         AccountRow(app.t("footer.helpCentre")) { go.helpCentre() }
+        if (app.isOn("articles")) AccountRow(app.t("guides.title")) { go.guides() }
         AccountRow(app.t("ios.tutorial.open")) { app.tutorialShowing = true }
-        AccountRow(app.t("footer.returns")) { go.returnsPolicy() }
         AccountRow(app.t("footer.terms")) { go.legal("terms") }
         AccountRow(app.t("footer.privacy"), last = true) { go.legal("privacy") }
     }
@@ -323,9 +341,9 @@ private fun AccountSearchResults(term: String, go: Go, signOut: () -> Unit, has:
         "password" to go::profileDetails, "about" to go::profileDetails, "photo" to go::profileDetails, "deleteAccount" to go::profileDetails,
         "addresses" to go::addresses, "offers" to go::priceRequests, "subscriptions" to go::subscriptions, "auto-purchase" to go::autoPurchases,
         "preferences" to go::preferences, "noticeSettings" to go::preferences, "history" to go::history, "help" to go::helpCentre,
-        "affiliate" to go::affiliate,
+        "affiliate" to go::affiliate, "cards" to go::payments, "storage" to go::preferences, "haptics" to go::preferences,
     )
-    val drawnInPlace = setOf("currency", "language", "selling", "signOut")
+    val drawnInPlace = setOf("country", "currency", "language", "selling", "signOut")
     val places = app.reference.rules.account.accountPlaces.filter { it.id in opens || it.id in drawnInPlace }
     val found = com.netlet.marketplace.model.AccountSearch.matching(app.reference.search, term, places, has) { key, language -> app.tIn(language, key) }
     val rows = found.filter { it.id in opens }
@@ -341,8 +359,7 @@ private fun AccountSearchResults(term: String, go: Go, signOut: () -> Unit, has:
             }
         }
     }
-    if (found.any { it.id == "language" }) LanguageCard()
-    if (found.any { it.id == "currency" }) CurrencyCard()
+    if (found.any { it.id in setOf("country", "currency", "language") }) QuickSettingsCard()
     if (found.any { it.id == "selling" }) SellerCard(go)
     if (found.any { it.id == "signOut" }) {
         Row(Panel.clickable(onClick = signOut)) {

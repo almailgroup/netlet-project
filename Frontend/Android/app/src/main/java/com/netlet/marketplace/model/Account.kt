@@ -578,7 +578,7 @@ data class ShopContact(
     /** Who runs the shop, the invoices' own issuer, when it is recorded. */
     val company: Company? = null,
 ) {
-    @Serializable data class Company(val name: String, val nameAr: String? = null)
+    @Serializable data class Company(val name: String, val nameAr: String? = null, val licence: String? = null)
 }
 
 /** Whether a line may be rated, and why not (`reviewEligibility` on an order line). */

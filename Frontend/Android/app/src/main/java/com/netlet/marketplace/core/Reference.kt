@@ -169,7 +169,17 @@ data class OrderWindows(
 )
 
 @Serializable
-data class AfterSalesRules(val warranty: WarrantyRules = WarrantyRules(), val help: HelpRules = HelpRules())
+data class AfterSalesRules(
+    val warranty: WarrantyRules = WarrantyRules(),
+    val help: HelpRules = HelpRules(),
+    /** The shop's own country, and the Gulf's named as coming (`Shared/commerce/country.ts`). */
+    val homeCountry: String = "KW",
+    val countries: List<CountryRule> = listOf(CountryRule("KW", true)),
+)
+
+/** A country NetLet names: only the shop's own can be chosen today. */
+@Serializable
+data class CountryRule(val code: String, val open: Boolean = false)
 
 /** The help centre's issues, in their order, and those that are about one item (`HELP_ISSUES`, `ITEM_ISSUES`). */
 @Serializable

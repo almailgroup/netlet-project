@@ -87,6 +87,10 @@ class AppLinkTest {
         assertEquals(AppLink.VerifyInvoice("INV-2026-000001", "AB12"), parse("/invoices/verify/INV-2026-000001?code=AB12"))
     }
 
+    @Test fun paymentMethods() {
+        assertEquals(AppLink.Payments, parse("/account/payments"))
+    }
+
     @Test fun aLinkTheAppHasNoPageForGoesNowhere() {
         assertNull(parse("/stores/acme/reviews"))
         assertNull(parse("/account/unknown"))

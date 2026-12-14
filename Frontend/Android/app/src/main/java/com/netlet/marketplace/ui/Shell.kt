@@ -125,6 +125,7 @@ class Go(private val nav: NavHostController) {
     fun profileDetails() = nav.navigate("profile-details")
     fun wishlist(id: Int) = nav.navigate("wishlist/$id")
     fun wallet() = nav.navigate("wallet")
+    fun payments() = nav.navigate("payments")
     fun returns() = nav.navigate("returns")
     fun help() = nav.navigate("help")
     fun helpCentre() = nav.navigate("help-centre")
@@ -179,6 +180,7 @@ class Go(private val nav: NavHostController) {
             com.netlet.marketplace.model.AppLink.Preferences -> preferences()
             com.netlet.marketplace.model.AppLink.History -> history()
             com.netlet.marketplace.model.AppLink.Wallet -> wallet()
+            com.netlet.marketplace.model.AppLink.Payments -> payments()
             com.netlet.marketplace.model.AppLink.Frequent -> frequent()
             com.netlet.marketplace.model.AppLink.PriceRequests -> priceRequests()
             com.netlet.marketplace.model.AppLink.Subscriptions -> subscriptions()
@@ -307,6 +309,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     com.netlet.marketplace.ui.account.WishlistScreen(go, entry.arguments?.getInt("id") ?: 0)
                 }
                 composable("wallet") { com.netlet.marketplace.ui.account.WalletScreen(go) }
+                composable("payments") { com.netlet.marketplace.ui.account.PaymentMethodsScreen(go) }
                 composable("returns") { com.netlet.marketplace.ui.account.ReturnsScreen(go) }
                 composable("help") { com.netlet.marketplace.ui.account.HelpScreen(go) }
                 composable("help-centre") { com.netlet.marketplace.ui.account.HelpCentreScreen(go) }

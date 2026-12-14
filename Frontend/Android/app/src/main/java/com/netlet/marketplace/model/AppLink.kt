@@ -29,6 +29,7 @@ sealed class AppLink {
     data object Preferences : AppLink()
     data object History : AppLink()
     data object Wallet : AppLink()
+    data object Payments : AppLink()
     data object Frequent : AppLink()
     data object PriceRequests : AppLink()
     data object Subscriptions : AppLink()
@@ -146,6 +147,7 @@ sealed class AppLink {
             "help" -> Help
             // NetLet points are the Wallet; a notice sent before still links to the old address.
             "wallet", "rewards" -> Wallet
+            "payments" -> Payments
             "affiliate" -> Affiliate
             "subscriptions" -> Subscriptions
             "auto-purchase" -> AutoPurchase
