@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.cart
 
+import com.netlet.marketplace.ui.account.displayNumber
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,7 +105,7 @@ internal fun DeliveryAddressCard(go: Go) {
                     Text(address.label, style = inter(15.sp, 700, Brand.navy))
                     val name = address.contactName?.trim()?.takeIf { it.isNotEmpty() } ?: user?.name?.trim()?.takeIf { it.isNotEmpty() }
                     val phone = (address.contactPhone ?: user?.phone)?.trim()?.takeIf { it.isNotEmpty() }
-                    val who = listOfNotNull(name?.let { "⁨$it⁩" }, phone?.let { "⁦$it⁩" }).joinToString(" · ")
+                    val who = listOfNotNull(name?.let { "⁨$it⁩" }, phone?.let { displayNumber(it).let { shown -> if (shown.startsWith("\u2066")) shown else "\u2066$shown\u2069" } }).joinToString(" · ")
                     if (who.isNotEmpty()) Text(who, style = inter(13.sp, 600, Brand.body))
                     val zone = app.kuwait.governorates.firstOrNull { it.id == address.governorate }?.label(app.language)
                     // The line is typed in either language: isolated, it keeps its own order beside the governorate's name.

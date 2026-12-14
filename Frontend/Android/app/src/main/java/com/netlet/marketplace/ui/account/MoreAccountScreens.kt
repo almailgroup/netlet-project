@@ -219,7 +219,7 @@ fun AddressBookScreen(go: Go) {
                         Text(address.label, style = inter(16.sp, 700, Brand.navy))
                         address.addressLine?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
                         address.governorate?.let { id -> app.kuwait.governorates.firstOrNull { it.id == id }?.let { Text(it.label(app.language), style = inter(14.sp, 400, Brand.body)) } }
-                        address.contactPhone?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+                        address.contactPhone?.takeIf { it.isNotBlank() }?.let { Text(displayNumber(it), style = inter(14.sp, 400, Brand.body)) }
                         Spacer(Modifier.height(6.dp))
                         OutlineButton(app.t("address.remove")) { removing = address }
                     }

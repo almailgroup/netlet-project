@@ -1810,6 +1810,21 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("receipt.failed")), timeoutMillis = 20_000)
     }
 
+    /**
+     * The opened order's delivery details write the shopper's number as it is
+     * read out; drawn raw, the Arabic page put its "+" at the far end.
+     */
+    private fun orderNumber(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "order/NL-20261019-GNVRV") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.subtotal")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("+965 5551 2345", substring = true), timeoutMillis = 10_000)
+    }
+
+    @Test fun orderNumberEn() = orderNumber(Language.EN)
+
+    @Test fun orderNumberAr() = orderNumber(Language.AR)
+
     @Test fun orderReceiptEn() = orderReceipt(Language.EN)
 
     @Test fun orderReceiptAr() = orderReceipt(Language.AR)

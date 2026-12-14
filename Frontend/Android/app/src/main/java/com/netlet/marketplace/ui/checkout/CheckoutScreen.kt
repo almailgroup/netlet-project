@@ -52,6 +52,7 @@ import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.account.AuthScreen
 import com.netlet.marketplace.ui.account.SumRow
+import com.netlet.marketplace.ui.account.displayNumber
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -143,7 +144,7 @@ fun CheckoutScreen(go: Go) {
                         Column(Modifier.weight(1f)) {
                             Text(inUse.label, style = inter(15.sp, 700, Brand.navy))
                             inUse.addressLine?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
-                            (inUse.contactPhone ?: app.session.user?.phone)?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+                            (inUse.contactPhone ?: app.session.user?.phone)?.takeIf { it.isNotBlank() }?.let { Text(displayNumber(it), style = inter(14.sp, 400, Brand.body)) }
                         }
                         OutlineButton(app.t("cart.change")) { choosing = true }
                     }

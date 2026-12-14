@@ -1124,6 +1124,24 @@ class RecordingsDecodeTest {
         assertTrue(words.footer.first().startsWith("Thank you"))
     }
 
+    /**
+     * A shopper's number is written as it is read out, a Kuwaiti one with or
+     * without its country code, and any other number that starts with "+"
+     * keeps its "+" at its start on the Arabic page: the order page, the
+     * address book and checkout drew it raw, "96550000000+" in Arabic.
+     */
+    @Test fun aShoppersNumberIsWrittenTheWayItIsReadOut() {
+        val ltr = { s: String -> "\u2066$s\u2069" }
+        assertEquals(ltr("+965 5551 2345"), com.netlet.marketplace.ui.account.displayNumber("+96555512345"))
+        assertEquals(ltr("+965 9988 7766"), com.netlet.marketplace.ui.account.displayNumber("99887766"))
+        assertEquals(ltr("+447700900123"), com.netlet.marketplace.ui.account.displayNumber("+447700900123"))
+        assertEquals("12345", com.netlet.marketplace.ui.account.displayNumber("12345"))
+        // The receipt names who it goes to with the number read out, each isolated.
+        val taxed = decode(AccountApi.order, "demo.orders.get.taxed.json")!!
+        val words = com.netlet.marketplace.ui.account.OrderReceiptPdf.words(appIn(Language.AR), taxed)
+        assertTrue(words.facts.toString(), words.facts.any { fact -> fact.second.any { it.contains(ltr("+965 9988 7766")) } })
+    }
+
     @Test fun aCashOrdersReceiptSaysWhatIsLeftToPayAtTheDoor() {
         val payable = decode(AccountApi.order, "demo.orders.get.payable.json")!!
         val app = appIn(Language.AR)

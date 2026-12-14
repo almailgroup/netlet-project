@@ -16900,6 +16900,17 @@ press, the alarm, a delivered one's hour); `LiveOrdersScreensTest` the
 switch and the order's card in both languages (pictures 228, 229). Not yet
 seen on a phone from this sandbox.
 
+**A shopper's number is written as it is read out on Android, wherever it
+is drawn** (`displayNumber` in `ui/account/HelpScreens.kt`, the web's and the
+iPhone's `AccountNaming.readable`): the opened order's delivery details, the
+address book, the account card of an account made with a phone, checkout's
+address, the cart's address card and the receipt all drew it raw, so the
+Arabic page read "96550000000+". A Kuwaiti number, with its country code or
+its eight digits alone, is "+965 5551 2345" isolated left to right, and any
+other number that starts with "+" is isolated as typed.
+`aShoppersNumberIsWrittenTheWayItIsReadOut` and `orderNumberEn`/`Ar` failed
+on the old code.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the

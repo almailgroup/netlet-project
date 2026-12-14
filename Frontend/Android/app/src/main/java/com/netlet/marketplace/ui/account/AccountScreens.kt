@@ -147,7 +147,7 @@ private fun AccountHome(go: Go) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 user.name?.let { Text(it, style = inter(18.sp, 700, Brand.ink)) }
-                (user.email ?: user.phone)?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
+                (user.email ?: user.phone?.let(::displayNumber))?.let { Text(it, style = inter(14.sp, 400, Brand.muted)) }
             }
         }
         MembershipCard(user.id)
@@ -625,7 +625,7 @@ fun OrderScreen(go: Go, reference: String) {
                         Column(Panel, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             detail.order.contactName?.let { Text(it, style = inter(15.sp, 600, Brand.ink)) }
                             Text(line, style = inter(14.sp, 400, Brand.body))
-                            detail.order.contactPhone?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+                            detail.order.contactPhone?.takeIf { it.isNotBlank() }?.let { Text(displayNumber(it), style = inter(14.sp, 400, Brand.body)) }
                         }
                     }
                     WarrantyClaimsList(detail) { scope.launch { load() } }

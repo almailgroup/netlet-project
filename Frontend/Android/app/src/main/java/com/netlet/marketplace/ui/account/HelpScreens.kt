@@ -208,10 +208,22 @@ fun HelpScreen(go: Go) {
     }
 }
 
-/** A number written the way it is read out: "+965 5080 8606" (the web's `displayNumber`). */
+/**
+ * A number written the way it is read out: "+965 5080 8606" (the web's
+ * `displayNumber`, the iPhone's `AccountNaming.readable`), a Kuwaiti number
+ * with or without its country code. Any other number that starts with "+" is
+ * isolated left to right, or the Arabic page put its "+" at the far end.
+ */
 fun displayNumber(raw: String): String {
     val digits = raw.filter(Char::isDigit)
-    return if (digits.length == 11 && digits.startsWith("965")) "⁦+965 ${digits.substring(3, 7)} ${digits.substring(7)}⁩" else raw
+    val kuwaiti = when {
+        digits.length == 11 && digits.startsWith("965") -> digits.substring(3)
+        digits.length == 8 && !raw.trim().startsWith("+") -> digits
+        else -> null
+    }
+    if (kuwaiti != null) return "\u2066+965 ${kuwaiti.substring(0, 4)} ${kuwaiti.substring(4)}\u2069"
+    val typed = raw.trim()
+    return if (typed.startsWith("+")) "\u2066$typed\u2069" else typed
 }
 
 @Composable

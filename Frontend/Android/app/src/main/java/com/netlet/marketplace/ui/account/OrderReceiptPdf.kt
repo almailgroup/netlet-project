@@ -44,7 +44,7 @@ object OrderReceiptPdf {
         fun money(value: Money) = value.formatted(language)
         val governorate = order.deliveryZoneId?.let { id -> app.reference.kuwait.governorates.firstOrNull { it.id == id }?.label(language) }
         val deliverTo = listOfNotNull(
-            listOfNotNull(order.contactName, order.contactPhone).filter { it.isNotBlank() }.joinToString(" · ").takeIf { it.isNotBlank() },
+            listOfNotNull(order.contactName?.takeIf { it.isNotBlank() }?.let { "\u2068$it\u2069" }, order.contactPhone?.takeIf { it.isNotBlank() }?.let(::displayNumber)).joinToString(" · ").takeIf { it.isNotBlank() },
             order.addressLine?.takeIf { it.isNotBlank() },
             governorate,
             order.addressNotes?.takeIf { it.isNotBlank() },

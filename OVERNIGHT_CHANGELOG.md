@@ -2281,6 +2281,16 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 319 — Android: a shopper's number reads as it is said
+
+- **Fix**: on the Arabic pages the order's delivery details, the address
+  book, checkout, the cart's address card, the account card and the receipt
+  wrote a number with its "+" at the far end ("96550000000+"). Every one now
+  writes it as it is read out, "+965 5551 2345", the way the website and the
+  iPhone do, and an eight-digit Kuwaiti number gets its country code.
+- Tests: a unit test on the rule and the receipt, and the order page in both
+  languages; all three failed on the old code.
+
 ### 318 — Android: orders on their way on the lock screen
 
 - **Up to three orders on their way now show on an Android phone's lock
