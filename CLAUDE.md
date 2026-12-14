@@ -16840,6 +16840,21 @@ which carried the banners away (`homePaidAr` failed; found by logging every
 scroll the follower heard, the last swipe's delta arriving after the press).
 A phone runs input and animation frame by frame together.
 
+**The empty search field turns through the shop's own examples on Android
+too** (`model/SearchExamples.kt`, the iPhone's `HomeShelf.searchExamples`;
+`ui/components/CyclingExample.kt`, its `CyclingExample`): a department with
+something on sale (by `commerce.departmentCounts`, else the shelf), a brand
+it sells (`commerce.brands`, the first six) and a kind of product a seller
+typed that is no department, taken in turn and never twice, at most `MOST`
+(10); lower case in English, a department's Arabic name and only Arabic
+kinds on the Arabic page. "Search for" holds still and the example rolls up
+every `STAY_MS` (2.6s) inside the line's height, in the header's field and
+the search page's empty box; still with animations off and under TalkBack,
+the field's name being "Search NetLet" (`header.searchAria`) and the words
+hidden from it (`clearAndSetSemantics`, a test tag naming the one showing,
+which `SearchExampleTest` reads from the unmerged tree). It said "Search for
+electronics" whatever the shop held.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the

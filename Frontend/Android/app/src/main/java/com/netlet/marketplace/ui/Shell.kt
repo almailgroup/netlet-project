@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import com.netlet.marketplace.ui.components.CyclingExample
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -564,15 +565,18 @@ fun SearchRow(go: Go, term: String? = null, onBack: (() -> Unit)? = null, topIns
         }
         Row(
             Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50)).background(Brand.surface)
-                .border(1.dp, Brand.line, RoundedCornerShape(50)).clickable { go.search(term) }.padding(start = 16.dp, end = 6.dp),
+                .border(1.dp, Brand.line, RoundedCornerShape(50)).clickable { go.search(term) }
+                .semantics(mergeDescendants = true) { if (term == null) contentDescription = app.t("header.searchAria") }
+                .padding(start = 16.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                term ?: app.t("header.searchPlaceholder", "example" to app.t("category.electronics").lowercase(app.language.toLocale())),
-                style = inter(15.sp, 400, if (term != null) Brand.ink else Brand.muted),
-                maxLines = 1,
-                modifier = Modifier.weight(1f),
-            )
+            if (term != null) {
+                Text(term, style = inter(15.sp, 400, Brand.ink), maxLines = 1, modifier = Modifier.weight(1f))
+            } else {
+                // The shop's own examples, in turn, while the field is empty (the iPhone's `CyclingExample`).
+                val examples = remember(app.language, app.home.catalogue, app.home.counts, app.home.brands) { app.searchExamples }
+                CyclingExample(examples, inter(15.sp, 400, Brand.muted), Modifier.weight(1f))
+            }
             Box(Modifier.size(36.dp).background(Brand.navyFill, CircleShape), contentAlignment = Alignment.Center) { SearchGlyph(Color.White) }
         }
     }

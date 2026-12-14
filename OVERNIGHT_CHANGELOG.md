@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 316 — Android: the search field offers the shop's own examples
+
+- **The empty search field on Android now turns through examples that are
+  true of the shop**, as the iPhone's does: a department with something on
+  sale, a brand it sells, a kind of product on its shelves, one sort after
+  another, at most ten. It used to say "Search for electronics" whatever the
+  shop held.
+- "Search for" holds still and the example rolls up to the next every 2.6
+  seconds, inside the line's own height. On the Arabic page a department is
+  its Arabic name and only Arabic kinds are offered.
+- Still with the phone's animations off and under TalkBack, which reads the
+  field as "Search NetLet" rather than a word that keeps changing.
+- Tests: the rule on a made-up shop (order, what is left out, Arabic, at
+  most ten) and the home page's field turning over in both languages.
+
 ### 315 — Android: the tab bar steps out of the way on a scroll
 
 - **The tab bar slides away on a scroll down and comes back on a scroll up**,

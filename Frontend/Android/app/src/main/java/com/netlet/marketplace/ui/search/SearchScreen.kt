@@ -150,7 +150,8 @@ fun SearchScreen(go: Go, start: String?, department: String? = null) {
             ) {
                 Box(Modifier.weight(1f)) {
                     if (text.isEmpty()) {
-                        Text(app.t("header.searchPlaceholder", "example" to app.t("category.electronics").lowercase()), style = inter(15.sp, 400, Brand.muted), maxLines = 1)
+                        val examples = remember(app.language, app.home.catalogue, app.home.counts, app.home.brands) { app.searchExamples }
+                        com.netlet.marketplace.ui.components.CyclingExample(examples, inter(15.sp, 400, Brand.muted))
                     }
                     BasicTextField(
                         value = text,

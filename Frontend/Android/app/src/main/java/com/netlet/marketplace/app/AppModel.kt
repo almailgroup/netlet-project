@@ -85,6 +85,23 @@ class AppModel(
         prefs.edit().putBoolean(HAPTICS_KEY, on).apply()
     }
 
+    /**
+     * What the empty search field offers in turn (`CyclingExample`): the
+     * shop's own departments with something on sale, brands it sells and
+     * kinds on its shelves, in the page's language — the iPhone's
+     * `HomeShelf.searchExamples`.
+     */
+    val searchExamples: List<String>
+        get() = com.netlet.marketplace.model.SearchExamples.of(
+            products = home.catalogue.value.orEmpty(),
+            counts = home.counts,
+            brands = home.brands,
+            departments = reference.shopDepartments,
+            departmentNamed = { reference.departmentNamed(it) },
+            arabic = language == com.netlet.marketplace.core.Language.AR,
+            locale = java.util.Locale.forLanguageTag(language.code),
+        ) { t(it.label) }
+
     /** The tab bar slid out of the way by a scroll down (`TabBarFollower`); every page starts with it shown. */
     var tabBarAway by mutableStateOf(false)
 
