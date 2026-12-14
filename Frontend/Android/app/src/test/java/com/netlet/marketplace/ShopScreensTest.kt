@@ -287,6 +287,70 @@ class ShopScreensTest {
 
     @Test fun signInAr() = shoot("09-sign-in", Language.AR, "profile", "auth.welcome")
 
+    /**
+     * Continue with Google, once the server says Android can: under an "or",
+     * Google's white button with its G; a press hands Google the nonce's
+     * SHA-256 and signs in with the token it answers.
+     */
+    private fun googleSignIn(language: Language) {
+        val app = model(language, variant = "google")
+        val handed = mutableListOf<Pair<String, String>>()
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.netlet.marketplace.ui.account.LocalGoogleAsker provides com.netlet.marketplace.core.GoogleAsker { server, hashed ->
+                    handed += server to hashed
+                    "a-google-identity-token-for-the-test"
+                },
+            ) { NetLetApp(app, "profile") }
+        }
+        val button = hasContentDescription(app.t("auth.continueWithGoogle"))
+        compose.waitUntilAtLeastOneExists(button, timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("auth.or")).assertExists()
+        swipeUntilNearTop(button)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/232-google-sign-in-${language.code}.png")
+        compose.onNode(button).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { app.session.user != null }
+        assertEquals(1, handed.size)
+        // The web client's id, which the token must name, and a SHA-256 in hex.
+        assertEquals("000000000000-netletweb.apps.googleusercontent.com", handed[0].first)
+        assertTrue(handed[0].second.matches(Regex("[0-9a-f]{64}")))
+    }
+
+    @Test fun googleSignInEn() = googleSignIn(Language.EN)
+
+    @Test fun googleSignInAr() = googleSignIn(Language.AR)
+
+    /** Until the server says Android is set up for Google, the form offers no Google button. */
+    @Test fun noGoogleButtonUntilAndroidIsSetUp() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "profile") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.welcome")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onAllNodes(hasContentDescription(app.t("auth.continueWithGoogle"))).assertCountEquals(0)
+    }
+
+    /** Closing Google's picker says nothing; a phone with no way to sign in with Google says so. */
+    @Test fun aClosedGooglePickerSaysNothingAndNoGoogleSaysSo() {
+        val app = model(Language.EN, variant = "google")
+        var answer: () -> String? = { null }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.netlet.marketplace.ui.account.LocalGoogleAsker provides com.netlet.marketplace.core.GoogleAsker { _, _ -> answer() },
+            ) { NetLetApp(app, "profile") }
+        }
+        val button = hasContentDescription(app.t("auth.continueWithGoogle"))
+        compose.waitUntilAtLeastOneExists(button, timeoutMillis = 20_000)
+        compose.onNode(button).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onAllNodesWithText(app.t("auth.googleUnavailable")).assertCountEquals(0)
+        assertEquals(null, app.session.user)
+        answer = { throw com.netlet.marketplace.core.GoogleFailure.Unavailable }
+        compose.onNode(button).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.googleUnavailable")), timeoutMillis = 10_000)
+        assertEquals(null, app.session.user)
+    }
+
     @Test fun accountEn() = shoot("10-account", Language.EN, "profile", "account.myOrders", variant = "shopper", waitText = { "+965 5500 1122" })
 
     @Test fun accountAr() = shoot("10-account", Language.AR, "profile", "account.myOrders", variant = "shopper", waitText = { "+965 5500 1122" })

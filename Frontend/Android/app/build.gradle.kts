@@ -43,6 +43,27 @@ android {
         buildConfig = true
     }
 
+    // NetLet's own signing key, when the workflow holds it (docs/ANDROID-SIGNING.md):
+    // every APK signed by one key installs over the last, and Google's sign-in
+    // knows the app by that key's fingerprint. Without it the build machine's
+    // own debug key signs, and that is a new key on every GitHub runner.
+    val keystore = System.getenv("NETLET_ANDROID_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
+    signingConfigs {
+        if (keystore != null) {
+            create("netlet") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("NETLET_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NETLET_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("NETLET_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (keystore != null) signingConfig = signingConfigs.getByName("netlet")
+        }
+    }
+
     sourceSets {
         getByName("main") {
             assets.srcDirs("$ios/Generated", "$ios/Web", "$ios/Fonts", "$ios/Sounds")
@@ -98,6 +119,9 @@ dependencies {
     implementation(libs.biometric)
     implementation(libs.fragment)
     implementation(libs.osmdroid)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services)
+    implementation(libs.googleid)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)

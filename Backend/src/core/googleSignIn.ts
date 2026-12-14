@@ -25,6 +25,18 @@ export function googleIosClientId(): string | null {
 }
 
 /**
+ * What the Android app hands Google, or null when Android offers no Google
+ * button. Android asks Credential Manager for a token issued to the *web*
+ * client (its `serverClientId`), so Supabase checks it against the id it
+ * already lists; Google answers the app only once an Android client with its
+ * package and signing key exists in the same project, which the Android
+ * client id being set says.
+ */
+export function googleAndroidServerClientId(): string | null {
+  return ENV.googleSigninAndroidClientId && ENV.googleSigninWebClientId ? ENV.googleSigninWebClientId : null;
+}
+
+/**
  * The given and family names an identity token carries, read without
  * checking the signature — Supabase has checked it before this is asked, and
  * the answer only names a new account.

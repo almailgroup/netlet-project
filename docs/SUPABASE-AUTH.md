@@ -433,6 +433,12 @@ a project called NetLet.
   is not needed.
 - **Clients → Create client → iOS**, "NetLet iPhone app", bundle ID
   `com.netlet.marketplace`. Copy its **Client ID**.
+- **Clients → Create client → Android**, "NetLet Android app", package name
+  `com.netlet.marketplace` and the **SHA-1 certificate fingerprint** of the key
+  the APK is signed with — the Android workflow prints it in its "Use NetLet's
+  signing key" step (`docs/ANDROID-SIGNING.md`). Copy its **Client ID**. It
+  needs a signing key that never changes: an APK signed by a key made fresh on
+  each build has a new fingerprint each time, and Google answers none of them.
 
 **2. Supabase** — **Authentication → Sign In / Providers → Google**.
 
@@ -447,8 +453,11 @@ a project called NetLet.
 - **Allow users without an email**: off. Save.
 
 **3. Vercel** — `GOOGLE_SIGNIN_WEB_CLIENT_ID` and `GOOGLE_SIGNIN_IOS_CLIENT_ID`,
-Production, then redeploy. The app reads its id from the server, so a new or
-changed one needs no new app build.
+and `GOOGLE_SIGNIN_ANDROID_CLIENT_ID` once the Android client exists,
+Production, then redeploy. The apps read what they need from the server, so a
+new or changed one needs no new app build. The Android id goes nowhere else:
+Android asks Google for a token issued to the web client, which Supabase
+already lists, and Google answers the app because the Android client exists.
 
 **4. Check** — on `https://netlet.net/signin`, Continue with Google opens a
 popup onto Google, which closes itself and lands on the account; in the app,

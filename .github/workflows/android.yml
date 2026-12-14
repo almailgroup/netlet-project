@@ -53,6 +53,32 @@ jobs:
       - name: Point Gradle at the SDK
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
+      # NetLet's own signing key (docs/ANDROID-SIGNING.md), when the four
+      # repository secrets hold it: every APK then installs over the last, and
+      # the SHA-1 printed here is what Google's Android client names. Without
+      # them the runner's own debug key signs, a new key on every run.
+      - name: Use NetLet's signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No ANDROID_KEYSTORE_BASE64 secret: this APK is signed by the runner's own debug key, which changes every run."
+            exit 0
+          fi
+          store="$RUNNER_TEMP/netlet.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+          {
+            echo "NETLET_ANDROID_KEYSTORE=$store"
+            echo "NETLET_ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "NETLET_ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "NETLET_ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "The key's fingerprints (public; the SHA-1 goes in Google Cloud's Android client):"
+          keytool -list -v -keystore "$store" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep -E "SHA1:|SHA256:"
+
       - name: Build, test and draw the screens
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest -Proborazzi.test.record=true --stacktrace
 

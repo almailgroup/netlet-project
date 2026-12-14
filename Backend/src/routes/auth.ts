@@ -99,7 +99,7 @@ import { kuwaitMobile } from "../../../Shared/auth/phone.js";
 import { issueLocalCode, takeLocalCode } from "../core/localCodes.js";
 import { smsReady } from "../core/sms.js";
 import { saveDetails, detailsFor } from "../services/profileDetails.js";
-import { googleIosClientId, googleWebClientId, namesOf } from "../core/googleSignIn.js";
+import { googleAndroidServerClientId, googleIosClientId, googleWebClientId, namesOf } from "../core/googleSignIn.js";
 
 /*
  * What signing in takes. **No length floor on the password**, only a cap:
@@ -617,7 +617,11 @@ export const authRouter = router({
     const google = external?.google === true;
     return {
       apple: { app: apple, web: apple ? appleWebClientId() : null },
-      google: { web: google ? googleWebClientId() : null, ios: google ? googleIosClientId() : null },
+      google: {
+        web: google ? googleWebClientId() : null,
+        ios: google ? googleIosClientId() : null,
+        android: google ? googleAndroidServerClientId() : null,
+      },
       phone: await phoneReady(external),
     };
   }),

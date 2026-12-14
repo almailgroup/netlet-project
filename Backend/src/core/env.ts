@@ -126,6 +126,11 @@ export const ENV = {
      also go in Supabase's Google provider as its Client IDs. */
   googleSigninWebClientId: (process.env.GOOGLE_SIGNIN_WEB_CLIENT_ID ?? "").trim(),
   googleSigninIosClientId: (process.env.GOOGLE_SIGNIN_IOS_CLIENT_ID ?? "").trim(),
+  /* The Android client's id (package com.netlet.marketplace and the SHA-1 of
+     the key the APK is signed with). The Android app never sends it — it asks
+     Google for a token issued to the web client — but Google answers that app
+     only once this client exists, so it set is what draws Android's button. */
+  googleSigninAndroidClientId: (process.env.GOOGLE_SIGNIN_ANDROID_CLIENT_ID ?? "").trim(),
   /* Signing in with a phone number (core/smsHook.ts, core/sms.ts). The
      secret Supabase shows when its "Send SMS" hook is made, which signs every
      code it hands NetLet to text; unset, the hook answers nobody. SMS_LOG_ONLY

@@ -2281,6 +2281,20 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 322 — Android: Continue with Google, and NetLet's own signing key
+
+- Android's sign-in form offers **Continue with Google** under an "or", as the
+  website and the iPhone do, through the phone's own Google account sheet.
+- It is drawn only once the server says Android is set up for Google
+  (`GOOGLE_SIGNIN_ANDROID_CLIENT_ID` in Vercel), because Google answers an
+  Android app only once an Android client in Google Cloud names it.
+- **The Android workflow can sign with NetLet's own key** (four repository
+  secrets, `docs/ANDROID-SIGNING.md`). Until then each APK is signed by a new
+  key and will not install over the last.
+- Tests: the nonce's rule, the providers answer on the server, and screen
+  tests for the button, a press signing in, a closed picker and a phone with
+  no Google (picture 232).
+
 ### 321 — Android: the account page as the iPhone's
 
 - The Profile tab, signed in, is drawn as the iPhone's: the bell with the

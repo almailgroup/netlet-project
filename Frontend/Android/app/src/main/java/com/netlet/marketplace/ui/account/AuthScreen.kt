@@ -41,6 +41,8 @@ import com.netlet.marketplace.BuildConfig
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.model.User
+import com.netlet.marketplace.core.GoogleFailure
+import com.netlet.marketplace.core.GoogleNonce
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.ui.components.LabeledField
@@ -107,6 +109,12 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
     }
     LaunchedEffect(register) {
         if (register) captchaKey = runCatching { app.client.call(AccountApi.signupOptions).captchaSiteKey }.getOrNull()
+    }
+    /** What the app hands Google, only while the server says Android can sign in with Google — no button that cannot. */
+    var googleServer by remember { mutableStateOf<String?>(null) }
+    val google = rememberGoogleAsker()
+    LaunchedEffect(Unit) {
+        googleServer = runCatching { app.client.call(AccountApi.providers).google.android }.getOrNull()
     }
     // Whether this phone holds a key for the address, and, a moment after the typing stops,
     // whether NetLet still holds it — so nobody learns from the form whether an address has an account.
@@ -182,6 +190,35 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                     biometricKey = null
                 }
                 refusal = app.t(AppModel.biometricSayKey(key))
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /**
+     * Continue with Google, the website's and the iPhone's: the phone's own
+     * account picker hands a token for the nonce's hash, and the server signs
+     * in or opens the account through Supabase (`providerSignIn`). Closing the
+     * picker says nothing.
+     */
+    fun signInWithGoogle(server: String) {
+        if (busy) return
+        refusal = null
+        scope.launch {
+            val nonce = GoogleNonce.make()
+            val token = try {
+                google.ask(server, GoogleNonce.hashed(nonce))
+            } catch (failure: GoogleFailure) {
+                refusal = app.t(if (failure is GoogleFailure.Unavailable) "auth.googleUnavailable" else "auth.googleRefused")
+                return@launch
+            } ?: return@launch
+            busy = true
+            try {
+                finish(app, app.client.call(AccountApi.googleSignIn, AccountApi.ProviderSignIn(token, nonce, remember)), onDone)
+            } catch (failure: Throwable) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                refusal = said(failure)
             } finally {
                 busy = false
             }
@@ -293,11 +330,15 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                 enabled = !busy,
                 onClick = ::submit,
             )
-            if (register) {
-                // What happens next, said once, quietly; and what continuing agrees to.
-                Text(app.t("auth.codeWillBeSent"), style = inter(13.sp, 400, Brand.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                AgreeLine()
+            // What happens next, said once, quietly.
+            if (register) Text(app.t("auth.codeWillBeSent"), style = inter(13.sp, 400, Brand.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // The other way in, under an "or" — one door for signing in and opening an account.
+            googleServer?.let { server ->
+                OrDivider()
+                GoogleButton(working = busy) { signInWithGoogle(server) }
             }
+            // What continuing agrees to, for either button.
+            if (register) AgreeLine()
         }
     }
 }

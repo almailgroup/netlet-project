@@ -24,6 +24,8 @@ object AccountApi {
     @Serializable data class Verify(val email: String, val password: String, val code: String, val name: String? = null, val remember: Boolean)
     @Serializable data class Email(val email: String)
     @Serializable data class CodeSignIn(val email: String, val code: String, val remember: Boolean)
+    /** Google's identity token and the nonce whose hash Google was handed (`providerSignIn`). */
+    @Serializable data class ProviderSignIn(val idToken: String, val nonce: String, val remember: Boolean)
     @Serializable data class ProfileUpdate(val locale: String? = null, val cartId: String? = null)
     /** A page of orders under My orders' filters: a status, the words searched, the last days or two days of the shopper's own. */
     @Serializable data class OrderList(
@@ -100,6 +102,8 @@ object AccountApi {
     val paymentStart = Procedure.mutation("orders.paymentStart", PayStart.serializer(), com.netlet.marketplace.model.StartedPayment.serializer())
     val paymentTest = Procedure.mutation("orders.paymentTest", PayFinish.serializer(), com.netlet.marketplace.model.TestPayment.serializer())
     val signupOptions = Procedure.query("auth.signupOptions", SignupOptions.serializer())
+    val providers = Procedure.query("auth.providers", com.netlet.marketplace.model.SignInProviders.serializer())
+    val googleSignIn = Procedure.mutation("auth.googleSignIn", ProviderSignIn.serializer(), User.serializer())
     val signIn = Procedure.mutation("auth.login", SignIn.serializer(), User.serializer())
     val register = Procedure.mutation("auth.register", Register.serializer(), RegistrationResult.serializer())
     val verifyEmail = Procedure.mutation("auth.verifyEmail", Verify.serializer(), User.serializer())

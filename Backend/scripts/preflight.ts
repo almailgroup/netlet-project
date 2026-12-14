@@ -179,7 +179,8 @@ if (supabaseAuthMissing.length === 0) {
      Supabase's switch, which this cannot see. */
   const googleWeb = (process.env.GOOGLE_SIGNIN_WEB_CLIENT_ID ?? "").trim();
   const googleIos = (process.env.GOOGLE_SIGNIN_IOS_CLIENT_ID ?? "").trim();
-  const sides = [googleWeb && "the website", googleIos && "the app"].filter(Boolean).join(" and ");
+  const googleAndroid = (process.env.GOOGLE_SIGNIN_ANDROID_CLIENT_ID ?? "").trim();
+  const sides = [googleWeb && "the website", googleIos && "the iPhone app", googleWeb && googleAndroid && "the Android app"].filter(Boolean).join(", ");
   if (sides) add("ok", "Sign in with Google", `offered on ${sides}`);
   else add("warn", "Sign in with Google", "GOOGLE_SIGNIN_WEB_CLIENT_ID and GOOGLE_SIGNIN_IOS_CLIENT_ID not set — no Google button", "docs/SUPABASE-AUTH.md, Sign in with Google");
 

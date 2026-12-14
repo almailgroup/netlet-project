@@ -93,6 +93,7 @@ beforeAll(async () => {
   vi.stubEnv("APPLE_SIGNIN_SERVICES_ID", "net.netlet.web");
   vi.stubEnv("GOOGLE_SIGNIN_WEB_CLIENT_ID", "web-1.apps.googleusercontent.com");
   vi.stubEnv("GOOGLE_SIGNIN_IOS_CLIENT_ID", "ios-1.apps.googleusercontent.com");
+  vi.stubEnv("GOOGLE_SIGNIN_ANDROID_CLIENT_ID", "android-1.apps.googleusercontent.com");
   vi.stubEnv("APPLE_SIGNIN_TEAM_ID", "TEAM123456");
   vi.stubEnv("APPLE_SIGNIN_KEY_ID", "KEY1234567");
   // A real P-256 key, made for this test, so the client secret is really signed.
@@ -119,12 +120,13 @@ describe("Sign in with Apple", () => {
     const guest = appRouter.createCaller(contextFor(null));
     expect(await guest.auth.providers()).toEqual({
       apple: { app: true, web: "net.netlet.web" },
-      google: { web: "web-1.apps.googleusercontent.com", ios: "ios-1.apps.googleusercontent.com" },
+      // Android hands Google the web client's id, once its own client exists.
+      google: { web: "web-1.apps.googleusercontent.com", ios: "ios-1.apps.googleusercontent.com", android: "web-1.apps.googleusercontent.com" },
       phone: false,
     });
     appleOn = false;
     googleOn = false;
-    expect(await guest.auth.providers()).toEqual({ apple: { app: false, web: null }, google: { web: null, ios: null }, phone: false });
+    expect(await guest.auth.providers()).toEqual({ apple: { app: false, web: null }, google: { web: null, ios: null, android: null }, phone: false });
   });
 
   it("opens an account for an Apple ID it has not met, with the name Apple gave, and signs in", async () => {

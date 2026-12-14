@@ -40,6 +40,14 @@ data class CodeStarted(val sent: Boolean = true, val email: String)
 @Serializable
 data class SignupOptions(val captchaSiteKey: String? = null)
 
+/** Which other ways in are switched on (`auth.providers`); Android reads Google's alone. */
+@Serializable
+data class SignInProviders(val google: GoogleClients = GoogleClients())
+
+/** The ids each side hands Google; [android] is the web client's id, sent only once Android's own client exists. */
+@Serializable
+data class GoogleClients(val web: String? = null, val ios: String? = null, val android: String? = null)
+
 @Serializable
 data class ProfileAnswer(val locale: String? = null, val deliveryZoneId: String? = null, val cartId: String? = null, val merged: MergedCart? = null)
 

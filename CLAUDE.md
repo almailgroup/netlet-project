@@ -16946,6 +16946,30 @@ they left the iPhone's (My orders' filter, the bell and the help centre).
 The icons are lucide's paths drawn from their SVG (`AccountGlyph`,
 `PathParser`), the arrows mirrored on the Arabic page.
 
+**Continue with Google is on Android's sign-in form too, drawn only once the
+server says Android can** (`ui/account/GoogleSignIn.kt`, `core/GoogleSignIn.kt`;
+the iPhone's `GoogleSignInButton` and `GoogleMark`). Android asks through
+Credential Manager (`GetSignInWithGoogleOption`, Google's own sheet of the
+phone's accounts): a token issued to the **web** client — its
+`serverClientId`, which Supabase already lists — carrying the nonce's SHA-256
+(`GoogleNonce`, 32 random bytes in base64url, the raw nonce to
+`auth.googleSignIn`), so nothing changes in Supabase. **Google answers an
+Android app only once an Android client in the same project names its package
+and its signing key's SHA-1**, so the server says so: `auth.providers`'
+`google.android` is the web client's id only while
+`GOOGLE_SIGNIN_ANDROID_CLIENT_ID` is set (`googleAndroidServerClientId`), and
+the button is drawn only then — under an "or", white with Google's G, never
+mirrored, the same in dark mode. A closed picker says nothing; a phone with
+no Google account or Play services says `auth.googleUnavailable`, any other
+refusal `auth.googleRefused`, the server's own in its words. **The Android
+client needs a key that never changes**: the workflow signed every APK with
+the runner's debug key, a new key on every run, so no fingerprint could be
+registered and no APK installed over the last. It signs with NetLet's own key
+now when four repository secrets hold it (`docs/ANDROID-SIGNING.md`; the
+"Use NetLet's signing key" step prints its fingerprints), and with the
+runner's otherwise. The tests stand in for Google's sheet (`LocalGoogleAsker`).
+Not yet tried against Google from a phone.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the
