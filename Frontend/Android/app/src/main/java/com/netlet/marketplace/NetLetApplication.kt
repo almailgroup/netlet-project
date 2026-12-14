@@ -10,6 +10,12 @@ import com.netlet.marketplace.core.Reference
 import com.netlet.marketplace.net.DemoTransport
 import com.netlet.marketplace.net.OkHttpTransport
 import com.netlet.marketplace.net.TrpcClient
+import com.netlet.marketplace.widget.DealsWidget
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
@@ -21,7 +27,12 @@ import java.util.Locale
  * OkHttp keeps for five minutes with the model behind them. The tests make demo models of their own.
  */
 class NetLetApplication : Application() {
-    private val made = lazy { makeModel(this, demo = BuildConfig.DEBUG && BuildConfig.DEMO) }
+    private val made = lazy {
+        makeModel(this, demo = BuildConfig.DEBUG && BuildConfig.DEMO).also { model ->
+            /* The widgets read the app's language, so a new one draws them again. */
+            if (!model.demo) model.languageChosen = { refreshWidgets(this) }
+        }
+    }
 
     val model: AppModel by made
 
@@ -29,6 +40,14 @@ class NetLetApplication : Application() {
     internal val modelMade: Boolean get() = made.isInitialized()
 
     companion object {
+        private val widgets = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        /** Draws every home screen widget again, as their own update would; a failure leaves them as they were. */
+        fun refreshWidgets(context: Context) {
+            val app = context.applicationContext
+            widgets.launch { runCatching { DealsWidget().updateAll(app) } }
+        }
+
         fun makeModel(
             context: Context,
             demo: Boolean,

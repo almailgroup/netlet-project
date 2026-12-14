@@ -44,6 +44,18 @@
                 <data android:scheme="netlet" />
             </intent-filter>
         </activity>
+        <!-- Today's deals on the home screen (widget/DealsWidget.kt). -->
+        <receiver
+            android:name=".widget.DealsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_deals_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_deals" />
+        </receiver>
         <!-- Hands a file the app made (a bank file) to the share sheet, read-only and for that one send. -->
         <provider
             android:name="androidx.core.content.FileProvider"

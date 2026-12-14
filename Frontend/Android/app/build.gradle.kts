@@ -101,6 +101,7 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+    implementation(libs.glance.appwidget)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
@@ -110,5 +111,6 @@ dependencies {
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.glance.testing)
     debugImplementation(libs.compose.ui.test.manifest)
 }

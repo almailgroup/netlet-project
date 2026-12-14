@@ -2281,6 +2281,25 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 312 — Android: today's deals on the home screen
+
+- **A "Today's deals" home screen widget on Android**, as on the iPhone:
+  small (the deepest saving), medium (three side by side) and large (four as
+  rows). Each opens its product in the app, and "View all" opens the Deals
+  tab. It reads the catalogue every three hours, once for all three sizes,
+  and says so when it could not read it rather than claiming there are no
+  deals. Its words follow the app's language, and it is drawn again when the
+  language is changed in the app.
+- **Fixed before it shipped**: the large size dropped its fourth deal,
+  because a Glance column keeps at most ten pieces and drops the rest. Each
+  deal is now one piece; a test reads the drawn widget for every deal and
+  failed on the old layout. In Arabic the rows were also too tall to fit
+  four, so the price and the was-price now share a line beside a smaller
+  photo, and the saving's badge sits at the photo's start corner.
+- Tests: the picker's rule on made-up and recorded catalogues, every link,
+  the picker's words, one read serving every size, a language change
+  redrawing it, and every size drawn in both languages (pictures 211).
+
 ### 311 — Android: see it on you
 
 - **"See it on you" is on Android's product page**, as on the iPhone and the

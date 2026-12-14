@@ -16706,6 +16706,36 @@ not call forgotten. The recording (`demo.commerce.cart.get.forgotten.json`)
 was made off the local server with a guest's bag set back 30 hours and then
 deleted (`.scratch/android-recovery-record.mjs`).
 
+**Today's deals is a home screen widget on Android too, the iPhone's**
+(`widget/DealsWidget.kt`, `widget/DealPicker.kt`; Jetpack Glance, the
+iPhone's `DealsWidget` and `DealPicker`). Small, medium and large, as the
+iPhone's: the deepest saving with its photo, name and price; three side by
+side; or four as rows with a line each for the name and the price beside its
+was-price. Each opens its product in the app and "View all" the Deals tab, by
+the app's own link reader (`WidgetLink`, `netlet:///…` to `MainActivity`,
+`SINGLE_TOP` so an open app keeps its pages). `DealPicker` is the iPhone's
+rule (each product's best saving among the options that can be bought,
+deepest first, the catalogue's order between equals), read in whole fils;
+the saving is only what the server sends as one, the permit's rule on the
+read. The widget reads the catalogue itself, as the iPhone's extension does
+— sixty products, every three hours, **once for all three sizes**
+(`DealsLoader.loadAll`, the large size's four cut to each size), each photo
+decoded straight to 240 pixels — and a catalogue it could not read says so,
+never "no deals". Its words are the dictionary's in the app's language
+(`WidgetWords`, the app's `netlet.language` key, else the phone's), and
+choosing another language in the app draws it again
+(`AppModel.languageChosen`, `NetLetApplication.refreshWidgets`). **A widget
+is laid out in the phone's own direction**, so a row's pieces are reversed
+and its words aligned left or right by hand where the app's language runs
+the other way (`flipped`), the saving's badge at the photo's start corner.
+**A Glance column keeps ten children and drops the rest without a word**:
+the large size's four rows with their separators made thirteen and the
+fourth deal vanished, so each deal is one child, its separator inside it
+(`eachSizeDrawsEveryDealItHolds`, which reads the drawn widget and failed on
+the old layout). `HomeWidgetTest` draws every size in both languages
+(pictures 211) through `GlanceRemoteViews`. The order widget follows. Not
+yet seen on a phone's home screen from this sandbox.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the

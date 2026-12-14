@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widgets' names in Arabic, the dictionary's own words (WidgetWordsTest). -->
+    <string name="widget_deals_name">عروض اليوم</string>
+    <string name="widget_deals_note">أكبر التخفيضات على نت لت اليوم.</string>
+</resources>

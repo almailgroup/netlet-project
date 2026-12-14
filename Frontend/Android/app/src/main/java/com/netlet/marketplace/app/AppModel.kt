@@ -472,10 +472,14 @@ class AppModel(
         toast(t(key, "name" to "\u2068$title\u2069"))
     }
 
+    /** Told when the shopper picks another language: the home screen widgets are drawn again in it. */
+    var languageChosen: ((Language) -> Unit)? = null
+
     fun choose(next: Language) {
         if (next == language) return
         language = next
         prefs.edit().putString(LANGUAGE_KEY, next.code).apply()
+        languageChosen?.invoke(next)
     }
 
     companion object {
