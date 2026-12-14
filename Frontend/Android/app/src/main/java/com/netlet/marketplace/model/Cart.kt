@@ -45,6 +45,9 @@ data class Cart(
 
     val isEmpty: Boolean get() = items.isEmpty()
 
+    /** A product's code that no longer applies: Place order waits until it is removed (`checkout.codeProblem`). */
+    val codeProblem: Boolean get() = items.any { it.codeProblem != null }
+
     /** The plain line for a variant — no extras, no set — which a card adds to and counts. */
     fun plainLine(variantId: String): CartItem? = items.firstOrNull { it.variantId == variantId && it.addons.isNullOrEmpty() && it.bundleName == null }
 
@@ -248,9 +251,24 @@ data class CartItem(
     /** The seller's band for this line ("next_day"), and for a line sent Express its own. */
     val deliverySpeed: String? = null,
     val deliveryChoice: String? = null,
+    /** The line's own discount code (migration 0074) and what it takes off this line. */
+    val code: LineCode? = null,
+    /** A code on this line that no longer takes anything off, and why (a key). */
+    val codeProblem: LineCodeProblem? = null,
 ) {
     fun title(language: Language): String = if (language == Language.AR && !productTitleAr.isNullOrBlank()) productTitleAr else productTitle
+
+    /** What the shopper pays for this line: less its own code. */
+    val finalTotal: Money get() = code?.let { lineTotal - it.amount } ?: lineTotal
 
     /** A lone "Default" names nothing a shopper chose. */
     val variantLabel: String? get() = variantTitle.takeUnless { it.isBlank() || it == "Default" }
 }
+
+/** A store's or a product's discount code on one line (0074): the code, what it takes off and who pays it. */
+@Serializable
+data class LineCode(val code: String, val amount: Money, val fundedBy: String? = null)
+
+/** A code still on a line that no longer applies, and why, as a message key; Place order waits on it. */
+@Serializable
+data class LineCodeProblem(val code: String, val reason: String)

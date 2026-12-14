@@ -96,6 +96,13 @@ object Api {
     val store = Procedure.query("commerce.store", StoreSlug.serializer(), com.netlet.marketplace.model.StorePage.serializer().nullable)
     /** The stores that sell in a department, or one of its subcategories, the one selling the most first. */
     val storesSelling = Procedure.query("commerce.storesSelling", StoresSelling.serializer(), ListSerializer(StoreCard.serializer()))
+    /** A code asked about at checkout, of the lines this checkout takes. */
+    @kotlinx.serialization.Serializable
+    data class VoucherAsk(val cartId: String, val code: String, val skip: List<String>? = null)
+
+    /** What a code would do to this bag (`orders.quoteVoucher`): a discount, a gift card's payment, or why not. */
+    val quoteVoucher = Procedure.query("orders.quoteVoucher", VoucherAsk.serializer(), com.netlet.marketplace.model.VoucherQuote.serializer())
+
     /** NetLet Groceries' shelf: the grocery products and each one's aisle by its id. */
     val groceries = Procedure.query("commerce.groceries", LocaleOnly.serializer(), com.netlet.marketplace.model.GroceryShelf.serializer())
     val brands = Procedure.query("commerce.brands", ListSerializer(com.netlet.marketplace.model.BrandCount.serializer()))
@@ -142,6 +149,19 @@ object Api {
             put("addressId", addressId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
             if (skip.isNotEmpty()) put("skip", kotlinx.serialization.json.JsonArray(skip.map { kotlinx.serialization.json.JsonPrimitive(it) }))
         }
+
+    /** A product's own code on one line (0074); the answer is the bag with it, or why not. */
+    @Serializable
+    data class LineCodeSet(val cartId: String, val lineId: String, val code: String, val skip: List<String>? = null)
+
+    @Serializable
+    data class LineCodeClear(val cartId: String, val lineId: String, val skip: List<String>? = null)
+
+    @Serializable
+    data class LineCodeAnswer(val ok: Boolean, val cart: Cart? = null, val reason: String? = null)
+
+    val setLineCode = Procedure.mutation("commerce.cart.setLineCode", LineCodeSet.serializer(), LineCodeAnswer.serializer())
+    val clearLineCode = Procedure.mutation("commerce.cart.clearLineCode", LineCodeClear.serializer(), Cart.serializer().nullable)
 
     val setStoreDelivery = Procedure.mutation("commerce.cart.setStoreDelivery", kotlinx.serialization.json.JsonObject.serializer(), Cart.serializer().nullable)
 

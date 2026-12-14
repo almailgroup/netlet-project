@@ -428,7 +428,7 @@ private fun Summary(cart: Cart, syncing: Boolean) {
     ) {
         Text(app.t("checkout.orderSummary"), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
         SummaryRow(app.t("cart.subtotal"), app.price(cart.subtotal))
-        cart.codeDiscount?.takeIf { it.fils > 0 }?.let { SummaryRow(app.t("checkout.discountRow"), app.priceOff(it), free = true) }
+        cart.codeDiscount?.takeIf { it.fils > 0 }?.let { SummaryRow(app.t("checkout.lineCodesTitle"), app.priceOff(it), free = true) }
         val delivery = cart.delivery.total
         SummaryRow(app.t("cart.delivery"), if (delivery.fils == 0L) app.t("cart.deliveryFree") else app.price(delivery), free = delivery.fils == 0L, faint = syncing)
         cart.delivery.memberWaived?.takeIf { it.fils > 0 }?.let {

@@ -16894,6 +16894,44 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Android's checkout takes a discount code, a gift card and NetLet points,
+and each product's own code, as the iPhone's does** (`ui/checkout/BagSavings.kt`
+and `LineCode.kt`, `app/SavingsModel.kt`, `model/Till.kt`; the iPhone's
+`BagSavingsCard`, `SavingsModel`, `Till` and `LineCodeRow`). Right before the
+ways to pay, three round icons — a ticket, a gift and the points coin — each
+with its name and what it holds, a green tick once applied and a red "!" once
+refused, a press opening its own box under the row (one at a time). A code is
+asked about on the press (`orders.quoteVoucher`) and put in the box it
+belongs in: a gift card typed as a discount code moves to its own box and
+says so (`cart.codeIsGift`, `cart.giftIsCode`), one of each per order
+(`cart.oneEach`), and a code nobody has is said under the box and kept out of
+the order. A held code is asked about again when the goods change, **and a
+question that fails keeps the last answer**, or the bill would drop the
+discount while the order still sent the code. The points are a switch for a
+balance with some, the sign-in for a guest, "How to earn" with none, and a
+balance that could not be read is said as that with Try again, never as
+none. `Till.settle` is the order writer's own sum — the goods less each
+product's own code, delivery and tax, then the order's code, the points and
+the card, each held to what is still owed (`TillTest`, the shared cases) — so
+the summary's Discount, Points and Gift card rows, the total and Place
+order's figure are what the order will take; the order sends
+`voucherCode`, `giftCardCode` and `usePoints`, and removing a code or a card
+asks first. **Each product's own code is on its line** (0074): "Apply
+discount code" opens a box with Apply (empty, it says to type one); applied,
+the code, what it takes off this product and Remove (asked first); one that
+no longer applies is said in red with why, and Place order waits on it
+(`checkout.codeProblem`). The line shows what it costs with its code and
+"Before the code" under it; the summary names each code over its product
+("Code ⁦RICE10⁩", after delivery, the iPhone's order), where it read one
+"Discount" row the order's own code also used; the cart's row is "Product
+discount codes". `CartModel.setLineCode` sends `commerce.cart.setLineCode`
+and `clearLineCode` through the bag's lock; a refusal leaves the line as it
+was. The answers were recorded off a local server (`demo.orders.quoteVoucher.*`,
+`demo.commerce.cart.setLineCode.*`, `.clearLineCode`, `.get.codeproblem`), a
+code, a card and a product's code made for the recording and deleted after;
+`SavingsModelTest`, `LineCodeTest` and the screen tests in both languages
+hold them (pictures 195, 196).
+
 **NetLet Groceries is on Android's home page too, the iPhone's**
 (`ui/home/GroceriesHome.kt`, `app/GroceriesModel.kt`, `model/Groceries.kt`;
 the iPhone's `GroceriesSwitch` and `GroceriesHome`): a button in the home

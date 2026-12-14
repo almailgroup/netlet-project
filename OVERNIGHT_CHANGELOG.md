@@ -2281,6 +2281,26 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 301 — Android: codes, gift cards and points at checkout
+
+- **Android's checkout now has the iPhone's three round icons** before the
+  ways to pay: a discount code, a gift card and NetLet points. Each opens its
+  own box, and a green tick or a red "!" says whether it applied.
+- A gift card typed in the discount box moves to its own box and says so.
+  One code of each kind per order. A code nobody has is said under the box
+  and is not sent with the order. Removing a code or a card asks first.
+- The summary shows the discount, the points and the gift card taken off,
+  and the total and Place order show what the order will actually take.
+- **Each product's own discount code is on its line**: apply it, see what it
+  takes off that product, remove it (asked first). A code that no longer
+  applies is shown in red, and Place order waits until it is removed.
+- Fixed while checking the pictures: the summary had two rows both called
+  "Discount" (the product's code and the order's). Each product's code is now
+  named, "Code RICE10" over the product, as on the iPhone.
+- If re-checking a code fails (no connection), the last answer is kept, so
+  the total never drops a discount the order would still apply. A points
+  balance that could not be read says so, never "no points".
+
 ### 300 — Android: NetLet Groceries
 
 - **The Android home page has the iPhone's grocery button**: a green basket

@@ -61,6 +61,12 @@ object AccountApi {
         val giftClaims: List<HeldGift>? = null,
         /** The lines left out of this checkout (Buy now's), which stay in the bag. */
         val skip: List<String>? = null,
+        /** Spend the account's points on this order (sent only when some are spent). */
+        val usePoints: Boolean? = null,
+        /** A discount code for the whole order, as typed and quoted. */
+        val voucherCode: String? = null,
+        /** A gift card paying toward what is left. */
+        val giftCardCode: String? = null,
     )
 
     @Serializable data class HeldGift(val token: String, val productId: String)

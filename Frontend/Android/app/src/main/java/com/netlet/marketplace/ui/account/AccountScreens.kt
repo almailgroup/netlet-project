@@ -704,10 +704,11 @@ sealed interface EditSheet {
 
 
 @Composable
-fun SumRow(label: String, value: String, bold: Boolean = false) {
+fun SumRow(label: String, value: String, bold: Boolean = false, good: Boolean = false) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, style = inter(if (bold) 17.sp else 14.sp, if (bold) 700 else 400, Brand.body), modifier = Modifier.weight(1f))
-        Text(value, style = inter(if (bold) 17.sp else 14.sp, if (bold) 700 else 500, Brand.ink))
+        // A saving is said in green, as the iPhone's summary says it.
+        Text(value, style = inter(if (bold) 17.sp else 14.sp, if (bold) 700 else 500, if (good) Brand.success else Brand.ink))
     }
 }
 

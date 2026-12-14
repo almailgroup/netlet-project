@@ -127,6 +127,8 @@ fun CheckoutScreen(go: Go) {
             NavyButton(app.t("account.myOrders"), Modifier.fillMaxWidth()) { go.orders() }
             return@Column
         }
+        // What it comes to with the code, the card and the points.
+        val bill = app.savings.bill(cart)
         // Where it goes.
         val book = addresses
         val inUse = delivery.inUse
@@ -153,6 +155,8 @@ fun CheckoutScreen(go: Go) {
             LabeledField(app.t("checkout.driverPhone"), phone, { phone = it }, keyboard = KeyboardType.Phone, ltr = true)
             Text(app.t("checkout.driverPhoneNote"), style = inter(13.sp, 400, Brand.body))
         }
+        // The code, the gift card and the points, right before the ways to pay (checkout's alone).
+        BagSavings(cart, go)
         // How it is paid.
         Column(Card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(app.t("checkout.paymentMethod"), style = inter(16.sp, 700, Brand.ink))
@@ -164,7 +168,15 @@ fun CheckoutScreen(go: Go) {
         // What it comes to.
         Column(Card.alpha(if (app.cart.syncing) 0.5f else 1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(app.t("checkout.itemsTitle", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.ink))
-            for (line in cart.items) SumRow("${line.quantity} × ${line.title(app.language)}", app.money(line.lineTotal))
+            for (line in cart.items) {
+                // What the shopper pays for this line: less its own code (0074).
+                SumRow("${line.quantity} × ${line.title(app.language)}", app.money(line.finalTotal))
+                if (line.code != null) {
+                    Text(app.t("checkout.lineBefore", "amount" to app.money(line.lineTotal)), style = inter(12.sp, 400, Brand.muted), modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+                // The product's own discount code, the width of the line under it.
+                LineCodeRow(line)
+            }
             if (whole?.leftOut == true) Text(app.t("checkout.leftInCart"), style = inter(13.sp, 400, Brand.muted))
             // The day and time asked of each store (0085), said as the shopper's
             // preference; a day no longer offered is said in red, and the order waits.
@@ -181,15 +193,20 @@ fun CheckoutScreen(go: Go) {
                 }
             }
             SumRow(app.t("cart.subtotal"), app.money(cart.subtotal))
-            cart.codeDiscount?.takeIf { it.fils > 0 }?.let { SumRow(app.t("checkout.discountRow"), "−" + app.money(it)) }
             SumRow(app.t("cart.delivery"), if (cart.delivery.total.fils == 0L) app.t("cart.deliveryFree") else app.money(cart.delivery.total))
+            // Each product's own code (0074), named, before anything is paid.
+            for (line in cart.items) LineCodeSummaryRow(line)
             SumRow(cart.tax?.let { app.t("summary.tax", "rate" to "${it.ratePercent}%") } ?: app.t("summary.taxNone"), (cart.tax?.amount ?: com.netlet.marketplace.core.Money.ZERO).exact(app.language))
-            SumRow(app.t("cart.total"), app.money(cart.total), bold = true)
+            // The order's code, then the points, then the gift card: the order writer's own order (`settle`).
+            if (!bill.discount.isZero) SumRow(app.t("checkout.discountRow"), "−" + app.money(bill.discount), good = true)
+            if (!bill.points.isZero) SumRow(app.t("checkout.pointsRow"), "−" + app.money(bill.points), good = true)
+            if (!bill.giftCard.isZero) SumRow(app.t("checkout.giftCardRow"), "−" + app.money(bill.giftCard), good = true)
+            SumRow(app.t("cart.total"), app.money(bill.payable), bold = true)
             // Read in another currency: the total in it, marked as the
             // estimate it is — the dinars above are what is collected.
             if (app.currency != com.netlet.marketplace.core.CurrencyTable.SHOP) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                    Text(app.price(cart.total), style = inter(13.sp, 600, Brand.muted))
+                    Text(app.price(bill.payable), style = inter(13.sp, 600, Brand.muted))
                     Text(app.t("currency.chargedNote"), style = inter(12.sp, 400, Brand.muted))
                 }
             }
@@ -198,11 +215,12 @@ fun CheckoutScreen(go: Go) {
             inUse == null -> app.t("checkout.needAddressChoice")
             needsPhone && phone.filter(Char::isDigit).length < 8 -> app.t("checkout.needPhone")
             cart.slotGone -> app.t("checkout.slotGone")
+            cart.codeProblem -> app.t("checkout.codeProblem")
             else -> null
         }
         problem?.let { Text(it, style = inter(14.sp, 500, Brand.danger)) }
         blocker?.let { Text(it, style = inter(14.sp, 500, Brand.body)) }
-        NavyButton(app.t("checkout.placeOrder") + " · " + app.money(cart.total), Modifier.fillMaxWidth(), enabled = !placing && !app.cart.syncing) {
+        NavyButton(app.t("checkout.placeOrder") + " · " + app.money(bill.payable), Modifier.fillMaxWidth(), enabled = !placing && !app.cart.syncing) {
             if (blocker != null) {
                 if (inUse == null) adding = true else if (cart.slotGone) go.tab(com.netlet.marketplace.ui.Tab.CART)
                 return@NavyButton
@@ -244,7 +262,7 @@ fun CheckoutScreen(go: Go) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(app.t("checkout.confirmBody"), style = inter(14.sp, 400, Brand.body))
                     address?.let { Text(it.label + (it.addressLine?.let { line -> " · $line" } ?: ""), style = inter(14.sp, 500, Brand.ink)) }
-                    Text(app.t("checkout.confirmCollected") + ": " + app.money(cart!!.total), style = inter(15.sp, 700, Brand.ink))
+                    Text(app.t("checkout.confirmCollected") + ": " + app.money(app.savings.bill(cart!!).payable), style = inter(15.sp, 700, Brand.ink))
                 }
             },
             confirmButton = {
@@ -253,6 +271,7 @@ fun CheckoutScreen(go: Go) {
                     val target = address ?: return@TextButton
                     placing = true
                     problem = null
+                    val taken = app.savings.orderFields(cart!!)
                     scope.launch {
                         try {
                             placed = app.client.call(
@@ -270,8 +289,13 @@ fun CheckoutScreen(go: Go) {
                                     expectTotal = current.total.amount,
                                     giftClaims = app.heldGifts.all().map { AccountApi.HeldGift(it.token, it.productId) }.ifEmpty { null },
                                     skip = app.cart.skip.ifEmpty { null },
+                                    usePoints = taken.usePoints,
+                                    voucherCode = taken.voucherCode,
+                                    giftCardCode = taken.giftCardCode,
                                 ),
                             )
+                            // The code, the card and the points went on this order.
+                            app.savings.follow(null)
                         } catch (failure: Throwable) {
                             if (failure is kotlinx.coroutines.CancellationException) throw failure
                             // A refusal is the server's word; anything else may have been placed, so it is never said as "not placed".

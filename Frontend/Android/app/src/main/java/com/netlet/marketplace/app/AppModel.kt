@@ -42,6 +42,11 @@ class AppModel(
 
     val cart = CartModel(client, prefs, scope)
     val home = HomeModel(client, reference.occasions)
+    /**
+     * What the shopper chose to take off at checkout — a code, a gift card and
+     * points — held here, so leaving checkout and coming back keeps it.
+     */
+    val savings = SavingsModel(client, { reference.rules.orders.filsPerPoint }, { cart.skip })
     /** NetLet Groceries' shelf, its aisle and its own search (`GroceriesModel`). */
     val groceries = GroceriesModel(client)
     /**

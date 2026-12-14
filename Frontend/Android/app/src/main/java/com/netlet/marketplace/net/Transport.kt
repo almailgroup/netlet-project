@@ -163,6 +163,18 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
             procedure == "orders.list" && Regex("q%22%3A%22[^%]").containsMatchIn(input) && read("demo.$procedure.search.json") != null -> read("demo.$procedure.search.json")
             procedure == "orders.list" && Regex("view%22%3A%22([A-Za-z]+)").find(input)?.groupValues?.get(1)?.let { read("demo.$procedure.$it.json") } != null ->
                 read("demo.$procedure.${Regex("view%22%3A%22([A-Za-z]+)").find(input)!!.groupValues[1]}.json")
+            // A code at checkout answers by the code typed, as the shop reads it
+            // (`demo.orders.quoteVoucher.save10.json`); one nobody recorded is unknown.
+            procedure == "orders.quoteVoucher" -> {
+                val typed = java.net.URLDecoder.decode(Regex("code%22%3A%22(.*?)%22").find(input)?.groupValues?.get(1).orEmpty(), "UTF-8")
+                read("demo.$procedure.${typed.uppercase().filter { it.isLetterOrDigit() }.lowercase()}.json") ?: read("demo.$procedure.nope.json")
+            }
+            // A line's own code answers by the code typed, as the shop reads it
+            // (`demo.commerce.cart.setLineCode.cushion10.json`); one nobody recorded is unknown.
+            procedure == "commerce.cart.setLineCode" -> {
+                val typed = Regex("\"code\":\"(.*?)\"").find(request.body.orEmpty())?.groupValues?.get(1).orEmpty()
+                read("demo.$procedure.${typed.uppercase().filter { it.isLetterOrDigit() }.lowercase()}.json") ?: read("demo.$procedure.nope.json")
+            }
             else -> variant?.let { read("demo.$procedure.$it.json") } ?: read("demo.$procedure.json")
         }
         if (body == null) {

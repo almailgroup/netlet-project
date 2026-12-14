@@ -193,6 +193,27 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
         return done.exceptionOrNull()?.let { (it as? ApiError)?.sayKey ?: "cart.updateFailed" }
     }
 
+    /**
+     * A product's own code on one line, or none (the iPhone's
+     * `setLineCode`), through the bag's lock. Null when it took; otherwise
+     * why not, as a message key — the server's refusal, or the bag's own
+     * "could not be changed". A refused code leaves the line as it was.
+     */
+    suspend fun setLineCode(lineId: String, code: String?): String? {
+        val id = cartId ?: return "voucher.noLine"
+        var refusal: String? = null
+        val done = change {
+            if (code == null) {
+                client.call(Api.clearLineCode, Api.LineCodeClear(id, lineId, sent))
+            } else {
+                val answer = client.call(Api.setLineCode, Api.LineCodeSet(id, lineId, code, sent))
+                if (!answer.ok) refusal = answer.reason ?: "voucher.unknown"
+                answer.cart
+            }
+        }
+        return done.exceptionOrNull()?.let { (it as? ApiError)?.sayKey ?: "cart.updateFailed" } ?: refusal
+    }
+
     /** Sets the plain line of a variant to a quantity, adding it when there is none. */
     suspend fun setVariantQuantity(product: Product, variant: ProductVariant, quantity: Int): Result<Unit> {
         val line = cart?.plainLine(variant.id)

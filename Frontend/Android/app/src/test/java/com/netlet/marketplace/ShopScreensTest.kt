@@ -3018,6 +3018,121 @@ class ShopScreensTest {
      * Checkout is out of reach, and go once it is in view — scrolled to, the
      * page's button is the one pressed and read.
      */
+    /**
+     * Checkout's code, gift card and points (the iPhone's `BagSavingsCard`):
+     * three circles before the ways to pay, each opening its own box. A
+     * discount code takes its amount off the summary and the total, a gift card
+     * pays toward what is left, and a code nobody has says "Not applied".
+     */
+    @Test fun checkoutSavingsEn() = checkoutSavings(Language.EN)
+
+    @Test fun checkoutSavingsAr() = checkoutSavings(Language.AR)
+
+    private fun checkoutSavings(language: Language) {
+        val app = model(language, withBag = true, variant = "shopper")
+        compose.setContent { NetLetApp(app, "checkout") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.payCod"), substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.savingsHeading")), timeoutMillis = 10_000)
+        val cart = app.cart.cart!!.forCheckout
+        val circle = { name: String -> compose.onAllNodes(hasText(name) and androidx.compose.ui.test.hasClickAction())[0] }
+        swipeUntilNearTop(app.t("cart.savingsHeading"))
+        // A code nobody has: refused, and the circle says so.
+        circle(app.t("cart.discountCode")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("cart.discountCode")), timeoutMillis = 5_000)
+        compose.onAllNodes(hasContentDescription(app.t("cart.discountCode")) and androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("WHATEVER")
+        compose.onAllNodesWithText(app.t("checkout.voucherApply"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // The demo bag's product carries its own code, a row of its own already.
+        val rows = { compose.onAllNodesWithText(app.t("checkout.discountRow")).fetchSemanticsNodes().size }
+        val before = rows()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("voucher.unknown")), timeoutMillis = 10_000)
+        assertEquals("a refused code takes nothing off", before, rows())
+        // The real one: its amount comes off the summary and the total.
+        compose.onAllNodes(hasContentDescription(app.t("cart.discountCode")) and androidx.compose.ui.test.hasSetTextAction())[0].performTextReplacement("save10")
+        compose.onAllNodesWithText(app.t("checkout.voucherApply"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.codeTakesOff", "amount" to app.money(com.netlet.marketplace.core.Money(950)))), timeoutMillis = 10_000)
+        compose.waitUntil(5_000) { rows() == before + 1 }
+        val afterCode = cart.total - com.netlet.marketplace.core.Money(950)
+        assertEquals(afterCode, app.savings.bill(cart).payable)
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/195-checkout-code-${language.code}.png")
+        // A gift card pays toward what is left.
+        circle(app.t("cart.giftCard")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("cart.giftCard")) and androidx.compose.ui.test.hasSetTextAction(), timeoutMillis = 5_000)
+        compose.onAllNodes(hasContentDescription(app.t("cart.giftCard")) and androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("GIFT-5KWD")
+        compose.onAllNodesWithText(app.t("checkout.voucherApply"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // In English the summary's row and the circle are both "Gift card", so wait for what the card pays.
+        val paid = if (afterCode.fils < 5_000) afterCode else com.netlet.marketplace.core.Money(5_000)
+        compose.waitUntilAtLeastOneExists(hasText("−" + app.money(paid)), timeoutMillis = 10_000)
+        assertEquals(afterCode - paid, app.savings.bill(cart).payable)
+        compose.onAllNodesWithText(app.money(afterCode - paid))[0].assertExists()
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/195-checkout-gift-${language.code}.png")
+        // The cross asks first, and Remove takes the card off.
+        compose.onNodeWithContentDescription(app.t("cart.removeCode", "code" to "GIFT5KWD")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.giftTitle")), timeoutMillis = 5_000)
+        compose.onAllNodes(hasText(app.t("remove.confirm")) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog()))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("", app.savings.giftCard)
+        assertEquals(afterCode, app.savings.bill(cart).payable)
+    }
+
+    /**
+     * Each product's own discount code at checkout (0074, the iPhone's
+     * `LineCodeRow`): the demo bag's rice carries RICE10, named in the
+     * summary; Remove asks first and takes it off; a code nobody has is said
+     * under its box and changes nothing; the right one goes on the line, its
+     * amount off this product alone.
+     */
+    @Test fun checkoutLineCodeEn() = checkoutLineCode(Language.EN)
+
+    @Test fun checkoutLineCodeAr() = checkoutLineCode(Language.AR)
+
+    private fun checkoutLineCode(language: Language) {
+        val app = model(language, withBag = true, variant = "shopper")
+        compose.setContent { NetLetApp(app, "checkout") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.payCod"), substring = true), timeoutMillis = 20_000)
+        val click = androidx.compose.ui.semantics.SemanticsActions.OnClick
+        // The summary names the code and the product it is on.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.lineCodeRow") + " ⁦RICE10⁩"), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("checkout.lineCodeOff", "amount" to app.money(com.netlet.marketplace.core.Money(950))))[0].assertExists()
+        val remove = app.t("checkout.lineCodeRemoveName", "code" to "RICE10")
+        swipeUntilNearTop(hasContentDescription(remove))
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/196-checkout-line-code-${language.code}.png")
+        // Removing asks first.
+        compose.onNodeWithContentDescription(remove).performSemanticsAction(click)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("remove.codeTitle")), timeoutMillis = 5_000)
+        compose.onAllNodes(hasText(app.t("remove.confirm")) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog()))[0].performSemanticsAction(click)
+        compose.waitUntil(10_000) { app.cart.cart?.items?.none { it.code != null } == true }
+        assertEquals(0, compose.onAllNodesWithText(app.t("checkout.lineCodeRow") + " ⁦RICE10⁩").fetchSemanticsNodes().size)
+        // Apply on the line opens its box.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.lineCodeAdd")), timeoutMillis = 5_000)
+        compose.onAllNodes(hasText(app.t("checkout.lineCodeAdd")) and androidx.compose.ui.test.hasClickAction())[0].performSemanticsAction(click)
+        val line = app.cart.cart!!.items[0]
+        val box = app.t("checkout.lineCodeLabel", "title" to line.title(language))
+        compose.waitUntilAtLeastOneExists(hasContentDescription(box) and androidx.compose.ui.test.hasSetTextAction(), timeoutMillis = 5_000)
+        // Empty, it says to type one.
+        compose.onAllNodesWithText(app.t("checkout.lineCodeApply"))[0].performSemanticsAction(click)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.lineCodeEmpty")), timeoutMillis = 5_000)
+        compose.onAllNodes(hasContentDescription(box) and androidx.compose.ui.test.hasSetTextAction())[0].performTextInput("WHATEVER")
+        compose.onAllNodesWithText(app.t("checkout.lineCodeApply"))[0].performSemanticsAction(click)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("voucher.unknown")), timeoutMillis = 10_000)
+        assertTrue("a refused code leaves the line as it was", app.cart.cart!!.items.none { it.code != null })
+        compose.onAllNodes(hasContentDescription(box) and androidx.compose.ui.test.hasSetTextAction())[0].performTextReplacement("cushion10")
+        compose.onAllNodesWithText(app.t("checkout.lineCodeApply"))[0].performSemanticsAction(click)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.lineCodeRow") + " ⁦CUSHION10⁩"), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("checkout.lineCodeOff", "amount" to app.money(com.netlet.marketplace.core.Money(950))))[0].assertExists()
+        compose.onAllNodesWithText(app.t("checkout.lineBefore", "amount" to app.money(line.lineTotal)))[0].assertExists()
+        // The total on Place order is the bag's with the code off.
+        compose.onAllNodesWithText(app.t("checkout.placeOrder") + " · " + app.money(app.cart.cart!!.total))[0].assertExists()
+        compose.waitForIdle()
+        @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/196-checkout-line-code-applied-${language.code}.png")
+    }
+
     @Test fun checkoutBarEn() = checkoutBar(Language.EN)
 
     @Test fun checkoutBarAr() = checkoutBar(Language.AR)
