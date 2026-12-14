@@ -47,7 +47,7 @@ object Api {
 
     @Serializable
     /** A line to put in the bag; `addonIds` only for a line with extras, which the server prices. */
-    data class CartLine(val variantId: String, val quantity: Int, val addonIds: List<String>? = null)
+    data class CartLine(val variantId: String, val quantity: Int, val addonIds: List<String>? = null, val bundleId: Int? = null)
 
     @Serializable
     data class CartCreate(val lines: List<CartLine>)
@@ -84,6 +84,18 @@ object Api {
     /** The area, block, street and house at a pin, read by the server (`maps.placeAt`); null when no service knows. */
     val placeAt = Procedure.query("maps.placeAt", PlaceQuery.serializer(), com.netlet.marketplace.model.PlaceAnswer.serializer().nullable)
     val product = Procedure.query("commerce.products.byHandle", ProductHandle.serializer(), Product.serializer().nullable)
+
+    @Serializable
+    data class VariantText(val variantId: String)
+
+    @Serializable
+    data class TogetherInput(val productId: String, val limit: Int, val locale: String)
+
+    /** The sets a variant is part of, cheaper together. */
+    val bundles = Procedure.query("commerce.bundlesForVariant", VariantText.serializer(), ListSerializer(com.netlet.marketplace.model.ProductBundle.serializer()))
+
+    /** What shoppers bought with a product (`boughtTogether`). */
+    val boughtTogether = Procedure.query("together.forProduct", TogetherInput.serializer(), ListSerializer(com.netlet.marketplace.model.Complement.serializer()))
     val departmentCounts = Procedure.query("commerce.departmentCounts", MapSerializer(String.serializer(), Int.serializer()))
     val subcategoryCounts = Procedure.query(
         "commerce.subcategoryCounts",

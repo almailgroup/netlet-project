@@ -3133,6 +3133,38 @@ class ShopScreensTest {
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/196-checkout-line-code-applied-${language.code}.png")
     }
 
+    /**
+     * A product's sets and what shoppers bought with it (the iPhone's
+     * `BundlesPanel` and `BoughtTogetherShelf`): the cushion set's page offers
+     * the set with the store's oud perfume, its price beside what they come to
+     * apart and its saving; adding it puts the set in the bag whole and says
+     * so; "Frequently bought together" says "Another seller" under a card from
+     * another store.
+     */
+    @Test fun productSetsEn() = productSets(Language.EN)
+
+    @Test fun productSetsAr() = productSets(Language.AR)
+
+    private fun productSets(language: Language) {
+        val app = model(language, variant = "set")
+        compose.setContent { NetLetApp(app, "product/cushion-set") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("bundle.heading")), timeoutMillis = 20_000)
+        val name = if (language == Language.AR) "طقم المنزل والعطر" else "Home and scent set"
+        compose.onAllNodesWithText(name)[0].assertExists()
+        compose.onAllNodesWithText(app.t("bundle.saving", "amount" to app.price(com.netlet.marketplace.core.Money(4_500))))[0].assertExists()
+        swipeUntilNearTop(app.t("bundle.heading"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/197-product-set-${language.code}.png")
+        compose.onAllNodesWithText(app.t("bundle.add"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("bundle.added", "name" to name)), timeoutMillis = 10_000)
+        assertTrue("the set is in the bag whole", app.cart.cart!!.items.size == 2 && app.cart.cart!!.items.all { it.bundleName != null })
+        // What shoppers bought with it, near the foot of the page.
+        swipeUntilNearTop(app.t("together.heading"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("together.otherSeller")), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/197-product-together-${language.code}.png")
+    }
+
     @Test fun checkoutBarEn() = checkoutBar(Language.EN)
 
     @Test fun checkoutBarAr() = checkoutBar(Language.AR)

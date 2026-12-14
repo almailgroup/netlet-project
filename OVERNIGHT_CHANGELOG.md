@@ -2281,6 +2281,17 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 302 — Android: sets and "bought together" on the product page
+
+- **Android's product page now offers the sets a product is part of**, as
+  the iPhone does: each set's items, its price beside what they cost apart
+  and what it saves, and "Add the set to your cart", which puts the whole
+  set in the bag at the set's price.
+- **"Frequently bought together"** sits before the reviews: up to four
+  products other shoppers bought with this one, each saying "Another seller"
+  or how many also took it.
+- Tested in English and Arabic on a real set recorded off the local server.
+
 ### 301 — Android: codes, gift cards and points at checkout
 
 - **Android's checkout now has the iPhone's three round icons** before the

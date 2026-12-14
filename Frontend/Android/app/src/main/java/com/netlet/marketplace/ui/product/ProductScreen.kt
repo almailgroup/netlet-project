@@ -206,6 +206,8 @@ private fun ProductBody(go: Go, product: Product) {
             if (chosen?.availableForSale == true) {
                 // Warranty and installation sit with the quantity and the button: they are about this purchase.
                 AddonPicker(product.addons, extras) { extras = it }
+                // The sets it is part of, cheaper together, before how many.
+                BundlesPanel(chosen.id)
                 Text(app.t("product.quantity"), style = inter(14.sp, 600, Brand.ink))
                 val shown = line?.quantity ?: quantity
                 val ceiling = (line?.maxQuantity ?: chosen.maxQuantity).takeIf { it > 0 } ?: 99
@@ -300,6 +302,8 @@ private fun ProductBody(go: Go, product: Product) {
                 }
             }
             ProductCatalogues(product)
+            // What shoppers bought with it, before the reviews (the iPhone's order).
+            BoughtTogetherShelf(product) { go.product(it.handle) }
             Spacer(Modifier.height(8.dp))
             ProductReviews(product)
         }

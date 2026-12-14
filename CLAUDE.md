@@ -16894,6 +16894,25 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**A product's sets and what shoppers bought with it are on Android's product
+page too** (`ui/product/ProductSets.kt`, `model/ProductSets.kt`; the iPhone's
+`BundlesPanel` and `BoughtTogetherShelf`). Under warranty and installation,
+before how many, "Buy it with" lists each set the chosen option is part of
+(`commerce.bundlesForVariant`): its name and items in the page's language
+(and whose, for a set across stores), its price beside what they come to
+apart and what it saves, and "Add the set to your cart", which puts every
+member in the bag with the set's id on each line (`CartModel.addSet`, the
+bag made with it when there is none), so the bag prices them as one and the
+note under it says taking one out ends the set's price; the set added is said
+under its button and to TalkBack. Before the reviews, "Frequently bought
+together" (`together.forProduct`, four, while `boughtTogether` is on) is two
+cards to a row, each under why — "Another seller" over the percentage, and a
+share under a fifth saying nothing. A read that fails draws nothing: both are
+offers. The set and its page were recorded off a local server
+(`demo.commerce.bundlesForVariant.set`, `.products.byHandle.set`,
+`.cart.create.set`, a set made for it and deleted after); `ProductSetsTest`
+and the screen tests in both languages hold them (picture 197).
+
 **Android's checkout takes a discount code, a gift card and NetLet points,
 and each product's own code, as the iPhone's does** (`ui/checkout/BagSavings.kt`
 and `LineCode.kt`, `app/SavingsModel.kt`, `model/Till.kt`; the iPhone's

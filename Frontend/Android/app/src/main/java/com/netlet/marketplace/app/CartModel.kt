@@ -165,6 +165,13 @@ class CartModel(private val client: TrpcClient, private val prefs: SharedPrefere
         answer ?: client.call(Api.createCart, Api.CartCreate(listOf(line)))
     }
 
+    /** A set's members together, each line carrying the set (`bundleId`), so it is priced as one. */
+    suspend fun addSet(lines: List<Api.CartLine>): Result<Unit> = change {
+        val id = cartId
+        val answer = if (id == null) null else client.call(Api.addToCart, Api.CartAdd(id, lines, sent))
+        answer ?: client.call(Api.createCart, Api.CartCreate(lines))
+    }
+
     /** Sets a line's quantity; nothing takes it out. */
     suspend fun setQuantity(lineId: String, quantity: Int): Result<Unit> = change {
         val id = cartId ?: return@change null
