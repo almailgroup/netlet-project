@@ -589,6 +589,33 @@ class ShopScreensTest {
     @Test fun portalStockAr() = stockPage(Language.AR)
 
     /**
+     * The portal's search: the magnifier on a portal page opens it, and once
+     * typing pauses the words find the store's own products and orders under
+     * their kinds; a press opens the thing itself — here the product's editor.
+     */
+    private fun portalSearch(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("portal-search-button"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("portal-search-button").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("portal-search-field"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("portal-search-field").performTextInput("baby")
+        val stroller = if (language == Language.AR) "عربة أطفال" else "Baby stroller"
+        compose.waitUntilAtLeastOneExists(hasText(stroller, substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("NL-20261129-GDW82", substring = true), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("portalSearch.section.order")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/235-portal-search-${language.code}.png")
+        compose.onNode(hasTestTag("portal-search-hit") and hasText(stroller, substring = true)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        assertEquals("the search put itself away", 0, compose.onAllNodes(hasTestTag("portal-search-field")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun portalSearchEn() = portalSearch(Language.EN)
+
+    @Test fun portalSearchAr() = portalSearch(Language.AR)
+
+    /**
      * The product editor: a product pressed in the list opens it; a details
      * Save with the name emptied says why under the box and sends nothing,
      * and with the name back it saves; a variant's Save goes through.

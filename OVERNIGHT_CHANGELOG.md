@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 325 — Android: the portal's search
+
+- A magnifier at the end of every portal page's title opens the search, as
+  on the iPhone and the website.
+- Pages show as the words are typed; from two letters, once typing pauses,
+  the products, orders, stores, people, returns and codes this person may
+  open are searched on the server, five of each with how many there are and
+  "See all".
+- A press opens the thing itself: a product's editor, a store's page, an
+  order opened on the orders desk, a person, a return or a code on its desk.
+- In Arabic, a hit's name and date are drawn as separate pieces, so the date
+  reads in the right order beside a Latin name.
+
 ### 324 — iPhone: two UI tests that failed on a slow Mac
 
 - The build carrying the grocery button above "Need help?" failed two UI

@@ -35,6 +35,10 @@ object PortalApi {
 
     /** Who is asking, as the portal sees them; a shopper reads as `customer`. */
     val me = Procedure.query("inventory.me", SellerIdentity.serializer())
+
+    /** The portal's search: every desk this person opens, asked at once (`portal.search`). */
+    @Serializable data class SearchInput(val q: String)
+    val search = Procedure.query("portal.search", SearchInput.serializer(), com.netlet.marketplace.model.PortalSearchAnswer.serializer())
     /** A store's own name, for the account's seller card. */
     val myStore = Procedure.query("inventory.myStore", OwnStore.serializer().nullable)
     val overview = Procedure.query("inventory.overview", PortalCounts.serializer())

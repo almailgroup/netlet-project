@@ -108,6 +108,11 @@ class PortalRules(
     val occasions: OccasionRules.Limits = OccasionRules.Limits(),
     /** The guide editor's lengths (`portal.json`'s `guides`). */
     val guides: GuideRules.Limits = GuideRules.Limits(),
+    /** The portal search's kinds in their order, what each asks of whoever opens it, and the words it takes (`portal.json`'s `search`). */
+    val searchKinds: List<String> = listOf("product", "order", "store", "person", "return", "code"),
+    val searchNeeds: Map<String, List<String>> = emptyMap(),
+    val searchMin: Int = 2,
+    val searchMax: Int = 120,
 ) {
     data class Link(val href: String, val label: String, val need: List<String>, val storeOnly: Boolean = false)
     data class Group(val label: String?, val links: List<Link>)
@@ -136,6 +141,9 @@ class PortalRules(
     }
 
     fun canAny(actor: SellerIdentity, capabilities: List<String>): Boolean = capabilities.any { can(actor, it, actor.ownVendor) }
+
+    /** The kinds this person's search finds, in the order they are drawn (`searchableKinds`). */
+    fun searchableKinds(actor: SellerIdentity): List<String> = searchKinds.filter { kind -> canAny(actor, searchNeeds[kind].orEmpty()) }
 
     /** The menu this person may use, keeping only the pages the app draws. */
     fun menu(actor: SellerIdentity): List<Group> = menu.map { group ->
@@ -235,6 +243,10 @@ class PortalRules(
                         stepBodyMax = int("stepBodyMax", 1000), maxSteps = int("maxSteps", 10), topicMax = int("topicMax", 200),
                     )
                 } ?: GuideRules.Limits(),
+                searchKinds = strings((root["search"] as? JsonObject)?.get("kinds")).ifEmpty { listOf("product", "order", "store", "person", "return", "code") },
+                searchNeeds = ((root["search"] as? JsonObject)?.get("needs") as? JsonObject)?.mapValues { strings(it.value) }.orEmpty(),
+                searchMin = ((root["search"] as? JsonObject)?.get("minimum") as? JsonPrimitive)?.intOrNull ?: 2,
+                searchMax = ((root["search"] as? JsonObject)?.get("maximum") as? JsonPrimitive)?.intOrNull ?: 120,
                 upload = (root["upload"] as? JsonObject)?.let { upload ->
                     val limits = upload["limits"] as? JsonObject
                     fun limit(name: String, fallback: Int) = (limits?.get(name) as? JsonPrimitive)?.intOrNull ?: fallback

@@ -16387,6 +16387,28 @@ password, with Copy and Share — once. A login with an email can be sent a
 reset link; any login is taken off after a question; an existing account is
 attached by its email or Kuwaiti mobile. Suspending a company asks first.
 
+**The portal's search is the iPhone's too** (`ui/portal/PortalSearch.kt`, the
+iPhone's `PortalSearchSheet`; `PortalApi.search`, `model/PortalSearch.kt`,
+`portal.json`'s `search` as `PortalRules.searchKinds`, `searchNeeds`,
+`searchMin` and `searchMax`): a magnifier at the end of every portal page's
+title row (`PortalFrame`, drawn only for somebody the portal is open to)
+opens it full screen, with what it finds for this person as a line under the
+box (`searchableKinds`, on the shared rule's answers for an owner, staff,
+NetLet, HR and a driver in `PortalSearchTest`). The menu's pages narrow at
+once by every word typed, folded as the shop's search folds; from two
+letters, once typing pauses, `portal.search` answers each kind's first five
+under its name with how many there are and See all, each hit its picture
+(a product's photo, a store's logo, else the kind's mark), its name in the
+page's language, its detail and date, its status in its desk's words
+(`PortalSearchWords`) and its money, struck for an order that came to
+nothing. A press opens the path the server built (`PortalPage.parse`), the
+desks taking `?q=` and the orders desk `?open=`; an answer for older words is
+never drawn over newer ones. **A hit's detail and date are separate texts in
+the page's direction**: joined in one line, "Noura Al-Sabah · 29 نوفمبر 2026"
+took the Latin name's direction and drew the date "29 2026 نوفمبر"; isolating
+each piece was right for a phone and Robolectric drew it worse
+("292026 نوفمبر"), the store documents' lesson again.
+
 **A product's catalogues are shown open on Android's product page too**
 (`ui/product/ProductCatalogues.kt`, the iPhone's `ProductCataloguesSection`
 and `CatalogueReader`; `CatalogueApi.forProduct`, `model/ProductCatalogues.kt`,
