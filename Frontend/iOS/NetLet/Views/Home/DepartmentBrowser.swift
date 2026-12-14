@@ -113,6 +113,10 @@ struct DepartmentBrowser: View {
     /// another department had open above has gone from it.
     private func toggle(_ slug: String, proxy: ScrollViewProxy) {
         let opens = opened != slug
+        // For `CategoriesUITests` to tell a press the app never received
+        // from one it received and did not act on; a shopper's app records
+        // nothing.
+        ScrollTrace.note("press \(slug) \(opens ? "opens" : "folds")")
         withAnimation(opening) { opened = opens ? slug : nil }
         guard opens else { return }
         Task { @MainActor in reveal(slug, proxy) }

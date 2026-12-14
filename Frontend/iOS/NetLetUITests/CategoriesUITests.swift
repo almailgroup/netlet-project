@@ -39,9 +39,8 @@ final class CategoriesUITests: XCTestCase {
             return XCTFail("No \(name) tile on the screen.", file: file, line: line)
         }
         let before = tile.frame.minY
-        tile.tap()
         let row = app.buttons[firstRow]
-        XCTAssertTrue(row.waitForExistence(timeout: 6), "\(name) did not open its subcategories.", file: file, line: line)
+        guard pressOpens(tile, name, row, in: app, file: file, line: line) else { return }
         // The glide is under half a second; give it time to land.
         let landed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: row)
         _ = XCTWaiter().wait(for: [landed], timeout: 4)
@@ -57,6 +56,46 @@ final class CategoriesUITests: XCTestCase {
         XCTAssertLessThanOrEqual(after, searchFoot + 40, "\(name)'s tile did not come up to the search row. \(note)", file: file, line: line)
         XCTAssertTrue(row.isHittable, "\(firstRow) is not where a finger can press it. \(note)", file: file, line: line)
         XCTAssertLessThan(row.frame.maxY, tabBarTop, "\(firstRow) is under the tab bar. \(note)", file: file, line: line)
+    }
+
+    /// Presses `tile` and waits for `row`, its first subcategory. iOS run
+    /// 49390254750 failed here once: the screen recording showed the
+    /// Categories page drawn and still, the press synthesized on Electronics'
+    /// tile 11.8 seconds after launch, and the tile never opening, with
+    /// nothing over it — the same press that passed in the test before it.
+    /// Reading the step log could not tell a touch the simulator never
+    /// delivered from a press the app took and did not act on, so the app
+    /// notes each department press (`DepartmentBrowser.toggle`, under
+    /// `-NetLetUITest`). A press it never saw is pressed once more and noted;
+    /// one it saw that opened nothing fails with what it saw.
+    private func pressOpens(_ tile: XCUIElement, _ name: String, _ row: XCUIElement, in app: XCUIApplication, file: StaticString, line: UInt) -> Bool {
+        tile.tap()
+        if row.waitForExistence(timeout: 6) { return true }
+        let seen = trace(app)
+        let slug = name.lowercased().replacingOccurrences(of: " & ", with: "-and-").replacingOccurrences(of: " ", with: "-")
+        guard !seen.contains("press \(slug) ") else {
+            XCTFail("\(name) did not open its subcategories though the app took the press. Trace: \(seen)", file: file, line: line)
+            return false
+        }
+        print("TEST-NOTE categories the app never saw the press on \(name); pressing again. Trace: \(seen)")
+        tile.tap()
+        guard row.waitForExistence(timeout: 8) else {
+            XCTFail("\(name) did not open its subcategories, pressed twice. Trace: \(trace(app))", file: file, line: line)
+            return false
+        }
+        return true
+    }
+
+    /// What the app noted (`ScrollTrace`), in the pieces it hands over.
+    private func trace(_ app: XCUIApplication) -> String {
+        var whole = ""
+        for index in 0..<8 {
+            let name = index == 0 ? "scroll-trace" : "scroll-trace-\(index)"
+            let piece = app.descendants(matching: .any).matching(identifier: name).firstMatch
+            guard let value = (try? piece.snapshot())?.value as? String, !value.isEmpty else { break }
+            whole += value
+        }
+        return whole.isEmpty ? "no trace" : whole
     }
 
     /// Where the pinned search row ends. The element named by the field's

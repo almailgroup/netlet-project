@@ -34,7 +34,11 @@ final class KeyboardUITests: XCTestCase {
 
         // The keyboard goes, and the number typed is the quantity.
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
-        if XCTWaiter().wait(for: [gone], timeout: 6) != .completed {
+        // Twenty seconds, the rule for a wait for something to go: run
+        // 49390254750's slow Mac took five seconds over one read of the
+        // screen here, and the keyboard was gone by the time the six
+        // seconds this waited were up.
+        if XCTWaiter().wait(for: [gone], timeout: 20) != .completed {
             // It stayed up once in its history (iOS run for b4dbaed, 65s
             // against its usual 29), with nothing on the product page
             // changed; it still fails, and now says what it saw: every Done
@@ -47,10 +51,16 @@ final class KeyboardUITests: XCTestCase {
             shot.name = "keyboard stayed up after Done"
             shot.lifetime = .keepAlways
             add(shot)
-            done.tap()
-            let again = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
-            let second = XCTWaiter().wait(for: [again], timeout: 4) == .completed
-            print("TEST-NOTE keyboard stayed after Done: dones=\(dones) boxFocus=\(focused) value=\(box.value ?? "nil") secondPress=\(second ? "put it away" : "still up")")
+            // A second press only where Done is still there to press: the
+            // keyboard can go between the wait and here, and a press on a
+            // Done that has gone fails the test for the wrong reason.
+            var second = "no Done left to press"
+            if done.exists, done.isHittable {
+                done.tap()
+                let again = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
+                second = XCTWaiter().wait(for: [again], timeout: 8) == .completed ? "put it away" : "still up"
+            }
+            print("TEST-NOTE keyboard stayed after Done: dones=\(dones) boxFocus=\(focused) value=\(box.value ?? "nil") secondPress=\(second)")
             XCTFail("The keyboard stayed up after Done.")
             return
         }
