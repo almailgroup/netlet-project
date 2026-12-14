@@ -168,6 +168,58 @@ object WishApi {
     val wish = Procedure.mutation("wishlists.wish", Wish.serializer(), com.netlet.marketplace.model.WishAnswer.serializer())
     val wishedIds = Procedure.query("wishlists.wishedIds", ListSerializer(String.serializer()))
     val unwish = Procedure.mutation("wishlists.unwish", Unwish.serializer(), com.netlet.marketplace.model.UnwishAnswer.serializer())
+
+    /** A new list, made from the Public or the Private tile: that kind at once. */
+    @Serializable data class Create(val title: String, val visibility: String)
+    /** What changes on a list; absent is unchanged, an empty `ownerName` clears it. */
+    @Serializable data class Change(val listId: Int, val title: String? = null, val visibility: String? = null, val ownerName: String? = null)
+    /** One item to the other kind of list or to Saved items, made under `title` if there is none. */
+    @Serializable data class Move(val listId: Int, val itemId: Int, val to: String, val title: String)
+
+    /** A published list's share token, asked for on the screen where somebody may share it; null for a private one. */
+    val shareLink = Procedure.query("wishlists.shareLink", ListId.serializer(), String.serializer().nullable)
+    val create = Procedure.mutation("wishlists.create", Create.serializer(), JsonElement.serializer())
+    val update = Procedure.mutation("wishlists.update", Change.serializer(), JsonElement.serializer())
+    val remove = Procedure.mutation("wishlists.remove", ListId.serializer(), JsonElement.serializer())
+    val moveItem = Procedure.mutation("wishlists.moveItem", Move.serializer(), com.netlet.marketplace.model.WishMoveAnswer.serializer())
+    /** The number a family finds the published lists by. */
+    val phone = Procedure.query("wishlists.phone", String.serializer().nullable)
+    val setPhone = Procedure.mutation("wishlists.setPhone", kotlinx.serialization.json.JsonObject.serializer(), String.serializer().nullable)
+    val addItem = Procedure.mutation("wishlists.addItem", kotlinx.serialization.json.JsonObject.serializer(), JsonElement.serializer())
+
+    /** The number, or null to stop being findable — said, since the server tells absent from null. */
+    fun phoneInput(phone: String?): kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.buildJsonObject {
+        put("phone", phone?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+    }
+
+    /**
+     * A product onto a list, or its note changed: the server keeps a note it
+     * is not sent, so a note emptied is sent as null (the iPhone left it out,
+     * and so could not clear one, until it was fixed the same way).
+     */
+    fun addItemInput(listId: Int, productId: String, note: NoteChange = NoteChange.Keep): kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.buildJsonObject {
+        put("listId", kotlinx.serialization.json.JsonPrimitive(listId))
+        put("productId", kotlinx.serialization.json.JsonPrimitive(productId))
+        when (note) {
+            NoteChange.Keep -> {}
+            NoteChange.Clear -> put("note", kotlinx.serialization.json.JsonNull)
+            is NoteChange.Set -> put("note", kotlinx.serialization.json.JsonPrimitive(note.text))
+        }
+    }
+
+    /** What happens to an item's note when it is sent. */
+    sealed interface NoteChange {
+        data object Keep : NoteChange
+        data object Clear : NoteChange
+        data class Set(val text: String) : NoteChange
+
+        companion object {
+            /** What the box holds, trimmed: nothing clears the note. */
+            fun of(typed: String): NoteChange = typed.trim().let { if (it.isEmpty()) Clear else Set(it.take(MAX_NOTE)) }
+            /** The server's ceiling on a note. */
+            const val MAX_NOTE = 280
+        }
+    }
     val rewards = Procedure.query("rewards.mine", com.netlet.marketplace.model.Rewards.serializer())
     val cashOut = Procedure.mutation("rewards.cashOut", JsonElement.serializer())
     val noticeSwitches = Procedure.query("customer.notifications.list", ListSerializer(com.netlet.marketplace.model.NoticePreference.serializer()))

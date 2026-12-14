@@ -495,8 +495,22 @@ data class WishlistSummary(val id: Int, val title: String, val visibility: Strin
 @Serializable
 data class WishlistDetail(val list: Head, val items: List<Item> = emptyList()) {
     @Serializable data class Head(val id: Int, val title: String, val visibility: String, val ownerName: String? = null)
-    @Serializable data class Item(val id: Int, val productId: String, val note: String? = null, val quantity: Int = 1)
+    @Serializable data class Item(
+        val id: Int,
+        val productId: String,
+        val note: String? = null,
+        val quantity: Int = 1,
+        /** Who a gift that has arrived is from, as its giver chose (migration 0092) — never before it arrives. */
+        val giftFrom: GiftFrom? = null,
+    )
+
+    /** The giver's name, or null for one who stayed anonymous. */
+    @Serializable data class GiftFrom(val name: String? = null)
 }
+
+/** Where `wishlists.moveItem` put an item: a list of the other kind (and whether it was made) or Saved items. */
+@Serializable
+data class WishMoveAnswer(val to: String, val listId: Int? = null, val title: String? = null, val created: Boolean = false)
 
 @Serializable
 data class WishAnswer(val listId: Int, val title: String, val created: Boolean = false)

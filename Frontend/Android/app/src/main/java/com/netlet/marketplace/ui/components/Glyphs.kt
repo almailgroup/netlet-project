@@ -234,6 +234,18 @@ fun ScanGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size
     drawCircle(tint, radius = u(3f), center = Offset(u(12f), u(12f)), style = line())
 }
 
+/** A padlock: a private list (lucide's lock). */
+@Composable
+fun LockGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    drawRoundRect(tint, topLeft = Offset(u(4f), u(11f)), size = Size(u(16f), u(10f)), cornerRadius = CornerRadius(u(2f)), style = line())
+    val shackle = Path().apply {
+        moveTo(u(8f), u(11f)); lineTo(u(8f), u(7.5f))
+        cubicTo(u(8f), u(2.5f), u(16f), u(2.5f), u(16f), u(7.5f))
+        lineTo(u(16f), u(11f))
+    }
+    drawPath(shackle, tint, style = line())
+}
+
 /** A lightning bolt: Express delivery. */
 @Composable
 fun BoltGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {

@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 307 — Android: make, share and fill wishlists
+
+- **Saved items' Wishlists tab is two tiles, Public and Private**, as on the
+  iPhone and the website. A press opens that kind: who can see it, the
+  number family find public lists by, each list with Open, Share link, Make
+  private or public and Delete (both asked first), and a new list of that
+  kind.
+- **A list opened by its owner** shows what it is shown as to visitors,
+  each item with a note for whoever buys it (emptying the box clears it),
+  Move to the other kind of list or to Saved items, who a delivered gift
+  came from, a bin that asks first, and the saved products to add.
+- Found while testing: the list page drew an empty card above the items, and
+  the Arabic tiles' arrows pointed up while closed. Both fixed.
+- Tests: what is sent for a note and a number, the tiles opening one kind at
+  a time, a new list's name said with Create, moving an item and the bin's
+  question; the answers recorded off a local server.
+
 ### 306 — iPhone: an emptied wishlist note is cleared
 
 - **Emptying an item's note on a wishlist now clears it.** The app left a

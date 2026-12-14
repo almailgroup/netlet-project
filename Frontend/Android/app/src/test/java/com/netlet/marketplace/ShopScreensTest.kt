@@ -327,9 +327,9 @@ class ShopScreensTest {
 
     @Test fun preferencesAr() = shoot("19-preferences", Language.AR, "preferences", "notify.cat.orders.title", variant = "shopper")
 
-    @Test fun wishlistEn() = shoot("20-wishlist", Language.EN, "wishlist/24", "wish.removeConfirm", variant = "shopper")
+    @Test fun wishlistEn() = shoot("20-wishlist", Language.EN, "wishlist/24", "", variant = "shopper", waitText = { "Noura's birthday" })
 
-    @Test fun wishlistAr() = shoot("20-wishlist", Language.AR, "wishlist/24", "wish.removeConfirm", variant = "shopper")
+    @Test fun wishlistAr() = shoot("20-wishlist", Language.AR, "wishlist/24", "", variant = "shopper", waitText = { "Noura's birthday" })
 
     @Test fun pendingOrderEn() = shoot("21-order-pending", Language.EN, "order/NL-20261103-PEND", "orders.editOrder", variant = "pending")
 
@@ -2906,6 +2906,71 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("gift.title"))[0].assertExists()
         compose.onAllNodesWithContentDescription(app.t("gift.lookupLabel"))[0].assertExists()
     }
+
+    /**
+     * The Wishlists tab is two tiles, Public and Private, none open to start
+     * with; a press opens that kind's lists, the number family find them by
+     * and a new list of that kind, whose Create says what it needs.
+     */
+    private fun wishlistTiles(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "saved-wishlists") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-tile-public"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("wish-tile-private").assertExists()
+        assertTrue("none open to start with", compose.onAllNodesWithTag("wish-group-public").fetchSemanticsNodes().isEmpty())
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/204-wishlist-tiles-${language.code}.png")
+        compose.onNodeWithTag("wish-tile-public").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-list-24"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("wish-phone").assertExists()
+        assertTrue("one kind open at a time", compose.onAllNodesWithTag("wish-group-private").fetchSemanticsNodes().isEmpty())
+        val create = hasText(app.t("wish.create")) and hasAnyAncestor(hasTestTag("wish-new-public"))
+        swipeUntilNearTop(hasTestTag("wish-new-public"))
+        compose.onNode(create).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("wish.newListNameNeeded")), timeoutMillis = 5_000)
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("wish-new-public"))).performTextInput("Eid")
+        assertTrue("the problem goes with the fix", compose.onAllNodesWithText(app.t("wish.newListNameNeeded")).fetchSemanticsNodes().isEmpty())
+        compose.onNode(create).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Made: the box is emptied for the next one.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Eid").fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/205-wishlist-public-${language.code}.png")
+    }
+
+    @Test fun wishlistTilesEn() = wishlistTiles(Language.EN)
+
+    @Test fun wishlistTilesAr() = wishlistTiles(Language.AR)
+
+    /**
+     * A list opened by its owner: each item's note, moved to Saved items with
+     * the toast saying where it went, and the bin asking first, Cancel
+     * keeping the item.
+     */
+    private fun wishlistItems(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "wishlist/24") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-item-10"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("Size M please")[0].assertExists()
+        compose.onNodeWithTag("wish-move-saved-9").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { app.toastText == app.t("wish.movedToSaved") }
+        repeat(15) {
+            if (compose.onAllNodesWithTag("wish-remove-11").fetchSemanticsNodes().isNotEmpty()) return@repeat
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.4f) }
+            compose.waitForIdle()
+        }
+        compose.onNodeWithTag("wish-remove-11").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("wish.removeAsk")), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/206-wishlist-remove-${language.code}.png")
+        compose.onNode(hasText(app.t("common.cancel"))).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("wish.removeAsk")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("wish-item-11").assertExists()
+    }
+
+    @Test fun wishlistItemsEn() = wishlistItems(Language.EN)
+
+    @Test fun wishlistItemsAr() = wishlistItems(Language.AR)
 
     /** Every brand on the shelf, counted; a press opens everything of that brand and nothing of another. */
     private fun brandsPage(language: Language) {

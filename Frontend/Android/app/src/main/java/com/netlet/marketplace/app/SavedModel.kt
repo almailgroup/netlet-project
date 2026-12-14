@@ -74,6 +74,12 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
         false
     }
 
+    /** After an item went from a list into Saved on the server: read the account's Saved again. */
+    suspend fun rereadSaved() {
+        if (!signedIn) return
+        runCatching { client.call(MoreAccountApi.saved).toSet() }.getOrNull()?.let { ids = it; unread = false }
+    }
+
     /** After a list's item is taken off: read which products are still on a list. */
     suspend fun rereadWished() {
         runCatching { client.call(WishApi.wishedIds).toSet() }.getOrNull()?.let { wished = it }

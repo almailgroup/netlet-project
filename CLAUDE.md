@@ -15234,9 +15234,25 @@ product" — Saved items or a wishlist, then a private or a public one
 wishlist" if there is none) — and a guest choosing a wishlist is offered the
 sign-in; it fills for anything saved or on a list (`SavedModel.isHearted`,
 `wishedIds`), and a filled one on a list comes off every list after its
-question (`wishlists.unwish`). Saved items has a Wishlists tab (the public
-lists, then the private, each opening its page, where an item comes off after
-a question). **The Wallet** is the points with the coin, what they are worth
+question (`wishlists.unwish`). **Saved items' Wishlists tab is the
+iPhone's two tiles** (`ui/account/Wishlists.kt`: `WishlistsTab`, Public and
+Private, each its picture, its name and how many lists, none open to start
+with and one at a time): a press opens that kind — who can see it, for the
+public ones the number family find them by (`wishlists.phone`, said as read,
+never drawn as none, saved or removed, `phoneInput` sending null to remove),
+each list with Open, Share link (the phone's share sheet, `/gifts/<token>`),
+Make private (asked first: a link already sent stops working, since a new
+token is minted) or Make public, and Delete list (asked first) — and a new
+list of that kind (`wishlists.create` with `visibility`, its name said under
+the box with the press). **A list opened by its owner** (`WishlistScreen`)
+is what it is shown as to visitors, each item with its photo, price and a
+note for whoever buys it, saved as the box is left (`NoteChange.of`: an
+emptied box sends null, which the server clears; adding a product sends no
+note, keeping the one it has — the iPhone could not clear one until it was
+fixed the same way), moved to the other kind of list or to Saved items
+(`wishlists.moveItem`, the toast saying where), who a delivered gift came
+from, and the bin asking first; then the saved products to add from, one
+press each. Who claimed what is never shown to the owner. **The Wallet** is the points with the coin, what they are worth
 spent and converted, what is held and until when, Convert behind its
 question (read again after any failure, the web's rule), and the history,
 each reason said by the web's own table (`REASON_LABEL`) and each signed
