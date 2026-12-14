@@ -14823,7 +14823,12 @@ first build asked `PDFDocument.isUnlocked`, which does not exist (it is
 `isLocked`), and lost that push's TestFlight build. So did a colour named
 on the wrong enum (`Brand.peach`, which is `Calm`'s): `swiftColourNames.test.ts`
 holds every `Brand.`, `Calm.` and `PortalLook.` name to one that enum
-declares. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
+declares. And **a test file that names a SwiftUI type imports SwiftUI**:
+XCTest brings CoreGraphics's `CGRect` and never `UnitPoint`, and the home
+banner's test asked for a `UnitPoint` with XCTest alone, so the Mac refused
+the test target and that push's build never went (iOS run 49359952123);
+`swiftImports.test.ts` holds every file naming one of SwiftUI's own types
+(`UnitPoint`, `LayoutDirection`, `some View`…) to an `import SwiftUI`. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
 `XCUIElementQuery` is handed `app.buttons.matching(NSPredicate(format: "label == %@", name))`,
 and `.firstMatch` is asked of a query — the Categories glide's first push
 lost its build to the first. And **a modifier never follows an `if`**: a

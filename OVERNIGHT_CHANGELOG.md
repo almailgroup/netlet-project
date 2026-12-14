@@ -2281,6 +2281,16 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 309 — iPhone: the home banner's build fixed
+
+- **The iPhone build with the website's home banner failed to compile its
+  tests**: the banner's test named SwiftUI's `UnitPoint` without importing
+  SwiftUI, and the Mac refused the test target, so nothing reached
+  TestFlight. The app itself had compiled. The test imports SwiftUI now.
+- **A check catches it on Linux** (`swiftImports.test.ts`): every Swift file
+  that names one of SwiftUI's own types must import SwiftUI. It failed on the
+  banner's test before the fix and passes now.
+
 ### 308 — Android: rate a delivery and report damage
 
 - **Each parcel that arrived can be rated** on Android's order page, as on
