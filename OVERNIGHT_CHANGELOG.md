@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 313 — Android: your order on the home screen
+
+- **A "Your order" home screen widget on Android**, as on the iPhone: small
+  and medium, on the shop's navy, saying where your newest order is — the
+  driver's minutes while they share where they are, else the store's own
+  estimate — and its four steps from the store to your door. A press opens
+  the order in the app. Signed out, or with nothing to follow, it says so.
+- The app reads the order when it comes to the front, after signing in or
+  out, and when the language changes, and leaves the words for the widget on
+  the phone. Half an hour after that it says to open NetLet for where the
+  order is now; a delivered order never goes old.
+- In Arabic the steps run right to left with the van facing the house, and
+  the faces were tightened until Arabic's taller lines fit.
+- Tests: what it shows over time, each press's page, the card's words on the
+  recorded orders in both languages, the app's reading end to end (resting a
+  minute, a failed read keeping what it had, signing out), and every face
+  drawn in both languages (pictures 212).
+
 ### 312 — Android: today's deals on the home screen
 
 - **A "Today's deals" home screen widget on Android**, as on the iPhone:

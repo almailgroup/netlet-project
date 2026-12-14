@@ -119,6 +119,16 @@ class AppModel(
     fun appReturned(now: Long = System.currentTimeMillis()) {
         leftAt?.let { if (com.netlet.marketplace.ui.DealsBurstRule.opensAfresh(now - it)) dealsPresses = 0 }
         leftAt = null
+        refreshWidgets()
+    }
+
+    /** Keeps the order widget supplied; set by the application, never in a demo, which answers from recordings. */
+    var widgetFeed: WidgetFeed? = null
+
+    /** Reads the order the widget follows and leaves its words: on coming back, and after a sign-in, a sign-out or a new language. */
+    fun refreshWidgets(force: Boolean = false) {
+        val feed = widgetFeed ?: return
+        scope.launch { feed.refresh(force) }
     }
 
     /** Opening NetLet with a fingerprint or a face, the phone's alone: on or off, how soon it asks again, and whether NetLet is locked now. */

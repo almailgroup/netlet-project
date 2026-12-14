@@ -221,6 +221,8 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             app.cart.restore()
             app.session.restore()
         }
+        // The order widget follows whoever is signed in, once that is known.
+        LaunchedEffect(app.session.state) { app.refreshWidgets(force = true) }
         // The member's code follows whoever is signed in: read at sign-in, gone at sign-out.
         LaunchedEffect(app.session.user?.id) {
             // A sign-out forgets the account's address book; a sign-in reads the new one.

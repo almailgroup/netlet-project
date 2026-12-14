@@ -3,7 +3,9 @@
     <!-- The one string Android itself reads; every word in the app comes from the shared dictionary. -->
     <string name="app_name">NetLet</string>
     <!-- The home screen widgets' names in the phone's widget picker, which reads
-         only a resource: the dictionary's own words, held to it by WidgetWordsTest. -->
+         only a resource: the dictionary's own words, held to it by HomeWidgetTest. -->
     <string name="widget_deals_name">Today\'s deals</string>
     <string name="widget_deals_note">The deepest savings on NetLet today.</string>
+    <string name="widget_order_name">Your order</string>
+    <string name="widget_order_note">Where your newest order is, from the store to your door.</string>
 </resources>

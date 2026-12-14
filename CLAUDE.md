@@ -16733,8 +16733,42 @@ the large size's four rows with their separators made thirteen and the
 fourth deal vanished, so each deal is one child, its separator inside it
 (`eachSizeDrawsEveryDealItHolds`, which reads the drawn widget and failed on
 the old layout). `HomeWidgetTest` draws every size in both languages
-(pictures 211) through `GlanceRemoteViews`. The order widget follows. Not
-yet seen on a phone's home screen from this sandbox.
+(pictures 211) through `GlanceRemoteViews`. Not yet seen on a phone's home
+screen from this sandbox.
+
+**Your order is a home screen widget on Android too, the iPhone's**
+(`widget/OrderWidget.kt`, `app/WidgetFeed.kt`; the iPhone's `OrderWidget`,
+`WidgetFeed` and `OrderWidgetPlan`). Small and medium on the shop's navy: the
+mark, the driver's minutes in an orange pill, where it is in large type, the
+store and its own estimate while no driver shares a position, and the four
+steps on one road (the order, the box, the van, the house), named under them
+in the medium size; or one line saying why there is none — open NetLet once,
+sign in, or nothing to follow. A press opens the order in the app
+(`netlet:///account/orders?order=…`), else My orders or the account. **The
+app composes every word** (`OrderCardWords`, the iPhone's
+`OrderActivityContent`: the parcel on the road, else the one furthest behind,
+else the last to arrive; the driver's band, else the order page's own
+`promiseWords`; a delivered day on Kuwait's calendar as "Sun 18 Oct"), and
+**`WidgetFeed` leaves them in the app's own preferences** (`WidgetShelf`,
+`netlet.widgetSnapshot`): a widget is drawn in the app's process, so there is
+no Keychain group to share. It reads the newest order on its way, else the
+newest order at all (`WidgetFeed.reference`), and runs when the app comes to
+the front (`appReturned`), once who is signed in is known and after every
+sign-in or sign-out (the shell's effect on the session's state), and on a new
+language — never before the session is known, never in the demo, and at most
+once a minute unless asked; a read that fails leaves the widget as it was.
+Half an hour after the app read it the card says to open NetLet for where it
+is now (`OrderWidgetPlan`, the Lock Screen's rule), which the system's own
+redraw every half hour (`updatePeriodMillis`) brings about; a delivered order
+never goes old. **There is no background refresh on Android yet** (the
+iPhone's `appRefresh`): one would be WorkManager, a dependency the app does not
+carry. `OrderWidgetTest` holds the plan, the links, the shelf, the card's
+words on the recorded orders in both languages, the feed end to end against
+a stand-in NetLet (following the order on its way, the newest, resting a
+minute, a failed read, signing out, waiting for the session), and draws every
+face in both languages (pictures 212), each with what it says read back. The
+small face's words give way at their foot rather than push the steps off, as
+Arabic's taller lines did at first.
 
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):

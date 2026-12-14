@@ -121,6 +121,7 @@ object WidgetLink {
     fun product(handle: String): Uri = Uri.parse("netlet:///products/" + Uri.encode(handle))
     val deals: Uri get() = Uri.parse("netlet:///category/all?offer=1")
     val orders: Uri get() = Uri.parse("netlet:///account/orders")
+    fun order(reference: String): Uri = Uri.parse("netlet:///account/orders?order=" + Uri.encode(reference))
     val account: Uri get() = Uri.parse("netlet:///account")
 
     fun intent(context: Context, link: Uri): Intent =

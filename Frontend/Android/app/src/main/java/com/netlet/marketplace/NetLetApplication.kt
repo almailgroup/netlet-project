@@ -29,8 +29,15 @@ import java.util.Locale
 class NetLetApplication : Application() {
     private val made = lazy {
         makeModel(this, demo = BuildConfig.DEBUG && BuildConfig.DEMO).also { model ->
-            /* The widgets read the app's language, so a new one draws them again. */
-            if (!model.demo) model.languageChosen = { refreshWidgets(this) }
+            if (!model.demo) {
+                /* The order widget shows what the app leaves it; the deals widget reads the catalogue itself. */
+                model.widgetFeed = com.netlet.marketplace.app.WidgetFeed(
+                    model, getSharedPreferences("netlet", Context.MODE_PRIVATE),
+                    redraw = { languageMoved -> refreshWidgets(this, deals = languageMoved) },
+                )
+                /* The widgets read the app's language, so a new one draws them again. */
+                model.languageChosen = { refreshWidgets(this, deals = true); model.refreshWidgets(force = true) }
+            }
         }
     }
 
@@ -42,10 +49,13 @@ class NetLetApplication : Application() {
     companion object {
         private val widgets = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-        /** Draws every home screen widget again, as their own update would; a failure leaves them as they were. */
-        fun refreshWidgets(context: Context) {
+        /** Draws the home screen widgets again, as their own update would — the deals one only when asked; a failure leaves them as they were. */
+        fun refreshWidgets(context: Context, deals: Boolean = true) {
             val app = context.applicationContext
-            widgets.launch { runCatching { DealsWidget().updateAll(app) } }
+            widgets.launch {
+                runCatching { com.netlet.marketplace.widget.OrderWidget().updateAll(app) }
+                if (deals) runCatching { DealsWidget().updateAll(app) }
+            }
         }
 
         fun makeModel(

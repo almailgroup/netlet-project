@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The widgets' names in Arabic, the dictionary's own words (WidgetWordsTest). -->
+    <!-- The widgets' names in Arabic, the dictionary's own words (HomeWidgetTest). -->
     <string name="widget_deals_name">عروض اليوم</string>
     <string name="widget_deals_note">أكبر التخفيضات على نت لت اليوم.</string>
+    <string name="widget_order_name">طلبك</string>
+    <string name="widget_order_note">أين طلبك الأحدث، من المتجر إلى بابك.</string>
 </resources>
