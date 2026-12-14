@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 318 — Android: orders on their way on the lock screen
+
+- **Up to three orders on their way now show on an Android phone's lock
+  screen and in its notifications**, as the iPhone's Live Activity does:
+  where the order is (the driver's minutes while one shares a position), the
+  store and its estimate, the four steps as a bar, and a press that opens
+  the order. Silent, never a sound.
+- A delivered order's last word stays an hour; a cancelled one goes at once.
+  Half an hour after NetLet last read it, the card says to open NetLet to see
+  where it is now. A card swiped away stays away while that order is on its
+  way.
+- **Android 13 and up asks first, and never at launch**: an opened order on
+  its way offers "Follow this order on your lock screen" (Turn on, or Not
+  now, remembered). Preferences has the switch, "Show orders on the lock
+  screen", with a line and the way to the phone's settings when
+  notifications are off.
+- Kept up to date while NetLet is open: on coming back, after signing in or
+  out, and every 90 seconds while a card is up.
+- Tests: `LiveOrdersTest` (15) and `LiveOrdersScreensTest` in both
+  languages.
+
 ### 317 — The grocery button stands on top of "Need help?", and goes on a scroll down
 
 - **On the iPhone and Android, the NetLet Groceries button now sits directly

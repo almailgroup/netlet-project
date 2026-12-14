@@ -36,7 +36,10 @@ class NetLetApplication : Application() {
                     redraw = { languageMoved -> refreshWidgets(this, deals = languageMoved) },
                 )
                 /* The widgets read the app's language, so a new one draws them again. */
-                model.languageChosen = { refreshWidgets(this, deals = true); model.refreshWidgets(force = true) }
+                /* Orders on their way on the lock screen, kept in the app's own preferences with its switch. */
+                val prefs = getSharedPreferences("netlet", Context.MODE_PRIVATE)
+                model.liveOrders = com.netlet.marketplace.app.LiveOrders(model, prefs, com.netlet.marketplace.app.SystemOrderNotifier(this, prefs))
+                model.languageChosen = { refreshWidgets(this, deals = true); model.refreshWidgets(force = true); model.refreshLive() }
             }
         }
     }

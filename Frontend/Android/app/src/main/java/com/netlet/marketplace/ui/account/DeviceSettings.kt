@@ -133,6 +133,11 @@ fun DeviceSettingsCard(modifier: Modifier = Modifier) {
             Switch(checked = app.hapticsOn, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
+        // Orders on their way on the lock screen (the iPhone's `LiveTrackingCard`), where the app follows them.
+        if (app.liveOrders != null) {
+            LiveOrdersRow()
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
+        }
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(app.t("storage.title"), style = inter(15.sp, 600, Brand.ink))

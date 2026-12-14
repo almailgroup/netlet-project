@@ -154,13 +154,18 @@ class AppModel(
     }
 
     /** NetLet went to the background. */
-    fun appLeft(now: Long = System.currentTimeMillis()) { leftAt = now }
+    fun appLeft(now: Long = System.currentTimeMillis()) {
+        leftAt = now
+        liveOrders?.stopFollowing()
+    }
 
     /** NetLet came back: after long enough away it has been opened again, and the next press on Deals plays the burst. */
     fun appReturned(now: Long = System.currentTimeMillis()) {
         leftAt?.let { if (com.netlet.marketplace.ui.DealsBurstRule.opensAfresh(now - it)) dealsPresses = 0 }
         leftAt = null
         refreshWidgets()
+        refreshLive()
+        liveOrders?.follow(scope)
     }
 
     /** Keeps the order widget supplied; set by the application, never in a demo, which answers from recordings. */
@@ -170,6 +175,15 @@ class AppModel(
     fun refreshWidgets(force: Boolean = false) {
         val feed = widgetFeed ?: return
         scope.launch { feed.refresh(force) }
+    }
+
+    /** Follows orders on their way on the lock screen; set by the application, never in a demo, which answers from recordings. */
+    var liveOrders: LiveOrders? = null
+
+    /** Brings the lock screen's orders up to date: on coming back, and after a sign-in, a sign-out or a new language. */
+    fun refreshLive() {
+        val live = liveOrders ?: return
+        scope.launch { live.sync() }
     }
 
     /** Opening NetLet with a fingerprint or a face, the phone's alone: on or off, how soon it asks again, and whether NetLet is locked now. */

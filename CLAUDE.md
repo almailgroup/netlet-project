@@ -16863,6 +16863,43 @@ hidden from it (`clearAndSetSemantics`, a test tag naming the one showing,
 which `SearchExampleTest` reads from the unmerged tree). It said "Search for
 electronics" whatever the shop held.
 
+**Orders on their way are on Android's lock screen too, the iPhone's Live
+Activity drawn as Android draws such things** (`app/LiveOrders.kt`,
+`app/OrderNotifications.kt`, `ui/account/LiveOrdersViews.kt`; the iPhone's
+`LiveTracking`): up to three orders on their way (`orders.list`, view
+`onTheWay`), each a silent notification on the lock screen and in the shade
+— where it is as its title (the driver's minutes while one shares a
+position), the store and its estimate under it, the order's number beside
+the app's name, the four steps as a bar, and when it was read as its own
+time — whose press opens the order (`netlet:///account/orders?order=`). Its
+words are the order widget's (`OrderCardWords.card`). **Which orders is the
+iPhone's `LiveTrackingPlan` in Kotlin** (`LiveOrdersPlan`, on its own cases):
+the newest on their way shown once each, an order no longer on its way
+settled — delivered keeps its last word an hour (`setTimeoutAfter`),
+cancelled or gone goes at once, one that could not be read is left. NetLet
+reads them while it is open: on coming back, after a sign-in, a sign-out or
+a new language, and every 90 seconds while a card is up
+(`AppModel.refreshLive`, `follow`). **Half an hour after the read an
+inexact alarm** (`LiveOrderReceiver`, no permission) changes a card's words
+to "Open NetLet to see where it is now" (`ios.live.stale`); **a card swiped
+away stays away** while its order is on its way (the notification's delete
+intent, `netlet.liveDismissed`). The channel ("Orders on their way",
+renamed with the language) makes no sound, shows on the lock screen and sits
+with the alerting notifications. **Android 13 and up asks first**
+(`POST_NOTIFICATIONS`): never at launch — the order page on its way offers
+"Follow this order on your lock screen" with Turn on (the system's
+question, twice at most) or Open settings, and "Not now" remembered
+(`netlet.liveAskDeclined`); Preferences has the switch, "Show orders on the
+lock screen" (`netlet.liveTracking`, the iPhone's key, on until turned off),
+with a line when the phone keeps NetLet's notifications out. Signing out or
+the switch off takes every card away. Never in the recorded demo.
+`LiveOrdersTest` holds the plan, the words on the recorded order on its way
+in both languages, how one ends, a failed read, the switch, a sign-out, a
+swipe, and the system's notification itself (posted, its channel, its
+press, the alarm, a delivered one's hour); `LiveOrdersScreensTest` the
+switch and the order's card in both languages (pictures 228, 229). Not yet
+seen on a phone from this sandbox.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the

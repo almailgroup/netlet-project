@@ -634,6 +634,8 @@ fun OrderScreen(go: Go, reference: String) {
                     if (detail.documents.isNotEmpty()) OrderDocumentsList(detail.documents) { go.invoice(it) }
                     // Following the driver while a parcel is on the road (the iPhone's `TrackingPanel`).
                     if (detail.lines.any { it.fulfilment == "shipped" }) TrackingPanel(reference)
+                    // Following it on the lock screen, where the phone keeps NetLet's notifications out.
+                    LiveOrderAsk(detail)
                     reviewing?.let { line ->
                         ReviewSheet(line, onClose = { reviewing = null }) {
                             reviewing = null
