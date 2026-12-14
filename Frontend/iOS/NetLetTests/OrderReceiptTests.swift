@@ -198,6 +198,11 @@ final class OrderReceiptTests: XCTestCase {
         XCTAssertEqual(ReceiptRules.method("apple_pay"), .applePay)
         XCTAssertEqual(ReceiptRules.maskedCardCode("AB"), "AB")
         XCTAssertEqual(ReceiptRules.maskedCardCode("GIFT-1234"), "•••• 1234")
+        // receiptContact's own cases.
+        XCTAssertEqual(ReceiptRules.contact(name: "Noura", phone: "+96555512345"), "\u{2068}Noura\u{2069} · \u{2066}+965 5551 2345\u{2069}")
+        XCTAssertEqual(ReceiptRules.contact(name: nil, phone: "99887766"), "\u{2066}+965 9988 7766\u{2069}")
+        XCTAssertEqual(ReceiptRules.contact(name: "نورة", phone: "+447700900123"), "\u{2068}نورة\u{2069} · \u{2066}+447700900123\u{2069}")
+        XCTAssertEqual(ReceiptRules.contact(name: "  ", phone: ""), "")
         XCTAssertEqual(ReceiptRules.fileName("NL-20261012-3NJA9"), "NetLet-receipt-NL-20261012-3NJA9.pdf")
         XCTAssertEqual(ReceiptRules.fileName("NL/../x"), "NetLet-receipt-NLx.pdf")
     }

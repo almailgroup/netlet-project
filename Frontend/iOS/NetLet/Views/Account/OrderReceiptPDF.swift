@@ -58,7 +58,7 @@ struct ReceiptWords: Equatable {
             lines: detail.lines.map { (fulfilment: $0.fulfilment, deliveredAt: $0.deliveredAt, preordered: $0.preordered ?? false) }
         )
         let deliverTo = [
-            [order.contactName, order.contactPhone].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
+            ReceiptRules.contact(name: order.contactName, phone: order.contactPhone),
             order.addressLine ?? "",
             ReferenceData.shared.governorate(id: order.deliveryZoneId)?.name(l.current) ?? "",
             order.addressNotes ?? "",

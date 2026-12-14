@@ -93,6 +93,18 @@ enum ReceiptRules {
     /// A gift card's code is a bearer value — whoever reads it can spend what
     /// is left — and a receipt is a file that gets forwarded: only its last
     /// four characters are printed.
+    /// `receiptContact`: the name and the number, each isolated, the number
+    /// written as it is read out ("+965 5551 2345").
+    static func contact(name: String?, phone: String?) -> String {
+        var parts: [String] = []
+        if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty { parts.append("\u{2068}\(name)\u{2069}") }
+        if let typed = phone?.trimmingCharacters(in: .whitespacesAndNewlines), !typed.isEmpty {
+            let shown = PhoneNumber.normalise(typed).map { "+\(PhoneNumber.countryCode) \(PhoneNumber.display($0))" } ?? typed
+            parts.append("\u{2066}\(shown)\u{2069}")
+        }
+        return parts.joined(separator: " · ")
+    }
+
     static func maskedCardCode(_ code: String) -> String {
         let clean = code.trimmingCharacters(in: .whitespacesAndNewlines)
         return clean.count <= 4 ? clean : "•••• " + String(clean.suffix(4))

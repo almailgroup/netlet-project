@@ -877,7 +877,7 @@ struct OrderDetailView: View {
             Text(l.t("checkout.deliveryDetails")).font(.headline).foregroundStyle(Brand.navy)
             if let name = order.contactName { Text(name).font(.subheadline) }
             if let phone = order.contactPhone {
-                Text(phone).font(.subheadline).environment(\.layoutDirection, .leftToRight)
+                Text(AccountNaming.readable(phone)).font(.subheadline).environment(\.layoutDirection, .leftToRight)
             }
             if let governorate = ReferenceData.shared.governorate(id: order.deliveryZoneId) {
                 Text(governorate.name(l.current)).font(.subheadline)

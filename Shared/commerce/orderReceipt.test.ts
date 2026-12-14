@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { journeyStage, journeyStep, maskedCardCode, receiptFileName, receiptMethod, receiptPayment, receiptRows, type ReceiptOrder } from "./orderReceipt.js";
+import { journeyStage, journeyStep, maskedCardCode, receiptContact, receiptFileName, receiptMethod, receiptPayment, receiptRows, type ReceiptOrder } from "./orderReceipt.js";
 
 const plain: ReceiptOrder = {
   status: "pending_payment",
@@ -111,5 +111,12 @@ describe("the receipt's words and name", () => {
     expect(maskedCardCode("GIFT-1234")).toBe("•••• 1234");
     expect(receiptFileName("NL-20261012-3NJA9")).toBe("NetLet-receipt-NL-20261012-3NJA9.pdf");
     expect(receiptFileName("NL/../x")).toBe("NetLet-receipt-NLx.pdf");
+  });
+
+  it("writes who it goes to with the number as it is read out, each isolated", () => {
+    expect(receiptContact("Noura", "+96555512345")).toBe("\u2068Noura\u2069 · \u2066+965 5551 2345\u2069");
+    expect(receiptContact(null, "99887766")).toBe("\u2066+965 9988 7766\u2069");
+    expect(receiptContact("نورة", "+447700900123")).toBe("\u2068نورة\u2069 · \u2066+447700900123\u2069");
+    expect(receiptContact("  ", "")).toBe("");
   });
 });

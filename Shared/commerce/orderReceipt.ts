@@ -13,6 +13,7 @@
  */
 import { compareMoney, isZeroMoney, toFils } from "../money.js";
 import { isOnlineMethod } from "./onlinePayment.js";
+import { formatPhone, normalisePhone } from "./wishlist.js";
 import type { OrderProgress } from "./orderProgress.js";
 
 /**
@@ -104,6 +105,24 @@ export type ReceiptRow = {
 export function maskedCardCode(code: string): string {
   const clean = code.trim();
   return clean.length <= 4 ? clean : `•••• ${clean.slice(-4)}`;
+}
+
+/**
+ * Who the order goes to, as the receipt prints it: the name and the number,
+ * each isolated so a Latin name and a "+965…" keep their own order inside an
+ * Arabic line — joined raw, the Arabic receipt put the "+" at the far end
+ * ("96555512345+"). A Kuwaiti number is written as it is read out.
+ */
+export function receiptContact(name: string | null | undefined, phone: string | null | undefined): string {
+  const parts: string[] = [];
+  const shownName = name?.trim();
+  if (shownName) parts.push(`\u2068${shownName}\u2069`);
+  const typed = phone?.trim();
+  if (typed) {
+    const canonical = normalisePhone(typed);
+    parts.push(`\u2066${canonical ? `+965 ${formatPhone(canonical)}` : typed}\u2069`);
+  }
+  return parts.join(" · ");
 }
 
 /**

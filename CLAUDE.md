@@ -16910,6 +16910,12 @@ its eight digits alone, is "+965 5551 2345" isolated left to right, and any
 other number that starts with "+" is isolated as typed.
 `aShoppersNumberIsWrittenTheWayItIsReadOut` and `orderNumberEn`/`Ar` failed
 on the old code.
+**The receipt's "who it goes to" is one rule on all three** (`receiptContact`
+in `Shared/commerce/orderReceipt.ts`, the iPhone's `ReceiptRules.contact`):
+the name and the number each isolated, the number read out — the website's
+and the iPhone's receipts joined them raw, so an Arabic receipt put the "+"
+at the far end too. The iPhone's opened order writes the number the same way
+(`AccountNaming.readable`).
 
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):

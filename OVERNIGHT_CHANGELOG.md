@@ -2281,6 +2281,16 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 320 — The receipt names who it goes to as it is said, on all three
+
+- **Fix**: the order receipt on the website and the iPhone joined the
+  shopper's name and number raw, so the Arabic receipt put the "+" at the far
+  end. One shared rule now writes them, each isolated and the number as it is
+  read out ("+965 5551 2345"); the iPhone's opened order writes the number
+  that way too.
+- Tests: `orderReceipt.test.ts` and the iPhone's `OrderReceiptTests`, on the
+  same cases.
+
 ### 319 — Android: a shopper's number reads as it is said
 
 - **Fix**: on the Arabic pages the order's delivery details, the address

@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, LoaderCircle } from "lucide-react";
 import { orderProgress } from "@shared/commerce/orderProgress";
-import { receiptFileName, receiptMethod, receiptPayment, receiptRows, type ReceiptMethod, type ReceiptRowKind } from "@shared/commerce/orderReceipt";
+import { receiptFileName, receiptMethod, receiptPayment, receiptRows, type ReceiptMethod, type ReceiptRowKind, receiptContact } from "@shared/commerce/orderReceipt";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { rateLabel } from "@shared/commerce/tax";
 import { kuwaitDeliveryZones } from "@shared/customer";
@@ -54,7 +54,7 @@ export function useOrderReceipt() {
     const progress = orderProgress(order, detail.lines.map(line => ({ fulfilment: line.fulfilment as FulfilmentState, deliveredAt: line.deliveredAt, preordered: line.preordered })));
     const zone = kuwaitDeliveryZones.find(entry => entry.id === order.deliveryZoneId);
     const deliverTo = [
-      [order.contactName, order.contactPhone].filter(Boolean).join(" · "),
+      receiptContact(order.contactName, order.contactPhone),
       order.addressLine ?? "",
       zone ? (isArabic ? zone.labelAr : zone.label) : "",
       order.addressNotes ?? "",
