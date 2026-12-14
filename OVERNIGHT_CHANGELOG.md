@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 317 — The grocery button stands on top of "Need help?", and goes on a scroll down
+
+- **On the iPhone and Android, the NetLet Groceries button now sits directly
+  above "Need help?"**, in the same corner (the right in English, the left in
+  Arabic), its end edge level with the pill's. It was in the opposite corner.
+- **It goes while the home page scrolls down and comes back on the way up**,
+  with the tab bar. The home page keeps room under its last row for both
+  buttons.
+- The website has no grocery button, so nothing changed there.
+- Tests: the iPhone's `GroceriesUITests` (above the pill and level with it in
+  both languages; gone after a scroll down, back after one up) and Android's
+  grocery and tab bar screen tests.
+
 ### 316 — Android: the search field offers the shop's own examples
 
 - **The empty search field on Android now turns through examples that are

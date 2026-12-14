@@ -73,7 +73,7 @@ import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.LogoRow
 import com.netlet.marketplace.ui.SearchRow
-import com.netlet.marketplace.ui.shopFootRoom
+import com.netlet.marketplace.ui.homeFootRoom
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.ProductCard
@@ -114,7 +114,7 @@ fun HomeScreen(go: Go) {
     }
     // Back from NetLet Groceries is back to NetLet, never out of the app.
     BackHandler(enabled = inGroceries) { app.switchGroceries(false) }
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = shopFootRoom())) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = homeFootRoom())) {
         item(key = "logo") { LogoRow(go) }
         if (inGroceries) {
             // The header's field searches NetLet Groceries alone.

@@ -4262,8 +4262,8 @@ class ShopScreensTest {
     }
 
     /**
-     * NetLet Groceries: the grocery button in the home page's start corner
-     * (the left in English, the right in Arabic) switches the home tab to the
+     * NetLet Groceries: the grocery button on top of "Need help?" in the home
+     * page's end corner (the right in English, the left in Arabic) switches the home tab to the
      * grocery products alone under its green band, an aisle narrows them, its
      * own search narrows them again, and the button, now NetLet's, goes back.
      */
@@ -4274,9 +4274,18 @@ class ShopScreensTest {
         compose.waitForIdle()
         val button = compose.onNode(hasContentDescription(app.t("ios.groceries.title")))
         val width = compose.onRoot().fetchSemanticsNode().size.width
-        val left = button.fetchSemanticsNode().boundsInRoot.left
-        if (language.isRightToLeft) assertTrue("the button is at the page's start, the right in Arabic", left > width / 2)
-        else assertTrue("the button is at the page's start, the left in English", left < width / 2)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("shopChat.needHelpName")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        val place = button.fetchSemanticsNode().boundsInRoot
+        val assistant = compose.onAllNodes(hasContentDescription(app.t("shopChat.needHelpName")))[0].fetchSemanticsNode().boundsInRoot
+        if (language.isRightToLeft) assertTrue("the button is at the page's end, the left in Arabic", place.right < width / 2)
+        else assertTrue("the button is at the page's end, the right in English", place.left > width / 2)
+        // Right on top of "Need help?", its end edge level with the pill's (the circle sits 5dp inside its own rim).
+        assertTrue("the button is above \"Need help?\" ($place, $assistant)", place.bottom <= assistant.top + 1)
+        assertTrue("and just above it ($place, $assistant)", assistant.top - place.bottom < 90)
+        val endGap = if (language.isRightToLeft) place.left - assistant.left else assistant.right - place.right
+        assertTrue("its end edge is level with the pill's ($endGap)", endGap in 0f..30f)
+        compose.onRoot().captureRoboImage("build/shots/194-groceries-button-${language.code}.png")
         button.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText("Fresh chicken 1kg"), timeoutMillis = 20_000)
         compose.waitForIdle()

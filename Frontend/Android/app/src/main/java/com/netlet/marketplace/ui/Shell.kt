@@ -403,15 +403,25 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     modifier = Modifier.align(Alignment.BottomEnd).ridesTabBar(slide).navigationBarsPadding().padding(end = 16.dp, bottom = 84.dp),
                 )
             }
-            // The grocery button in the home page's start corner, across from
-            // "Need help?": the home page's alone, put away while the keyboard is
-            // up. The keyboard's height, never `isImeVisible`, which reads "up"
-            // until the window first reports its insets.
+            // The grocery button on top of "Need help?" in the home page's end
+            // corner (on the owner's word): the home page's alone, gone while the
+            // page scrolls down — with the tab bar, back with it on the way up —
+            // and put away while the keyboard is up. The keyboard's height, never
+            // `isImeVisible`, which reads "up" until the window first reports its insets.
             val keyboardHeight = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
             if (route == Tab.HOME.route && keyboardHeight == 0) {
-                com.netlet.marketplace.ui.home.GroceriesSwitch(
-                    Modifier.align(Alignment.BottomStart).ridesTabBar(slide).navigationBarsPadding().padding(start = 16.dp, bottom = 84.dp),
-                )
+                // Above the assistant's pill (54 tall) and a gap of 12, or where it would be without one.
+                val over = if (app.aiChat && !app.chatOpen) 84.dp + GROCERY_OVER_ASSISTANT else 84.dp
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !app.tabBarAway,
+                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = over),
+                    enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) +
+                        androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(200), initialScale = 0.8f),
+                    exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) +
+                        androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(200), targetScale = 0.8f),
+                ) {
+                    com.netlet.marketplace.ui.home.GroceriesSwitch()
+                }
             }
             com.netlet.marketplace.ui.assistant.ShopChatSheet()
             // A card held: its preview over the page.
@@ -506,6 +516,13 @@ val TAB_BAR_ROOM = 96.dp
  */
 @Composable
 fun shopFootRoom(): androidx.compose.ui.unit.Dp = if (LocalApp.current.aiChat) TAB_BAR_ROOM + 60.dp else TAB_BAR_ROOM
+
+/** How far above "Need help?" the grocery button stands: the pill's 54 and a gap of 12. */
+val GROCERY_OVER_ASSISTANT = 66.dp
+
+/** The home page's room under its last row: "Need help?" and the grocery button stacked on it. */
+@Composable
+fun homeFootRoom(): androidx.compose.ui.unit.Dp = shopFootRoom() + if (LocalApp.current.aiChat) GROCERY_OVER_ASSISTANT else 60.dp
 
 /** The routes "Need help?" floats over: the shopping pages, as the web's shell's. */
 internal fun assistantOn(route: String?): Boolean {

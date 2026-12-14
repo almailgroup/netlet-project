@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The tab bar slides away on a scroll down and comes back on a scroll up,
- * and "Need help?" folds to its mark and rides down with it — read off the
+ * the grocery button goes with it, and "Need help?" folds to its mark and rides down with it — read off the
  * home page itself, through the nested scrolling every page already does.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -69,10 +69,13 @@ class TabBarSlideTest {
         assertTrue("the bar starts on the screen", shownAt < height)
         assertFalse(app.tabBarAway)
         val open = assistantWidth(app)
-        // A scroll down the page: away, the words of "Need help?" gone.
+        val grocery = hasContentDescription(app.t("ios.groceries.title"))
+        assertEquals("the grocery button starts on the page", 1, compose.onAllNodes(grocery).fetchSemanticsNodes().size)
+        // A scroll down the page: away, the words of "Need help?" gone, and the grocery button with the bar.
         compose.onRoot().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.35f) }
         compose.waitForIdle()
         assertTrue("a scroll down sends the bar away", app.tabBarAway)
+        compose.waitUntil(5_000) { compose.onAllNodes(grocery).fetchSemanticsNodes().isEmpty() }
         assertTrue("the bar has left the screen", tabTop(app) >= height)
         val mark = assistantWidth(app)
         assertTrue("\"Need help?\" folds to its mark ($open → $mark)", mark < open - 60)
@@ -81,6 +84,7 @@ class TabBarSlideTest {
         compose.onRoot().performTouchInput { swipeDown(startY = height * 0.4f, endY = height * 0.55f) }
         compose.waitForIdle()
         assertFalse("a scroll up brings the bar back", app.tabBarAway)
+        compose.waitUntil(5_000) { compose.onAllNodes(grocery).fetchSemanticsNodes().size == 1 }
         assertEquals(shownAt, tabTop(app), 1f)
         assertEquals("and opens again", open, assistantWidth(app))
     }

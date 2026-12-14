@@ -78,8 +78,9 @@ struct ShopPage<Content: View>: View {
     /// Which part of the shop this page is, for a product opened from it
     /// (`Shared/commerce/productViews.ts`' sources); nil is the tab's own.
     var viewSource: String? = nil
-    /// The grocery button in the start corner, across from the assistant —
-    /// the home page's alone (`GroceriesSwitch`, on the owner's word).
+    /// The grocery button on top of the assistant's, in the end corner, gone
+    /// while the page scrolls down — the home page's alone (`GroceriesSwitch`,
+    /// on the owner's word).
     var groceriesSwitch = false
     @ViewBuilder var content: () -> Content
 
@@ -106,6 +107,15 @@ struct ShopPage<Content: View>: View {
     /// bar has its corner, once the page has settled — and never under the
     /// search, which covers the page to the keyboard.
     private var showsAssistant: Bool { assistant && settled && !app.searchOpen }
+    /// The grocery button, on the home page alone, above the assistant's; gone while the tab bar is.
+    private var showsGroceries: Bool { groceriesSwitch && settled && !app.searchOpen && !barAway }
+    /// Room under the page's last row for what floats over its foot: one
+    /// button's, or two stacked (the grocery button's 54 and its gap over the
+    /// assistant's). It never changes while the page is open.
+    private var footRoom: CGFloat {
+        let assistantRoom: CGFloat = app.assistantOn || groceriesSwitch ? 64 : 0
+        return assistantRoom + (groceriesSwitch && app.assistantOn ? 66 : 0)
+    }
 
     var body: some View {
         let back: (() -> Void)? = root ? nil : { dismiss() }
@@ -147,7 +157,7 @@ struct ShopPage<Content: View>: View {
                     // between 2,452 and 3,700-odd every frame or two until the
                     // page stood still and was put back at its top
                     // (`ScrollingUITests`). Padding and an overlay are not rows.
-                    .padding(.bottom, app.assistantOn || groceriesSwitch ? 64 : 0)
+                    .padding(.bottom, footRoom)
                     .overlay(alignment: .bottom) { PageFootMarker() }
                     .modifier(ScrollContentPlace(space: ShopPageTop.space, viewport: screen.size.height, changed: follow))
                 }
@@ -171,30 +181,26 @@ struct ShopPage<Content: View>: View {
                 ScrollTraceMarker().allowsHitTesting(false)
             }
         }
-        .overlay(alignment: .bottomLeading) {
-            ZStack(alignment: .bottomLeading) {
-                if groceriesSwitch && settled && !app.searchOpen {
-                    GroceriesSwitch()
-                        .padding(.leading, 16)
-                        .padding(.bottom, 16)
-                        .floatsAtFoot()
-                }
-            }
-            .animation(still ? nil : .easeOut(duration: 0.2), value: groceriesSwitch && settled && !app.searchOpen)
-        }
         .overlay(alignment: .bottomTrailing) {
             // The button's own animation, never the page's: on the whole page
             // it animated whatever else changed in that frame — the scroll's
             // content included — along with it.
-            ZStack(alignment: .bottomTrailing) {
+            // The grocery button stands on top of the assistant's, in the same
+            // corner, and goes while the page scrolls down — with the tab bar,
+            // back with it on the way up (on the owner's word).
+            VStack(alignment: .trailing, spacing: 12) {
+                if showsGroceries {
+                    GroceriesSwitch()
+                }
                 if showsAssistant {
                     ShopAssistantButton(product: assistantProduct, folded: barAway || assistantFolded)
-                        .padding(.trailing, 16)
-                        .padding(.bottom, 16)
-                        .floatsAtFoot()
                 }
             }
+            .padding(.trailing, 16)
+            .padding(.bottom, 16)
+            .floatsAtFoot()
             .animation(still ? nil : .easeOut(duration: 0.2), value: showsAssistant)
+            .animation(still ? nil : .easeOut(duration: 0.2), value: showsGroceries)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // With a header, the strip under the status bar is the header's

@@ -11070,11 +11070,19 @@ department in its breadcrumb, axe clean and no sideways scroll.
 the owner's word** ("add a grocery icon to the bottom left of the app in the
 homepage; when you tap on it, it would switch to NetLet Groceries, and will
 only show the grocery products"). The button (`GroceriesSwitch`,
-`Views/Home/GroceriesView.swift`) floats in the home page's start corner — the
-left in English, the right in Arabic, across from "Need help?" — glass round a
-green disc with a basket (`Brand.grocery`, white on it 5.4:1), riding down with
-the tab bar and stepping aside for the keyboard (`floatsAtFoot`); `ShopPage`
-draws it where `groceriesSwitch` is set, the home page alone. A press switches
+`Views/Home/GroceriesView.swift`) floats **on top of "Need help?", in the
+same end corner — the right in English, the left in Arabic — and goes while
+the page scrolls down, with the tab bar, coming back with it on the way up,
+both on the owner's word** ("move the netlet grocery icon on top of the AI
+icon, and when you scroll down it would disappear"; it sat in the start
+corner, across from "Need help?", until then): glass round a green disc with
+a basket (`Brand.grocery`, white on it 5.4:1), one `VStack` with the
+assistant's button in `ShopPage`'s end overlay, end edges level, stepping
+aside for the keyboard (`floatsAtFoot`), and the page keeps room under its
+last row for both (`footRoom`, 130 with the assistant); `ShopPage` draws it
+where `groceriesSwitch` is set, the home page alone. `GroceriesUITests` checks
+it is above the assistant's pill, level with its end edge, in both languages,
+and gone after a scroll down and back after one up. A press switches
 the home tab to NetLet Groceries (`AppModel.inGroceries`, kept while the app
 runs and never across launches; `switchGroceries`), and the disc becomes
 NetLet's navy with its roof, "Back to NetLet", which switches back. **NetLet
@@ -17267,9 +17275,12 @@ hold them (pictures 195, 196).
 
 **NetLet Groceries is on Android's home page too, the iPhone's**
 (`ui/home/GroceriesHome.kt`, `app/GroceriesModel.kt`, `model/Groceries.kt`;
-the iPhone's `GroceriesSwitch` and `GroceriesHome`): a button in the home
-page's start corner — the left in English, the right in Arabic, across from
-"Need help?" — a green disc with a basket that switches the home tab to
+the iPhone's `GroceriesSwitch` and `GroceriesHome`): a button on top of
+"Need help?" in the home page's end corner — the right in English, the left
+in Arabic — gone while the page scrolls down (`AnimatedVisibility` on
+`tabBarAway`, a fade and a scale, back on the way up; its height and gap over
+the pill are `GROCERY_OVER_ASSISTANT`, and the home page keeps room for both,
+`homeFootRoom`), a green disc with a basket that switches the home tab to
 NetLet Groceries (`AppModel.inGroceries`, kept while the app runs and never
 across launches), then NetLet's navy with its orange roof, which switches back.
 NetLet Groceries is `commerce.groceries`' shelf alone under a green band naming
