@@ -8876,6 +8876,12 @@ private to public (making the list), into a list that already holds the
 product, into Saved, and is refused another shopper's item. Seen at 390 in
 both languages: the dialog clean in axe, Escape keeping the item, each move
 saying where it went.
+**An emptied note is sent as null, never left out** (`API.ListItem.noteSaved`,
+its `note` an `OrNull<String>?`): the app's note box sent `nil` for an empty
+note, which Swift's encoder leaves out of the body, and `wishlists.addItem`
+keeps a note it is not sent, so a note once written could never be emptied
+in the app. Adding a product sends no note at all, keeping the one the list
+has (`WishlistNoteTests`). The web's box sent null already.
 
 ## Frequently bought
 

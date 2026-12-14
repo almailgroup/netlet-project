@@ -127,10 +127,13 @@ extension API {
         var ownerName: String?
     }
 
+    /// A product onto a list, or its note changed. `note` absent keeps the
+    /// note it has; `OrNull(nil)` sends null, which clears it — a plain nil
+    /// was left out of the body, so an emptied note could never be saved.
     struct ListItem: Encodable, Sendable {
         let listId: Int
         let productId: String
-        var note: String?
+        var note: OrNull<String>?
     }
 
     struct ListItemId: Encodable, Sendable {
@@ -436,4 +439,12 @@ extension API {
     /// The signed-in shopper's own past lines in a product's department.
     static let mySizes = Procedure<ProductId, [PastSizeLine]>(query: "returns.mySizes")
     static let subscribe = Procedure<Subscribe, StartedSubscription>(mutation: "subscriptions.create")
+}
+
+extension API.ListItem {
+    /// An item's note as the owner left the box: its text, or null when the
+    /// box was emptied, so the server clears it.
+    static func noteSaved(listId: Int, productId: String, note: String) -> API.ListItem {
+        API.ListItem(listId: listId, productId: productId, note: .text(note))
+    }
 }

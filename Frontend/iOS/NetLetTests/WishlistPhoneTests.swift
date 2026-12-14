@@ -44,3 +44,27 @@ final class WishlistPhoneTests: XCTestCase {
         XCTAssertEqual(model.phone, "55001122")
     }
 }
+
+/// An emptied note is sent as null, which the server clears; a plain nil was
+/// left out of the body, and the server keeps a note it is not sent.
+final class WishlistNoteTests: XCTestCase {
+    private func body(_ item: API.ListItem) throws -> [String: Any] {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as? [String: Any])
+    }
+
+    func testAnEmptiedNoteIsSentAsNull() throws {
+        let sent = try body(.noteSaved(listId: 4, productId: "12", note: "  "))
+        XCTAssertTrue(sent.keys.contains("note"), "an emptied note was left out, so the server kept it")
+        XCTAssertTrue(sent["note"] is NSNull)
+    }
+
+    func testANoteIsSentTrimmed() throws {
+        let sent = try body(.noteSaved(listId: 4, productId: "12", note: " Size M \n"))
+        XCTAssertEqual(sent["note"] as? String, "Size M")
+    }
+
+    func testAddingAProductSendsNoNote() throws {
+        let sent = try body(API.ListItem(listId: 4, productId: "12"))
+        XCTAssertFalse(sent.keys.contains("note"), "adding a product must keep the note it already has")
+    }
+}

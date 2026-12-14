@@ -2281,6 +2281,14 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 306 — iPhone: an emptied wishlist note is cleared
+
+- **Emptying an item's note on a wishlist now clears it.** The app left a
+  blank note out of what it sent, and NetLet keeps a note it is not sent, so
+  the old note came back. It now sends the empty note as nothing on
+  purpose, which the server clears; adding a product still leaves its note
+  alone. A test checks all three (emptied, trimmed, added).
+
 ### 305 — Android: Find similar and Refine with NetLet AI
 
 - **"Find similar" on the product photo**, as on the iPhone and the website:

@@ -565,8 +565,7 @@ final class WishlistDetailModel {
     }
 
     func saveNote(_ item: WishlistDetail.Item, note: String) async throws {
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        _ = try await api.call(API.addToWishlist, .init(listId: listId, productId: item.productId, note: trimmed.isEmpty ? nil : trimmed))
+        _ = try await api.call(API.addToWishlist, API.ListItem.noteSaved(listId: listId, productId: item.productId, note: note))
         await detail.load()
     }
 
