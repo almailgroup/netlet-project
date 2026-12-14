@@ -16894,6 +16894,23 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**An order placed on Android is the iPhone's moment, with its sound**
+(`ui/checkout/OrderPlaced.kt`, the iPhone's `OrderPlacedView`): drawn over
+checkout, a navy disc springs in past its size and settles, an orange ring
+spreads from it and fades, the tick draws itself and fourteen pieces in the
+brand's colours fly out and fall away, the words rising after, each a little
+later; then the order's number, what the driver collects, View your order
+and Continue shopping, and Back views the order (the web's Escape).
+`OrderPlacedScene` is the whole moment as a pure function of the seconds
+since it was shown — the iPhone's spring (response 0.5, damping 0.55)
+written out, the web's and the iPhone's curves, their fourteen pieces and
+their tick — so `OrderPlacedSceneTest` asks where things are at any moment
+and the screen test holds a frame mid-way (`mainClock`, picture 192). The
+sound is the iPhone's `order-placed.wav`, made ready as "Confirm your order"
+opens so it strikes with the disc, played only while the ringer is on, with a
+confirming tap. With the phone's animations off it is drawn finished. It
+replaced a still tick on a disc. Not yet seen on a phone from this sandbox.
+
 **The Deals tab has its burst on Android too, with its sound**
 (`ui/DealsBurst.kt`, the iPhone's `DealsBurst`): the tab's red bag leaps out
 of the middle of the tab bar at the icon's own size turning over once, lands

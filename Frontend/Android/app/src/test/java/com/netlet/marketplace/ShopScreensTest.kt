@@ -3702,6 +3702,44 @@ class ShopScreensTest {
     }
 
     /**
+     * An order just placed: the disc springing and the pieces flying, then
+     * the whole screen with its number and what the driver collects; View
+     * your order goes on.
+     */
+    private fun orderPlaced(language: Language) {
+        val app = model(language)
+        var viewed = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.netlet.marketplace.app.LocalApp provides app,
+                androidx.compose.ui.platform.LocalLayoutDirection provides if (language.isRightToLeft) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,
+            ) {
+                com.netlet.marketplace.ui.checkout.OrderPlacedScreen(
+                    com.netlet.marketplace.model.PlacedOrder("NL-20261214-QRTVW", com.netlet.marketplace.core.Money(9_300)),
+                    onView = { viewed += 1 },
+                    onShop = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(380)
+        if (language == Language.EN) com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/192-order-placed-moment-en.png")
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("NL-20261214-QRTVW").assertExists()
+        compose.onNodeWithText(app.t("checkout.doneTitle")).assertExists()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/192-order-placed-${language.code}.png")
+        compose.onNodeWithText(app.t("checkout.doneView")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("View your order goes on", 1, viewed)
+    }
+
+    @Test fun orderPlacedEn() = orderPlaced(Language.EN)
+
+    @Test fun orderPlacedAr() = orderPlaced(Language.AR)
+
+    /**
      * The first launch's tutorial: Skip on its first page puts it away for
      * good, a swipe turns the page, Next walks to the last, and its Create
      * account opens the Profile tab's form already on Create account.

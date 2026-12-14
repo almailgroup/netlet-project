@@ -97,7 +97,7 @@ fun CheckoutScreen(go: Go) {
     suspend fun loadBook() = delivery.refresh()
     LaunchedEffect(signedIn) { if (signedIn) loadBook() }
 
-    placed?.let { order -> Placed(go, order); return }
+    placed?.let { order -> OrderPlacedScreen(order, onView = { go.order(order.reference, replaceCheckout = true) }, onShop = { go.tab(Tab.HOME) }); return }
     if (adding) {
         AddressForm(onBack = { adding = false }) { saved ->
             adding = false
@@ -208,6 +208,8 @@ fun CheckoutScreen(go: Go) {
                 return@NavyButton
             }
             confirming = true
+            // The order's sound made ready, so it strikes with the disc.
+            OrderChime.prepare(context)
         }
         Spacer(Modifier.height(120.dp))
     }
@@ -302,21 +304,3 @@ private fun PayRow(name: String, soon: String?, chosen: Boolean = false) {
     }
 }
 
-/** The order placed, said over checkout: its number, what the driver collects, and the ways on. */
-@Composable
-private fun Placed(go: Go, order: PlacedOrder) {
-    val app = LocalApp.current
-    Column(
-        Modifier.fillMaxSize().background(Brand.ground).statusBarsPadding().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
-    ) {
-        Box(Modifier.size(88.dp).background(Brand.navy, CircleShape), contentAlignment = Alignment.Center) { Text("✓", style = inter(40.sp, 700, androidx.compose.ui.graphics.Color.White)) }
-        Text(app.t("checkout.doneTitle"), style = inter(26.sp, 700, Brand.ink))
-        Text(app.t("checkout.doneBody"), style = inter(15.sp, 400, Brand.body), textAlign = TextAlign.Center)
-        Text(app.t("checkout.doneNumber") + ": " + order.reference, style = inter(15.sp, 600, Brand.ink))
-        Text(app.t("checkout.donePay", "amount" to app.money(order.total)), style = inter(15.sp, 500, Brand.body), textAlign = TextAlign.Center)
-        NavyButton(app.t("checkout.doneView"), Modifier.fillMaxWidth()) { go.order(order.reference, replaceCheckout = true) }
-        OutlineButton(app.t("header.continueShopping"), Modifier.fillMaxWidth()) { go.tab(Tab.HOME) }
-    }
-}

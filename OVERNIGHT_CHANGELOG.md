@@ -2281,6 +2281,18 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 298 — Android: the order placed, animated with its sound
+
+- **Placing an order on Android now ends on the iPhone's moment**: the navy
+  disc springs in, a ring spreads from it, the tick draws itself and a burst
+  of the brand's colours flies out, then the words rise in. The iPhone's own
+  sound plays with it, with a confirming tap.
+- The screen shows the order number and what to pay the driver, with View
+  your order and Continue shopping; the phone's Back button views the order.
+- The sound plays only while the ringer is on. With the phone's animations
+  turned off, the screen is drawn finished.
+- Tests check where everything is at each moment. Not yet seen on a phone.
+
 ### 297 — Android: the Deals tab's burst
 
 - **A press on the Deals tab now plays the iPhone's burst on Android**: the
