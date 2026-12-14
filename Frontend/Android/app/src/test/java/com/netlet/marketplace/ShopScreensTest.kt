@@ -3679,6 +3679,29 @@ class ShopScreensTest {
     }
 
     /**
+     * The Deals tab's burst: a press on Deals plays it the first time, over
+     * the Deals page, and the next press does not; held mid-throw for its
+     * picture, the bag in the middle with its deals flying out.
+     */
+    @Test fun dealsBurst() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "home") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("home.shopByCategory")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onAllNodes(hasContentDescription(app.t(Tab.DEALS.label)))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("home.shopByCategory")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        assertEquals("the first press on Deals plays the burst", 1, app.dealsBurst)
+        compose.onAllNodes(hasContentDescription(app.t(Tab.DEALS.label)))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("the second press does not", 1, app.dealsBurst)
+        compose.runOnIdle { app.dealsBurstFrozen = 0.74 }
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/191-deals-burst-en.png")
+        compose.runOnIdle { app.dealsBurstFrozen = null }
+    }
+
+    /**
      * The first launch's tutorial: Skip on its first page puts it away for
      * good, a swipe turns the page, Next walks to the last, and its Create
      * account opens the Profile tab's form already on Create account.

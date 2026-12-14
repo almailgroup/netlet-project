@@ -62,6 +62,32 @@ class AppModel(
     var splashShowing by mutableStateOf(false)
     /** The opening's roof has become a window, and the shop behind it settles from a little large to its own size. */
     var splashRevealed by mutableStateOf(false)
+    /**
+     * The Deals tab's burst (`DealsBurst`): moved on by a press that plays it
+     * — the first press on Deals after the app is opened, and every twentieth
+     * after (`DealsBurstRule`), whichever tab it came from.
+     */
+    var dealsBurst by mutableStateOf(0)
+        private set
+    private var dealsPresses = 0
+    private var leftAt: Long? = null
+    /** A screen test's frame of the burst, held still at this many seconds. */
+    var dealsBurstFrozen by mutableStateOf<Double?>(null)
+
+    fun pressedDeals() {
+        dealsPresses += 1
+        if (com.netlet.marketplace.ui.DealsBurstRule.plays(dealsPresses)) dealsBurst += 1
+    }
+
+    /** NetLet went to the background. */
+    fun appLeft(now: Long = System.currentTimeMillis()) { leftAt = now }
+
+    /** NetLet came back: after long enough away it has been opened again, and the next press on Deals plays the burst. */
+    fun appReturned(now: Long = System.currentTimeMillis()) {
+        leftAt?.let { if (com.netlet.marketplace.ui.DealsBurstRule.opensAfresh(now - it)) dealsPresses = 0 }
+        leftAt = null
+    }
+
     /** Opening NetLet with a fingerprint or a face, the phone's alone: on or off, how soon it asks again, and whether NetLet is locked now. */
     val lock = com.netlet.marketplace.core.AppLockModel(prefs)
     val session = SessionModel(client, cart, saved, reminders, atCheckout = { checkoutShowing }, afterSignOut = { lock.turnOff() }) { settleReminder(); offerBiometric() }

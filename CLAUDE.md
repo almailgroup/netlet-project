@@ -16894,6 +16894,30 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**The Deals tab has its burst on Android too, with its sound**
+(`ui/DealsBurst.kt`, the iPhone's `DealsBurst`): the tab's red bag leaps out
+of the middle of the tab bar at the icon's own size turning over once, lands
+in the middle with a crouch and a tap as the sunburst opens, throws its deals
+in two waves while two rings spread and sparkles twinkle, and hops home into
+the tab with a lighter tap. `DealsBurstScene` is the iPhone's scene line for
+line — the same timings, curves, pieces from the same seed and sparkles — a
+pure function of the seconds since the press in dp, so `DealsBurstTest` asks
+where the bag and the pieces are on the iPhone's own cases. It is one canvas
+over the whole app, taking no touch, its bag drawn from `tabIcons.json`'s
+Deals icon with the percent white. **It plays on the first press of Deals after
+the app is opened and every twentieth after** (`DealsBurstRule`,
+`AppModel.pressedDeals`, counted in Shell's tab bar before the press on the
+tab already showing returns), and half an hour away is opening it again
+(`appLeft`, `appReturned` from `MainActivity`'s `onStop` and `onStart`). The
+sound is the iPhone's `deals-burst.wav`, read from its `Sounds` folder, made
+ready three seconds after launch and played as a sonification only while the
+ringer is on. With the phone's animations off nothing plays, sound included.
+The Deals page's shelves do not rise in under it as the iPhone's do. A screen
+test presses Deals twice and holds a frame mid-throw
+(`AppModel.dealsBurstFrozen`, picture 191); a state written mid-test is set in
+`compose.runOnIdle`, or the screen never draws it. Not yet seen on a phone
+from this sandbox.
+
 **Android opens as the iPhone does: the roof zooms open onto the shop, with
 its sound** (`ui/LaunchSplash.kt`, `ui/components/RoofMark.kt`; the iPhone's
 `LaunchSplash` and `RoofMark`). A cold launch only (`MainActivity`, which sets

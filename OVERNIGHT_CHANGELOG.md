@@ -2281,6 +2281,20 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 297 — Android: the Deals tab's burst
+
+- **A press on the Deals tab now plays the iPhone's burst on Android**: the
+  red bag leaps out of the tab, lands in the middle as a sunburst opens,
+  throws its deals in two waves and hops home into the tab, with the
+  iPhone's own sound and two light taps.
+- It plays on the first press after the app is opened and then every
+  twentieth press, so the tab is never slowed down by it. Half an hour away
+  from the app counts as opening it again.
+- The sound plays only while the phone's ringer is on. With the phone's
+  animations turned off, nothing plays.
+- Tests check where the bag and the pieces are at each moment, on the
+  iPhone's own cases. Not yet seen on a phone.
+
 ### 296 — Android: the opening animation
 
 - **The Android app now opens as the iPhone app does**: NetLet's orange roof
