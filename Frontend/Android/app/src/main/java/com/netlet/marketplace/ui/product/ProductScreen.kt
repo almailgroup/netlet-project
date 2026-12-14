@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +58,7 @@ import com.netlet.marketplace.net.FrequentApi
 import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.model.ProductVariant
 import com.netlet.marketplace.net.Api
+import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.shopFootRoom
@@ -161,6 +164,7 @@ private fun ProductBody(go: Go, product: Product) {
                 com.netlet.marketplace.ui.components.HeartButton(product.id, product.title, size = 42.dp)
                 com.netlet.marketplace.ui.components.ShareDisc(product.handle, product.title)
             }
+            FindSimilarPill(product, go, Modifier.align(Alignment.BottomEnd).padding(12.dp))
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             product.vendor?.let { vendor ->
@@ -409,6 +413,66 @@ internal val ADDED_MS: Long get() = if (com.netlet.marketplace.ui.checkout.under
  * "1 / 3" over the photos, isolated left to right: digits and a slash have
  * no direction of their own, so on the Arabic page they read "3 / 1".
  */
+/**
+ * "Find similar" (3.1.6: visual search "also from any product page"): the
+ * server reads this product's photo and title and names the kind of thing,
+ * and the press lands on a search for it within the department — or the
+ * department alone when no model could read them. Words on it, not a bare
+ * icon: nobody guesses what a magnifier on a photo of the thing they are
+ * already looking at would do.
+ */
+@Composable
+private fun FindSimilarPill(product: Product, go: Go, modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    var finding by remember(product.id) { mutableStateOf(false) }
+    val coroutines = rememberCoroutineScope()
+    Row(
+        modifier.height(40.dp).shadow(4.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(Color.White)
+            .clickable(enabled = !finding) {
+                finding = true
+                coroutines.launch {
+                    val reply = try {
+                        app.client.call(Api.findSimilar, Api.SimilarInput(productId = product.id, locale = app.language.code))
+                    } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        app.toast(app.t((failure as? ApiError)?.sayKey ?: "error.serverProblem"))
+                        null
+                    }
+                    finding = false
+                    reply?.let { similarDestination(it).open(go) }
+                }
+            }
+            .semantics { role = androidx.compose.ui.semantics.Role.Button }
+            .testTag("find-similar").padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (finding) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Brand.navy, strokeWidth = 2.dp)
+        } else {
+            com.netlet.marketplace.ui.components.ScanGlyph(16.dp, Brand.navy)
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(app.t("product.findSimilar"), style = inter(14.sp, 500, Brand.navy))
+    }
+}
+
+/** Where "Find similar" lands: a search within the department, or the department (the whole shop when it has none). */
+internal sealed interface SimilarDestination {
+    data class Search(val query: String, val department: String?) : SimilarDestination
+    data class Department(val slug: String) : SimilarDestination
+
+    fun open(go: Go) = when (this) {
+        is Search -> go.search(query, department)
+        is Department -> go.department(slug)
+    }
+}
+
+internal fun similarDestination(reply: Api.SimilarReply): SimilarDestination {
+    val words = reply.query?.trim().orEmpty()
+    return if (reply.kind == "query" && words.isNotEmpty()) SimilarDestination.Search(words, reply.department)
+    else SimilarDestination.Department(reply.department ?: "all")
+}
+
 fun photoCounter(index: Int, count: Int): String = "\u2066${index + 1} / $count\u2069"
 
 /** The options a shopper chooses between: by option values when they tell every variant apart, else by name. */

@@ -156,6 +156,29 @@ object Api {
     val photoAvailable = Procedure.query("search.photoAvailable", PhotoAvailability.serializer())
     val photoSearch = Procedure.mutation("search.photo", PhotoInput.serializer(), PhotoQuery.serializer())
 
+    /** "Find similar" from a product page: the storefront's id and the page's language. */
+    @Serializable
+    data class SimilarInput(val productId: String, val locale: String)
+
+    /**
+     * What "Find similar" answers (`search.similar`): words for the kind of
+     * thing with its department's slug, or the department alone when no model
+     * could read the photo — or neither, the whole shop.
+     */
+    @Serializable
+    data class SimilarReply(val kind: String, val query: String? = null, val department: String? = null)
+
+    /** "Refine with NetLet AI": the shopper's words and the shelf's own titles for the model to choose among. */
+    @Serializable
+    data class RefineInput(val query: String, val catalogTitles: List<String>)
+
+    /** The search to run instead. */
+    @Serializable
+    data class RefinedSearch(val query: String = "")
+
+    val findSimilar = Procedure.mutation("search.similar", SimilarInput.serializer(), SimilarReply.serializer())
+    val refineSearch = Procedure.mutation("search.refine", RefineInput.serializer(), RefinedSearch.serializer())
+
     val createCart = Procedure.mutation("commerce.cart.create", CartCreate.serializer(), Cart.serializer())
     val cart = Procedure.query("commerce.cart.get", CartId.serializer(), Cart.serializer().nullable)
     val addToCart = Procedure.mutation("commerce.cart.addLines", CartAdd.serializer(), Cart.serializer().nullable)

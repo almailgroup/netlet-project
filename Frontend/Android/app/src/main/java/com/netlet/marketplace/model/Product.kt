@@ -136,6 +136,8 @@ data class SearchResult(
     val total: Int = 0,
     val correctedTo: String? = null,
     val stores: List<StoreCard>? = null,
+    /** In a department that had nothing: how many the whole shop has for the same words. */
+    val elsewhere: Int = 0,
 )
 
 /**

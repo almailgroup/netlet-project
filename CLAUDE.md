@@ -16954,6 +16954,32 @@ deals, so under the home page's floor). `homePaidEn`/`Ar`,
 `departmentSponsoredStrip` and `savedPickedForYou` hold them (pictures
 199–201).
 
+**"Find similar" and "Refine with NetLet AI" are on Android, the iPhone's
+and the website's** (`FindSimilarPill` in `ui/product/ProductScreen.kt`,
+`RefineButton` in `ui/search/SearchScreen.kt`; `Api.findSimilar`,
+`Api.refineSearch`). "Find similar" is a white pill with its words at the
+product photo's end corner (`ScanGlyph`, lucide's scan-search): the server
+reads the photo and the title (`search.similar`), and the press lands on a
+search for the kind of thing within the product's department, or the
+department alone when no model could read them, or the whole shop
+(`similarDestination`). **The search page takes a department now**
+(`search?q=&dept=`, `Go.search(term, department)`): its heading says "Results
+for “…” in Electronics" (`browse.searchInTitle`), a department that found
+nothing offers the whole shop's count (`SearchResult.elsewhere`,
+`browse.searchAllOne`/`Many`), and a search the shopper starts there is the
+whole shop's. "Refine with NetLet AI" is the quieter button under the
+suggestions and at the foot of the results, drawn only while a model can be
+asked (`AppModel.aiModel`, `ai.available`'s chat or catalogue, the iPhone's
+rule): it sends the words and up to 24 of the shelf's own titles — what the
+search found, then the home page's catalogue (`refineTitles`) — and searches
+for what comes back, the words as typed when it is blank; the hourly ceiling
+says so (`search.refineTooMany`) and any other refusal says NetLet AI isn't
+available (`refineNoteFor`), the standard results staying. `SearchRefineTest`
+holds what is sent and each answer against a stand-in server, and the
+recorded Find similar (made with no model, so the department); the screen
+tests press both in both languages (pictures 202, 203) and open a search in
+a department.
+
 **A product's sets and what shoppers bought with it are on Android's product
 page too** (`ui/product/ProductSets.kt`, `model/ProductSets.kt`; the iPhone's
 `BundlesPanel` and `BoughtTogetherShelf`). Under warranty and installation,

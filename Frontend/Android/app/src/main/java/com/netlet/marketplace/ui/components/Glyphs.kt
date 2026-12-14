@@ -205,6 +205,35 @@ fun GiftGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size
     drawPath(path, tint, style = line())
 }
 
+/** Four sparks, large and small: something NetLet AI does. */
+@Composable
+fun SparkleGlyph(size: Dp = 16.dp, tint: Color = Brand.accentInk) = Canvas(Modifier.size(size)) {
+    fun spark(cx: Float, cy: Float, r: Float) = Path().apply {
+        moveTo(u(cx), u(cy - r))
+        quadraticTo(u(cx + r * 0.18f), u(cy - r * 0.18f), u(cx + r), u(cy))
+        quadraticTo(u(cx + r * 0.18f), u(cy + r * 0.18f), u(cx), u(cy + r))
+        quadraticTo(u(cx - r * 0.18f), u(cy + r * 0.18f), u(cx - r), u(cy))
+        quadraticTo(u(cx - r * 0.18f), u(cy - r * 0.18f), u(cx), u(cy - r))
+        close()
+    }
+    drawPath(spark(10f, 13f, 9f), tint)
+    drawPath(spark(19f, 5f, 3.5f), tint)
+}
+
+/** A magnifier inside the corners of a frame: looking for things like the one in the photo (lucide's scan-search). */
+@Composable
+fun ScanGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    val corners = Path().apply {
+        moveTo(u(3f), u(7f)); lineTo(u(3f), u(5f)); quadraticTo(u(3f), u(3f), u(5f), u(3f)); lineTo(u(7f), u(3f))
+        moveTo(u(17f), u(3f)); lineTo(u(19f), u(3f)); quadraticTo(u(21f), u(3f), u(21f), u(5f)); lineTo(u(21f), u(7f))
+        moveTo(u(21f), u(17f)); lineTo(u(21f), u(19f)); quadraticTo(u(21f), u(21f), u(19f), u(21f)); lineTo(u(17f), u(21f))
+        moveTo(u(7f), u(21f)); lineTo(u(5f), u(21f)); quadraticTo(u(3f), u(21f), u(3f), u(19f)); lineTo(u(3f), u(17f))
+        moveTo(u(14.1f), u(14.1f)); lineTo(u(16f), u(16f))
+    }
+    drawPath(corners, tint, style = line())
+    drawCircle(tint, radius = u(3f), center = Offset(u(12f), u(12f)), style = line())
+}
+
 /** A lightning bolt: Express delivery. */
 @Composable
 fun BoltGlyph(size: Dp = 16.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {

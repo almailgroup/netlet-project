@@ -37,6 +37,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -3401,6 +3403,59 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("product.addToCart"))[0].assertExists()
         compose.onNodeWithText(app.t("product.buyNow")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("checkout.payCod")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * "Find similar" on the product photo, the iPhone's and the website's:
+     * the pill's words on the photo, and a press landing where the server
+     * says — here the recording, made with no model to read the photo, sends
+     * it to its department.
+     */
+    @Test fun findSimilarEn() = findSimilar(Language.EN)
+
+    @Test fun findSimilarAr() = findSimilar(Language.AR)
+
+    private fun findSimilar(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("find-similar"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("find-similar").assert(hasText(app.t("product.findSimilar")))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/202-find-similar-${language.code}.png")
+        compose.onNodeWithTag("find-similar").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("find-similar").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("category.style")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * "Refine with NetLet AI" under the suggestions, drawn while a model can
+     * be asked; the demo has no model behind it, so the press says NetLet AI
+     * is not available and the standard results stay.
+     */
+    @Test fun refineWithAiEn() = refineWithAi(Language.EN)
+
+    @Test fun refineWithAiAr() = refineWithAi(Language.AR)
+
+    private fun refineWithAi(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "search") }
+        compose.waitUntil(20_000) { app.aiModel }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("header.searchAria")), timeoutMillis = 20_000)
+        compose.onNodeWithContentDescription(app.t("header.searchAria")).performTextInput("lamp")
+        compose.waitUntilAtLeastOneExists(hasTestTag("refine-with-ai"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("refine-with-ai").assert(hasText(app.t("header.refineWithAi")))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/203-refine-with-ai-${language.code}.png")
+        compose.onNodeWithTag("refine-with-ai").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("header.aiUnavailable")), timeoutMillis = 20_000)
+    }
+
+    /** A search narrowed to a department ("Find similar") says which in its heading. */
+    @Test fun searchInADepartment() {
+        val app = model(Language.EN)
+        compose.setContent { NetLetApp(app, "search?q=watch&dept=electronics") }
+        val heading = app.t("browse.searchInTitle", "query" to "watch", "name" to app.t("category.electronics"))
+        compose.waitUntilAtLeastOneExists(hasText(heading), timeoutMillis = 20_000)
     }
 
     @Test fun aCardsMinusAtOneAsksFirst() {

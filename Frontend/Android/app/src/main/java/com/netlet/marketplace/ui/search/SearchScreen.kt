@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -41,8 +42,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -55,6 +61,7 @@ import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.SearchResult
+import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
@@ -80,17 +87,20 @@ import kotlinx.coroutines.launch
  * server's search over the whole catalogue, ranked by where the words are.
  */
 @Composable
-fun SearchScreen(go: Go, start: String?) {
+fun SearchScreen(go: Go, start: String?, department: String? = null) {
     val app = LocalApp.current
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     var text by rememberSaveable { mutableStateOf(start.orEmpty()) }
     var submitted by rememberSaveable { mutableStateOf(start) }
     var suggestions by remember { mutableStateOf<SearchResult?>(null) }
-    var results by remember(submitted, app.language) { mutableStateOf<LoadState<SearchResult>>(LoadState.Idle) }
+    // The department a search arrived narrowed to ("Find similar" from a
+    // product page); a search the shopper starts here is the whole shop's.
+    var scope by rememberSaveable { mutableStateOf(department) }
+    var results by remember(submitted, scope, app.language) { mutableStateOf<LoadState<SearchResult>>(LoadState.Idle) }
     var recent by remember { mutableStateOf(RecentSearches.read(context)) }
     val focus = remember { FocusRequester() }
-    val scope = rememberCoroutineScope()
+    val coroutines = rememberCoroutineScope()
     val phone = phoneListener()
     val listener = (LocalListener.current ?: phone).takeIf { app.isOn("voiceSearch") }
     val photo = app.photoReadable && app.isOn("photoSearch")
@@ -105,13 +115,14 @@ fun SearchScreen(go: Go, start: String?) {
         keyboard?.hide()
         text = clean
         submitted = clean
+        scope = null
         recent = RecentSearches.add(context, clean)
     }
 
     suspend fun loadResults(term: String) {
         results = LoadState.Loading
         results = try {
-            LoadState.Loaded(app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 60, stores = true)))
+            LoadState.Loaded(app.client.call(Api.search, Api.Search(q = term, department = scope, locale = app.language.code, limit = 60, stores = true)))
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             LoadState.Failed(failure.asApiError())
@@ -126,7 +137,7 @@ fun SearchScreen(go: Go, start: String?) {
         delay(200)
         suggestions = runCatching { app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 6, stores = true)) }.getOrNull()
     }
-    LaunchedEffect(submitted, app.language) { submitted?.let { loadResults(it) } }
+    LaunchedEffect(submitted, scope, app.language) { submitted?.let { loadResults(it) } }
 
     Column(Modifier.fillMaxSize().background(Brand.ground)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -202,8 +213,14 @@ fun SearchScreen(go: Go, start: String?) {
         }
         val current = submitted
         when {
-            current != null -> Results(go, current, results) { scope.launch { loadResults(current) } }
-            text.trim().length >= 2 -> Suggestions(go, text.trim(), suggestions, ::submit)
+            current != null -> Results(
+                go, current, scope, results,
+                retry = { coroutines.launch { loadResults(current) } },
+                everywhere = { scope = null },
+                held = { app.home.catalogue.value.orEmpty() },
+                onRefined = ::submit,
+            )
+            text.trim().length >= 2 -> Suggestions(go, text.trim(), suggestions, ::submit) { app.home.catalogue.value.orEmpty() }
             else -> Recent(go, recent, onChoose = ::submit, onClear = { RecentSearches.clear(context); recent = emptyList() })
         }
     }
@@ -243,7 +260,7 @@ private fun RecentList(recent: List<String>, onChoose: (String) -> Unit, onClear
 }
 
 @Composable
-private fun Suggestions(go: Go, term: String, answer: SearchResult?, onSubmit: (String) -> Unit) {
+private fun Suggestions(go: Go, term: String, answer: SearchResult?, onSubmit: (String) -> Unit, held: () -> List<Product>) {
     val app = LocalApp.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         // The stores that sell what the words found lead (`SUGGESTED_STORES`).
@@ -296,11 +313,21 @@ private fun Suggestions(go: Go, term: String, answer: SearchResult?, onSubmit: (
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onSubmit(term) }.padding(vertical = 14.dp),
         )
         if (answer != null && answer.products.isEmpty()) Text(app.t("header.noMatchYet"), style = inter(14.sp, 400, Brand.body))
+        RefineButton(term, { answer?.products.orEmpty() + held() }, onSubmit, Modifier.padding(top = 6.dp, bottom = 16.dp))
     }
 }
 
 @Composable
-private fun Results(go: Go, term: String, state: LoadState<SearchResult>, retry: () -> Unit) {
+private fun Results(
+    go: Go,
+    term: String,
+    department: String?,
+    state: LoadState<SearchResult>,
+    retry: () -> Unit,
+    everywhere: () -> Unit,
+    held: () -> List<Product>,
+    onRefined: (String) -> Unit,
+) {
     val app = LocalApp.current
     LazyVerticalGrid(
         GridCells.Fixed(2),
@@ -314,6 +341,14 @@ private fun Results(go: Go, term: String, state: LoadState<SearchResult>, retry:
                 val answer = state.data
                 item(span = { GridItemSpan(2) }) {
                     Column(Modifier.padding(vertical = 4.dp)) {
+                        // Narrowed to a department ("Find similar"): the heading says which.
+                        app.reference.department(department)?.let { shown ->
+                            Text(
+                                app.t("browse.searchInTitle", "query" to term, "name" to app.t(shown.label)),
+                                style = inter(18.sp, 700, Brand.ink),
+                                modifier = Modifier.padding(bottom = 2.dp).semantics { heading() },
+                            )
+                        }
                         answer.correctedTo?.let { Text(app.t("search.showingFor", "term" to it), style = inter(14.sp, 500, Brand.accentInk)) }
                         Text(
                             when (answer.total) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to answer.total) },
@@ -331,16 +366,121 @@ private fun Results(go: Go, term: String, state: LoadState<SearchResult>, retry:
                         Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(app.t("browse.emptySearch"), style = inter(17.sp, 700, Brand.ink))
                             Text(app.t("browse.emptySearchNote"), style = inter(14.sp, 400, Brand.body))
+                            // A department that found nothing has not found that NetLet sells none.
+                            if (department != null && answer.elsewhere > 0) {
+                                Text(
+                                    if (answer.elsewhere == 1) app.t("browse.searchAllOne") else app.t("browse.searchAllMany", "count" to answer.elsewhere),
+                                    style = inter(15.sp, 600, Brand.navy),
+                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = everywhere)
+                                        .semantics { role = Role.Button }.padding(vertical = 10.dp).testTag("search-everywhere"),
+                                )
+                            }
                         }
                     }
                 }
                 items(answer.products.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+                item(span = { GridItemSpan(2) }) {
+                    RefineButton(term, { answer.products + held() }, onRefined, Modifier.padding(top = 8.dp))
+                }
             }
             is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(state.error, retry = retry) }
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(270.dp)) }
         }
     }
 }
+
+/**
+ * "Refine with NetLet AI", the web's quieter button under the results: a
+ * model rewrites the words against the shelf's own titles and the page
+ * searches for that instead. Drawn only while a model can be asked
+ * (`ai.available`), so it is never a button that can only apologise; when the
+ * model does not answer, it says so and the standard results stay.
+ */
+@Composable
+private fun RefineButton(term: String, titlesFrom: () -> List<Product>, onSearch: (String) -> Unit, modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    if (!app.aiModel || term.length < 2) return
+    var refining by remember(term) { mutableStateOf(false) }
+    var note by remember(term) { mutableStateOf<String?>(null) }
+    val coroutines = rememberCoroutineScope()
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+                .background(Color.White).border(1.dp, Brand.cardLine, RoundedCornerShape(14.dp))
+                .clickable(enabled = !refining) {
+                    refining = true
+                    note = null
+                    coroutines.launch {
+                        val outcome = refineSearch(app.client, term, titlesFrom())
+                        refining = false
+                        when (outcome) {
+                            is RefineOutcome.Search -> onSearch(outcome.words)
+                            is RefineOutcome.Note -> note = outcome.key
+                        }
+                    }
+                }
+                .semantics { role = Role.Button }.testTag("refine-with-ai").padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (refining) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Brand.navy, strokeWidth = 2.dp)
+            } else {
+                com.netlet.marketplace.ui.components.SparkleGlyph(16.dp, Brand.accentInk)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(app.t(if (refining) "header.refining" else "header.refineWithAi"), style = inter(14.sp, 600, Brand.navy))
+        }
+        note?.let { key ->
+            Text(app.t(key), style = inter(13.sp, 400, Brand.body), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
+}
+
+/** The server takes the shopper's words up to this long (`MAX_SEARCH_TERM`). */
+private const val MAX_REFINE_WORDS = 120
+
+/**
+ * The shelf's own titles for the model to choose among: what this search
+ * found, then what the app already holds — distinct, each at most 160
+ * characters and at most 24, the server's `refinementSchema`.
+ */
+internal fun refineTitles(products: List<Product>): List<String> {
+    val titles = LinkedHashSet<String>()
+    for (product in products) {
+        val title = product.title.trim().take(160)
+        if (title.isNotEmpty()) titles += title
+        if (titles.size == 24) break
+    }
+    return titles.toList()
+}
+
+/** What "Refine with NetLet AI" came to: a search to run, or a line saying why there is none. */
+internal sealed interface RefineOutcome {
+    data class Search(val words: String) : RefineOutcome
+    data class Note(val key: String) : RefineOutcome
+}
+
+/**
+ * Asks the model to rewrite the words against the shelf's own titles. A blank
+ * answer searches the words as typed; no titles to choose among, or no answer,
+ * is a note, and the standard results stay.
+ */
+internal suspend fun refineSearch(client: com.netlet.marketplace.net.TrpcClient, term: String, products: List<Product>): RefineOutcome {
+    val titles = refineTitles(products)
+    if (titles.isEmpty()) return RefineOutcome.Note("header.aiUnavailable")
+    return try {
+        val answer = client.call(Api.refineSearch, Api.RefineInput(query = term.take(MAX_REFINE_WORDS), catalogTitles = titles))
+        RefineOutcome.Search(answer.query.trim().ifEmpty { term })
+    } catch (failure: Throwable) {
+        if (failure is kotlinx.coroutines.CancellationException) throw failure
+        RefineOutcome.Note(refineNoteFor(failure.asApiError()))
+    }
+}
+
+/** Why the refined search did not come: the hourly ceiling has words of its own, anything else is "not available". */
+internal fun refineNoteFor(error: com.netlet.marketplace.net.ApiError): String =
+    if (error is com.netlet.marketplace.net.ApiError.Server && error.key == "search.refineTooMany") "search.refineTooMany" else "header.aiUnavailable"
 
 /** How many stores lead the suggestions (`SUGGESTED_STORES` on the web). */
 private const val SUGGESTED_STORES = 2

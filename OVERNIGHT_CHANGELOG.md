@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 305 — Android: Find similar and Refine with NetLet AI
+
+- **"Find similar" on the product photo**, as on the iPhone and the website:
+  NetLet reads the photo and the name and opens a search for that kind of
+  thing in the product's department, or the department itself.
+- **A search can be narrowed to a department** now, and says so in its
+  heading; when nothing is found there it offers the same search across the
+  whole shop.
+- **"Refine with NetLet AI"** under the suggestions and the results, shown
+  only while NetLet AI is available: it rewrites the words against the
+  shop's own product names and searches for that. When it can't, it says so
+  and the ordinary results stay.
+- Tested in English and Arabic, with what is sent checked against a
+  stand-in server.
+
 ### 304 — Android: sponsored products, paid banners and Picked for you
 
 - **Android's home page now has what the iPhone's has under the
