@@ -35,6 +35,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -236,14 +240,43 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             app.pendingLink = null
             com.netlet.marketplace.model.AppLink.parse(link, app.reference::hiddenFromShop)?.let(go::open)
         }
-        CompositionLocalProvider(LocalGo provides go) { com.netlet.marketplace.ui.theme.NetLetTheme { Box(Modifier.fillMaxSize().background(Brand.ground)) {
+        // The tab bar steps out of the way on a scroll down and comes back on
+        // a scroll up (the web's and the iPhone's rule), followed through
+        // nested scrolling so no page reports its own. Never under TalkBack,
+        // which reads the bar as the way round the app.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val densityNow by androidx.compose.runtime.rememberUpdatedState(androidx.compose.ui.platform.LocalDensity.current.density)
+        val follower = remember {
+            TabBarFollower({ densityNow }) { away -> app.tabBarAway = away && !touchExploring(context) }
+        }
+        val still = remember { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+        val shownRoute = nav.visibleEntries.collectAsState().value.lastOrNull()?.destination?.route
+        LaunchedEffect(shownRoute) { follower.reset(); app.tabBarAway = false }
+        // The flip is read in a coroutine, never by the shell's composition: a
+        // flip recomposing the whole shell mid-scroll held the scroll's fling
+        // back. Only the bar's layout and what rides with it read the slide.
+        val slideAnimation = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(still) {
+            androidx.compose.runtime.snapshotFlow { app.tabBarAway }.collectLatest { away ->
+                val target = if (away) 1f else 0f
+                if (still) slideAnimation.snapTo(target) else slideAnimation.animateTo(target, androidx.compose.animation.core.tween(380, easing = TabBarEasing))
+            }
+        }
+        val slide = slideAnimation.asState()
+        CompositionLocalProvider(LocalGo provides go, LocalTabBarSlide provides slide) { com.netlet.marketplace.ui.theme.NetLetTheme { Box(Modifier.fillMaxSize().background(Brand.ground)) {
             // The shop settles from a little large to its own size as the opening's roof opens onto it.
             val settle by androidx.compose.animation.core.animateFloatAsState(
                 if (app.splashShowing && !app.splashRevealed) 1.08f else 1f,
                 androidx.compose.animation.core.tween(800, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)),
                 label = "settle",
             )
-            NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = settle; scaleY = settle }) {
+            NavHost(
+                nav, startDestination = start,
+                modifier = Modifier.fillMaxSize()
+                    .nestedScroll(follower)
+                    .onSizeChanged { follower.viewportPx = it.height.toFloat() }
+                    .graphicsLayer { scaleX = settle; scaleY = settle },
+            ) {
                 composable(Tab.HOME.route) { HomeScreen(go) }
                 composable(Tab.CATEGORIES.route) { CategoriesScreen(go) }
                 composable(Tab.DEALS.route) { DepartmentScreen(go, slug = null, sub = null, dealsOnly = true) }
@@ -364,8 +397,9 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             if (assistantOn(route) && (!onProduct || app.shownProduct != null)) {
                 com.netlet.marketplace.ui.assistant.ShopAssistantButton(
                     product = if (onProduct) app.shownProduct else null,
+                    // Folded to its mark on a product's page; the button folds itself while the tab bar is away.
                     folded = onProduct,
-                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 84.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).ridesTabBar(slide).navigationBarsPadding().padding(end = 16.dp, bottom = 84.dp),
                 )
             }
             // The grocery button in the home page's start corner, across from
@@ -375,14 +409,14 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             val keyboardHeight = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
             if (route == Tab.HOME.route && keyboardHeight == 0) {
                 com.netlet.marketplace.ui.home.GroceriesSwitch(
-                    Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, bottom = 84.dp),
+                    Modifier.align(Alignment.BottomStart).ridesTabBar(slide).navigationBarsPadding().padding(start = 16.dp, bottom = 84.dp),
                 )
             }
             com.netlet.marketplace.ui.assistant.ShopChatSheet()
             // A card held: its preview over the page.
             com.netlet.marketplace.ui.product.QuickViewSheet()
             // Checkout keeps a bare page: every exit on a payment page is an invitation to take it.
-            if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter)) { tab ->
+            if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter).slidesAway(slide)) { tab ->
                 // A press on Deals counts toward its burst, the one it is already on included.
                 if (tab == Tab.DEALS) app.pressedDeals()
                 if (tab == current && route == tab.route) return@TabBar
@@ -443,6 +477,23 @@ fun TabBar(current: Tab?, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit
         }
     }
 }
+
+/**
+ * The tab bar moved down out of the screen by its own height and the room
+ * under its shadow, in the layout pass alone, so a slide draws nothing again;
+ * off the screen it takes no touch.
+ */
+private fun Modifier.slidesAway(slide: androidx.compose.runtime.State<Float>): Modifier =
+    this.then(Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) {
+            placeable.placeRelative(0, (slide.value * (placeable.height + 16.dp.toPx())).toInt())
+        }
+    })
+
+/** Whether TalkBack is exploring by touch: the bar then never leaves. */
+private fun touchExploring(context: android.content.Context): Boolean =
+    (context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true
 
 /** Room under a page's last row for the floating tab bar. */
 val TAB_BAR_ROOM = 96.dp

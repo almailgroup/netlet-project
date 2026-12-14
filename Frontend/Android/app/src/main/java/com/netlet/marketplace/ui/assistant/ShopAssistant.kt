@@ -120,16 +120,26 @@ fun ShopAssistantButton(product: Product?, folded: Boolean, modifier: Modifier =
         modifier.shadow(8.dp, CircleShape).clip(CircleShape).background(Brand.surface).border(1.dp, Brand.cardLine, CircleShape)
             .clickable { app.openChat(product) }
             .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = name }
-            .padding(start = 5.dp, top = 5.dp, bottom = 5.dp, end = if (folded) 5.dp else 16.dp),
+            .padding(start = 5.dp, top = 5.dp, bottom = 5.dp, end = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
             AssistantMark(40.dp)
             if (app.chatUnread) Box(Modifier.align(Alignment.TopEnd).size(11.dp).background(Brand.orange, CircleShape).border(1.5.dp, Brand.navy, CircleShape))
         }
-        if (!folded) {
-            Spacer(Modifier.width(10.dp))
-            Text(app.t("shopChat.needHelp"), style = inter(15.sp, 700, Brand.navy), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+        // "Need help?" narrows to nothing and fades as the pill folds to its mark,
+        // going out toward the screen's end edge it is held at (the web's `.assistant-label`).
+        androidx.compose.animation.AnimatedVisibility(
+            // Read here, so the tab bar's flip redraws this button and not the shell.
+            visible = !folded && !app.tabBarAway,
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandHorizontally(expandFrom = Alignment.Start),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.Start),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(10.dp))
+                Text(app.t("shopChat.needHelp"), style = inter(15.sp, 700, Brand.navy), maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+                Spacer(Modifier.width(11.dp))
+            }
         }
     }
 }

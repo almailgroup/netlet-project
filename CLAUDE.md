@@ -16807,6 +16807,39 @@ Material's scheme, and draws the main screens dark in both languages
 (pictures `dark-*`, the Appearance choice pressed back to Light at the end).
 Not yet seen on a phone from this sandbox.
 
+**Android's tab bar steps out of the way on a scroll, as the website's and
+the iPhone's do** (`ui/TabBarScroll.kt`; the web's `tabBarScroll.ts` and the
+iPhone's `TabBarScroll`, the rule on the web's own cases in
+`TabBarScrollTest`): 64 down sends it away, 12 up brings it back, and it is
+always there within 96 of the top and at the page's foot. **No page reports
+its own scroll**: `TabBarFollower` is a nested scroll connection on the
+shell's `NavHost`, so every list and scrolling column on every page hands it
+what it moved (`onPostScroll`'s consumed distance), a scroll down that nothing
+could take is the foot and one up is the top, which puts the count back to
+nought (so a page Back restored half-way down counts from where it is). It
+keeps its state in a plain field and hands on only a flip
+(`AppModel.tabBarAway`), so a scroll draws nothing again. The bar is moved by
+its own height in the layout pass (`slidesAway`, 380ms on the sheets' curve,
+`TabBarEasing`), off the screen where it takes no touch; what floats over it
+rides down into the room it left (`ridesTabBar` and `LocalTabBarSlide`: "Need
+help?", which folds to its mark while the bar is away, the grocery button,
+the cart's total and Checkout and an order's chosen-items bar). Every page
+starts with it shown, it never leaves while TalkBack explores by touch, and
+with the phone's animations off it cuts. `TabBarSlideTest` scrolls the home
+page down and back in both languages (picture 226). **"Need help?"'s words
+are no node of their own** (`clearAndSetSemantics`, the pill's description
+being its name), so a test reads the pill's width to tell it folded. **The
+flip is read in a coroutine and in layout, never by the shell's
+composition** (an `Animatable` fed by `snapshotFlow`; the button reads it
+itself), so it redraws the bar and the button and nothing else. **A screen
+test settles a swipe before it presses** (`settle` in `ShopScreensTest`'s
+`swipeUntilNearTop`): an animation the flip starts mid-swipe left the swipe's
+last movement and its fling queued past `waitForIdle` under the test's
+dispatcher, so the paid banners' Next was pressed on a page still scrolling,
+which carried the banners away (`homePaidAr` failed; found by logging every
+scroll the follower heard, the last swipe's delta arriving after the press).
+A phone runs input and animation frame by frame together.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the

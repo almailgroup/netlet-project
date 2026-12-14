@@ -85,6 +85,9 @@ class AppModel(
         prefs.edit().putBoolean(HAPTICS_KEY, on).apply()
     }
 
+    /** The tab bar slid out of the way by a scroll down (`TabBarFollower`); every page starts with it shown. */
+    var tabBarAway by mutableStateOf(false)
+
     /** Light, Dark or the phone's own — Preferences' Appearance, the iPhone's `netlet.appearance`. */
     var appearance by mutableStateOf(com.netlet.marketplace.ui.theme.Appearance.from(prefs.getString(com.netlet.marketplace.ui.theme.Appearance.KEY, null)))
         private set

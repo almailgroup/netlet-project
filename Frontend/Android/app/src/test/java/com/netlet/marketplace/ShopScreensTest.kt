@@ -2735,6 +2735,25 @@ class ShopScreensTest {
             if (top < 0f) compose.onRoot().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.6f) }
             else compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.4f) }
             compose.waitForIdle()
+            settle(matcher)
+        }
+    }
+
+    /**
+     * Lets the clock run until the page has stopped moving. A swipe that sends
+     * the tab bar away starts its slide mid-swipe, and under the test's queued
+     * dispatcher the swipe's last movement and its fling can still be waiting
+     * when `waitForIdle` returns — a press straight after then lands on a page
+     * that goes on scrolling under it.
+     */
+    private fun settle(matcher: androidx.compose.ui.test.SemanticsMatcher) {
+        var last = Float.NaN
+        repeat(20) {
+            val top = compose.onAllNodes(matcher).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y ?: return
+            if (top == last) return
+            last = top
+            compose.mainClock.advanceTimeBy(250)
+            compose.waitForIdle()
         }
     }
 

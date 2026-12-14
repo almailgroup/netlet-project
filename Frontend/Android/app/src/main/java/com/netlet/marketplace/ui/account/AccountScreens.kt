@@ -53,6 +53,7 @@ import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.ridesTabBar
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
@@ -690,7 +691,7 @@ fun OrderScreen(go: Go, reference: String) {
                     editing = false
                 },
                 run = { run(shownDetail, it) },
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 80.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).ridesTabBar(com.netlet.marketplace.ui.LocalTabBarSlide.current).navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 80.dp),
             )
         }
     }

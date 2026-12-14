@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.liveRegion
 import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.ridesTabBar
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import com.netlet.marketplace.ui.components.CountBadge
@@ -183,7 +184,8 @@ fun CartScreen(go: Go) {
     }
         androidx.compose.animation.AnimatedVisibility(
             visible = footerShown,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            // Rides down with the tab bar into the room it left.
+            modifier = Modifier.align(Alignment.BottomCenter).ridesTabBar(com.netlet.marketplace.ui.LocalTabBarSlide.current),
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 3 },
             exit = androidx.compose.animation.fadeOut(),
         ) { cart?.let { CheckoutBar(it, model.syncing) { go.checkout() } } }

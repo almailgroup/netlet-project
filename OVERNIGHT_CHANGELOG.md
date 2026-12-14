@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 315 — Android: the tab bar steps out of the way on a scroll
+
+- **The tab bar slides away on a scroll down and comes back on a scroll up**,
+  by the website's and the iPhone's numbers: 64 down sends it away, 12 up
+  brings it back, a small bounce changes nothing, and it is always there near
+  the top of a page and at its foot.
+- **What floats over it rides down into the room it left**: "Need help?" (which
+  folds to its round mark while the bar is away), the grocery button, the
+  cart's total and Checkout, and the bar of an order's chosen items.
+- Every page starts with the bar shown. It never leaves while TalkBack is on,
+  and with the phone's animations off it moves without sliding.
+- No page reports its own scroll: one listener over every page reads how far
+  the page moved, so a scroll draws nothing again but the bar's flip.
+- Tests: the rule on the website's own cases, the listener at a page's foot
+  and top, and the home page scrolled down and back in English and Arabic,
+  with a picture of the bar away.
+- The tests' scrolling helper now waits for the page to stop moving before
+  it presses anything: the bar's slide starting mid-swipe had left the
+  swipe's last movement queued in the test, and the paid banners' Next was
+  pressed on a page still scrolling.
+
 ### 314 — Android: dark mode
 
 - **Light, Dark or "Same as the phone" on Android**, chosen in Preferences
