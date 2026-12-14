@@ -71,10 +71,14 @@ import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
 
 /** The three marks a checkout can take off with, in the iPhone's order. */
-private enum class SavingsMark(val fill: Color) {
-    DISCOUNT(Color(0xFFEAF1FB)),
-    GIFT(Color(0xFFFDF0E8)),
-    POINTS(Color(0xFFFFF6DF)),
+private enum class SavingsMark(private val light: Long, private val night: Long) {
+    DISCOUNT(0xFFEAF1FB, 0xFF1A283D),
+    GIFT(0xFFFDF0E8, 0xFF3A2219),
+    POINTS(0xFFFFF6DF, 0xFF3A321A),
+    ;
+
+    /** Read as it is drawn, so the circle follows Light or Dark. */
+    val fill: Color get() = Brand.of(light, night)
 }
 
 /** What a circle says under its name. */
@@ -120,7 +124,7 @@ fun BagSavings(cart: Cart, go: Go) {
         AnimatedVisibility(open != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             val mark = SavingsMark.entries.firstOrNull { it.name == open } ?: SavingsMark.DISCOUNT
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF6F8FB)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Brand.of(0xFFF6F8FB, 0xFF1B283C)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 // A code's box names itself; the points' heading is its own.
@@ -197,7 +201,7 @@ private fun Circle(mark: SavingsMark, title: String, summary: Summary, isOpen: B
             if (summary.tone != Tone.MUTED) {
                 Box(
                     Modifier.align(Alignment.TopEnd).size(20.dp).clip(CircleShape)
-                        .background(if (summary.tone == Tone.GOOD) Brand.success else Brand.danger).border(2.dp, Color.White, CircleShape)
+                        .background(if (summary.tone == Tone.GOOD) Brand.successSolid else Brand.dangerSolid).border(2.dp, Brand.surface, CircleShape)
                         .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
@@ -275,7 +279,7 @@ private fun CodeBox(cart: Cart, box: SavingsModel.Box) {
                 onSearch = { apply() },
             )
             Box(
-                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Brand.navy)
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Brand.navyFill)
                     .clickable { apply() }.semantics { role = Role.Button }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -325,7 +329,7 @@ private fun PointsBox(cart: Cart, go: Go, signedIn: Boolean) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(words, style = inter(13.sp, 400, Brand.body), modifier = Modifier.weight(1f).padding(end = 8.dp))
-                    Switch(savings.usePoints, null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+                    Switch(savings.usePoints, null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
                 }
             } else {
                 Text(app.t("cart.noPoints"), style = inter(13.sp, 400, Brand.muted))

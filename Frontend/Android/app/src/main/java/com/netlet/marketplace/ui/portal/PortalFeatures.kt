@@ -175,7 +175,7 @@ private fun FeatureRow(app: AppModel, row: FeatureSwitch, busy: Boolean, change:
                 checked = row.enabled,
                 onCheckedChange = change,
                 enabled = !busy,
-                colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                 modifier = Modifier.semantics { contentDescription = name },
             )
         }

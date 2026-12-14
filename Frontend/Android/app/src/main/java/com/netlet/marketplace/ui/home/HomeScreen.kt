@@ -274,7 +274,7 @@ private fun HeroTile(frame: HeroFrame, large: Boolean, size: HeroGrid.Size, labe
     val shape = RoundedCornerShape(corner.dp)
     Box(
         Modifier.offset(frame.x.dp, frame.y.dp).size(frame.width.dp, frame.height.dp)
-            .clip(shape).background(Brand.navy)
+            .clip(shape).background(Brand.navyFill)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag("hero-tile-$tag"),
     ) {
@@ -315,14 +315,14 @@ private fun HeroTileName(label: String, large: Boolean, size: HeroGrid.Size, mod
     val down = if (large) (if (size == HeroGrid.Size.WIDE) 10 else 8) else (if (size == HeroGrid.Size.PHONE) 6 else 8)
     Box(modifier.padding(inset.dp)) {
         Row(
-            Modifier.shadow(6.dp, CircleShape, ambientColor = Brand.navy, spotColor = Brand.navy)
+            Modifier.shadow(6.dp, CircleShape, ambientColor = Brand.shadow, spotColor = Brand.shadow)
                 .background(Color.White.copy(alpha = 0.95f), CircleShape)
                 .padding(horizontal = across.dp, vertical = down.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(label, style = inter(font.sp, 600, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            ChevronGlyph(size = if (large) 16.dp else 14.dp, tint = Brand.navy)
+            Text(label, style = inter(font.sp, 600, Brand.deepNavy), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            ChevronGlyph(size = if (large) 16.dp else 14.dp, tint = Brand.deepNavy)
         }
     }
 }
@@ -362,7 +362,7 @@ fun DepartmentTile(name: String, art: String?, modifier: Modifier = Modifier, ch
 /** Mega deals: a navy band led by the deepest saving. */
 @Composable
 private fun DealsBand(title: String, products: List<Product>, go: Go) {
-    Column(Modifier.padding(top = 24.dp).fillMaxWidth().background(Brand.navy).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.padding(top = 24.dp).fillMaxWidth().background(Brand.navyFill).padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(title, style = inter(20.sp, 700, Color.White), modifier = Modifier.padding(horizontal = 16.dp))
         ProductStrip(products, go)
     }
@@ -417,7 +417,7 @@ fun Chip(label: String, chosen: Boolean, onClick: () -> Unit) {
     Text(
         label,
         style = inter(13.sp, 500, if (chosen) Color.White else Brand.navy),
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (chosen) Brand.navy else Brand.surface)
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (chosen) Brand.navyFill else Brand.surface)
             .border(1.dp, if (chosen) Brand.navy else Brand.line, RoundedCornerShape(50))
             .clickable(onClick = onClick).semantics { role = Role.Button; selected = chosen }
             .padding(horizontal = 14.dp, vertical = 8.dp),

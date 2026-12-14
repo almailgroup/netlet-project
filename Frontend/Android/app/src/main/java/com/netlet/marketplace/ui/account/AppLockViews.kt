@@ -145,7 +145,7 @@ fun AppLockScreen() {
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         BackHandler { context.activity()?.moveTaskToBack(true) }
-        Box(Modifier.fillMaxSize().background(Brand.navy).padding(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Brand.deepNavy).padding(24.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 assetBitmap(app.reference.assets.footerLogo)?.let { Image(it, null, Modifier.width(150.dp)) }
                 Spacer(Modifier.height(8.dp))
@@ -159,8 +159,8 @@ fun AppLockScreen() {
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        com.netlet.marketplace.ui.components.FingerprintGlyph(20.dp, Brand.navy)
-                        Text(app.t("ios.appLock.unlockPlain"), style = inter(16.sp, 700, Brand.navy))
+                        com.netlet.marketplace.ui.components.FingerprintGlyph(20.dp, Brand.deepNavy)
+                        Text(app.t("ios.appLock.unlockPlain"), style = inter(16.sp, 700, Brand.deepNavy))
                     }
                 }
             }
@@ -203,7 +203,7 @@ fun AppLockRow() {
                         app.toast(app.t("android.appLock.turnedOff"))
                     }
                 },
-                colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                 modifier = Modifier.semantics { contentDescription = app.t("android.appLock.title") },
             )
         }
@@ -216,7 +216,7 @@ fun AppLockRow() {
                 for (option in AppLockDelay.entries) {
                     val on = lock.delay == option
                     Box(
-                        Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (on) Brand.navy else Color.Transparent)
+                        Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (on) Brand.navyFill else Color.Transparent)
                             .selectable(selected = on, role = Role.RadioButton) { lock.choose(option) }
                             .padding(horizontal = 4.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,

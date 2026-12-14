@@ -188,14 +188,14 @@ private fun MethodRow(method: String, on: Boolean, enabled: Boolean, change: (Bo
         }
         Spacer(Modifier.width(10.dp))
         // The row is the control; the switch only shows its state.
-        Switch(checked = on, onCheckedChange = null, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+        Switch(checked = on, onCheckedChange = null, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
     }
 }
 
 @Composable
 private fun PayNotice(text: String, warning: Boolean = false) {
     Text(
-        text, style = inter(13.sp, 500, if (warning) Color(0xFF6E4400) else Brand.navy),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (warning) Color(0xFFFFF4DB) else Brand.tint).padding(10.dp),
+        text, style = inter(13.sp, 500, if (warning) Brand.warningInk else Brand.navy),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (warning) Brand.warningWash else Brand.tint).padding(10.dp),
     )
 }

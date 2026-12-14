@@ -48,7 +48,7 @@ fun PurchasePair(
     onBuy: () -> Unit,
 ) {
     val app = LocalApp.current
-    val fill by animateColorAsState(if (added) Brand.success else Brand.navy, label = "add to cart")
+    val fill by animateColorAsState(if (added) Brand.successSolid else Brand.navyFill, label = "add to cart")
     Row(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
             Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(50)).background(fill)

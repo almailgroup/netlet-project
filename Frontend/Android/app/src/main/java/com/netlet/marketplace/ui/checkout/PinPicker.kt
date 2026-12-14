@@ -266,9 +266,9 @@ fun PinMark(lifted: Boolean = false, drops: Int = 0, modifier: Modifier = Modifi
                 scale(scaleX = 2f - squash.value, scaleY = squash.value, pivot = Offset(12f * unit, 22f * unit)) {
                     scale(unit, pivot = Offset.Zero) {
                         drawPath(PIN_OUTLINE, Brand.orange)
-                        drawPath(PIN_OUTLINE, Brand.navy, style = Stroke(1.6f))
+                        drawPath(PIN_OUTLINE, Brand.deepNavy, style = Stroke(1.6f))
                         drawCircle(Color.White, radius = 3f, center = Offset(12f, 10f))
-                        drawCircle(Brand.navy, radius = 3f, center = Offset(12f, 10f), style = Stroke(1.6f))
+                        drawCircle(Brand.deepNavy, radius = 3f, center = Offset(12f, 10f), style = Stroke(1.6f))
                     }
                 }
             }
@@ -312,7 +312,7 @@ fun PinCard(pin: Pin?, place: PlaceAnswer?, governorate: String?, onPick: (Pin, 
             val line = place?.parts?.line(app.language, app.kuwait).orEmpty()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(18.dp)) {
-                    drawCircle(Brand.success)
+                    drawCircle(Brand.successSolid)
                     val u = size.width / 24f
                     drawPath(
                         androidx.compose.ui.graphics.Path().apply { moveTo(7f * u, 12.5f * u); lineTo(10.5f * u, 16f * u); lineTo(17f * u, 8.5f * u) },

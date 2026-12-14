@@ -143,7 +143,7 @@ private fun RequestsInbox() {
                             }
                         }
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                 )
             }
         }

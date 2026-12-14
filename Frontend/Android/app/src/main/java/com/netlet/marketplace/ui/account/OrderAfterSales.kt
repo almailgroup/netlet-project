@@ -428,10 +428,10 @@ private fun ClaimStagePill(stage: String) {
     val app = LocalApp.current
     val (fill, ink) = when (stage) {
         "done" -> Brand.successFill to Brand.success
-        "declined" -> Color(0xFFFBE9E7) to Brand.danger
-        "withdrawn" -> Color(0xFFF1F3F6) to Brand.body
+        "declined" -> Brand.dangerWash to Brand.danger
+        "withdrawn" -> Brand.wash to Brand.body
         "repairing", "returning" -> Brand.tint to Brand.navy
-        else -> Color(0xFFFFF4DB) to Color(0xFF6E4400)
+        else -> Brand.warningWash to Brand.warningInk
     }
     Text(
         app.t(com.netlet.marketplace.model.WarrantyWords.stage(stage)),

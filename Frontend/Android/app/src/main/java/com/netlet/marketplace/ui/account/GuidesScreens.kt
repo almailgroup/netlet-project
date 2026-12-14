@@ -234,7 +234,7 @@ private fun GuideContentView(guide: ShopGuide) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(28.dp).background(Brand.navy, CircleShape)
+                    Modifier.size(28.dp).background(Brand.navyFill, CircleShape)
                         .clearAndSetSemantics { contentDescription = app.t("guides.stepN", "n" to index + 1) },
                     contentAlignment = Alignment.Center,
                 ) { Text("${index + 1}", style = inter(14.sp, 800, Color.White)) }

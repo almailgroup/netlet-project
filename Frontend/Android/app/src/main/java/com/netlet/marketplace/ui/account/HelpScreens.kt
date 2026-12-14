@@ -185,7 +185,7 @@ fun HelpScreen(go: Go) {
                         if (conversation.unread) Text(
                             app.t("support.newReply"),
                             style = inter(12.sp, 700, Color.White),
-                            modifier = Modifier.background(Brand.navy, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+                            modifier = Modifier.background(Brand.navyFill, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
                         )
                     }
                     if (index < current.data.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
@@ -219,8 +219,8 @@ private fun Pill(label: String, chosen: Boolean, onClick: () -> Unit) {
     Text(
         label,
         style = inter(14.sp, 600, if (chosen) Color.White else Brand.navy),
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (chosen) Brand.navy else Brand.surface)
-            .border(1.dp, if (chosen) Brand.navy else Brand.line, RoundedCornerShape(50)).clickable(onClick = onClick)
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (chosen) Brand.navyFill else Brand.surface)
+            .border(1.dp, if (chosen) Brand.navyFill else Brand.line, RoundedCornerShape(50)).clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
     )
 }
@@ -297,8 +297,8 @@ fun SupportBubble(app: AppModel, message: SupportThread.Message, staffSide: Bool
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(16.dp))
-                .background(if (mine) Brand.navy else Brand.surface)
-                .border(1.dp, if (mine) Brand.navy else Brand.cardLine, RoundedCornerShape(16.dp)).padding(12.dp),
+                .background(if (mine) Brand.navyFill else Brand.surface)
+                .border(1.dp, if (mine) Brand.navyFill else Brand.cardLine, RoundedCornerShape(16.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(who, style = inter(12.sp, 700, if (mine) Color.White.copy(alpha = 0.8f) else Brand.muted))

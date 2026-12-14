@@ -470,7 +470,7 @@ private fun SwitchLine(label: String, on: Boolean, change: (Boolean) -> Unit) {
     ) {
         Text(label, style = inter(14.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
     }
 }
 

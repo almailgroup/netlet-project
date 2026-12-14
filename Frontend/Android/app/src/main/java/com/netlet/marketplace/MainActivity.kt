@@ -11,8 +11,14 @@ import com.netlet.marketplace.ui.NetLetApp
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         val app = (application as NetLetApplication).model
+        // Light, Dark or the phone's: decided before the first frame, so a dark app never flashes light.
+        app.phoneIsDark = com.netlet.marketplace.ui.theme.Appearance.phoneIsDark(this)
+        val dark = com.netlet.marketplace.ui.theme.Brand.dark
+        val bars = if (dark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        window.decorView.setBackgroundColor(if (dark) 0xFF0E121B.toInt() else 0xFFFAFAFA.toInt())
         // A `netlet://` link that opened the app; a launch restored after it was closed does not open it again.
         if (savedInstanceState == null) intent?.data?.toString()?.let { app.pendingLink = it }
         // A new install opens on the tutorial; an update of somebody signed in does not.

@@ -410,7 +410,7 @@ private fun CodeProductPicker(vendorId: Int, chosen: List<Int>, change: (List<In
                         Text("⁨$title⁩", style = inter(14.sp, 400, Brand.ink), maxLines = 1, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
                         Box(
-                            Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (ticked) Brand.navy else Brand.surface)
+                            Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (ticked) Brand.navyFill else Brand.surface)
                                 .border(2.dp, if (ticked) Brand.navy else Brand.line, RoundedCornerShape(6.dp)),
                             contentAlignment = Alignment.Center,
                         ) { if (ticked) Text("✓", style = inter(13.sp, 700, Color.White)) }

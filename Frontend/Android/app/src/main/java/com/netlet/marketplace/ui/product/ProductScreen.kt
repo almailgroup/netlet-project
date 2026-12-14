@@ -153,7 +153,7 @@ private fun ProductBody(go: Go, product: Product) {
             if (photos.size > 1) {
                 Text(
                     photoCounter(pager.currentPage, photos.size),
-                    style = inter(12.sp, 600, Brand.ink),
+                    style = inter(12.sp, 600, Brand.photoInk),
                     modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
@@ -344,7 +344,7 @@ private fun FrequentProductButton(product: Product, variant: ProductVariant, qua
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
-                .background(if (entry != null) Brand.navy else Brand.surface)
+                .background(if (entry != null) Brand.navyFill else Brand.surface)
                 .then(if (entry != null) Modifier else Modifier.border(1.dp, Brand.line, RoundedCornerShape(12.dp)))
                 .clickable(enabled = !working) {
                     when {
@@ -449,12 +449,12 @@ private fun FindSimilarPill(product: Product, go: Go, modifier: Modifier = Modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (finding) {
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Brand.navy, strokeWidth = 2.dp)
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Brand.deepNavy, strokeWidth = 2.dp)
         } else {
-            com.netlet.marketplace.ui.components.ScanGlyph(16.dp, Brand.navy)
+            com.netlet.marketplace.ui.components.ScanGlyph(16.dp, Brand.deepNavy)
         }
         Spacer(Modifier.width(6.dp))
-        Text(app.t("product.findSimilar"), style = inter(14.sp, 500, Brand.navy))
+        Text(app.t("product.findSimilar"), style = inter(14.sp, 500, Brand.deepNavy))
     }
 }
 
@@ -490,7 +490,7 @@ internal fun VariantChoice(product: Product, chosen: ProductVariant?, onChoose: 
                 variant.title,
                 style = inter(14.sp, 500, when { on -> Color.White; variant.availableForSale -> Brand.navy; else -> Brand.muted }),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) Brand.navy else Brand.surface)
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) Brand.navyFill else Brand.surface)
                     .border(1.dp, if (on) Brand.navy else Brand.line, RoundedCornerShape(12.dp))
                     .clickable { onChoose(variant) }.semantics { role = Role.RadioButton; selected = on }
                     .padding(horizontal = 14.dp, vertical = 10.dp),

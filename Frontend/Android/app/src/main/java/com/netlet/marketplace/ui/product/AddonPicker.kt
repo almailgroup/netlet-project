@@ -93,7 +93,7 @@ private fun Tick(addon: ProductAddon, on: Boolean, onPress: () -> Unit) {
     ) {
         Box(
             Modifier.padding(top = 1.dp).size(20.dp).clip(RoundedCornerShape(5.dp))
-                .background(if (on) Brand.navy else Brand.surface)
+                .background(if (on) Brand.navyFill else Brand.surface)
                 .border(1.5.dp, Brand.navy, RoundedCornerShape(5.dp)),
             contentAlignment = Alignment.Center,
         ) { if (on) TickGlyph(14.dp, androidx.compose.ui.graphics.Color.White) }

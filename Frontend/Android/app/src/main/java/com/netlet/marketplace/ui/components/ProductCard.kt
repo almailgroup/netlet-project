@@ -86,7 +86,7 @@ fun ProductCard(product: Product, modifier: Modifier = Modifier, note: String? =
             if (!product.isAvailable) {
                 Text(
                     app.t("product.soldOut"),
-                    style = inter(12.sp, 600, Brand.ink),
+                    style = inter(12.sp, 600, Brand.photoInk),
                     modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
@@ -176,18 +176,18 @@ private fun PhotoCartControl(product: Product, inBag: Int, modifier: Modifier, o
                     if (product.needsChoice) onOpen(product) else { open = true; press(1) }
                 }.semantics { contentDescription = if (product.needsChoice) app.t("card.chooseName", "name" to product.title) else app.t("card.addName", "name" to product.title) },
                 contentAlignment = Alignment.Center,
-            ) { PlusMinus(plus = true) }
+            ) { PlusMinus(plus = true, color = Brand.photoInk) }
             1 -> Row(
                 glass.height(40.dp).clip(RoundedCornerShape(50)).clickable { open = true; presses += 1 }.padding(horizontal = 12.dp)
                     .semantics(mergeDescendants = true) { contentDescription = app.t("card.changeQuantity", "count" to inBag, "name" to product.title) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CartGlyph()
+                CartGlyph(Brand.photoInk)
                 Spacer(Modifier.width(6.dp))
-                Text("$inBag", style = inter(16.sp, 700, Brand.nearBlack))
+                Text("$inBag", style = inter(16.sp, 700, Brand.photoInk))
             }
             else -> Row(
-                Modifier.height(40.dp).background(Brand.navy, RoundedCornerShape(50)).padding(horizontal = 4.dp),
+                Modifier.height(40.dp).background(Brand.navyFill, RoundedCornerShape(50)).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // At one the minus is a bin, and asks before the line leaves the bag.

@@ -276,7 +276,7 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
 private fun Step(number: Int, title: String, content: @Composable () -> Unit) {
     Column(PortalCard.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(28.dp).clip(CircleShape).background(Brand.navy), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(Brand.navyFill), contentAlignment = Alignment.Center) {
                 Text("$number", style = inter(14.sp, 700, androidx.compose.ui.graphics.Color.White))
             }
             Text(title, style = inter(17.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })

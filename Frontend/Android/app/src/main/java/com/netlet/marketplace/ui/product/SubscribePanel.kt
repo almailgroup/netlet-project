@@ -234,7 +234,7 @@ internal fun Choice(label: String, chosen: Boolean, onClick: () -> Unit) {
         label,
         style = inter(14.sp, 600, if (chosen) androidx.compose.ui.graphics.Color.White else Brand.navy),
         modifier = Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50))
-            .background(if (chosen) Brand.navy else Brand.surface)
+            .background(if (chosen) Brand.navyFill else Brand.surface)
             .border(1.dp, if (chosen) Brand.navy else Brand.line, RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .semantics { role = Role.RadioButton; selected = chosen }

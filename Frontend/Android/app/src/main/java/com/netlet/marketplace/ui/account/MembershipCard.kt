@@ -100,7 +100,7 @@ fun MembershipCard(userId: Int) {
     }
 
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFE7EDF5)).padding(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.of(0xFFE7EDF5, 0xFF1A293D)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(

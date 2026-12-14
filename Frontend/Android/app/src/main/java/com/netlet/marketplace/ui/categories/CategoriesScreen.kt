@@ -157,5 +157,5 @@ private fun SubcategoryList(go: Go, slug: String) {
 }
 
 private object Color {
-    val F1F3F6 = androidx.compose.ui.graphics.Color(0xFFF1F3F6)
+    val F1F3F6: androidx.compose.ui.graphics.Color get() = Brand.wash
 }

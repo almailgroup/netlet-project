@@ -76,31 +76,31 @@ internal fun bandAct(look: BandLook, tracked: Boolean): BandAct? = when (look) {
     else -> if (tracked) BandAct.TRACK else null
 }
 
-private val Gold = Color(0xFFB7791F)
+private val Gold: Color get() = Brand.of(0xFFB7791F, 0xFFFFC94A)
 private val StarOnNavy = Color(0xFFFFD66B)
-private val Arrived = Color(0xFF2F7D43)
-private val Ahead = Color(0xFFDBE3EE)
+private val Arrived: Color get() = Brand.of(0xFF2F7D43, 0xFF5DBB72)
+private val Ahead: Color get() = Brand.of(0xFFDBE3EE, 0xFF3A4458)
 
 private fun fill(look: BandLook) = when (look) {
-    BandLook.PROCESSING -> Color(0xFFFFF8E9)
-    BandLook.ON_THE_WAY -> Color(0xFFF1F6FD)
-    BandLook.DELIVERED, BandLook.RATE, BandLook.RATED -> Color(0xFFEFF8F2)
-    BandLook.CANCELLED -> Color(0xFFFDF2F1)
-    BandLook.RETURNED -> Color(0xFFF3F6FA)
+    BandLook.PROCESSING -> Brand.of(0xFFFFF8E9, 0xFF2E2614)
+    BandLook.ON_THE_WAY -> Brand.of(0xFFF1F6FD, 0xFF172338)
+    BandLook.DELIVERED, BandLook.RATE, BandLook.RATED -> Brand.of(0xFFEFF8F2, 0xFF15281C)
+    BandLook.CANCELLED -> Brand.of(0xFFFDF2F1, 0xFF2E1816)
+    BandLook.RETURNED -> Brand.of(0xFFF3F6FA, 0xFF1C222D)
 }
 
 private fun edge(look: BandLook) = when (look) {
-    BandLook.PROCESSING -> Color(0xFFF1DFB3)
-    BandLook.ON_THE_WAY -> Color(0xFFD6E3F5)
-    BandLook.DELIVERED, BandLook.RATE, BandLook.RATED -> Color(0xFFCFE7D6)
-    BandLook.CANCELLED -> Color(0xFFF2D2CD)
-    BandLook.RETURNED -> Color(0xFFDDE4EE)
+    BandLook.PROCESSING -> Brand.of(0xFFF1DFB3, 0xFF4A3D1E)
+    BandLook.ON_THE_WAY -> Brand.of(0xFFD6E3F5, 0xFF2A3A55)
+    BandLook.DELIVERED, BandLook.RATE, BandLook.RATED -> Brand.of(0xFFCFE7D6, 0xFF24412D)
+    BandLook.CANCELLED -> Brand.of(0xFFF2D2CD, 0xFF4D2622)
+    BandLook.RETURNED -> Brand.of(0xFFDDE4EE, 0xFF323B4B)
 }
 
 private fun ink(look: BandLook) = when (look) {
     BandLook.DELIVERED, BandLook.RATE, BandLook.RATED -> Brand.success
-    BandLook.CANCELLED -> Color(0xFF8C2F22)
-    BandLook.RETURNED -> Color(0xFF3D5170)
+    BandLook.CANCELLED -> Brand.of(0xFF8C2F22, 0xFFF2A79C)
+    BandLook.RETURNED -> Brand.of(0xFF3D5170, 0xFFC4CBD7)
     else -> Brand.navy
 }
 
@@ -182,7 +182,7 @@ private fun BandPill(act: BandAct) {
     val edit = act == BandAct.EDIT
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.heightIn(min = 36.dp).clip(shape).background(if (edit) Brand.surface else Brand.navy)
+        Modifier.heightIn(min = 36.dp).clip(shape).background(if (edit) Brand.surface else Brand.navyFill)
             .then(if (edit) Modifier.border(1.dp, Brand.line, shape) else Modifier)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -223,13 +223,13 @@ private fun DrawScope.store() {
     val line = Stroke(w * 0.07f, join = StrokeJoin.Round)
     // The walls and the door.
     drawRect(Color.White, Offset(w * 0.14f, w * 0.38f), Size(w * 0.72f, w * 0.5f))
-    drawRect(Brand.navy, Offset(w * 0.14f, w * 0.38f), Size(w * 0.72f, w * 0.5f), style = line)
-    drawRect(Brand.navy, Offset(w * 0.42f, w * 0.6f), Size(w * 0.16f, w * 0.28f))
+    drawRect(Brand.deepNavy, Offset(w * 0.14f, w * 0.38f), Size(w * 0.72f, w * 0.5f), style = line)
+    drawRect(Brand.deepNavy, Offset(w * 0.42f, w * 0.6f), Size(w * 0.16f, w * 0.28f))
     // The orange-and-white awning.
     for (i in 0 until 4) {
         drawRect(if (i % 2 == 0) Brand.orange else Color.White, Offset(w * (0.08f + i * 0.21f), w * 0.18f), Size(w * 0.21f, w * 0.2f))
     }
-    drawRoundRect(Brand.navy, Offset(w * 0.08f, w * 0.18f), Size(w * 0.84f, w * 0.2f), CornerRadius(w * 0.03f), style = line)
+    drawRoundRect(Brand.deepNavy, Offset(w * 0.08f, w * 0.18f), Size(w * 0.84f, w * 0.2f), CornerRadius(w * 0.03f), style = line)
 }
 
 private fun DrawScope.van() {
@@ -239,24 +239,24 @@ private fun DrawScope.van() {
         moveTo(w * 0.04f, w * 0.26f); lineTo(w * 0.62f, w * 0.26f); lineTo(w * 0.62f, w * 0.36f)
         lineTo(w * 0.8f, w * 0.36f); lineTo(w * 0.96f, w * 0.54f); lineTo(w * 0.96f, w * 0.74f); lineTo(w * 0.04f, w * 0.74f); close()
     }
-    drawPath(body, Brand.navy)
+    drawPath(body, Brand.deepNavy)
     // The orange stripe along its side, and the window.
     drawRect(Brand.orange, Offset(w * 0.04f, w * 0.5f), Size(w * 0.58f, w * 0.08f))
     drawPath(Path().apply { moveTo(w * 0.68f, w * 0.42f); lineTo(w * 0.78f, w * 0.42f); lineTo(w * 0.88f, w * 0.54f); lineTo(w * 0.68f, w * 0.54f); close() }, Color.White)
     for (x in listOf(0.26f, 0.76f)) {
         drawCircle(Color.White, w * 0.12f, Offset(w * x, w * 0.76f))
-        drawCircle(Brand.ink, w * 0.1f, Offset(w * x, w * 0.76f))
+        drawCircle(Color(0xFF1F2229), w * 0.1f, Offset(w * x, w * 0.76f))
         drawCircle(Color.White, w * 0.035f, Offset(w * x, w * 0.76f))
     }
-    drawPath(body, Brand.navy, style = line)
+    drawPath(body, Brand.deepNavy, style = line)
 }
 
 private fun DrawScope.house() {
     val w = size.width
     val line = Stroke(w * 0.07f, join = StrokeJoin.Round)
     drawRect(Color.White, Offset(w * 0.2f, w * 0.46f), Size(w * 0.56f, w * 0.42f))
-    drawRect(Brand.navy, Offset(w * 0.2f, w * 0.46f), Size(w * 0.56f, w * 0.42f), style = line)
-    drawRect(Brand.navy, Offset(w * 0.4f, w * 0.62f), Size(w * 0.16f, w * 0.26f))
+    drawRect(Brand.deepNavy, Offset(w * 0.2f, w * 0.46f), Size(w * 0.56f, w * 0.42f), style = line)
+    drawRect(Brand.deepNavy, Offset(w * 0.4f, w * 0.62f), Size(w * 0.16f, w * 0.26f))
     // NetLet's orange roof.
     val roof = Path().apply { moveTo(w * 0.08f, w * 0.5f); lineTo(w * 0.48f, w * 0.14f); lineTo(w * 0.88f, w * 0.5f) }
     drawPath(roof, Brand.orange, style = Stroke(w * 0.12f, cap = StrokeCap.Round, join = StrokeJoin.Round))

@@ -69,8 +69,8 @@ import java.time.format.DateTimeFormatter
 
 /** A shelf state's look: the plate under its word and the word's ink, always beside the word itself. */
 private fun shelfTone(state: ShelfState): Pair<Color, Color> = when (state) {
-    ShelfState.OUT -> Color(0xFFFBE9E7) to Brand.danger
-    ShelfState.LOW -> Color(0xFFFFF4DB) to Color(0xFF6E4400)
+    ShelfState.OUT -> Brand.dangerWash to Brand.danger
+    ShelfState.LOW -> Brand.warningWash to Brand.warningInk
     ShelfState.PREORDER -> Brand.tint to Brand.navy
     ShelfState.HEALTHY -> Brand.successFill to Brand.success
 }
@@ -232,14 +232,14 @@ private fun LowRow(row: LowStockRow, mayMove: Boolean, go: Go, changed: () -> Un
         row.lowStockAt?.let { at ->
             // How much of the reorder point is left: full at twice the point, empty at none.
             val share = (row.stock.toFloat() / maxOf(1, at * 2)).coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(Color(0xFFE6E9EF))) {
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(Brand.cardLine)) {
                 Box(Modifier.fillMaxWidth(maxOf(0.02f, share)).height(6.dp).clip(RoundedCornerShape(50)).background(ink))
             }
         }
         val days = row.daysOfCover
         Text(
             days?.let { app.t("stock.daysLeft", "count" to maxOf(1, it)) } ?: app.t("stock.noPace"),
-            style = inter(13.sp, if (days != null && days < 7) 600 else 400, if (days == null) Brand.muted else if (days < 7) Color(0xFF6E4400) else Brand.navy),
+            style = inter(13.sp, if (days != null && days < 7) 600 else 400, if (days == null) Brand.muted else if (days < 7) Brand.warningInk else Brand.navy),
         )
         // Shoppers asked to hear when it is back: a reason to reorder sooner.
         if (row.waiting > 0) Text(app.t("admin.waitingForRestock", "count" to row.waiting), style = inter(13.sp, 600, Brand.navy))

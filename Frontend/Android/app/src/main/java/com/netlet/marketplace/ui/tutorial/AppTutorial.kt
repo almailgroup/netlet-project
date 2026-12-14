@@ -155,7 +155,7 @@ fun AppTutorial(go: Go, start: Int = 0) {
             for (index in 0 until TUTORIAL_PAGES) {
                 val on = index == pager.currentPage
                 val width by animateDpAsState(if (on) 24.dp else 8.dp, if (still) tween(0) else spring(dampingRatio = 0.8f), label = "dot")
-                Box(Modifier.padding(horizontal = 3.dp).width(width).height(8.dp).clip(RoundedCornerShape(50)).background(if (on) Brand.navy else Brand.line))
+                Box(Modifier.padding(horizontal = 3.dp).width(width).height(8.dp).clip(RoundedCornerShape(50)).background(if (on) Brand.navyFill else Brand.line))
             }
         }
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -187,7 +187,7 @@ fun AppTutorial(go: Go, start: Int = 0) {
 @Composable
 private fun Filled(label: String, arrow: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(50)).background(Brand.navy).clickable(onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(50)).background(Brand.navyFill).clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -280,7 +280,7 @@ private fun scene(active: Boolean, still: Boolean, steps: Int, gap: Long = 450, 
 private fun PictureCard(content: @Composable () -> Unit) {
     Box(
         Modifier.padding(horizontal = 24.dp).fillMaxWidth()
-            .shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = Brand.navy.copy(alpha = 0.12f), spotColor = Brand.navy.copy(alpha = 0.12f))
+            .shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = Brand.shadow.copy(alpha = 0.12f), spotColor = Brand.shadow.copy(alpha = 0.12f))
             .background(Brand.surface, RoundedCornerShape(28.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(28.dp)).padding(18.dp),
     ) { content() }
 }
@@ -297,8 +297,8 @@ private fun WelcomePicture(active: Boolean, still: Boolean) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.padding(horizontal = 40.dp).fillMaxWidth().height(200.dp)
-                .shadow(16.dp, RoundedCornerShape(28.dp), ambientColor = Brand.navy.copy(alpha = 0.14f), spotColor = Brand.navy.copy(alpha = 0.14f))
-                .clip(RoundedCornerShape(28.dp)).background(Brand.navy),
+                .shadow(16.dp, RoundedCornerShape(28.dp), ambientColor = Brand.shadow.copy(alpha = 0.14f), spotColor = Brand.shadow.copy(alpha = 0.14f))
+                .clip(RoundedCornerShape(28.dp)).background(Brand.navyFill),
         ) {
             street?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Brand.navy.copy(alpha = 0.55f)))))
@@ -320,7 +320,7 @@ private fun Floating(slug: String, x: Dp, y: Dp, lift: Float) {
     val art = assetBitmap(app.reference.departmentArt(slug))
     Box(
         Modifier.offset(x = x, y = y + lift.dp).size(74.dp)
-            .shadow(10.dp, RoundedCornerShape(20.dp), ambientColor = Brand.navy.copy(alpha = 0.12f), spotColor = Brand.navy.copy(alpha = 0.12f))
+            .shadow(10.dp, RoundedCornerShape(20.dp), ambientColor = Brand.shadow.copy(alpha = 0.12f), spotColor = Brand.shadow.copy(alpha = 0.12f))
             .background(Brand.surface, RoundedCornerShape(20.dp)).padding(8.dp),
     ) { art?.let { Image(it, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) } }
 }
@@ -333,7 +333,7 @@ private fun AccountPicture(active: Boolean, still: Boolean) {
     val moment = scene(active, still, steps = code.size + 2, gap = 220)
     PictureCard {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFEEF0F4)).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Brand.of(0xFFEEF0F4, 0xFF222835)).padding(4.dp)) {
                 Half(app.t("header.signIn"), on = moment < 1)
                 Half(app.t("auth.modeRegister"), on = moment >= 1)
             }
@@ -363,7 +363,7 @@ private fun AccountPicture(active: Boolean, still: Boolean) {
                     val pop by animateFloatAsState(if (done) 1f else 0.2f, if (still) tween(0) else spring(dampingRatio = 0.55f), label = "tick")
                     Box(
                         Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-14).dp).size(28.dp).scale(pop).alpha(if (done) 1f else 0f)
-                            .background(Brand.surface, CircleShape).padding(2.dp).background(Brand.success, CircleShape),
+                            .background(Brand.surface, CircleShape).padding(2.dp).background(Brand.successSolid, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { Text("✓", style = inter(15.sp, 800, Color.White)) }
                 }
@@ -402,7 +402,7 @@ private fun FindPicture(active: Boolean, still: Boolean) {
                 Spacer(Modifier.weight(1f))
                 MicGlyph(18.dp)
                 CameraGlyph(18.dp)
-                Box(Modifier.size(36.dp).background(Brand.navy, CircleShape), contentAlignment = Alignment.Center) { SearchGlyph(Color.White) }
+                Box(Modifier.size(36.dp).background(Brand.navyFill, CircleShape), contentAlignment = Alignment.Center) { SearchGlyph(Color.White) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for ((index, department) in departments.withIndex()) {
@@ -430,7 +430,7 @@ private fun CartPicture(active: Boolean, still: Boolean) {
     Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(
             Modifier.widthIn(max = 220.dp).weight(1f)
-                .shadow(14.dp, RoundedCornerShape(24.dp), ambientColor = Brand.navy.copy(alpha = 0.1f), spotColor = Brand.navy.copy(alpha = 0.1f))
+                .shadow(14.dp, RoundedCornerShape(24.dp), ambientColor = Brand.shadow.copy(alpha = 0.1f), spotColor = Brand.shadow.copy(alpha = 0.1f))
                 .background(Brand.surface, RoundedCornerShape(24.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(24.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -440,7 +440,7 @@ private fun CartPicture(active: Boolean, still: Boolean) {
                     if (moment >= 2) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(
-                                Modifier.height(36.dp).background(Brand.navy, RoundedCornerShape(50)).padding(horizontal = 12.dp),
+                                Modifier.height(36.dp).background(Brand.navyFill, RoundedCornerShape(50)).padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
@@ -467,7 +467,7 @@ private fun CartPicture(active: Boolean, still: Boolean) {
         val counted = moment >= 3
         val hop by animateFloatAsState(if (counted) 1f else 0.3f, if (still) tween(0) else spring(dampingRatio = 0.5f), label = "badge")
         Box(
-            Modifier.shadow(10.dp, RoundedCornerShape(50), ambientColor = Brand.navy.copy(alpha = 0.1f), spotColor = Brand.navy.copy(alpha = 0.1f))
+            Modifier.shadow(10.dp, RoundedCornerShape(50), ambientColor = Brand.shadow.copy(alpha = 0.1f), spotColor = Brand.shadow.copy(alpha = 0.1f))
                 .background(Brand.surface, RoundedCornerShape(50)).padding(5.dp)
                 .background(if (counted) Brand.tabPill else Brand.surface, RoundedCornerShape(50)).padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
@@ -501,13 +501,13 @@ private fun OrdersPicture(active: Boolean, still: Boolean) {
                     val bump by animateFloatAsState(if (moment == index + 1) 1.1f else 1f, if (still) tween(0) else spring(dampingRatio = 0.6f), label = "step")
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(
-                            Modifier.size(34.dp).scale(bump).background(if (done) Brand.navy else Brand.well, CircleShape),
+                            Modifier.size(34.dp).scale(bump).background(if (done) Brand.navyFill else Brand.well, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) { Text(if (done) "✓" else "${index + 1}", style = inter(14.sp, 700, if (done) Color.White else Brand.muted)) }
                         Text(app.t(key), style = inter(14.5.sp, if (done) 700 else 500, if (done) Brand.navy else Brand.muted))
                     }
                     if (index < steps.size - 1) {
-                        Box(Modifier.padding(start = 15.5.dp).width(3.dp).height(14.dp).background(if (moment > index + 1) Brand.navy else Brand.line, RoundedCornerShape(50)))
+                        Box(Modifier.padding(start = 15.5.dp).width(3.dp).height(14.dp).background(if (moment > index + 1) Brand.navyFill else Brand.line, RoundedCornerShape(50)))
                     }
                 }
             }

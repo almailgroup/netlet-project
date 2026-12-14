@@ -181,7 +181,7 @@ private fun ApplicationCard(row: PendingApplication, go: Go, changed: () -> Unit
             val stale = version != agreement
             Text(
                 app.t("admin.applicationAgreed", "version" to shopDay(version, app.language)) + if (stale) " ⚠" else "",
-                style = inter(12.sp, if (stale) 600 else 400, if (stale) Color(0xFF8A4B00) else Brand.muted),
+                style = inter(12.sp, if (stale) 600 else 400, if (stale) Brand.of(0xFF8A4B00, 0xFFE9D1A5) else Brand.muted),
             )
         }
         if (row.status == "submitted") Review(row, changed) else Decided(row, go)
@@ -530,7 +530,7 @@ private fun DangerOutline(label: String, modifier: Modifier = Modifier, enabled:
 @Composable
 private fun ReviewNotice(text: String, danger: Boolean) {
     Text(
-        text, style = inter(13.sp, 500, if (danger) Brand.danger else Color(0xFF6E4400)),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (danger) Color(0xFFFDECEA) else Color(0xFFFFF4DB)).padding(10.dp),
+        text, style = inter(13.sp, 500, if (danger) Brand.danger else Brand.warningInk),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (danger) Brand.dangerWash else Brand.warningWash).padding(10.dp),
     )
 }

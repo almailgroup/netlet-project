@@ -49,8 +49,8 @@ fun ChoiceCircle(state: Chosen, label: String, word: String? = null, onToggle: (
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             Box(
                 Modifier.size(22.dp).clip(CircleShape)
-                    .background(if (state == Chosen.NONE) Color.Transparent else Brand.navy)
-                    .border(2.dp, if (state == Chosen.NONE) Brand.line else Brand.navy, CircleShape),
+                    .background(if (state == Chosen.NONE) Color.Transparent else Brand.navyFill)
+                    .border(2.dp, if (state == Chosen.NONE) Brand.line else Brand.navyFill, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (state != Chosen.NONE) Canvas(Modifier.size(12.dp)) {

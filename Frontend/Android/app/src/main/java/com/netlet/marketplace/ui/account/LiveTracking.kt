@@ -135,10 +135,10 @@ private fun VanMark() {
             moveTo(x(2f), 7f * u); lineTo(x(14f), 7f * u); lineTo(x(14f), 17f * u); lineTo(x(2f), 17f * u); close()
             moveTo(x(14f), 10f * u); lineTo(x(18.5f), 10f * u); lineTo(x(22f), 13.5f * u); lineTo(x(22f), 17f * u); lineTo(x(14f), 17f * u); close()
         }
-        drawPath(body, Brand.navy)
+        drawPath(body, Brand.deepNavy)
         listOf(6.5f, 17.5f).forEach { cx ->
             drawCircle(androidx.compose.ui.graphics.Color.White, radius = 2.9f * u, center = Offset(x(cx), 18f * u))
-            drawCircle(Brand.navy, radius = 2f * u, center = Offset(x(cx), 18f * u))
+            drawCircle(Brand.deepNavy, radius = 2f * u, center = Offset(x(cx), 18f * u))
         }
     }
 }
@@ -150,7 +150,7 @@ private fun VanMark() {
  */
 @Composable
 private fun TrackMap(driver: Pin, door: Pin?, modifier: Modifier) {
-    val navy = Brand.navy.toArgb()
+    val navy = Brand.deepNavy.toArgb()
     val orange = Brand.orange.toArgb()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(modifier.background(Brand.tint)) {

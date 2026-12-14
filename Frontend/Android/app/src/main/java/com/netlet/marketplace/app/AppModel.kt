@@ -85,6 +85,27 @@ class AppModel(
         prefs.edit().putBoolean(HAPTICS_KEY, on).apply()
     }
 
+    /** Light, Dark or the phone's own — Preferences' Appearance, the iPhone's `netlet.appearance`. */
+    var appearance by mutableStateOf(com.netlet.marketplace.ui.theme.Appearance.from(prefs.getString(com.netlet.marketplace.ui.theme.Appearance.KEY, null)))
+        private set
+
+    /** Whether the phone is set to dark: told by the activity as it starts (a change of the phone's setting starts it again). */
+    var phoneIsDark = false
+        set(value) { field = value; applyAppearance() }
+
+    init { applyAppearance() }
+
+    fun chooseAppearance(choice: com.netlet.marketplace.ui.theme.Appearance) {
+        appearance = choice
+        prefs.edit().putString(com.netlet.marketplace.ui.theme.Appearance.KEY, choice.key).apply()
+        applyAppearance()
+    }
+
+    /** `Brand` is read as it is drawn, so setting it redraws whatever read a colour. */
+    private fun applyAppearance() {
+        com.netlet.marketplace.ui.theme.Brand.dark = appearance.isDark(phoneIsDark)
+    }
+
     /**
      * The Deals tab's burst (`DealsBurst`): moved on by a press that plays it
      * — the first press on Deals after the app is opened, and every twentieth

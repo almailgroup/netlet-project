@@ -190,7 +190,7 @@ fun SearchScreen(go: Go, start: String?, department: String? = null) {
                 }
                 Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(24.dp).background(Brand.line))
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(Brand.navy).clickable { submit(text) }
+                    Modifier.size(36.dp).clip(CircleShape).background(Brand.navyFill).clickable { submit(text) }
                         .semantics { contentDescription = app.t("header.searchSubmit") },
                     contentAlignment = Alignment.Center,
                 ) { SearchGlyph(androidx.compose.ui.graphics.Color.White) }
@@ -406,7 +406,7 @@ private fun RefineButton(term: String, titlesFrom: () -> List<Product>, onSearch
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
-                .background(Color.White).border(1.dp, Brand.cardLine, RoundedCornerShape(14.dp))
+                .background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(14.dp))
                 .clickable(enabled = !refining) {
                     refining = true
                     note = null

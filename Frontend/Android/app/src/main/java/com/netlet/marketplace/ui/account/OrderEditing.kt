@@ -130,8 +130,8 @@ fun EditOrderButton(editing: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).background(if (editing) Brand.navy else Brand.surface)
-                .border(1.dp, if (editing) Brand.navy else Brand.line, RoundedCornerShape(50)).padding(horizontal = 14.dp),
+            Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).background(if (editing) Brand.navyFill else Brand.surface)
+                .border(1.dp, if (editing) Brand.navyFill else Brand.line, RoundedCornerShape(50)).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -203,7 +203,7 @@ private fun Act(offer: OrderSelection.Offer, chosenCount: Int, modifier: Modifie
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(
-            Modifier.size(44.dp).clip(CircleShape).background(if (danger) Brand.danger else Brand.tint),
+            Modifier.size(44.dp).clip(CircleShape).background(if (danger) Brand.dangerSolid else Brand.tint),
             contentAlignment = Alignment.Center,
         ) { ActGlyph(offer.action, if (danger) Color.White else Brand.navy, app.language.isRightToLeft) }
         Text(label, style = inter(12.sp, 700, if (danger) Brand.danger else Brand.navy), textAlign = TextAlign.Center, maxLines = 2)
@@ -592,8 +592,8 @@ fun RefundSheet(reference: String, lines: List<OrderLine>, initial: List<Int>?, 
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
-                        Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).background(if (on) Brand.navy else Color.Transparent)
-                            .border(2.dp, if (on) Brand.navy else Brand.line, RoundedCornerShape(5.dp)),
+                        Modifier.size(22.dp).clip(RoundedCornerShape(5.dp)).background(if (on) Brand.navyFill else Color.Transparent)
+                            .border(2.dp, if (on) Brand.navyFill else Brand.line, RoundedCornerShape(5.dp)),
                         contentAlignment = Alignment.Center,
                     ) { if (on) Canvas(Modifier.size(13.dp)) { tick(Color.White) } }
                     RemotePhoto(line.photo, null, Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)))

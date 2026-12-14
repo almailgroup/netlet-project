@@ -16770,6 +16770,43 @@ face in both languages (pictures 212), each with what it says read back. The
 small face's words give way at their foot rather than push the steps off, as
 Arabic's taller lines did at first.
 
+**The Android app has the iPhone's dark mode, chosen in Preferences**
+(`ui/theme/Brand.kt`, `ui/theme/Theme.kt`; the iPhone's `Appearance` and
+`BrandColors.swift`). Light, Dark or "Same as the phone" (`Appearance`, kept
+under the iPhone's key `netlet.appearance`), **starting Light until the dark
+pictures have been looked at**, as on the iPhone. **Every colour is a light
+and a dark value, read as it is drawn**: `Brand`'s properties are getters
+over one snapshot state (`Brand.dark`), so choosing Dark redraws whatever
+read a colour, and a colour kept in a `remember`, a top-level `val` or an
+enum's constructor would not follow (the round icons at checkout and the
+dashboards' series were made getters for that). The values are the iPhone's
+pairs; the screens' own pale plates are `Brand.of(light, dark)` with the
+iPhone's dark step, and the common ones are tokens (`warningWash` and
+`warningInk`, `dangerWash`, `wash`). **What changed besides the values**: navy
+is words and marks (white in the dark), and a fill under white words is
+`navyFill`; `control` is a switch's track; `deepNavy` never changes — words on
+the orange (Checkout, a saving's badge, a count), the map pin, the lock
+screen; a product photo's frame stays white (`photoFrame`) and anything on a
+white plate over a photo — the heart and share discs, the photo's plus and
+count, Find similar, the photo counter, the home tiles' names — is drawn in
+`photoInk` or `deepNavy`; the item bands' pictures sit on a white plate and
+keep their light inks; green and red under a white tick or cross are
+`successSolid` and `dangerSolid`; shadows are `Brand.shadow`; **the header
+draws the footer's white-lettered logo on a dark page**; and **the invoice is
+paper**, its document drawn in its own light inks (`Paper` in
+`InvoiceScreen.kt`). **Material's parts follow** (`NetLetTheme`, at the
+root): a colour scheme built from `Brand`, so sheets, dialogs, menus, a
+switch's thumb and the date picker are NetLet's in both, and the status and
+navigation bars' icons are set from the choice (`SystemBarStyle`), since the
+phone's own setting would leave dark icons on a dark page. The choice is
+applied before the first frame (`MainActivity`), and a change of the phone's
+setting starts the activity again, which reads it afresh. The widgets draw
+their own faces and are unchanged. `DarkModeTest` holds every word on its
+ground at 4.5:1 in both schemes, the choice kept and following the phone,
+Material's scheme, and draws the main screens dark in both languages
+(pictures `dark-*`, the Appearance choice pressed back to Light at the end).
+Not yet seen on a phone from this sandbox.
+
 **"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
 the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
 a link beside the size guide, drawn only where the server offers it (the

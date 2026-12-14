@@ -258,7 +258,7 @@ private fun SellerCard(go: Go) {
         Text(
             app.t("seller.open"),
             style = inter(13.sp, 700, androidx.compose.ui.graphics.Color.White),
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.navy).padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.navyFill).padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 }

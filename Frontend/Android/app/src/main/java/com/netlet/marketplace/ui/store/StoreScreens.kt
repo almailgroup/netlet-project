@@ -260,7 +260,7 @@ private fun Profile(store: StorePage.Profile) {
                 Text(
                     fact,
                     style = inter(13.sp, 600, Brand.navy),
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFF3F5F9)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.of(0xFFF3F5F9, 0xFF1D273A)).padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
@@ -477,7 +477,7 @@ fun StoresSellingRow(stores: List<StoreCard>, go: Go, modifier: Modifier = Modif
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(Modifier.size(84.dp).clip(CircleShape).background(Color(0xFFF1F3F6)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(84.dp).clip(CircleShape).background(Brand.wash), contentAlignment = Alignment.Center) {
                         val logo = store.logoUrl?.takeIf { it.isNotEmpty() }
                         if (logo != null) RemotePhoto(logo, null, Modifier.fillMaxSize().padding(14.dp))
                         else Text(initial(store.name), style = inter(30.sp, 700, Brand.navy))
@@ -495,8 +495,8 @@ fun StoreMark(name: String, logoUrl: String?, large: Boolean = false) {
     val side = if (large) 64.dp else 48.dp
     val shape = RoundedCornerShape(if (large) 16.dp else 12.dp)
     Box(
-        Modifier.size(side).clip(shape).background(if (logoUrl.isNullOrEmpty()) Color(0xFFE7EDF5) else Color.White)
-            .border(1.dp, Color(0xFFE1E7EF), shape).clearAndSetSemantics { },
+        Modifier.size(side).clip(shape).background(if (logoUrl.isNullOrEmpty()) Brand.of(0xFFE7EDF5, 0xFF1A293D) else Brand.photoFrame)
+            .border(1.dp, Brand.of(0xFFE1E7EF, 0xFF344256), shape).clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
         if (!logoUrl.isNullOrEmpty()) RemotePhoto(logoUrl, null, Modifier.fillMaxSize().padding(4.dp))

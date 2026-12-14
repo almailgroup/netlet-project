@@ -81,8 +81,8 @@ fun GroceriesSwitch(modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     val on = app.inGroceries
     Box(
-        modifier.shadow(10.dp, CircleShape, ambientColor = Brand.navy.copy(alpha = 0.2f), spotColor = Brand.navy.copy(alpha = 0.2f))
-            .background(Color.White.copy(alpha = 0.95f), CircleShape).border(0.5.dp, Brand.cardLine, CircleShape).padding(5.dp)
+        modifier.shadow(10.dp, CircleShape, ambientColor = Brand.shadow.copy(alpha = 0.2f), spotColor = Brand.shadow.copy(alpha = 0.2f))
+            .background(Brand.surface.copy(alpha = 0.95f), CircleShape).border(0.5.dp, Brand.cardLine, CircleShape).padding(5.dp)
             .size(44.dp).clip(CircleShape)
             .clickable(onClickLabel = if (on) null else app.t("ios.groceries.hint")) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -92,7 +92,7 @@ fun GroceriesSwitch(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(on, label = "groceries") { inGroceries ->
-            Box(Modifier.fillMaxSize().background(if (inGroceries) Brand.navy else Brand.grocery), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(if (inGroceries) Brand.navyFill else Brand.grocery), contentAlignment = Alignment.Center) {
                 if (inGroceries) RoofGlyph(24.dp) else BasketGlyph(22.dp, Color.White)
             }
         }

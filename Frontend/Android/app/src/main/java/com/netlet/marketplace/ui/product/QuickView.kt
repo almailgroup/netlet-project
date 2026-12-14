@@ -134,7 +134,7 @@ private fun QuickViewBody(shown: Product) {
     Column(Modifier.fillMaxWidth()) {
         // The band: what this is, the heart, Share and Close.
         Row(
-            Modifier.fillMaxWidth().background(Brand.navy).padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().background(Brand.navyFill).padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -166,7 +166,7 @@ private fun QuickViewBody(shown: Product) {
                     if (stills.size > 1) {
                         Text(
                             photoCounter(pager.currentPage, stills.size),
-                            style = inter(12.sp, 700, Brand.navy),
+                            style = inter(12.sp, 700, Brand.deepNavy),
                             modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50))
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         )

@@ -80,7 +80,7 @@ fun HeartButton(productId: String, name: String, modifier: Modifier = Modifier, 
                 contentDescription = app.t(if (hearted) "product.removeSaved" else "product.save", "name" to name)
             },
         contentAlignment = Alignment.Center,
-    ) { HeartGlyph(filled = hearted, size = size * 0.5f) }
+    ) { HeartGlyph(filled = hearted, size = size * 0.5f, outline = Brand.photoInk) }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
@@ -195,7 +195,7 @@ fun ToastCard(text: String, modifier: Modifier = Modifier, undo: (() -> Unit)? =
         undo?.let {
             androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
             Box(
-                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Brand.navy)
+                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Brand.navyFill)
                     .clickable(onClick = it).semantics { role = Role.Button }.padding(horizontal = 14.dp, vertical = 8.dp),
             ) { Text(app.t("cart.undo"), style = inter(13.sp, 700, Color.White)) }
         }

@@ -236,7 +236,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             app.pendingLink = null
             com.netlet.marketplace.model.AppLink.parse(link, app.reference::hiddenFromShop)?.let(go::open)
         }
-        CompositionLocalProvider(LocalGo provides go) { Box(Modifier.fillMaxSize().background(Brand.ground)) {
+        CompositionLocalProvider(LocalGo provides go) { com.netlet.marketplace.ui.theme.NetLetTheme { Box(Modifier.fillMaxSize().background(Brand.ground)) {
             // The shop settles from a little large to its own size as the opening's roof opens onto it.
             val settle by androidx.compose.animation.core.animateFloatAsState(
                 if (app.splashShowing && !app.splashRevealed) 1.08f else 1f,
@@ -399,7 +399,7 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             if (app.splashShowing) LaunchSplash(revealing = { app.splashRevealed = true }, done = { app.splashShowing = false })
             if (app.lock.locked) com.netlet.marketplace.ui.account.AppLockScreen()
             com.netlet.marketplace.ui.account.HideFromRecents(app.lock.enabled)
-        } }
+        } } }
     }
 }
 
@@ -416,8 +416,8 @@ fun TabBar(current: Tab?, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit
     val icons = app.reference.tabIcons
     Row(
         modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(50), ambientColor = Brand.navy.copy(alpha = 0.18f), spotColor = Brand.navy.copy(alpha = 0.18f))
-            .background(Color.White.copy(alpha = 0.97f), RoundedCornerShape(50))
+            .shadow(12.dp, RoundedCornerShape(50), ambientColor = Brand.shadow.copy(alpha = 0.18f), spotColor = Brand.shadow.copy(alpha = 0.18f))
+            .background(Brand.surface.copy(alpha = 0.97f), RoundedCornerShape(50))
             .border(0.5.dp, Brand.cardLine, RoundedCornerShape(50))
             .padding(6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -470,7 +470,8 @@ internal fun assistantOn(route: String?): Boolean {
 @Composable
 fun LogoRow(go: Go) {
     val app = LocalApp.current
-    val logo = assetBitmap(app.reference.assets.logo)
+    // A dark page draws the footer's white-lettered logo: the navy letters all but vanish on it (the iPhone's `headerLogo`).
+    val logo = assetBitmap(if (Brand.dark) app.reference.assets.footerLogo else app.reference.assets.logo)
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).height(58.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -521,7 +522,7 @@ fun SearchRow(go: Go, term: String? = null, onBack: (() -> Unit)? = null, topIns
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            Box(Modifier.size(36.dp).background(Brand.navy, CircleShape), contentAlignment = Alignment.Center) { SearchGlyph(Color.White) }
+            Box(Modifier.size(36.dp).background(Brand.navyFill, CircleShape), contentAlignment = Alignment.Center) { SearchGlyph(Color.White) }
         }
     }
 }

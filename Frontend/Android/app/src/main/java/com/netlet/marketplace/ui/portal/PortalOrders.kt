@@ -199,7 +199,7 @@ fun PortalOrders(go: Go, start: PortalPage.Orders) {
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Box(
-                                        Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (ticked) Brand.navy else Brand.surface)
+                                        Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (ticked) Brand.navyFill else Brand.surface)
                                             .border(2.dp, if (ticked) Brand.navy else Brand.line, RoundedCornerShape(6.dp)),
                                         contentAlignment = Alignment.Center,
                                     ) { if (ticked) Text("✓", style = inter(13.sp, 700, Color.White)) }

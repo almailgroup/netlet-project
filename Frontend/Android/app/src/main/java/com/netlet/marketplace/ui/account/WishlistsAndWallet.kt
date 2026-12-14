@@ -194,7 +194,7 @@ fun PointsWallet(points: Rewards, reload: suspend () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.navy).padding(20.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.navyFill).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(app.t("rewards.yourPoints"), style = inter(15.sp, 600, Color.White.copy(alpha = 0.85f)))
@@ -301,7 +301,7 @@ fun PreferencesScreen(go: Go) {
                                         }
                                     }
                                 },
-                                colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                                colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                             )
                         }
                     }
@@ -326,7 +326,7 @@ fun PreferencesScreen(go: Go) {
                             }
                         }
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                 )
             }
         }

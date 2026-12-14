@@ -173,7 +173,7 @@ fun PriceLine(variant: ProductVariant?, fallback: com.netlet.marketplace.core.Mo
 fun SavingBadge(percent: Int, modifier: Modifier = Modifier) {
     Text(
         "−$percent%",
-        style = inter(11.sp, 700, Brand.navy),
+        style = inter(11.sp, 700, Brand.deepNavy),
         modifier = modifier.background(Brand.orange, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
@@ -213,7 +213,7 @@ fun LoadFailed(error: ApiError, title: String? = null, modifier: Modifier = Modi
 @Composable
 fun NavyButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        modifier.clip(RoundedCornerShape(50)).background(if (enabled) Brand.navy else Brand.navy.copy(alpha = 0.45f))
+        modifier.clip(RoundedCornerShape(50)).background(if (enabled) Brand.navyFill else Brand.navyFill.copy(alpha = 0.45f))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -238,11 +238,11 @@ fun OutlineButton(label: String, modifier: Modifier = Modifier, enabled: Boolean
 fun CountBadge(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
     Box(
-        modifier.size(18.dp).background(Color.White, CircleShape).padding(1.5.dp).background(Brand.navy, CircleShape).padding(1.5.dp)
+        modifier.size(18.dp).background(Color.White, CircleShape).padding(1.5.dp).background(Brand.deepNavy, CircleShape).padding(1.5.dp)
             .background(Brand.orange, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (count > 99) "99+" else "$count", style = inter(9.sp, 700, Brand.navy), maxLines = 1)
+        Text(if (count > 99) "99+" else "$count", style = inter(9.sp, 700, Brand.deepNavy), maxLines = 1)
     }
 }
 

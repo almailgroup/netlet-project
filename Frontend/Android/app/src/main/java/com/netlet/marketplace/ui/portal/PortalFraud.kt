@@ -117,7 +117,7 @@ fun PortalFraud(go: Go) {
                 Switch(
                     checked = onlyFlagged,
                     onCheckedChange = { onlyFlagged = it },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                     modifier = Modifier.semantics { contentDescription = app.t("fraud.onlyFlagged") },
                 )
             }

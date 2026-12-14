@@ -178,7 +178,7 @@ fun PortalProducts(go: Go, start: PortalPage.Products) {
         }
         if (refused.isNotEmpty()) item {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF4DB)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.warningWash).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(app.t("admin.bulkRefusedTitle", "count" to refused.size), style = inter(14.sp, 700, Brand.ink))
@@ -327,7 +327,7 @@ private fun ProductRow(row: SellerProduct, selecting: Boolean, ticked: Boolean, 
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (ticked) Brand.navy else Brand.surface)
+                    Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (ticked) Brand.navyFill else Brand.surface)
                         .border(2.dp, if (ticked) Brand.navy else Brand.line, RoundedCornerShape(6.dp)),
                     contentAlignment = Alignment.Center,
                 ) { if (ticked) Text("✓", style = inter(13.sp, 700, Color.White)) }

@@ -480,7 +480,7 @@ private fun StepCard(
     val heading = GuideRules.title(step.title, step.titleAr, app.language.isRightToLeft) ?: app.t("guides.stepN", "n" to (index + 1).toString())
     Column(PortalCard.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(26.dp).clip(CircleShape).background(Brand.navy).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(Brand.navyFill).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
                 Text("${index + 1}", style = inter(13.sp, 700, androidx.compose.ui.graphics.Color.White))
             }
             Text("⁨$heading⁩", style = inter(16.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })

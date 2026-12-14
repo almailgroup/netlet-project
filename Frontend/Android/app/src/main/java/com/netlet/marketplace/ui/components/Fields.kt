@@ -118,14 +118,14 @@ fun LabeledField(
     }
 }
 
-val CalmField = androidx.compose.ui.graphics.Color(0xFFF5F8FC)
-val CalmRim = androidx.compose.ui.graphics.Color(0xFFD6DFEB)
+val CalmField: androidx.compose.ui.graphics.Color get() = Brand.of(0xFFF5F8FC, 0xFF1A293D)
+val CalmRim: androidx.compose.ui.graphics.Color get() = Brand.of(0xFFD6DFEB, 0xFF344256)
 
 /** A choice between two, the sign-in's Sign in | Create account: the chosen half a white pill on a pale sky track. */
 @Composable
 fun TwoWaySwitch(left: String, right: String, rightChosen: Boolean, onChoose: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0xFFE6EEF8)).padding(4.dp),
+        Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Brand.of(0xFFE6EEF8, 0xFF1A283D)).padding(4.dp),
     ) {
         for ((index, label) in listOf(left, right).withIndex()) {
             val on = (index == 1) == rightChosen
@@ -144,8 +144,8 @@ fun TwoWaySwitch(left: String, right: String, rightChosen: Boolean, onChoose: (B
 fun TickRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { onChange(!checked) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (checked) Brand.navy else Brand.surface)
-                .border(1.5.dp, if (checked) Brand.navy else CalmRim, RoundedCornerShape(6.dp)),
+            Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(if (checked) Brand.navyFill else Brand.surface)
+                .border(1.5.dp, if (checked) Brand.navyFill else CalmRim, RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,
         ) { if (checked) Text("✓", style = inter(14.sp, 700, androidx.compose.ui.graphics.Color.White)) }
         Text(label, style = inter(14.sp, 500, Brand.ink), modifier = Modifier.padding(start = 10.dp))

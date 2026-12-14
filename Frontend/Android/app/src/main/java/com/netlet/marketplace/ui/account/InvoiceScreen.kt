@@ -156,11 +156,11 @@ private fun InvoiceChecks(context: Context, record: InvoiceRecord, verify: Strin
 
 /** A label in the page's language with the other language under it: an invoice goes to an accountant as often as to the shopper. */
 @Composable
-private fun Both(key: String, language: Language, size: Int = 13, weight: Int = 600, color: Color = Brand.ink, vararg params: Pair<String, Any>) {
+private fun Both(key: String, language: Language, size: Int = 13, weight: Int = 600, color: Color = Paper.ink, vararg params: Pair<String, Any>) {
     val app = LocalApp.current
     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(app.tIn(language, key, *params), style = inter(size.sp, weight, color))
-        Text(app.tIn(language.other, key, *params), style = inter(10.sp, 400, Brand.muted))
+        Text(app.tIn(language.other, key, *params), style = inter(10.sp, 400, Paper.muted))
     }
 }
 
@@ -172,36 +172,36 @@ fun InvoicePaper(record: InvoiceRecord, language: Language, verify: String, open
     fun money(amount: Money) = amount.exact(language)
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Both(if (doc.isCredit) "invoice.creditNote" else "invoice.title", language, size = 22, weight = 800, color = Brand.navy)
-            Text(ltr(doc.number), style = inter(15.sp, 600, Brand.ink).copy(fontFamily = FontFamily.Monospace))
+            Both(if (doc.isCredit) "invoice.creditNote" else "invoice.title", language, size = 22, weight = 800, color = Paper.navy)
+            Text(ltr(doc.number), style = inter(15.sp, 600, Paper.ink).copy(fontFamily = FontFamily.Monospace))
             Fact("invoice.issued", language) {
-                Text(InvoiceWording.gregorian(doc.issuedAt, language), style = inter(14.sp, 400, Brand.ink))
-                Text(InvoiceWording.hijri(doc.issuedAt, language), style = inter(14.sp, 400, Brand.muted))
+                Text(InvoiceWording.gregorian(doc.issuedAt, language), style = inter(14.sp, 400, Paper.ink))
+                Text(InvoiceWording.hijri(doc.issuedAt, language), style = inter(14.sp, 400, Paper.muted))
             }
-            Fact("invoice.order", language) { Text(ltr(doc.orderReference), style = inter(14.sp, 400, Brand.ink).copy(fontFamily = FontFamily.Monospace)) }
+            Fact("invoice.order", language) { Text(ltr(doc.orderReference), style = inter(14.sp, 400, Paper.ink).copy(fontFamily = FontFamily.Monospace)) }
             doc.credits?.let { corrects ->
                 Fact("invoice.corrects", language) {
                     Text(
-                        ltr(corrects.invoiceNumber), style = inter(14.sp, 600, Brand.navy),
+                        ltr(corrects.invoiceNumber), style = inter(14.sp, 600, Paper.navy),
                         modifier = Modifier.heightIn(min = 36.dp).clickable { open(corrects.invoiceNumber) }.semantics { role = Role.Button },
                     )
-                    if (app.isWord(corrects.reason)) Text(app.tIn(language, corrects.reason), style = inter(13.sp, 400, Brand.muted))
+                    if (app.isWord(corrects.reason)) Text(app.tIn(language, corrects.reason), style = inter(13.sp, 400, Paper.muted))
                 }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Both("invoice.issuer", language, size = 12, color = Brand.muted)
-            Text(doc.issuer.name, style = inter(15.sp, 700, Brand.ink))
-            doc.issuer.nameAr?.let { Text(it, style = inter(14.sp, 400, Brand.ink)) }
+            Both("invoice.issuer", language, size = 12, color = Paper.muted)
+            Text(doc.issuer.name, style = inter(15.sp, 700, Paper.ink))
+            doc.issuer.nameAr?.let { Text(it, style = inter(14.sp, 400, Paper.ink)) }
             Registration(doc.issuer.licence, underPlatform = false, language)
-            doc.issuer.address?.let { Text(it, style = inter(13.sp, 400, Brand.body)) }
+            doc.issuer.address?.let { Text(it, style = inter(13.sp, 400, Paper.body)) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Both("invoice.buyer", language, size = 12, color = Brand.muted)
-            doc.buyer.name?.let { Text(it, style = inter(15.sp, 700, Brand.ink)) }
-            doc.buyer.phone?.let { Text(ltr(it), style = inter(13.sp, 400, Brand.ink)) }
-            doc.buyer.email?.let { Text(ltr(it), style = inter(13.sp, 400, Brand.ink)) }
-            doc.buyer.address?.let { Text(it, style = inter(13.sp, 400, Brand.body)) }
+            Both("invoice.buyer", language, size = 12, color = Paper.muted)
+            doc.buyer.name?.let { Text(it, style = inter(15.sp, 700, Paper.ink)) }
+            doc.buyer.phone?.let { Text(ltr(it), style = inter(13.sp, 400, Paper.ink)) }
+            doc.buyer.email?.let { Text(ltr(it), style = inter(13.sp, 400, Paper.ink)) }
+            doc.buyer.address?.let { Text(it, style = inter(13.sp, 400, Paper.body)) }
         }
         doc.sellers.forEach { seller -> SellerBlock(seller, language) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,10 +210,10 @@ fun InvoicePaper(record: InvoiceRecord, language: Language, verify: String, open
             // Tax added at checkout (0087), before the discount, as the till adds it.
             doc.tax?.takeIf { it.fils != 0L }?.let { Line("invoice.tax", money(it), language) }
             if (doc.discount.fils != 0L) Line("invoice.discount", "−" + money(doc.discount), language)
-            HorizontalDivider(color = Brand.cardLine)
+            HorizontalDivider(color = Paper.cardLine)
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) { Both(if (doc.isCredit) "invoice.creditTotal" else "invoice.total", language, size = 16, weight = 700) }
-                Text(money(doc.total), style = inter(18.sp, 800, Brand.navy))
+                Text(money(doc.total), style = inter(18.sp, 800, Paper.navy))
             }
             if (!doc.isCredit) {
                 if (doc.paidWith.points.fils != 0L) Line("invoice.paidPoints", money(doc.paidWith.points), language)
@@ -227,11 +227,11 @@ fun InvoicePaper(record: InvoiceRecord, language: Language, verify: String, open
                 record.credits.forEach { credit ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            ltr(credit.number), style = inter(14.sp, 600, Brand.navy),
+                            ltr(credit.number), style = inter(14.sp, 600, Paper.navy),
                             modifier = Modifier.clickable { open(credit.number) }.semantics { role = Role.Button },
                         )
                         Spacer(Modifier.weight(1f))
-                        Text(InvoiceWording.gregorian(credit.issuedAt, language) + " · −" + money(credit.total), style = inter(12.sp, 400, Brand.muted))
+                        Text(InvoiceWording.gregorian(credit.issuedAt, language) + " · −" + money(credit.total), style = inter(12.sp, 400, Paper.muted))
                     }
                 }
             }
@@ -240,13 +240,13 @@ fun InvoicePaper(record: InvoiceRecord, language: Language, verify: String, open
             QrCode(verify, Modifier.size(96.dp).semantics { contentDescription = app.tIn(language, "invoice.verifyQrAlt") })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Both("invoice.verifyHeading", language)
-                Text(app.tIn(language, "invoice.verifyHow"), style = inter(12.sp, 400, Brand.body))
-                Text(ltr(verify), style = inter(11.sp, 400, Brand.muted).copy(fontFamily = FontFamily.Monospace))
-                Text("${app.tIn(language, "invoice.verifyCode")} ${ltr(record.verifyCode)}", style = inter(12.sp, 700, Brand.ink))
+                Text(app.tIn(language, "invoice.verifyHow"), style = inter(12.sp, 400, Paper.body))
+                Text(ltr(verify), style = inter(11.sp, 400, Paper.muted).copy(fontFamily = FontFamily.Monospace))
+                Text("${app.tIn(language, "invoice.verifyCode")} ${ltr(record.verifyCode)}", style = inter(12.sp, 700, Paper.ink))
             }
         }
-        HorizontalDivider(color = Brand.cardLine)
-        Both("invoice.footer", language, size = 11, weight = 400, color = Brand.muted)
+        HorizontalDivider(color = Paper.cardLine)
+        Both("invoice.footer", language, size = 11, weight = 400, color = Paper.muted)
     }
 }
 
@@ -255,38 +255,38 @@ fun InvoicePaper(record: InvoiceRecord, language: Language, verify: String, open
 private fun SellerBlock(seller: InvoiceDocument.Seller, language: Language) {
     fun money(amount: Money) = amount.exact(language)
     Column(
-        Modifier.fillMaxWidth().border(1.dp, Brand.cardLine, RoundedCornerShape(12.dp)).padding(12.dp),
+        Modifier.fillMaxWidth().border(1.dp, Paper.cardLine, RoundedCornerShape(12.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Both("invoice.soldBy", language, size = 12, color = Brand.muted)
-        Text(seller.name, style = inter(16.sp, 700, Brand.navy))
-        seller.nameAr?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+        Both("invoice.soldBy", language, size = 12, color = Paper.muted)
+        Text(seller.name, style = inter(16.sp, 700, Paper.navy))
+        seller.nameAr?.let { Text(it, style = inter(14.sp, 400, Paper.body)) }
         Registration(seller.licence, seller.underPlatformLicence, language)
         Row(Modifier.padding(top = 4.dp)) {
-            Column(Modifier.weight(1f)) { Both("invoice.item", language, size = 11, color = Brand.muted) }
-            Column { Both("invoice.lineTotal", language, size = 11, color = Brand.muted) }
+            Column(Modifier.weight(1f)) { Both("invoice.item", language, size = 11, color = Paper.muted) }
+            Column { Both("invoice.lineTotal", language, size = 11, color = Paper.muted) }
         }
-        HorizontalDivider(color = Brand.cardLine)
+        HorizontalDivider(color = Paper.cardLine)
         seller.lines.forEach { line ->
             Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(line.title, style = inter(14.sp, 600, Brand.ink))
-                    line.titleAr?.let { Text(it, style = inter(13.sp, 400, Brand.body)) }
-                    line.variantTitle?.takeIf { it.isNotBlank() && it != "Default" }?.let { Text(it, style = inter(12.sp, 400, Brand.muted)) }
-                    line.sku?.let { Text(ltr(it), style = inter(11.sp, 400, Brand.muted).copy(fontFamily = FontFamily.Monospace)) }
-                    Text("${line.quantity} × ${money(line.unitPrice)}", style = inter(12.sp, 400, Brand.muted))
+                    Text(line.title, style = inter(14.sp, 600, Paper.ink))
+                    line.titleAr?.let { Text(it, style = inter(13.sp, 400, Paper.body)) }
+                    line.variantTitle?.takeIf { it.isNotBlank() && it != "Default" }?.let { Text(it, style = inter(12.sp, 400, Paper.muted)) }
+                    line.sku?.let { Text(ltr(it), style = inter(11.sp, 400, Paper.muted).copy(fontFamily = FontFamily.Monospace)) }
+                    Text("${line.quantity} × ${money(line.unitPrice)}", style = inter(12.sp, 400, Paper.muted))
                     line.tax?.let { tax ->
-                        Both("invoice.lineTax", language, size = 12, color = Brand.muted, params = *arrayOf("rate" to InvoiceWording.rateLabel(tax.rate), "amount" to money(tax.amount)))
+                        Both("invoice.lineTax", language, size = 12, color = Paper.muted, params = *arrayOf("rate" to InvoiceWording.rateLabel(tax.rate), "amount" to money(tax.amount)))
                     }
                 }
-                Text(money(line.lineTotal), style = inter(14.sp, 600, Brand.ink))
+                Text(money(line.lineTotal), style = inter(14.sp, 600, Paper.ink))
             }
-            HorizontalDivider(color = Brand.cardLine)
+            HorizontalDivider(color = Paper.cardLine)
         }
         if (seller.delivery.fils != 0L) {
             Row(Modifier.padding(vertical = 6.dp)) {
                 Column(Modifier.weight(1f)) { Both("invoice.deliveryBy", language, size = 13, weight = 400, params = *arrayOf("name" to seller.name)) }
-                Text(money(seller.delivery), style = inter(14.sp, 600, Brand.ink))
+                Text(money(seller.delivery), style = inter(14.sp, 600, Paper.ink))
             }
         }
     }
@@ -296,16 +296,16 @@ private fun SellerBlock(seller: InvoiceDocument.Seller, language: Language) {
 private fun Registration(licence: String?, underPlatform: Boolean, language: Language) {
     val app = LocalApp.current
     when {
-        underPlatform -> Both("invoice.underPlatformLicence", language, size = 12, weight = 400, color = Brand.body)
-        licence != null -> Text("${app.tIn(language, "invoice.registration")} ${ltr(licence)}", style = inter(12.sp, 400, Brand.body))
-        else -> Both("invoice.registrationMissing", language, size = 12, weight = 400, color = Brand.muted)
+        underPlatform -> Both("invoice.underPlatformLicence", language, size = 12, weight = 400, color = Paper.body)
+        licence != null -> Text("${app.tIn(language, "invoice.registration")} ${ltr(licence)}", style = inter(12.sp, 400, Paper.body))
+        else -> Both("invoice.registrationMissing", language, size = 12, weight = 400, color = Paper.muted)
     }
 }
 
 @Composable
 private fun Fact(key: String, language: Language, value: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Both(key, language, size = 11, color = Brand.muted)
+        Both(key, language, size = 11, color = Paper.muted)
         value()
     }
 }
@@ -313,8 +313,8 @@ private fun Fact(key: String, language: Language, value: @Composable () -> Unit)
 @Composable
 private fun Line(key: String, value: String, language: Language) {
     Row(verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) { Both(key, language, size = 13, weight = 400, color = Brand.body) }
-        Text(value, style = inter(14.sp, 400, Brand.ink))
+        Column(Modifier.weight(1f)) { Both(key, language, size = 13, weight = 400, color = Paper.body) }
+        Text(value, style = inter(14.sp, 400, Paper.ink))
     }
 }
 
@@ -492,4 +492,16 @@ private fun VerifiedFact(label: String, value: String) {
         Text(label, style = inter(12.sp, 600, Brand.muted))
         Text(value, style = inter(15.sp, 400, Brand.ink))
     }
+}
+
+/**
+ * The invoice is paper, white in the dark too (the iPhone's invoice is
+ * pinned to light): its inks are the light ones whatever the app is drawn in.
+ */
+private object Paper {
+    val ink = Color(0xFF1F2229)
+    val body = Color(0xFF404553)
+    val muted = Color(0xFF536B8C)
+    val navy = Color(0xFF0A285A)
+    val cardLine = Color(0xFFE6E9EF)
 }

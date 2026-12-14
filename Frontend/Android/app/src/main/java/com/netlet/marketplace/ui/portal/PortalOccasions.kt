@@ -624,7 +624,7 @@ private fun OccasionSwitch(label: String, hint: String?, on: Boolean, change: (B
             hint?.let { Text(it, style = inter(12.sp, 400, Brand.muted)) }
         }
         Spacer(Modifier.width(10.dp))
-        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
     }
 }
 
@@ -654,7 +654,7 @@ private fun ChosenRow(app: AppModel, product: OccasionProduct, first: Boolean, l
 @Composable
 private fun RowButton(mark: String, name: String, enabled: Boolean = true, danger: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(if (danger) androidx.compose.ui.graphics.Color(0xFFFBE9E7) else Brand.tint)
+        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(if (danger) Brand.dangerWash else Brand.tint)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {

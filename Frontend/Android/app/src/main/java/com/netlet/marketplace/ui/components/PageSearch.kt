@@ -95,7 +95,7 @@ fun PageSearchField(text: String, onText: (String) -> Unit, placeholder: String,
         }
         Spacer(Modifier.width(6.dp))
         Box(
-            Modifier.size(36.dp).clip(CircleShape).background(Brand.navy).clickable { focus.clearFocus() }
+            Modifier.size(36.dp).clip(CircleShape).background(Brand.navyFill).clickable { focus.clearFocus() }
                 .semantics { contentDescription = app.t("search.pageSubmit"); role = Role.Button },
             contentAlignment = Alignment.Center,
         ) { SearchGlyph(Color.White) }

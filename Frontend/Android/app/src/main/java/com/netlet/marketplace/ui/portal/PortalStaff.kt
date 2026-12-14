@@ -377,7 +377,7 @@ private fun RoleEditor(role: TeamRole, done: (Boolean) -> Unit) {
                 }
                 Spacer(Modifier.width(10.dp))
                 // The row is the control; the switch only shows its state.
-                Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+                Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
             }
         }
         problems["areas"]?.let { Text(app.t(it), style = inter(13.sp, 500, Brand.danger)) }

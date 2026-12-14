@@ -133,7 +133,7 @@ internal fun DeliveryAddressCard(go: Go) {
         }
         Box(
             Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50))
-                .then(if (address == null) Modifier.background(Brand.navy) else Modifier.border(1.dp, Brand.line, RoundedCornerShape(50)))
+                .then(if (address == null) Modifier.background(Brand.navyFill) else Modifier.border(1.dp, Brand.line, RoundedCornerShape(50)))
                 .clickable {
                     when {
                         !signedIn -> go.tab(Tab.PROFILE)

@@ -70,14 +70,14 @@ import java.util.Locale
 
 /** The portal's chart colours, in the order the web and the iPhone give them (indigo, amber, cyan, raspberry, green, violet). */
 internal object Series {
-    val indigo = Color(0xFF4F46E5)
+    val indigo: Color get() = Brand.of(0xFF4F46E5, 0xFF7173F0)
     val amber = Color(0xFFD97706)
     val cyan = Color(0xFF0891B2)
-    val green = Color(0xFF16A34A)
+    val green: Color get() = Brand.of(0xFF16A34A, 0xFF18B04F)
     val previous = Color(0xFF94A3B8)
-    val grid = Color(0xFFE8ECF2)
-    val up = Color(0xFF006300)
-    val down = Color(0xFFB42318)
+    val grid: Color get() = Brand.of(0xFFE8ECF2, 0xFF344156)
+    val up: Color get() = Brand.of(0xFF006300, 0xFFA5E9A5)
+    val down: Color get() = Brand.of(0xFFB42318, 0xFFE9AAA5)
 
     /** Fixed per channel: the app indigo, the website on a phone cyan, on a computer amber. */
     fun channel(channel: String) = when (channel) {
@@ -445,7 +445,7 @@ private fun ProductViewsRow(row: ViewsReport.ProductRow, go: Go) {
 
 @Composable
 private fun SmallFigure(label: String, value: Int, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFFF4F6FB)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(PortalGround).padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = inter(11.sp, 400, Brand.muted), maxLines = 1)
         Text(value.toString(), style = inter(15.sp, 700, Brand.navy))
     }

@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 314 — Android: dark mode
+
+- **Light, Dark or "Same as the phone" on Android**, chosen in Preferences
+  under "On this device", as on the iPhone. It starts Light until the dark
+  pictures have been looked at.
+- Every screen follows it with the iPhone's colours: navy words turn white,
+  buttons and chips keep a blue fill under their white words, and the brand
+  orange keeps its navy words. Product photos stay on white, and whatever is
+  drawn over a photo keeps its dark ink.
+- The header shows the white-lettered logo on a dark page, the invoice stays
+  on white paper, and sheets, dialogs, menus and switches are dark too. The
+  status bar's icons follow the choice rather than the phone's setting.
+- A test holds every kind of words on its ground to 4.5:1 in both, and the
+  main screens are drawn dark in English and Arabic for review.
+
 ### 313 — Android: your order on the home screen
 
 - **A "Your order" home screen widget on Android**, as on the iPhone: small

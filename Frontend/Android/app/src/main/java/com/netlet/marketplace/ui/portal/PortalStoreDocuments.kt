@@ -220,7 +220,7 @@ fun StoreDocumentsCard(vendorId: Int, netletView: Boolean) {
                                     Text(app.t("storeDocs.onlyNetLetHint"), style = inter(12.sp, 400, Brand.muted))
                                 }
                                 Spacer(Modifier.width(10.dp))
-                                Switch(checked = onlyNetLet, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+                                Switch(checked = onlyNetLet, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -380,7 +380,7 @@ private fun expiryPill(document: StoreDocument): Pair<String, String>? {
 @Composable
 private fun DocNotice(text: String, warning: Boolean = false) {
     Text(
-        text, style = inter(13.sp, 500, if (warning) Color(0xFF6E4400) else Brand.navy),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (warning) Color(0xFFFFF4DB) else Brand.tint).padding(10.dp),
+        text, style = inter(13.sp, 500, if (warning) Brand.warningInk else Brand.navy),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (warning) Brand.warningWash else Brand.tint).padding(10.dp),
     )
 }

@@ -249,7 +249,7 @@ private fun PersonCard(app: AppModel, person: PortalPerson, full: Boolean, busy:
                                 }
                             }
                         },
-                        colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                        colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                         modifier = Modifier.semantics { contentDescription = app.t("grants.setCommission") },
                     )
                 }

@@ -309,7 +309,7 @@ private fun AutoPlanItemRow(item: AutoPlan.Item, lastOne: Boolean, open: (String
                     Text(
                         app.t("auto.acceptPrice", "price" to app.price(now)),
                         style = inter(13.sp, 700, androidx.compose.ui.graphics.Color.White),
-                        modifier = Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Brand.navy)
+                        modifier = Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Brand.navyFill)
                             .clickable(enabled = !working) { change(AutoPurchaseApi.ItemChange.AcceptPrice(now.amount)) }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                     )

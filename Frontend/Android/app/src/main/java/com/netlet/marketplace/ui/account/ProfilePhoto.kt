@@ -91,7 +91,7 @@ fun DefaultAvatar(size: Dp) {
     }
 }
 
-private val AVATAR_GROUND = Color(0xFFE7ECF3)
+private val AVATAR_GROUND: Color get() = Brand.of(0xFFE7ECF3, 0xFF1D293A)
 private val AVATAR_FIGURE = Color(0xFFA2B0C5)
 
 /** A camera, the mark on the picture's corner that says the picture is where it changes. */
@@ -101,7 +101,7 @@ private fun CameraMark(size: Dp) {
         val unit = this.size.width / 24f
         drawRoundRect(Color.White, topLeft = Offset(3f * unit, 7f * unit), size = Size(18f * unit, 13f * unit), cornerRadius = CornerRadius(2.5f * unit))
         drawRoundRect(Color.White, topLeft = Offset(8f * unit, 4.5f * unit), size = Size(8f * unit, 4f * unit), cornerRadius = CornerRadius(1.2f * unit))
-        drawCircle(Brand.navy, radius = 4f * unit, center = Offset(12f * unit, 13.5f * unit))
+        drawCircle(Brand.navyFill, radius = 4f * unit, center = Offset(12f * unit, 13.5f * unit))
         drawCircle(Color.White, radius = 2.4f * unit, center = Offset(12f * unit, 13.5f * unit))
     }
 }
@@ -171,7 +171,7 @@ fun ProfileIdentity(name: String?, contact: String?) {
                     // The camera on the picture's corner says the picture is where it changes.
                     Box(
                         Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp).size(26.dp)
-                            .background(Brand.navy, CircleShape).border(2.dp, Color.White, CircleShape),
+                            .background(Brand.navyFill, CircleShape).border(2.dp, Brand.surface, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) { CameraMark(15.dp) }
                 }

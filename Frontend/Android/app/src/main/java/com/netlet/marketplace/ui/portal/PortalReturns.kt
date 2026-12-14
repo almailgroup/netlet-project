@@ -252,7 +252,7 @@ private fun ReturnCaseCard(row: ReturnCase, readOn: Boolean, changed: () -> Unit
             if ("receive" in row.actions) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(app.t("admin.returnsRestock"), style = inter(14.sp, 500, Brand.ink), modifier = Modifier.weight(1f))
-                    Switch(checked = restock, onCheckedChange = { restock = it }, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+                    Switch(checked = restock, onCheckedChange = { restock = it }, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

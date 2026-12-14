@@ -370,7 +370,7 @@ private fun OrderFilterButton(on: Int, onClick: () -> Unit) {
         ) { FilterGlyph() }
         if (on > 0) {
             Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(20.dp).clip(CircleShape).background(Brand.navy).border(2.dp, Brand.surface, CircleShape),
+                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(20.dp).clip(CircleShape).background(Brand.navyFill).border(2.dp, Brand.surface, CircleShape),
                 contentAlignment = Alignment.Center,
             ) { Text("$on", style = inter(11.sp, 700, Color.White)) }
         }

@@ -85,7 +85,7 @@ fun ReviewStatePill(state: String) {
     val app = LocalApp.current
     val (key, ink, fill) = when (state) {
         "published" -> Triple("review.statePublished", Brand.success, Brand.success.copy(alpha = 0.12f))
-        "waiting" -> Triple("review.stateWaiting", Color(0xFF7A5200), Color(0xFFFCF2D6))
+        "waiting" -> Triple("review.stateWaiting", Brand.of(0xFF7A5200, 0xFFE9D2A5), Brand.of(0xFFFCF2D6, 0xFF3D341A))
         else -> Triple("review.stateRemoved", Brand.muted, Brand.tabPill)
     }
     Text(

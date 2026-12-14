@@ -196,7 +196,7 @@ private fun BannerArrow(previous: Boolean, shown: Boolean, onClick: () -> Unit) 
                     .clickable(onClick = onClick)
                     .semantics { role = Role.Button; contentDescription = app.t(if (previous) "ads.previousBanner" else "ads.nextBanner") },
                 contentAlignment = Alignment.Center,
-            ) { ChevronGlyph(size = 16.dp, tint = Brand.navy, back = previous) }
+            ) { ChevronGlyph(size = 16.dp, tint = Brand.deepNavy, back = previous) }
         }
     }
 }

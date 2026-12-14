@@ -1,5 +1,9 @@
 package com.netlet.marketplace.ui.account
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -108,6 +112,8 @@ fun DeviceSettingsCard(modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp))
             .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
+        AppearanceRow()
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
         val title = app.t("haptics.title")
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -124,7 +130,7 @@ fun DeviceSettingsCard(modifier: Modifier = Modifier) {
                 Text(app.t("haptics.switch"), style = inter(13.sp, 400, Brand.body))
             }
             Spacer(Modifier.width(12.dp))
-            Switch(checked = app.hapticsOn, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+            Switch(checked = app.hapticsOn, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,6 +158,36 @@ fun DeviceSettingsCard(modifier: Modifier = Modifier) {
                     .padding(horizontal = 14.dp, vertical = 9.dp),
             ) {
                 Text(app.t(if (clearing) "storage.clearing" else "storage.clear"), style = inter(13.sp, 600, Brand.navy), maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * Light, Dark or the phone's own setting — the iPhone's `AppearanceCard`, kept
+ * on the phone (`netlet.appearance`). Three choices in a row, one chosen,
+ * and the app redrawn in it at once.
+ */
+@Composable
+private fun AppearanceRow() {
+    val app = LocalApp.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(app.t("ios.appearance.title"), style = inter(15.sp, 600, Brand.ink), modifier = Modifier.semantics { heading() })
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Brand.well).padding(4.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            for (choice in com.netlet.marketplace.ui.theme.Appearance.entries) {
+                val on = app.appearance == choice
+                Box(
+                    Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50))
+                        .background(if (on) Brand.navyFill else Color.Transparent)
+                        .selectable(selected = on, role = Role.RadioButton) { app.chooseAppearance(choice) }
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(app.t(choice.titleKey), style = inter(13.sp, 600, if (on) Color.White else Brand.navy), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
             }
         }
     }

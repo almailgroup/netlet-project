@@ -159,7 +159,7 @@ private fun SponsorSteps() {
         Text(app.t("sponsor.howTitle"), style = inter(14.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })
         listOf("sponsor.how1", "sponsor.how2", "sponsor.how3", "sponsor.how4").forEachIndexed { index, key ->
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(22.dp).clip(CircleShape).background(Brand.navy).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(22.dp).clip(CircleShape).background(Brand.navyFill).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                     Text("${index + 1}", style = inter(12.sp, 700, androidx.compose.ui.graphics.Color.White))
                 }
                 Text(app.t(key), style = inter(13.sp, 400, Brand.navy), modifier = Modifier.weight(1f))

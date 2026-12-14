@@ -261,7 +261,7 @@ private fun WayChoice(way: Way, on: Boolean, live: Boolean, onChoose: () -> Unit
     val app = LocalApp.current
     val current = way.id == "cod"
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) Color(0xFFF6F8FB) else Brand.surface)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) Brand.of(0xFFF6F8FB, 0xFF1B283C) else Brand.surface)
             .border(if (on) 2.dp else 1.dp, if (on) Brand.navy else Brand.cardLine, RoundedCornerShape(14.dp))
             .selectable(on, role = Role.RadioButton, onClick = onChoose).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -291,7 +291,7 @@ private fun WayChoice(way: Way, on: Boolean, live: Boolean, onChoose: () -> Unit
 private fun PayMark(method: String?, on: Boolean, size: Int) {
     val ink = if (on) Color.White else Brand.muted
     Box(
-        Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.3f).dp)).background(if (on) Brand.navy else Brand.tint).clearAndSetSemantics {},
+        Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.3f).dp)).background(if (on) Brand.navyFill else Brand.tint).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         if (method == "knet") {

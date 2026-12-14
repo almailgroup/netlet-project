@@ -222,7 +222,7 @@ private fun SizeGuideSheet(product: Product, chart: SizeChart, onClose: () -> Un
                 ) {
                     Text(app.t("sizeGuide.remember"), style = inter(13.sp, 400, Brand.ink), modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(10.dp))
-                    Switch(checked = remember, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+                    Switch(checked = remember, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
                 }
                 NavyButton(app.t("sizeGuide.find"), Modifier.fillMaxWidth()) {
                     val numbers = chart.measures.mapNotNull { measure -> values[measure]?.toDoubleOrNull()?.takeIf { it > 0 }?.let { measure to it } }.toMap()

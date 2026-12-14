@@ -267,12 +267,12 @@ private fun PlacedMark(time: Double, modifier: Modifier) {
                         // A soft shadow under it, the iPhone's: blurred, a little below.
                         drawIntoCanvas { canvas ->
                             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                color = Brand.navy.copy(alpha = 0.3f * shown).toArgb()
+                                color = Brand.shadow.copy(alpha = 0.3f * shown).toArgb()
                                 maskFilter = android.graphics.BlurMaskFilter(14.dp.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
                             }
                             canvas.nativeCanvas.drawCircle(middle.x, middle.y + 10.dp.toPx(), 44.dp.toPx(), paint)
                         }
-                        drawCircle(Brand.navy, radius = 48.dp.toPx(), center = middle, alpha = shown)
+                        drawCircle(Brand.navyFill, radius = 48.dp.toPx(), center = middle, alpha = shown)
                         if (tick > 0) {
                             val drawn = Path()
                             measure.getSegment(0f, measure.length * tick.toFloat(), drawn, true)

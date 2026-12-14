@@ -104,7 +104,7 @@ fun ProductReviews(product: Product) {
                             Text(
                                 app.t(sortKey(option)),
                                 style = inter(13.sp, 600, if (on) androidx.compose.ui.graphics.Color.White else Brand.navy),
-                                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Brand.navy else Brand.surface)
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Brand.navyFill else Brand.surface)
                                     .border(1.dp, if (on) Brand.navy else Brand.line, RoundedCornerShape(50))
                                     .selectable(on, role = Role.RadioButton) { sort = option; shown = rules.reviewPage }
                                     .padding(horizontal = 14.dp, vertical = 9.dp),

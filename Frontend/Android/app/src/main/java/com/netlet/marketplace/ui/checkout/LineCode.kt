@@ -121,7 +121,7 @@ fun LineCodeRow(item: CartItem) {
                         onSearch = { apply() },
                     )
                     Box(
-                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Brand.navy)
+                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Brand.navyFill)
                             .clickable(enabled = !busy) { apply() }.semantics { role = Role.Button }.padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -186,7 +186,7 @@ private fun CodeChip(code: String, text: String, problem: Boolean, busy: Boolean
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
-            Modifier.size(20.dp).clip(CircleShape).background(if (problem) Brand.danger else Brand.success).clearAndSetSemantics {},
+            Modifier.size(20.dp).clip(CircleShape).background(if (problem) Brand.dangerSolid else Brand.successSolid).clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) { if (problem) SmallCross(Color.White, 8.dp) else SmallTick() }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

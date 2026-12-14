@@ -378,7 +378,7 @@ private fun Radio(on: Boolean, picture: @Composable () -> Unit, title: String, n
 private fun Chip(on: Boolean, title: String, note: String? = null, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
         modifier.heightIn(min = 44.dp).alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(16.dp))
-            .background(if (on) Brand.navy else Brand.surface)
+            .background(if (on) Brand.navyFill else Brand.surface)
             .border(1.dp, if (on) Brand.navy else Brand.line, RoundedCornerShape(16.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .semantics(mergeDescendants = true) { role = Role.Button; selected = on; if (!enabled) disabled() }

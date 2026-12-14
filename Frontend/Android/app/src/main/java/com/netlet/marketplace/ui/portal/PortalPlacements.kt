@@ -439,7 +439,7 @@ internal fun PlacementCalendarCard(productId: Int, slot: String, startsOn: Strin
                                 val dayWords = shopDay(entry.date, app.language)
                                 Column(
                                     Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(8.dp))
-                                        .background(if (chosen) Brand.navy else if (full) Brand.tint else Brand.surface)
+                                        .background(if (chosen) Brand.navyFill else if (full) Brand.tint else Brand.surface)
                                         .border(1.dp, if (chosen) Brand.navy else Brand.cardLine, RoundedCornerShape(8.dp))
                                         .clickable(enabled = enabled) {
                                             AdWords.press(entry.date, anchor, free, lastStart, rules.maxDays)?.let { picked ->

@@ -176,7 +176,7 @@ fun CartScreen(go: Go) {
                         .clip(RoundedCornerShape(50)).background(Brand.orange).clickable(enabled = !model.syncing) { go.checkout() }
                         .semantics { role = Role.Button }.padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.navy)) }
+                ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(16.sp, 700, Brand.deepNavy)) }
                 if (!searching) SavedForLaterRow(go)
             }
         }
@@ -228,7 +228,7 @@ private fun CheckoutBar(cart: Cart, syncing: Boolean, onCheckout: () -> Unit) {
                 Modifier.clip(RoundedCornerShape(50)).background(Brand.orange).clickable(enabled = !syncing, onClick = onCheckout)
                     .semantics { role = Role.Button }.padding(horizontal = 22.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(15.sp, 700, Brand.navy)) }
+            ) { Text(app.t("cart.checkoutCount", "count" to cart.itemCount), style = inter(15.sp, 700, Brand.deepNavy)) }
         }
         // Under the floating tab bar: the bar's height, its gap and the system's own bar.
         Spacer(Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp))

@@ -78,7 +78,7 @@ fun ReminderButton(product: Product, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(50))
-                .background(if (on) Brand.surface else Brand.navy)
+                .background(if (on) Brand.surface else Brand.navyFill)
                 .then(if (on) Modifier.border(1.dp, Brand.navy, RoundedCornerShape(50)) else Modifier)
                 .clickable {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -128,7 +128,7 @@ fun ReminderPill(product: Product, modifier: Modifier = Modifier) {
         textAlign = TextAlign.Center,
         maxLines = 1,
         modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(50))
-            .background(if (on) Brand.surface else Brand.navy)
+            .background(if (on) Brand.surface else Brand.navyFill)
             .then(if (on) Modifier.border(1.dp, Brand.navy, RoundedCornerShape(50)) else Modifier)
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

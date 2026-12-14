@@ -261,8 +261,8 @@ private fun ClaimState(claim: CaredParcel.Claim) {
     val rejected = claim.status == "rejected"
     val (fill, ink) = when {
         accepted -> Brand.successFill to Brand.success
-        rejected -> Color(0xFFFBE9E7) to Brand.danger
-        else -> Color(0xFFFFF4DB) to Color(0xFF6E4400)
+        rejected -> Brand.dangerWash to Brand.danger
+        else -> Brand.warningWash to Brand.warningInk
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("claim-state")) {
         Text(

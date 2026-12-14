@@ -114,7 +114,7 @@ fun ShareDisc(handle: String, title: String, modifier: Modifier = Modifier, size
             .semantics { contentDescription = label; role = Role.Button },
         contentAlignment = Alignment.Center,
     ) {
-        ShareGlyph(Modifier.size(size * 0.48f))
+        ShareGlyph(Modifier.size(size * 0.48f), Brand.deepNavy)
     }
 }
 

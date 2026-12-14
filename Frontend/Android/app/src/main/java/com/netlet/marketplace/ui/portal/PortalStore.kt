@@ -482,7 +482,7 @@ private fun PermitLine(app: AppModel, store: StoreDetail) {
         Text(app.t("admin.permitState"), style = inter(12.sp, 600, Brand.muted))
         val (ink, ground) = when (tone) {
             "good" -> Brand.success to Brand.successFill
-            "danger" -> Brand.danger to Color(0xFFFDECEA)
+            "danger" -> Brand.danger to Brand.dangerWash
             else -> Brand.navy to Brand.tint
         }
         Text(text, style = inter(13.sp, 500, ink), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(ground).padding(10.dp))
@@ -528,7 +528,7 @@ private fun SwitchRow(label: String, hint: String, on: Boolean, enabled: Boolean
             Text(hint, style = inter(12.sp, 400, Brand.muted))
         }
         Spacer(Modifier.width(10.dp))
-        Switch(checked = on, onCheckedChange = null, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+        Switch(checked = on, onCheckedChange = null, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
     }
 }
 
@@ -584,8 +584,8 @@ private fun BadgesCard(app: AppModel, store: StoreDetail, editable: Boolean, set
 @Composable
 internal fun StoreNotice(text: String, warning: Boolean = false) {
     Text(
-        text, style = inter(13.sp, 500, if (warning) Color(0xFF6E4400) else Brand.navy),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (warning) Color(0xFFFFF4DB) else Brand.tint).padding(10.dp),
+        text, style = inter(13.sp, 500, if (warning) Brand.warningInk else Brand.navy),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (warning) Brand.warningWash else Brand.tint).padding(10.dp),
     )
 }
 

@@ -185,9 +185,9 @@ private fun StoreRow(row: StoreListRow, open: () -> Unit) {
                 // The mark is a slot of its own, placed by the layout's direction: glued to the sentence as a
                 // neutral character, the Arabic line drew it at the far end.
                 val (mark, words, ink) = if (missing == 0) {
-                    Triple("✓", app.t("admin.complete"), Color(0xFF2F5D33))
+                    Triple("✓", app.t("admin.complete"), Brand.success)
                 } else {
-                    Triple("!", app.t(if (missing == 1) "admin.incomplete" else "admin.incompletePlural", "count" to missing.toString()), Color(0xFF8A4B00))
+                    Triple("!", app.t(if (missing == 1) "admin.incomplete" else "admin.incompletePlural", "count" to missing.toString()), Brand.of(0xFF8A4B00, 0xFFE9D1A5))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(mark, style = inter(13.sp, 700, ink), modifier = Modifier.clearAndSetSemantics { })
@@ -375,7 +375,7 @@ fun PortalNewStore(go: Go) {
                         Text(app.t("admin.autoPublishHint"), style = inter(12.sp, 400, Brand.muted))
                     }
                     Spacer(Modifier.width(10.dp))
-                    Switch(checked = autoPublish, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy))
+                    Switch(checked = autoPublish, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Brand.control))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     LabeledField(
@@ -401,7 +401,7 @@ fun PortalNewStore(go: Go) {
 private fun Step(number: Int, title: String, note: String? = null, content: @Composable () -> Unit) {
     Column(PortalCard.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(24.dp).clip(CircleShape).background(Brand.navy), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(24.dp).clip(CircleShape).background(Brand.navyFill), contentAlignment = Alignment.Center) {
                 Text(number.toString(), style = inter(13.sp, 700, Color.White))
             }
             Text(title, style = inter(16.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })

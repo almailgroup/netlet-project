@@ -127,7 +127,7 @@ internal val PortalCard: Modifier
     get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
 
 /** The portal's cool ground (`#f4f6fb`), so a desk reads apart from the shop. */
-internal val PortalGround = Color(0xFFF4F6FB)
+internal val PortalGround: Color get() = Brand.of(0xFFF4F6FB, 0xFF0E121B)
 
 /** A portal page: the way back, its title, a line on what it is for, and its content. */
 @Composable
@@ -162,11 +162,11 @@ internal fun PortalFrame(
 @Composable
 internal fun StatusPill(label: String, tone: String) {
     val (fill, ink) = when (tone) {
-        "warning" -> Color(0xFFFFF4DB) to Color(0xFF6E4400)
+        "warning" -> Brand.warningWash to Brand.warningInk
         "navy" -> Brand.tint to Brand.navy
         "good" -> Brand.successFill to Brand.success
-        "danger" -> Color(0xFFFBE9E7) to Brand.danger
-        else -> Color(0xFFF1F3F6) to Brand.body
+        "danger" -> Brand.dangerWash to Brand.danger
+        else -> Brand.wash to Brand.body
     }
     Text(label, style = inter(12.sp, 600, ink), modifier = Modifier.clip(RoundedCornerShape(50)).background(fill).padding(horizontal = 10.dp, vertical = 4.dp))
 }
@@ -329,14 +329,14 @@ private fun Waiting(tiles: List<WaitingTile>, go: Go, allClear: String) {
             // A tile opens its page where the app draws it; one it does not draw yet still says what waits.
             val opens = PortalPage.parse(tile.href) != null
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF7EC))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.of(0xFFFFF7EC, 0xFF3D291A))
                     .then(if (opens) Modifier.clickable { go.portal(tile.href) }.semantics { role = Role.Button } else Modifier)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFF2683A)), contentAlignment = Alignment.Center) {
-                    Text(tile.value.toString(), style = inter(14.sp, 700, Brand.navy))
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Brand.orange), contentAlignment = Alignment.Center) {
+                    Text(tile.value.toString(), style = inter(14.sp, 700, Brand.deepNavy))
                 }
                 Text(app.t(tile.label), style = inter(15.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
                 if (opens) ChevronGlyph(14.dp, Brand.muted)

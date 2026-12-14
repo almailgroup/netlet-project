@@ -89,7 +89,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AssistantMark(size: Dp = 40.dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size).clearAndSetSemantics { }) {
-        drawCircle(Brand.navy)
+        drawCircle(Brand.navyFill)
         val c = Offset(this.size.width / 2, this.size.height / 2)
         val r = this.size.minDimension * 0.25f
         fun star(centre: Offset, reach: Float) = Path().apply {
@@ -275,7 +275,7 @@ internal fun Composer(chat: ChatModel, draft: String, placeholder: String, label
         }
         val stopping = chat.busy
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(if (stopping || problem == null) Brand.navy else Brand.line)
+            Modifier.size(40.dp).clip(CircleShape).background(if (stopping || problem == null) Brand.navyFill else Brand.line)
                 .clickable(enabled = stopping || problem == null) { if (stopping) chat.stop() else onSend() }
                 .semantics { role = Role.Button; contentDescription = app.t(if (stopping) "assistant.stop" else "shopChat.send") },
             contentAlignment = Alignment.Center,
@@ -301,7 +301,7 @@ private fun MessageRow(chat: ChatModel, message: ChatModel.Message) {
             Spacer(Modifier.weight(1f).widthIn(min = 40.dp))
             Text(
                 message.text, style = inter(15.sp, 400, Color.White),
-                modifier = Modifier.background(Brand.navy, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
+                modifier = Modifier.background(Brand.navyFill, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
                     .semantics { contentDescription = app.t("shopChat.you") + " " + message.text },
             )
         }
@@ -456,7 +456,7 @@ private fun ShelfCard(product: Product, open: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(30.dp).background(if (count > 0) Brand.navy else Brand.surface, CircleShape).border(if (count > 0) 0.dp else 1.dp, Brand.line, CircleShape),
+                    Modifier.size(30.dp).background(if (count > 0) Brand.navyFill else Brand.surface, CircleShape).border(if (count > 0) 0.dp else 1.dp, Brand.line, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (count > 0) Text(if (count > 99) "99+" else "$count", style = inter(12.sp, 700, Color.White))

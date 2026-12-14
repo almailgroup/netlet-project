@@ -136,7 +136,7 @@ private fun MemberPage(view: AffiliateDashboard, go: Go) {
                     app.t(if (view.active) "affiliate.statusActive" else "affiliate.statusSuspended"),
                     style = inter(12.sp, 800, if (view.active) Brand.success else Brand.danger),
                     modifier = Modifier.clip(RoundedCornerShape(50))
-                        .background(if (view.active) Brand.successFill else androidx.compose.ui.graphics.Color(0xFFFDECEA))
+                        .background(if (view.active) Brand.successFill else Brand.dangerWash)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
@@ -388,7 +388,7 @@ private fun JoinAffiliates(joined: () -> Unit) {
                 Switch(
                     checked = agreed,
                     onCheckedChange = { agreed = it; refused = false },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.navy),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.control),
                     modifier = Modifier.semantics { contentDescription = app.t("affiliate.disclosure") },
                 )
             }

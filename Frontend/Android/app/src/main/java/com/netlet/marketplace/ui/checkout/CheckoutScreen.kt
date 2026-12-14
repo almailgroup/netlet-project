@@ -321,7 +321,7 @@ private val Card: Modifier
 @Composable
 private fun PayRow(name: String, soon: String?, chosen: Boolean = false) {
     Row(Modifier.fillMaxWidth().alpha(if (soon != null) 0.6f else 1f), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(20.dp).border(2.dp, if (chosen) Brand.navy else Brand.line, CircleShape).padding(4.dp).background(if (chosen) Brand.navy else androidx.compose.ui.graphics.Color.Transparent, CircleShape))
+        Box(Modifier.size(20.dp).border(2.dp, if (chosen) Brand.navy else Brand.line, CircleShape).padding(4.dp).background(if (chosen) Brand.navyFill else androidx.compose.ui.graphics.Color.Transparent, CircleShape))
         Spacer(Modifier.width(10.dp))
         Text(name, style = inter(15.sp, if (chosen) 600 else 400, Brand.ink), modifier = Modifier.weight(1f))
         soon?.let { Text(it, style = inter(12.sp, 600, Brand.muted)) }
