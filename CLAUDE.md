@@ -14128,6 +14128,16 @@ only when that account shows the press never became an ask, prints what the
 lock saw as a `TEST-NOTE`, and fails as before when a press did ask and
 NetLet stayed locked; its failure carries the account. The next time it
 happens, the note says which it was.
+**The Categories tiles keep the same account** (`ScrollTrace`'s `press
+<slug>`, noted by `DepartmentBrowser.toggle` under `-NetLetUITest`): run
+49390254750's recording showed the page drawn and still, the press
+synthesized on Electronics' tile 11.8 seconds after launch and the tile never
+opening, the same press passing in the test before it. `CategoriesUITests`
+presses once more, with a `TEST-NOTE`, only when the app never saw the press,
+and fails with the trace when it saw one and opened nothing. The same run's
+`KeyboardUITests` waited six seconds for the keyboard to go on a Mac that took
+five over one read of the screen; it waits twenty now, and its second press
+is made only while Done is still there.
 **`NetLetUITests` is the proof, and the first UI test target the app has**:
 it opens the home page in both languages, all products, Categories, a product
 and the account from the recordings and moves each the ways a thumb does —

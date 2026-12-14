@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 324 — iPhone: two UI tests that failed on a slow Mac
+
+- The build carrying the grocery button above "Need help?" failed two UI
+  tests on GitHub's Mac, so nothing reached TestFlight.
+- **The keyboard test** waited six seconds for the keyboard to go, on a Mac
+  that took five seconds over one read of the screen; it waits twenty, the
+  rule for a wait for something to go, and presses Done a second time only
+  while Done is still there.
+- **The Categories test** pressed Electronics and the list never opened,
+  with nothing over the tile. The app now notes each department press under
+  a UI test, and the test presses once more only when the app never saw the
+  first, saying so; a press the app saw that opened nothing still fails.
+
 ### 323 — Android: a return's status with Withdraw; editing an address and the default one
 
 - An item with a return asked now shows where it stands under it on its
