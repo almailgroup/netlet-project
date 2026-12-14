@@ -2281,6 +2281,25 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 326 — iPhone: the app's sounds made ready off the main thread
+
+- iOS run 49409200927 failed one test: the Auto purchase screen never came.
+  Its recording showed the app standing still for ninety seconds after its
+  first frames while the status bar's clock moved, so the app alone was held;
+  of 113 launches in the run, the slowest other took 23 seconds.
+- The one thing the app did then that waits on another process is the Deals
+  sound, made ready on the main thread three seconds after every launch:
+  setting the audio session's category and making the player wake the audio
+  server. Likely, not proven (the runner takes no spindump).
+- Every sound (the opening, the Deals burst, an order placed) is now made
+  ready and played by `ChimePlayer` on a queue of its own, so the screen never
+  waits for the audio server, on a phone either.
+- The trace notes how long each sound took to make ready, and the Auto
+  purchase test prints the trace when its screen does not come, so a next
+  stall says what it was doing.
+- `swiftSounds.test.ts` fails on an audio player made anywhere else; it
+  failed on the three chimes as they were.
+
 ### 325 — Android: the portal's search
 
 - A magnifier at the end of every portal page's title opens the search, as

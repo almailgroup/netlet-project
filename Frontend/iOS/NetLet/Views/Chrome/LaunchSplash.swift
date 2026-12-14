@@ -172,24 +172,10 @@ private struct RoofCurtain: Shape {
 /// run to its end, then lets it go.
 final class LaunchChime {
     static let shared = LaunchChime()
-    private var player: AVAudioPlayer?
+    private let sound = ChimePlayer("launch-chime", volume: 0.85)
 
-    /// Ready and playing at once, so the bell and the landing are the same
-    /// instant. Silent with the phone's switch, and mixed under whatever else
-    /// is playing.
-    func play() {
-        guard player == nil, let url = Bundle.main.url(forResource: "launch-chime", withExtension: "wav") else { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient, options: [.mixWithOthers])
-        try? session.setActive(true)
-        guard let sound = try? AVAudioPlayer(contentsOf: url) else { return }
-        sound.volume = 0.85
-        sound.prepareToPlay()
-        sound.play()
-        player = sound
-        DispatchQueue.main.asyncAfter(deadline: .now() + sound.duration + 0.5) { [weak self] in
-            self?.player?.stop()
-            self?.player = nil
-        }
-    }
+    /// Made ready and played at once, so the bell and the landing are the
+    /// same instant — on the sound's own queue, which the opening's first
+    /// frames do not wait for.
+    func play() { sound.play(release: true) }
 }

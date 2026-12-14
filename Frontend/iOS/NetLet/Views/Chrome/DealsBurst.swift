@@ -145,26 +145,13 @@ struct DealsBurst: View {
 /// rule; it keeps its player, since the tab is pressed again and again.
 final class DealsChime {
     static let shared = DealsChime()
-    private var player: AVAudioPlayer?
+    private let sound = ChimePlayer("deals-burst", volume: 0.8)
 
-    func prepare() {
-        guard player == nil, let url = Bundle.main.url(forResource: "deals-burst", withExtension: "wav") else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
-        guard let sound = try? AVAudioPlayer(contentsOf: url) else { return }
-        sound.volume = 0.8
-        sound.prepareToPlay()
-        player = sound
-    }
+    func prepare() { sound.prepare() }
 
     /// From its start each time: a second press starts the burst again, and
     /// its sound with it.
-    func play() {
-        prepare()
-        guard let sound = player else { return }
-        try? AVAudioSession.sharedInstance().setActive(true)
-        sound.currentTime = 0
-        sound.play()
-    }
+    func play() { sound.play() }
 }
 
 /// The burst's drawing, a pure function of the time since it began — so one

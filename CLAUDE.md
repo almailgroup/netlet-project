@@ -14630,7 +14630,22 @@ before it is shown** (`WebAssets.prepare`, the system's
 `byPreparingForDisplay`): a bundled picture's pixels were decoded when it was
 first drawn, on the main thread, and the hero's five come in one every three
 seconds — a pause in the middle of a scroll, five times in the first quarter
-of a minute after launch. Not
+of a minute after launch. **A sound is made ready and played off the main
+thread too** (`ChimePlayer`, `Utilities/ChimePlayer.swift`: the opening's, the
+Deals burst's and an order placed, each on a queue of its own): making an
+`AVAudioPlayer` sets the session's category, reads the file and wakes the audio
+server, and the Deals sound did all of that on the main thread three seconds
+after every launch. On GitHub's Mac a UI test's launch then stood still for
+ninety seconds after its first frames (run 49409200927,
+`AutoPurchaseUITests`; the recording showed the status bar's clock moving and
+nothing of the app's, so the app alone was held), and that was the one call at
+that moment that waits on another process — likely, not proven, since the
+runner takes no spindump. The trace now says how long each sound took to make
+ready (`sound deals-burst ready in …ms`), and the Auto purchase test prints the
+trace when its screen does not come (`XCUIApplication.noted`). The opening's
+chime is now a few milliseconds behind its first frame rather than the first
+frame waiting for it. `swiftSounds.test.ts` fails on an `AVAudioPlayer` made
+anywhere else (it failed on the three chimes as they were). Not
 measured on a device here, which this sandbox cannot reach — Instruments'
 hitches template on a ProMotion iPhone is the check.
 

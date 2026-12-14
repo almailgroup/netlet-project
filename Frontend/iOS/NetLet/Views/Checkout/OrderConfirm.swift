@@ -342,28 +342,9 @@ struct OrderPlacedView: View {
 /// chime's rule; it keeps its player until the sound has run to its end.
 final class OrderChime {
     static let shared = OrderChime()
-    private var player: AVAudioPlayer?
+    private let sound = ChimePlayer("order-placed", volume: 0.85)
 
-    func prepare() {
-        guard player == nil, let url = Bundle.main.url(forResource: "order-placed", withExtension: "wav") else { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient, options: [.mixWithOthers])
-        guard let sound = try? AVAudioPlayer(contentsOf: url) else { return }
-        sound.volume = 0.85
-        sound.prepareToPlay()
-        player = sound
-    }
+    func prepare() { sound.prepare() }
 
-    func play() {
-        prepare()
-        guard let sound = player, !sound.isPlaying else { return }
-        try? AVAudioSession.sharedInstance().setActive(true)
-        sound.currentTime = 0
-        sound.play()
-        DispatchQueue.main.asyncAfter(deadline: .now() + sound.duration + 0.5) { [weak self] in
-            guard self?.player === sound else { return }
-            self?.player?.stop()
-            self?.player = nil
-        }
-    }
+    func play() { sound.play(fresh: true, release: true) }
 }

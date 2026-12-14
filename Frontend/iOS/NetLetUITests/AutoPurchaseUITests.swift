@@ -31,7 +31,7 @@ final class AutoPurchaseUITests: XCTestCase {
 
     func testThePlansSayWhatTheNextRunLeavesOut() {
         let app = launch(language: "en")
-        XCTAssertTrue(any(app, containing: "Medjool dates 1kg").waitForExistence(timeout: 15), "The paused plan is not named by its product.")
+        XCTAssertTrue(any(app, containing: "Medjool dates 1kg").waitForExistence(timeout: 15), "The paused plan is not named by its product. The app noted: \(app.noted)")
         XCTAssertTrue(any(app, containing: "Paused").exists, "The paused plan does not say so.")
         XCTAssertTrue(found(any(app, containing: "Weekly groceries"), in: app), "The weekly plan is not drawn.")
         XCTAssertTrue(found(any(app, containing: "The price rose"), in: app), "The eggs' higher price is not said.")
@@ -40,7 +40,7 @@ final class AutoPurchaseUITests: XCTestCase {
 
     func testTheArabicPageNamesProductsInArabic() {
         let app = launch(language: "ar")
-        XCTAssertTrue(any(app, containing: "تمر مجدول").waitForExistence(timeout: 15), "The paused plan is not named by its Arabic title.")
+        XCTAssertTrue(any(app, containing: "تمر مجدول").waitForExistence(timeout: 15), "The paused plan is not named by its Arabic title. The app noted: \(app.noted)")
         XCTAssertTrue(found(any(app, containing: "Weekly groceries"), in: app), "The weekly plan is not drawn in Arabic.")
         XCTAssertTrue(found(any(app, containing: "حليب كامل الدسم"), in: app), "An item is not named by its Arabic title.")
         XCTAssertFalse(any(app, containing: "Full cream milk").exists, "An item is named in English on the Arabic page.")
