@@ -37,6 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
@@ -184,21 +188,33 @@ fun SavedScreen(go: Go, startOnWishlists: Boolean = false) {
     }
 }
 
-/** The address book: every saved address, each removable after a question, and a new one. */
+/**
+ * The address book (the iPhone's `AddressBookView`): every saved address, the
+ * one in use marked as the default and rimmed in navy, each edited with its
+ * pencil or removed after a question; "Set as default" on the others with a
+ * governorate (one without cannot price a delivery); and a new one. The book
+ * is `DeliveryModel`'s, so the cart and checkout read the same default.
+ */
 @Composable
 fun AddressBookScreen(go: Go) {
     val app = LocalApp.current
-    var state by remember { mutableStateOf<LoadState<List<SavedAddress>>>(LoadState.Loading) }
+    val delivery = app.delivery
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<SavedAddress?>(null) }
     var removing by remember { mutableStateOf<SavedAddress?>(null) }
     val scope = rememberCoroutineScope()
-    suspend fun load() { state = read { app.client.call(AccountApi.addresses) } }
+    suspend fun load() = delivery.refresh()
     LaunchedEffect(Unit) { load() }
-    if (adding) {
+    if (adding || editing != null) {
         // The form scrolls itself, as checkout draws it: inside a second scrolling
         // page it could not be measured, and "Add an address" closed the app.
-        AddressForm(onBack = { adding = false }) { _ ->
+        val opened = editing
+        AddressForm(onBack = { adding = false; editing = null }, editing = opened) { saved ->
             adding = false
+            editing = null
+            app.toast(app.t("address.saved"))
+            // A new address is the one delivered to, as the web's book makes it.
+            if (opened == null) delivery.choose(saved.id)
             scope.launch { load() }
         }
         return
@@ -209,20 +225,23 @@ fun AddressBookScreen(go: Go) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { PageTop(app.t("address.book"), go, note = app.t("address.bookNote")) }
-        when (val current = state) {
+        when (val current = delivery.book) {
             is LoadState.Loaded -> {
                 if (current.data.isEmpty()) item {
                     Text(app.t("address.none"), style = inter(15.sp, 400, Brand.body), modifier = Card)
                 }
+                val inUse = delivery.inUse?.id
                 items(current.data, key = { it.id }) { address ->
-                    Column(Card, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(address.label, style = inter(16.sp, 700, Brand.navy))
-                        address.addressLine?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
-                        address.governorate?.let { id -> app.kuwait.governorates.firstOrNull { it.id == id }?.let { Text(it.label(app.language), style = inter(14.sp, 400, Brand.body)) } }
-                        address.contactPhone?.takeIf { it.isNotBlank() }?.let { Text(displayNumber(it), style = inter(14.sp, 400, Brand.body)) }
-                        Spacer(Modifier.height(6.dp))
-                        OutlineButton(app.t("address.remove")) { removing = address }
-                    }
+                    AddressBookCard(
+                        address, isDefault = address.id == inUse,
+                        onEdit = { editing = address }, onRemove = { removing = address },
+                        onMakeDefault = {
+                            scope.launch {
+                                delivery.makeDefault(address.id)
+                                app.toast(app.t("defaults.addressSaved", "label" to "\u2068${address.label}\u2069"))
+                            }
+                        },
+                    )
                 }
                 item { NavyButton(app.t("address.add"), Modifier.fillMaxWidth()) { adding = true } }
             }
@@ -253,6 +272,89 @@ fun AddressBookScreen(go: Go) {
             dismissButton = { TextButton({ removing = null }) { Text(app.t("common.cancel"), style = inter(15.sp, 600, Brand.navy)) } },
             containerColor = Brand.surface,
         )
+    }
+}
+
+/** One saved address in the book: its name and the default mark, its line, who receives it, and what can be done with it. */
+@Composable
+private fun AddressBookCard(
+    address: SavedAddress,
+    isDefault: Boolean,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit,
+    onMakeDefault: () -> Unit,
+) {
+    val app = LocalApp.current
+    val zone = address.governorate?.let { id -> app.kuwait.governorates.firstOrNull { it.id == id }?.label(app.language) }
+    Column(
+        if (isDefault) Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface)
+            .border(1.5.dp, Brand.navy, RoundedCornerShape(18.dp)).padding(16.dp) else Card,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(address.label, style = inter(16.sp, 700, Brand.navy), modifier = Modifier.weight(1f, fill = false))
+                if (isDefault) {
+                    Text(
+                        app.t("address.default"),
+                        style = inter(11.sp, 700, Color.White),
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.navyFill).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            AddressIconButton(AddressIcon.Pencil, app.t("address.editTitle") + " — " + address.label, onEdit)
+            AddressIconButton(AddressIcon.Bin, app.t("address.remove") + " — " + address.label, onRemove)
+        }
+        address.addressLine?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
+        val facts = listOfNotNull(zone, address.contactName?.takeIf { it.isNotBlank() }, address.contactPhone?.takeIf { it.isNotBlank() }?.let { displayNumber(it) })
+        if (facts.isNotEmpty()) Text(facts.joinToString(" · ") { "\u2068$it\u2069" }, style = inter(13.sp, 400, Brand.muted))
+        address.addressNotes?.takeIf { it.isNotBlank() }?.let { Text(it, style = inter(13.sp, 400, Brand.muted)) }
+        if (!isDefault && !address.governorate.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                app.t("address.makeDefault"),
+                style = inter(13.sp, 700, Brand.navy),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .border(1.dp, Brand.navy.copy(alpha = 0.18f), RoundedCornerShape(50))
+                    .clickable(role = Role.Button) { onMakeDefault() }
+                    .heightIn(min = 36.dp)
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+                    .semantics { contentDescription = app.t("address.makeDefault") + " — " + address.label },
+            )
+        }
+    }
+}
+
+private enum class AddressIcon { Pencil, Bin }
+
+/** A 44dp round press with a drawn pencil or bin, named for TalkBack (the web's `DiscButton`). */
+@Composable
+private fun AddressIconButton(icon: AddressIcon, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        val ink = if (icon == AddressIcon.Bin) Brand.danger else Brand.navy
+        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+            val w = size.width
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            val path = androidx.compose.ui.graphics.Path()
+            if (icon == AddressIcon.Pencil) {
+                // lucide's pencil on its 24 grid.
+                val k = w / 24f
+                path.moveTo(17f * k, 3f * k); path.lineTo(21f * k, 7f * k); path.lineTo(8f * k, 20f * k)
+                path.lineTo(3f * k, 21f * k); path.lineTo(4f * k, 16f * k); path.close()
+                path.moveTo(15f * k, 5f * k); path.lineTo(19f * k, 9f * k)
+            } else {
+                // lucide's bin.
+                val k = w / 24f
+                path.moveTo(3f * k, 6f * k); path.lineTo(21f * k, 6f * k)
+                path.moveTo(19f * k, 6f * k); path.lineTo(18f * k, 20f * k); path.lineTo(6f * k, 20f * k); path.lineTo(5f * k, 6f * k)
+                path.moveTo(8f * k, 6f * k); path.lineTo(8f * k, 4f * k); path.lineTo(16f * k, 4f * k); path.lineTo(16f * k, 6f * k)
+            }
+            drawPath(path, ink, style = stroke)
+        }
     }
 }
 

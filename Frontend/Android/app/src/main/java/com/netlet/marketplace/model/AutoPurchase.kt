@@ -160,5 +160,7 @@ data class AddedToAutoPurchase(val itemId: Int, val added: Boolean = true)
 data class CustomerDefaults(
     val ready: Boolean = false,
     val addressId: Int? = null,
+    /** The default address's governorate, which prices each seller's delivery. */
+    val governorate: String? = null,
     val payment: String? = null,
 )

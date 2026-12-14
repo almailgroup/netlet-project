@@ -58,7 +58,7 @@ class AppModel(
         private set
     val saved = SavedModel(client, prefs)
     /** Where the order goes: the address book and the address in use, the cart's and checkout's one rule. */
-    val delivery = DeliveryModel(client, prefs)
+    val delivery = DeliveryModel(client, prefs, scope)
     /** What this phone opened lately: Previously viewed and the browsing history. */
     val viewed = ViewedModel(prefs)
     /** Presents a guest claimed off a gift list on this phone, sent with the order that buys them. */

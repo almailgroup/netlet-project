@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 323 — Android: a return's status with Withdraw; editing an address and the default one
+
+- An item with a return asked now shows where it stands under it on its
+  order, as on the iPhone: refund or exchange, its state, whether a rule
+  decided it, what happens next and the day it was asked — and **Withdraw**
+  while nobody has collected it.
+- **Addresses can be edited**: a pencil on each opens the form on the
+  address as saved. Renaming one saves at once; moving one asks "Is this
+  your address?" first.
+- **The default address**: the one in use is marked "Default" and rimmed in
+  navy, and "Set as default" on the others makes it the account's default,
+  which the cart and checkout start from. The account's default is read
+  into the phone at sign-in, as on the iPhone.
+- Tests: the default address rule (read in, written up, nothing sent before
+  the table exists, forgotten at sign-out), and screen tests for the return
+  card with Withdraw (picture 233) and the address book (picture 234) in
+  both languages.
+
 ### 322 — Android: Continue with Google, and NetLet's own signing key
 
 - Android's sign-in form offers **Continue with Google** under an "or", as the

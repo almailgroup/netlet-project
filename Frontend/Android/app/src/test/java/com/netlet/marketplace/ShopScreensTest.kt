@@ -1950,6 +1950,29 @@ class ShopScreensTest {
 
     @Test fun orderNumberAr() = orderNumber(Language.AR)
 
+    /**
+     * A line's return on its order, as the iPhone draws it: refund, approved and
+     * decided automatically, what happens next and the day it was asked — and
+     * Withdraw, which sends the request's id and says it was withdrawn.
+     */
+    private fun returnStatus(language: Language) {
+        val app = model(language, variant = "returning")
+        compose.setContent { NetLetApp(app, "order/NL-20261129-PACRP") }
+        val head = app.t("returns.kindRefund") + " · " + app.t("returns.statusApproved")
+        compose.waitUntilAtLeastOneExists(hasText(head, substring = true), timeoutMillis = 20_000)
+        compose.onNode(hasText(app.t("returns.decidedAutomatically"), substring = true)).assertExists()
+        compose.onNode(hasText(app.t("returns.nextApproved"), substring = true)).assertExists()
+        swipeUntilNearTop(app.t("returns.withdraw"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/233-return-status-${language.code}.png")
+        compose.onNodeWithText(app.t("returns.withdraw")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { app.toastText == app.t("returns.toastCancelled") }
+    }
+
+    @Test fun returnStatusEn() = returnStatus(Language.EN)
+
+    @Test fun returnStatusAr() = returnStatus(Language.AR)
+
     @Test fun orderReceiptEn() = orderReceipt(Language.EN)
 
     @Test fun orderReceiptAr() = orderReceipt(Language.AR)
@@ -2724,6 +2747,40 @@ class ShopScreensTest {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/151-account-photo-en.png")
     }
+
+    /**
+     * The address book as the iPhone's: the account's default marked and rimmed,
+     * "Set as default" on the other writing it up, and the pencil opening the
+     * address as saved, a renamed one saved without asking "Is this your address?".
+     */
+    private fun addressBookDefaults(language: Language) {
+        val app = model(language, variant = "book")
+        compose.setContent { NetLetApp(app, "addresses") }
+        compose.waitUntilAtLeastOneExists(hasText("Office"), timeoutMillis = 20_000)
+        compose.waitUntil(10_000) { app.delivery.accountDefaults?.addressId == 7 }
+        compose.onNode(hasText(app.t("address.default"))).assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/234-address-book-${language.code}.png")
+        compose.onNode(hasContentDescription(app.t("address.makeDefault") + " — Office")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { app.toastText == app.t("defaults.addressSaved", "label" to "\u2068Office\u2069") }
+        compose.waitUntil(10_000) { app.delivery.inUse?.id == 8 && app.delivery.accountDefaults?.addressId == 8 }
+        compose.onNode(hasContentDescription(app.t("address.makeDefault") + " — Home")).assertExists()
+        // The pencil opens Office as saved.
+        compose.onNode(hasContentDescription(app.t("address.editTitle") + " — Office")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.editTitle")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("Ahmad Al-Jaber") and hasContentDescription(app.t("address.street")), timeoutMillis = 10_000)
+        compose.onNode(hasContentDescription(app.t("address.label"))).performTextClearance()
+        compose.onNode(hasContentDescription(app.t("address.label"))).performTextInput("Work")
+        compose.onAllNodesWithText(app.t("address.save")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Only its name changed: saved at once, never asked "Is this your address?".
+        compose.waitUntil(10_000) { app.toastText == app.t("address.saved") }
+        compose.onAllNodes(hasText(app.t("address.confirmTitle"))).assertCountEquals(0)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("address.add")), timeoutMillis = 20_000)
+    }
+
+    @Test fun addressBookDefaultsEn() = addressBookDefaults(Language.EN)
+
+    @Test fun addressBookDefaultsAr() = addressBookDefaults(Language.AR)
 
     /** The address book's "Add an address" opens the form: it was drawn inside a second scrolling page and could not be measured. */
     @Test fun addressBookOpensTheFormEn() {

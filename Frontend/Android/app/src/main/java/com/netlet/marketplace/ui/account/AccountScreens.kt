@@ -610,6 +610,7 @@ fun OrderScreen(go: Go, reference: String) {
                                 onRate = { reviewing = line },
                             )
                             LineReturnWindow(line)
+                            LineReturnStatus(detail, line) { scope.launch { load() } }
                           }
                         }
                         // How to start a return names Edit order first: there is no circle until it is pressed.

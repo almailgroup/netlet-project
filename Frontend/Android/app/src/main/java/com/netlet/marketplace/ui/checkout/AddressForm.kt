@@ -62,23 +62,25 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
+fun AddressForm(onBack: () -> Unit, editing: SavedAddress? = null, onSaved: (SavedAddress) -> Unit) {
     val app = LocalApp.current
     val kuwait = app.kuwait
-    var label by rememberSaveable { mutableStateOf("") }
-    var governorate by rememberSaveable { mutableStateOf<String?>(null) }
-    var area by rememberSaveable { mutableStateOf("") }
-    var block by rememberSaveable { mutableStateOf("") }
-    var street by rememberSaveable { mutableStateOf("") }
-    var avenue by rememberSaveable { mutableStateOf("") }
-    var building by rememberSaveable { mutableStateOf("") }
-    var floor by rememberSaveable { mutableStateOf("") }
-    var apartment by rememberSaveable { mutableStateOf("") }
-    var paci by rememberSaveable { mutableStateOf("") }
-    var name by rememberSaveable { mutableStateOf(app.session.user?.name.orEmpty()) }
-    var phone by rememberSaveable { mutableStateOf(app.session.user?.phone.orEmpty()) }
-    var notes by rememberSaveable { mutableStateOf("") }
-    var pin by remember { mutableStateOf<Pin?>(null) }
+    // Editing starts from the address as saved; a new one from nothing but who receives it.
+    val was = editing?.parts
+    var label by rememberSaveable { mutableStateOf(editing?.label.orEmpty()) }
+    var governorate by rememberSaveable { mutableStateOf(editing?.governorate) }
+    var area by rememberSaveable { mutableStateOf(was?.area.orEmpty()) }
+    var block by rememberSaveable { mutableStateOf(was?.block.orEmpty()) }
+    var street by rememberSaveable { mutableStateOf(was?.street.orEmpty()) }
+    var avenue by rememberSaveable { mutableStateOf(was?.avenue.orEmpty()) }
+    var building by rememberSaveable { mutableStateOf(was?.building.orEmpty()) }
+    var floor by rememberSaveable { mutableStateOf(was?.floor.orEmpty()) }
+    var apartment by rememberSaveable { mutableStateOf(was?.apartment.orEmpty()) }
+    var paci by rememberSaveable { mutableStateOf(was?.paciNumber.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(if (editing != null) editing.contactName.orEmpty() else app.session.user?.name.orEmpty()) }
+    var phone by rememberSaveable { mutableStateOf(if (editing != null) editing.contactPhone.orEmpty() else app.session.user?.phone.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(editing?.addressNotes.orEmpty()) }
+    var pin by remember { mutableStateOf(editing?.pin) }
     var place by remember { mutableStateOf<PlaceAnswer?>(null) }
     /** The parts the pin wrote and nobody has changed since, drawn pale orange. */
     var byPin by remember { mutableStateOf(listOf<String>()) }
@@ -109,10 +111,40 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
         byPin = result.filled
         conflicts = result.conflicts
     }
+    /** Save it — a new address, or the one being edited in full — then hand it back. */
+    fun save() {
+        refusal = null
+        busy = true
+        scope.launch {
+            try {
+                val contactName = name.trim().ifEmpty { null }
+                val contactPhone = phone.trim().ifEmpty { null }
+                val addressNotes = notes.trim().ifEmpty { null }
+                val saved = if (editing == null) app.client.call(
+                    AccountApi.addAddress,
+                    AccountApi.AddressInput(
+                        label = label.trim(), contactName = contactName, contactPhone = contactPhone,
+                        governorate = governorate, addressNotes = addressNotes, pin = pin?.rounded(), parts = parts(),
+                    ),
+                ) else app.client.call(
+                    AccountApi.updateAddress,
+                    AccountApi.AddressUpdate(
+                        id = editing.id, label = label.trim(), contactName = contactName, contactPhone = contactPhone,
+                        governorate = governorate, addressNotes = addressNotes, pin = pin?.rounded(), parts = parts(),
+                    ),
+                )
+                confirming = false
+                onSaved(saved)
+            } catch (failure: Throwable) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                refusal = app.t((failure as? ApiError)?.sayKey ?: "error.serverProblem")
+            } finally { busy = false }
+        }
+    }
     /** A box typed in is the shopper's: it is no longer the pin's. */
     fun typed(key: String) { if (key in byPin) byPin = byPin - key; if (key in conflicts) conflicts = conflicts - key }
     Column(Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row { BackChevron(onBack); Spacer(Modifier.width(12.dp)); Text(app.t("address.addTitle"), style = inter(22.sp, 700, Brand.ink)) }
+        Row { BackChevron(onBack); Spacer(Modifier.width(12.dp)); Text(app.t(if (editing == null) "address.addTitle" else "address.editTitle"), style = inter(22.sp, 700, Brand.ink)) }
         // The map card leads the form, since it fills the boxes under it.
         PinCard(
             pin = pin, place = place, governorate = governorate,
@@ -180,8 +212,9 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
         NavyButton(app.t("address.save"), Modifier.fillMaxWidth(), enabled = !busy) {
             tried = true
             if (problems.isNotEmpty()) return@NavyButton
-            // A new address is read back before it is saved (the web's AddressConfirm).
-            confirming = true
+            // A new address, or one moved, is read back before it is saved (the web's
+            // AddressConfirm); renaming one is not, or Yes becomes a reflex.
+            if (editing == null || whereChanged(editing, governorate, parts(), pin)) confirming = true else save()
         }
         Spacer(Modifier.heightIn(min = 120.dp))
     }
@@ -191,31 +224,7 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
             contactName = name, contactPhone = phone, notes = notes, saving = busy,
             refusal = refusal,
             onEdit = { confirming = false },
-        ) {
-            refusal = null
-            busy = true
-            scope.launch {
-                try {
-                    val saved = app.client.call(
-                        AccountApi.addAddress,
-                        AccountApi.AddressInput(
-                            label = label.trim(),
-                            contactName = name.trim().ifEmpty { null },
-                            contactPhone = phone.trim().ifEmpty { null },
-                            governorate = governorate,
-                            addressNotes = notes.trim().ifEmpty { null },
-                            pin = pin?.rounded(),
-                            parts = parts(),
-                        ),
-                    )
-                    confirming = false
-                    onSaved(saved)
-                } catch (failure: Throwable) {
-                    if (failure is kotlinx.coroutines.CancellationException) throw failure
-                    refusal = app.t((failure as? ApiError)?.sayKey ?: "error.serverProblem")
-                } finally { busy = false }
-            }
-        }
+        ) { save() }
     }
     val zone = governorate
     if (choosingArea && zone != null) {
@@ -237,4 +246,18 @@ fun AddressForm(onBack: () -> Unit, onSaved: (SavedAddress) -> Unit) {
             containerColor = Brand.surface,
         )
     }
+}
+
+/**
+ * Whether an edit moved the address — its governorate, a part a driver reads
+ * or its pin — and so is read back before it is saved (the web's `whereChanged`).
+ */
+internal fun whereChanged(was: SavedAddress, governorate: String?, parts: AddressParts, pin: Pin?): Boolean {
+    fun clean(value: String?) = value?.trim().orEmpty()
+    val old = was.parts ?: AddressParts()
+    return clean(was.governorate) != clean(governorate) ||
+        listOf(old.area to parts.area, old.block to parts.block, old.street to parts.street, old.avenue to parts.avenue,
+            old.building to parts.building, old.floor to parts.floor, old.apartment to parts.apartment, old.paciNumber to parts.paciNumber)
+            .any { (a, b) -> clean(a) != clean(b) } ||
+        was.pin?.rounded() != pin?.rounded()
 }

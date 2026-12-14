@@ -1,0 +1,41 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": 7,
+          "label": "Home",
+          "contactName": "Noura Al-Sabah",
+          "contactPhone": "55001122",
+          "governorate": "hawalli",
+          "addressLine": "Rumaithiya, Block 5, Street 52, House 6A",
+          "addressNotes": null,
+          "pin": null,
+          "parts": {
+            "area": "Rumaithiya",
+            "block": "5",
+            "street": "52",
+            "building": "6A"
+          }
+        },
+        {
+          "id": 8,
+          "label": "Office",
+          "contactName": "Noura Al-Sabah",
+          "contactPhone": "55001122",
+          "governorate": "capital",
+          "addressLine": "Sharq, Block 2, Street Ahmad Al-Jaber, House 18, Floor 4",
+          "addressNotes": "Reception, 4th floor",
+          "pin": null,
+          "parts": {
+            "area": "Sharq",
+            "block": "2",
+            "street": "Ahmad Al-Jaber",
+            "building": "18",
+            "floor": "4"
+          }
+        }
+      ]
+    }
+  }
+}

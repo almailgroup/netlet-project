@@ -15233,8 +15233,8 @@ hearts back by id (`commerce.products.byIds`) and **counts a heart as gone
 from the catalogue only when the server was asked about it and did not
 answer** (`goneCount`): counted from what was drawn, the page said every
 heart was gone for the moment between the account's hearts arriving and
-their products. The address book lists, removes after a question and adds
-through checkout's form; the inbox marks what it shows read and keeps the
+their products. The address book lists, edits, removes after a question
+and adds through checkout's form (below, under an order's page); the inbox marks what it shows read and keeps the
 New tag for that visit, its params in the page's language and its money as
 money (`Notice.params`); "Your profile" is the name in two parts and the
 phone after a fixed "+965" (`LabeledField`'s `prefix`), each its own Save, and
@@ -15286,6 +15286,35 @@ client's JSON drops nulls, so it is built by hand, `buyAgainInput`), and Cancel
 order while the server says it can be, behind "Cancel this order?" with Keep
 order the safe answer, read again after any answer. Returns and refunds is a
 row of the account: every request with where it stands and its refund.
+**An item with a return asked shows where it stands under it, as the
+iPhone's `OrderCarePanels` does** (`LineReturnStatus` in
+`OrderAfterSales.kt`, the line's newest request from `orders.get`'s
+`returns`, a withdrawn one left out): refund or exchange · its state, and
+"decided automatically" where a rule decided it; what happens next, the
+refund paid or on its way, the replacement order, a reason it was declined
+and the day it was asked; and **Withdraw while nobody has collected it**
+(`orders.cancelReturn`, `OrderReturnRef.mayWithdraw`: requested, review or
+approved), which says "Request withdrawn" and reads the order again.
+**The address book is the iPhone's** (`AddressBookScreen`, over
+`DeliveryModel`'s book, so the cart, checkout and the book read one
+default): each address with a pencil that opens the form on it as saved
+(`AddressForm`'s `editing`, `customer.addresses.update`, every field sent,
+one left out written as none), saved at once when only its name or who
+receives it changed and read back first ("Is this your address?") when it
+moved (`whereChanged`: its governorate, a part a driver reads or its pin);
+the one in use marked "Default" and rimmed in navy; and "Set as default" on
+the others with a governorate. **The address in use is the account's
+default (0088), as on the iPhone** (`DeliveryModel`): `customer.defaults.get`
+is read beside the book, the account's default is read into the phone, an
+account with none is given the one this phone was using, and choosing an
+address anywhere writes it up (`customer.defaults.setAddress`, its
+`addressId` built by hand, `defaultAddressInput`); before 0088 the choice is
+the phone's alone, and signing out forgets the account's defaults. **A test
+awaits what the page awaits**: the book's "Set as default" awaits the write
+(`makeDefault`), because work launched on `app.scope` that hops to another
+thread is resumed by the main looper, which the screen tests' clock does not
+drain while it waits — the first version's test read the default before the
+answer was handled (`DeliveryDefaultsTest` holds the rule).
 
 **Help from NetLet is the web's help leg** (`HelpScreens.kt`): Ask NetLet —
 a topic (`SupportApi.TOPICS`), the order it is about or none, the message,

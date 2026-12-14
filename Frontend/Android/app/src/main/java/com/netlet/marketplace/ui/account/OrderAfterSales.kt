@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -170,6 +171,91 @@ fun LineReturnWindow(line: OrderLine) {
         // Why an item that arrived cannot go back; an item still coming says where it is instead.
         state.reason?.let { Text(app.t(it), style = inter(12.sp, 400, Brand.muted)) }
     }
+}
+
+/** A line's newest return (the server lists them newest first), never a withdrawn one. */
+fun OrderDetail.latestReturn(lineId: Int): com.netlet.marketplace.model.OrderReturnRef? =
+    returns.firstOrNull { it.orderItemId == lineId }?.takeIf { it.status != "cancelled" }
+
+/**
+ * Where an item's return stands (the iPhone's `OrderCarePanels` status): refund
+ * or exchange, its state and whether a rule decided it, what happens next, the
+ * refund or the replacement, a reason it was declined and the day it was asked;
+ * and Withdraw while nobody has collected it, which the server asks again.
+ */
+@Composable
+fun LineReturnStatus(detail: OrderDetail, line: OrderLine, onChanged: () -> Unit) {
+    val app = LocalApp.current
+    val request = detail.latestReturn(line.id) ?: return
+    val scope = rememberCoroutineScope()
+    var sending by remember(request.id) { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.tint).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val head = buildString {
+            append(app.t(if (request.kind == "exchange") "returns.kindExchange" else "returns.kindRefund"))
+            append(" · ")
+            append(app.t(returnStatusKey(request.status)))
+        }
+        val auto = if (request.decidedBy == "auto" && request.status != "requested") " · " + app.t("returns.decidedAutomatically") else ""
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(head)
+                if (auto.isNotEmpty()) {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = Brand.muted, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal))
+                    append(auto)
+                    pop()
+                }
+            },
+            style = inter(13.sp, 600, Brand.navy),
+        )
+        Text(returnNextWords(app, request), style = inter(13.sp, 400, Brand.body))
+        if (request.mayWithdraw) {
+            Box(
+                Modifier.heightIn(min = 36.dp).clickable(enabled = !sending, role = Role.Button) {
+                    sending = true
+                    scope.launch {
+                        try {
+                            app.client.call(AfterSalesApi.cancelReturn, AfterSalesApi.ReturnId(request.id))
+                            app.toast(app.t("returns.toastCancelled"))
+                            onChanged()
+                        } catch (failure: Throwable) {
+                            if (failure is kotlinx.coroutines.CancellationException) throw failure
+                            app.toast(app.t(failure.asApiError().sayKey))
+                        } finally {
+                            sending = false
+                        }
+                    }
+                },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(app.t("returns.withdraw"), style = inter(13.sp, 600, Brand.danger))
+            }
+        }
+    }
+}
+
+/** A return's state as its message key (`returns.status…`). */
+fun returnStatusKey(status: String): String = "returns.status" + status.replaceFirstChar { it.uppercase() }
+
+/** What happens next, then why it was declined and the day it was asked, as the iPhone joins them. */
+internal fun returnNextWords(app: AppModel, request: com.netlet.marketplace.model.OrderReturnRef): String {
+    val parts = mutableListOf<String>()
+    when (request.status) {
+        "approved" -> parts += app.t("returns.nextApproved")
+        "requested" -> parts += app.t("returns.nextRequested")
+        "review" -> parts += app.t("returns.nextReview")
+        "collected" -> parts += app.t("returns.nextCollected")
+        "refunded" -> parts += app.t(
+            if (request.refundPaidAt != null) "returns.refundPaid" else "returns.refundDue",
+            "amount" to (request.refundAmount ?: com.netlet.marketplace.core.Money.ZERO).exact(app.language),
+        )
+        "exchanged" -> request.replacementReference?.let { parts += app.t("returns.replacementSent") + " ⁦" + it + "⁩" }
+    }
+    request.declineReason?.takeIf { it.isNotBlank() }?.let { parts += if (app.isWord(it)) app.t(it) else it }
+    request.createdAt?.let { parts += shopDate(it, app.language) }
+    return parts.joinToString(" ")
 }
 
 /** Asking for a return: refund or exchange, why, and a note — said under its box with the press. */

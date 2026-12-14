@@ -357,7 +357,22 @@ data class OrderChangeState(val changeable: Boolean = false, val reason: String?
 
 /** A return request on one of the order's items, as the order sends it. */
 @Serializable
-data class OrderReturnRef(val orderItemId: Int, val status: String)
+data class OrderReturnRef(
+    val orderItemId: Int,
+    val status: String,
+    val id: Int = 0,
+    val kind: String = "refund",
+    val reason: String = "",
+    val decidedBy: String? = null,
+    val declineReason: String? = null,
+    val refundAmount: Money? = null,
+    val refundPaidAt: String? = null,
+    val replacementReference: String? = null,
+    val createdAt: String? = null,
+) {
+    /** Withdrawable until the item has been collected, as the web and the iPhone offer it. */
+    val mayWithdraw: Boolean get() = id > 0 && status in setOf("requested", "review", "approved")
+}
 
 /** What the order's address moved to, and what the driver now collects (`orders.changeAddress`). */
 @Serializable

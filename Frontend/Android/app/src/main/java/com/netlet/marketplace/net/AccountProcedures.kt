@@ -47,6 +47,22 @@ object AccountApi {
         val pin: Pin? = null,
         val parts: AddressParts,
     )
+    /** An address saved again in full: every field it is sent, one left out written as none. */
+    @Serializable data class AddressUpdate(
+        val id: Int,
+        val label: String,
+        val contactName: String? = null,
+        val contactPhone: String? = null,
+        val governorate: String? = null,
+        val addressNotes: String? = null,
+        val pin: Pin? = null,
+        val parts: AddressParts,
+    )
+    /** The account's default address; null clears it. Always sent, a null included, so it is built by hand. */
+    fun defaultAddressInput(addressId: Int?): kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.buildJsonObject {
+        put("addressId", addressId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+    }
+    @Serializable data class DefaultSaved(val saved: Boolean)
     @Serializable data class PlaceOrder(
         val cartId: String,
         val paymentMethod: String,
@@ -113,6 +129,9 @@ object AccountApi {
     val updateProfile = Procedure.mutation("customer.profile.update", ProfileUpdate.serializer(), ProfileAnswer.serializer())
     val addresses = Procedure.query("customer.addresses.list", ListSerializer(SavedAddress.serializer()))
     val addAddress = Procedure.mutation("customer.addresses.add", AddressInput.serializer(), SavedAddress.serializer())
+    val updateAddress = Procedure.mutation("customer.addresses.update", AddressUpdate.serializer(), SavedAddress.serializer())
+    val setDefaultAddress = Procedure.mutation("customer.defaults.setAddress", kotlinx.serialization.json.JsonObject.serializer(), DefaultSaved.serializer())
+    val defaults = Procedure.query("customer.defaults.get", com.netlet.marketplace.model.CustomerDefaults.serializer())
     val orders = Procedure.query("orders.list", OrderList.serializer(), OrderPage.serializer())
     val order = Procedure.query("orders.get", Reference.serializer(), OrderDetail.serializer().nullable)
     val placeOrder = Procedure.mutation("orders.place", PlaceOrder.serializer(), PlacedOrder.serializer())
@@ -251,6 +270,9 @@ object AfterSalesApi {
     /** Damage in transit reported on some of a parcel's items, at most what they were sold for. */
     @Serializable data class FileClaim(val reference: String, val lineIds: List<Int>, val amount: String, val description: String, val evidenceUrl: String? = null)
     val claimDamage = Procedure.mutation("orders.claimDamage", FileClaim.serializer(), JsonElement.serializer())
+    @Serializable data class ReturnId(val requestId: Int)
+    /** A return the shopper takes back while nobody has collected it. */
+    val cancelReturn = Procedure.mutation("orders.cancelReturn", ReturnId.serializer(), JsonElement.serializer())
     val requestReturn = Procedure.mutation("orders.requestReturn", AskReturn.serializer(), com.netlet.marketplace.model.RequestedReturn.serializer())
     @Serializable data class MoveAddress(val reference: String, val addressId: Int)
     val changeAddress = Procedure.mutation("orders.changeAddress", MoveAddress.serializer(), com.netlet.marketplace.model.AddressMoved.serializer())
