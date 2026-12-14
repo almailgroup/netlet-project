@@ -1,6 +1,27 @@
 package com.netlet.marketplace.ui.home
 
-import androidx.compose.animation.Crossfade
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
+import com.netlet.marketplace.model.HeroFrame
+import com.netlet.marketplace.model.HeroGrid
+import com.netlet.marketplace.model.HeroLayout
+import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -36,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -102,7 +122,7 @@ fun HomeScreen(go: Go) {
             return@LazyColumn
         }
         stickyHeader(key = "search") { SearchRow(go) }
-        item(key = "hero") { HomeHero() }
+        item(key = "hero") { HomeHero(go) }
         item(key = "departments") {
             Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ShelfTitle(app.t("home.shopByCategory"))
@@ -169,26 +189,130 @@ private fun PreviouslyViewed(go: Go) {
     }
 }
 
-/** The front door: NetLet's own pictures, one after another every three seconds, fading into the page at the foot. */
+/**
+ * The front door, the website's `HomeHero` (and the iPhone's), on the owner's
+ * word: NetLet's pictures as a grid of three tiles, each a way into the shop.
+ * The large one opens Categories and shows the shop's story — the street, the
+ * van on the road, a parcel at the door — changing by itself every three
+ * seconds, the next fading in over the last, which stays whole underneath;
+ * the small ones are New arrivals and Deals, each with its own picture. Which
+ * picture is which tile is its file's name (`HeroLayout`), and the geometry is
+ * the web's at the width it is given (`HeroGrid`). Each tile names where it
+ * goes in a white pill at its foot (`HeroTileName`); the pictures are for the
+ * eye alone, and the shop's name is the page's heading to TalkBack. With the
+ * phone's animations off it holds still.
+ */
 @Composable
-private fun HomeHero() {
+private fun HomeHero(go: Go) {
     val app = LocalApp.current
     val slides = app.reference.assets.heroSlides
-    var index by remember { mutableIntStateOf(0) }
-    LaunchedEffect(slides) {
-        while (slides.size > 1) {
-            delay(3000)
-            index = (index + 1) % slides.size
+    val layout = remember(slides) { HeroLayout.of(slides) }
+    if (layout.story.isEmpty()) return
+    val context = LocalContext.current
+    val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    var current by rememberSaveable { mutableIntStateOf(0) }
+    var previous by remember { mutableStateOf<Int?>(null) }
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(layout, still) {
+        if (layout.story.size < 2 || still) return@LaunchedEffect
+        while (true) {
+            delay(HERO_SLIDE_MS)
+            val next = (current + 1) % layout.story.size
+            previous = current
+            fade.snapTo(0f)
+            current = next
+            fade.animateTo(1f, tween(1000, easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)))
+            previous = null
         }
     }
-    Box(Modifier.fillMaxWidth().height(220.dp)) {
-        Crossfade(targetState = slides.getOrNull(index), animationSpec = tween(1000), label = "hero") { name ->
-            assetBitmap(name)?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+    val heading = app.t("home.heading")
+    BoxWithConstraints(Modifier.fillMaxWidth().semantics { heading(); contentDescription = heading }) {
+        val size = HeroGrid.size(maxWidth.value)
+        val (frames, height) = HeroGrid.frames(maxWidth.value, 1 + layout.tiles.size)
+        Box(Modifier.fillMaxWidth().height(height.dp)) {
+            HeroTile(frames[0], large = true, size = size, label = app.t(HeroLayout.Kind.DEPARTMENTS.label), tag = HeroLayout.Kind.DEPARTMENTS.tag, onClick = { go.tab(Tab.CATEGORIES) }) {
+                previous?.let { HeroPicture(layout.story[it % layout.story.size], frames[0]) }
+                HeroPicture(layout.story[current % layout.story.size], frames[0], Modifier.graphicsLayer { alpha = fade.value })
+            }
+            layout.tiles.forEachIndexed { index, tile ->
+                frames.getOrNull(index + 1)?.let { frame ->
+                    HeroTile(frame, large = false, size = size, label = app.t(tile.kind.label), tag = tile.kind.tag, onClick = {
+                        when (tile.kind) {
+                            HeroLayout.Kind.NEW_ARRIVALS -> go.department("all")
+                            HeroLayout.Kind.DEALS -> go.tab(Tab.DEALS)
+                            HeroLayout.Kind.DEPARTMENTS -> go.tab(Tab.CATEGORIES)
+                        }
+                    }) { HeroPicture(tile.slide, frame) }
+                }
+            }
         }
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Brand.ground))),
-        )
+    }
+}
+
+/** How long each picture stays before the next fades in (the web's `SLIDE_MS`). */
+private const val HERO_SLIDE_MS = 3000L
+
+/** One tile: its picture on navy, rounded, its name at its foot, a press opening where it goes. */
+@Composable
+private fun HeroTile(frame: HeroFrame, large: Boolean, size: HeroGrid.Size, label: String, tag: String, onClick: () -> Unit, picture: @Composable () -> Unit) {
+    val corner = when (size) {
+        HeroGrid.Size.PHONE -> if (large) 18 else 14
+        HeroGrid.Size.ROOMY -> if (large) 22 else 18
+        HeroGrid.Size.WIDE -> if (large) 28 else 22
+    }
+    val shape = RoundedCornerShape(corner.dp)
+    Box(
+        Modifier.offset(frame.x.dp, frame.y.dp).size(frame.width.dp, frame.height.dp)
+            .clip(shape).background(Brand.navy)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("hero-tile-$tag"),
+    ) {
+        picture()
+        HeroTileName(label, large, size, Modifier.align(Alignment.BottomStart))
+    }
+}
+
+/** A tile's picture, filling it the way the web's `object-cover` does, with its subject where the web frames it. */
+@Composable
+private fun HeroPicture(name: String, frame: HeroFrame, modifier: Modifier = Modifier) {
+    val (across, down) = HeroLayout.focus(name)
+    // Decoded only as large as the tile needs: a small tile is a third of a phone's width.
+    val density = LocalDensity.current.density
+    assetBitmap(name, (frame.width * density).toInt(), (frame.height * density).toInt())?.let {
+        Image(it, null, modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = BiasAlignment(across * 2 - 1, down * 2 - 1))
+    }
+}
+
+/**
+ * A tile's name, a white pill at its foot on the page's start side with the
+ * chevron after it saying it opens — the web's `TileName`. Navy on white, so
+ * it reads over any picture, the dark street and the bright room alike.
+ */
+@Composable
+private fun HeroTileName(label: String, large: Boolean, size: HeroGrid.Size, modifier: Modifier = Modifier) {
+    val inset = when (size) {
+        HeroGrid.Size.PHONE -> 8
+        HeroGrid.Size.ROOMY -> 12
+        HeroGrid.Size.WIDE -> if (large) 20 else 16
+    }
+    val font = when (size) {
+        HeroGrid.Size.PHONE -> if (large) 14 else 12
+        HeroGrid.Size.ROOMY -> if (large) 15 else 13
+        HeroGrid.Size.WIDE -> if (large) 16 else 15
+    }
+    val across = if (large) (if (size == HeroGrid.Size.WIDE) 16 else 14) else (if (size == HeroGrid.Size.PHONE) 10 else 12)
+    val down = if (large) (if (size == HeroGrid.Size.WIDE) 10 else 8) else (if (size == HeroGrid.Size.PHONE) 6 else 8)
+    Box(modifier.padding(inset.dp)) {
+        Row(
+            Modifier.shadow(6.dp, CircleShape, ambientColor = Brand.navy, spotColor = Brand.navy)
+                .background(Color.White.copy(alpha = 0.95f), CircleShape)
+                .padding(horizontal = across.dp, vertical = down.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(label, style = inter(font.sp, 600, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            ChevronGlyph(size = if (large) 16.dp else 14.dp, tint = Brand.navy)
+        }
     }
 }
 

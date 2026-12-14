@@ -12,15 +12,21 @@ import com.netlet.marketplace.net.OkHttpTransport
 import com.netlet.marketplace.net.TrpcClient
 import java.util.Locale
 
-/** Makes the app's one model as the process starts: the network, or the recordings for a demo build. */
+/**
+ * Holds the app's one model: the network, or the recordings for a demo build.
+ *
+ * It is made the first time the screen asks for it (`MainActivity` does, as it is created), never in
+ * `onCreate`: the model starts reading from netlet.net as it is made, and under Robolectric every test
+ * starts the application afresh, so a model made there opened live connections in every test, which
+ * OkHttp keeps for five minutes with the model behind them. The tests make demo models of their own.
+ */
 class NetLetApplication : Application() {
-    lateinit var model: AppModel
-        private set
+    private val made = lazy { makeModel(this, demo = BuildConfig.DEBUG && BuildConfig.DEMO) }
 
-    override fun onCreate() {
-        super.onCreate()
-        model = makeModel(this, demo = BuildConfig.DEBUG && BuildConfig.DEMO)
-    }
+    val model: AppModel by made
+
+    /** Whether the model has been made yet. */
+    internal val modelMade: Boolean get() = made.isInitialized()
 
     companion object {
         fun makeModel(

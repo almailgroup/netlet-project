@@ -18,6 +18,8 @@ import com.netlet.marketplace.model.line
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import com.netlet.marketplace.ui.Tab
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
@@ -124,6 +126,60 @@ class ShopScreensTest {
     @Test fun homeEn() = shoot("01-home", Language.EN, "home", "home.shopByCategory")
 
     @Test fun homeAr() = shoot("01-home", Language.AR, "home", "home.shopByCategory")
+
+    /**
+     * The front door is the website's grid of three tiles, on the owner's
+     * word: a large one at 16:10 (All departments, the shop's story) and a row
+     * of two under it (New arrivals, Deals), each named by its pill, the
+     * Arabic page mirroring it; each opens where the website's does.
+     */
+    private fun homeHero(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "home") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("hero-tile-departments"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        fun tile(tag: String) = compose.onNodeWithTag("hero-tile-$tag").fetchSemanticsNode().boundsInRoot
+        compose.onNode(hasTestTag("hero-tile-departments") and hasText(app.t("category.all"))).assertExists()
+        compose.onNode(hasTestTag("hero-tile-newArrivals") and hasText(app.t("footer.newArrivals"))).assertExists()
+        compose.onNode(hasTestTag("hero-tile-deals") and hasText(app.t("nav.deals"))).assertExists()
+        val large = tile("departments")
+        val newest = tile("newArrivals")
+        val deals = tile("deals")
+        assertEquals("The large tile is not 16:10", 1.6f, large.width / large.height, 0.02f)
+        assertTrue("The small tiles are not under the large one", newest.top >= large.bottom)
+        assertEquals("The small tiles are not one row", newest.top, deals.top, 1f)
+        assertEquals("A small tile is not 16:10", 1.6f, newest.width / newest.height, 0.02f)
+        if (language == Language.AR) {
+            assertTrue("New arrivals is not at the start (the right) in Arabic", newest.left > deals.left)
+        } else {
+            assertTrue("New arrivals is not at the start (the left)", newest.left < deals.left)
+        }
+        compose.onRoot().captureRoboImage("build/shots/198-home-hero-${language.code}.png")
+        if (language != Language.EN) return
+
+        fun press(tag: String) = compose.onNodeWithTag("hero-tile-$tag").performSemanticsAction(SemanticsActions.OnClick)
+        fun home() {
+            compose.onNodeWithContentDescription(app.t(Tab.HOME.label)).performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitUntilAtLeastOneExists(hasTestTag("hero-tile-departments"), timeoutMillis = 10_000)
+        }
+        fun marks(tab: Tab) = compose.onNodeWithContentDescription(app.t(tab.label), useUnmergedTree = true).assertIsSelected()
+
+        press("deals")
+        compose.waitUntilDoesNotExist(hasTestTag("hero-tile-deals"), timeoutMillis = 10_000)
+        marks(Tab.DEALS)
+        home()
+        press("newArrivals")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("browse.allProducts")), timeoutMillis = 10_000)
+        marks(Tab.CATEGORIES)
+        home()
+        press("departments")
+        compose.waitUntilDoesNotExist(hasTestTag("hero-tile-departments"), timeoutMillis = 10_000)
+        marks(Tab.CATEGORIES)
+    }
+
+    @Test fun homeHeroEn() = homeHero(Language.EN)
+
+    @Test fun homeHeroAr() = homeHero(Language.AR)
 
     @Test fun categoriesEn() = shoot("02-categories", Language.EN, "categories", "nav.categories")
 

@@ -144,102 +144,309 @@ struct HomeView: View {
     }
 }
 
-/// The front door: NetLet's pictures the width of the screen (`HomeHero`).
-/// **No words and no buttons, on the owner's word**: "Kuwait's stores, one
-/// cart." and the sentence under it went ("remove the … text with the text
-/// below it"), as the buttons had, which offered again what the departments'
-/// row directly under the band offers. The pictures are the page's heading to
-/// VoiceOver, the shop's name.
+/// The front door, the website's `HomeHero`, on the owner's word ("I want the
+/// banner in the homepage to be the same as the website for iOS and
+/// Android"): NetLet's pictures as a grid of three tiles, each a way into the
+/// shop. It was a band of one picture at a time the width of the screen.
 ///
-/// The pictures are a slideshow, on the owner's word: each stays three
-/// seconds, the next fades in over the last, which stays whole underneath so
-/// the navy never shows through mid-change. Nobody who asked for less motion
-/// sees it move. The band ends in a fade into the page rather than a line —
-/// **a short one, at the picture's very foot, on the owner's word** ("bring
-/// down the fade for the banner; let the banner be visible clearly without
-/// this fade being on it a lot"): the last 36 points, where it was the web's
-/// 96 over a band of 240, two fifths of the picture washed toward the page.
+/// **One large tile and two small ones.** The large one opens All departments
+/// (the Categories tab, as the web's `/categories`) and shows the shop's story
+/// — the street, the van on the road, a parcel at the door — changing by
+/// itself every three seconds; the small ones are New arrivals (a box of
+/// goods) and Deals (a room of opened parcels), each with its own picture, so
+/// every picture NetLet has is on screen at once. Which picture is which tile
+/// is its file's name (`HeroLayout`, the web's `heroLayout`), and the grid's
+/// geometry is the web's at the width it is given (`HeroGrid`): on a phone the
+/// large tile is the column's width at 16:10 with the small ones a row of two
+/// under it, from 640 points 2:1, and from 1024 the small ones stand beside it
+/// at the page's end side.
+///
+/// **Each tile names where it goes**, a white pill at its foot on the start
+/// side with a chevron (`HeroTileName`), and the pictures are for the eye
+/// alone; the shop's name is the page's heading to VoiceOver. The next picture
+/// fades in over the last, which stays whole underneath, and is decoded before
+/// it is shown. Nobody who asked for less motion sees it move.
 struct HomeHero: View {
-    @State private var current = 0
-    @State private var previous: Int?
+    @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var current = 0
+    @State private var previous: Int?
 
     /// How long each picture stays before the next fades in (`SLIDE_MS`).
     static let slideSeconds = 3.0
-    /// How much of the picture's foot melts into the page: enough to end
-    /// without a line, little enough that the picture is seen whole.
-    static let footHeight: CGFloat = 36
-    private let slides = WebAssets.manifest.heroSlides
+    private let layout = HeroLayout(slides: WebAssets.manifest.heroSlides)
 
     var body: some View {
-        if !slides.isEmpty {
-            pictures
-                .overlay(alignment: .bottom) {
-                    Self.foot.frame(height: Self.footHeight).allowsHitTesting(false)
+        if !layout.story.isEmpty {
+            HeroGrid {
+                largeTile
+                ForEach(layout.tiles, id: \.kind) { tile in
+                    smallTile(tile)
                 }
-                .background(Brand.navyFill)
-                .task(id: still) { await run() }
+            }
+            // The page's heading, for VoiceOver alone: the tiles show
+            // pictures and their names.
+            .overlay(alignment: .topLeading) {
+                Text(l.t("home.heading"))
+                    .font(.system(size: 1))
+                    .foregroundStyle(.clear)
+                    .frame(width: 1, height: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .accessibilityElement(children: .contain)
+            .task(id: still) { await run() }
         }
     }
 
-    private var pictures: some View {
-        ZStack {
-            if let previous { slide(previous).zIndex(1) }
-            slide(current)
-                .id(current)
-                .transition(.opacity)
-                .zIndex(2)
+    private var wide: Bool { sizeClass == .regular }
+
+    /// The large tile: the shop's story, changing by itself.
+    private var largeTile: some View {
+        let corner: CGFloat = wide ? 28 : 18
+        return Button {
+            app.openCategories(nil)
+        } label: {
+            ZStack {
+                Brand.deepNavy
+                if let previous { slide(previous).zIndex(1) }
+                slide(current)
+                    .id(current)
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+            .overlay(alignment: .bottomLeading) {
+                HeroTileName(label: l.t(HeroLayout.Kind.departments.label), large: true, wide: wide)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
-        .frame(height: 240)
-        .frame(maxWidth: .infinity)
-        .clipped()
-        // The page's heading: the shop's name, for VoiceOver alone.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(l.t("home.heading"))
-        .accessibilityAddTraits(.isHeader)
+        .buttonStyle(SpringPressStyle(cornerRadius: corner))
+        .accessibilityIdentifier("hero-tile-departments")
+    }
+
+    private func smallTile(_ tile: HeroLayout.Tile) -> some View {
+        let corner: CGFloat = wide ? 22 : 14
+        return Button {
+            switch tile.kind {
+            case .newArrivals: app.push(.newest)
+            case .deals: app.select(.deals)
+            case .departments: app.openCategories(nil)
+            }
+        } label: {
+            ZStack {
+                Brand.deepNavy
+                HeroPicture(image: WebAssets.image(tile.slide), focus: HeroLayout.focus(of: tile.slide))
+            }
+            .overlay(alignment: .bottomLeading) {
+                HeroTileName(label: l.t(tile.kind.label), large: false, wide: wide)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+        }
+        .buttonStyle(SpringPressStyle(cornerRadius: corner))
+        .accessibilityIdentifier("hero-tile-\(tile.kind.rawValue)")
     }
 
     private func slide(_ index: Int) -> some View {
-        Color.clear
-            .overlay {
-                BundledImage(image: WebAssets.image(slides[index % slides.count]), contentMode: .fill)
-            }
-            .clipped()
+        let name = layout.story[index % layout.story.count]
+        return HeroPicture(image: WebAssets.image(name), focus: HeroLayout.focus(of: name))
     }
 
-    /// Changes the picture every three seconds while the band is on screen.
+    /// Changes the large tile's picture every three seconds while it is on screen.
     private func run() async {
-        guard slides.count > 1, !still else { return }
+        guard layout.story.count > 1, !still else { return }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(Self.slideSeconds))
             guard !Task.isCancelled else { return }
-            let next = (current + 1) % slides.count
+            let next = (current + 1) % layout.story.count
             // Decoded before it is shown, and off the main thread: its fade
             // has a picture to fade, and nothing on the page waits for it.
-            await WebAssets.prepare(slides[next])
+            await WebAssets.prepare(layout.story[next])
             guard !Task.isCancelled else { return }
             previous = current
             ScrollTrace.note("slide \(next)")
             withAnimation(.easeInOut(duration: 1)) { current = next }
         }
     }
+}
 
-    /// `.hero-foot`: the pictures into the page's own ground, eased.
-    static let foot = LinearGradient(
-        stops: easedStops(color: Brand.ground, reach: 1, fromBottom: true),
-        startPoint: .bottom,
-        endPoint: .top
-    )
+/// Which picture is which tile — the web's `heroLayout`, by the file's name:
+/// the small tiles take the pictures named for them (`TILE_FILES`), or the
+/// last one not yet used, never the street; the story keeps the rest in the
+/// slideshow's order. With fewer than three pictures there are no small tiles.
+struct HeroLayout: Equatable {
+    enum Kind: String, Equatable {
+        case departments, newArrivals, deals
 
-    /// A smoothstep fade as a stop every tenth: a straight gradient starts at
-    /// a visible line and spends its middle in one flat grey.
-    nonisolated static func easedStops(color: Color, reach: Double, fromBottom: Bool) -> [Gradient.Stop] {
-        (0...10).map { step in
-            let t = Double(step) / 10
-            let eased = 1 - (t * t * (3 - 2 * t))
-            return Gradient.Stop(color: color.opacity(eased), location: t * reach)
+        /// What the tile is called, the web's `TILE_LINKS`.
+        var label: String {
+            switch self {
+            case .departments: return "category.all"
+            case .newArrivals: return "footer.newArrivals"
+            case .deals: return "nav.deals"
+            }
         }
+    }
+
+    struct Tile: Equatable {
+        let kind: Kind
+        let slide: String
+    }
+
+    /// The pictures that stand in the small tiles, by the web's file name.
+    static let tileFiles: [(Kind, String)] = [(.newArrivals, "03-one-cart"), (.deals, "04-unboxing")]
+
+    let story: [String]
+    let tiles: [Tile]
+
+    init(slides: [String]) {
+        guard slides.count >= 3 else {
+            story = slides
+            tiles = []
+            return
+        }
+        var used = Set<String>()
+        var tiles: [Tile] = []
+        for (kind, file) in Self.tileFiles {
+            let named = slides.first { Self.stem($0) == file && !used.contains($0) }
+            let fallback = slides.reversed().first { !used.contains($0) && $0 != slides[0] }
+            if let chosen = named ?? fallback {
+                used.insert(chosen)
+                tiles.append(Tile(kind: kind, slide: chosen))
+            }
+        }
+        self.tiles = tiles
+        story = slides.filter { !used.contains($0) }
+    }
+
+    /// A bundled picture's web name: `hero-03-one-cart.webp` is `03-one-cart`.
+    static func stem(_ file: String) -> String {
+        var name = file
+        if let dot = name.lastIndex(of: ".") { name = String(name[..<dot]) }
+        if name.hasPrefix("hero-") { name = String(name.dropFirst(5)) }
+        return name
+    }
+
+    /// Where a picture's subject sits (`Slide.focus`): the street's towers to
+    /// the road under the van, `50% 34%`; the rest from their middle.
+    static func focus(of file: String) -> UnitPoint {
+        stem(file) == "street" ? UnitPoint(x: 0.5, y: 0.34) : .center
+    }
+}
+
+/// The grid's geometry, the web's `.hero-grid` at the width it is given: the
+/// container's gutter (16, 24 from 640, 32 from 1024 under a 1440 page), the
+/// room above and below, the gap between tiles and each tile's shape. Its
+/// first subview is the large tile, the rest the small ones. Placed from the
+/// start side, so the Arabic page mirrors it, as the web's grid does.
+struct HeroGrid: Layout {
+    /// The tiles' frames at this width, and the grid's height with its room.
+    nonisolated static func frames(width: CGFloat, count: Int) -> (frames: [CGRect], height: CGFloat) {
+        guard count > 0, width.isFinite, width > 0 else { return ([], 0) }
+        let small = count > 1
+        if width >= 1024 {
+            let gutter: CGFloat = 32, top: CGFloat = 24, bottom: CGFloat = 20, gap: CGFloat = 16
+            let inner = min(width - gutter * 2, 1440 - gutter * 2)
+            let start = (width - inner) / 2
+            guard small else {
+                let height = inner / 1.9
+                return ([CGRect(x: start, y: top, width: inner, height: height)], top + height + bottom)
+            }
+            let column = (inner - gap * 2) / 3
+            let largeWidth = column * 2 + gap
+            let largeHeight = largeWidth / 1.9
+            let smallHeight = (largeHeight - gap) / 2
+            var frames = [CGRect(x: start, y: top, width: largeWidth, height: largeHeight)]
+            for row in 0..<(count - 1) {
+                frames.append(CGRect(x: start + largeWidth + gap, y: top + CGFloat(row) * (smallHeight + gap), width: column, height: smallHeight))
+            }
+            return (frames, top + largeHeight + bottom)
+        }
+        let roomy = width >= 640
+        let gutter: CGFloat = roomy ? 24 : 16
+        let top: CGFloat = roomy ? 20 : 12
+        let bottom: CGFloat = roomy ? 16 : 12
+        let gap: CGFloat = roomy ? 12 : 10
+        let inner = width - gutter * 2
+        let largeHeight = inner / (roomy ? 2 : 1.6)
+        var frames = [CGRect(x: gutter, y: top, width: inner, height: largeHeight)]
+        guard small else { return (frames, top + largeHeight + bottom) }
+        let across = CGFloat(count - 1)
+        let smallWidth = (inner - gap * (across - 1)) / across
+        let smallHeight = smallWidth / 1.6
+        for index in 0..<(count - 1) {
+            frames.append(CGRect(x: gutter + CGFloat(index) * (smallWidth + gap), y: top + largeHeight + gap, width: smallWidth, height: smallHeight))
+        }
+        return (frames, top + largeHeight + gap + smallHeight + bottom)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 390
+        return CGSize(width: width, height: Self.frames(width: width, count: subviews.count).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let frames = Self.frames(width: bounds.width, count: subviews.count).frames
+        for (subview, frame) in zip(subviews, frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+}
+
+/// A tile's picture, filling it the way the web's `object-cover` does, with
+/// its subject at `focus` (`object-position`). Drawn left to right whatever
+/// the page's direction: a picture has none.
+private struct HeroPicture: View {
+    let image: UIImage?
+    var focus: UnitPoint = .center
+
+    var body: some View {
+        GeometryReader { proxy in
+            if let image, image.size.width > 0, image.size.height > 0 {
+                let scale = max(proxy.size.width / image.size.width, proxy.size.height / image.size.height)
+                let drawn = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+                Image(uiImage: image)
+                    .resizable()
+                    .frame(width: drawn.width, height: drawn.height)
+                    .offset(x: (proxy.size.width - drawn.width) * focus.x, y: (proxy.size.height - drawn.height) * focus.y)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+/// A tile's name, a white pill at its foot on the page's start side with the
+/// chevron after it saying it opens — the web's `TileName`. Navy on white, so
+/// it reads over any picture, the dark street and the bright room alike.
+private struct HeroTileName: View {
+    let label: String
+    let large: Bool
+    let wide: Bool
+
+    var body: some View {
+        let size: CGFloat = large ? (wide ? 16 : 14) : (wide ? 15 : 12)
+        HStack(spacing: 4) {
+            Text(label)
+                .font(.inter(size, .semibold))
+                .lineLimit(1)
+            Image(systemName: "chevron.forward")
+                .font(.system(size: large ? 13 : 11, weight: .bold))
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(Brand.deepNavy)
+        .padding(.horizontal, large ? (wide ? 16 : 14) : (wide ? 12 : 10))
+        .padding(.vertical, large ? (wide ? 10 : 8) : (wide ? 8 : 6))
+        .background(
+            Capsule()
+                .fill(Color.white.opacity(0.95))
+                .shadow(color: Brand.deepNavy.opacity(0.3), radius: 6, y: 4)
+        )
+        .padding(large ? (wide ? 20 : 8) : (wide ? 16 : 8))
     }
 }
 

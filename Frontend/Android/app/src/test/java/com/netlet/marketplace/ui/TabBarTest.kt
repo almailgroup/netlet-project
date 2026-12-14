@@ -1,5 +1,9 @@
 package com.netlet.marketplace.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
 import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotSelected
@@ -54,4 +58,21 @@ class TabBarTest {
     @Test fun aDepartmentMarksCategories() = assertOnly(open("department/electronics", "category.electronics"), Tab.CATEGORIES)
 
     @Test fun theCartMarksTheCart() = assertOnly(open("cart", "cart.empty"), Tab.CART)
+
+    /**
+     * Home leaves a page opened from the home page, on a fresh launch too.
+     * Restoring Home put back the very page being left: popping up to the
+     * start destination with its state saved files that page under Home when
+     * nothing is filed there yet, so the Home tab did nothing until another
+     * tab had been pressed first.
+     */
+    @Test fun homeLeavesAPageOpenedFromTheHomePage() {
+        val app = open("home", "home.shopByCategory")
+        compose.onNodeWithTag("hero-tile-newArrivals").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("browse.allProducts")), timeoutMillis = 10_000)
+        compose.onNodeWithContentDescription(app.t(Tab.HOME.label)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("hero-tile-newArrivals"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        assertOnly(app, Tab.HOME)
+    }
 }

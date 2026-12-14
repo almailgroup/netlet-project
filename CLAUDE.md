@@ -13411,15 +13411,44 @@ the eighth sighting of the home page's stand-still pointed at (see "A drag
 that moves nothing"): nothing on the page is estimated and then measured
 down its length any more.
 
-**The app's banner keeps its fade to its very foot, on the owner's word**
-(a picture of the home page: "bring down the fade for the banner; let the
-banner be visible clearly without this fade being on it a lot"): the last 36
-points of the picture melt into the page (`HomeHero.footHeight`), eased as
-before, so the band still ends without a line. It was the web's phone 96 over
-a band 240 points tall, which washed two fifths of every picture — the van's
-wheels and the road under it — toward the page's ground. The website has no
-fade at all now: its front door is a grid of pictures (see "It is a grid of
-three pictures"), and the app's band is as it was.
+**The apps' front door is the website's grid of three tiles, on the
+owner's word** ("I want the banner in the homepage to be the same as the
+website for iOS and Android"; `HomeHero` in `HomeView.swift`, and in
+Android's `HomeScreen.kt`). It was a band of one picture at a time the width
+of the screen, fading into the page at its foot (`HomeHero.footHeight`,
+gone). Now, as the web's (see "It is a grid of three pictures"): a large
+tile opening All departments (the Categories tab) with the shop's story
+changing every three seconds, the next picture fading in over the last,
+which stays whole underneath; and New arrivals (the newest products) and
+Deals (the Deals tab), each with its own picture. **Which picture is which
+tile is its file's name** (`HeroLayout`, the web's `heroLayout` on its own
+cases: the small tiles take `03-one-cart` and `04-unboxing`, or the last
+picture not used, never the street; the street framed at `50% 34%`), and
+**the geometry is the web's at the width the grid is given** (`HeroGrid`,
+a custom `Layout` on the iPhone and placed frames on Android): the page's 16
+each side, the large tile at 16:10 rounded 18, the small ones a row of two
+under it at 16:10 rounded 14, 10 between — 358 × 224 and 174 × 109 on a 390
+phone, measured equal to the website's; 2:1 from 640, and from 1024 the
+small ones beside the large one at 19:10. Each tile names where it goes in
+the web's white pill at its foot on the start side with a chevron, and the
+pictures are for the eye alone, the shop's name the page's heading to
+VoiceOver and TalkBack; the Arabic page mirrors the grid. Still under Reduce
+Motion and with Android's animations off. **Android decodes a tile's
+picture only as large as the tile needs** (`assetBitmap` with a box,
+`coverSample`: the largest power-of-two step down that still covers it — a
+small tile on a phone holds a 1600-pixel picture at 800): the first full
+test run ran out of memory with three whole pictures held for every home
+page drawn, where the band had held one. `HomeHeroTests` and Android's
+`HomeHeroTest` hold the rule and the frames; `HomeHeroUITests` and the
+screen tests (`198-home-hero`) check the shape in both languages and that
+each tile opens where the website's does. **The Android test found an
+existing bug: on a fresh launch the Home tab could not leave a page opened
+from the home page** (a product, a "View all", now a tile). `Go.tab`
+popped up to the start destination with its state saved, and with nothing
+yet filed under Home, Navigation filed the page being left under Home
+itself, so restoring Home put that page straight back. Home never restores
+now (`restoreState = tab != Tab.HOME`); `TabBarTest`'s
+`homeLeavesAPageOpenedFromTheHomePage` failed on the old code.
 
 **In the app the stores' and the brands' lists are rounded squares, on the
 owner's word** (a picture of the app's Categories: "for the subcategories,
@@ -15128,7 +15157,7 @@ from memory with an `id` the server never sends, which had left search
 answering nothing.
 
 **Phase one is the shop**: the home page (the logo row, the search row, the
-front door's pictures changing every three seconds, the departments as a
+front door's grid of three tiles as the website's, the departments as a
 row, then Mega deals on a navy band, Deals, Trending, Bestsellers ranked and
 New arrivals, each a sideways row with department tabs — `Shelves`, the
 `shelvesFor` rule in Kotlin), Categories (the departments as a grid of
@@ -17277,6 +17306,26 @@ itself, Robolectric downloaded it from Maven Central on every CI run,
 outside Gradle's cache and with no retry, and one network fault failed all
 55 of its tests at once (run 48286579258). A Robolectric upgrade names
 another build of it; its first test run says which file it looked for.
+
+**The application makes its model only when the screen asks for it**
+(`NetLetApplication.model`, a `lazy`; `MainActivity` asks as it is created).
+It made it in `onCreate`, and the model starts reading from netlet.net as it is
+made — the shop's switches, whether NetLet AI answers, whether a photo can be
+read. Robolectric starts the application afresh for every test, so every test
+opened live connections to the real site, and OkHttp keeps an idle connection
+for five minutes with its client, the phone's trusted certificates and the
+whole model behind it: the suite's live memory grew test by test, and with
+the 512 MB the test JVM is given it ran out about one run in two
+(`DeviceSettingsTest`, "Java heap space"). Found with the JDK's own tools,
+not by reading: `jcmd <pid> GC.class_histogram` every 30 seconds showed a
+quarter of a million parsed certificate pieces live and growing, and a flight
+recording (`JFR.start settings=profile path-to-gc-roots=true`, then
+`jfr print --events OldObjectSample`) showed them held by threads named
+"OkHttp netlet.net". `NetLetApplicationTest` fails if the application makes
+its model before anything asks, and the full run went from five to eight
+minutes to about three, no longer waiting on the site. **A test never
+reaches the real site**: the
+screen tests make demo models of their own (`makeModel(demo = true)`).
 
 **The screen tests' effects run on a queued test dispatcher**
 (`createComposeRule(effectContext = StandardTestDispatcher())`): the default

@@ -2281,6 +2281,26 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 303 — The apps' home page banner is the website's grid
+
+- **On the iPhone and Android, the home page now opens on the website's
+  three picture tiles**, on the owner's word: a large one showing the shop's
+  story (changing every three seconds) that opens All departments, and New
+  arrivals and Deals under it, each with its own picture and its name in a
+  white pill. It was one picture at a time, the width of the screen.
+- Same pictures, same sizes and rounded corners as the website at every
+  width (measured equal on a 390 phone), mirrored on the Arabic page.
+- **Fixed on Android**: on a fresh launch, the Home tab did nothing on a page
+  opened from the home page (a product, a "View all", a tile) — it put the
+  same page straight back. Home now always goes home; a test holds it.
+- Tests in both languages on both apps; the iPhone's are seen first on the
+  Mac build.
+- **Fixed in Android's tests**: every test quietly started a real copy of the
+  app that connected to the live netlet.net, and those connections kept
+  memory alive for minutes, so the test run ran out of memory about one time
+  in two. The app now starts its connections only when its screen opens, and
+  a test holds that.
+
 ### 302 — Android: sets and "bought together" on the product page
 
 - **Android's product page now offers the sets a product is part of**, as

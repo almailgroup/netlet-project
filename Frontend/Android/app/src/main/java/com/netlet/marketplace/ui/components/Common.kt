@@ -55,6 +55,38 @@ fun assetBitmap(name: String?): ImageBitmap? {
     }
 }
 
+/**
+ * A bundled picture decoded no larger than a box of [widthPx] by [heightPx]
+ * needs to cover it: a power-of-two step down from the file, never below the
+ * box, so a small tile never holds a whole 1600-pixel picture. The front
+ * door's tiles, three pictures at once where the band held one.
+ */
+@Composable
+fun assetBitmap(name: String?, widthPx: Int, heightPx: Int): ImageBitmap? {
+    val context = LocalContext.current
+    return remember(name, widthPx, heightPx) {
+        name?.let {
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.assets.open(it).use { stream -> BitmapFactory.decodeStream(stream, null, bounds) }
+                val options = BitmapFactory.Options().apply { inSampleSize = coverSample(bounds.outWidth, bounds.outHeight, widthPx, heightPx) }
+                context.assets.open(it).use { stream -> BitmapFactory.decodeStream(stream, null, options)?.asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+}
+
+/** The largest power-of-two step down that still covers a box of [width] by [height]. */
+fun coverSample(fileWidth: Int, fileHeight: Int, width: Int, height: Int): Int {
+    if (fileWidth <= 0 || fileHeight <= 0 || width <= 0 || height <= 0) return 1
+    // The file drawn to cover the box is `scale` of its size; a step of
+    // `sample` keeps `1 / sample` of it, which must not fall below that.
+    val scale = maxOf(width.toFloat() / fileWidth, height.toFloat() / fileHeight)
+    var sample = 1
+    while (sample * 2 * scale <= 1f) sample *= 2
+    return sample
+}
+
 /** A photograph from NetLet or a seller, fitted whole on white; a path is NetLet's own `/media`. */
 @Composable
 fun RemotePhoto(url: String?, description: String?, modifier: Modifier = Modifier, fill: Boolean = false) {

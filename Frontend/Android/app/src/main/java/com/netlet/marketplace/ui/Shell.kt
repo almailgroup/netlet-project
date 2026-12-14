@@ -89,10 +89,18 @@ class Go(private val nav: NavHostController) {
     fun occasion(slug: String) = nav.navigate("occasion/${enc(slug)}")
     fun stores() = nav.navigate("stores")
     fun store(slug: String) = nav.navigate("store/${enc(slug)}")
+    /**
+     * A tab's press: the tab, with the pages it had when it was left. **Home
+     * never restores**: it is the start destination, and popping up to it with
+     * `saveState` files what was above it under Home itself when nothing has
+     * been filed there yet, so restoring Home put back the very page being
+     * left — on a fresh launch a product or "View all" opened from the home
+     * page could not be left by the Home tab.
+     */
     fun tab(tab: Tab) = nav.navigate(tab.route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
-        restoreState = true
+        restoreState = tab != Tab.HOME
     }
     fun orders() = nav.navigate("orders")
     fun order(reference: String, replaceCheckout: Boolean = false) = nav.navigate("order/${enc(reference)}") {
