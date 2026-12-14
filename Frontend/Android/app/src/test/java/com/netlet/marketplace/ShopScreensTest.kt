@@ -2972,6 +2972,73 @@ class ShopScreensTest {
 
     @Test fun wishlistItemsAr() = wishlistItems(Language.AR)
 
+    /** Swipes the page up until a node with this tag is composed: a lazy list composes only what is near the screen. */
+    private fun swipeUntilTagComposed(tag: String) {
+        repeat(25) {
+            if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()) return
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.35f) }
+            compose.waitForIdle()
+        }
+    }
+
+    /**
+     * An arrived parcel a delivery company carried: rated on its three parts
+     * (Save with a part missing says so), then reported for damage, each
+     * problem said under its box with Send and the report filed once fixed.
+     */
+    private fun parcelCare(language: Language) {
+        val app = model(language, variant = "carried")
+        val key = "v35|dorder"
+        val press = androidx.compose.ui.semantics.SemanticsActions.OnClick
+        compose.setContent { NetLetApp(app, "order/NL-20261208-4V8PC") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.subtotal")), timeoutMillis = 20_000)
+        swipeUntilTagComposed("rate-save-$key")
+        swipeUntilNearTop(hasTestTag("parcel-care"))
+        compose.onNodeWithTag("rate-save-$key").performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasTestTag("rate-problem"), timeoutMillis = 5_000)
+        for ((part, star) in listOf("speed" to 5, "condition" to 4, "conduct" to 5)) compose.onNodeWithTag("rate-$part-$star").performSemanticsAction(press)
+        assertTrue("the problem goes with the fix", compose.onAllNodesWithTag("rate-problem").fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithText(app.t("delivery.overall"))[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/207-parcel-rate-${language.code}.png")
+        compose.onNodeWithTag("rate-save-$key").performSemanticsAction(press)
+        compose.waitUntil(10_000) { app.toastText == app.t("delivery.saved", "days" to app.reference.rules.orders.ratingWindowDays) }
+        // The damage report: its one item chosen to start with; Send says what is missing.
+        swipeUntilTagComposed("claim-report-$key")
+        compose.onNodeWithTag("claim-report-$key").performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasTestTag("claim-send-$key"), timeoutMillis = 5_000)
+        swipeUntilTagComposed("claim-send-$key")
+        compose.onNodeWithTag("claim-send-$key").performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("claims.needsDescription")), timeoutMillis = 5_000)
+        val form = hasAnyAncestor(hasTestTag("claim-form-$key"))
+        compose.onAllNodes(hasSetTextAction() and form)[1].performTextInput("The box was crushed and the glass cracked.")
+        compose.onAllNodes(hasSetTextAction() and form)[2].performTextInput("http://photos.example/box.jpg")
+        compose.onNodeWithTag("claim-send-$key").performSemanticsAction(press)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("claims.badEvidence")), timeoutMillis = 5_000)
+        assertTrue("the description's problem went with its fix", compose.onAllNodesWithText(app.t("claims.needsDescription")).fetchSemanticsNodes().isEmpty())
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/208-parcel-claim-${language.code}.png")
+        compose.onAllNodes(hasSetTextAction() and form)[2].performTextReplacement("https://photos.example/box.jpg")
+        compose.onNodeWithTag("claim-send-$key").performSemanticsAction(press)
+        compose.waitUntil(10_000) { app.toastText == app.t("claims.filed", "days" to app.reference.rules.orders.claimWindowDays) }
+    }
+
+    @Test fun parcelCareEn() = parcelCare(Language.EN)
+
+    @Test fun parcelCareAr() = parcelCare(Language.AR)
+
+    /** A parcel already rated and reported: its report under review, its rating open to change until its day. */
+    @Test fun parcelCared() {
+        val app = model(Language.EN, variant = "cared")
+        compose.setContent { NetLetApp(app, "order/NL-20261208-4V8PC") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.subtotal")), timeoutMillis = 20_000)
+        swipeUntilTagComposed("claim-state")
+        compose.onNode(hasText(app.t("claims.statusOpen"))).assertExists()
+        assertTrue("an open report is not offered again", compose.onAllNodesWithTag("claim-report-v35|dorder").fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithText(app.t("delivery.openUntil", "date" to com.netlet.marketplace.ui.account.shopDate("2027-01-08T07:34:10.140Z", app.language)))[0].assertExists()
+    }
+
     /** Every brand on the shelf, counted; a press opens everything of that brand and nothing of another. */
     private fun brandsPage(language: Language) {
         val app = model(language, variant = "brands")

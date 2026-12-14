@@ -150,6 +150,11 @@ data class AiRules(
 @Serializable
 data class OrderWindows(
     val claimWindowDays: Int = 7,
+    /** A delivery is rated within this many days of arriving, with a comment of at most this many characters (`deliveryRatings.ts`). */
+    val ratingWindowDays: Int = 30,
+    val maxDeliveryComment: Int = 500,
+    /** What happened, in a damage report, at most this long (`MAX_CLAIM_DESCRIPTION`). */
+    val maxClaimDescription: Int = 2000,
     /** My orders' filter page: the statuses, the dates and the lists, in their order (`orderFilters.ts`). */
     val filterStatuses: List<String> = listOf("received", "preparing", "onTheWay", "delivered", "cancelled"),
     val filterDates: List<String> = listOf("30", "90"),

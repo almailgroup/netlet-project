@@ -231,6 +231,8 @@ data class OrderDetail(
     val returns: List<OrderReturnRef> = emptyList(),
     /** The return window the shop runs by, in days (an administrator's setting). */
     val windowDays: Int = 14,
+    /** Each seller's goods to each door, with its delivery rating and damage report (`parcelsForShopper`). */
+    val parcels: List<CaredParcel> = emptyList(),
 ) {
     /** The items that may still change. */
     val changeableLines: List<OrderLine> get() = lines.filter { it.changeable == true }

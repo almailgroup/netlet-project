@@ -241,6 +241,12 @@ object AfterSalesApi {
         }
 
     val cancel = Procedure.mutation("orders.cancel", Reference.serializer(), JsonElement.serializer())
+    /** A delivery rated on its three parts, with a comment or none (left out, the server keeps none). */
+    @Serializable data class RateParcel(val reference: String, val parcelKey: String, val speed: Int, val condition: Int, val conduct: Int, val comment: String? = null)
+    val rateDelivery = Procedure.mutation("orders.rateDelivery", RateParcel.serializer(), JsonElement.serializer())
+    /** Damage in transit reported on some of a parcel's items, at most what they were sold for. */
+    @Serializable data class FileClaim(val reference: String, val lineIds: List<Int>, val amount: String, val description: String, val evidenceUrl: String? = null)
+    val claimDamage = Procedure.mutation("orders.claimDamage", FileClaim.serializer(), JsonElement.serializer())
     val requestReturn = Procedure.mutation("orders.requestReturn", AskReturn.serializer(), com.netlet.marketplace.model.RequestedReturn.serializer())
     @Serializable data class MoveAddress(val reference: String, val addressId: Int)
     val changeAddress = Procedure.mutation("orders.changeAddress", MoveAddress.serializer(), com.netlet.marketplace.model.AddressMoved.serializer())

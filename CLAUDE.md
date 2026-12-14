@@ -16400,6 +16400,30 @@ answer, when it was filed, that a replacement or refund now travels as a
 return, and Withdraw while nobody has answered (the iPhone's: no question,
 since it takes nothing the shopper keeps).
 
+**An arrived parcel is rated and reported for damage from Android's order
+too** (`ui/account/ParcelCare.kt`, the iPhone's `ParcelCareSection`;
+`CaredParcel` and `ParcelCare` in `model/ParcelCare.kt`, `orders.get`'s
+`parcels`): under the warranty claims, each parcel that arrived or has a
+claim — which store and door, when it arrived — is rated on its three parts,
+speed, the package's condition and the courier's conduct (`ParcelCare.PARTS`,
+five pressable stars each, a radio group), with the overall they average to
+(`overall`, `overallOf` half up) and a comment held to
+`maxDeliveryComment`; Save with a part missing says "Give each of the three a
+star rating" under them, and a rating given opens with its parts and the day
+it can be changed until. Once the window has closed, or ratings are off, it is
+read only. **Report damage** is offered only where a delivery company carried
+it (`claimRefusal` null): which items (the one item chosen to start with),
+how much — at most what they were sold for, blank claiming all of it
+(`ClaimWords.award`, `amountRefusal`'s rule, Arabic-Indic digits read as
+digits) — what happened, and a link to a photo (`evidenceProblem`, https
+only), each problem said under its box with Send (`claimProblems`). A
+parcel's report then says where it stands (under review, accepted with what
+was awarded, declined with NetLet's note), and a refusal such as "delivered
+by the seller" is said as the reason with its window's days. The rating and
+claim windows and lengths are `rules.json`'s `orders`. Recorded off a local
+server over a carried order, the rating and claim taken off after
+(`.scratch/android-parcelcare-record.mjs`).
+
 **A store's own warnings are on Android's portal front page**
 (`PortalHome`, the iPhone's `StoreWarningsCard(manage: false)`): read with
 the rest of the page (`warnings.list` with no store, which is the asker's

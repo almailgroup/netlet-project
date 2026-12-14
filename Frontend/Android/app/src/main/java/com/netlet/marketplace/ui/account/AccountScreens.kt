@@ -628,6 +628,8 @@ fun OrderScreen(go: Go, reference: String) {
                         }
                     }
                     WarrantyClaimsList(detail) { scope.launch { load() } }
+                    // Each parcel that arrived, rated and reported for damage (the iPhone's `ParcelCareSection`).
+                    ParcelCareSection(reference, detail) { scope.launch { load() } }
                     if (detail.documents.isNotEmpty()) OrderDocumentsList(detail.documents) { go.invoice(it) }
                     // Following the driver while a parcel is on the road (the iPhone's `TrackingPanel`).
                     if (detail.lines.any { it.fulfilment == "shipped" }) TrackingPanel(reference)

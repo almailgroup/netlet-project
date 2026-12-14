@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 308 — Android: rate a delivery and report damage
+
+- **Each parcel that arrived can be rated** on Android's order page, as on
+  the iPhone and the website: speed, the package's condition and the
+  courier's conduct, with the overall they average to and a comment. A
+  rating can be changed until its window closes.
+- **Damage in transit can be reported** where a delivery company carried the
+  parcel: which items, how much (at most what they were sold for), what
+  happened and a link to a photo. Each problem is said under its box when
+  Send is pressed. The report then shows whether it is under review,
+  accepted (with the amount) or declined.
+- Tests: the overall's rounding, each claim problem, a blank amount claiming
+  the items' value, Arabic digits, three recorded orders (carried, reported,
+  delivered by the seller), and the whole flow in both languages.
+
 ### 307 — Android: make, share and fill wishlists
 
 - **Saved items' Wishlists tab is two tiles, Public and Private**, as on the
