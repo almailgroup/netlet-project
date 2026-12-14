@@ -3194,6 +3194,64 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("cart.recoveryNote", "hours" to 30)).assertCountEquals(1)
     }
 
+    /**
+     * "See it on you" beside the size guide, where the server offers it: the
+     * sheet says where the photo goes, a photo is chosen, and the drawn picture
+     * comes back beside it (recorded off the local server with a stand-in model).
+     */
+    @Test fun tryOnEn() = tryOn(Language.EN)
+
+    @Test fun tryOnAr() = tryOn(Language.AR)
+
+    private fun tryOn(language: Language) {
+        val app = model(language, variant = "tryon")
+        val photo = java.io.ByteArrayOutputStream().also {
+            android.graphics.Bitmap.createBitmap(600, 800, android.graphics.Bitmap.Config.ARGB_8888)
+                .apply { eraseColor(android.graphics.Color.rgb(200, 170, 150)) }
+                .compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it)
+        }.toByteArray()
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.netlet.marketplace.ui.product.LocalTryOnPick provides { photo }) {
+                NetLetApp(app, "product/wireless-earbuds")
+            }
+        }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.quantity")), timeoutMillis = 20_000)
+        swipeUntilTagComposed("try-on-open")
+        compose.onNodeWithTag("try-on-open").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("try-on-sheet"), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tryOn.privacy")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("tryOn.choose"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tryOn.go")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("tryOn.another")).assertCountEquals(1)
+        compose.onAllNodesWithText(app.t("tryOn.go"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("try-on-result"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("tryOn.madeByAi")).assertCountEquals(1)
+        // Tried once, the button to try again goes until another photo is chosen.
+        compose.onAllNodesWithText(app.t("tryOn.go")).assertCountEquals(0)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/210-try-on-${language.code}.png")
+    }
+
+    /** Somebody signed out is asked to sign in first, every try being counted per account. */
+    @Test fun tryOnAsksAGuestToSignIn() {
+        val app = model(Language.EN, variant = "tryonguest")
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.quantity")), timeoutMillis = 20_000)
+        swipeUntilTagComposed("try-on-open")
+        compose.onNodeWithTag("try-on-open").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tryOn.signIn")), timeoutMillis = 10_000)
+        compose.onAllNodesWithText(app.t("tryOn.choose")).assertCountEquals(0)
+    }
+
+    /** A product the server does not offer for trying on has no link. */
+    @Test fun noTryOnWhereNotOffered() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.quantity")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("try-on-open").assertCountEquals(0)
+    }
+
     /** A short bag is not pushed down by a field with nothing to search. */
     @Test fun aShortCartHasNoSearchField() {
         val app = model(Language.EN, withBag = true, variant = "full")

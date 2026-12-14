@@ -2281,6 +2281,18 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 311 — Android: see it on you
+
+- **"See it on you" is on Android's product page**, as on the iPhone and the
+  website: beside the size guide, only where NetLet offers it (the try-on
+  switch, which starts off, and the Style department). The sheet says where
+  the photo goes before one is chosen, asks a guest to sign in, and shows the
+  photo and the picture NetLet AI draws side by side. Nothing is kept.
+- Tests: the whole try in both languages (picture 210), a guest asked to sign
+  in, and no link where it is not offered. The answers were recorded off the
+  local server with a stand-in model, since Google cannot be reached from
+  here.
+
 ### 310 — Android: the cart says when a bag was forgotten
 
 - **A bag left for more than a day says so on Android's cart**, as on the

@@ -16706,6 +16706,23 @@ not call forgotten. The recording (`demo.commerce.cart.get.forgotten.json`)
 was made off the local server with a guest's bag set back 30 hours and then
 deleted (`.scratch/android-recovery-record.mjs`).
 
+**"See it on you" is on Android's product page too** (`ui/product/TryOn.kt`,
+the iPhone's `TryOnButton` and `TryOnSheet`; `tryOn.offered`, `tryOn.make`):
+a link beside the size guide, drawn only where the server offers it (the
+`tryOn` switch, which starts off, and the Style department), opening a sheet
+that says where the photo goes before one is chosen. A guest is asked to sign
+in, every try being counted per account; signed in, a photo from the phone's
+own picker is shown, shrunk to photo search's size on the phone
+(`PhotoPrep.searchDataUrl`) and sent only on "Try it on", and the drawn
+picture comes back beside it under "Drawn by AI", kept nowhere; a refusal is
+said in the server's words. The screen tests hand over a photo
+(`LocalTryOnPick`), no picker running on the JVM. **Its recordings were made
+off the local server with a stand-in model** (`.scratch/standin-gateway.mjs`,
+which answers the gateway's server route with the product's own photo, and
+`.scratch/android-tryon-record.mjs`, the switch put back after), since no
+model can be reached from this sandbox. Not yet tried against Google's image
+model from Android.
+
 **An opened order's receipt is the iPhone's** (`ui/account/OrderReceiptPdf.kt`,
 the iPhone's `ReceiptWords` and `ReceiptPage`; `ReceiptRules` and
 `OrderProgressRule` in `model/Receipt.kt`, `orderReceipt.ts` and

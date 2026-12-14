@@ -207,6 +207,8 @@ private fun ProductBody(go: Go, product: Product) {
                     (named.firstOrNull { it.availableForSale } ?: named.firstOrNull())?.let { variant = it; quantity = 1 }
                 }
             }
+            // Seeing it on you, beside the size guide: drawn only where the server offers it.
+            TryOnLink(product)
             if (chosen?.availableForSale == true) {
                 // Warranty and installation sit with the quantity and the button: they are about this purchase.
                 AddonPicker(product.addons, extras) { extras = it }
