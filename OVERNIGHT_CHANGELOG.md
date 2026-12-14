@@ -2281,6 +2281,18 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 304 — Android: sponsored products, paid banners and Picked for you
+
+- **Android's home page now has what the iPhone's has under the
+  departments**: the products stores paid to show ("From our sellers", each
+  card marked Sponsored with the store), the stores' paid banners as a
+  carousel you swipe or step through with arrows, "Deals picked for you" and
+  "Picked for you" (only once the shop has learnt something about the
+  shopper, saying what in the shopper's language), and the newest guides.
+- A department's own page leads with its paid products, and Saved shows
+  "Picked for you" under the hearts.
+- Tested in English and Arabic on answers recorded from a real server.
+
 ### 303 — The apps' home page banner is the website's grid
 
 - **On the iPhone and Android, the home page now opens on the website's

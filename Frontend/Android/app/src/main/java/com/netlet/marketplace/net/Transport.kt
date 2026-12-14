@@ -157,6 +157,12 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
             input.contains("condition%22%3A%22refurbished") -> read("demo.$procedure.refurbished.json")
             // The review queue asks the products list for what waits on NetLet.
             input.contains("status%22%3A%22pending_review") && read("demo.$procedure.review.json") != null -> read("demo.$procedure.review.json")
+            // A department's paid strip is its own recording (`demo.ads.sponsored.paid-department.json`),
+            // never the home page's placements read again; none recorded is none running.
+            procedure == "ads.sponsored" && input.contains("slot%22%3A%22department") ->
+                variant?.let { read("demo.$procedure.$it-department.json") } ?: """{"result":{"data":{"json":[]}}}"""
+            // "Deals picked for you" asks the same procedure as "Picked for you", over what is on offer.
+            input.contains("onOffer%22%3Atrue") && read("demo.$procedure.deals.json") != null -> read("demo.$procedure.deals.json")
             // Paid placements ask the same list for the banners waiting on NetLet.
             input.contains("waiting%22%3Atrue") && read("demo.$procedure.waiting.json") != null -> read("demo.$procedure.waiting.json")
             // My orders narrowed: a search, else a status (`demo.orders.list.delivered.json`), where one was recorded.

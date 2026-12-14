@@ -128,6 +128,15 @@ fun SavedScreen(go: Go, startOnWishlists: Boolean = false) {
         else read { SavedRead(asked, app.client.call(MoreAccountApi.productsByIds, MoreAccountApi.Ids(asked.toList(), app.language.code))) }
     }
     LaunchedEffect(ids, app.language) { load() }
+    // Picked for you, under the hearts it learns from and only once it has learnt something:
+    // asked as the page appears, never as a heart is pressed, so nothing moves under the finger.
+    var forMe by remember { mutableStateOf<com.netlet.marketplace.model.Recommendations?>(null) }
+    LaunchedEffect(app.language) {
+        if (!app.isOn("recommendations")) return@LaunchedEffect
+        forMe = com.netlet.marketplace.ui.home.quietly(null) {
+            app.client.call(com.netlet.marketplace.net.Api.forMe, com.netlet.marketplace.net.Api.ForMe(app.cart.id, 8, app.language.code, app.viewed.ids.ifEmpty { null }))
+        }
+    }
     LazyVerticalGrid(
         GridCells.Fixed(2),
         Modifier.fillMaxSize().background(Brand.ground),
@@ -168,6 +177,7 @@ fun SavedScreen(go: Go, startOnWishlists: Boolean = false) {
                     )
                 }
                 items(products.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+                item(span = { GridItemSpan(2) }, key = "for-me") { com.netlet.marketplace.ui.home.RecommendedRail(forMe, go, quiet = false) }
             }
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(260.dp)) }
         }

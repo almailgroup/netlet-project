@@ -107,6 +107,16 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
             summary
         }
     }
+    // A department's paid placements, a strip of their own above its grid: only on the
+    // department's own page, never on a subcategory, a search, Deals, refurbished or a brand.
+    val sponsoredHere = slug != null && slug != "all" && department != null && sub == null && !dealsOnly && !refurbished && brand == null
+    var sponsored by remember(slug, language, sponsoredHere) { mutableStateOf<List<Product>>(emptyList()) }
+    LaunchedEffect(slug, language, sponsoredHere) {
+        if (!sponsoredHere) return@LaunchedEffect
+        sponsored = com.netlet.marketplace.ui.home.quietly(emptyList()) {
+            app.client.call(Api.sponsored, Api.SponsoredQuery("department", departmentSlug = slug, locale = language.code))
+        }
+    }
     // "Shop by store": the stores selling in this department or subcategory lead its products.
     var stores by remember(slug, sub, language) { mutableStateOf<List<com.netlet.marketplace.model.StoreCard>>(emptyList()) }
     LaunchedEffect(slug, sub, language) {
@@ -199,6 +209,9 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
         }
         when (val current = shownState) {
             is LoadState.Loaded -> {
+                if (sponsored.isNotEmpty()) item(span = { GridItemSpan(2) }, key = "sponsored") {
+                    com.netlet.marketplace.ui.home.DepartmentSponsoredStrip(sponsored, go)
+                }
                 if (current.data.isEmpty() && pageWords.isNotEmpty()) {
                     // The page's own search found nothing here: say so, and offer the whole shop.
                     item(span = { GridItemSpan(2) }) { PageSearchMissed(pageTerm.trim(), go) }

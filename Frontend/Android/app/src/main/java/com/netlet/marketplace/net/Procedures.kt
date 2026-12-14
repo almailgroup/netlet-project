@@ -24,6 +24,23 @@ object Api {
     @Serializable
     data class LocaleOnly(val locale: String)
 
+    /** Paid placements: `home`, or `department` with its slug. */
+    @Serializable
+    data class SponsoredQuery(val slot: String, val departmentSlug: String? = null, val locale: String)
+
+    /**
+     * "Picked for you": the bag, the phone's browsing history (newest first,
+     * never stored) and, for "Deals picked for you", only what is on offer.
+     */
+    @Serializable
+    data class ForMe(
+        val cartId: String? = null,
+        val limit: Int,
+        val locale: String,
+        val viewed: List<String>? = null,
+        val onOffer: Boolean? = null,
+    )
+
     @Serializable
     data class ProductHandle(val handle: String, val locale: String)
 
@@ -103,6 +120,9 @@ object Api {
     )
     /** The day's rates for the display currency; the reference table stands until they come, and when they do not. */
     val currencyRates = Procedure.query("commerce.currencyRates", com.netlet.marketplace.core.CurrencyRates.serializer())
+    val homeBanners = Procedure.query("ads.banners", LocaleOnly.serializer(), ListSerializer(com.netlet.marketplace.model.HomeBanner.serializer()))
+    val sponsored = Procedure.query("ads.sponsored", SponsoredQuery.serializer(), ListSerializer(Product.serializer()))
+    val forMe = Procedure.query("recommendations.forMe", ForMe.serializer(), com.netlet.marketplace.model.Recommendations.serializer())
     val stores = Procedure.query("commerce.stores", StoreList.serializer(), ListSerializer(StoreCard.serializer()))
     /** One store's public page — null for an address no approved store answers to. */
     val store = Procedure.query("commerce.store", StoreSlug.serializer(), com.netlet.marketplace.model.StorePage.serializer().nullable)

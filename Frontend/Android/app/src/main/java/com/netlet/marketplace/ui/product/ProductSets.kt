@@ -151,7 +151,7 @@ fun BoughtTogetherShelf(product: Product, onOpen: (Product) -> Unit) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (item in pair) {
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ProductCard(item.product, Modifier.weight(1f), onOpen)
+                        ProductCard(item.product, Modifier.weight(1f), onOpen = onOpen)
                         togetherReason(item)?.let { Text(it, style = inter(12.sp, 600, if (item.crossVendor) Brand.accentInk else Brand.muted)) }
                     }
                 }

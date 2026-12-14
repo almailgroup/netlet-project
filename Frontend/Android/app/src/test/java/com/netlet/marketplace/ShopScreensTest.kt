@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isRoot
 import com.netlet.marketplace.model.line
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.isDialog
 import com.netlet.marketplace.ui.Tab
 import androidx.compose.ui.semantics.SemanticsActions
@@ -180,6 +181,72 @@ class ShopScreensTest {
     @Test fun homeHeroEn() = homeHero(Language.EN)
 
     @Test fun homeHeroAr() = homeHero(Language.AR)
+
+    /**
+     * The home page's paid shelves and Picked for you, as the iPhone draws
+     * them, off answers recorded from the local server (`paid`): the products
+     * stores sponsored under their own heading, every card "Sponsored · the
+     * store"; the banners as a carousel that moves only when asked, a count
+     * under it; "Deals picked for you" absent with two deals (under a full
+     * row), "Picked for you" with what it learnt in the page's language — a
+     * department and an occasion by their own names (`TasteWords`).
+     */
+    private fun homePaid(language: Language) {
+        val app = model(language, variant = "paid")
+        compose.setContent { NetLetApp(app, "home") }
+        compose.waitUntil(20_000) { app.home.catalogue is com.netlet.marketplace.app.LoadState.Loaded }
+        compose.waitUntilAtLeastOneExists(hasTestTag("sponsored-home"), timeoutMillis = 20_000)
+        swipeUntilNearTop(hasTestTag("sponsored-home"))
+        compose.onNode(hasText(app.t("ads.homeTitle"))).assertExists()
+        compose.onAllNodes(hasText(app.t("ads.sponsored") + " · Gadget Hub"), useUnmergedTree = true).onFirst().assertExists()
+        compose.onRoot().captureRoboImage("build/shots/199-home-paid-${language.code}.png")
+
+        swipeUntilNearTop(hasTestTag("home-banners"))
+        val first = app.t("ads.slideOf", "index" to 1, "total" to 2)
+        compose.onNode(hasText(first)).assertExists()
+        compose.onNodeWithContentDescription(app.t("ads.previousBanner")).assertDoesNotExist()
+        compose.onNodeWithContentDescription(app.t("ads.nextBanner")).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ads.slideOf", "index" to 2, "total" to 2)), timeoutMillis = 10_000)
+        compose.onNodeWithContentDescription(app.t("ads.nextBanner")).assertDoesNotExist()
+        compose.onNodeWithContentDescription(app.t("ads.previousBanner")).assertExists()
+
+        compose.onNodeWithTag("rail-deals-for-me").assertDoesNotExist()
+        swipeUntilNearTop(hasTestTag("rail-for-me"))
+        compose.onNode(hasText(app.t("taste.railPersonal"))).assertExists()
+        val style = app.t("category.style")
+        val school = app.t("occasion.backToSchool")
+        compose.onNode(hasText(style, substring = true) and hasText(school, substring = true)).assertExists()
+        compose.onRoot().captureRoboImage("build/shots/200-home-for-me-${language.code}.png")
+    }
+
+    @Test fun homePaidEn() = homePaid(Language.EN)
+
+    @Test fun homePaidAr() = homePaid(Language.AR)
+
+    /** A department's own page leads with its paid placements; its subcategory has none. */
+    @Test
+    fun departmentSponsoredStrip() {
+        val app = model(Language.EN, variant = "paid")
+        compose.setContent { NetLetApp(app, "department/beauty") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("sponsored-department"), timeoutMillis = 20_000)
+        compose.onAllNodes(hasText(app.t("ads.sponsored") + " · Gadget Hub"), useUnmergedTree = true).onFirst().assertExists()
+        compose.onRoot().captureRoboImage("build/shots/201-department-sponsored-en.png")
+    }
+
+    /** Under Saved, Picked for you is the page's one shelf: a grid of four once it is personal. */
+    @Test
+    fun savedPickedForYou() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val app = model(Language.EN, variant = "paid")
+        context.getSharedPreferences("netlet.demo", Context.MODE_PRIVATE).edit().putStringSet(com.netlet.marketplace.app.SavedModel.KEY, setOf("216")).apply()
+        val seeded = NetLetApplication.makeModel(context, demo = true, variant = "paid")
+        compose.setContent { NetLetApp(seeded, "saved") }
+        compose.waitUntilAtLeastOneExists(hasText("Wireless earbuds"), timeoutMillis = 20_000)
+        swipeUntilNearTop(hasTestTag("rail-for-me"))
+        compose.onNode(hasText(app.t("taste.railPersonal"))).assertExists()
+        val cards = compose.onAllNodes(hasTestTagPrefix("card-") and hasAnyAncestor(hasTestTag("rail-for-me"))).fetchSemanticsNodes()
+        assertEquals("Saved's Picked for you is not a grid of four", 4, cards.size)
+    }
 
     @Test fun categoriesEn() = shoot("02-categories", Language.EN, "categories", "nav.categories")
 
@@ -2634,6 +2701,11 @@ class ShopScreensTest {
         swipeUntilNearTop(app.t("history.manage"))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/30-previously-viewed-${language.code}.png")
+    }
+
+    /** A node whose test tag starts with `prefix`, as every product card's (`card-<id>`) does. */
+    private fun hasTestTagPrefix(prefix: String) = androidx.compose.ui.test.SemanticsMatcher("test tag starts with $prefix") {
+        it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }?.startsWith(prefix) == true
     }
 
     /**

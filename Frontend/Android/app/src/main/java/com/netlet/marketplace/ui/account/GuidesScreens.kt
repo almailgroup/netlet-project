@@ -134,6 +134,19 @@ fun GuidesShelf(go: Go, limit: Int = 4) {
     }
 }
 
+/** Guides as a row scrolled sideways, each card 264 wide: the home page's newest three. */
+@Composable
+fun GuideCardRow(guides: List<ShopGuideCard>, go: Go) {
+    androidx.compose.foundation.lazy.LazyRow(
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(guides.size, key = { guides[it].slug }) { index ->
+            Box(Modifier.width(264.dp)) { GuideCardView(guides[index]) { go.guide(guides[index].slug) } }
+        }
+    }
+}
+
 /** Who a guide is for and how many steps it has, the line over its title. */
 private fun audienceLine(app: AppModel, audience: String, steps: Int): String =
     app.t(if (audience == "seller") "guides.forSellers" else "guides.forShoppers") + " · " + app.t("guides.stepCount", "count" to steps)

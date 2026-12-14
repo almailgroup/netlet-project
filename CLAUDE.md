@@ -16923,6 +16923,37 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Android's home page carries the iPhone's paid shelves and its personal
+rails** (`ui/home/HomeExtras.kt`; the iPhone's `HomeExtras.swift`), in the
+iPhone's order: after the departments the products stores sponsored
+(`ads.sponsored`, slot `home`) under "From our sellers" with a Sponsored pill
+and the disclosure, every card saying "Sponsored · the store" in its note
+line (`ProductCard`'s `note`); the paid banners (`ads.banners`) as a 3:1
+carousel that moves only when asked — a swipe, the arrows (a hidden one keeps
+its room) and "1 of 2" under it; then Mega deals, "Deals picked for you"
+(`recommendations.forMe` with `onOffer`), Deals, "Picked for you", and after
+New arrivals the newest three shoppers' guides as a sideways row
+(`GuideCardRow`). **The rails draw only when personal**, and on the home page
+only from a full row (`Shelves.FLOOR`); their note says what was learnt in
+the page's language (`TasteWords`, the shared `shownTerm` in Kotlin, on its
+cases in `TasteWordsTest`), and each card why. Under Saved, "Picked for you"
+is a grid of four; a department's own page leads its grid with its paid
+placements (`DepartmentSponsoredStrip`), never a subcategory, a search,
+Deals, refurbished or a brand. **Their answers are held by the page**
+(`HomeExtras`, remembered by `HomeScreen` and asked as it appears and again
+in another language), never by the lazy row that draws them: a row of a
+`LazyColumn` is thrown away once scrolled well past, and one that read its
+own answer came back empty and grew again under the finger. The demo answers
+them from recordings made off the local server
+(`.scratch/android-paid-record.sh`: placements booked for the day and
+removed, the load-test products set aside and put back): `demo.ads.banners.paid`,
+`demo.ads.sponsored.paid` and `.paid-department` (a department's strip is
+its own recording, never the home page's read again), and
+`demo.recommendations.forMe.paid` and `.deals` (asked with `onOffer`, two
+deals, so under the home page's floor). `homePaidEn`/`Ar`,
+`departmentSponsoredStrip` and `savedPickedForYou` hold them (pictures
+199–201).
+
 **A product's sets and what shoppers bought with it are on Android's product
 page too** (`ui/product/ProductSets.kt`, `model/ProductSets.kt`; the iPhone's
 `BundlesPanel` and `BoughtTogetherShelf`). Under warranty and installation,

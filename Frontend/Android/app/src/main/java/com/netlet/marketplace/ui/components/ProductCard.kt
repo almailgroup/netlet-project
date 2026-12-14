@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Product) -> Unit) {
+fun ProductCard(product: Product, modifier: Modifier = Modifier, note: String? = null, onOpen: (Product) -> Unit) {
     val app = LocalApp.current
     val variant = product.leadVariant
     val inBag = variant?.let { app.cart.quantityOf(it.id) } ?: 0
@@ -97,6 +97,8 @@ fun ProductCard(product: Product, modifier: Modifier = Modifier, onOpen: (Produc
         }
         Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(product.title, style = inter(14.sp, 500, Brand.ink, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Why it is on this shelf: "Sponsored · the store", or what Picked for you learnt.
+            if (note != null) Text(note, style = inter(12.sp, 500, Brand.muted), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (product.isRefurbished) RefurbishedBadge()
             product.reviewSummary?.takeIf { it.count > 0 }?.let { StarRow(it.average, it.count) }
             PriceLine(variant, product.priceRange.min, size = 15)
@@ -230,9 +232,9 @@ fun CartGlyph(color: Color = Brand.nearBlack) {
  * pairs (`chunked(2)`), each spanning the grid's two columns.
  */
 @Composable
-fun ProductPair(pair: List<Product>, onOpen: (Product) -> Unit) {
+fun ProductPair(pair: List<Product>, note: (Product) -> String? = { null }, onOpen: (Product) -> Unit) {
     Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (product in pair) ProductCard(product, Modifier.weight(1f).fillMaxHeight(), onOpen)
+        for (product in pair) ProductCard(product, Modifier.weight(1f).fillMaxHeight(), note(product), onOpen)
         if (pair.size == 1) Spacer(Modifier.weight(1f))
     }
 }

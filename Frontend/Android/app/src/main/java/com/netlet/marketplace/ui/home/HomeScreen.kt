@@ -100,6 +100,9 @@ fun HomeScreen(go: Go) {
     val language = app.language
     LaunchedEffect(language) { home.load(language) }
     val shelves = home.shelves
+    // The paid shelves, Picked for you and the guides: held by the page, asked as it appears.
+    val extras = remember { HomeExtras() }
+    LaunchedEffect(language) { extras.load(app) }
     val inGroceries = app.inGroceries
     val list = rememberLazyListState()
     // NetLet Groceries, asked for the first time the button is pressed and again in another language.
@@ -134,8 +137,15 @@ fun HomeScreen(go: Go) {
                 LoadFailed(state.error, title = app.t("home.catalogSlow")) { app.scope.launch { home.load(app.language, force = true) } }
             }
             is LoadState.Loaded -> {
+                // The products stores sponsored lead the shelves, as the website's do — the
+                // place a store asks and pays for — then the paid banners; each labelled,
+                // and absent when none runs today.
+                if (extras.sponsored.isNotEmpty()) item(key = "sponsored") { HomeSponsoredShelf(extras.sponsored, go) }
+                if (extras.banners.isNotEmpty()) item(key = "banners") { HomeBanners(extras.banners, go) }
                 if (shelves.mega.isNotEmpty()) item(key = "mega") { DealsBand(app.t("rail.mega.title"), shelves.mega, go) }
+                item(key = "deals-for-me") { RecommendedRail(extras.dealsForMe, go, quiet = true, deals = true) }
                 if (shelves.deals.isNotEmpty()) item(key = "deals") { TabbedShelf(app.t("rail.deals.title"), shelves.deals, go) { go.tab(Tab.DEALS) } }
+                item(key = "for-me") { RecommendedRail(extras.forMe, go, quiet = true) }
                 // The seasons and the occasions whose shopping is on today.
                 for (occasion in shelves.occasions) item(key = "occasion-${occasion.slug}") { OccasionBand(occasion, go) }
                 if (shelves.trending.isNotEmpty()) item(key = "trending") { TabbedShelf(app.t("rail.trending.title"), shelves.trending, go) }
@@ -146,6 +156,7 @@ fun HomeScreen(go: Go) {
                 }
                 if (app.viewed.ids.isNotEmpty()) item(key = "viewed") { PreviouslyViewed(go) }
                 if (shelves.newest.isNotEmpty()) item(key = "newest") { TabbedShelf(app.t("rail.newest.title"), shelves.newest, go) { go.department("all") } }
+                if (extras.guides.isNotEmpty()) item(key = "guides") { HomeGuidesRow(extras.guides, go) }
             }
             else -> item(key = "loading") {
                 Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -415,7 +426,7 @@ fun Chip(label: String, chosen: Boolean, onClick: () -> Unit) {
 
 /** A row of cards scrolled sideways from the page's start, every card the row's height. */
 @Composable
-fun ProductStrip(products: List<Product>, go: Go, ranked: Boolean = false) {
+fun ProductStrip(products: List<Product>, go: Go, ranked: Boolean = false, note: (Product) -> String? = { null }) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(products.size, key = { products[it].id }) { index ->
             val product = products[index]
@@ -428,7 +439,7 @@ fun ProductStrip(products: List<Product>, go: Go, ranked: Boolean = false) {
                         textAlign = TextAlign.Center,
                     )
                 }
-                ProductCard(product, Modifier.width(164.dp)) { go.product(it.handle) }
+                ProductCard(product, Modifier.width(164.dp), note(product)) { go.product(it.handle) }
             }
         }
     }
