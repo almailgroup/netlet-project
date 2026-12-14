@@ -16695,6 +16695,17 @@ shows through; it goes while a keyboard is up, and while it is up the
 page's own Checkout is out of TalkBack's reach (`clearAndSetSemantics`), the
 bar's being the one read.
 
+**A bag somebody forgot says so on Android's cart, as on the iPhone's**
+(`CartRecovery` in `model/Cart.kt`, the cart's `recovery`; the iPhone's
+`CartView`): while the server's `recovery.remind` holds, a pale orange card
+under where the order goes says how many things were left ("You left 2
+things here", one thing said as "something") and how long ago, in hours
+under two days and in days after, with the line that prices are today's.
+Nothing is said while the page is searched, nor for a bag the server does
+not call forgotten. The recording (`demo.commerce.cart.get.forgotten.json`)
+was made off the local server with a guest's bag set back 30 hours and then
+deleted (`.scratch/android-recovery-record.mjs`).
+
 **An opened order's receipt is the iPhone's** (`ui/account/OrderReceiptPdf.kt`,
 the iPhone's `ReceiptWords` and `ReceiptPage`; `ReceiptRules` and
 `OrderProgressRule` in `model/Receipt.kt`, `orderReceipt.ts` and

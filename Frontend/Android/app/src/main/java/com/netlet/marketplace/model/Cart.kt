@@ -27,6 +27,8 @@ data class Cart(
     val slotsReady: Boolean? = null,
     /** The units chosen for this checkout; the totals are of these alone. Absent from a bag read before the choice: all of it. */
     val chosenCount: Int? = null,
+    /** Whether this is a bag somebody forgot, how many things and how long ago (`recoveryFor`): never a total, since the bag is priced again on every read. */
+    val recovery: CartRecovery? = null,
 ) {
     /** The lines this checkout takes: all of them but what Buy now left out (`CartChoice`). */
     val chosenItems: List<CartItem> get() = items.filter { it.chosen != false }
@@ -107,6 +109,24 @@ data class BagGroup(val store: CartStore, val items: List<CartItem>, val deliver
             if (threshold <= 0) return null
             return (goods.fils.toFloat() / threshold).coerceIn(0f, 1f)
         }
+    }
+}
+
+/**
+ * A bag left alone from six hours to a fortnight (`ABANDON_AFTER_HOURS`,
+ * `STALE_AFTER_DAYS`), resolved on the read rather than by a job that might
+ * not run: said in the cart where it is seen, the iPhone's and the web's.
+ */
+@Serializable
+data class CartRecovery(val remind: Boolean = false, val itemCount: Int? = null, val hours: Int? = null) {
+    /** The two lines it is said in, as message keys with their counts; null when there is nothing to say. */
+    fun words(): Pair<Pair<String, Int>, Pair<String, Int>>? {
+        val count = itemCount ?: return null
+        val age = hours ?: return null
+        if (!remind || count <= 0) return null
+        val title = if (count == 1) "cart.recoveryTitleOne" to count else "cart.recoveryTitle" to count
+        val note = if (age >= 48) "cart.recoveryNoteDays" to age / 24 else "cart.recoveryNote" to age
+        return title to note
     }
 }
 

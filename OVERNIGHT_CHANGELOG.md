@@ -2281,6 +2281,17 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 310 — Android: the cart says when a bag was forgotten
+
+- **A bag left for more than a day says so on Android's cart**, as on the
+  iPhone: "You left 2 things here — still in your bag from 30 hours ago.
+  Prices are whatever they are today." Two days and more are said in days.
+  It is the server's own judgement of a forgotten bag, so a fresh bag says
+  nothing.
+- Tests: the wording's rules (one thing, several, hours and days, nothing
+  unless the server asks), the card drawn for a forgotten bag in both
+  languages (picture 209) and absent for a fresh one.
+
 ### 309 — iPhone: the home banner's build fixed
 
 - **The iPhone build with the website's home banner failed to compile its

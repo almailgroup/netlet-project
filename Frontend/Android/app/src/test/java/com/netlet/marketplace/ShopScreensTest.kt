@@ -3173,6 +3173,27 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("search.wholeShop", "term" to "zzqx")).assertCountEquals(0)
     }
 
+    /** A bag left for more than a day says so where it is seen, in the page's words. */
+    @Test fun forgottenCartEn() = shoot("209-cart-forgotten", Language.EN, "cart", "", withBag = true, variant = "forgotten", waitText = { it.t("cart.recoveryTitle", "count" to 2) })
+
+    @Test fun forgottenCartAr() = shoot("209-cart-forgotten", Language.AR, "cart", "", withBag = true, variant = "forgotten", waitText = { it.t("cart.recoveryTitle", "count" to 2) })
+
+    /** A bag the server does not call forgotten says nothing of it. */
+    @Test fun aFreshCartSaysNothingOfBeingForgotten() {
+        val app = model(Language.EN, withBag = true, variant = "full")
+        compose.setContent { NetLetApp(app, "cart") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.subtotal"), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithTag("cart-recovery").assertCountEquals(0)
+    }
+
+    /** A forgotten bag's note counts its hours, the server's figure. */
+    @Test fun aForgottenCartSaysHowLongAgo() {
+        val app = model(Language.EN, withBag = true, variant = "forgotten")
+        compose.setContent { NetLetApp(app, "cart") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("cart-recovery"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("cart.recoveryNote", "hours" to 30)).assertCountEquals(1)
+    }
+
     /** A short bag is not pushed down by a field with nothing to search. */
     @Test fun aShortCartHasNoSearchField() {
         val app = model(Language.EN, withBag = true, variant = "full")

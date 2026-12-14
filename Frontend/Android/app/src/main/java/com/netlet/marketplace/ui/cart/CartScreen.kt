@@ -145,6 +145,18 @@ fun CartScreen(go: Go) {
                     )
                 }
                 if (found == 0) com.netlet.marketplace.ui.components.PageSearchMissed(term.trim(), go, shopWide = false)
+                // A bag somebody forgot, said where it is seen rather than in an email nobody can send.
+                if (!searching) cart.recovery?.words()?.let { (title, note) ->
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.accentWash)
+                            .border(1.dp, Brand.accentInk.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp).testTag("cart-recovery"),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(app.t(title.first, "count" to title.second), style = inter(13.sp, 800, Brand.navy))
+                        Text(app.t(note.first, if (note.first == "cart.recoveryNoteDays") "days" to note.second else "hours" to note.second), style = inter(12.sp, 400, Brand.muted))
+                    }
+                }
                 val groups = BagGroup.groups(cart)?.mapNotNull { group ->
                     group.items.filter(matches).takeIf { it.isNotEmpty() }?.let { group.copy(items = it) }
                 }
