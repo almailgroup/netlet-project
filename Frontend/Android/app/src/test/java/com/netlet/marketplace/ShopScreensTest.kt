@@ -3702,6 +3702,65 @@ class ShopScreensTest {
     }
 
     /**
+     * NetLet Groceries: the grocery button in the home page's start corner
+     * (the left in English, the right in Arabic) switches the home tab to the
+     * grocery products alone under its green band, an aisle narrows them, its
+     * own search narrows them again, and the button, now NetLet's, goes back.
+     */
+    private fun groceries(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "home") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("home.shopByCategory")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        val button = compose.onNode(hasContentDescription(app.t("ios.groceries.title")))
+        val width = compose.onRoot().fetchSemanticsNode().size.width
+        val left = button.fetchSemanticsNode().boundsInRoot.left
+        if (language.isRightToLeft) assertTrue("the button is at the page's start, the right in Arabic", left > width / 2)
+        else assertTrue("the button is at the page's start, the left in English", left < width / 2)
+        button.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Fresh chicken 1kg"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        assertTrue(app.inGroceries)
+        assertTrue("the shop's own shelves are gone", compose.onAllNodesWithText(app.t("home.shopByCategory")).fetchSemanticsNodes().isEmpty())
+        assertTrue("the band names NetLet Groceries", compose.onAllNodesWithText(app.t("ios.groceries.title")).fetchSemanticsNodes().isNotEmpty())
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/194-groceries-${language.code}.png")
+
+        // An aisle narrows the page to it.
+        val dairy = app.reference.department("grocery")!!.subcategories.first { it.slug == "dairy" }.name(language)
+        compose.onNode(hasContentDescription(dairy, substring = true)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Free-range eggs, 30"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        assertEquals("dairy", app.groceries.aisle)
+        assertTrue("the chicken is not dairy", compose.onAllNodesWithText("Fresh chicken 1kg").fetchSemanticsNodes().isEmpty())
+
+        // Its own search narrows it again, and nothing matching is said.
+        compose.runOnIdle { app.groceries.aisle = null; app.groceries.term = "laban" }
+        compose.waitUntilAtLeastOneExists(hasText("Fresh laban 1L"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("Free-range eggs, 30").fetchSemanticsNodes().isEmpty())
+        compose.runOnIdle { app.groceries.term = "zzzz" }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Fresh laban 1L").fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        if (language == Language.EN) com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/194-groceries-missed-en.png")
+
+        // The button, now NetLet's, goes back, forgetting the words.
+        compose.onNode(hasContentDescription(app.t("ios.groceries.back"))).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("home.shopByCategory")), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        assertFalse(app.inGroceries)
+        assertEquals("", app.groceries.term)
+
+        // The button is the home page's alone.
+        compose.onAllNodes(hasContentDescription(app.t(Tab.CATEGORIES.label)))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("home.shopByCategory")).fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        assertTrue("no grocery button off the home page", compose.onAllNodes(hasContentDescription(app.t("ios.groceries.title"))).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun groceriesEn() = groceries(Language.EN)
+    @Test fun groceriesAr() = groceries(Language.AR)
+
+    /**
      * An order just placed: the disc springing and the pieces flying, then
      * the whole screen with its number and what the driver collects; View
      * your order goes on.

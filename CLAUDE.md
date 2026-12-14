@@ -16894,6 +16894,29 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**NetLet Groceries is on Android's home page too, the iPhone's**
+(`ui/home/GroceriesHome.kt`, `app/GroceriesModel.kt`, `model/Groceries.kt`;
+the iPhone's `GroceriesSwitch` and `GroceriesHome`): a button in the home
+page's start corner — the left in English, the right in Arabic, across from
+"Need help?" — a green disc with a basket that switches the home tab to
+NetLet Groceries (`AppModel.inGroceries`, kept while the app runs and never
+across launches), then NetLet's navy with its orange roof, which switches back.
+NetLet Groceries is `commerce.groceries`' shelf alone under a green band naming
+it with its count (`Brand.grocery`, white on it 5.4:1), the aisles that hold
+something as a row of picture tiles in the grocery department's own order
+("All" first, a chosen one rimmed in green), and the products in pairs; the
+header's field becomes "Search groceries", narrowing the page by the shop's
+own `textsMatch` over a product's name, store and tags (`GroceryAisles`, the
+iPhone's rule on the same recording). Back from NetLet Groceries goes back to
+NetLet, and leaving forgets the aisle and the words. The button is the home
+page's alone and goes while the keyboard is up. **The keyboard is asked for
+its height (`WindowInsets.ime.getBottom`), never `isImeVisible`**, which reads
+"up" until the window first reports its insets: under the screen tests it
+never did, and the button was never drawn (the test found it).
+`GroceriesTest` holds the rule and the model on the recording, and the screen
+tests press the button, an aisle and the search in both languages and go back
+(pictures 194). Not yet seen on a phone from this sandbox.
+
 **Android's Preferences end on the phone's own settings, the iPhone's**
 (`ui/account/DeviceSettings.kt`; the iPhone's `HapticsCard` and
 `StorageCard`): under the language and the currency, haptic feedback on or

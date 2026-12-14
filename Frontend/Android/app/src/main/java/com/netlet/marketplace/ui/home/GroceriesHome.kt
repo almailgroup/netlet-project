@@ -1,0 +1,258 @@
+package com.netlet.marketplace.ui.home
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.AppModel
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.app.LocalApp
+import com.netlet.marketplace.model.GroceryAisle
+import com.netlet.marketplace.model.GroceryAisles
+import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.NavyButton
+import com.netlet.marketplace.ui.components.PageSearchMissed
+import com.netlet.marketplace.ui.components.ProductPair
+import com.netlet.marketplace.ui.components.RoofMark
+import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.components.assetBitmap
+import com.netlet.marketplace.ui.theme.Brand
+import com.netlet.marketplace.ui.theme.inter
+import kotlinx.coroutines.launch
+
+/**
+ * The grocery button, in the home page's start corner — the left in
+ * English, the right in Arabic, across from "Need help?" — the iPhone's
+ * `GroceriesSwitch`: a green disc with a basket that switches the home tab to
+ * NetLet Groceries, and in NetLet Groceries NetLet's navy with its roof, which
+ * switches back.
+ */
+@Composable
+fun GroceriesSwitch(modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    val haptics = LocalHapticFeedback.current
+    val on = app.inGroceries
+    Box(
+        modifier.shadow(10.dp, CircleShape, ambientColor = Brand.navy.copy(alpha = 0.2f), spotColor = Brand.navy.copy(alpha = 0.2f))
+            .background(Color.White.copy(alpha = 0.95f), CircleShape).border(0.5.dp, Brand.cardLine, CircleShape).padding(5.dp)
+            .size(44.dp).clip(CircleShape)
+            .clickable(onClickLabel = if (on) null else app.t("ios.groceries.hint")) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                app.switchGroceries(!on)
+            }
+            .semantics { contentDescription = app.t(if (on) "ios.groceries.back" else "ios.groceries.title"); role = Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+        Crossfade(on, label = "groceries") { inGroceries ->
+            Box(Modifier.fillMaxSize().background(if (inGroceries) Brand.navy else Brand.grocery), contentAlignment = Alignment.Center) {
+                if (inGroceries) RoofGlyph(24.dp) else BasketGlyph(22.dp, Color.White)
+            }
+        }
+    }
+}
+
+/** A basket: NetLet Groceries' own mark, on the 24 grid the shop's small pictures use. */
+@Composable
+fun BasketGlyph(size: Dp, tint: Color) = Canvas(Modifier.size(size)) {
+    fun u(value: Float) = this.size.width * value / 24f
+    val body = Path().apply {
+        moveTo(u(2.5f), u(10f)); lineTo(u(21.5f), u(10f)); lineTo(u(19.2f), u(20f)); lineTo(u(4.8f), u(20f)); close()
+    }
+    drawPath(body, tint)
+    val handle = Path().apply { moveTo(u(7f), u(10f)); cubicTo(u(7f), u(3.5f), u(17f), u(3.5f), u(17f), u(10f)) }
+    drawPath(handle, tint, style = Stroke(u(2.2f), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** NetLet's roof in its orange, small: the way back to NetLet from NetLet Groceries. */
+@Composable
+private fun RoofGlyph(size: Dp) = Canvas(Modifier.size(size)) {
+    val box = RoofMark.box
+    val scale = this.size.width / box.width()
+    drawIntoCanvas { canvas ->
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Brand.orange.toArgb() }
+        canvas.nativeCanvas.save()
+        canvas.nativeCanvas.translate(0f, (this.size.height - box.height() * scale) / 2)
+        canvas.nativeCanvas.scale(scale, scale)
+        canvas.nativeCanvas.translate(-box.left, -box.top)
+        canvas.nativeCanvas.drawPath(RoofMark.path(), paint)
+        canvas.nativeCanvas.restore()
+    }
+}
+
+/**
+ * NetLet Groceries, what the home tab shows once the grocery button is
+ * pressed — the iPhone's `GroceriesHome`: grocery products alone
+ * (`commerce.groceries`) under a green band naming it, a row of aisles (the
+ * grocery department's subcategories that hold something, "All" first) and
+ * the page's own search, which the header's field becomes.
+ */
+fun LazyListScope.groceriesHome(app: AppModel, go: Go) {
+    val model = app.groceries
+    val state = model.state
+    item(key = "groceries-band") { GroceriesBand((state as? LoadState.Loaded)?.data?.products?.size) }
+    when (state) {
+        is LoadState.Failed -> item(key = "groceries-failed") {
+            Box(Modifier.padding(16.dp)) { LoadFailed(state.error) { app.scope.launch { model.load(app.language, force = true) } } }
+        }
+        is LoadState.Loaded -> {
+            val shelf = state.data
+            val department = app.reference.department("grocery")
+            val aisles = GroceryAisles.counted(shelf, department?.subcategories?.map { it.slug }.orEmpty())
+            if (shelf.products.isEmpty()) {
+                item(key = "groceries-empty") { GroceriesEmpty(app) }
+            } else {
+                if (aisles.size > 1) item(key = "groceries-aisles") { AisleRow(aisles, shelf.products.size) }
+                val shown = GroceryAisles.products(shelf, model.aisle, model.term, app.reference.search)
+                if (shown.isEmpty()) {
+                    item(key = "groceries-missed") { Box(Modifier.padding(16.dp)) { PageSearchMissed(model.term, go, shopWide = false) } }
+                } else {
+                    items(shown.chunked(2), key = { "grocery-" + it.first().id }) { pair ->
+                        Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { ProductPair(pair) { go.product(it.handle) } }
+                    }
+                }
+            }
+        }
+        else -> item(key = "groceries-loading") {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Skeleton(Modifier.weight(1f).height(260.dp))
+                        Skeleton(Modifier.weight(1f).height(260.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** NetLet Groceries named, on its green, with how many products it holds. */
+@Composable
+private fun GroceriesBand(count: Int?) {
+    val app = LocalApp.current
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.grocery)
+            .semantics(mergeDescendants = true) { heading() }.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(48.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { BasketGlyph(24.dp, Brand.grocery) }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(app.t("ios.groceries.title"), style = inter(22.sp, 800, Color.White))
+            if (count != null && count > 0) {
+                Text(if (count == 1) app.t("browse.countOne") else app.t("browse.countMany", "count" to count), style = inter(14.sp, 500, Color.White.copy(alpha = 0.92f)))
+            }
+        }
+    }
+}
+
+/** No groceries yet: said, with the way back to NetLet. */
+@Composable
+private fun GroceriesEmpty(app: AppModel) {
+    Column(
+        Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface)
+            .border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BasketGlyph(32.dp, Brand.muted)
+        Text(app.t("ios.groceries.empty"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
+        Text(app.t("ios.groceries.emptyNote"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
+        NavyButton(app.t("ios.groceries.back")) { app.switchGroceries(false) }
+    }
+}
+
+/**
+ * The aisles as a sideways row of picture tiles — the grocery department's
+ * own subcategory pictures, "All" first on a pale green — the one chosen
+ * rimmed in NetLet Groceries' green.
+ */
+@Composable
+private fun AisleRow(aisles: List<GroceryAisle>, total: Int) {
+    val app = LocalApp.current
+    val department = app.reference.department("grocery")
+    LazyRow(
+        Modifier.padding(top = 16.dp).semantics { contentDescription = app.t("ios.groceries.aisles") },
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item(key = "all") { AisleTile(null, app.t("categories.allSub"), total) }
+        items(aisles, key = { it.slug }) { aisle ->
+            AisleTile(aisle.slug, department?.subcategories?.firstOrNull { it.slug == aisle.slug }?.name(app.language) ?: aisle.slug, aisle.count)
+        }
+    }
+}
+
+@Composable
+private fun AisleTile(slug: String?, title: String, count: Int) {
+    val app = LocalApp.current
+    val model = app.groceries
+    val picked = model.aisle == slug
+    val shape = RoundedCornerShape(18.dp)
+    val counted = if (count == 1) app.t("browse.countOne") else app.t("browse.countMany", "count" to count)
+    Column(
+        Modifier.width(80.dp).clip(RoundedCornerShape(12.dp)).clickable { model.aisle = slug }
+            .semantics(mergeDescendants = true) { contentDescription = "$title, $counted"; selected = picked; role = Role.Tab },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier.size(68.dp).clip(shape).background(if (slug == null) Brand.groceryWash else Color.White)
+                .border(if (picked) 2.5.dp else 1.dp, if (picked) Brand.grocery else Brand.cardLine, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            val art = slug?.let { assetBitmap(app.reference.subcategoryArt("grocery", it)) }
+            if (art != null) Image(art, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(4.dp))
+            else BasketGlyph(26.dp, Brand.grocery)
+        }
+        Text(title, style = inter(12.sp, if (picked) 700 else 500, if (picked) Brand.groceryInk else Brand.navy), textAlign = TextAlign.Center, maxLines = 2)
+        Spacer(Modifier.height(2.dp))
+    }
+}

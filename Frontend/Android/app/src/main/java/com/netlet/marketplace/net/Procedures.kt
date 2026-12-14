@@ -96,6 +96,8 @@ object Api {
     val store = Procedure.query("commerce.store", StoreSlug.serializer(), com.netlet.marketplace.model.StorePage.serializer().nullable)
     /** The stores that sell in a department, or one of its subcategories, the one selling the most first. */
     val storesSelling = Procedure.query("commerce.storesSelling", StoresSelling.serializer(), ListSerializer(StoreCard.serializer()))
+    /** NetLet Groceries' shelf: the grocery products and each one's aisle by its id. */
+    val groceries = Procedure.query("commerce.groceries", LocaleOnly.serializer(), com.netlet.marketplace.model.GroceryShelf.serializer())
     val brands = Procedure.query("commerce.brands", ListSerializer(com.netlet.marketplace.model.BrandCount.serializer()))
     val refurbishedSummary = Procedure.query("commerce.refurbishedSummary", com.netlet.marketplace.model.RefurbishedSummary.serializer())
     val search = Procedure.query("search.products", Search.serializer(), SearchResult.serializer())

@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 300 — Android: NetLet Groceries
+
+- **The Android home page has the iPhone's grocery button**: a green basket
+  in the bottom corner (left in English, right in Arabic) that switches the
+  home page to NetLet Groceries, showing grocery products only.
+- NetLet Groceries has a green band with how many products it holds, the
+  aisles (fruit and vegetables, pantry, dairy and the rest) as picture tiles,
+  and its own search. The button turns into NetLet's roof to go back, and the
+  phone's Back button goes back too.
+- While testing, the button didn't appear because the check for whether the
+  keyboard is up said "up" before the phone had reported anything. It now asks
+  for the keyboard's height instead.
+- Tests check the aisles and the search on the recorded grocery shelf, and
+  press the button, an aisle and the search in both languages.
+
 ### 299 — Android: haptic feedback and Clear cache in Preferences
 
 - **Preferences on Android now ends with the phone's own settings, as on the

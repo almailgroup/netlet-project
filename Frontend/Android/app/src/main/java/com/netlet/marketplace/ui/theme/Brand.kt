@@ -38,6 +38,12 @@ object Brand {
     val line = Color(0xFFD5DFEB)
     val cardLine = Color(0xFFE6E9EF)
     val tint = Color(0xFFEEF2F8)
+    /** NetLet Groceries' green: the grocery button's disc and the band naming it (white on it 5.4:1). */
+    val grocery = Color(0xFF1F7A3F)
+    /** Words in NetLet Groceries' green: a chosen aisle's name. */
+    val groceryInk = Color(0xFF1B6B37)
+    /** The pale green under "All" in the aisles. */
+    val groceryWash = Color(0xFFE8F4EC)
     val well = Color(0xFFF4F6F9)
     val pressFill = Color(0xFFF0F2F5)
     val star = Color(0xFFFFB800)

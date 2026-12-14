@@ -25,6 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.netlet.marketplace.ui.components.PageSearchRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,8 +80,27 @@ fun HomeScreen(go: Go) {
     val language = app.language
     LaunchedEffect(language) { home.load(language) }
     val shelves = home.shelves
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = shopFootRoom())) {
+    val inGroceries = app.inGroceries
+    val list = rememberLazyListState()
+    // NetLet Groceries, asked for the first time the button is pressed and again in another language.
+    LaunchedEffect(inGroceries, language) { if (inGroceries) app.groceries.load(language) }
+    // Switched to NetLet Groceries or back: the other shop opens at its top.
+    var switchedOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(inGroceries) {
+        if (switchedOnce) list.scrollToItem(0) else switchedOnce = true
+    }
+    // Back from NetLet Groceries is back to NetLet, never out of the app.
+    BackHandler(enabled = inGroceries) { app.switchGroceries(false) }
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = shopFootRoom())) {
         item(key = "logo") { LogoRow(go) }
+        if (inGroceries) {
+            // The header's field searches NetLet Groceries alone.
+            stickyHeader(key = "grocery-search") {
+                PageSearchRow(app.groceries.term, { app.groceries.term = it }, app.t("ios.groceries.search"))
+            }
+            groceriesHome(app, go)
+            return@LazyColumn
+        }
         stickyHeader(key = "search") { SearchRow(go) }
         item(key = "hero") { HomeHero() }
         item(key = "departments") {

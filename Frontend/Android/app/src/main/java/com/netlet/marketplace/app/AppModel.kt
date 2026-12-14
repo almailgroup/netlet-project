@@ -42,6 +42,15 @@ class AppModel(
 
     val cart = CartModel(client, prefs, scope)
     val home = HomeModel(client, reference.occasions)
+    /** NetLet Groceries' shelf, its aisle and its own search (`GroceriesModel`). */
+    val groceries = GroceriesModel(client)
+    /**
+     * Whether the home tab shows NetLet Groceries rather than the shop: the
+     * grocery button's to change, kept while the app runs and never across
+     * launches, as the iPhone's `inGroceries` is.
+     */
+    var inGroceries by mutableStateOf(false)
+        private set
     val saved = SavedModel(client, prefs)
     /** Where the order goes: the address book and the address in use, the cart's and checkout's one rule. */
     val delivery = DeliveryModel(client, prefs)
@@ -82,6 +91,16 @@ class AppModel(
     private var leftAt: Long? = null
     /** A screen test's frame of the burst, held still at this many seconds. */
     var dealsBurstFrozen by mutableStateOf<Double?>(null)
+
+    /**
+     * The grocery button's press: NetLet Groceries on the home tab, or back to
+     * NetLet. Leaving forgets the aisle and the words typed, so coming back
+     * opens on every grocery.
+     */
+    fun switchGroceries(on: Boolean) {
+        inGroceries = on
+        if (!on) groceries.reset()
+    }
 
     fun pressedDeals() {
         dealsPresses += 1

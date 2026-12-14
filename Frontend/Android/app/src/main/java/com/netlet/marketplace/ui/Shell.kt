@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -348,6 +349,16 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     product = if (onProduct) app.shownProduct else null,
                     folded = onProduct,
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 84.dp),
+                )
+            }
+            // The grocery button in the home page's start corner, across from
+            // "Need help?": the home page's alone, put away while the keyboard is
+            // up. The keyboard's height, never `isImeVisible`, which reads "up"
+            // until the window first reports its insets.
+            val keyboardHeight = androidx.compose.foundation.layout.WindowInsets.Companion.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+            if (route == Tab.HOME.route && keyboardHeight == 0) {
+                com.netlet.marketplace.ui.home.GroceriesSwitch(
+                    Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, bottom = 84.dp),
                 )
             }
             com.netlet.marketplace.ui.assistant.ShopChatSheet()
