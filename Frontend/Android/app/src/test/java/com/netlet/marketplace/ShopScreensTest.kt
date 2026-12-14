@@ -3740,6 +3740,34 @@ class ShopScreensTest {
     @Test fun orderPlacedAr() = orderPlaced(Language.AR)
 
     /**
+     * The phone's own settings on Preferences: haptic feedback turned off by
+     * a press on its row, and Clear cache emptying the cache with its toast.
+     */
+    private fun deviceSettings(language: Language) {
+        val app = model(language, variant = "shopper")
+        val planted = java.io.File(androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>().cacheDir, "osmdroid/probe.png")
+            .apply { parentFile!!.mkdirs(); writeBytes(ByteArray(8_192)) }
+        compose.setContent { NetLetApp(app, "preferences") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("notify.cat.orders.title")), timeoutMillis = 20_000)
+        swipeUntilNearTop(hasText(app.t("storage.title")))
+        compose.waitForIdle()
+        assertTrue(app.hapticsOn)
+        compose.onAllNodes(hasText(app.t("haptics.title")) and hasClickAction())[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertFalse("the row turns haptics off", app.hapticsOn)
+        compose.onNodeWithText(app.t("storage.clear")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storage.cleared")), timeoutMillis = 10_000)
+        assertFalse("Clear cache empties the cache", planted.exists())
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/193-device-settings-${language.code}.png")
+        app.setHaptics(true)
+    }
+
+    @Test fun deviceSettingsEn() = deviceSettings(Language.EN)
+
+    @Test fun deviceSettingsAr() = deviceSettings(Language.AR)
+
+    /**
      * The first launch's tutorial: Skip on its first page puts it away for
      * good, a swipe turns the page, Next walks to the last, and its Create
      * account opens the Profile tab's form already on Create account.

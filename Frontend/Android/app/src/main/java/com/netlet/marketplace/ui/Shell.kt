@@ -197,9 +197,13 @@ private val ACCOUNT_PAGES = setOf("saved", "saved-wishlists", "gifts", "addresse
 /** The app: the shop's language and direction round one navigation, with the tab bar over every page. */
 @Composable
 fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
+    // NetLet's own taps ask the shopper's switch as each is played (`SwitchedHaptics`).
+    val phoneHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptics = remember(phoneHaptics) { com.netlet.marketplace.ui.account.SwitchedHaptics(phoneHaptics) { app.hapticsOn } }
     CompositionLocalProvider(
         LocalApp provides app,
         LocalLayoutDirection provides if (app.language.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        androidx.compose.ui.platform.LocalHapticFeedback provides haptics,
     ) {
         val nav = rememberNavController()
         val go = remember(nav) { Go(nav) }

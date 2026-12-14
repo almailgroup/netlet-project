@@ -62,6 +62,15 @@ class AppModel(
     var splashShowing by mutableStateOf(false)
     /** The opening's roof has become a window, and the shop behind it settles from a little large to its own size. */
     var splashRevealed by mutableStateOf(false)
+    /** NetLet's own taps, on unless the shopper turned them off in Preferences — the iPhone's `netlet.haptics`. */
+    var hapticsOn by mutableStateOf(prefs.getBoolean(HAPTICS_KEY, true))
+        private set
+
+    fun setHaptics(on: Boolean) {
+        hapticsOn = on
+        prefs.edit().putBoolean(HAPTICS_KEY, on).apply()
+    }
+
     /**
      * The Deals tab's burst (`DealsBurst`): moved on by a press that plays it
      * — the first press on Deals after the app is opened, and every twentieth
@@ -442,6 +451,8 @@ class AppModel(
     }
 
     companion object {
+        const val HAPTICS_KEY = "netlet.haptics"
+
         /** The server's Face ID refusals name the iPhone; Android says its own. */
         fun biometricSayKey(key: String): String = when (key) {
             "auth.faceIdOff" -> "android.biometric.off"

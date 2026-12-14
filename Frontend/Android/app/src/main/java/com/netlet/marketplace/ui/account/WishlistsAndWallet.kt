@@ -474,5 +474,6 @@ fun PreferencesScreen(go: Go) {
         Text(app.t("prefs.thisDevice"), style = inter(18.sp, 700, Brand.ink), modifier = Modifier.padding(top = 6.dp).semantics { heading() })
         LanguageCard()
         CurrencyCard()
+        DeviceSettingsCard()
     }
 }

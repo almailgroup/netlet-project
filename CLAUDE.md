@@ -16894,6 +16894,27 @@ to the bar, the return window staying on the item (`LineReturnWindow`) and
 `changeAddress`, `returns` and `windowDays`, `OrderLine` `variantId` and
 `changeable`, and `ChangeQuote` the server's whole answer.
 
+**Android's Preferences end on the phone's own settings, the iPhone's**
+(`ui/account/DeviceSettings.kt`; the iPhone's `HapticsCard` and
+`StorageCard`): under the language and the currency, haptic feedback on or
+off for the whole app and how much NetLet keeps in the phone's cache with
+Clear cache. **The switch is asked by every tap as it is played**: `NetLetApp`
+hands every screen `SwitchedHaptics` as `LocalHapticFeedback`, which plays
+the phone's tap only while `AppModel.hapticsOn` (kept under the iPhone's key,
+`netlet.haptics`, on unless turned off), so no screen has to remember it; the
+two taps played on the view itself (the order placed, the map pin's drop) ask
+it by hand, and what the phone buzzes for on its own — the keyboard, a system
+switch — is the phone's setting. Turned back on, it taps once. **Clear cache
+empties the app's cache folder and nothing else** (`DeviceStorage`): the
+pictures through Coil, which keeps a journal of its own folder, then the map's
+tiles, the catalogues kept for the next look and files handed to the share
+sheet; never the session, the bag, the language, the hearts or the history.
+The size is the phone's own words for it (`Formatter.formatShortFileSize`),
+isolated in the sentence, or the Arabic page read "B 0". Rate our app is not
+here: NetLet is not on Google Play yet. `DeviceSettingsTest` holds the switch
+and the clearing, and a screen test turns the switch off and clears a planted
+file (picture 193).
+
 **An order placed on Android is the iPhone's moment, with its sound**
 (`ui/checkout/OrderPlaced.kt`, the iPhone's `OrderPlacedView`): drawn over
 checkout, a navy disc springs in past its size and settles, an orange ring

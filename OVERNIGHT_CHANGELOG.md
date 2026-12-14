@@ -2281,6 +2281,17 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 299 — Android: haptic feedback and Clear cache in Preferences
+
+- **Preferences on Android now ends with the phone's own settings, as on the
+  iPhone**: a switch to turn the app's vibrations off, and how much NetLet
+  keeps on the phone with a Clear cache button.
+- The switch covers every tap NetLet plays and is remembered on the phone.
+  Clear cache empties pictures, map tiles and kept files, and never signs
+  anybody out or touches the cart, the language, the hearts or the history.
+- Rate our app is not on Android yet: NetLet is not on Google Play.
+- Tests check the switch and what clearing removes and keeps.
+
 ### 298 — Android: the order placed, animated with its sound
 
 - **Placing an order on Android now ends on the iPhone's moment**: the navy

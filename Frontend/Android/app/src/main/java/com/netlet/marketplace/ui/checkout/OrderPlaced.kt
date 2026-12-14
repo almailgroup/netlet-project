@@ -162,7 +162,7 @@ fun OrderPlacedScreen(order: PlacedOrder, onView: () -> Unit, onShop: () -> Unit
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var time by remember { mutableFloatStateOf(if (still) OrderPlacedScene.END.toFloat() else 0f) }
     LaunchedEffect(Unit) {
-        view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
+        if (app.hapticsOn) view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
         OrderChime.play(context)
         if (still) return@LaunchedEffect
         val start = withFrameNanos { it }

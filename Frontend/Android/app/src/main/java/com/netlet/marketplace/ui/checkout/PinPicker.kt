@@ -446,7 +446,7 @@ fun PinPicker(start: Pin, zoomedIn: Boolean, onClose: () -> Unit, onPick: (Pin, 
                         if (lifted) {
                             lifted = false
                             drops += 1
-                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            if (app.hapticsOn) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         }
                         read(here)
                     },
