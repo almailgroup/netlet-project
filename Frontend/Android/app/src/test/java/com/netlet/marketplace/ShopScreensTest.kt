@@ -569,6 +569,42 @@ class ShopScreensTest {
 
     @Test fun portalDashboardAr() = dashboard(Language.AR)
 
+    /**
+     * The co-pilot from the portal's title row: the brief, which needs no
+     * model; a reorder point set only after Confirm; a question carrying a
+     * phone number refused under the box and not sent; and a question the
+     * model could not answer said as that.
+     */
+    private fun copilot(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("portal-copilot-button"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("portal-copilot-button").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val reorder = app.t("copilot.actionReorder", "product" to "Smart watch", "level" to "\u2066" + "6" + "\u2069")
+        compose.waitUntilAtLeastOneExists(hasText(reorder), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/239-portal-copilot-${language.code}.png")
+        compose.onAllNodesWithText(reorder)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("copilot.confirm")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("copilot.confirm"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("copilot.reorderDone", "product" to "Smart watch", "level" to "\u2066" + "6" + "\u2069"), substring = true), timeoutMillis = 20_000)
+        compose.onNodeWithTag("copilot-box").performTextInput("Call 99887766")
+        compose.onNodeWithTag("copilot-send").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("copilot.contact")), timeoutMillis = 20_000)
+        compose.onNodeWithTag("copilot-box").performTextClearance()
+        compose.onNodeWithTag("copilot-box").performTextInput("How did sales go?")
+        compose.onNodeWithTag("copilot-send").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("copilot.unavailable")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/240-portal-copilot-asked-${language.code}.png")
+        compose.onAllNodesWithText(app.t("copilot.newChat"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("copilot.unavailable")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun portalCopilotEn() = copilot(Language.EN)
+
+    @Test fun portalCopilotAr() = copilot(Language.AR)
+
     /** NetLet's dashboard counts the accounts opened beside the customers who bought. */
     @Test fun portalDashboardNetletCountsAccounts() {
         val app = model(Language.EN, variant = "admin")

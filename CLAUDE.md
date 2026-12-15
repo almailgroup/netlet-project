@@ -16444,6 +16444,33 @@ direction: on the Arabic page an Arabic heading over Latin figures went to
 the other side from them, and in the chart's left-to-right axis the last
 Arabic date sat at its third's left.
 
+**The portal's co-pilot is the iPhone's on Android too**
+(`ui/portal/Copilot.kt`, `app/CopilotChat.kt`, `model/Copilot.kt`; the
+iPhone's `CopilotSheet`): a sparkle at the end of every portal page's title
+row, beside the search, for anybody the portal is open to who reads the
+shelf (`product.view`, never a driver or a held-back administrator), opens it
+full screen. The brief (`inventory.copilot.brief`) is each insight in its
+tone — good, a warning, critical, information, each with its mark and plate —
+its words in the page's language (an amount as money, a department or a
+status by the dictionary) and the one act that answers it. **A question goes
+to NetLet AI** only while the brief says it can (`ask`), else the sheet says
+none can be asked: the box is held to the server's own rule before anything
+is sent (`CopilotRules.problem`, `copilotProblem` on its cases — not empty,
+at most `MAX_QUESTION`, no contact details), said over the box; the last
+`MAX_TURNS` turns are sent with it, never a turn that failed; an answer that
+did not come is said in its own words (the hour's ceiling, a refusal's
+reason, else "unavailable") and never sent again. **It carries out nothing
+by itself**: of an answer's proposals, at most two, "Open …" goes only to a
+page the app draws (`PortalPage.parse`), and a reorder point is set only on
+Confirm, through the stock page's own `setReorderPoint`, which asks its
+permission again; New conversation empties it. The starters are the
+iPhone's four, and a fifth about NetLet's waiting conversations when there
+are any. `CopilotChatTest` holds the rules, the turns and both briefs off the
+recordings; the screen tests confirm a reorder, refuse a phone number and
+ask a question the demo cannot answer, in both languages (pictures 239,
+240). **An onward chevron is drawn, never typed** here too ("Open Stock" and
+`ChevronGlyph`), and the box's hint wraps rather than being cut.
+
 **A product's catalogues are shown open on Android's product page too**
 (`ui/product/ProductCatalogues.kt`, the iPhone's `ProductCataloguesSection`
 and `CatalogueReader`; `CatalogueApi.forProduct`, `model/ProductCatalogues.kt`,

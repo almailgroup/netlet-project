@@ -153,6 +153,8 @@ internal fun PortalFrame(
                     Spacer(Modifier.width(12.dp))
                     Text(title, style = inter(22.sp, 700, Brand.ink), modifier = Modifier.weight(1f).semantics { heading() })
                     Spacer(Modifier.width(8.dp))
+                    CopilotButton(go)
+                    Spacer(Modifier.width(8.dp))
                     PortalSearchButton(go)
                 }
                 intro?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }

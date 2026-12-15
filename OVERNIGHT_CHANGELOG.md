@@ -2281,6 +2281,26 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 328 — Android: the portal's co-pilot
+
+- A sparkle at the end of every portal page's title row, beside the search,
+  opens the co-pilot full screen, for anybody the portal is open to who reads
+  the shelf (a store's people, NetLet's team), as on the iPhone and the
+  website.
+- The brief: each insight in its tone (good, a warning, critical,
+  information), in the page's language, with the one act that answers it —
+  a page to open, or a reorder point to set.
+- A question goes to NetLet AI while one can be asked: an empty question, one
+  too long or one carrying a phone number, an email or a link is said over
+  the box and not sent; the conversation so far goes with it, never a turn
+  that failed; an answer that did not come says why.
+- Nothing is done by itself: "Open …" goes only to a page the app has, and a
+  reorder point is set only once Confirm is pressed, by the stock page's own
+  call. New conversation starts again.
+- Tests: the rules on the shared cases, the turns sent and kept, both briefs
+  off the recordings, and pictures of the brief with a confirmed reorder and
+  of a question asked, in both languages.
+
 ### 327 — Android: the portal's dashboard on its front page
 
 - The portal's front page is the dashboard for a rank that reads the money
