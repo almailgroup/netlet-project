@@ -2281,6 +2281,18 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 337 — Picked for you says "Recommended by NetLet AI"
+
+On the owner's word, with a picture of the iPhone's home rail ("change the
+text to recommended by NetLet AI").
+
+- The rail's badge read "Ordered by NetLet AI"; it reads "Recommended by
+  NetLet AI" now, and "اقترحها ذكاء نت‑لت" in Arabic. One dictionary entry,
+  so the website, the iPhone and Android change together.
+- iPhone: the badge keeps to one line, and the rail's heading beside it wraps
+  instead.
+- Checked: the dictionary, the app's word export and the Swift source checks.
+
 ### 336 — Checkout holds still under the finger
 
 On the owner's word, with a picture of the iPhone's checkout dragged down and

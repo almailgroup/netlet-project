@@ -8621,7 +8621,7 @@ to a short rail.
 
 Every model failure is one answer: no key, a 2.5s timeout, a refusal, malformed
 JSON — all fall back to the ranking that was already good enough to render, and
-`refinedByModel` goes false so the "Ordered by NetLet AI" badge cannot appear
+`refinedByModel` goes false so the "Recommended by NetLet AI" badge cannot appear
 over a plain sort.
 
 **The recommender is only as good as the catalog's metadata.** It ranks on

@@ -284,8 +284,11 @@ struct RecommendedRail: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if answer.refinedByModel {
+                            // One line: the heading beside it wraps instead.
                             Label(l.t("taste.refined"), systemImage: "sparkles")
                                 .font(.inter(11, .bold))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(Brand.navy)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
