@@ -1,0 +1,70 @@
+# What App Store Connect holds for the app's newest builds: each build's
+# number, state and the icon Apple read out of it. Run by hand when the icon
+# TestFlight shows is in doubt — the picture App Store Connect recorded for a
+# build is what was inside the uploaded app, so it says whether a stale icon
+# is the build's or only the TestFlight app's copy of an older one.
+#
+# It reads the same App Store Connect key the TestFlight upload uses, never
+# prints it, signs a twenty-minute token with it and asks Apple's API. The
+# icons are kept as the run's "asc-build-icons" artifact.
+name: App Store Connect builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+      BUNDLE_ID: com.netlet.marketplace
+    steps:
+      - name: Read the newest builds and their icons
+        run: |
+          mkdir -p icons
+          cat > asc.mjs <<'JS'
+          import { createSign } from "node:crypto";
+          import { writeFile } from "node:fs/promises";
+          const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
+          const now = Math.floor(Date.now() / 1000);
+          const head = b64({ alg: "ES256", kid: process.env.KEY_ID, typ: "JWT" });
+          const body = b64({ iss: process.env.ISSUER_ID, iat: now, exp: now + 1200, aud: "appstoreconnect-v1" });
+          const signer = createSign("SHA256");
+          signer.update(`${head}.${body}`);
+          const sig = signer.sign({ key: process.env.KEY, dsaEncoding: "ieee-p1363" }).toString("base64url");
+          const token = `${head}.${body}.${sig}`;
+          const api = async (path) => {
+            const res = await fetch(`https://api.appstoreconnect.apple.com${path}`, { headers: { Authorization: `Bearer ${token}` } });
+            if (!res.ok) throw new Error(`${path.split("?")[0]} answered ${res.status}`);
+            return res.json();
+          };
+          const apps = await api(`/v1/apps?filter[bundleId]=${process.env.BUNDLE_ID}&fields[apps]=bundleId`);
+          const app = apps.data[0];
+          if (!app) throw new Error("No app with that bundle id");
+          const builds = await api(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=5&fields[builds]=version,uploadedDate,processingState,iconAssetToken`);
+          for (const build of builds.data) {
+            const a = build.attributes;
+            const template = a.iconAssetToken?.templateUrl;
+            console.log(`build ${a.version}  ${a.processingState}  uploaded ${a.uploadedDate}  icon ${template ? "recorded" : "none"}`);
+            if (!template) continue;
+            const url = template.replace("{w}", "512").replace("{h}", "512").replace("{f}", "png");
+            console.log(`  ${url}`);
+            const img = await fetch(url);
+            if (img.ok) await writeFile(`icons/build-${a.version}.png`, Buffer.from(await img.arrayBuffer()));
+            else console.log(`  the icon answered ${img.status}`);
+          }
+          JS
+          node asc.mjs
+      - name: Keep the icons
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asc-build-icons
+          path: icons
+          if-no-files-found: warn
