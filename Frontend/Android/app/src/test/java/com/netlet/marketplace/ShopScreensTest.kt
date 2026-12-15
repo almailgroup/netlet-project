@@ -2258,6 +2258,11 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasContentDescription(app.t("nav.back")), timeoutMillis = 20_000)
         compose.onAllNodesWithText(name)[0].assertExists()
         compose.onAllNodesWithText("Wireless earbuds", substring = true)[0].assertExists()
+        // Sort and Filter at the top of the occasion's page, as on every browse page.
+        compose.waitUntilAtLeastOneExists(hasTestTag("sort-filter"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("filter-chip-seller").assertExists()
+        assertTrue("Sort and Filter are not above the filter chips",
+            compose.onNodeWithTag("sort-filter").fetchSemanticsNode().boundsInRoot.bottom <= compose.onNodeWithTag("filter-chip-seller").fetchSemanticsNode().boundsInRoot.top + 1f)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/122-occasion-${language.code}.png")
     }
@@ -4293,6 +4298,52 @@ class ShopScreensTest {
     }
 
     /** A search narrowed to a department ("Find similar") says which in its heading. */
+    /**
+     * Sort and Filter are at the top of a browse page, on the owner's word:
+     * the navy pill at the end of the count's line, above the filter chips,
+     * never floating at the screen's foot. Sort opens the orders and a press
+     * sorts and puts it away; a chip opens its own group.
+     */
+    private fun sortAndFilterAtTheTop(language: Language, start: String, name: String) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, start) }
+        compose.waitUntilAtLeastOneExists(hasTestTag("sort-filter"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-chip-seller"), timeoutMillis = 20_000)
+        // The shelf has arrived, so the count is beside the pill in the picture.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("browse.shopByStore")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        val pill = compose.onNodeWithTag("sort-filter").fetchSemanticsNode().boundsInRoot
+        val chip = compose.onNodeWithTag("filter-chip-seller").fetchSemanticsNode().boundsInRoot
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("Sort and Filter are not above the filter chips", pill.bottom <= chip.top + 1f)
+        assertTrue("Sort and Filter are not in the top half of the screen", pill.bottom < screen.height / 2)
+        compose.onRoot().captureRoboImage("build/shots/249-$name-top-${language.code}.png")
+
+        val sortName = app.t("browse.sortBy") + ": " + app.t("browse.sort.relevance")
+        compose.onNodeWithContentDescription(sortName).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("browse.sort.priceLow")), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/250-$name-sort-${language.code}.png")
+        compose.onNodeWithText(app.t("browse.sort.priceLow")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val sorted = app.t("browse.sortBy") + ": " + app.t("browse.sort.priceLow")
+        compose.waitUntilAtLeastOneExists(hasContentDescription(sorted), timeoutMillis = 5_000)
+
+        compose.onNodeWithTag("filter-chip-seller").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("browse.closeFilters")), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/251-$name-seller-${language.code}.png")
+        compose.onNodeWithContentDescription(app.t("browse.closeFilters")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(app.t("browse.closeFilters")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun departmentSortAndFilterEn() = sortAndFilterAtTheTop(Language.EN, "department/electronics", "department")
+
+    @Test fun departmentSortAndFilterAr() = sortAndFilterAtTheTop(Language.AR, "department/electronics", "department")
+
+    @Test fun searchSortAndFilterEn() = sortAndFilterAtTheTop(Language.EN, "search?q=watch", "search")
+
+    @Test fun searchSortAndFilterAr() = sortAndFilterAtTheTop(Language.AR, "search?q=watch", "search")
+
     @Test fun searchInADepartment() {
         val app = model(Language.EN)
         compose.setContent { NetLetApp(app, "search?q=watch&dept=electronics") }

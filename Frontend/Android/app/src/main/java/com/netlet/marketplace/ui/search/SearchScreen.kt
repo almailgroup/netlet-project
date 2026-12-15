@@ -73,6 +73,17 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.MicGlyph
 import com.netlet.marketplace.ui.components.ProductCard
 import com.netlet.marketplace.ui.components.ProductPair
+import com.netlet.marketplace.model.BrowseFilters
+import com.netlet.marketplace.model.Facets
+import com.netlet.marketplace.model.FilterGroups
+import com.netlet.marketplace.model.ProductSort
+import com.netlet.marketplace.ui.categories.BrowseSheet
+import com.netlet.marketplace.ui.categories.CountAndSortFilter
+import com.netlet.marketplace.ui.categories.FilterChipRows
+import com.netlet.marketplace.ui.categories.FilterSheet
+import com.netlet.marketplace.ui.categories.SortSheet
+import com.netlet.marketplace.ui.categories.TickedChipRow
+import com.netlet.marketplace.ui.categories.tickedChips
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
@@ -330,6 +341,13 @@ private fun Results(
     onRefined: (String) -> Unit,
 ) {
     val app = LocalApp.current
+    // Sort and filter, at the top of the results (`BrowseControls`), over what the search found.
+    var filters by remember(term, department) { mutableStateOf(BrowseFilters()) }
+    var sort by remember(term, department) { mutableStateOf(ProductSort.RELEVANCE) }
+    var sheet by remember { mutableStateOf<BrowseSheet?>(null) }
+    val found = (state as? LoadState.Loaded)?.data?.products.orEmpty()
+    val facets = remember(found) { Facets(found) }
+    val shown = sort.apply(found.filter { filters.admits(it) })
     LazyVerticalGrid(
         GridCells.Fixed(2),
         Modifier.fillMaxSize(),
@@ -340,6 +358,8 @@ private fun Results(
         when (state) {
             is LoadState.Loaded -> {
                 val answer = state.data
+                val narrowed = filters.activeCount > 0
+                val count = if (narrowed) shown.size else answer.total
                 item(span = { GridItemSpan(2) }) {
                     Column(Modifier.padding(vertical = 4.dp)) {
                         // Narrowed to a department ("Find similar"): the heading says which.
@@ -351,15 +371,40 @@ private fun Results(
                             )
                         }
                         answer.correctedTo?.let { Text(app.t("search.showingFor", "term" to it), style = inter(14.sp, 500, Brand.accentInk)) }
-                        Text(
-                            when (answer.total) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to answer.total) },
-                            style = inter(13.sp, 400, Brand.muted),
+                        CountAndSortFilter(
+                            count = when (count) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to count) },
+                            sort = sort,
+                            ticked = filters.activeCount,
+                            onSort = { sheet = BrowseSheet.Sort },
+                            onFilter = { sheet = BrowseSheet.Filters(null) },
                         )
+                    }
+                }
+                if (found.isNotEmpty()) {
+                    item(span = { GridItemSpan(2) }, key = "filter-chips") {
+                        val (top, main) = FilterGroups.rows(FilterGroups.of(facets, filters), filters, FilterGroups.Page.OTHER)
+                        FilterChipRows(top, main, emptyList(), app.t("browse.moreFilters")) { sheet = BrowseSheet.Filters(it) }
                     }
                 }
                 if (!answer.stores.isNullOrEmpty()) {
                     item(span = { GridItemSpan(2) }) {
                         com.netlet.marketplace.ui.store.StoresSellingRow(answer.stores.orEmpty(), go, Modifier.padding(vertical = 4.dp))
+                    }
+                }
+                val ticked = tickedChips(app, filters, emptyList(), dealsPage = false)
+                if (ticked.isNotEmpty()) {
+                    item(span = { GridItemSpan(2) }, key = "ticked") {
+                        TickedChipRow(ticked, onChange = { filters = it.remove(filters) }, onClearAll = { filters = BrowseFilters() })
+                    }
+                }
+                if (found.isNotEmpty() && shown.isEmpty()) {
+                    // The filters leave nothing: say so, and offer to take them off.
+                    item(span = { GridItemSpan(2) }) {
+                        Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(app.t("browse.empty"), style = inter(17.sp, 700, Brand.ink))
+                            Text(app.t("browse.emptyNote"), style = inter(14.sp, 400, Brand.body))
+                            com.netlet.marketplace.ui.components.NavyButton(app.t("browse.clearAll")) { filters = BrowseFilters() }
+                        }
                     }
                 }
                 if (answer.products.isEmpty()) {
@@ -379,7 +424,7 @@ private fun Results(
                         }
                     }
                 }
-                items(answer.products.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+                items(shown.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
                 item(span = { GridItemSpan(2) }) {
                     RefineButton(term, { answer.products + held() }, onRefined, Modifier.padding(top = 8.dp))
                 }
@@ -387,6 +432,15 @@ private fun Results(
             is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(state.error, retry = retry) }
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(270.dp)) }
         }
+    }
+    when (val open = sheet) {
+        BrowseSheet.Sort -> SortSheet(sort, onChoose = { sort = it; sheet = null }, onClose = { sheet = null })
+        is BrowseSheet.Filters -> FilterSheet(
+            only = open.only, facets = facets, filters = filters, fields = emptyList(), dealsPage = false,
+            resultCount = shown.size,
+            onChange = { filters = it }, onClearAll = { filters = BrowseFilters() }, onClose = { sheet = null },
+        )
+        null -> Unit
     }
 }
 

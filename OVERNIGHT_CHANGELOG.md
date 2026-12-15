@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 332 — Sort and Filter on Android's browse pages, at the top
+
+The owner asked for Sort and Filter at the top of every browse page on every
+platform. The website and the iPhone were done in 331; Android's browse pages
+had no sort or filter at all.
+
+- Android's department, subcategory, Deals, refurbished, brand, occasion and
+  search pages now have the navy Sort | Filter pill at the end of the count's line,
+  the filter chips under it, the ticked filters with a cross and Clear all,
+  and the Sort and Filter sheets.
+- The filter rules are the website's and the iPhone's (`model/Browse.kt`),
+  tested on the iPhone's own cases (`BrowseTest`).
+- Fixed on the way: a phone's Storage filter left out a phone sold as
+  "Capacity: 128 GB", because Android took the department's storage field
+  without the subcategory's other names. `BrowseTest` failed on the old rule.
+- Screen tests in both languages on a department and a search (pictures
+  249–251).
+
 ### 331 — Sort and Filter at the top of every browse page
 
 - On the owner's word ("move the sort and filter option to the top, not here

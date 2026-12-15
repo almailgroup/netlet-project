@@ -35,7 +35,18 @@ import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.BrowseFilters
+import com.netlet.marketplace.model.Facets
+import com.netlet.marketplace.model.FilterGroups
 import com.netlet.marketplace.model.OccasionPage
+import com.netlet.marketplace.model.ProductSort
+import com.netlet.marketplace.ui.categories.BrowseSheet
+import com.netlet.marketplace.ui.categories.CountAndSortFilter
+import com.netlet.marketplace.ui.categories.FilterChipRows
+import com.netlet.marketplace.ui.categories.FilterSheet
+import com.netlet.marketplace.ui.categories.SortSheet
+import com.netlet.marketplace.ui.categories.TickedChipRow
+import com.netlet.marketplace.ui.categories.tickedChips
 import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
@@ -88,6 +99,12 @@ fun OccasionScreen(go: Go, slug: String) {
         page?.hidden == true || calendar == null -> emptyList()
         else -> shelf.value.orEmpty().filter { calendar.matches(it.tags) }
     }
+    // Sort and filter at the top, as every browse page has them; Recommended keeps the occasion's own order.
+    var filters by remember(slug) { mutableStateOf(BrowseFilters()) }
+    var sort by remember(slug) { mutableStateOf(ProductSort.RELEVANCE) }
+    var sheet by remember { mutableStateOf<BrowseSheet?>(null) }
+    val facets = remember(products) { Facets(products) }
+    val shown = sort.apply(products.filter { filters.admits(it) })
     LazyColumn(
         Modifier.fillMaxSize().background(Brand.ground),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = shopFootRoom()),
@@ -117,8 +134,44 @@ fun OccasionScreen(go: Go, slug: String) {
                 item(key = "note") {
                     Text(app.t(if (curated == null) "rail.occasion.note" else "rail.occasion.noteNetLet"), style = inter(14.sp, 400, Brand.body))
                 }
-                items(products.chunked(2), key = { it.first().id }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+                item(key = "count") {
+                    val count = shown.size
+                    CountAndSortFilter(
+                        count = when (count) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to count) },
+                        sort = sort,
+                        ticked = filters.activeCount,
+                        onSort = { sheet = BrowseSheet.Sort },
+                        onFilter = { sheet = BrowseSheet.Filters(null) },
+                    )
+                }
+                item(key = "filter-chips") {
+                    val (top, main) = FilterGroups.rows(FilterGroups.of(facets, filters), filters, FilterGroups.Page.OTHER)
+                    FilterChipRows(top, main, emptyList(), app.t("browse.moreFilters")) { sheet = BrowseSheet.Filters(it) }
+                }
+                val ticked = tickedChips(app, filters, emptyList(), dealsPage = false)
+                if (ticked.isNotEmpty()) {
+                    item(key = "ticked") { TickedChipRow(ticked, onChange = { filters = it.remove(filters) }, onClearAll = { filters = BrowseFilters() }) }
+                }
+                if (shown.isEmpty()) {
+                    item(key = "filtered-out") {
+                        Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(app.t("browse.empty"), style = inter(17.sp, 700, Brand.ink))
+                            Text(app.t("browse.emptyNote"), style = inter(14.sp, 400, Brand.body))
+                            NavyButton(app.t("browse.clearAll")) { filters = BrowseFilters() }
+                        }
+                    }
+                }
+                items(shown.chunked(2), key = { it.first().id }) { pair -> ProductPair(pair) { go.product(it.handle) } }
             }
         }
+    }
+    when (val open = sheet) {
+        BrowseSheet.Sort -> SortSheet(sort, onChoose = { sort = it; sheet = null }, onClose = { sheet = null })
+        is BrowseSheet.Filters -> FilterSheet(
+            only = open.only, facets = facets, filters = filters, fields = emptyList(), dealsPage = false,
+            resultCount = shown.size,
+            onChange = { filters = it }, onClearAll = { filters = BrowseFilters() }, onClose = { sheet = null },
+        )
+        null -> Unit
     }
 }

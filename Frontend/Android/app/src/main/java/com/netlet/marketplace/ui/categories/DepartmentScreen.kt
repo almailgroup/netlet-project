@@ -31,9 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
-import com.netlet.marketplace.app.Shelves
 import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.model.BrowseFilters
+import com.netlet.marketplace.model.Facets
+import com.netlet.marketplace.model.FilterGroupKey
+import com.netlet.marketplace.model.FilterGroups
 import com.netlet.marketplace.model.Product
+import com.netlet.marketplace.model.ProductSort
+import com.netlet.marketplace.model.isOnOffer
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.SearchRow
@@ -77,14 +82,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                     condition = if (refurbished) "refurbished" else null,
                 ),
             )
-            LoadState.Loaded(
-                when {
-                    dealsOnly -> Shelves.byDiscount(products.filter { Shelves.isOnOffer(it) })
-                    // Everything of one brand on the shelf: the Brand row a seller wrote, the rule the brands are counted by.
-                    brand != null -> products.filter { it.brand == brand }.asReversed()
-                    else -> products.asReversed()
-                },
-            )
+            LoadState.Loaded(products)
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             LoadState.Failed(failure.asApiError())
@@ -95,9 +93,36 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
     val searchesItself = dealsOnly || refurbished
     var pageTerm by rememberSaveable(slug, dealsOnly, refurbished) { mutableStateOf("") }
     val pageWords = if (searchesItself) app.reference.search.queryWords(pageTerm) else emptyList()
-    val shownState: LoadState<List<Product>> = (state as? LoadState.Loaded)?.let { loaded ->
-        if (pageWords.isEmpty()) loaded else LoadState.Loaded(loaded.data.filter { app.reference.search.score(app.reference.search.doc(it), pageWords) > 0 })
+    // Sort and filter, at the top of the page (`BrowseControls`): the filters
+    // are read off the products the page holds; a subcategory has its own rows.
+    var filters by remember(slug, sub, dealsOnly, refurbished, brand) { mutableStateOf(BrowseFilters()) }
+    var sort by remember(slug, sub, dealsOnly, refurbished, brand) { mutableStateOf(if (dealsOnly) ProductSort.DISCOUNT else ProductSort.RELEVANCE) }
+    var sheet by remember { mutableStateOf<BrowseSheet?>(null) }
+    val fields = remember(slug, sub, refurbished) {
+        if (refurbished || sub == null) emptyList() else FilterGroups.pageFields(app.reference.editor, department?.slug, sub)
+    }
+    val base: List<Product> = (state as? LoadState.Loaded)?.data?.let { products ->
+        when {
+            dealsOnly -> products.filter { it.isOnOffer }
+            // Everything of one brand on the shelf: the Brand row a seller wrote, the rule the brands are counted by.
+            brand != null -> products.filter { it.brand == brand }
+            else -> products
+        }
+    }.orEmpty()
+    val facets = remember(base, fields) { Facets(base, fields) }
+    val shownState: LoadState<List<Product>> = (state as? LoadState.Loaded)?.let {
+        val narrowed = base.filter { filters.admits(it, fields) }
+        // The page's own order: the Deals page's deepest saving first, everything else newest first.
+        val ordered = if (sort == ProductSort.RELEVANCE) (if (dealsOnly) narrowed else narrowed.asReversed()) else sort.apply(narrowed)
+        LoadState.Loaded(if (pageWords.isEmpty()) ordered else ordered.filter { app.reference.search.score(app.reference.search.doc(it), pageWords) > 0 })
     } ?: state
+    val groups = FilterGroups.of(facets, filters)
+    val page = when {
+        fields.isNotEmpty() -> FilterGroups.Page.SUBCATEGORY
+        department != null && sub == null && department.subcategories.isNotEmpty() && !refurbished && brand == null && !dealsOnly -> FilterGroups.Page.DEPARTMENT
+        else -> FilterGroups.Page.OTHER
+    }
+    val (topChips, mainChips) = FilterGroups.rows(groups, filters, page)
     // The refurbished section's departments, each with how much is refurbished in it.
     var summary by remember { mutableStateOf(app.home.refurbishedSummary) }
     LaunchedEffect(refurbished) {
@@ -154,22 +179,25 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                     SearchRowFull(go, onBack = { go.back() })
                 }
                 Text(title, style = inter(24.sp, 700, Brand.ink), modifier = Modifier.padding(top = 4.dp))
-                shownState.value?.let { products ->
-                    val term = pageTerm.trim()
-                    Text(
-                        when {
-                            pageWords.isNotEmpty() -> app.t(
-                                if (dealsOnly) "deals.searchShown" else "refurbished.searchShown",
-                                "term" to "\u2068$term\u2069", "count" to products.size,
-                            )
-                            products.size == 0 -> app.t("browse.countNone")
-                            products.size == 1 -> app.t("browse.countOne")
-                            else -> app.t("browse.countMany", "count" to products.size)
-                        },
-                        style = inter(13.sp, 400, Brand.muted),
-                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-                    )
-                }
+                // The count, with Sort | Filter at the end of its line, on the owner's word.
+                val term = pageTerm.trim()
+                val products = shownState.value
+                CountAndSortFilter(
+                    count = when {
+                        products == null -> "\u00a0"
+                        pageWords.isNotEmpty() -> app.t(
+                            if (dealsOnly) "deals.searchShown" else "refurbished.searchShown",
+                            "term" to "\u2068$term\u2069", "count" to products.size,
+                        )
+                        products.isEmpty() -> app.t("browse.countNone")
+                        products.size == 1 -> app.t("browse.countOne")
+                        else -> app.t("browse.countMany", "count" to products.size)
+                    },
+                    sort = sort,
+                    ticked = filters.activeCount,
+                    onSort = { sheet = BrowseSheet.Sort },
+                    onFilter = { sheet = BrowseSheet.Filters(null) },
+                )
             }
         }
         if (refurbished) {
@@ -202,9 +230,21 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 }
             }
         }
+        item(span = { GridItemSpan(2) }, key = "filter-chips") {
+            FilterChipRows(
+                topChips, mainChips, fields,
+                topLabel = if (page == FilterGroups.Page.SUBCATEGORY) app.t("browse.subFilters", "name" to title) else app.t("browse.moreFilters"),
+            ) { sheet = BrowseSheet.Filters(it) }
+        }
         if (stores.isNotEmpty()) {
             item(span = { GridItemSpan(2) }) {
                 com.netlet.marketplace.ui.store.StoresSellingRow(stores, go, Modifier.padding(bottom = 4.dp))
+            }
+        }
+        val ticked = tickedChips(app, filters, fields, dealsOnly)
+        if (ticked.isNotEmpty()) {
+            item(span = { GridItemSpan(2) }, key = "ticked") {
+                TickedChipRow(ticked, onChange = { filters = it.remove(filters) }, onClearAll = { filters = BrowseFilters() })
             }
         }
         when (val current = shownState) {
@@ -212,7 +252,16 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 if (sponsored.isNotEmpty()) item(span = { GridItemSpan(2) }, key = "sponsored") {
                     com.netlet.marketplace.ui.home.DepartmentSponsoredStrip(sponsored, go)
                 }
-                if (current.data.isEmpty() && pageWords.isNotEmpty()) {
+                if (current.data.isEmpty() && filters.activeCount > 0 && base.isNotEmpty()) {
+                    // The filters leave nothing: say so, and offer to take them off.
+                    item(span = { GridItemSpan(2) }) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            Text(app.t("browse.empty"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
+                            Text(app.t("browse.emptyNote"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
+                            NavyButton(app.t("browse.clearAll")) { filters = BrowseFilters() }
+                        }
+                    }
+                } else if (current.data.isEmpty() && pageWords.isNotEmpty()) {
                     // The page's own search found nothing here: say so, and offer the whole shop.
                     item(span = { GridItemSpan(2) }) { PageSearchMissed(pageTerm.trim(), go) }
                 } else if (current.data.isEmpty() && refurbished) {
@@ -243,6 +292,21 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(270.dp)) }
         }
     }
+    when (val open = sheet) {
+        BrowseSheet.Sort -> SortSheet(sort, onChoose = { sort = it; sheet = null }, onClose = { sheet = null })
+        is BrowseSheet.Filters -> FilterSheet(
+            only = open.only, facets = facets, filters = filters, fields = fields, dealsPage = dealsOnly,
+            resultCount = shownState.value?.size ?: 0,
+            onChange = { filters = it }, onClearAll = { filters = BrowseFilters() }, onClose = { sheet = null },
+        )
+        null -> Unit
+    }
+}
+
+/** Which sheet a shelf page has open: every filter, one group of them, or the sort. */
+sealed class BrowseSheet {
+    data object Sort : BrowseSheet()
+    data class Filters(val only: FilterGroupKey?) : BrowseSheet()
 }
 
 @Composable

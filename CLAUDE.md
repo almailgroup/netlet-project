@@ -17867,6 +17867,32 @@ Its recording (`demo.orders.tracking.ontheway.json`) was made off the local
 server with a driver sharing on a shipped line, everything put back after
 (`.scratch/android-tracking-record.mjs`).
 
+**Sort and Filter are at the top of Android's browse pages too, on the
+owner's word** ("move the sort and filter option to the top … across all the
+pages"; `ui/categories/BrowseControls.kt`, `model/Browse.kt`, the iPhone's
+`BrowsePage` and `BrowseViewModels`). Android's department, subcategory,
+Deals, refurbished, brand, occasion and search pages had neither; each now draws the
+navy Sort | Filter pill at the end of the count's line, or under it where
+the count leaves no room (`CountAndSortFilter`, a `FlowRow`), then the
+filter chips — on a department its subcategories, on a subcategory its own
+filters, elsewhere the groups that are not the three, over Store, Brand and
+Price always (`FilterGroups.rows`, `chipRows` on its own cases) — then the
+ticked filters as chips with a cross and Clear all. Sort is a sheet of the
+six orders (`ProductSort`; Recommended keeps the page's own order, Deals
+starting on the biggest saving); Filter is a sheet of every group, a chip
+its own group alone (`FilterSheet`: ticks with how many carry each, the
+price range read as typed, Arabic digits included — `FilterGroups.typedPrice`
+— the stars, in stock, on offer, express, "Show N results"). `Facets`,
+`BrowseFilters.admits` and `SpecValues` are `browse.ts`'s rules on the
+iPhone's cases (`BrowseTest`). **A subcategory's storage takes the
+subcategory's other names**: Android's page filters took the department's
+own storage field without "Capacity", so a phone sold as "Capacity: 128 GB"
+was out of the Storage filter's reach; `FilterGroups.fieldFor` is the
+shared `fieldFor` now (`BrowseTest` failed on the old rule). The screen tests
+hold the pill above the chips in the top half of the screen and both sheets
+opening, on a department and a search, in both languages (pictures 249–251),
+and the occasion's page has its pill above its chips (picture 122).
+
 **Each of four Android pages searches itself, as on the website and the
 iPhone** (`ui/components/PageSearch.kt`: `PageSearchField`, `PageSearchRow`,
 `PageSearchMissed`): Categories, the Deals page (and the refurbished section),
