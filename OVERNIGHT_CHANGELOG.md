@@ -2281,6 +2281,32 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 327 — Android: the portal's dashboard on its front page
+
+- The portal's front page is the dashboard for a rank that reads the money
+  (a store's manager or owner, NetLet, Finance), as on the iPhone and the
+  website: 7, 30 or 90 days, kept on the phone; sales, orders, the average
+  order and customers, each against the period before with its own
+  sparkline; the sales line with the period before in grey and the next
+  seven days dashed, a tap saying that day and "Show as a table" listing
+  every one; what waits; the shelf's four states; revenue by department in
+  one bar; the customers who bought each day (and, for NetLet, accounts
+  opened); and the best sellers, a press opening the product's editor.
+- A rank that reads no money (a store's staff, HR, a driver) keeps what
+  waits on it and the shelf, with no figures.
+- Department shares are whole percentages that add up to a hundred, the
+  website's rule; a part that holds something and rounds to nothing says
+  "<1%".
+- Found by the pictures and fixed: a long sum ("KWD 4,651.500") lost its
+  last digit at a phone's width, and is drawn a step smaller now; the last
+  date under the chart and the table's Arabic headings sat on the wrong side
+  on the Arabic page (`pageEnd()`, the page's end whatever the line's own
+  direction).
+- Tests: the rules on the shared cases, both recordings decoded, who sees
+  the money, and the dashboard pressed through in both languages (a day
+  tapped, the table, the best seller opening its editor), NetLet's accounts
+  opened, and HR seeing none of it.
+
 ### 326 — iPhone: the app's sounds made ready off the main thread
 
 - iOS run 49409200927 failed one test: the Auto purchase screen never came.

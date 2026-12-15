@@ -157,4 +157,14 @@ fun pageStart(): androidx.compose.ui.text.style.TextAlign =
     if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) androidx.compose.ui.text.style.TextAlign.Right
     else androidx.compose.ui.text.style.TextAlign.Left
 
+/**
+ * The page's end as an absolute side. `TextAlign.End` follows the line's own
+ * direction, so an Arabic heading over a column of Latin figures went to the
+ * other side from the figures under it.
+ */
+@Composable
+fun pageEnd(): androidx.compose.ui.text.style.TextAlign =
+    if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) androidx.compose.ui.text.style.TextAlign.Left
+    else androidx.compose.ui.text.style.TextAlign.Right
+
 val Int.px get() = this.sp

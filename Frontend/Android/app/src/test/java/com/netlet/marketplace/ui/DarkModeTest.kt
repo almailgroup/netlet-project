@@ -178,7 +178,7 @@ class DarkModeTest {
     @Test fun checkoutAr() = shoot("13-checkout", Language.AR, "checkout", "checkout.payCod", withBag = true, variant = "shopper")
     @Test fun walletEn() = shoot("18-wallet", Language.EN, "wallet", "rewards.ledger", variant = "shopper")
     @Test fun invoiceEn() = shoot("83-invoice", Language.EN, "invoice/INV-2026-000002", "invoice.verifyCode", variant = "shopper")
-    @Test fun portalHomeEn() = shoot("44-portal-home", Language.EN, "portal?path=/admin", "admin.needsYou", variant = "shopper")
+    @Test fun portalHomeEn() = shoot("44-portal-home", Language.EN, "portal?path=/admin", "dashboard.sales", variant = "shopper")
     @Test fun portalProductsEn() = shoot("46-portal-products", Language.EN, "portal?path=/admin/products", "admin.bulkActions", variant = "shopper")
 
     /** Preferences opens on the choice, and a press on Light draws the app light again at once. */

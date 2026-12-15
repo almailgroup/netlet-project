@@ -46,6 +46,8 @@ import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.PortalCounts
+import com.netlet.marketplace.model.DashboardRules
+import com.netlet.marketplace.model.PortalDashboard
 import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.model.SellerIdentity
 import com.netlet.marketplace.net.CommissionDeskApi
@@ -190,6 +192,26 @@ fun PortalHome(go: Go) {
     var waiting by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     /** The store's own warnings (3.3.18), read with the rest of the front page; drawn only when it has any. */
     var warnings by remember { mutableStateOf<com.netlet.marketplace.model.StoreWarnings?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("netlet", android.content.Context.MODE_PRIVATE) }
+    /** The dashboard's period, kept on the phone under the iPhone's key. */
+    var range by remember { mutableStateOf(prefs.getInt(DashboardRules.RANGE_KEY, 30).takeIf { it in DashboardRules.ranges } ?: 30) }
+    var board by remember { mutableStateOf<PortalDashboard?>(null) }
+    var boardFailed by remember { mutableStateOf<com.netlet.marketplace.net.ApiError?>(null) }
+    /** The shelf's four states for a rank that reads the shelf and not the money. */
+    var shelf by remember { mutableStateOf<com.netlet.marketplace.model.ShelfHealth?>(null) }
+    /** For a rank that reads the money the front page is the dashboard. */
+    fun mayMoney(actor: SellerIdentity) = actor.kind != "courier" && app.reference.portal.can(actor, "payouts.view", actor.ownVendor)
+    /** The dashboard alone, for a new period; the last one stays drawn while it is read. Its failure is said with Try again. */
+    suspend fun loadBoard(period: Int) {
+        try {
+            board = app.client.call(PortalApi.dashboard, PortalApi.DashboardRange(period))
+            boardFailed = null
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            if (board == null) boardFailed = failure.asApiError()
+        }
+    }
     suspend fun load() {
         try {
             var actor = app.client.call(PortalApi.me)
@@ -199,6 +221,12 @@ fun PortalHome(go: Go) {
             if (!actor.inPortal || actor.adminLocked == true) return
             coroutineScope {
                 val own = actor.ownVendor
+                val dashboard = async { if (mayMoney(actor)) loadBoard(range) }
+                val shelfHealth = async {
+                    if (!mayMoney(actor) && actor.kind != "courier" && app.reference.portal.can(actor, "product.view", own)) {
+                        runCatching { app.client.call(PortalApi.stockHealth) }.getOrNull()
+                    } else null
+                }
                 val overview = async {
                     if (app.reference.portal.can(actor, "product.view", own)) runCatching { app.client.call(PortalApi.overview) }.getOrNull() else null
                 }
@@ -231,6 +259,8 @@ fun PortalHome(go: Go) {
                     if (actor.kind == "vendor") quietly("product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
                 }
                 counts = overview.await()
+                dashboard.await()
+                shelf = shelfHealth.await() ?: shelf
                 warnings = standing.await() ?: warnings
                 desk = stages.await()
                 waiting = listOf(
@@ -245,7 +275,10 @@ fun PortalHome(go: Go) {
         }
     }
     LaunchedEffect(app.session.user?.id) { load() }
-    PortalFrame(go, app.t("admin.overview"), app.t("admin.overviewIntro")) {
+    val loaded = (who as? LoadState.Loaded)?.data
+    val money = loaded != null && loaded.inPortal && loaded.adminLocked != true && mayMoney(loaded)
+    val intro = if (money) app.t("dashboard.asOf", "date" to dashboardToday(app.language)) else app.t("admin.overviewIntro")
+    PortalFrame(go, app.t("admin.overview"), intro) {
         when (val state = who) {
             is LoadState.Loaded -> {
                 val actor = state.data
@@ -259,7 +292,37 @@ fun PortalHome(go: Go) {
                     }
                     !actor.inPortal -> item { Notice(app.t("admin.noAccess"), app.t("admin.noAccessNote")) }
                     else -> {
-                        item { Waiting(waitingTiles(actor, counts, desk, app.reference.portal, waiting), go, allClear = app.t("admin.allClear")) }
+                        val needs: @Composable () -> Unit = { Waiting(waitingTiles(actor, counts, desk, app.reference.portal, waiting), go, allClear = app.t("admin.allClear")) }
+                        if (mayMoney(actor)) {
+                            item(key = "range") {
+                                DashboardRangeChoice(range) { days ->
+                                    range = days
+                                    prefs.edit().putInt(DashboardRules.RANGE_KEY, days).apply()
+                                    scope.launch { loadBoard(days) }
+                                }
+                            }
+                            val shown = board
+                            val failedBoard = boardFailed
+                            when {
+                                shown != null -> {
+                                    if (shown.truncated) item(key = "truncated") {
+                                        Text(app.t("dashboard.truncated"), style = inter(13.sp, 500, Brand.warningInk), modifier = PortalCard.background(Brand.warningWash).padding(14.dp))
+                                    }
+                                    item(key = "figures") { DashboardFigures(shown) }
+                                    item(key = "trend-${shown.range}") { DashboardTrend(shown) }
+                                    item(key = "needs") { needs() }
+                                    item(key = "shelf") { DashboardShelf(shown.stock, go) }
+                                    item(key = "departments") { DashboardDepartments(shown) }
+                                    item(key = "activity") { DashboardActivity(shown) }
+                                    item(key = "top") { DashboardTop(shown, go) }
+                                }
+                                failedBoard != null -> item(key = "board-failed") { LoadFailed(failedBoard) { scope.launch { loadBoard(range) } } }
+                                else -> item(key = "board-loading") { DashboardSkeleton() }
+                            }
+                        } else {
+                            item(key = "needs") { needs() }
+                            shelf?.takeIf { actor.kind != "courier" }?.let { health -> item(key = "shelf") { DashboardShelf(health, go) } }
+                        }
                         warnings?.takeIf { actor.kind == "vendor" && it.rows.isNotEmpty() }?.let { standing ->
                             item(key = "warnings") { StoreWarningsCard(vendorId = null, storeName = null, manage = false, initial = standing) }
                         }

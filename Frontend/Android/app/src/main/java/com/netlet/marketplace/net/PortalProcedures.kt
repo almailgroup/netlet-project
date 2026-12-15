@@ -80,6 +80,10 @@ object PortalApi {
     val bulk = Procedure.mutation("inventory.products.bulk", Bulk.serializer(), com.netlet.marketplace.model.BulkResult.serializer())
     val lowStock = Procedure.query("inventory.lowStock", LowStockQuery.serializer(), com.netlet.marketplace.model.LowStockPage.serializer())
     val stockHealth = Procedure.query("inventory.stockHealth", com.netlet.marketplace.model.ShelfHealth.serializer())
+    /** The period the dashboard covers, in days: 7, 30 or 90. */
+    @Serializable data class DashboardRange(val range: Int)
+    /** The front page's figures for a rank that reads the money (`inventory.dashboard`). */
+    val dashboard = Procedure.query("inventory.dashboard", DashboardRange.serializer(), com.netlet.marketplace.model.PortalDashboard.serializer())
     val stockHistory = Procedure.query("inventory.stockHistory", Limit.serializer(), kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.StockMove.serializer()))
     /** Stock moves by a delta with a reason, never by typing a total: "we received 12" is what happened. */
     val adjustStock = Procedure.mutation("inventory.variants.adjustStock", StockChange.serializer(), Int.serializer())

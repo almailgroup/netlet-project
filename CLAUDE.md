@@ -16424,6 +16424,26 @@ took the Latin name's direction and drew the date "29 2026 نوفمبر"; isolat
 each piece was right for a phone and Robolectric drew it worse
 ("292026 نوفمبر"), the store documents' lesson again.
 
+**The portal's front page is the iPhone's dashboard on Android too**
+(`ui/portal/PortalDashboard.kt`, the iPhone's `PortalDashboardViews.swift`;
+`inventory.dashboard`, `model/Dashboard.kt`): for a rank that reads payouts
+(`payouts.view`, never a driver), 7, 30 or 90 days kept on the phone
+(`netlet.portalRange`, the iPhone's key), the four figures two by two with
+their sparklines, the sales line drawn left to right on either page with
+the period before and the dashed estimate (a tap shows a day, never a drag,
+which is the page's scroll; "Show as a table" lists every one), then what
+waits, the shelf's four states, the departments' bar
+(`DashboardRules.wholePercents`, the shared rule on its cases), the
+customers who bought (and accounts opened, for NetLet) and the best sellers,
+a press opening the editor. Any other rank keeps what waits and the shelf
+(`inventory.stockHealth`). **A figure too long for its card is drawn a step
+smaller** (`BasicText`'s `TextAutoSize`, the iPhone's `minimumScaleFactor`):
+"KWD 4,651.500" lost its last digit at 390. **A column's end is the page's
+end, `pageEnd()`**, never `TextAlign.End`, which follows the line's own
+direction: on the Arabic page an Arabic heading over Latin figures went to
+the other side from them, and in the chart's left-to-right axis the last
+Arabic date sat at its third's left.
+
 **A product's catalogues are shown open on Android's product page too**
 (`ui/product/ProductCatalogues.kt`, the iPhone's `ProductCataloguesSection`
 and `CatalogueReader`; `CatalogueApi.forProduct`, `model/ProductCatalogues.kt`,

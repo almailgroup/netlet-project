@@ -43,6 +43,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -526,9 +527,68 @@ class ShopScreensTest {
     }
 
     /** The seller portal's front page: what waits on a store's owner, the shelf at a glance, and the menu. */
-    @Test fun portalHomeEn() = shoot("44-portal-home", Language.EN, "portal?path=/admin", "admin.needsYou", variant = "shopper")
+    @Test fun portalHomeEn() = shoot("44-portal-home", Language.EN, "portal?path=/admin", "dashboard.sales", variant = "shopper")
 
-    @Test fun portalHomeAr() = shoot("44-portal-home", Language.AR, "portal?path=/admin", "admin.needsYou", variant = "shopper")
+    @Test fun portalHomeAr() = shoot("44-portal-home", Language.AR, "portal?path=/admin", "dashboard.sales", variant = "shopper")
+
+    /**
+     * The portal's front page is the dashboard for a rank that reads payouts:
+     * the four figures, the sales line (a tap says that day; "Show as a table"
+     * lists every one), then what waits, the shelf and the best sellers, whose
+     * press opens the product's editor.
+     */
+    private fun dashboard(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("dashboard-figures"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("dashboard.orders"))[0].assertExists()
+        compose.onAllNodesWithText("149")[0].assertExists()
+        compose.onAllNodesWithText(app.t("dashboard.customers"))[0].assertExists()
+        swipeUntilNearTop(hasTestTag("dashboard-trend"))
+        compose.onNodeWithTag("dashboard-trend").performTouchInput { click(center) }
+        compose.waitUntilAtLeastOneExists(hasTestTag("dashboard-picked"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/236-portal-dashboard-trend-${language.code}.png")
+        compose.onAllNodesWithText(app.t("dashboard.showTable"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("dashboard-table"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("dashboard.columnBefore"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("dashboard.showChart"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("dashboard-table")).fetchSemanticsNodes().isEmpty() }
+        swipeUntilComposed(app.t("admin.needsYou"))
+        swipeUntilComposed(app.t("dashboard.stockTitle"))
+        swipeUntilComposed(app.t("dashboard.departmentsTitle"))
+        swipeUntilComposed("Smart watch")
+        swipeUntilNearTop(app.t("dashboard.topTitle"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/237-portal-dashboard-top-${language.code}.png")
+        compose.onAllNodesWithText("Smart watch")[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalDashboardEn() = dashboard(Language.EN)
+
+    @Test fun portalDashboardAr() = dashboard(Language.AR)
+
+    /** NetLet's dashboard counts the accounts opened beside the customers who bought. */
+    @Test fun portalDashboardNetletCountsAccounts() {
+        val app = model(Language.EN, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("dashboard-figures"), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("dashboard.activityAccounts"))
+        swipeUntilNearTop(app.t("dashboard.activityTitle"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/238-portal-dashboard-activity-en.png")
+    }
+
+    /** A rank that reads no money (HR on NetLet's team) is shown what waits and no figures. */
+    @Test fun portalDashboardIsNotForARankWithoutMoney() {
+        val app = model(Language.EN, variant = "hr")
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.overviewIntro")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(hasTestTag("dashboard-figures")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(app.t("dashboard.sales")).fetchSemanticsNodes().size)
+    }
 
     /** The account names the store and opens its portal. */
     @Test fun theAccountOpensTheSellerPortal() {
@@ -537,7 +597,7 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText("Acme Electronics", substring = true), timeoutMillis = 20_000)
         swipeUntilNearTop(app.t("seller.open"))
         compose.onNodeWithText(app.t("seller.open")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.needsYou")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("dashboard.sales")), timeoutMillis = 20_000)
     }
 
     /**
@@ -2212,6 +2272,9 @@ class ShopScreensTest {
     private fun storeWarningsHome(language: Language) {
         val app = model(language, variant = "shopper")
         compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        // The dashboard comes first, so the warnings are a few screens down.
+        compose.waitUntilAtLeastOneExists(hasTestTag("dashboard-figures"), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("warnings.title"))
         compose.waitUntilAtLeastOneExists(hasText(app.t("warnings.title")), timeoutMillis = 20_000)
         compose.onAllNodesWithText("Listing photos showed a different model from the one shipped", substring = true)[0].assertExists()
         assertEquals(0, compose.onAllNodesWithText(app.t("warnings.issue")).fetchSemanticsNodes().size)
