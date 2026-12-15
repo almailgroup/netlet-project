@@ -138,6 +138,8 @@ fun PortalProductEditor(go: Go, productId: Int) {
                             DetailsSection(p, categories, mayEdit) { scope.launch { load() } }
                         }
                     }
+                    // New or refurbished, saved as it changes: the refurbished section is a shop of its own.
+                    item(key = "condition") { ConditionSection(p, mayEdit) { scope.launch { load() } } }
                     item(key = "photos") {
                         Fold(app.t("admin.images"), "photos" in open, { toggle("photos") }) {
                             GallerySection(p, mayEdit) { scope.launch { load() } }
@@ -148,10 +150,47 @@ fun PortalProductEditor(go: Go, productId: Int) {
                             VariantsSection(p, mayEdit, mayStock) { scope.launch { load() } }
                         }
                     }
+                    item(key = "shipping") {
+                        Fold(app.t("admin.sectionShipping"), "shipping" in open, { toggle("shipping") }) {
+                            ShippingSection(p, categories.firstOrNull { it.id == p.categoryId }?.slug, mayEdit) { scope.launch { load() } }
+                        }
+                    }
+                    item(key = "sizes") {
+                        Fold(app.t("admin.sectionSizes"), "sizes" in open, { toggle("sizes") }) {
+                            SizeChartSection(p, mayEdit) { scope.launch { load() } }
+                        }
+                    }
                     item(key = "extras") {
                         Fold(app.t("admin.addons"), "extras" in open, { toggle("extras") }) {
                             AddonsSection(p, mayEdit) { scope.launch { load() } }
                         }
+                    }
+                    // Tax at checkout (0087): read by every rank, changed by NetLet alone.
+                    item(key = "tax") {
+                        Fold(app.t("tax.editorTitle"), "tax" in open, { toggle("tax") }) { ProductTaxSection(p.id) }
+                    }
+                    if (mayEdit) item(key = "affiliates") {
+                        Fold(app.t("admin.productAffiliates"), "affiliates" in open, { toggle("affiliates") }) {
+                            AffiliateSection(p) { scope.launch { load() } }
+                        }
+                    }
+                    if (app.sellerCan("vendor.setCommission")) item(key = "commission") {
+                        Fold(app.t("admin.productCommission"), "commission" in open, { toggle("commission") }) {
+                            CommissionSection(p) { scope.launch { load() } }
+                        }
+                    } else if (mayEdit && app.seller?.kind == "vendor") item(key = "propose") {
+                        // A store asking for a rate of its own (3.3.2); NetLet's own people set a rate or do not.
+                        Fold(app.t("commission.proposeTitle"), "propose" in open, { toggle("propose") }) {
+                            ProposeCommissionSection(p, mayStoreWide = app.sellerCan("vendor.editProfile", p.vendorId))
+                        }
+                    }
+                    if (app.sellerCan("product.reassign")) item(key = "store") {
+                        Fold(app.t("admin.sectionStore"), "store" in open, { toggle("store") }) {
+                            StoreSection(p) { scope.launch { load() } }
+                        }
+                    }
+                    if (app.sellerCan("product.delete", p.vendorId)) item(key = "delete") {
+                        DeleteProductCard(p) { go.back() }
                     }
                 }
             }
@@ -543,7 +582,7 @@ private fun addonWords(kind: String): Triple<String, String, String> = when (kin
 
 /** A row off a form asks first; nothing changes in the shop until the form is saved. */
 @Composable
-private fun RemoveRowQuestion(onCancel: () -> Unit, remove: () -> Unit) {
+internal fun RemoveRowQuestion(onCancel: () -> Unit, remove: () -> Unit) {
     val app = LocalApp.current
     AlertDialog(
         onDismissRequest = onCancel,

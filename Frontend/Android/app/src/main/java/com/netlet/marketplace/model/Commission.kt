@@ -87,3 +87,51 @@ object CommissionWords {
     private val PERCENT = Regex("^\\d{1,3}(\\.\\d{1,2})?$")
     private val AMOUNT = Regex("^\\d{1,9}(\\.\\d{1,3})?$")
 }
+
+/**
+ * The product editor's money rules, the shared functions they are named after,
+ * an Arabic keyboard's digits read as digits first, as the server reads Latin
+ * alone.
+ */
+object EditorMoney {
+    /** `MAX_REASON` in `Shared/inventory/commissionProposals.ts`. */
+    const val MAX_REASON = 500
+
+    private val PERCENT = Regex("^\\d{1,3}(\\.\\d{1,2})?$")
+    private val MONEY = Regex("^\\d{1,9}(\\.\\d{1,3})?$")
+    private val AFFILIATE = Regex("^\\d{1,2}(\\.\\d{1,2})?$")
+
+    /** A product's own rate (`commissionPercentProblem`): empty is no rate of its own, else 0 to 100 with at most two decimals. */
+    fun productPercentProblem(typed: String): String? {
+        val value = UploadPlan.figure(typed.trim())
+        if (value.isEmpty()) return null
+        return if (PERCENT.matches(value) && (value.toDoubleOrNull() ?: 101.0) <= 100.0) null else "admin.commissionPercentInvalid"
+    }
+
+    /** A store's proposal (`proposalFigureProblem`): one figure, a percentage up to 100 or an amount in dinars. */
+    fun proposalProblem(percent: String?, fixed: String?): String? {
+        val p = percent?.let { UploadPlan.figure(it.trim()) }?.takeIf { it.isNotEmpty() }
+        val f = fixed?.let { UploadPlan.figure(it.trim()) }?.takeIf { it.isNotEmpty() }
+        if ((p == null) == (f == null)) return "commission.oneFigure"
+        if (p != null && (!PERCENT.matches(p) || (p.toDoubleOrNull() ?: 101.0) > 100.0)) return "commission.badPercent"
+        if (f != null && !MONEY.matches(f)) return "commission.badFixed"
+        return null
+    }
+
+    /**
+     * The rate a store offers a product to affiliates at (`storeAffiliateRate`):
+     * above nothing, at most the ceiling, two decimals — normalised to two
+     * places, or null when it is not one.
+     */
+    fun storeAffiliateRate(typed: String, ceiling: Double = 20.0): String? {
+        val value = UploadPlan.figure(typed.trim())
+        if (!AFFILIATE.matches(value)) return null
+        val number = value.toDoubleOrNull() ?: return null
+        if (number <= 0 || number > ceiling) return null
+        return String.format(java.util.Locale.ROOT, "%.2f", number)
+    }
+
+    /** "8%" or "KWD 0.500 per sale": a commission figure as the desk and the store read it. */
+    fun figureKey(percent: String?): String = if (percent != null) "commission.figurePercent" else "commission.figureFixed"
+}
+

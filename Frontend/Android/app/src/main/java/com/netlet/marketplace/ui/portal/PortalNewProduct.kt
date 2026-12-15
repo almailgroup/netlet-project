@@ -287,7 +287,7 @@ private fun Step(number: Int, title: String, content: @Composable () -> Unit) {
 
 /** New or refurbished, a choice of two with what each means. */
 @Composable
-private fun ConditionRow(label: String, hint: String, chosen: Boolean, choose: () -> Unit) {
+internal fun ConditionRow(label: String, hint: String, chosen: Boolean, choose: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (chosen) Brand.tint else Brand.surface)
             .border(if (chosen) 2.dp else 1.dp, if (chosen) Brand.navy else Brand.line, RoundedCornerShape(12.dp))

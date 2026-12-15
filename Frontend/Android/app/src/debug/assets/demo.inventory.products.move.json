@@ -1,0 +1,19 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 12,
+        "title": "Leather handbag",
+        "from": {
+          "id": 2,
+          "name": "Acme Electronics"
+        },
+        "to": {
+          "id": 3,
+          "name": "Dar Home"
+        },
+        "bundlesWithdrawn": 0
+      }
+    }
+  }
+}

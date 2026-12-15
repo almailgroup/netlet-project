@@ -134,7 +134,7 @@ fun PortalCommission(go: Go) {
 }
 
 /** What a figure says: a percentage, or an amount per sale. */
-private fun figure(app: AppModel, percent: String?, fixed: String?): String =
+internal fun figure(app: AppModel, percent: String?, fixed: String?): String =
     if (percent != null) app.t("commission.figurePercent", "rate" to CommissionWords.trimmedNumber(percent))
     else app.t("commission.figureFixed", "amount" to app.money(Money.parse(fixed ?: "0") ?: Money(0)))
 

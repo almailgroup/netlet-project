@@ -15633,11 +15633,39 @@ ceilings are `portal.json`'s `editor`, the ceilings `rules.json`'s `listing`
 (`EditorRules`, `ListingLimits`). The details, the gallery and a variant carry
 nulls the server needs said, so each input is built by hand
 (`PortalApi.detailsInput`, `galleryInput`, `variantInput`). Another store's
-product reads as not found. The photo fixes, the maker's pictures and the
-other sections (delivery and specifications, sizes, extras, tax, affiliates,
-commission, catalogues, views, condition, moving and deleting) follow; the
-saves' answers were recorded off a local server saving a store's product as
-it was (`.scratch/android-editor-record.mjs`).
+product reads as not found. The saves' answers were recorded off a local
+server saving a store's product as it was (`.scratch/android-editor-record.mjs`).
+
+**The editor has the iPhone's other sections too** (`EditorSections.kt`,
+`EditorMoneySections.kt`; the iPhone's sections of the same names): new or
+refurbished, saved as it is chosen (`setCondition`); the delivery band, how
+big it is for delivery with the vehicle it needs, whether shoppers may ask for
+a better price, and the department's and the subcategory's specification rows
+(`SpecRules`, `attributeSchema.ts` and `subcategoryFields.ts` over
+`portal.json`'s `editor`, the rows a seller typed that the schema does not
+know kept and named), each saved alone; the size chart (`SpecRules.chartProblem`,
+`sizeChartProblem` on its cases, said under the chart with Save, a size taken
+off after a question); tax, read by every rank and marked by NetLet alone
+(`inventory.products.tax`, `setTax`); for whoever edits it, the rate it is
+offered to affiliates at (`EditorMoney.storeAffiliateRate`, the ceiling from
+`portal.json`); for NetLet the product's own rate, a percentage alone
+(`productPercentProblem`, an old fixed amount said to go), and for a store a
+proposal for this product or the whole store (`proposalProblem`, the
+declined or accepted answer said with NetLet's note, an open one withdrawn
+after a question); for an administrator the store it is in, handed to
+another after a question saying what goes with it (`inventory.products.move`);
+and deleting, **on the card, never in a dialog**: what goes with it, what
+stands in the way, and the product's name typed to confirm, case and outer
+spaces ignored (`ProductDeletionCheck.nameMatches`), a wrong name said under
+the box. Each input that carries a null is built by hand
+(`PortalApi.commissionInput`, `proposalInput`, `affiliateInput`,
+`chartInput`). The demo answers a product opened by its id from its own
+recording (`demo.inventory.products.get.12.json`); the answers were recorded
+off a local server on the store's handbag and put back
+(`.scratch/android-editor-specs-record.mjs`,
+`.scratch/android-editor-money-record.mjs`, a throwaway product made for the
+delete). Generate with AI, the photo fixes, the maker's pictures, catalogues
+and views follow.
 
 **A product is added from the list's "New product"** (`PortalNewProduct.kt`,
 the iPhone's `NewListingView`; `/admin/products/new`, `?vendor=` for the store

@@ -1,0 +1,128 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 12,
+        "vendorId": 2,
+        "categoryId": 4,
+        "handle": "leather-handbag",
+        "title": "Leather handbag",
+        "titleAr": "حقيبة يد جلدية",
+        "description": "A leather handbag.",
+        "descriptionAr": "حقيبة يد جلدية. وصف المنتج.",
+        "status": "published",
+        "reviewNote": null,
+        "tags": [],
+        "commissionPercent": null,
+        "commissionFixed": null,
+        "acceptsOffers": true,
+        "affiliatePercent": null,
+        "deliverySpeed": "two_to_four",
+        "sizeClass": "small",
+        "attributes": [
+          {
+            "key": "type",
+            "label": "Type",
+            "value": "Bags",
+            "namespace": "spec"
+          },
+          {
+            "key": "brand",
+            "label": "Brand",
+            "value": "Zed",
+            "namespace": "spec"
+          },
+          {
+            "key": "material",
+            "label": "Material",
+            "value": "Leather",
+            "namespace": "spec"
+          },
+          {
+            "key": "colour",
+            "label": "Colour",
+            "value": "Brown",
+            "namespace": "spec"
+          },
+          {
+            "key": "strap",
+            "label": "Strap",
+            "value": "Detachable",
+            "namespace": "spec"
+          }
+        ],
+        "sizeChart": null,
+        "createdAt": "2026-11-29T18:39:14.317Z",
+        "updatedAt": "2026-12-15T00:25:03.206Z",
+        "variants": [
+          {
+            "id": 16,
+            "productId": 12,
+            "sku": "LEATHER-HA-0",
+            "title": "Default",
+            "price": "45.000",
+            "compareAtPrice": "60.000",
+            "stock": 4,
+            "lowStockAt": 5,
+            "preorderStock": 0,
+            "preorderReleaseAt": null,
+            "centreId": null,
+            "memberPrice": null,
+            "unit": "each",
+            "stepAmount": "1.000",
+            "options": {},
+            "position": 0,
+            "createdAt": "2026-11-29T18:39:14.318Z",
+            "updatedAt": "2026-11-29T18:39:14.318Z"
+          }
+        ],
+        "images": [
+          {
+            "id": 23,
+            "productId": 12,
+            "url": "/media/6b7552cd43090c3a8c948709a270bc9c.jpg",
+            "altText": "Leather handbag",
+            "position": 25,
+            "kind": "image",
+            "posterUrl": null,
+            "createdAt": "2026-11-29T18:39:14.321Z"
+          },
+          {
+            "id": 24,
+            "productId": 12,
+            "url": "/media/94f770af64238c0d1e3c7e4b316fcf97.jpg",
+            "altText": "Leather handbag",
+            "position": 26,
+            "kind": "image",
+            "posterUrl": null,
+            "createdAt": "2026-11-29T18:39:14.326Z"
+          }
+        ],
+        "addons": [],
+        "offerHidden": null
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "updatedAt": [
+            "Date"
+          ],
+          "variants.0.createdAt": [
+            "Date"
+          ],
+          "variants.0.updatedAt": [
+            "Date"
+          ],
+          "images.0.createdAt": [
+            "Date"
+          ],
+          "images.1.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

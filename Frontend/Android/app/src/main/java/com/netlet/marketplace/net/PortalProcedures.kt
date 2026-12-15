@@ -111,6 +111,103 @@ object PortalApi {
     @kotlinx.serialization.Serializable
     data class ProductAddons(val id: Int, val addons: List<com.netlet.marketplace.model.AddonRules.Input>)
 
+    // Delivery, the specification rows, the condition and the size chart: each saved alone.
+    /** The seller's shipping band, or null for the store's (`speedInput`). */
+    val setDeliverySpeed = Procedure.mutation("inventory.products.setDeliverySpeed", JsonElement.serializer(), JsonElement.serializer())
+    /** How big it is for delivery, or null for not said (`sizeClassInput`). */
+    val setSizeClass = Procedure.mutation("inventory.products.setSizeClass", JsonElement.serializer(), JsonElement.serializer())
+    /** Whether shoppers may ask for a better price, or null to follow the store (`takesAsksInput`). */
+    val setTakesAsks = Procedure.mutation("offers.setProductOpen", JsonElement.serializer(), JsonElement.serializer())
+    /** The whole list, the free-form rows the form kept included: merging twice would be two places deciding what survives. */
+    val setAttributes = Procedure.mutation("inventory.products.setAttributes", ProductAttributes.serializer(), JsonElement.serializer())
+    /** New or refurbished, its own act on the trail; answers what it became. */
+    val setCondition = Procedure.mutation("inventory.products.setCondition", ProductCondition.serializer(), ConditionSaved.serializer())
+    /** The seller's chart, or null to remove it (`chartInput`). */
+    val setSizeChart = Procedure.mutation("inventory.products.setSizeChart", JsonElement.serializer(), JsonElement.serializer())
+
+    // Tax, affiliates, the product's own rate, the store it is in and deleting it.
+    /** Whether it is taxed by today's rules, and the mark NetLet put on it (0087). */
+    val productTax = Procedure.query("inventory.products.tax", RowIdInput.serializer(), com.netlet.marketplace.model.ProductTax.serializer())
+    /** Taxed, exempt, or back on the shop's setting: NetLet's alone. Answers the tax as it now stands. */
+    val setTax = Procedure.mutation("inventory.products.setTax", TaxChoice.serializer(), com.netlet.marketplace.model.ProductTax.serializer())
+    /** The rate a store offers this product to affiliates at, or null to stop (`affiliateInput`). */
+    val setAffiliate = Procedure.mutation("affiliates.setProduct", JsonElement.serializer(), com.netlet.marketplace.model.AffiliatePercent.serializer())
+    /** The product's own rate, a percentage alone (`commissionInput`). */
+    val setCommission = Procedure.mutation("inventory.products.setCommission", JsonElement.serializer(), JsonElement.serializer())
+    /** A store's proposal for this product or the whole store (`proposalInput`). */
+    val propose = Procedure.mutation("commission.propose", JsonElement.serializer(), com.netlet.marketplace.model.CommissionProposal.serializer())
+    @Serializable data class ProposalId(val proposalId: Int)
+    val withdrawProposal = Procedure.mutation("commission.withdraw", ProposalId.serializer(), JsonElement.serializer())
+    /** Hands the product to another store: administrators only. */
+    @Serializable data class MoveTo(val id: Int, val vendorId: Int)
+    val move = Procedure.mutation("inventory.products.move", MoveTo.serializer(), com.netlet.marketplace.model.ProductMoved.serializer())
+    /** What deleting would take with it, and what stands in the way. */
+    val deletionCheck = Procedure.query("inventory.products.deletionCheck", RowIdInput.serializer(), com.netlet.marketplace.model.ProductDeletionCheck.serializer())
+    val delete = Procedure.mutation("inventory.products.delete", RowIdInput.serializer(), com.netlet.marketplace.model.DeletedProduct.serializer())
+
+    @Serializable data class TaxChoice(val id: Int, val choice: String)
+
+    fun affiliateInput(productId: Int, percent: String?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("productId", kotlinx.serialization.json.JsonPrimitive(productId)); put("percent", orNull(percent))
+    }
+
+    /** An empty box is no rate of its own; an explicit zero is one. No fixed amount: the product's rule is the percentage alone. */
+    fun commissionInput(productId: Int, percent: String): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("id", kotlinx.serialization.json.JsonPrimitive(productId))
+        put("percent", orNull(com.netlet.marketplace.model.UploadPlan.figure(percent.trim()).takeIf { it.isNotEmpty() }))
+        put("fixed", kotlinx.serialization.json.JsonNull)
+    }
+
+    fun proposalInput(vendorId: Int, productId: Int?, percent: String?, fixed: String?, reason: String?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("vendorId", kotlinx.serialization.json.JsonPrimitive(vendorId))
+        put("productId", productId?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        put("percent", orNull(percent?.let { com.netlet.marketplace.model.UploadPlan.figure(it.trim()) }?.takeIf { it.isNotEmpty() }))
+        put("fixed", orNull(fixed?.let { com.netlet.marketplace.model.UploadPlan.figure(it.trim()) }?.takeIf { it.isNotEmpty() }))
+        put("reason", orNull(reason?.trim()?.takeIf { it.isNotEmpty() }))
+    }
+
+    @Serializable data class ProductAttributes(val id: Int, val attributes: List<com.netlet.marketplace.model.ProductAttribute>)
+    @Serializable data class ProductCondition(val productId: Int, val condition: String)
+    @Serializable data class ConditionSaved(val condition: String)
+
+    private fun orNull(value: String?): JsonElement = value?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull
+
+    fun speedInput(productId: Int, speed: String?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("productId", kotlinx.serialization.json.JsonPrimitive(productId)); put("speed", orNull(speed))
+    }
+
+    fun sizeClassInput(productId: Int, sizeClass: String?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("productId", kotlinx.serialization.json.JsonPrimitive(productId)); put("sizeClass", orNull(sizeClass))
+    }
+
+    fun takesAsksInput(productId: Int, accepts: Boolean?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("productId", kotlinx.serialization.json.JsonPrimitive(productId))
+        put("accepts", accepts?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+    }
+
+    /** A chart as the server takes it — the axis and sizes trimmed, each range to a tenth — or null to remove it. */
+    fun chartInput(productId: Int, chart: com.netlet.marketplace.model.SizeChart?): JsonElement = kotlinx.serialization.json.buildJsonObject {
+        put("productId", kotlinx.serialization.json.JsonPrimitive(productId))
+        put("chart", chart?.let { chart ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("axis", kotlinx.serialization.json.JsonPrimitive(chart.axis.trim()))
+                put("measures", kotlinx.serialization.json.JsonArray(chart.measures.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                put("rows", kotlinx.serialization.json.JsonArray(chart.rows.map { row ->
+                    kotlinx.serialization.json.buildJsonObject {
+                        put("size", kotlinx.serialization.json.JsonPrimitive(row.size.trim()))
+                        put("ranges", kotlinx.serialization.json.buildJsonObject {
+                            chart.measures.forEach { measure ->
+                                row.ranges[measure]?.let { pair ->
+                                    put(measure, kotlinx.serialization.json.JsonArray(pair.map { kotlinx.serialization.json.JsonPrimitive(Math.round(it * 10) / 10.0) }))
+                                }
+                            }
+                        })
+                    }
+                }))
+            }
+        } ?: kotlinx.serialization.json.JsonNull)
+    }
+
     @Serializable data class RowIdInput(val id: Int)
 
     private fun text(value: String): JsonElement = value.trim().let { if (it.isEmpty()) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(it) }

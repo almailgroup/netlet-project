@@ -27,7 +27,24 @@ data class EditableProduct(
     val variants: List<Variant> = emptyList(),
     /** Its warranty plans, installation and other extras, each with the id a save sends back. */
     val addons: List<Addon> = emptyList(),
+    /** NetLet's rate for this product alone, over its store's (admin-only to change). */
+    val commissionPercent: String? = null,
+    val commissionFixed: String? = null,
+    /** The rate the store offers this product to affiliates at, null when it does not (3.7.1). */
+    val affiliatePercent: String? = null,
+    /** Whether shoppers may ask for a better price: null follows the store. */
+    val acceptsOffers: Boolean? = null,
+    /** The seller's shipping band, null for the store's. */
+    val deliverySpeed: String? = null,
+    /** How big it is for delivery, null for not said. */
+    val sizeClass: String? = null,
+    /** Its specification rows (and the condition and review score, which other controls own). */
+    val attributes: List<com.netlet.marketplace.model.ProductAttribute> = emptyList(),
+    val sizeChart: SizeChart? = null,
 ) {
+    /** Whether it is in the refurbished section (`conditionOf`). */
+    val isRefurbished: Boolean get() = SpecRules.isRefurbished(attributes)
+
     @Serializable
     data class Addon(
         val id: Int,
@@ -85,6 +102,17 @@ data class EditorRules(
     val warrantyMonths: List<Int> = listOf(6, 12, 24, 36, 48, 60),
     val maxAddons: Int = 10,
     val addonNameMax: Int = 160,
+    /** Each department's specification rows (`ATTRIBUTE_SCHEMA`), and each subcategory's own after them (`subcategoryFields.ts`). */
+    val attributeSchema: Map<String, List<SpecField>> = emptyMap(),
+    val subcategorySchema: Map<String, Map<String, List<SpecField>>> = emptyMap(),
+    /** How big a product is for delivery, and the vehicle each needs (`vehicle.ts`). */
+    val sizeClasses: List<String> = listOf("small", "medium", "large", "oversize"),
+    val vehicleByClass: Map<String, String> = mapOf("small" to "bike", "medium" to "car", "large" to "van", "oversize" to "truck"),
+    /** A size chart's measurements, their bounds in centimetres and its ceilings (`sizeGuide.ts`). */
+    val measures: List<String> = listOf("chest", "waist", "hips", "inseam", "footLength", "height"),
+    val measureBounds: Map<String, MeasureBounds> = emptyMap(),
+    val maxSizes: Int = 20,
+    val maxSizeLabel: Int = 20,
 )
 
 /** The listing's ceilings (`rules.json`'s `listing`, `productDraft.ts`). */
@@ -315,3 +343,75 @@ object ListingChecks {
         return String.format(java.util.Locale.ROOT, "%.3f", value).trimEnd('0').trimEnd('.')
     }
 }
+
+/**
+ * A product's tax as its editor shows it (`inventory.products.tax`, 0087):
+ * whether it is taxed by today's rules, at what rate, whether NetLet marked
+ * it or it follows the shop's setting, and whether this person may change it.
+ */
+@Serializable
+data class ProductTax(
+    val ready: Boolean = false,
+    val on: Boolean = false,
+    val ratePercent: String = "0",
+    val allProducts: Boolean = false,
+    /** taxed or exempt; null follows the shop's setting. */
+    val choice: String? = null,
+    val taxed: Boolean = false,
+    val mayChange: Boolean = false,
+) {
+    companion object {
+        val CHOICES = listOf("taxed", "exempt", "follow")
+        fun label(choice: String) = when (choice) {
+            "taxed" -> "tax.choiceTaxed"
+            "exempt" -> "tax.choiceExempt"
+            else -> "tax.choiceFollow"
+        }
+    }
+}
+
+/** The rate a store offers a product to affiliates at, after a save. */
+@Serializable
+data class AffiliatePercent(val percent: String? = null)
+
+/** A product handed to another store: who it went to, and how many of the old store's sets came off. */
+@Serializable
+data class ProductMoved(val id: Int, val title: String = "", val to: Store, val bundlesWithdrawn: Int = 0) {
+    @Serializable data class Store(val id: Int, val name: String)
+}
+
+/**
+ * What deleting a product would take with it (`inventory.products.deletionCheck`),
+ * and what stands in the way: each blocker a message key the dialog says.
+ */
+@Serializable
+data class ProductDeletionCheck(
+    val id: Int,
+    val title: String = "",
+    val variants: Int = 0,
+    val images: Int = 0,
+    val unitsOnHand: Int = 0,
+    val inCarts: Int = 0,
+    val savedBy: Int = 0,
+    val openOrderLines: Int = 0,
+    val bundles: Int = 0,
+    val subscriptions: Int = 0,
+    val blockers: List<String> = emptyList(),
+) {
+    /** The rows that go with it, by their dictionary keys, those with nothing left out. */
+    val goesWith: List<Pair<String, Int>>
+        get() = listOf(
+            "admin.deleteCountVariants" to variants, "admin.deleteCountPhotos" to images,
+            "admin.deleteCountUnits" to unitsOnHand, "admin.deleteCountCarts" to inCarts,
+            "admin.deleteCountSaved" to savedBy, "admin.deleteCountBundles" to bundles,
+            "admin.deleteCountSubscriptions" to subscriptions,
+        ).filter { it.second > 0 }
+
+    companion object {
+        /** The name typed matches the product's, case and outer spaces ignored: the list is a column of near-identical rows. */
+        fun nameMatches(typed: String, title: String) = typed.trim().lowercase() == title.trim().lowercase()
+    }
+}
+
+@Serializable
+data class DeletedProduct(val id: Int, val title: String = "")

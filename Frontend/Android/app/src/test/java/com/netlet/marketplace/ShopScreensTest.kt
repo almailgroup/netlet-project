@@ -803,6 +803,200 @@ class ShopScreensTest {
 
     @Test fun portalEditorExtrasAr() = editorExtras(Language.AR)
 
+    /**
+     * Delivery and the specification rows on a recorded handbag in Style:
+     * its band, size and asks shown as saved, the bag's own rows after the
+     * department's once its Type names Bags, a row the schema does not know
+     * kept and said, and Save sending the rows; New or refurbished saves as
+     * it is chosen.
+     */
+    private fun editorShipping(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/12") }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.conditionRefurbished")), timeoutMillis = 20_000)
+        press(app.t("refurbished.conditionRefurbished"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("refurbished.movedToRefurbished")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.sectionShipping"))
+        press(app.t("admin.sectionShipping"))
+        compose.waitUntilAtLeastOneExists(hasContentDescription("${app.t("admin.fieldDeliverySpeedProduct")}: ${app.t("speed.two_to_four")}"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("${app.t("admin.fieldSizeClass")}: ${app.t("size.small")}"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.needsVehicle", "vehicle" to app.t("vehicle.bike"))), timeoutMillis = 20_000)
+        val style = app.reference.editor.attributeSchema["style"]!!
+        val type = style.first { it.key == "type" }
+        compose.waitUntilAtLeastOneExists(hasContentDescription("${type.shown(language)}: ${type.shownOption("Bags", language)}"), timeoutMillis = 20_000)
+        // The bag's own rows follow the department's: its colour is asked, already filled.
+        val colour = app.reference.editor.subcategorySchema["style"]!!["bags"]!!.first { it.key == "colour" }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(colour.shown(language)), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.specificationsKept", "rows" to app.list(listOf("\u2068Strap\u2069")))), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("admin.specifications"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/241-portal-editor-shipping-${language.code}.png")
+        val material = style.first { it.key == "material" }
+        compose.onAllNodesWithContentDescription(material.shown(language))[0].performTextReplacement("Suede")
+        swipeUntilComposed(app.t("admin.save"))
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalEditorShippingEn() = editorShipping(Language.EN)
+
+    @Test fun portalEditorShippingAr() = editorShipping(Language.AR)
+
+    /**
+     * A size chart started on a product with no sizes: Save with the size
+     * unnamed says so under the chart and saves nothing; with a size and its
+     * range typed it saves.
+     */
+    private fun editorSizeChart(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/12") }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        swipeUntilComposed(app.t("admin.sectionSizes"))
+        press(app.t("admin.sectionSizes"))
+        val add = "+ " + app.t("sizeGuide.add")
+        compose.waitUntilAtLeastOneExists(hasText(add), timeoutMillis = 20_000)
+        press(add)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("sizeGuide.size")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.save"))
+        press(app.t("admin.save"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sizeGuide.badSize")), timeoutMillis = 20_000)
+        assertEquals("nothing was saved", 0, compose.onAllNodesWithText(app.t("sizeGuide.saved")).fetchSemanticsNodes().size)
+        compose.onAllNodesWithContentDescription(app.t("sizeGuide.size"))[0].performTextInput("M")
+        val chest = app.t(com.netlet.marketplace.model.measureLabelKey("chest"))
+        compose.onAllNodesWithContentDescription(app.t("sizeGuide.from", "measure" to chest, "size" to "M"))[0].performTextInput("92")
+        compose.onAllNodesWithContentDescription(app.t("sizeGuide.to", "measure" to chest, "size" to "M"))[0].performTextInput("97")
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/242-portal-editor-sizes-${language.code}.png")
+        press(app.t("admin.save"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sizeGuide.saved")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalEditorSizeChartEn() = editorSizeChart(Language.EN)
+
+    @Test fun portalEditorSizeChartAr() = editorSizeChart(Language.AR)
+
+    /**
+     * As a store's owner: tax is said and left to NetLet; the product offered
+     * to affiliates at a rate; a proposal NetLet declined said with its note, a
+     * figure of nothing refused under its box, then a proposal sent; and
+     * deleting, which says what goes with it and wants the product's name.
+     */
+    private fun editorStoreMoney(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/12") }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        swipeUntilComposed(app.t("tax.editorTitle"))
+        press(app.t("tax.editorTitle"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tax.editorNetLetOnly")), timeoutMillis = 20_000)
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.productCommission")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.sectionStore")).fetchSemanticsNodes().size)
+        swipeUntilComposed(app.t("admin.productAffiliates"))
+        press(app.t("admin.productAffiliates"))
+        swipeUntilComposed(app.t("admin.affiliateOffer"))
+        press(app.t("admin.affiliateOffer"))
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("admin.affiliateStoreRate")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("admin.affiliateStoreRate"))[0].performTextReplacement("25")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("affiliate.badRate")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("admin.affiliateStoreRate"))[0].performTextReplacement("٥")
+        compose.waitUntilDoesNotExist(hasText(app.t("affiliate.badRate")), timeoutMillis = 20_000)
+        press(app.t("admin.save"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.affiliateOffered")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("commission.proposeTitle"))
+        press(app.t("commission.proposeTitle"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("commission.lastDeclined", "figure" to app.t("commission.figurePercent", "rate" to "8")), substring = true), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("commission.send"))
+        press(app.t("commission.send"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("commission.oneFigure")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("sell.commissionRate"))[0].performTextReplacement("8")
+        compose.onAllNodesWithContentDescription(app.t("sell.commissionWhy"))[0].performTextReplacement("We sell a lot of these bags.")
+        swipeUntilNearTop(app.t("commission.proposeTitle"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/243-portal-editor-propose-${language.code}.png")
+        press(app.t("commission.send"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("commission.proposed")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.deleteSectionNote"))
+        compose.onAllNodesWithText(app.t("admin.deleteProduct")).fetchSemanticsNodes().let { assertTrue(it.size >= 2) }
+        compose.onAllNodesWithText(app.t("admin.deleteProduct"))[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.deleteGoesWith")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.deleteOpenOrders", "count" to "1")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.deleteConfirm"))
+        compose.onAllNodesWithContentDescription(app.t("admin.deleteTypeName"))[0].performTextReplacement("Leather bag")
+        press(app.t("admin.deleteConfirm"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.deleteTypeName")), timeoutMillis = 20_000)
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.deleted", "title" to "\u2068Leather handbag\u2069")).fetchSemanticsNodes().size)
+        swipeUntilNearTop(app.t("admin.deleteGoesWith"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/244-portal-editor-delete-${language.code}.png")
+        compose.onAllNodesWithContentDescription(app.t("admin.deleteTypeName"))[0].performTextReplacement(" leather HANDBAG ")
+        swipeUntilComposed(app.t("admin.deleteConfirm"))
+        press(app.t("admin.deleteConfirm"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.deleted", "title" to "\u2068Leather handbag\u2069")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalEditorStoreMoneyEn() = editorStoreMoney(Language.EN)
+
+    @Test fun portalEditorStoreMoneyAr() = editorStoreMoney(Language.AR)
+
+    /**
+     * As NetLet: the tax marked not taxed, the product's own rate refused over
+     * a hundred and saved at 12.5, and the product handed to another store
+     * after the question saying what goes with it.
+     */
+    private fun editorNetLetMoney(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/12") }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        swipeUntilComposed(app.t("tax.editorTitle"))
+        press(app.t("tax.editorTitle"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tax.choiceLabel")), timeoutMillis = 20_000)
+        press(app.t("tax.choiceExempt"))
+        swipeUntilComposed(app.t("tax.choiceFollow"))
+        compose.onAllNodesWithText(app.t("admin.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tax.saved")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("tax.editorMarked")), timeoutMillis = 20_000)
+        assertEquals(0, compose.onAllNodesWithText(app.t("commission.proposeTitle")).fetchSemanticsNodes().size)
+        swipeUntilComposed(app.t("admin.productCommission"))
+        press(app.t("admin.productCommission"))
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("admin.commissionPercent")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("admin.commissionPercent"))[0].performTextReplacement("150")
+        swipeUntilComposed(app.t("admin.commissionPercentHint"))
+        val saves = compose.onAllNodesWithText(app.t("admin.save")).fetchSemanticsNodes().size
+        compose.onAllNodesWithText(app.t("admin.save"))[saves - 1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.commissionPercentInvalid")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("admin.commissionPercent"))[0].performTextReplacement("١٢٫٥")
+        compose.onAllNodesWithText(app.t("admin.save"))[compose.onAllNodesWithText(app.t("admin.save")).fetchSemanticsNodes().size - 1]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.saved")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.sectionStore"))
+        press(app.t("admin.sectionStore"))
+        val dar = "\u2068" + (if (language == Language.AR) "دار البيت" else "Dar Home") + "\u2069"
+        compose.waitUntilAtLeastOneExists(hasContentDescription("${app.t("admin.moveTo")}: —"), timeoutMillis = 20_000)
+        compose.onAllNodes(hasContentDescription("${app.t("admin.moveTo")}: —"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(dar), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(dar)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeUntilNearTop(app.t("admin.sectionStore"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/245-portal-editor-store-${language.code}.png")
+        compose.onAllNodesWithText(app.t("admin.moveButton"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.moveTitle", "title" to "\u2068Leather handbag\u2069", "store" to dar)), timeoutMillis = 20_000)
+        val moves = compose.onAllNodesWithText(app.t("admin.moveButton")).fetchSemanticsNodes().size
+        compose.onAllNodesWithText(app.t("admin.moveButton"))[moves - 1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.moved", "store" to "\u2068Dar Home\u2069")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalEditorNetLetMoneyEn() = editorNetLetMoney(Language.EN)
+
+    @Test fun portalEditorNetLetMoneyAr() = editorNetLetMoney(Language.AR)
+
     /** Swipes up until a node with these words is composed: a lazy list draws only what is near the screen. */
     /** The other way: toward the page's top, until [text] is drawn. */
     private fun swipeBackUntilComposed(text: String) {

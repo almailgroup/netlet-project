@@ -1,0 +1,65 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "rows": [
+          {
+            "id": 3,
+            "vendorId": 2,
+            "vendorName": "Gadget Hub",
+            "productId": 12,
+            "productTitle": "Leather handbag",
+            "percent": "9.00",
+            "fixed": null,
+            "reason": "Fewer returns than most.",
+            "status": "withdrawn",
+            "decisionNote": null,
+            "decidedAt": "2026-12-15T00:40:03.734Z",
+            "createdAt": "2026-12-15T00:40:03.719Z",
+            "current": {
+              "percent": "12.50",
+              "fixed": null
+            }
+          },
+          {
+            "id": 2,
+            "vendorId": 2,
+            "vendorName": "Gadget Hub",
+            "productId": 12,
+            "productTitle": "Leather handbag",
+            "percent": "8.00",
+            "fixed": null,
+            "reason": "We sell a lot of these bags.",
+            "status": "declined",
+            "decisionNote": "The standard rate stays for now.",
+            "decidedAt": "2026-12-15T00:40:03.702Z",
+            "createdAt": "2026-12-15T00:40:03.685Z",
+            "current": {
+              "percent": "12.50",
+              "fixed": null
+            }
+          }
+        ],
+        "total": 2,
+        "page": 1,
+        "pageSize": 50
+      },
+      "meta": {
+        "values": {
+          "rows.0.decidedAt": [
+            "Date"
+          ],
+          "rows.0.createdAt": [
+            "Date"
+          ],
+          "rows.1.decidedAt": [
+            "Date"
+          ],
+          "rows.1.createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

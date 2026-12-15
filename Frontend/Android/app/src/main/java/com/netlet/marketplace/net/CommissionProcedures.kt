@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonElement
 
 /** The commission desk (`commission.*`): stores' proposals and every store's rate. */
 object CommissionDeskApi {
-    @Serializable data class ProposalQuery(val status: String? = null, val page: Int? = null)
+    @Serializable data class ProposalQuery(val status: String? = null, val page: Int? = null, val vendorId: Int? = null)
     val proposals = Procedure.query("commission.list", ProposalQuery.serializer(), CommissionProposalPage.serializer())
     /** Accept, or decline with a reason the store reads. */
     @Serializable data class Decide(val proposalId: Int, val accept: Boolean, val note: String? = null)

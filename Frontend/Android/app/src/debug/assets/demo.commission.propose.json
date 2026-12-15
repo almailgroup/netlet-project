@@ -1,0 +1,31 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 3,
+        "vendorId": 2,
+        "vendorName": "Gadget Hub",
+        "productId": 12,
+        "productTitle": "Leather handbag",
+        "percent": "9.00",
+        "fixed": null,
+        "reason": "Fewer returns than most.",
+        "status": "pending",
+        "decisionNote": null,
+        "decidedAt": null,
+        "createdAt": "2026-12-15T00:40:03.719Z",
+        "current": {
+          "percent": "12.50",
+          "fixed": null
+        }
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

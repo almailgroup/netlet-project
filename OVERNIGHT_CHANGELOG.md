@@ -2281,6 +2281,31 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 329 — Android: the product editor's other sections
+
+- The product editor on Android now has every section of the iPhone's but
+  the AI and photo tools: new or refurbished, saved as it is chosen.
+- Delivery and specifications: the delivery band, how big it is (with the
+  vehicle it needs), whether shoppers may ask for a better price, and the
+  department's and the subcategory's own rows; rows a seller typed that the
+  shop does not know are kept and named.
+- The size chart: sizes and their ranges in centimetres, what is wrong said
+  under the chart with Save, a size taken off after a question.
+- Tax: read by every rank, marked taxed, not taxed or following the shop by
+  NetLet alone.
+- Affiliates: the rate the store offers the product at, a wrong one said
+  under its box.
+- Commission: NetLet sets the product's own rate (a percentage alone); a
+  store proposes one for the product or the whole store, sees NetLet's last
+  answer with its note, and withdraws an open one after a question.
+- Store: an administrator hands the product to another store, after a
+  question saying what goes with it.
+- Delete: on the card, what goes with it and what stands in the way, and
+  the product's name typed to confirm.
+- Tests: the rules on the shared cases, what is sent, and pictures of the
+  delivery section, the size chart, a proposal, the delete card and the
+  store move in both languages, over answers recorded off a local server.
+
 ### 328 — Android: the portal's co-pilot
 
 - A sparkle at the end of every portal page's title row, beside the search,

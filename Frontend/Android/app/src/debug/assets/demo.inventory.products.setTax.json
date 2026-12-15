@@ -1,0 +1,15 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "ready": true,
+        "on": false,
+        "ratePercent": "5.00",
+        "allProducts": true,
+        "choice": "exempt",
+        "taxed": false,
+        "mayChange": true
+      }
+    }
+  }
+}
