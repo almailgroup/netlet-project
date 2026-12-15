@@ -2281,6 +2281,25 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 330 — Android: the editor's views card and catalogues
+
+- The product editor on Android now shows how often the product was
+  opened, in the app or on the website, over 7, 30 or 90 days: views,
+  visitors, orders, carts and its demand in words, with where it was
+  opened from.
+- Its catalogues: each PDF, where it stands (on the product page, waiting
+  for NetLet, or turned down with NetLet's reason), View, Download and
+  Remove (asked first), and adding one: a PDF from the phone, its titles in
+  both languages, sent in parts with how far along it is.
+- A file over 5 MB is made smaller on the phone first, its pages stored as
+  pictures (the toast says its words can no longer be selected); one still
+  too large is refused before anything is sent.
+- NetLet's review queue ends on the catalogues waiting, each approved or
+  turned down with a reason the store reads; the front page counts them.
+- Two things the pictures showed first: on the Arabic page a chosen file's
+  size was pulled against its name, so the size has its own line, and the
+  English title box now types left to right.
+
 ### 329 — Android: the product editor's other sections
 
 - The product editor on Android now has every section of the iPhone's but

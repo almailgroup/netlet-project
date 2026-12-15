@@ -140,10 +140,16 @@ fun PortalProductEditor(go: Go, productId: Int) {
                     }
                     // New or refurbished, saved as it changes: the refurbished section is a shop of its own.
                     item(key = "condition") { ConditionSection(p, mayEdit) { scope.launch { load() } } }
+                    // How many opened it, in the app or on the website, and what came of it (0084).
+                    item(key = "views") { ProductViewsCard(p.id, published = p.status == "published", go) }
                     item(key = "photos") {
                         Fold(app.t("admin.images"), "photos" in open, { toggle("photos") }) {
                             GallerySection(p, mayEdit) { scope.launch { load() } }
                         }
+                    }
+                    // The product's catalogues: PDFs listed under it on its page.
+                    if (mayEdit) item(key = "catalogues") {
+                        Fold(app.t("catalogue.heading"), "catalogues" in open, { toggle("catalogues") }) { CatalogueEditorSection(p.id) }
                     }
                     item(key = "variants") {
                         Fold(app.t("admin.variants"), "variants" in open, { toggle("variants") }) {

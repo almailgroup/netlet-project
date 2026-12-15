@@ -136,6 +136,8 @@ fun PortalReview(go: Go) {
             is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { load() } } }
             else -> items(3) { Skeleton(Modifier.fillMaxWidth().height(180.dp)) }
         }
+        // Catalogues stores put under their products, waiting on NetLet; drawn only while something waits.
+        if (app.sellerCan("product.review")) item(key = "catalogues") { CataloguesWaitingSection(round = 0) }
     }
 }
 

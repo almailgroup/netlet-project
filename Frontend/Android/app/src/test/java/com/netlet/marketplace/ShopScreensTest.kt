@@ -746,9 +746,10 @@ class ShopScreensTest {
         // The details start open and fill the screen; folded, the sections under them are in reach.
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
         compose.onAllNodesWithText(app.t("admin.sectionDetails"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.variants")), timeoutMillis = 20_000)
+        // The views card sits above the photos and the variants: they are a swipe away.
+        swipeUntilComposed(app.t("admin.variants"))
         compose.onAllNodesWithText(app.t("admin.variants"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.adjustStock")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.adjustStock"))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/49-portal-variants-en.png")
         compose.onAllNodesWithText(app.t("admin.adjustStock"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
@@ -766,10 +767,10 @@ class ShopScreensTest {
         fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
         press(app.t("admin.sectionDetails"))
-        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.addons")), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("admin.addons"))
         press(app.t("admin.addons"))
         val addInstall = "+ " + app.t("admin.installAdd")
-        compose.waitUntilAtLeastOneExists(hasText(addInstall), timeoutMillis = 20_000)
+        swipeUntilComposed(addInstall)
         press(addInstall)
         compose.waitForIdle()
         assertEquals("one installation fee only", 0, compose.onAllNodesWithText(addInstall).fetchSemanticsNodes().size)
@@ -992,6 +993,100 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("admin.moveButton"))[moves - 1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.moved", "store" to "\u2068Dar Home\u2069")), timeoutMillis = 20_000)
     }
+
+    /**
+     * The editor's views card and its catalogues, as the store: the
+     * handbag's views over the month; its four catalogues with where each
+     * stands and NetLet's reason for the one turned down; Upload with
+     * nothing chosen says so, a file that is not a PDF is refused as it is
+     * chosen, a title with a phone number is said under its box, and a PDF
+     * goes up and waits for NetLet; Remove asks first.
+     */
+    private fun editorCatalogues(language: Language) {
+        val app = model(language, variant = "shopper")
+        val pdf = ApplicationProvider.getApplicationContext<Context>().assets.open("demo.catalogue.pdf").use { it.readBytes() }
+        var picks = 0
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.netlet.marketplace.ui.portal.LocalCataloguePick provides {
+                    picks += 1
+                    if (picks == 1) com.netlet.marketplace.ui.portal.ChosenFile("notes.pdf", "application/pdf", "hello".toByteArray())
+                    else com.netlet.marketplace.ui.portal.ChosenFile("Care guide.pdf", "application/pdf", pdf)
+                },
+            ) { NetLetApp(app, "portal?path=/admin/products/12") }
+        }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // The details open as the editor does; folded, the views card is in reach.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        swipeUntilComposed(app.t("views.cardTitle"))
+        compose.waitUntilAtLeastOneExists(hasText("270"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("views.demandNotBuying")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("views.cardTitle"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/247-portal-editor-views-${language.code}.png")
+        swipeUntilComposed(app.t("catalogue.heading"))
+        press(app.t("catalogue.heading"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("catalogue.waitsForReview")), timeoutMillis = 20_000)
+        val manual = if (language == Language.AR) "دليل الاستخدام" else "User manual"
+        compose.waitUntilAtLeastOneExists(hasText(manual, substring = true), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("catalogue.upload"))
+        press(app.t("catalogue.upload"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("catalogue.chooseFirst"), substring = true), timeoutMillis = 20_000)
+        val choose = hasContentDescription("${app.t("catalogue.fileLabel")}: ${app.t("storeDocs.chooseFile")}")
+        compose.onAllNodes(choose)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("catalogue.notPdf"), substring = true), timeoutMillis = 20_000)
+        compose.onAllNodes(choose)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Care guide.pdf", substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("catalogue.titleLabel"))[0].performTextReplacement("Call 99887766")
+        press(app.t("catalogue.upload"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("catalogue.offPlatform")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("catalogue.titleLabel"))[0].performTextReplacement("Care and cleaning")
+        swipeUntilNearTop(app.t("catalogue.fileLabel"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/246-portal-editor-catalogues-${language.code}.png")
+        press(app.t("catalogue.upload"))
+        compose.waitUntil(20_000) { app.toastText == app.t("catalogue.uploadedPending") }
+        swipeUntilComposed(app.t("catalogue.remove"))
+        press(app.t("catalogue.remove"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("catalogue.removeTitle")), timeoutMillis = 20_000)
+        press(app.t("catalogue.removeConfirm"))
+        compose.waitUntil(20_000) { app.toastText == app.t("catalogue.removed") }
+    }
+
+    @Test fun portalEditorCataloguesEn() = editorCatalogues(Language.EN)
+
+    @Test fun portalEditorCataloguesAr() = editorCatalogues(Language.AR)
+
+    /**
+     * NetLet's review queue ends on the catalogues stores put under their
+     * products: declining one with no reason says why under its box and
+     * sends nothing, then a reason turns it down.
+     */
+    private fun reviewCatalogues(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/review") }
+        compose.waitUntilAtLeastOneExists(hasText("Laptop stand", substring = true), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("catalogue.waitingHeading"))
+        val care = if (language == Language.AR) "العناية والتنظيف" else "Care and cleaning"
+        compose.waitUntilAtLeastOneExists(hasText(care, substring = true), timeoutMillis = 20_000)
+        swipeUntilComposed(app.t("catalogue.approve"))
+        val decline = app.t("catalogue.decline")
+        val last = { compose.onAllNodesWithText(decline).fetchSemanticsNodes().size - 1 }
+        compose.onAllNodesWithText(decline)[last()].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("catalogue.needNote")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("catalogue.noteLabel"))[0].performTextReplacement("The brochure names another shop.")
+        compose.waitUntilDoesNotExist(hasText(app.t("catalogue.needNote")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("catalogue.waitingHeading"))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/248-portal-review-catalogues-${language.code}.png")
+        compose.onAllNodesWithText(decline)[last()].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { app.toastText == app.t("catalogue.declined") }
+    }
+
+    @Test fun portalReviewCataloguesEn() = reviewCatalogues(Language.EN)
+
+    @Test fun portalReviewCataloguesAr() = reviewCatalogues(Language.AR)
 
     @Test fun portalEditorNetLetMoneyEn() = editorNetLetMoney(Language.EN)
 

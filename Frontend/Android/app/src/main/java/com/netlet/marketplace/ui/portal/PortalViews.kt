@@ -102,7 +102,7 @@ fun PortalViews(go: Go) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("netlet", Context.MODE_PRIVATE) }
-    var range by remember { mutableStateOf(prefs.getInt(RANGE_KEY, 30).takeIf { it in RANGES } ?: 30) }
+    var range by remember { mutableStateOf(prefs.getInt(VIEWS_RANGE_KEY, 30).takeIf { it in VIEWS_RANGES } ?: 30) }
     var store by remember { mutableStateOf<Int?>(null) }
     var stores by remember { mutableStateOf<List<StoreListRow>>(emptyList()) }
     var state by remember { mutableStateOf<LoadState<ViewsReport>>(LoadState.Loading) }
@@ -123,10 +123,10 @@ fun PortalViews(go: Go) {
     PortalFrame(go, app.t("views.title"), app.t("views.intro")) {
         item(key = "range") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics { contentDescription = app.t("dashboard.range") }) {
-                RANGES.forEach { days ->
+                VIEWS_RANGES.forEach { days ->
                     Chip(app.t("dashboard.range$days"), range == days) {
                         range = days
-                        prefs.edit().putInt(RANGE_KEY, days).apply()
+                        prefs.edit().putInt(VIEWS_RANGE_KEY, days).apply()
                     }
                 }
             }
@@ -158,8 +158,8 @@ fun PortalViews(go: Go) {
     }
 }
 
-private const val RANGE_KEY = "netlet.viewsRange"
-private val RANGES = listOf(7, 30, 90)
+internal const val VIEWS_RANGE_KEY = "netlet.viewsRange"
+internal val VIEWS_RANGES = listOf(7, 30, 90)
 
 /** The four figures, two by two: views, visitors, orders, and orders per hundred visitors, each against the period before. */
 @Composable
@@ -312,7 +312,7 @@ private fun TableRow(day: String, views: String, visitors: String, before: Strin
 
 /** The app or the website: one bar in three fixed colours, and each channel's views and share (`ChannelsPanel`). */
 @Composable
-private fun ViewsChannels(report: ViewsReport) {
+internal fun ViewsChannels(report: ViewsReport) {
     val app = LocalApp.current
     Panel(app.t("views.channelsTitle"), app.t("views.channelsNote")) {
         if (report.totals.views.current == 0) {
@@ -340,13 +340,13 @@ private fun ViewsChannels(report: ViewsReport) {
 
 /** Where they came from, most first, one hue: a ranking (`SourcesPanel`). */
 @Composable
-private fun ViewsSources(report: ViewsReport) {
+internal fun ViewsSources(report: ViewsReport, limit: Int? = null) {
     val app = LocalApp.current
     Panel(app.t("views.sourcesTitle"), app.t("views.sourcesNote")) {
         if (report.sources.isEmpty()) {
             Text(app.t("views.none"), style = inter(14.sp, 400, Brand.muted))
         } else {
-            report.sources.forEach { row ->
+            report.sources.let { if (limit != null) it.take(limit) else it }.forEach { row ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(app.t(ViewsWords.source(row.source)), style = inter(13.sp, 400, Brand.navy), modifier = Modifier.weight(1f))
@@ -452,6 +452,6 @@ private fun SmallFigure(label: String, value: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun ViewsNotice(text: String) {
+internal fun ViewsNotice(text: String) {
     Text(text, style = inter(13.sp, 500, Brand.navy), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Brand.tint).padding(10.dp))
 }

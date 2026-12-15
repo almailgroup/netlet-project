@@ -93,6 +93,15 @@ object ViewsWords {
         else -> "views.demandStrong"
     }
 
+    /** What a demand means, said under its pill on a product's own card. */
+    fun explain(demand: String) = when (demand) {
+        "unseen" -> "views.explainUnseen"
+        "few" -> "views.explainFew"
+        "notBuying" -> "views.explainNotBuying"
+        "some" -> "views.explainSome"
+        else -> "views.explainStrong"
+    }
+
     /** The web's pill tones: a product looked at and not bought is the one to act on. */
     fun tone(demand: String) = when (demand) {
         "notBuying" -> "warning"

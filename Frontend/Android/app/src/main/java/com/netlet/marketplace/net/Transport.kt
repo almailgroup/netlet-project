@@ -181,6 +181,8 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
                 val typed = Regex("\"code\":\"(.*?)\"").find(request.body.orEmpty())?.groupValues?.get(1).orEmpty()
                 read("demo.$procedure.${typed.uppercase().filter { it.isLetterOrDigit() }.lowercase()}.json") ?: read("demo.$procedure.nope.json")
             }
+            // A product's own views, for its editor's card (`demo.inventory.views.product.json`).
+            procedure == "inventory.views" && input.contains("productId") && read("demo.$procedure.product.json") != null -> read("demo.$procedure.product.json")
             // A product opened in the editor by its id, where that product was recorded (`demo.inventory.products.get.12.json`).
             procedure == "inventory.products.get" && Regex("id%22%3A(\\d+)").find(input)?.groupValues?.get(1)?.let { read("demo.$procedure.$it.json") } != null ->
                 read("demo.$procedure.${Regex("id%22%3A(\\d+)").find(input)!!.groupValues[1]}.json")

@@ -4,6 +4,7 @@ import com.netlet.marketplace.model.CreatedStore
 import com.netlet.marketplace.model.StoreListPage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 
 /** NetLet's stores (`inventory.vendors.*`): the list, searched and filtered on the server, and opening a store with its first login. */
 object StoresApi {
@@ -88,4 +89,55 @@ object CatalogueApi {
     @kotlinx.serialization.Serializable data class ForProduct(val productId: String)
 
     val forProduct = Procedure.query("catalogues.forProduct", ForProduct.serializer(), kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.CatalogueCard.serializer()))
+
+    // The editor's half: a product's catalogues for its store and NetLet, and NetLet's queue of the ones waiting.
+    @kotlinx.serialization.Serializable data class EditorRef(val productId: Int)
+    @kotlinx.serialization.Serializable data class Ref(val id: Int)
+    @kotlinx.serialization.Serializable data class Removed(val productId: Int)
+    @kotlinx.serialization.Serializable data class Decision(val id: Int, val approve: Boolean, val note: String? = null)
+    @kotlinx.serialization.Serializable data class Decided(val status: String)
+
+    val editor = Procedure.query("catalogues.editor", EditorRef.serializer(), com.netlet.marketplace.model.CatalogueEditor.serializer())
+    val remove = Procedure.mutation("catalogues.remove", Ref.serializer(), Removed.serializer())
+    val waiting = Procedure.query("catalogues.waiting", kotlinx.serialization.builtins.ListSerializer(com.netlet.marketplace.model.WaitingCatalogue.serializer()))
+    val waitingCount = Procedure.query("catalogues.waitingCount", Int.serializer())
+    val decide = Procedure.mutation("catalogues.decide", Decision.serializer(), Decided.serializer())
+
+    /** What rides with a catalogue's first part: the whole size, the file's name and its titles, the words percent-encoded. */
+    fun firstPartHeaders(size: Int, fileName: String, title: String?, titleAr: String?): Map<String, String> = buildMap {
+        put("X-NetLet-Size", size.toString())
+        put("X-NetLet-File-Name", DeskApi.headerWords(fileName) ?: "Catalogue.pdf")
+        title?.let(DeskApi::headerWords)?.let { put("X-NetLet-Title", it) }
+        titleAr?.let(DeskApi::headerWords)?.let { put("X-NetLet-Title-Ar", it) }
+    }
+
+    /**
+     * A catalogue sent in parts, a server taking only so much in one request
+     * (the iPhone's `uploadCatalogue`): the first part makes the row, each
+     * after it names where it starts, and the answer says how much the server
+     * holds and, once whole, whether it went on the product page or waits for
+     * NetLet. [progress] hears the share sent.
+     */
+    suspend fun upload(
+        client: TrpcClient, productId: Int, fileName: String, title: String?, titleAr: String?, bytes: ByteArray,
+        partBytes: Int, progress: (Double) -> Unit = {},
+    ): com.netlet.marketplace.model.CatalogueProgress {
+        val total = bytes.size
+        val progressSerializer = com.netlet.marketplace.model.CatalogueProgress.serializer()
+        var answer = client.postFile(
+            "/api/products/$productId/catalogues", "application/pdf", bytes.copyOfRange(0, minOf(total, partBytes)),
+            firstPartHeaders(total, fileName, title, titleAr), "catalogue.failed", progressSerializer,
+        )
+        progress(answer.received.toDouble() / maxOf(total, 1))
+        while (answer.status == "uploading") {
+            val offset = answer.received
+            if (offset <= 0 || offset >= total) throw ApiError.Server("catalogue.failed", "BAD_REQUEST", 400)
+            answer = client.postFile(
+                "/api/catalogues/${answer.id}/parts", "application/octet-stream", bytes.copyOfRange(offset, minOf(total, offset + partBytes)),
+                mapOf("X-NetLet-Offset" to offset.toString()), "catalogue.failed", progressSerializer,
+            )
+            progress(answer.received.toDouble() / maxOf(total, 1))
+        }
+        return answer
+    }
 }

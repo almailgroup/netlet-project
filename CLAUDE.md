@@ -15667,6 +15667,49 @@ off a local server on the store's handbag and put back
 delete). Generate with AI, the photo fixes, the maker's pictures, catalogues
 and views follow.
 
+**The editor's views card and catalogues are the iPhone's too**
+(`EditorCatalogues.kt`; the iPhone's `ProductViewsCard`,
+`CatalogueEditorSection` and `CataloguesWaitingSection`). After the
+condition, "Views" is the product's own report (`inventory.views` with its
+`productId`) over 7, 30 or 90 days (the views page's period, kept on the
+phone): views, visitors, orders and carts, its demand with what it means
+(`ViewsWords.explain`), the app or the website and the first four places it
+was opened from (the views page's panels, shared), and "See all product views";
+a product not on sale that nobody opened says so. **The catalogues** fold
+under the photos for whoever edits the product: each PDF with its file and
+size on lines of their own, when, whether NetLet added it, where it stands
+(on the product page, waiting for NetLet, or turned down with NetLet's
+reason), View and Download (`CatalogueActions`, the product page's, shared
+now) and Remove behind a question; and the form — a PDF from the phone's own
+picker, refused as it is chosen when it is empty or not a PDF by its own
+bytes, both titles held to the contact filter under their boxes with Upload,
+and Upload saying how far along. **It goes up in parts**
+(`CatalogueApi.upload`: the first part makes the row with the whole size,
+the file's name and the titles percent-encoded in headers, each part after
+it names where it starts), and the toast says whether it went on the page or
+waits for NetLet. **A file over 5 MB is made smaller on the phone first, as
+pages of pictures** (`core/CatalogueShrink.kt`): the phone's own
+`PdfRenderer` draws every page at a side worked out from what the pages
+came to (`CatalogueShrinkRules.pageEdge`, `pageEdgeFor` on its cases) and
+the JPEGs go into **a PDF Android writes itself**
+(`CatalogueShrinkRules.writePdf`: a page of each picture's own size, the
+JPEG whole under `DCTDecode`, the cross-reference table and `%%EOF`) — no
+PDF library on Android stores a picture as the JPEG it is, and
+`PdfDocument` keeps a bitmap without loss, several times the size. The
+iPhone and the website first store the pictures alone again, keeping the
+text; Android goes straight to the pages, and the toast says the words can
+no longer be selected. One still too large is refused with its size before
+a byte is sent. **NetLet's review queue ends on the catalogues waiting**,
+each with View and Download, Approve, or Decline with a reason the store
+reads (said under its box when Decline is pressed without one); the front
+page counts them for `product.review`. `CatalogueEditorTest` holds the page
+side, the PDF's objects and offsets, and the parts against a stand-in
+server; Robolectric has no `PdfRenderer`, so the shrinking itself is first
+seen on a phone. The answers were recorded off a local server
+(`.scratch/android-catalogue-editor-record.mjs`: a month of views put in and
+taken out, the store sending its catalogues to NetLet first for the
+recording).
+
 **A product is added from the list's "New product"** (`PortalNewProduct.kt`,
 the iPhone's `NewListingView`; `/admin/products/new`, `?vendor=` for the store
 an administrator came from, `PortalPage.NewProduct`): four numbered steps —

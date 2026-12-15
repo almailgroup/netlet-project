@@ -1,0 +1,518 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "range": 30,
+        "ready": true,
+        "days": [
+          {
+            "day": "2026-11-16",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-17",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-18",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-19",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-20",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-21",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-22",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-23",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-24",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          },
+          {
+            "day": "2026-11-25",
+            "views": 9,
+            "visitors": 12,
+            "channels": {
+              "app": 3,
+              "web_phone": 3,
+              "web_computer": 3
+            }
+          },
+          {
+            "day": "2026-11-26",
+            "views": 18,
+            "visitors": 9,
+            "channels": {
+              "app": 6,
+              "web_phone": 6,
+              "web_computer": 6
+            }
+          },
+          {
+            "day": "2026-11-27",
+            "views": 15,
+            "visitors": 6,
+            "channels": {
+              "app": 5,
+              "web_phone": 5,
+              "web_computer": 5
+            }
+          },
+          {
+            "day": "2026-11-28",
+            "views": 12,
+            "visitors": 12,
+            "channels": {
+              "app": 4,
+              "web_phone": 4,
+              "web_computer": 4
+            }
+          },
+          {
+            "day": "2026-11-29",
+            "views": 9,
+            "visitors": 9,
+            "channels": {
+              "app": 3,
+              "web_phone": 3,
+              "web_computer": 3
+            }
+          },
+          {
+            "day": "2026-11-30",
+            "views": 18,
+            "visitors": 6,
+            "channels": {
+              "app": 6,
+              "web_phone": 6,
+              "web_computer": 6
+            }
+          },
+          {
+            "day": "2026-12-01",
+            "views": 15,
+            "visitors": 12,
+            "channels": {
+              "app": 5,
+              "web_phone": 5,
+              "web_computer": 5
+            }
+          },
+          {
+            "day": "2026-12-02",
+            "views": 12,
+            "visitors": 9,
+            "channels": {
+              "app": 4,
+              "web_phone": 4,
+              "web_computer": 4
+            }
+          },
+          {
+            "day": "2026-12-03",
+            "views": 9,
+            "visitors": 6,
+            "channels": {
+              "app": 3,
+              "web_phone": 3,
+              "web_computer": 3
+            }
+          },
+          {
+            "day": "2026-12-04",
+            "views": 18,
+            "visitors": 12,
+            "channels": {
+              "app": 6,
+              "web_phone": 6,
+              "web_computer": 6
+            }
+          },
+          {
+            "day": "2026-12-05",
+            "views": 15,
+            "visitors": 9,
+            "channels": {
+              "app": 5,
+              "web_phone": 5,
+              "web_computer": 5
+            }
+          },
+          {
+            "day": "2026-12-06",
+            "views": 12,
+            "visitors": 6,
+            "channels": {
+              "app": 4,
+              "web_phone": 4,
+              "web_computer": 4
+            }
+          },
+          {
+            "day": "2026-12-07",
+            "views": 9,
+            "visitors": 12,
+            "channels": {
+              "app": 3,
+              "web_phone": 3,
+              "web_computer": 3
+            }
+          },
+          {
+            "day": "2026-12-08",
+            "views": 18,
+            "visitors": 9,
+            "channels": {
+              "app": 6,
+              "web_phone": 6,
+              "web_computer": 6
+            }
+          },
+          {
+            "day": "2026-12-09",
+            "views": 15,
+            "visitors": 6,
+            "channels": {
+              "app": 5,
+              "web_phone": 5,
+              "web_computer": 5
+            }
+          },
+          {
+            "day": "2026-12-10",
+            "views": 12,
+            "visitors": 12,
+            "channels": {
+              "app": 4,
+              "web_phone": 4,
+              "web_computer": 4
+            }
+          },
+          {
+            "day": "2026-12-11",
+            "views": 9,
+            "visitors": 9,
+            "channels": {
+              "app": 3,
+              "web_phone": 3,
+              "web_computer": 3
+            }
+          },
+          {
+            "day": "2026-12-12",
+            "views": 18,
+            "visitors": 6,
+            "channels": {
+              "app": 6,
+              "web_phone": 6,
+              "web_computer": 6
+            }
+          },
+          {
+            "day": "2026-12-13",
+            "views": 15,
+            "visitors": 12,
+            "channels": {
+              "app": 5,
+              "web_phone": 5,
+              "web_computer": 5
+            }
+          },
+          {
+            "day": "2026-12-14",
+            "views": 12,
+            "visitors": 9,
+            "channels": {
+              "app": 4,
+              "web_phone": 4,
+              "web_computer": 4
+            }
+          },
+          {
+            "day": "2026-12-15",
+            "views": 0,
+            "visitors": 0,
+            "channels": {
+              "app": 0,
+              "web_phone": 0,
+              "web_computer": 0
+            }
+          }
+        ],
+        "previousDays": [
+          {
+            "day": "2026-10-17",
+            "views": 0
+          },
+          {
+            "day": "2026-10-18",
+            "views": 0
+          },
+          {
+            "day": "2026-10-19",
+            "views": 0
+          },
+          {
+            "day": "2026-10-20",
+            "views": 0
+          },
+          {
+            "day": "2026-10-21",
+            "views": 0
+          },
+          {
+            "day": "2026-10-22",
+            "views": 0
+          },
+          {
+            "day": "2026-10-23",
+            "views": 0
+          },
+          {
+            "day": "2026-10-24",
+            "views": 0
+          },
+          {
+            "day": "2026-10-25",
+            "views": 0
+          },
+          {
+            "day": "2026-10-26",
+            "views": 0
+          },
+          {
+            "day": "2026-10-27",
+            "views": 0
+          },
+          {
+            "day": "2026-10-28",
+            "views": 0
+          },
+          {
+            "day": "2026-10-29",
+            "views": 0
+          },
+          {
+            "day": "2026-10-30",
+            "views": 0
+          },
+          {
+            "day": "2026-10-31",
+            "views": 0
+          },
+          {
+            "day": "2026-11-01",
+            "views": 0
+          },
+          {
+            "day": "2026-11-02",
+            "views": 0
+          },
+          {
+            "day": "2026-11-03",
+            "views": 0
+          },
+          {
+            "day": "2026-11-04",
+            "views": 0
+          },
+          {
+            "day": "2026-11-05",
+            "views": 0
+          },
+          {
+            "day": "2026-11-06",
+            "views": 0
+          },
+          {
+            "day": "2026-11-07",
+            "views": 0
+          },
+          {
+            "day": "2026-11-08",
+            "views": 0
+          },
+          {
+            "day": "2026-11-09",
+            "views": 0
+          },
+          {
+            "day": "2026-11-10",
+            "views": 0
+          },
+          {
+            "day": "2026-11-11",
+            "views": 0
+          },
+          {
+            "day": "2026-11-12",
+            "views": 0
+          },
+          {
+            "day": "2026-11-13",
+            "views": 0
+          },
+          {
+            "day": "2026-11-14",
+            "views": 0
+          },
+          {
+            "day": "2026-11-15",
+            "views": 0
+          }
+        ],
+        "totals": {
+          "views": {
+            "current": 270,
+            "previous": 0,
+            "change": null
+          },
+          "visitors": {
+            "current": 183,
+            "previous": 0,
+            "change": null
+          },
+          "orders": {
+            "current": 0,
+            "previous": 0,
+            "change": null
+          }
+        },
+        "channels": [
+          {
+            "channel": "app",
+            "views": 90,
+            "visitors": 61,
+            "percent": 34
+          },
+          {
+            "channel": "web_phone",
+            "views": 90,
+            "visitors": 61,
+            "percent": 33
+          },
+          {
+            "channel": "web_computer",
+            "views": 90,
+            "visitors": 61,
+            "percent": 33
+          }
+        ],
+        "sources": [
+          {
+            "source": "home",
+            "views": 90,
+            "visitors": 61,
+            "percent": 34
+          },
+          {
+            "source": "search",
+            "views": 90,
+            "visitors": 61,
+            "percent": 33
+          },
+          {
+            "source": "outside",
+            "views": 90,
+            "visitors": 61,
+            "percent": 33
+          }
+        ],
+        "conversion": 0,
+        "products": [
+          {
+            "productId": 12,
+            "title": "Leather handbag",
+            "titleAr": "حقيبة يد جلدية",
+            "handle": "leather-handbag",
+            "image": "/media/6b7552cd43090c3a8c948709a270bc9c.jpg",
+            "vendorName": null,
+            "published": true,
+            "inCarts": 0,
+            "units": 0,
+            "orders": 0,
+            "views": 270,
+            "visitors": 183,
+            "previousViews": 0,
+            "change": null,
+            "channels": {
+              "app": 90,
+              "web_phone": 90,
+              "web_computer": 90
+            },
+            "conversion": 0,
+            "demand": "notBuying"
+          }
+        ],
+        "productCount": 1
+      }
+    }
+  }
+}

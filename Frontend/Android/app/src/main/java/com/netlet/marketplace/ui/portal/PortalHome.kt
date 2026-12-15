@@ -250,6 +250,8 @@ fun PortalHome(go: Go) {
                 val support = async { quietly("support.answer") { app.client.call(HelpDeskApi.waiting) } }
                 val applications = async { quietly("stores.manage") { app.client.call(ApplicationsApi.waiting) } }
                 val devices = async { quietly("platform.devices") { app.client.call(com.netlet.marketplace.net.DeviceApi.waiting) } }
+                // Catalogues a store put under a product, waiting on NetLet before they show.
+                val catalogues = async { quietly("product.review") { app.client.call(com.netlet.marketplace.net.CatalogueApi.waitingCount) } }
                 val standing = async {
                     if (actor.kind != "vendor") null
                     else try { app.client.call(com.netlet.marketplace.net.StoreApi.warnings, com.netlet.marketplace.net.StoreApi.WarningScope(null)) } catch (failure: Throwable) {
@@ -269,6 +271,7 @@ fun PortalHome(go: Go) {
                     "offers" to asks.await(), "returns" to returns.await(), "warranty" to warranty.await(),
                     "claims" to claims.await(), "proposals" to proposals.await(), "support" to support.await(),
                     "bundlesAsked" to bundles.await(), "applications" to applications.await(), "devices" to devices.await(),
+                    "catalogues" to catalogues.await(),
                 ).mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
             }
         } catch (failure: Throwable) {
@@ -383,6 +386,7 @@ internal fun waitingTiles(
     add("admin.bundlesAskedTile", waiting["bundlesAsked"], "/admin/bundles")
     add("support.waitingTile", waiting["support"], "/admin/support")
     add("admin.applications", waiting["applications"], "/admin/applications")
+    add("catalogue.waitingTile", waiting["catalogues"], "/admin/review")
     return tiles
 }
 

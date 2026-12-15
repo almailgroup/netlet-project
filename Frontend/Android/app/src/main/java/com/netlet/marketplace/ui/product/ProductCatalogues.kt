@@ -301,10 +301,29 @@ private fun PageArrow(back: Boolean, name: String, enabled: Boolean, onClick: ()
 @Composable
 private fun CatalogueCardRow(card: CatalogueCard) {
     val app = LocalApp.current
+    val (sizeKey, sizeValue) = FileSize.key(card.sizeBytes)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(card.name(app.language), style = inter(15.sp, 700, Brand.navy))
+        // The size isolated: on the Arabic page the Latin "PDF" would pull its digits away from their unit.
+        Text(app.t("catalogue.fileKind", "size" to "\u2068${app.t(sizeKey, "size" to sizeValue)}\u2069"), style = inter(13.sp, 400, Brand.muted))
+        CatalogueActions(card)
+    }
+}
+
+/**
+ * View and Download for a catalogue — opened in whatever the phone reads PDFs
+ * with, or handed to the share sheet — read whole or in parts. The editor and
+ * NetLet's review queue draw them too.
+ */
+@Composable
+internal fun CatalogueActions(card: CatalogueCard) {
+    val app = LocalApp.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var working by remember(card.id) { mutableStateOf(false) }
-    val (sizeKey, sizeValue) = FileSize.key(card.sizeBytes)
     val name = card.name(app.language)
 
     fun fetch(then: (ByteArray) -> Boolean) {
@@ -321,20 +340,12 @@ private fun CatalogueCardRow(card: CatalogueCard) {
         }
     }
 
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(name, style = inter(15.sp, 700, Brand.navy))
-        // The size isolated: on the Arabic page the Latin "PDF" would pull its digits away from their unit.
-        Text(app.t("catalogue.fileKind", "size" to "⁨${app.t(sizeKey, "size" to sizeValue)}⁩"), style = inter(13.sp, 400, Brand.muted))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlineButton(app.t(if (working) "catalogue.preparing" else "catalogue.view"), Modifier.weight(1f), enabled = !working) {
-                fetch { bytes -> openFile(context, app.t("catalogue.heading"), card.fileName, "application/pdf", bytes) }
-            }
-            OutlineButton(app.t("catalogue.download"), Modifier.weight(1f).semantics { contentDescription = app.t("catalogue.downloadName", "name" to name) }, enabled = !working) {
-                fetch { bytes -> shareBytes(context, app.t("catalogue.download"), card.fileName, "application/pdf", bytes) }
-            }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlineButton(app.t(if (working) "catalogue.preparing" else "catalogue.view"), Modifier.weight(1f), enabled = !working) {
+            fetch { bytes -> openFile(context, app.t("catalogue.heading"), card.fileName, "application/pdf", bytes) }
+        }
+        OutlineButton(app.t("catalogue.download"), Modifier.weight(1f).semantics { contentDescription = app.t("catalogue.downloadName", "name" to name) }, enabled = !working) {
+            fetch { bytes -> shareBytes(context, app.t("catalogue.download"), card.fileName, "application/pdf", bytes) }
         }
     }
 }

@@ -48,10 +48,10 @@ from NetLet and the shop's step-by-step guides; the terms, the privacy policy, t
 Sell with us, the seller application with its papers and NetLet's contract to sign. The
 seller portal is all there, behind the owner's device check for an administrator: its front page (the dashboard, for a rank that reads the money), the co-pilot, the orders desk, the products
 list, the stock page, adding a product, the product editor (details,
-new or refurbished, photos, variants, delivery and specifications, the size chart, warranty and installation, tax, affiliates, commission or a store's proposal, the store it is in, and deleting it), the returns desk, price requests, payouts, discount
+new or refurbished, its views, photos, its catalogues (made smaller on the phone when over 5 MB), variants, delivery and specifications, the size chart, warranty and installation, tax, affiliates, commission or a store's proposal, the store it is in, and deleting it), the returns desk, price requests, payouts, discount
 codes and gift cards, the store's team, ways to pay and documents,
 product views, bundles, importing a spreadsheet, warranty claims, damage
-claims, the review queue, commission, the help inbox, finance,
+claims, the review queue (with the catalogues waiting), commission, the help inbox, finance,
 invoices, the audit trail, the feature switchboard, standing
 orders, people, membership, affiliates, fraud watch, seller applications, stores, Fulfilled by NetLet, paid placements, sponsored products, the dispatch board (a driver sharing their location from it, and the shopper's QR read by the camera at the door), the owner's devices, NetLet's team, the subcategory pictures, the occasions, the guides and the delivery companies — every page of the web's portal menu — and the portal's search across its pages, products, orders, stores, people, returns and codes. An order says how it is paid and can be paid online instead on NetLet's test page, shows the QR and code for the door while a parcel is on its way, and lists its invoices, each opening the document, its PDF
 and the public page that checks it.
