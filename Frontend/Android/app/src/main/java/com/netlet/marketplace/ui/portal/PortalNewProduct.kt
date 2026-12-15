@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -204,24 +205,27 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
         }
     }
 
+    /** A photo on its way: the phone's or a maker's, shown as taken, fixed and squared before one is chosen and stored. */
+    var intake by remember { mutableStateOf<PhotoIntake?>(null) }
+    var makerOpen by remember { mutableStateOf(false) }
+
     fun upload(uri: Uri) {
-        val key = nextKey++
-        photos.add(NewPhoto(pending = true, key = key))
         scope.launch {
-            val done = try {
-                val bytes = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } ?: throw PhotoPrep.Problem.Unreadable
-                val jpeg = withContext(Dispatchers.Default) { PhotoPrep.jpeg(bytes, app.reference.rules.media) }
-                NewPhoto(url = app.client.upload("/api/media", "image/jpeg", jpeg, "media.failed").url, key = key, jpeg = jpeg)
+            try {
+                intake = PhotoIntake(withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } ?: throw PhotoPrep.Problem.Unreadable)
             } catch (failure: Throwable) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
-                val said = if (failure is PhotoPrep.Problem) failure.message.orEmpty() else failure.asApiError().sayKey
-                NewPhoto(failure = if (said.isEmpty() || said == "error.serverProblem") "media.failed" else said, key = key)
+                photos.add(NewPhoto(failure = "media.notAnImage", key = nextKey++))
             }
-            val index = photos.indexOfFirst { it.key == key }
-            if (index >= 0) photos[index] = done
         }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::upload) }
+    intake?.let { coming ->
+        PhotoChoiceSheet(coming, onClose = { intake = null }) { stored, jpeg ->
+            if (photos.size < limits.maxPhotos) photos.add(NewPhoto(url = stored.url, key = nextKey++, jpeg = jpeg))
+        }
+    }
+    if (makerOpen) MakerImagesSheet(draft.title, onClose = { makerOpen = false }) { found -> intake = found }
 
     fun create(publish: Boolean) {
         submitted = true
@@ -325,6 +329,7 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
                     PhotoRow(photo, cover = index == 0, makeCover = { photos.add(0, photos.removeAt(index)) }, remove = { photos.removeAt(index) })
                 }
                 OutlineButton(app.t("media.upload"), enabled = !full) { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                OutlineButton(app.t("manufacturer.open"), Modifier.fillMaxWidth().testTag("new-product-maker"), enabled = !full) { makerOpen = true }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LabeledField(app.t("admin.newPhotoLink"), photoLink, { photoLink = it; linkProblem = null }, Modifier.weight(1f), keyboard = KeyboardType.Uri, ltr = true,
                         problem = linkProblem?.let { app.t(it, "scheme" to "https://") })

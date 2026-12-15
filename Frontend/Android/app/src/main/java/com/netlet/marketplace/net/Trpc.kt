@@ -164,6 +164,20 @@ class TrpcClient(
         throw routeRefusal(answer.status, body, fallback)
     }
 
+    /** Something posted to a plain route that answers with a file's bytes; anything but 2xx is the route's refusal, or [fallback]. */
+    suspend fun exchangeFile(path: String, contentType: String, bytes: ByteArray, fallback: String): ByteArray {
+        val answer = try {
+            transport.exchange("$baseUrl$path", contentType, bytes, extra())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: IOException) {
+            throw ApiError.Offline(failure)
+        }
+        if (answer.status in 200..299) return answer.bytes
+        val body = runCatching { json.parseToJsonElement(answer.bytes.decodeToString()).jsonObject }.getOrNull()
+        throw routeRefusal(answer.status, body, fallback)
+    }
+
     private fun routeRefusal(status: Int, body: JsonObject?, fallback: String): ApiError {
         val reason = (body?.get("error") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull ?: fallback
         val code = when (status) { 401 -> "UNAUTHORIZED"; 403 -> "FORBIDDEN"; 404 -> "NOT_FOUND"; 429 -> "TOO_MANY_REQUESTS"; else -> "BAD_REQUEST" }

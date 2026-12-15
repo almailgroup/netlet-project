@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 338 — Android: the photo fixes and the maker's images
+
+The iPhone's way of putting a photo on a product, on Android, for the
+standing request to build Android "the same as the website and iOS app".
+
+- A photo from the phone, in the product editor and the new-product form,
+  opens "Which version should go on the product?": as taken, fixed
+  (trimmed, squared, levelled, resized, each said) and, where a model can be
+  asked, NetLet AI's square copy, chosen when it comes. One press stores it.
+- "From the manufacturer's page": paste the maker's page, or have it found
+  from the product's name; the images it declares are previewed through
+  NetLet and the one chosen goes on to the same sheet.
+- `PhotoFixer` in Kotlin is the shared rule, tested on the iPhone's own cases
+  (11 tests); the sheets have a screen test in both languages (pictures 256,
+  257).
+- Not yet run against the real routes from an Android phone.
+
 ### 337 — Picked for you says "Recommended by NetLet AI"
 
 On the owner's word, with a picture of the iPhone's home rail ("change the

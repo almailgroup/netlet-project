@@ -15829,6 +15829,34 @@ null. The recordings of the gateway and the Arabic draft are test recordings
 with a made-up address (`demo.*.generate.json`), a model being out of this
 sandbox's reach. The seller tutorials ("Show me") are not on Android yet.
 
+**A photo goes on a product the iPhone's way on Android too: shown as
+taken, fixed and squared by NetLet AI, and the maker's own images found
+from its page** (`core/PhotoFixer.kt`, `ui/portal/PhotoIntake.kt`; the
+iPhone's `PhotoFixer`, `PhotoChoiceSheet` and `MakerImagesSheet`). A photo
+from the phone, in the editor's photos and the new-product form, opens
+"Which version should go on the product?" rather than going straight up:
+the photo as taken, the same photo with the automatic fixes, and — where a
+model can be asked (`media.aiAvailable`) — NetLet AI's square copy, asked
+for at once and chosen when it comes (`POST /api/media/ai-clean`, padded
+square on the phone, never cut). `PhotoFixer` is the shared rule in Kotlin
+on the iPhone's own cases (`PhotoFixerTest`): **trim** a border of one
+colour where the four corners agree, **square** it on that colour with an
+8% margin, **level** a flat photo every channel together and capped (black
+at most 40, white at least 215), **shrink** to the shop's edge and
+re-encode, turned the way the camera held it; each fix that happened is
+named under the pictures, and one press stores the version chosen.
+"From the manufacturer's page" (3.1.10) reads the images a maker's page
+declares (`media.scanPage`), or, where a model can be asked, finds the page
+from the product's name (`media.findPages`, the pages a search read); each
+is previewed through NetLet (`POST /api/media/remote`), so the phone never
+contacts the maker, and the one chosen goes on to the same sheet, stored
+with where it came from (`X-NetLet-Source`). The client's `exchangeFile`
+(`Transport.exchange`) is the plain route that answers with a file's bytes
+for what was posted. The demo has no maker or model: its previews are one
+stand-in picture (`demo.maker.jpg`) and NetLet AI's copy the photo sent, and
+the seller's demo (`shopper`) can ask a model. Not yet run against the real
+routes from an Android phone.
+
 **The returns desk is the iPhone's** (`PortalReturns.kt`, the iPhone's
 `PortalReturnsView`; `/admin/returns`, `?q=` from the portal's search, which
 opens on every request; `DeskApi` in `net/PortalDeskProcedures.kt`, the models

@@ -47,6 +47,15 @@ interface Transport {
 
     /** A file's bytes fetched as they are (`GET /api/vendors/documents/:id`). A transport that cannot answers "not found". */
     suspend fun download(url: String, headers: Map<String, String> = emptyMap()): HttpBytes = HttpBytes(404, ByteArray(0), null)
+
+    /**
+     * Something posted to a plain route that answers with a file's bytes: a
+     * maker's image fetched through NetLet (`POST /api/media/remote`), a photo
+     * made square by NetLet AI (`POST /api/media/ai-clean`). A transport that
+     * cannot answers "not found".
+     */
+    suspend fun exchange(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String> = emptyMap()): HttpBytes =
+        HttpBytes(404, ByteArray(0), null)
 }
 
 /**
@@ -95,6 +104,14 @@ class OkHttpTransport(context: Context) : Transport {
         val builder = Request.Builder().url(url).get()
         headers.forEach { (name, value) -> builder.header(name, value) }
         client.newCall(builder.build()).execute().use { response ->
+            HttpBytes(response.code, response.body?.bytes() ?: ByteArray(0), response.header("Content-Type"))
+        }
+    }
+
+    override suspend fun exchange(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String>): HttpBytes = withContext(Dispatchers.IO) {
+        val builder = Request.Builder().url(url)
+        headers.forEach { (name, value) -> builder.header(name, value) }
+        client.newCall(builder.post(bytes.toRequestBody(contentType.toMediaType())).build()).execute().use { response ->
             HttpBytes(response.code, response.body?.bytes() ?: ByteArray(0), response.header("Content-Type"))
         }
     }
@@ -212,6 +229,21 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
         val part = url.substringAfter("part=", "").takeIf { '?' in url && it.isNotEmpty() }
         val pdf = if (part == null || part == "0") runCatching { assets.open("demo.catalogue.pdf").use { it.readBytes() } }.getOrNull() else ByteArray(0)
         if (pdf == null) HttpBytes(404, ByteArray(0), null) else HttpBytes(200, pdf, "application/pdf")
+    }
+
+    /**
+     * A maker's image answers with the demo's own picture of a product, and
+     * NetLet AI's square copy with the photo that was sent: the demo has no
+     * maker to reach and no model to ask.
+     */
+    override suspend fun exchange(url: String, contentType: String, bytes: ByteArray, headers: Map<String, String>): HttpBytes = withContext(Dispatchers.IO) {
+        val path = url.substringAfter("://").substringAfter('/').let { "/" + it.substringBefore('?') }
+        when (path) {
+            "/api/media/remote" -> runCatching { assets.open("demo.maker.jpg").use { it.readBytes() } }.getOrNull()
+                ?.let { HttpBytes(200, it, "image/jpeg") } ?: HttpBytes(502, """{"error":"manufacturer.unreachable"}""".toByteArray(), "application/json")
+            "/api/media/ai-clean" -> HttpBytes(200, bytes, contentType)
+            else -> HttpBytes(404, ByteArray(0), null)
+        }
     }
 
     private fun read(name: String): String? = runCatching { assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()

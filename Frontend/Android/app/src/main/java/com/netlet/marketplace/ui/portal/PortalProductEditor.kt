@@ -344,6 +344,9 @@ private fun GallerySection(product: EditableProduct, mayEdit: Boolean, saved: ()
     var saving by remember { mutableStateOf(false) }
     var uploading by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Int?>(null) }
+    /** A photo on its way: the phone's or a maker's, shown as taken, fixed and squared before one is chosen. */
+    var intake by remember { mutableStateOf<PhotoIntake?>(null) }
+    var makerOpen by remember { mutableStateOf(false) }
     val maxPhotos = app.reference.rules.listing.maxPhotos
     val problems = ListingChecks.galleryProblems(rows, maxPhotos)
     val full = rows.size >= maxPhotos
@@ -352,20 +355,22 @@ private fun GallerySection(product: EditableProduct, mayEdit: Boolean, saved: ()
         uploading = true
         scope.launch {
             try {
-                val bytes = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } ?: throw PhotoPrep.Problem.Unreadable
-                // Made ready on the phone (turned, shrunk, a JPEG), then stored as one of NetLet's own photos.
-                val jpeg = withContext(Dispatchers.Default) { PhotoPrep.jpeg(bytes, app.reference.rules.media) }
-                val stored = app.client.upload("/api/media", "image/jpeg", jpeg, "media.failed")
-                if (rows.size < maxPhotos) rows.add(EditableProduct.Image(url = stored.url))
-                app.toast(app.t("media.uploaded"))
+                // Read here; made ready (turned, fixed if chosen, shrunk, a JPEG) in the choice sheet, which stores the one chosen.
+                intake = PhotoIntake(withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } ?: throw PhotoPrep.Problem.Unreadable)
             } catch (failure: Throwable) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
-                val key = if (failure is PhotoPrep.Problem) failure.message.orEmpty() else failure.asApiError().sayKey
-                app.toast(app.t(if (key.isEmpty() || key == "error.serverProblem") "media.failed" else key))
+                app.toast(app.t("media.notAnImage"))
             } finally { uploading = false }
         }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::upload) }
+    intake?.let { coming ->
+        PhotoChoiceSheet(coming, onClose = { intake = null }) { stored, _ ->
+            if (rows.size < maxPhotos) rows.add(EditableProduct.Image(url = stored.url))
+            app.toast(app.t("media.uploaded"))
+        }
+    }
+    if (makerOpen) MakerImagesSheet(product.title, onClose = { makerOpen = false }) { found -> intake = found }
 
     Text(app.t("admin.imagesHint"), style = inter(13.sp, 400, Brand.muted))
     if (rows.isEmpty()) Text(app.t("admin.noImages"), style = inter(14.sp, 400, Brand.muted))
@@ -412,6 +417,7 @@ private fun GallerySection(product: EditableProduct, mayEdit: Boolean, saved: ()
             }
             OutlineButton(app.t("admin.addImage"), enabled = !full) { rows.add(EditableProduct.Image(url = "")) }
         }
+        OutlineButton(app.t("manufacturer.open"), Modifier.fillMaxWidth(), enabled = !full) { makerOpen = true }
         // Said beside the greyed Upload, rather than a button that only greys out at the ceiling.
         if (full && !(tried && problems.tooMany)) Text(app.t("admin.galleryFull", "max" to maxPhotos), style = inter(12.sp, 400, Brand.muted))
         NavyButton(app.t("admin.save"), enabled = !saving && !uploading) {

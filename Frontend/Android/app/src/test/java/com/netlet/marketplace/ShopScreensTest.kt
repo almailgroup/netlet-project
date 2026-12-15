@@ -1092,6 +1092,60 @@ class ShopScreensTest {
 
     @Test fun portalEditorNetLetMoneyAr() = editorNetLetMoney(Language.AR)
 
+    /**
+     * A maker's images into the editor's photos (3.1.10, 3.3.4): Find with no
+     * address says why under the box and reads nothing; "Find it for me"
+     * lists the pages a search read, and one pressed lists the images the
+     * page declares, each previewed through NetLet; one chosen opens "Which
+     * version should go on the product?" with the photo as found, fixed
+     * (trimmed and squared on its own sheet) and NetLet AI's square copy,
+     * chosen when it comes; Fixed says what was done; Add stores it.
+     */
+    private fun editorMakerPhotos(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/10") }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        swipeUntilComposed(app.t("admin.images"))
+        press(app.t("admin.images"))
+        swipeUntilComposed(app.t("manufacturer.open"))
+        press(app.t("manufacturer.open"))
+        compose.waitUntilAtLeastOneExists(hasTestTag("maker-images"), timeoutMillis = 20_000)
+        press(app.t("manufacturer.find"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("manufacturer.needUrl")), timeoutMillis = 10_000)
+        assertEquals("nothing was read", 0, compose.onAllNodesWithTag("maker-candidate").fetchSemanticsNodes().size)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("manufacturer.search")), timeoutMillis = 10_000)
+        press(app.t("manufacturer.search"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("manufacturer.searchResults")), timeoutMillis = 10_000)
+        press("Brass desk lamp — Maker Example")
+        compose.waitUntilAtLeastOneExists(hasText(app.t("manufacturer.foundSome", "count" to 3)), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("manufacturer.previewAlt", "n" to 1)), timeoutMillis = 20_000)
+        assertEquals("the address the search found is in the box", 1,
+            compose.onAllNodes(hasText("https://maker.example/products/desk-lamp", substring = true)).fetchSemanticsNodes().size.coerceAtMost(1))
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/256-maker-images-${language.code}.png")
+        compose.onAllNodesWithText(app.t("manufacturer.use"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("photo-choice"), timeoutMillis = 20_000)
+        // NetLet AI's square copy is asked for at once and chosen when it comes.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("media.useAi")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("media.aiNote")), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("media.useOriginal")).assertExists()
+        compose.onNodeWithText(app.t("media.useFixed")).assertExists()
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/257-photo-choice-${language.code}.png")
+        press(app.t("media.useFixed"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("media.fixTrimmed"), substring = true), timeoutMillis = 10_000)
+        compose.onNode(hasText(app.t("media.fixSquared"), substring = true)).assertExists()
+        compose.onNodeWithTag("photo-choice-add").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("media.uploaded")), timeoutMillis = 20_000)
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("photo-choice").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun portalEditorMakerPhotosEn() = editorMakerPhotos(Language.EN)
+
+    @Test fun portalEditorMakerPhotosAr() = editorMakerPhotos(Language.AR)
+
     /** Swipes up until a node with these words is composed: a lazy list draws only what is near the screen. */
     /** The other way: toward the page's top, until [text] is drawn. */
     private fun swipeBackUntilComposed(text: String) {
