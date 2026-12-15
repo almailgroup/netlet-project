@@ -91,8 +91,10 @@ export function usePageChrome(chrome: Partial<Chrome>) {
   }, [report, activeDepartment, productKey, sheet, placeholder]);
 }
 
-/* A floating bar of the page's own sits above the tab bar on these. */
-const TALL_FOOT = /^\/(category\/|search|products\/|refurbished(\/|$))/;
+/* A floating bar of the page's own sits above the tab bar on these: the
+   product page's buy bar. (A department's and a search's Sort | Filter is at
+   the top of the page, on the owner's word.) */
+const TALL_FOOT = /^\/products\//;
 /*
  * Which page an address is, for the entrance: a new page fades in, a new
  * section of the same page does not. The account's sections share its menu,

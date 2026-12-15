@@ -210,8 +210,7 @@ lands centred on the tab every time, and the labels stay drawn above it
 mid-slide. **It floats above the home
 indicator** (`bottom: max(0.75rem, safe area)`) rather than padding over it,
 so an iPhone gets the same pill lifted rather than a pill with a thick foot;
-the department page's Sort | Filter pill and the footer's clearance add the
-safe area to match. **A rounded bar's blur keeps to its own
+the footer's clearance adds the safe area to match. **A rounded bar's blur keeps to its own
 corners** (`border-radius: inherit`, `inset: 0`) rather than trusting the bar's
 clip, which Safari has not always applied to a backdrop filter — every glass
 layer's rule now, since nothing reaches past its surface.
@@ -230,8 +229,7 @@ alone, 380ms on the sheets' curve — an opacity would make the bar a backdrop
 root and drain its glass to white for as long as the fade ran — keeps it up
 while focus is inside it, and is a cut under reduced motion. **What floats
 over it rides it down** into the room it left (`.rides-tab-bar`: a page's
-`PhoneActionBar` and a department's Sort | Filter pill; and the assistant's
-button), so nothing hangs over an empty strip. **The assistant's button folds
+`PhoneActionBar`; and the assistant's button), so nothing hangs over an empty strip. **The assistant's button folds
 to its mark while the bar is away, on the owner's word** (`.assistant-label`):
 "Need help?" narrows to nothing and fades, and since the pill is held at the
 screen's end edge it goes out that way — the right in English, the left in
@@ -5306,10 +5304,9 @@ page's buy bar and the cart's Checkout sit in that corner; each says so
 through `useFloatingBar` (`data-floating-bar` on `<html>`, a count, so two at
 once and one leaving does not bring the button back early), and the button
 fades out while any of them shows. The thing a page is for wins the corner.
-**A department's and a search's Sort | Filter pill shares the foot of the
-screen instead**: the button folds to its mark beside it (`useAssistantMark`,
-`data-assistant-mark`), the owner's reference's round button beside its pill,
-so the assistant stays on those pages too (see Browsing). On a wide screen the footer leaves room under it.
+A department's and a search's Sort | Filter is at the top of the page now
+(see Browsing), so the button is whole there; it folded to its mark beside
+that pill while the pill floated at the foot of the screen. On a wide screen the footer leaves room under it.
 **It is on every page, the header-less account and cart included, and folds
 to its mark on a scroll down** — both on the owner's word; see the tab bar's
 slide under Buttons and "The account". The app's one exception is a
@@ -10749,8 +10746,8 @@ the cards keep them, rather than leaving the one page that lists them all. The f
 writes its head like the stores index's (`categoriesMeta`, a `vercel.json`
 rewrite) and it is in the sitemap. **`/categories` starts with `/category`**,
 so anything that reads a department page off the address asks for
-`/category/` with its slash — the footer's clearance for the department page's
-Sort | Filter pill does, or it would leave room for a pill this page has not got.
+`/category/` with its slash — the loading outline for a department page does,
+or it would draw a grid's outline over a page of tiles.
 **Nothing stands over the grid any more**: "Shop by brand" led it for a
 while, then a row of ways into the shop (Today's deals, the brands, the
 stores, the newest, everything), and both went with the panels — the
@@ -10869,7 +10866,7 @@ department. A second press, or another department, folds it; one is open at
 a time and none to start with. **A row is a link to that subcategory's
 products** (`/category/<slug>?sub=`, the app's `.subcategory`), the
 department page narrowed to it, which leads with the filter chips, then
-"Shop by store" (below), then the grid, under the Sort | Filter pill. What
+"Shop by store" (below), then the grid, with the Sort | Filter pill at the top. What
 went, as the confusing part: the stores, the ways in (deals, newest,
 highest rated) and the top brands in each department's panel, a second panel
 under each subcategory with its own stores, the ways into the whole shop over
@@ -11158,7 +11155,7 @@ upload on the portal replacing one on the shop and Remove bringing the
 original back, axe clean, no sideways scroll.
 
 **On a phone, sort and filter are the owner's reference: a row of filter
-chips and a floating Sort | Filter pill** (a picture of a shop's results page:
+chips and a Sort | Filter pill** (a picture of a shop's results page:
 "Let the sort and filter option for the products be like this"). Under the
 title, one chip per group that can narrow the page — Offers, Brand, Price and
 Department first, as the picture has them, then Rating, Seller, Delivery speed
@@ -11169,27 +11166,34 @@ navy-rimmed on the pale tint with the count in a navy disc. `filterGroups`
 — a group is there when ticking it could change something or when something
 in it is ticked, so a chip never vanishes from under a shopper who has just
 used it — and the sidebar asks the same question, so a chip never names a
-group its sheet does not draw (`FilterSidebar`'s `only`). Over the tab bar
-floats a navy pill, Sort and Filter either side of a hairline, with the
-orange dot on Filter while anything is ticked: Sort opens the orders as a
-sheet, the current one ticked, and a press sorts and puts it away; Filter
-opens every group. It is always in reach — a Filters row in the page went up
-under the header with the first scroll, and the corner button that stood in
-for it covered the grid's end. It rides down with the tab bar
-(`.rides-tab-bar`) and **sits beside the assistant's mark rather than
-displacing it** (`useAssistantMark` folds "Need help?" away on these pages),
-centred in what the mark leaves, which is the picture's own pair of a pill and
-a round button. A sheet's dim fades in as it rises (`.sheet-scrim`,
+group its sheet does not draw (`FilterSidebar`'s `only`). A navy pill, Sort
+and Filter either side of a hairline, with the orange dot on Filter while
+anything is ticked: Sort opens the orders as a sheet, the current one ticked,
+and a press sorts and puts it away; Filter opens every group. **It is at the
+top of the page, on the owner's word** ("move the sort and filter option to
+the top, not here at the bottom … across all the pages"): at the end of the
+title's line, level with the count, or under the count where a long title or
+count leaves it no room (`PageHeading`'s `actions`, 44px tall;
+`data-testid="sort-filter"`). It floated over the tab bar for a while,
+riding down with it, beside the assistant folded to its mark
+(`useAssistantMark`, gone with it) — and it covered the grid's foot.
+`sortFilterTop.test.ts` holds it in the title's line and nothing floating
+(it failed on the floating pill). Walked at 320 and 390 in both languages and
+1440 on a department, a search and Deals: beside the count at 390, under it
+at 320, axe clean, no sideways scroll. A sheet's dim fades in as it rises (`.sheet-scrim`,
 `.sheet-rise`), a chip gives under the finger, and focus goes into a sheet's
 Close and back to what opened it. A wide screen keeps its sidebar and its sort
 beside the title. The app is the same (`BrowsePage` in `DepartmentView.swift`:
 `FilterGroups`, the twin of `filterGroups` tested on the recorded catalogue;
-`FilterSheet`'s `only`; `SortSheet`; `ShopPage`'s `assistantFolded`), and the
-CI photographs the sort and the price sheets (`browseSheet:`, `68`, `69`).
+`FilterSheet`'s `only`; `SortSheet`; the pill at the end of the count's line,
+or under it where the count leaves no room, `ViewThatFits`), and the CI
+photographs the sort and the price sheets (`browseSheet:`, `68`, `69`);
+`BrowseChipsUITests` fails if Sort and Filter are not above the filter chips
+in the top half of the screen.
 Measured at 320 and 390 in both languages and 1440: the chips opening their
 own group with focus on its Close, a ticked seller counting on its chip and
-lighting the dot, Sort writing `?sort=` and closing, the pill 12px over the
-tab bar, axe clean with each sheet open, no sideways scroll.
+lighting the dot, Sort writing `?sort=` and closing, axe clean with each
+sheet open, no sideways scroll.
 
 **The chips are two compact rows now, and a subcategory has filters of its
 own — on the owner's word** (three screenshots of the app: "Filter option
@@ -11752,8 +11756,9 @@ across still fires, and `inset` pulls the bottom edge up by the tab bar
   is "Sign in to order".
 - **A department or a search.** Its sort and filter are the owner's
   reference now — a row of filter chips under the title and a Sort | Filter
-  pill floating over the tab bar (see Browsing). They were a Filters and Sort
-  row under the title, a round corner button standing in once the row had
+  pill at the end of the title's line, on the owner's word (see Browsing).
+  They were a pill floating over the tab bar, a Filters and Sort row under
+  the title, a round corner button standing in once the row had
   gone up under the header, and before that a navy pill over the grid. **The
   corner button never appeared until the tab bar's round found it**:
   `useBeyondScreen` asked "above the screen?" of a row that had only crossed
@@ -13768,10 +13773,9 @@ view's own `transform`, since UIKit lays the bar out by its frame and a frame
 set under a transform is undefined — and takes no touches while away. An iPad,
 whose bar is along the top, still hides it the system's way. What floats over
 the page rides down with it (`AppModel.tabBarRide`: the assistant's button,
-the cart's Checkout bar, the product page's buy bar, a department's Sort |
-Filter pill), the assistant's button folds to its mark while it is away
-("Need help?" moving out toward the end edge) and beside a department's pill
-(`ShopPage`'s `assistantFolded`), and it steps aside for the cart's floating
+the cart's Checkout bar, the product page's buy bar), the assistant's button
+folds to its mark while it is away ("Need help?" moving out toward the end
+edge), and it steps aside for the cart's floating
 control as it does on the web. A cut under Reduce
 Motion, never under VoiceOver, which reads the bar as the way round the app.
 Every page starts with it shown, and a page leaving puts it back. **Whether
@@ -14715,7 +14719,7 @@ answer and the returns page.
 **What floats over a page's foot steps aside while a keyboard is up**
 (`floatsAtFoot` in `ShopPage.swift`; `AppModel.keyboardUp`, set by
 `KeyboardBar.watch`): the assistant's button, the cart's Checkout bar, the
-product page's buy bar and a department's Sort | Filter pill are overlays at
+product page's buy bar are overlays at
 the foot of what a keyboard leaves, so with one up the assistant's mark sat on
 the end of the sign-in form's Continue, where a thumb goes to press it — in
 every CI picture of the code steps, in both languages, and read as a defect

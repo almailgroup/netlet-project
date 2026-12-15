@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 331 — Sort and Filter at the top of every browse page
+
+- On the owner's word ("move the sort and filter option to the top, not here
+  at the bottom … across all the pages"), the navy Sort | Filter pill no
+  longer floats over the tab bar. On the website's phone pages and in the
+  iPhone app it sits at the end of the title's line, level with the count,
+  or just under the count where the line has no room: a department, a
+  subcategory, a search, Deals, refurbished, a brand and an occasion.
+- "Need help?" is whole again on those pages: it folded to its mark to make
+  room for the floating pill.
+- Tests: the website's page holds the pill in the title's line and nothing
+  floating (it failed on the old page); the iPhone's browse test fails if
+  Sort and Filter are not above the filter chips in the top half of the
+  screen, and presses Sort. Walked at 320 and 390 in both languages and
+  1440: beside the count at 390, under it at 320, axe clean, no sideways
+  scroll.
+
 ### 330 — Android: the editor's views card and catalogues
 
 - The product editor on Android now shows how often the product was

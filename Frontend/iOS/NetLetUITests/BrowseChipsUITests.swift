@@ -1,9 +1,9 @@
 import XCTest
 
 /// The rows under a department's or a subcategory's title, on the owner's
-/// word: a subcategory's own filters in one compact line, and always Store,
-/// Brand and Price below them — even with nothing on the shelf yet, which is
-/// how the owner found Mobile phones.
+/// word: Sort and Filter at the top, a subcategory's own filters in one
+/// compact line, and always Store, Brand and Price below them — even with
+/// nothing on the shelf yet, which is how the owner found Mobile phones.
 final class BrowseChipsUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -47,6 +47,20 @@ final class BrowseChipsUITests: XCTestCase {
         // The siblings are not drawn on a subcategory's own page.
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", language == "ar" ? "الكاميرات" : "Cameras")).firstMatch.exists,
                        "Mobile phones still draws the other subcategories.", file: file, line: line)
+
+        // Sort and Filter are at the top of the page, over the chips, on the
+        // owner's word — never a pill floating at the foot of the screen.
+        let sort = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", language == "ar" ? "ترتيب حسب" : "Sort by")).firstMatch
+        let filter = app.buttons.matching(NSPredicate(format: "label == %@", language == "ar" ? "التصفية" : "Filters")).firstMatch
+        XCTAssertTrue(sort.exists && filter.exists, "Sort and Filter are not on the page.", file: file, line: line)
+        XCTAssertLessThan(sort.frame.maxY, storageChip.frame.minY, "Sort is not above the filters, at \(sort.frame).", file: file, line: line)
+        XCTAssertLessThan(filter.frame.maxY, storageChip.frame.minY, "Filter is not above the filters, at \(filter.frame).", file: file, line: line)
+        XCTAssertLessThan(sort.frame.maxY, screen.height / 2, "Sort is not at the top of the screen, at \(sort.frame).", file: file, line: line)
+        sort.tap()
+        let closeSort = app.buttons.matching(NSPredicate(format: "label == %@", language == "ar" ? "إغلاق" : "Close")).firstMatch
+        XCTAssertTrue(closeSort.waitForExistence(timeout: 10), "Sort opened no sheet.", file: file, line: line)
+        closeSort.tap()
+        XCTAssertTrue(storageChip.waitForExistence(timeout: 10), file: file, line: line)
 
         // A chip opens its own group, saying there is nothing to choose yet.
         storageChip.tap()

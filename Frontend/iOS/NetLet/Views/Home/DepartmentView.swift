@@ -85,11 +85,12 @@ private enum BrowseSheet: Identifiable {
 
 /// The page both draw: where it sits, its name with how many products under
 /// it, the subcategories, a row of filter chips, the stores that sell what it
-/// holds ("Shop by store"), the chips of what is ticked, and the grid — and floating over the tab bar, a navy Sort | Filter pill.
-/// Both after the owner's reference: each chip opens its own group, and the
-/// pill is always in reach, where a Filters row in the page went up under the
-/// header with the first scroll. The assistant folds to its mark beside the
-/// pill, the reference's round button, rather than leaving the page.
+/// holds ("Shop by store"), the chips of what is ticked, and the grid — with a
+/// navy Sort | Filter pill at the end of the count's line. Each chip opens its
+/// own group. The pill is at the top of the page, on the owner's word ("move
+/// the sort and filter option to the top, not here at the bottom"): it floated
+/// over the tab bar, where it covered the grid's foot and folded the
+/// assistant to its mark.
 private struct BrowsePage: View {
     @Bindable var model: BrowseModel
     var root = false
@@ -101,7 +102,7 @@ private struct BrowsePage: View {
     var body: some View {
         // The Deals page searches its own deals, on the owner's word
         // ("the search bar should only search for what's in the specific page").
-        ShopPage(root: root, logo: false, refresh: { await model.load(language: l.current) }, assistant: true, assistantFolded: true, searchTerm: model.searchTerm,
+        ShopPage(root: root, logo: false, refresh: { await model.load(language: l.current) }, assistant: true, searchTerm: model.searchTerm,
                  pageSearch: pageSearch, viewSource: model.searchTerm == nil ? "browse" : "search") {
             VStack(alignment: .leading, spacing: 0) {
                 // One of NetLet's occasions with a picture opens on it, over its name.
@@ -115,11 +116,20 @@ private struct BrowsePage: View {
                     .fixedSize(horizontal: false, vertical: true)
                     // What the UI tests read the page by.
                     .accessibilityIdentifier("page-title")
-                Text(countLine)
-                    .font(.inter(15))
-                    .foregroundStyle(Brand.body)
-                    .padding(.top, 8)
-                    .accessibilityAddTraits(.updatesFrequently)
+                // The count, with Sort | Filter at the end of its line — or
+                // under it, where a long count leaves the pill no room.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 12) {
+                        countText
+                        Spacer(minLength: 0)
+                        sortFilterPill
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        countText
+                        sortFilterPill
+                    }
+                }
+                .padding(.top, 8)
                 if model.isRefurbished {
                     RefurbishedNote(text: l.t("refurbished.note"))
                         .padding(.top, 14)
@@ -140,7 +150,6 @@ private struct BrowsePage: View {
             .padding(.bottom, 48)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .overlay(alignment: .bottom) { sortFilterPill }
         .sheet(item: $sheet) { open in
             Group {
                 switch open {
@@ -360,20 +369,27 @@ private struct BrowsePage: View {
             .background(Capsule().fill(Brand.navyFill))
     }
 
-    /// Sort and Filter, one navy pill over the tab bar, riding down with it
-    /// when it slides away — centred in what the assistant's mark leaves of
-    /// the foot of the screen, with a dot on Filter while anything is ticked.
+    private var countText: some View {
+        Text(countLine)
+            .font(.inter(15))
+            .foregroundStyle(Brand.body)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    /// Sort and Filter, one navy pill at the top of the page, with a dot on
+    /// Filter while anything is ticked.
     private var sortFilterPill: some View {
         HStack(spacing: 0) {
             Button {
                 sheet = .sort
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     Text(l.t("browse.sort"))
-                    Image(systemName: "arrow.up.arrow.down").font(.system(size: 14, weight: .bold))
+                    Image(systemName: "arrow.up.arrow.down").font(.system(size: 13, weight: .bold))
                 }
-                .padding(.leading, 20)
-                .padding(.trailing, 16)
+                .padding(.leading, 16)
+                .padding(.trailing, 14)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -385,18 +401,18 @@ private struct BrowsePage: View {
             Button {
                 sheet = .filters(nil)
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     Text(l.t("browse.filter"))
-                    Image(systemName: "line.3.horizontal.decrease").font(.system(size: 14, weight: .bold))
+                    Image(systemName: "line.3.horizontal.decrease").font(.system(size: 13, weight: .bold))
                 }
-                .padding(.leading, 16)
-                .padding(.trailing, 20)
+                .padding(.leading, 14)
+                .padding(.trailing, 16)
                 .frame(maxHeight: .infinity)
                 .overlay(alignment: .topTrailing) {
                     if model.shownFilters.activeCount > 0 {
                         NoticeDot()
-                            .padding(.top, 9)
-                            .padding(.trailing, 13)
+                            .padding(.top, 7)
+                            .padding(.trailing, 10)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
@@ -404,19 +420,16 @@ private struct BrowsePage: View {
             }
             .accessibilityLabel(filtersLabel)
         }
-        .font(.inter(15, .bold))
+        .font(.inter(14, .bold))
         .foregroundStyle(.white)
-        .frame(height: 50)
-        // Navy Liquid Glass: the page's cards pass under it.
-        .liquidGlass(.navy, lifted: true)
+        .frame(height: 44)
+        .fixedSize(horizontal: true, vertical: false)
+        // Navy Liquid Glass, as every main action wears it.
+        .liquidGlass(.navy)
         .buttonStyle(.tap)
         .animation(still ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: model.shownFilters.activeCount > 0)
-        .frame(maxWidth: .infinity)
-        .padding(.leading, 16)
-        // The assistant's mark is 50 points at the end, 16 from the edge.
-        .padding(.trailing, app.assistantOn ? 16 + 50 + 12 : 16)
-        .padding(.bottom, 16)
-        .floatsAtFoot()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("sort-filter")
     }
 
     // MARK: What is ticked

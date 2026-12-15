@@ -79,7 +79,6 @@ import { StoresSellingRow } from "@/components/store/StoresSellingRow";
 import { Select } from "@/components/ui/Select";
 import { NoticeDot } from "@/components/ui/CountBadge";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useAssistantMark } from "@/hooks/useAssistantMark";
 
 const SORT_LABELS: Record<BrowseSort, MessageKey> = {
   relevance: "browse.sort.relevance",
@@ -481,21 +480,18 @@ export default function Category() {
   /*
    * On a phone, sort and filter are the owner's reference: a row of chips
    * under the title, one per group that can narrow the page (`filterGroups`),
-   * each opening that group alone; and a navy "Sort | Filter" pill floating
-   * over the tab bar, with a dot while anything is ticked — always in reach,
-   * where a Filters button in the page went up under the header with the
-   * first scroll. The assistant folds to its mark beside the pill
-   * (`useAssistantMark`), the reference's round button, rather than leaving
-   * these pages. A wide screen keeps its sidebar and its sort beside the
-   * title — one structure at a time, never both with one hidden.
+   * each opening that group alone; and a navy "Sort | Filter" pill at the end
+   * of the title's line, with a dot while anything is ticked — at the top of
+   * the page, on the owner's word ("move the sort and filter option to the
+   * top, not here at the bottom"): it floated over the tab bar, where it
+   * covered the grid's foot and folded the assistant to its mark. A wide
+   * screen keeps its sidebar and its sort beside the title — one structure at
+   * a time, never both with one hidden.
    */
   const wide = useMediaQuery("(min-width: 1024px)");
   const groups = useMemo(() => filterGroups(facets, shownFilters), [facets, shownFilters]);
   /* On the Deals page a change never takes "On offer" away: it is the page. */
   const setShownFilters = (patch: Partial<BrowseFilters>) => setFilters(dealsPage ? { ...patch, onOffer: true } : patch);
-  useAssistantMark(!wide);
-  /* The pill leaves the assistant's mark its corner, centred in what is left. */
-  const assistantOn = trpc.ai.available.useQuery(undefined, { staleTime: 5 * 60_000 }).data?.chat === true;
   const filtersLabel = activeCount ? t("browse.filtersWithCount", { count: activeCount }) : t("browse.filters");
   const chipLabel = (key: FilterGroupKey) => {
     switch (key) {
@@ -601,7 +597,35 @@ export default function Category() {
               {t("browse.sortBy")}
               {sortSelect("bg-transparent font-extrabold text-[#0a285a] outline-none")}
             </label>
-          ) : undefined}
+          ) : (
+            /* Sort and Filter, one navy pill at the end of the title's line —
+               level with the count, or under it when the title takes the
+               line — rather than floating over the tab bar. */
+            <div data-testid="sort-filter" className="flex h-11 items-center rounded-full bg-[#0a285a] text-white">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`${t("browse.sortBy")}: ${t(SORT_LABELS[filters.sort])}`}
+                onClick={() => setSheet({ kind: "sort" })}
+                className="flex h-full items-center gap-1.5 rounded-s-full ps-4 pe-3.5 text-[14px] font-bold hover:bg-white/[.12]"
+              >
+                {t("browse.sort")}
+                <ArrowUpDown className="size-4" aria-hidden />
+              </button>
+              <span aria-hidden className="h-5 w-px bg-white/30" />
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={filtersLabel}
+                onClick={() => setSheet({ kind: "filters", group: null })}
+                className="relative flex h-full items-center gap-1.5 rounded-e-full ps-3.5 pe-4 text-[14px] font-bold hover:bg-white/[.12]"
+              >
+                {t("browse.filter")}
+                <ListFilter className="size-4" aria-hidden />
+                {activeCount ? <NoticeDot className="absolute end-2.5 top-2" /> : null}
+              </button>
+            </div>
+          )}
         />
 
         {/* What refurbished means here, said once at the top of the section: the
@@ -873,40 +897,6 @@ export default function Category() {
           </section>
         </div>
       </PageBody>
-
-      {/* Sort and Filter, one navy pill over the tab bar — the owner's
-          reference — riding down with the bar when it slides away. Centred
-          in what the assistant's mark leaves of the foot of the screen. */}
-      {!wide ? (
-        <div
-          className={`rides-tab-bar pointer-events-none fixed start-4 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)] z-30 flex justify-center ${assistantOn ? "end-[5.25rem]" : "end-4"}`}
-        >
-          <div className="pointer-events-auto flex h-[52px] items-center rounded-full bg-[#0a285a] text-white shadow-[0_10px_30px_rgba(10,40,90,.28)]">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={`${t("browse.sortBy")}: ${t(SORT_LABELS[filters.sort])}`}
-              onClick={() => setSheet({ kind: "sort" })}
-              className="flex h-full items-center gap-2 rounded-s-full ps-5 pe-4 text-[15px] font-bold hover:bg-white/[.12]"
-            >
-              {t("browse.sort")}
-              <ArrowUpDown className="size-4" aria-hidden />
-            </button>
-            <span aria-hidden className="h-6 w-px bg-white/30" />
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={filtersLabel}
-              onClick={() => setSheet({ kind: "filters", group: null })}
-              className="relative flex h-full items-center gap-2 rounded-e-full ps-4 pe-5 text-[15px] font-bold hover:bg-white/[.12]"
-            >
-              {t("browse.filter")}
-              <ListFilter className="size-4" aria-hidden />
-              {activeCount ? <NoticeDot className="absolute end-3.5 top-2.5" /> : null}
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {sheet?.kind === "sort" ? (
         <div className="sheet-scrim fixed inset-0 z-[70] bg-[#061b3b]/35 lg:hidden" onClick={() => setSheet(null)}>
