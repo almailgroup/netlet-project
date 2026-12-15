@@ -5110,9 +5110,9 @@ class ShopScreensTest {
     @Test fun appLockRowAr() = appLockRow(Language.AR)
 
     /**
-     * The opening, frame by frame on the test's clock: the roof landed in the
-     * navy, then mid-zoom with the shop seen through it, and gone once it has
-     * opened onto the shop.
+     * The opening, frame by frame on the test's clock: the logo landed on the
+     * white, then mid-zoom with the shop seen through its roof, and gone once
+     * it has opened onto the shop.
      */
     @Test fun launchSplash() {
         val app = model(Language.EN)

@@ -35,11 +35,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -63,7 +60,6 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.PageSearchMissed
 import com.netlet.marketplace.ui.components.ProductPair
-import com.netlet.marketplace.ui.components.RoofMark
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.assetBitmap
 import com.netlet.marketplace.ui.theme.Brand
@@ -75,8 +71,8 @@ import kotlinx.coroutines.launch
  * English, the right in Arabic, across from "Need help?" — the iPhone's
  * `GroceriesSwitch`: a green disc with a carrot (on the owner's word: "use an
  * icon of a vegetable"; it was a basket) that switches the home tab to
- * NetLet Groceries, and in NetLet Groceries NetLet's navy with its roof, which
- * switches back.
+ * NetLet Groceries, and in NetLet Groceries a white disc with NetLet's logo —
+ * the app icon's — which switches back.
  */
 @Composable
 fun GroceriesSwitch(modifier: Modifier = Modifier) {
@@ -95,8 +91,8 @@ fun GroceriesSwitch(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(on, label = "groceries") { inGroceries ->
-            Box(Modifier.fillMaxSize().background(if (inGroceries) Brand.navyFill else Brand.grocery), contentAlignment = Alignment.Center) {
-                if (inGroceries) RoofGlyph(24.dp) else CarrotGlyph(24.dp, Color.White, Brand.grocery)
+            Box(Modifier.fillMaxSize().background(if (inGroceries) Color.White else Brand.grocery), contentAlignment = Alignment.Center) {
+                if (inGroceries) LogoGlyph() else CarrotGlyph(24.dp, Color.White, Brand.grocery)
             }
         }
     }
@@ -143,20 +139,12 @@ fun BasketGlyph(size: Dp, tint: Color) = Canvas(Modifier.size(size)) {
     drawPath(handle, tint, style = Stroke(u(2.2f), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** NetLet's roof in its orange, small: the way back to NetLet from NetLet Groceries. */
+/** NetLet's logo, small, on the disc's white: the way back to NetLet from NetLet Groceries. */
 @Composable
-private fun RoofGlyph(size: Dp) = Canvas(Modifier.size(size)) {
-    val box = RoofMark.box
-    val scale = this.size.width / box.width()
-    drawIntoCanvas { canvas ->
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Brand.orange.toArgb() }
-        canvas.nativeCanvas.save()
-        canvas.nativeCanvas.translate(0f, (this.size.height - box.height() * scale) / 2)
-        canvas.nativeCanvas.scale(scale, scale)
-        canvas.nativeCanvas.translate(-box.left, -box.top)
-        canvas.nativeCanvas.drawPath(RoofMark.path(), paint)
-        canvas.nativeCanvas.restore()
-    }
+private fun LogoGlyph() {
+    val app = LocalApp.current
+    assetBitmap(app.reference.assets.logo)?.let { Image(it, null, Modifier.width(34.dp)) }
+        ?: Text("netlet", style = inter(12.sp, 800, Brand.deepNavy))
 }
 
 /**

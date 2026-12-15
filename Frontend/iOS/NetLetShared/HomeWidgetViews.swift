@@ -97,10 +97,7 @@ struct DealsWidgetView: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            RoofGlyph()
-                .fill(Brand.orange)
-                .frame(width: 18, height: 10)
-                .accessibilityHidden(true)
+            BrandLogoMark(white: scheme == .dark, height: 13)
             Text(content.title)
                 .font(.system(size: size == .small ? 12 : 13, weight: .bold))
                 .foregroundStyle(ink.ink)
@@ -315,9 +312,7 @@ struct OrderWidgetView: View {
 
     private var mark: some View {
         HStack(spacing: 6) {
-            RoofGlyph()
-                .fill(Brand.orange)
-                .frame(width: 20, height: 11)
+            BrandLogoMark(white: true, height: 13)
             Text(content.heading)
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(.white)

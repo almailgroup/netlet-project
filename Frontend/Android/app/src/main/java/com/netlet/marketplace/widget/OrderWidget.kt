@@ -217,13 +217,16 @@ internal fun OrderFace(content: OrderWidgetContent, small: Boolean) {
 private val white = ColorProvider(Color.White)
 private val soft = ColorProvider(Color.White.copy(alpha = 0.8f))
 
-/** The roof and a word beside it, at the face's start. */
+/** NetLet's logo, and a word beside it when there is one, at the face's start. */
 @Composable
-private fun Mark(word: String, flip: Boolean, align: TextAlign, trailing: (@Composable RowScope.() -> Unit)? = null) {
+private fun Mark(word: String?, flip: Boolean, align: TextAlign, trailing: (@Composable RowScope.() -> Unit)? = null) {
     val pieces = buildList<@Composable RowScope.() -> Unit> {
-        add { Image(ImageProvider(R.drawable.widget_roof), contentDescription = null, modifier = GlanceModifier.size(width = 20.dp, height = 11.dp)) }
+        add { Image(ImageProvider(R.drawable.widget_logo_white), contentDescription = null, modifier = GlanceModifier.size(width = 29.dp, height = 13.dp)) }
         add { Spacer(GlanceModifier.width(7.dp)) }
-        add { Text(word, maxLines = 1, style = TextStyle(color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = align), modifier = GlanceModifier.defaultWeight()) }
+        add {
+            if (word == null) Spacer(GlanceModifier.defaultWeight())
+            else Text(word, maxLines = 1, style = TextStyle(color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = align), modifier = GlanceModifier.defaultWeight())
+        }
         trailing?.let { add(it) }
     }
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { (if (flip) pieces.reversed() else pieces).forEach { it() } }
@@ -242,7 +245,8 @@ private fun Minutes(minutes: String) {
 private fun ColumnScope.MediumOrder(content: OrderWidgetContent, card: OrderCard, flip: Boolean, align: TextAlign) {
     val minutes = card.minutes?.takeIf { !card.arrived }
     // Four lines and the steps in 150dp, Arabic's taller lines included.
-    Mark("NetLet", flip, align, minutes?.let { { Minutes(it) } })
+    // The logo says NetLet itself, so no word beside it: the iPhone's Lock Screen card.
+    Mark(null, flip, align, minutes?.let { { Minutes(it) } })
     Spacer(GlanceModifier.height(4.dp))
     Text(card.headline, maxLines = 1, style = TextStyle(color = white, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = align), modifier = GlanceModifier.fillMaxWidth())
     (if (content.stale) card.staleLine else card.detail)?.let {

@@ -107,10 +107,10 @@ struct NetLetApp: App {
                     }, done: { opening = false })
                         .zIndex(1)
                 }
-                // Locked at launch, the first frames are the lock's navy until
+                // Locked at launch, the first frames are the lock's white until
                 // its window is up (`AppLockWindow`), so no account shows.
                 if app.lock.locked {
-                    Brand.deepNavy
+                    Color.white
                         .ignoresSafeArea()
                         .accessibilityHidden(true)
                         .zIndex(3)

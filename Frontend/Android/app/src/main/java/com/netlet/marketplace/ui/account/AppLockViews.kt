@@ -125,8 +125,8 @@ fun HideFromRecents(hide: Boolean) {
 }
 
 /**
- * The lock screen: the launch's navy, the logo, "NetLet is locked" and
- * Unlock. A window of its own over everything — the sheets and dialogs the
+ * The lock screen: the launch's white, the logo, "NetLet is locked" and
+ * Unlock — always light, like the opening it follows. A window of its own over everything — the sheets and dialogs the
  * app has open included — and Back puts NetLet away rather than past it. It
  * asks once by itself as it comes to the front; after a closed prompt only
  * the button asks.
@@ -145,22 +145,22 @@ fun AppLockScreen() {
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         BackHandler { context.activity()?.moveTaskToBack(true) }
-        Box(Modifier.fillMaxSize().background(Brand.deepNavy).padding(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Color.White).padding(24.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                assetBitmap(app.reference.assets.footerLogo)?.let { Image(it, null, Modifier.width(150.dp)) }
+                assetBitmap(app.reference.assets.logo)?.let { Image(it, null, Modifier.width(180.dp)) }
                 Spacer(Modifier.height(8.dp))
-                Text(app.t("ios.appLock.locked"), style = inter(24.sp, 800, Color.White), textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-                Text(app.t("android.appLock.lockedBody"), style = inter(15.sp, 400, Color.White.copy(alpha = 0.8f)), textAlign = TextAlign.Center)
+                Text(app.t("ios.appLock.locked"), style = inter(24.sp, 800, Brand.deepNavy), textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+                Text(app.t("android.appLock.lockedBody"), style = inter(15.sp, 400, Brand.deepNavy.copy(alpha = 0.78f)), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(50)).background(if (lock.asking) Color.White.copy(alpha = 0.6f) else Color.White)
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(50)).background(if (lock.asking) Brand.deepNavy.copy(alpha = 0.6f) else Brand.deepNavy)
                         .selectable(selected = false, enabled = !lock.asking, role = Role.Button) { scope.launch { lock.unlock(asker, reason) } }
                         .padding(horizontal = 20.dp, vertical = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        com.netlet.marketplace.ui.components.FingerprintGlyph(20.dp, Brand.deepNavy)
-                        Text(app.t("ios.appLock.unlockPlain"), style = inter(16.sp, 700, Brand.deepNavy))
+                        com.netlet.marketplace.ui.components.FingerprintGlyph(20.dp, Color.White)
+                        Text(app.t("ios.appLock.unlockPlain"), style = inter(16.sp, 700, Color.White))
                     }
                 }
             }

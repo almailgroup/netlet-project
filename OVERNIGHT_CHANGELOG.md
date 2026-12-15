@@ -2281,6 +2281,28 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 344 — The old logo is gone everywhere (website, iPhone, Android)
+
+The owner asked for the old logo (the orange roof alone on navy) to go and
+the new one (the navy name under the orange roof, on white) to be used
+everywhere. **Website**: the favicon, the Apple touch icon and the home
+screen icons are made from the new app icon, with a maskable one that keeps
+the logo inside the circle Android cuts, and the manifest's background is
+white. **iPhone**: the launch screen is white; the opening is the new logo
+springing in on white, its roof then opening into a window onto the shop
+(the roof is fitted to the logo file's own pixels, and a new `LogoMarkTests`
+holds the last frame all window on four screens); the lock screen is white
+with the logo and always light; the Groceries back button is a white disc
+with the logo; the Lock Screen card, the Dynamic Island and both home screen
+widgets show the logo (`BrandLogoMark`). **Android**: the same, with Android
+12's own launch screen white and empty so the logo appears once; the order
+widget's medium size no longer says "NetLet" beside a logo that says it.
+`LogoMarkTest` measures the drawn roof against the logo file (96 in a
+hundred pixels shared, the rest its soft edge; a bar drawn the wrong way
+scores about half). Kept: Android's notification small icon is still the
+roof alone, since a status bar icon is a one-colour silhouette a few pixels
+high.
+
 ### 343 — Which icon a build carries, from App Store Connect
 
 The owner saw the old roof on navy on TestFlight's page for build 399.

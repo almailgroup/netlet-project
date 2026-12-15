@@ -58,12 +58,7 @@ struct OrderActivityCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                RoofGlyph()
-                    .fill(Brand.orange)
-                    .frame(width: 24, height: 13)
-                Text(verbatim: "NetLet")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
+                BrandLogoMark(white: true, height: 18)
                 Spacer(minLength: 8)
                 if let minutes = state.minutes, !state.arrived {
                     Text(minutes)
@@ -237,14 +232,6 @@ struct OrderIslandExpanded: View {
 /// The brand at the expanded island's start.
 struct OrderIslandMark: View {
     var body: some View {
-        HStack(spacing: 6) {
-            RoofGlyph()
-                .fill(Brand.orange)
-                .frame(width: 22, height: 12)
-            Text(verbatim: "NetLet")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white)
-        }
-        .accessibilityHidden(true)
+        BrandLogoMark(white: true, height: 17)
     }
 }

@@ -532,7 +532,9 @@ using your Face ID"; `Services/AppLock.swift`). The Face ID card on "Your
 profile" ends, under a hairline, with a switch "Open NetLet with Face ID"
 (`AppLockRow`), which turns on only once the phone has answered yes. While it
 is on, NetLet opens on its own lock screen (`AppLockScreen`: the launch
-screen's navy, the roof, "NetLet is locked" and "Unlock with Face ID"), asks
+screen's white, NetLet's logo, "NetLet is locked" and "Unlock with Face ID",
+always light — `LightLockWindow` — so dark mode never puts white words on its
+white), asks
 once by itself as it comes in front, and after a prompt is closed asks only
 from the button — or a closed prompt would open again at once. It asks again on
 coming back from the background after the chosen time away: "When to ask
@@ -546,8 +548,8 @@ lock screen is a UIKit window of its own** (`AppLockWindow`, above every
 window, the sheets and alerts included, key while locked so the keyboard
 goes down and VoiceOver reads it alone), never a SwiftUI overlay, which an
 open sheet would be drawn above; it is shown in the same pass as NetLet goes
-to the background, so the app switcher's picture is the roof and not the
-account, and the first frames of a locked launch are its navy (the opening
+to the background, so the app switcher's picture is the logo and not the
+account, and the first frames of a locked launch are its white (the opening
 animation does not play). It is the phone's alone: nothing is sent to
 NetLet, it is apart from signing in with Face ID (a phone can have either),
 and **signing out turns it off**, so the next person to sign in is not held
@@ -11150,7 +11152,8 @@ it is above the assistant's pill, level with its end edge, in both languages,
 and gone after a scroll down and back after one up. A press switches
 the home tab to NetLet Groceries (`AppModel.inGroceries`, kept while the app
 runs and never across launches; `switchGroceries`), and the disc becomes
-NetLet's navy with its roof, "Back to NetLet", which switches back. **NetLet
+white with NetLet's logo (`BrandLogoMark`), "Back to NetLet", which switches
+back. **NetLet
 Groceries shows grocery products and nothing else**: `commerce.groceries`
 (`listGroceries` in `services/catalog.ts`) is the grocery department's
 published products, the newest `GROCERY_SHELF_LIMIT` (200), shaped as the shop
@@ -14661,39 +14664,55 @@ circle every launcher's mask keeps — at every density; the themed icon
 cut out as holes, so a tinted icon still shows them. All of them are made
 from the owner's file by one script (an edge's alpha read from its distance to
 white and its colour un-blended, so the outline between the roof and the
-letters stays a gap). The launch screen and the opening animation keep their
-navy and the roof, which the logo still carries. Android's notification and
-widget roof marks are the roof alone, a status bar icon being a silhouette.
+letters stays a gap).
 
-**The app opens by zooming into its roof, and the shop is seen through it —
-on the owner's word** ("make the opening intro animation better, don't add
+**The old logo is gone everywhere, on the owner's word** ("remove the old logo
+completely and keep the new logo"): the website's favicon, Apple touch icon and
+PWA icons (`public/brand/icon-*.png`, made from `AppIcon-1024.png`, with a
+maskable one whose logo keeps inside the safe circle, and the manifest's
+background white); the launch screen (`LaunchBackground`, white, both
+platforms; Android 12's own with no icon, `splash_blank`); the opening; the
+lock screen; the Groceries back button; the Lock Screen card and the Dynamic
+Island; and the widgets (`BrandLogoMark` in `NetLetShared/BrandLogo.swift`, the
+web's logo files copied small as `logo-small.png` and `logo-small-white.png`;
+Android's `widget_logo` and `widget_logo_white`). Only Android's notification
+small icon keeps the roof alone (`notification_roof`): a status bar icon is a
+one-colour silhouette a few pixels high, where the name would be a smudge.
+
+**The app opens by zooming into its logo's roof, and the shop is seen through
+it — on the owner's word** ("make the opening intro animation better, don't add
 glow … a zoom into the logo as it reveals the app itself"; `LaunchSplash`). It
 had been a wordmark with a glow, two rings, a light sweep and the home page's
-line, and before that a mark that zoomed past the viewer and faded. The first
-frame is the launch screen's own navy, so nothing changes where the system
-hands over; the app icon's orange roof springs up into its place, lands on the
-chime's first bell with a light tap, draws back a touch, and then **becomes a
-window**: the orange fades out of it as it grows into the apex, where the two
-bars meet, slow to start and fast at the end, until the window is the screen —
+line, and before that a mark that zoomed past the viewer and faded. **It is the
+new logo's now** (the navy name under its orange roof, on the app icon's white;
+it was the old roof alone on navy). The first frame is the launch screen's own
+white, so nothing changes where the system hands over; the logo springs up into
+its place, lands on the chime's first bell with a light tap, draws back a
+touch, and then **its roof becomes a window**: the letters and the orange fade
+out as the roof grows into the apex, where the two bars meet, the roof's two
+navy dots flying out with it, slow to start and fast at the end, until the
+window is the screen —
 and the shop behind settles from 108% to its own size as it does (`revealing`,
 in `NetLetApp`). About a second and a quarter, on a cold launch only, with the
-shop loading underneath the whole time. **The roof is drawn, not a picture**
-(`RoofMark`): the old icon's own geometry in its 1024 grid — two rounded bars
-at forty-five degrees, their union less the two holes near the feet, checked
-against the roof-on-navy `AppIcon-1024.png` it was then by drawing one over
-the other — so it is as sharp
-at ninety times its size as at its own. The curtain is one even-odd path, the
-screen with the roof cut out (`RoofCurtain`), so a frame of the zoom redraws a
-few curves rather than masking the whole screen. **How far it zooms is
-measured** (`zoomToCover`): the nearest edge of the roof to the apex — the
-notch above and the inside corner below, each 28 units away — has to pass the
-far edge of the screen, read as the splash is laid out; rendered frame by frame
-at 390 × 844, 430 × 932 and an iPad's 1024 × 1366, the last frame is all window.
-Under Reduce Motion the roof fades in and the curtain fades away; the UI tests
+shop loading underneath the whole time. **The window is drawn, not a picture**
+(`LogoMark`): the logo file's own roof in its own pixels (968 × 431) — two
+rounded bars at forty-five degrees, mirrored and unioned, and a dot near each
+foot — fitted to the file, so the window opens where the orange was (Android's
+`LogoMarkTest` measures it against the file's pixels: 96 in a hundred shared,
+the rest its soft edge) — and as sharp at a hundred times its size as at its
+own; the logo itself is the file (`brand-logo.png`). The curtain is one
+even-odd path, the screen with the roof cut out (`LogoCurtain`), so a frame of
+the zoom redraws a few curves rather than masking the whole screen. **How far
+it zooms is measured** (`zoomToCover`): the nearest edge of the roof to the
+apex is 18.88 of the picture's pixels away, and has to pass the farthest corner
+of the screen from the apex, read as the splash is laid out; `LogoMarkTests`
+holds the last frame all window at 390 × 844, 430 × 932, 375 × 667 and an
+iPad's 1024 × 1366. Under Reduce Motion the logo fades in and the curtain fades
+away; the UI tests
 and the screenshots (`-NetLetOpen`) open straight onto their screen.
 **The sound is the animation's own, beat for beat, on the owner's word**
 ("add a sound effect for the opening"): `launch-chime.wav`, made for this zoom
-— a soft rising pop as the roof springs up, a warm bell and a low thump as it
+— a soft rising pop as the logo springs up, a warm bell and a low thump as it
 lands at 300ms (`LaunchSplash.landing`, the haptic tap's instant), a short
 breath in at 0.62s, and a whoosh through the zoom that rises and widens slow
 then fast, as the roof does, letting go softly as the shop appears at 1.42s,
@@ -15018,7 +15037,7 @@ front page's `async let`s.
 **An order on its way is followed on the Lock Screen and in the Dynamic
 Island, on the owner's word** (option 6 of the list of improvements, "live
 tracking on the lock screen"; `LiveTracking` in `Services/LiveTracking.swift`).
-The card is white words on the shop's navy — the roof mark, the driver's
+The card is white words on the shop's navy — NetLet's logo in white, the driver's
 minutes in an orange pill, where the parcel is in large type, from which store
 and, while no driver shares a position, the store's own estimate, and the four
 steps on one road (the order, the box, the van, the house) — and the island is
@@ -15055,8 +15074,8 @@ languages and the link. Not yet seen on a phone from this sandbox.
 `NetLet` and its widget extension `NetLetWidgets` (`NetLetWidgets/`, the Lock
 Screen's order and the home screen's widgets; `Config/NetLetWidgets-Info.plist`,
 `com.apple.widgetkit-extension`), both compiling `NetLetShared/` — the palette
-(`Brand`, moved out of `Theme.swift`), the roof mark (`RoofMark`, `RoofGlyph`,
-moved out of `LaunchSplash.swift`) and the activity — and nothing in that
+(`Brand`, moved out of `Theme.swift`), the logo (`BrandLogoMark`, with its two
+small files) and the activity — and nothing in that
 folder may use what an extension cannot (`UIApplication.shared`, the app's
 models; the extension builds with `APPLICATION_EXTENSION_API_ONLY`). **The
 bundle identifier is `NETLET_BUNDLE_ID`** (`Config/Shared.xcconfig`), the app's
@@ -17770,7 +17789,7 @@ in Arabic — gone while the page scrolls down (`AnimatedVisibility` on
 the pill are `GROCERY_OVER_ASSISTANT`, and the home page keeps room for both,
 `homeFootRoom`), a green disc with a carrot (`CarrotGlyph`, lucide's carrot filled, the owner's vegetable) that switches the home tab to
 NetLet Groceries (`AppModel.inGroceries`, kept while the app runs and never
-across launches), then NetLet's navy with its orange roof, which switches back.
+across launches), then a white disc with NetLet's logo, which switches back.
 NetLet Groceries is `commerce.groceries`' shelf alone under a green band naming
 it with its count (`Brand.grocery`, white on it 5.4:1), the aisles that hold
 something as a row of picture tiles in the grocery department's own order
@@ -17849,27 +17868,31 @@ test presses Deals twice and holds a frame mid-throw
 `compose.runOnIdle`, or the screen never draws it. Not yet seen on a phone
 from this sandbox.
 
-**Android opens as the iPhone does: the roof zooms open onto the shop, with
-its sound** (`ui/LaunchSplash.kt`, `ui/components/RoofMark.kt`; the iPhone's
-`LaunchSplash` and `RoofMark`). A cold launch only (`MainActivity`, which sets
-`AppModel.splashShowing`, and never a locked one, which opens on the lock's
-navy): the orange roof springs up on the navy, lands at 0.3s with a light tap,
-draws back a touch and becomes a window that grows into the apex until the
-screen is all window, while the shop behind settles from 108% to its own size
-(the NavHost's `graphicsLayer`). **The roof is the icon's own geometry in its
-1024 grid**, two rounded bars turned forty-five degrees, mirrored and unioned,
-the holes cut (`android.graphics.Path.op`), so it is as sharp at a hundred
-times its size; the curtain is the screen with the roof cut out, even-odd.
-`RoofMarkTest` reads the filled pixels: the apex inside and the notch above
-outside, and every corner and edge of a 360 to 1024 dp screen inside the roof
-at `zoomToCover`'s zoom, so the last frame is all window. **Measure a path by
-the pixels it fills** (`Region.setPath`), never `computeBounds`, which counts
-the curves' control points: the union splits them differently on each side
-and put a mirror-image roof 2.8px off its middle. The sound is the iPhone's
+**Android opens as the iPhone does: the logo's roof zooms open onto the shop,
+with its sound** (`ui/LaunchSplash.kt`, `ui/components/LogoMark.kt`; the
+iPhone's `LaunchSplash` and `LogoMark`). A cold launch only (`MainActivity`,
+which sets `AppModel.splashShowing`, and never a locked one, which opens on the
+lock's white): the new logo (`brand-logo.png`) springs up on white, lands at
+0.3s with a light tap, draws back a touch, and its letters and orange fade as
+the roof becomes a window that grows into the apex until the screen is all
+window, the roof's navy dots flying out with it, while the shop behind settles
+from 108% to its own size (the NavHost's `graphicsLayer`). **The window is the
+logo file's own roof in its own pixels**, two rounded bars turned forty-five
+degrees, mirrored and unioned (`android.graphics.Path.op`), so it is as sharp
+at a hundred times its size; the curtain is the screen with the roof cut out,
+even-odd. `LogoMarkTest` reads the filled pixels: the apex inside and the notch
+above outside, the drawn roof against the file's own orange and dots (at least
+94 in a hundred shared — it measures 96, the rest the outline's soft edge; a
+bar turned the wrong way scores half), and every corner and edge of a 360 to
+1024 dp screen inside the roof at `zoomToCover`'s zoom, so the last frame is
+all window. **Measure a path by the pixels it fills** (`Region.setPath`), never
+`computeBounds`, which counts the curves' control points: the union splits them
+differently on each side and put a mirror-image roof 2.8px off its middle. The sound is the iPhone's
 `launch-chime.wav`, read from its `Sounds` folder like the words and pictures,
 played as a sonification only while the ringer is on (the iPhone's silent
-switch). From Android 12 the system's own launch screen is the same navy
-(`values-v31/themes.xml`). With the phone's animations off the roof fades in
+switch). From Android 12 the system's own launch screen is the same white with
+no icon of its own (`values-v31/themes.xml`, `splash_blank`), so the logo
+appears once, in the opening. With the phone's animations off the logo fades in
 and the curtain fades away. The screen test drives the test clock through
 both beats (picture 190). Not yet seen on a phone from this sandbox.
 
@@ -17889,7 +17912,7 @@ being signed; AndroidX refuses strong biometrics beside the screen lock on
 Android 9 and 10), so a finger the phone misses never shuts anybody out, and
 a phone that can no longer ask at all turns the lock off. While it is on,
 NetLet opens on its lock screen (`AppLockScreen`: a full-screen window of its
-own over every sheet and dialog, the launch's navy, the logo, "NetLet is
+own over every sheet and dialog, the launch's white, the navy logo, "NetLet is
 locked" and Unlock; Back puts NetLet away), asks once by itself as it comes
 in front, and after a closed prompt only from the button. `MainActivity`
 counts the time away (`onStop`, never for a turn of the phone; `onStart`).

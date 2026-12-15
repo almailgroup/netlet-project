@@ -5,8 +5,8 @@ import SwiftUI
 /// a grocery icon to the bottom left of the app in the homepage; when you tap
 /// on it, it would switch to NetLet Groceries"). Glass round a green disc with
 /// a carrot, on the owner's word ("use an icon of a vegetable"; it was a
-/// basket); in NetLet Groceries the disc is NetLet's navy with its roof, and
-/// a press switches back. It rides down with the tab bar and steps aside for
+/// basket); in NetLet Groceries the disc is white with NetLet's logo, the
+/// app icon's, and a press switches back. It rides down with the tab bar and steps aside for
 /// the keyboard, as everything floating over a page does (`floatsAtFoot`).
 struct GroceriesSwitch: View {
     @Environment(AppModel.self) private var app
@@ -20,11 +20,10 @@ struct GroceriesSwitch: View {
         } label: {
             ZStack {
                 if on {
-                    RoofGlyph()
-                        .fill(Brand.orange)
-                        .frame(width: 24, height: 20)
+                    BrandLogoMark(height: 15)
                         .frame(width: 44, height: 44)
-                        .background(Circle().fill(Brand.navyFill))
+                        .background(Circle().fill(Color.white))
+                        .overlay(Circle().strokeBorder(Brand.deepNavy.opacity(0.12), lineWidth: 1))
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
                     Image(systemName: "carrot.fill")

@@ -318,8 +318,8 @@ final class AppLockWindow {
     private var window: UIWindow?
     private weak var shopWindow: UIWindow?
     private let content: @MainActor () -> AnyView
-    /// The launch screen's navy, so nothing flashes between them.
-    private static let navy = UIColor(red: 10 / 255, green: 40 / 255, blue: 90 / 255, alpha: 1)
+    /// The launch screen's white, so nothing flashes between them.
+    private static let ground = UIColor.white
 
     init(content: @escaping @MainActor () -> AnyView) {
         self.content = content
@@ -337,11 +337,11 @@ final class AppLockWindow {
         if window == nil {
             guard let scene = Self.scene() else { return }
             let host = UIHostingController(rootView: content())
-            host.view.backgroundColor = Self.navy
+            host.view.backgroundColor = Self.ground
             // A UI test's window notes the touches it is sent (`LockTrace`).
-            let made: UIWindow = UITestHooks.on ? TracedLockWindow(windowScene: scene) : UIWindow(windowScene: scene)
+            let made: UIWindow = UITestHooks.on ? TracedLockWindow(windowScene: scene) : LightLockWindow(windowScene: scene)
             made.windowLevel = .alert + 1
-            made.backgroundColor = Self.navy
+            made.backgroundColor = Self.ground
             made.rootViewController = host
             window = made
         }
@@ -389,7 +389,7 @@ final class AppLockWindow {
 /// up, or lost when the system takes it back — before handing it on, so a
 /// press that opened nothing says whether a finger's lift ever arrived
 /// (`LockTrace`). A shopper's lock is a plain `UIWindow`.
-private final class TracedLockWindow: UIWindow {
+private final class TracedLockWindow: LightLockWindow {
     override func sendEvent(_ event: UIEvent) {
         if event.type == .touches {
             for touch in event.touches(for: self) ?? [] {
@@ -405,9 +405,22 @@ private final class TracedLockWindow: UIWindow {
     }
 }
 
-/// What the lock window draws: NetLet's navy and roof, and while locked the
-/// words and the button that asks again. In the background it is the roof
-/// alone, the app switcher's picture.
+/// The lock's window, always drawn light: the lock screen is the launch
+/// screen's white whatever the app's appearance, and the appearance choice is
+/// set on every window (`Appearance.applyToWindows`), which would put a white
+/// clock on the white.
+class LightLockWindow: UIWindow {
+    override var overrideUserInterfaceStyle: UIUserInterfaceStyle {
+        get { .light }
+        set { super.overrideUserInterfaceStyle = .light }
+    }
+}
+
+/// What the lock window draws: the launch screen's white and NetLet's logo,
+/// the app icon's, and while locked the words and the button that asks
+/// again. In the background it is the logo alone, the app switcher's picture.
+/// It is always light, like the launch screen it follows, whatever the app's
+/// appearance.
 struct AppLockScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
@@ -417,22 +430,30 @@ struct AppLockScreen: View {
         let kind = app.faceID.kind
         let name = l.t(kind?.nameKey ?? "ios.biometric.faceId")
         ZStack {
-            Brand.deepNavy.ignoresSafeArea()
+            Color.white.ignoresSafeArea()
             VStack(spacing: 22) {
-                RoofGlyph()
-                    .fill(Brand.orange)
-                    .frame(width: 92, height: 72)
-                    .accessibilityHidden(true)
+                Group {
+                    if let logo = WebAssets.logo {
+                        Image(uiImage: logo)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                    } else {
+                        BrandLogoMark(height: 80)
+                    }
+                }
+                .frame(width: 180, height: 80)
+                .accessibilityHidden(true)
                 if lock.locked {
                     VStack(spacing: 8) {
                         Text(l.t("ios.appLock.locked"))
                             .font(.inter(24, .heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Brand.deepNavy)
                             .multilineTextAlignment(.center)
                             .accessibilityAddTraits(.isHeader)
                         Text(l.t("ios.appLock.lockedBody", ["kind": name]))
                             .font(.inter(15))
-                            .foregroundStyle(.white.opacity(0.82))
+                            .foregroundStyle(Brand.deepNavy.opacity(0.78))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -442,7 +463,7 @@ struct AppLockScreen: View {
                     } label: {
                         HStack(spacing: 8) {
                             if lock.asking {
-                                ProgressView().tint(Brand.deepNavy)
+                                ProgressView().tint(.white)
                             } else {
                                 Image(systemName: kind?.symbol ?? "lock.open")
                                     .font(.system(size: 17, weight: .semibold))
@@ -451,10 +472,10 @@ struct AppLockScreen: View {
                             Text(kind == nil ? l.t("ios.appLock.unlockPlain") : l.t("ios.appLock.unlock", ["kind": name]))
                         }
                         .font(.inter(16, .bold))
-                        .foregroundStyle(Brand.deepNavy)
+                        .foregroundStyle(.white)
                         .padding(.horizontal, 26)
                         .frame(minHeight: 52)
-                        .background(Capsule().fill(Color.white))
+                        .background(Capsule().fill(Brand.deepNavy))
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.tap)

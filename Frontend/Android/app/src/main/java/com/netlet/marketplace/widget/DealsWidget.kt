@@ -295,7 +295,7 @@ internal fun DealsFace(content: DealsContent, size: DealPicker.Size) {
 private fun Header(content: DealsContent, size: DealPicker.Size, flip: Boolean, align: TextAlign) {
     val context = LocalContext.current
     val pieces = buildList<@Composable RowScope.() -> Unit> {
-        add { Image(ImageProvider(R.drawable.widget_roof), contentDescription = null, modifier = GlanceModifier.size(width = 18.dp, height = 11.dp)) }
+        add { Image(ImageProvider(R.drawable.widget_logo), contentDescription = null, modifier = GlanceModifier.size(width = 29.dp, height = 13.dp)) }
         add { Spacer(GlanceModifier.width(6.dp)) }
         add {
             Text(
