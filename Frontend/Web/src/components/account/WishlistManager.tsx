@@ -28,6 +28,7 @@
  * columns, so the secrecy survives somebody rewriting this file.
  */
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useConfirmRemoval } from "@/components/ui/ConfirmRemoval";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { Unfold } from "@/components/ui/Unfold";
 import { Thumb } from "@/components/product/Thumb";
@@ -40,11 +41,11 @@ import { usePressGate, useRowPressGate } from "@/hooks/usePressGate";
 import { useFeature } from "@/hooks/useFeature";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useProductsByIds } from "@/hooks/useCatalog";
-import { formatPhone, normalisePhone } from "@shared/commerce/wishlist";
-import { ArrowLeft, Check, ChevronDown, Eye, Gift, Heart, Link2, Lock, Plus, Share2, ShoppingBag, Trash2 } from "lucide-react";
+import { LIST_PREVIEW_PHOTOS, formatPhone, normalisePhone } from "@shared/commerce/wishlist";
+import { ArrowLeft, Check, ChevronDown, Eye, Gift, Heart, Link2, ListChecks, Lock, Pencil, Phone, Plus, Share2, ShoppingBag, Trash2 } from "lucide-react";
 import type { Product } from "@shared/commerce/types";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { DiscButton } from "@/components/ui/DiscButton";
@@ -62,6 +63,8 @@ export function WishlistManager() {
 
   const lists = trpc.wishlists.mine.useQuery();
   const phone = trpc.wishlists.phone.useQuery();
+  /* Every list's newest products in one read, for the photos on the cards. */
+  const previews = useProductsByIds((lists.data ?? []).flatMap(list => list.previewIds ?? []));
 
   if (openList !== null) {
     return <ListDetail listId={openList} onBack={() => { setOpenList(null); void lists.refetch(); }} />;
@@ -137,6 +140,7 @@ export function WishlistManager() {
                           <ListRow
                             key={list.id}
                             list={list}
+                            previews={previews}
                             /* "Add a number" only once the account is known to hold none. */
                             hasPhone={phone.data !== null}
                             onOpen={() => setOpenList(list.id)}
@@ -193,6 +197,10 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
   /* Save pressed over an empty box or a number that is not one: said under
      the box, where Save greyed out with nothing beside it. */
   const [tried, setTried] = useState(false);
+  /* The pencil opens the form on the number held, on the owner's word; the
+     bin asks first ("it should ask you for confirmation before removing"). */
+  const [editing, setEditing] = useState(false);
+  const confirmRemoval = useConfirmRemoval();
   const save = trpc.wishlists.setPhone.useMutation();
   const inputId = useId();
 
@@ -206,10 +214,23 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
       onSuccess: () => {
         setValue("");
         setTried(false);
+        setEditing(false);
         onSaved();
         toast.success(t(next === null ? "wish.phoneCleared" : "wish.phoneSaved"));
       },
       onError: error => toast.error(tError(error.message)),
+    });
+  };
+
+  const startEditing = () => {
+    setValue(current ? formatPhone(current) : "");
+    setTried(false);
+    setEditing(true);
+    /* The box the pencil opened takes the keyboard, its number selected. */
+    requestAnimationFrame(() => {
+      const box = document.getElementById(inputId) as HTMLInputElement | null;
+      box?.focus();
+      box?.select();
     });
   };
 
@@ -227,19 +248,48 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
             </button>
           </p>
         ) : (
-          <span className="mt-3 block h-10 w-48 max-w-full animate-pulse rounded-full bg-[#eef1f6]" aria-hidden />
+          <span className="mt-3 block h-14 w-full animate-pulse rounded-2xl bg-[#eef1f6]" aria-hidden />
         )
-      ) : current ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+      ) : current && !editing ? (
+        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e2e6ee] bg-[#f6f8fb] py-2 pe-2 ps-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#d8ead8] text-[#2f5d33]" aria-hidden>
+            <Phone className="size-[18px]" />
+          </span>
           {/* A phone number is Latin whichever language the page is in, and
               belongs on the line's own side. bdi, never dir on the block. */}
-          <bdi dir="ltr" className="text-base font-extrabold tracking-[.04em] text-[#0a285a]">{formatPhone(current)}</bdi>
+          <span className="min-w-0 flex-1 text-base font-extrabold tracking-[.04em] text-[#0a285a]">
+            <bdi dir="ltr">{formatPhone(current)}</bdi>
+          </span>
+          {/* Two icons, on the owner's word: the pencil changes the number
+              and the bin takes it off, after asking. */}
           <button
-            onClick={() => submit(null)}
-            disabled={save.isPending}
-            className="glass pressable rounded-full px-4 py-2 text-xs font-extrabold disabled:opacity-60"
+            type="button"
+            onClick={startEditing}
+            aria-label={t("wish.phoneEdit")}
+            title={t("wish.phoneEdit")}
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-[#d5dfeb] bg-white text-[#0a285a] hover:bg-[#f0f2f5]"
           >
-            {t("wish.phoneClear")}
+            <Pencil className="size-[18px]" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              /* The site's removal question, portalled to <body>: drawn inside
+                 the card, its heading sat between the card's and the lists',
+                 out of order for a screen reader. */
+              const sure = await confirmRemoval({
+                title: t("wish.phoneRemoveAsk"),
+                body: t("wish.phoneRemoveBody"),
+                confirmLabel: t("wish.phoneClear"),
+              });
+              if (sure) submit(null);
+            }}
+            disabled={save.isPending}
+            aria-label={t("wish.phoneClear")}
+            title={t("wish.phoneClear")}
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-[#f3c9c3] bg-white text-[#8c2f22] hover:bg-[#fdeceb] disabled:opacity-60"
+          >
+            <Trash2 className="size-[18px]" aria-hidden />
           </button>
         </div>
       ) : (
@@ -259,6 +309,7 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
               id={inputId}
               value={value}
               onChange={event => setValue(event.target.value)}
+              onKeyDown={event => { if (event.key === "Escape" && editing) { event.preventDefault(); setEditing(false); setTried(false); } }}
               aria-invalid={shown ? true : undefined}
               aria-describedby={shown ? `${inputId}-problem` : undefined}
               inputMode="tel"
@@ -277,15 +328,113 @@ export function PhoneCard({ current, failed = false, onRetry, onSaved }: {
           >
             {t("wish.phoneSave")}
           </button>
+          {editing ? (
+            <button
+              type="button"
+              onClick={() => { setEditing(false); setTried(false); }}
+              className="glass pressable rounded-full px-5 py-2.5 text-xs font-extrabold"
+            >
+              {t("common.cancel")}
+            </button>
+          ) : null}
           {shown ? <p id={`${inputId}-problem`} className="w-full text-[13px] font-semibold text-[#8c2f22]">{t(shown)}</p> : null}
         </form>
       )}
+
     </div>
   );
 }
 
-function ListRow({ list, hasPhone, onOpen, onChanged }: {
-  list: { id: number; title: string; visibility: "private" | "public"; itemCount: number };
+/** What each list's card shows the photos of: every list's previews, read once. */
+type CardPhotos = { byId: Map<string, Product>; settled: boolean; waiting: boolean };
+
+/**
+ * A list's photos, on the owner's word: the newest four things on it, the
+ * fourth counting the rest when there are more. Each square is fitted whole
+ * on white, the shop's card rule; a product no longer on sale is a quiet
+ * square with a bag. For the eye and the pointer alone — the list's name is
+ * the press a keyboard and a screen reader meet.
+ */
+function ListPhotos({ list, photos, onOpen }: {
+  list: { previewIds?: string[]; itemCount: number; visibility: "private" | "public" };
+  photos: CardPhotos;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const ids = (list.previewIds ?? []).slice(0, LIST_PREVIEW_PHOTOS);
+  if (list.itemCount === 0 || ids.length === 0) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-dashed border-[#c3ccda] bg-[#fbfaf6] px-4 py-4">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-full ${list.visibility === "public" ? "bg-[#d8ead8] text-[#2f5d33]" : "bg-[#e7edf5] text-[#0a285a]"}`} aria-hidden>
+          <Heart className="size-[18px]" />
+        </span>
+        <p className="min-w-0 text-[13px] leading-5 ink-muted">{t("wish.cardEmpty")}</p>
+      </div>
+    );
+  }
+  const more = list.itemCount - LIST_PREVIEW_PHOTOS;
+  return (
+    <button type="button" tabIndex={-1} aria-hidden onClick={onOpen} className="grid w-full max-w-md grid-cols-4 gap-2 rounded-2xl">
+      {Array.from({ length: LIST_PREVIEW_PHOTOS }, (_, index) => {
+        const id = ids[index];
+        const product = id ? photos.byId.get(id) : undefined;
+        const last = index === LIST_PREVIEW_PHOTOS - 1 && more > 0;
+        if (!id) return <span key={index} className="aspect-square rounded-xl border border-dashed border-[#d5dfeb] bg-[#fbfcfd]" />;
+        return (
+          <span key={id} className={`relative aspect-square overflow-hidden rounded-xl border border-[#e7edf5] bg-white ${!product && photos.waiting ? "animate-pulse bg-[#eef1f6]" : ""}`}>
+            {product ? (
+              <Thumb
+                src={product.images[0]?.url}
+                alt=""
+                className="size-full bg-white object-contain"
+                icon={<ShoppingBag className="size-5" />}
+              />
+            ) : photos.settled ? (
+              <span className="grid size-full place-items-center text-[#8a9bb4]"><ShoppingBag className="size-5" /></span>
+            ) : null}
+            {last ? (
+              <span className="absolute inset-0 grid place-items-center bg-[#0a285a]/70 text-lg font-extrabold text-white">
+                <bdi dir="ltr">+{more + 1}</bdi>
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
+    </button>
+  );
+}
+
+/** One of a card's presses: a round picture over its word, on the owner's
+ *  word ("make the icons better"). */
+function CardAction({ icon, label, tone, onClick, disabled = false }: {
+  icon: ReactNode;
+  label: string;
+  tone: "navy" | "green" | "slate" | "red";
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const disc = {
+    navy: "bg-[#0a285a] text-white",
+    green: "bg-[#d8ead8] text-[#2f5d33]",
+    slate: "bg-[#e7edf5] text-[#0a285a]",
+    red: "bg-[#fdeceb] text-[#8c2f22]",
+  }[tone];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex min-w-0 flex-1 basis-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-center ${tone === "red" ? "hover:bg-[#fdeceb]" : "hover:bg-[#0a285a]/[.06]"} disabled:opacity-50`}
+    >
+      <span className={`grid size-11 place-items-center rounded-full ${disc}`} aria-hidden>{icon}</span>
+      <span className={`text-[12px] font-extrabold leading-4 ${tone === "red" ? "text-[#8c2f22]" : "text-[#0a285a]"}`}>{label}</span>
+    </button>
+  );
+}
+
+function ListRow({ list, previews, hasPhone, onOpen, onChanged }: {
+  list: { id: number; title: string; visibility: "private" | "public"; itemCount: number; previewIds?: string[] };
+  previews: CardPhotos;
   hasPhone: boolean;
   onOpen: () => void;
   onChanged: () => void;
@@ -336,8 +485,8 @@ function ListRow({ list, hasPhone, onOpen, onChanged }: {
   };
 
   return (
-    <li className="rounded-[1.35rem] border border-[#d5dfeb] bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="rounded-[1.35rem] border border-[#d5dfeb] bg-white p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {/* The heading holds the button, never the other way round: a
               heading inside a button is no heading to a screen reader. */}
@@ -356,60 +505,52 @@ function ListRow({ list, hasPhone, onOpen, onChanged }: {
         </span>
       </div>
 
-      <p className="mt-2 max-w-prose text-xs leading-5 ink-muted">
+      <div className="mt-3">
+        <ListPhotos list={list} photos={previews} onOpen={onOpen} />
+      </div>
+
+      <p className="mt-3 max-w-prose text-xs leading-5 ink-muted">
         {t(published ? "wish.publicNote" : "wish.privateNote")}
+        {published && link.data ? (
+          <>
+            {" "}
+            <Link href={`/gifts/${link.data}`} className="inline-flex items-center gap-1 font-bold text-[#0a285a] underline underline-offset-2">
+              <Eye className="size-3.5" aria-hidden />{t("wish.viewAsVisitor")}
+            </Link>
+          </>
+        ) : null}
       </p>
       {published && !hasPhone ? (
         <p className="mt-1 max-w-prose text-xs leading-5 ink-accent">{t("wish.phoneNeeded")}</p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button onClick={onOpen} className="glass pressable rounded-full px-4 py-2 text-xs font-extrabold">
-          {t("wish.open")}
-        </button>
-
+      {/* The presses keep to the photos' width: across a wide card, four
+          tiles a quarter of the screen apart read as four unrelated things. */}
+      <div className="mt-3 border-t border-[#e7edf5] pt-3">
+      <div className="flex max-w-md gap-1" data-card-actions>
+        <CardAction icon={<ListChecks className="size-5" />} label={t("wish.open")} tone="navy" onClick={onOpen} />
         {published ? (
           <>
-            <button
-              onClick={share}
+            <CardAction
+              icon={canShare ? <Share2 className="size-5" /> : <Link2 className="size-5" />}
+              label={t(canShare ? "wish.shareLink" : "wish.copyLink")}
+              tone="green"
+              onClick={() => void share()}
               disabled={!link.data}
-              className="glass pressable inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold disabled:opacity-60"
-            >
-              {canShare
-                ? <><Share2 className="size-3.5" aria-hidden />{t("wish.shareLink")}</>
-                : <><Link2 className="size-3.5" aria-hidden />{t("wish.copyLink")}</>}
-            </button>
-            {link.data ? (
-              <Link
-                href={`/gifts/${link.data}`}
-                className="glass pressable inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold"
-              >
-                <Eye className="size-3.5" aria-hidden />{t("wish.viewAsVisitor")}
-              </Link>
-            ) : null}
-            <button
-              onClick={() => setConfirming("unpublish")}
-              className="glass pressable rounded-full px-4 py-2 text-xs font-extrabold"
-            >
-              {t("wish.unpublish")}
-            </button>
+            />
+            <CardAction icon={<Lock className="size-5" />} label={t("wish.unpublish")} tone="slate" onClick={() => setConfirming("unpublish")} />
           </>
         ) : (
-          <button
+          <CardAction
+            icon={<Gift className="size-5" />}
+            label={t("wish.publish")}
+            tone="green"
             onClick={() => setVisibility("public")}
             disabled={update.isPending}
-            className="glass glass-navy pressable rounded-full px-4 py-2 text-xs font-extrabold disabled:opacity-60"
-          >
-            {t("wish.publish")}
-          </button>
+          />
         )}
-
-        <button
-          onClick={() => setConfirming("delete")}
-          className="pressable inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold text-[#8c2f22] hover:bg-[#fdeceb]"
-        >
-          <Trash2 className="size-3.5" aria-hidden />{t("wish.deleteList")}
-        </button>
+        <CardAction icon={<Trash2 className="size-5" />} label={t("wish.deleteList")} tone="red" onClick={() => setConfirming("delete")} />
+      </div>
       </div>
       {showLink && url ? (
         <label className="mt-3 block">
@@ -516,7 +657,8 @@ export function ListDetail({ listId, onBack }: { listId: number; onBack: () => v
   /* The bin asks first, on the owner's word: it took an item off at once. */
   const [removing, setRemoving] = useState<{ id: number; name: string } | null>(null);
   /* The kind of list this is not — where "Move to …" sends one item. */
-  const other = detail.data?.list.visibility === "public" ? "private" : "public";
+  const isPublic = detail.data?.list.visibility === "public";
+  const other = isPublic ? "private" : "public";
   /* A merchant's name inside our sentence keeps its own direction. */
   const isolated = (text: string) => `\u2068${text}\u2069`;
 
@@ -565,7 +707,10 @@ export function ListDetail({ listId, onBack }: { listId: number; onBack: () => v
       <QueryGate audience="shopper" queries={[detail]}>
         {() => (
           <>
-            <ShownAs listId={listId} current={detail.data?.list.ownerName ?? null} onSaved={() => void detail.refetch()} />
+            {/* What visitors see it under, and a note to whoever buys each
+                thing, are a public list's alone, on the owner's word: nobody
+                visits a private list. */}
+            {isPublic ? <ShownAs listId={listId} current={detail.data?.list.ownerName ?? null} onSaved={() => void detail.refetch()} /> : null}
 
             <div className="rounded-[1.35rem] border border-[#d5dfeb] bg-white p-5">
               <h3 dir="auto" className="type-product text-lg text-[#0a285a]">{detail.data?.list.title}</h3>
@@ -608,7 +753,7 @@ export function ListDetail({ listId, onBack }: { listId: number; onBack: () => v
                                 : t("wish.giftFromSomeone")}
                             </p>
                           ) : null}
-                          {on ? (
+                          {!isPublic ? null : on ? (
                             <NoteField
                               listId={listId}
                               productId={item.productId}

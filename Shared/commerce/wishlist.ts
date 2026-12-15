@@ -281,7 +281,18 @@ export type OwnerListView = {
   /** The shareable phone key, only ever the owner's own. */
   phone: string | null;
   updatedAt: string;
+  /**
+   * The newest few products on the list, by storefront id, newest first —
+   * what its card shows the photos of, on the owner's word ("show the images
+   * of the products added to the wishlist"). At most `LIST_PREVIEW_PHOTOS`;
+   * the page reads the products by id, so one no longer on sale is a quiet
+   * tile rather than a hole.
+   */
+  previewIds: string[];
 };
+
+/** How many of a list's products its card shows photos of. */
+export const LIST_PREVIEW_PHOTOS = 4;
 
 /**
  * What a stranger who typed a phone number sees.

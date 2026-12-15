@@ -125,8 +125,12 @@ struct WishlistSummary: Decodable, Identifiable, Hashable, Sendable {
     let visibility: String
     let itemCount: Int
     let phone: String?
+    /// The newest few products on it by storefront id, newest first — the
+    /// photos on its card, on the owner's word; absent from an older server.
+    let previewIds: [String]?
 
     var isPublic: Bool { visibility == "public" }
+    var previews: [String] { previewIds ?? [] }
 }
 
 /// A list opened by its owner (`wishlists.get`). Who claimed what is not in

@@ -202,6 +202,25 @@ describe("putting things on a list", () => {
     await noura.wishlists.removeItem({ listId: list.id, itemId: items.find((i: { productId: string }) => i.productId === "778").id });
   });
 
+  /*
+   * A list's card shows the photos of what was added last, on the owner's
+   * word: the newest four, newest first, each list its own, and none for an
+   * empty list.
+   */
+  it("names each list's newest products for its card's photos", async () => {
+    const salem = asShopper("salem");
+    const full = await salem.wishlists.create({ title: "Photos" });
+    const empty = await salem.wishlists.create({ title: "Nothing yet" });
+    for (const productId of ["p1", "p2", "p3", "p4", "p5", "p6"]) await salem.wishlists.addItem({ listId: full, productId });
+    const lists = await salem.wishlists.mine();
+    const card = lists.find((row: { id: number }) => row.id === full);
+    expect(card.itemCount).toBe(6);
+    expect(card.previewIds).toEqual(["p6", "p5", "p4", "p3"]);
+    expect(lists.find((row: { id: number }) => row.id === empty).previewIds).toEqual([]);
+    await salem.wishlists.remove({ listId: full });
+    await salem.wishlists.remove({ listId: empty });
+  });
+
   it("is idempotent: pressing add twice does not throw or duplicate", async () => {
     const noura = asShopper("noura");
     const [list] = await noura.wishlists.mine();

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,6 +85,18 @@ import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import com.netlet.marketplace.ui.components.PencilGlyph
+import com.netlet.marketplace.ui.components.PhoneGlyph
+import com.netlet.marketplace.ui.components.ListGlyph
+import com.netlet.marketplace.ui.components.HeartGlyph
+import com.netlet.marketplace.ui.home.BasketGlyph
 
 /*
  * The shopper's wishlists — the iPhone's `WishlistsTab` and the web's
@@ -111,6 +124,11 @@ internal class WishlistsModel(private val app: AppModel) {
     var phoneUnread by mutableStateOf(false)
         private set
     val tokens = mutableStateMapOf<Int, String>()
+    /** The products on the lists' cards, by id — every list's newest few, read together once the lists are in. */
+    val photos = mutableStateMapOf<String, Product>()
+    /** The photos were asked about: a product with no answer is gone, a quiet square rather than one that waits for good. */
+    var photosAnswered by mutableStateOf(false)
+        private set
 
     suspend fun load() {
         lists = try {
@@ -119,12 +137,25 @@ internal class WishlistsModel(private val app: AppModel) {
             if (failure is CancellationException) throw failure
             if (lists is LoadState.Loaded) lists else LoadState.Failed(failure.asApiError())
         }
+        readPhotos()
         readPhone()
         for (list in lists.value.orEmpty()) {
             if (!list.isPublic) { tokens.remove(list.id); continue }
             if (tokens[list.id] != null) continue
             runCatching { app.client.call(WishApi.shareLink, WishApi.ListId(list.id)) }.getOrNull()?.let { tokens[list.id] = it }
         }
+    }
+
+    /** The cards' photos. A failure leaves quiet squares: the card is still a list to open, its name and count say what it holds. */
+    suspend fun readPhotos() {
+        val wanted = lists.value.orEmpty().flatMap { it.previewIds }.distinct().filter { it !in photos }
+        if (wanted.isEmpty()) { photosAnswered = true; return }
+        try {
+            for (product in app.client.call(MoreAccountApi.productsByIds, MoreAccountApi.Ids(wanted, app.language.code))) photos[product.id] = product
+        } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
+        }
+        photosAnswered = true
     }
 
     suspend fun readPhone() {
@@ -282,7 +313,12 @@ private fun KindGroup(kind: String, lists: List<WishlistSummary>, model: Wishlis
     }
 }
 
-/** The number a family finds the published lists by: read first, said when it could not be, never drawn as none. */
+/**
+ * The number a family finds the published lists by: read first, said when it
+ * could not be, never drawn as none. Once held it is drawn with a pencil that
+ * changes it and a bin that takes it off after asking — two pictures, on the
+ * owner's word, where "Remove number" was words.
+ */
 @Composable
 private fun PhoneCard(model: WishlistsModel) {
     val app = LocalApp.current
@@ -290,6 +326,8 @@ private fun PhoneCard(model: WishlistsModel) {
     var typed by remember { mutableStateOf("") }
     var tried by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val problem = when {
         typed.isBlank() -> "auth.phoneRequired"
         GiftLookup.normalisePhone(typed) == null -> "wishlist.phoneInvalid"
@@ -303,6 +341,7 @@ private fun PhoneCard(model: WishlistsModel) {
                 app.toast(app.t(if (value == null) "wish.phoneCleared" else "wish.phoneSaved"))
                 typed = ""
                 tried = false
+                editing = false
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 app.toast(app.t(failure.asApiError().sayKey))
@@ -324,15 +363,24 @@ private fun PhoneCard(model: WishlistsModel) {
                         .semantics { role = Role.Button }.padding(vertical = 12.dp),
                 )
             }
-            !model.phoneRead -> Skeleton(Modifier.fillMaxWidth().height(44.dp))
-            current != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+            !model.phoneRead -> Skeleton(Modifier.fillMaxWidth().height(52.dp))
+            current != null && !editing -> Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.well).padding(start = 8.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Brand.successFill), contentAlignment = Alignment.Center) {
+                    PhoneGlyph(18.dp, Brand.success)
+                }
+                Spacer(Modifier.width(10.dp))
                 Text(displayNumber(current), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.weight(1f))
-                Text(
-                    app.t("wish.phoneClear"),
-                    style = inter(13.sp, 700, Brand.danger),
-                    modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp)).clickable(enabled = !saving) { save(null) }
-                        .semantics { role = Role.Button }.padding(horizontal = 8.dp, vertical = 12.dp),
-                )
+                RoundIcon(app.t("wish.phoneEdit"), "wish-phone-edit", danger = false, enabled = true, onPress = {
+                    typed = localNumber(current)
+                    tried = false
+                    editing = true
+                }) { PencilGlyph(18.dp, Brand.navy) }
+                RoundIcon(app.t("wish.phoneClear"), "wish-phone-remove", danger = true, enabled = !saving, onPress = { removing = true }) {
+                    BinGlyph(18.dp, Brand.danger)
+                }
             }
             else -> {
                 LabeledField(
@@ -346,13 +394,102 @@ private fun PhoneCard(model: WishlistsModel) {
                     tried = true
                     if (problem == null) save(typed.trim())
                 }
+                if (editing) {
+                    OutlineButton(app.t("common.cancel"), Modifier.fillMaxWidth().testTag("wish-phone-cancel")) {
+                        editing = false
+                        tried = false
+                    }
+                }
+            }
+        }
+    }
+    if (removing) {
+        AskFirst(app.t("wish.phoneRemoveAsk"), app.t("wish.phoneRemoveBody"), app.t("wish.phoneClear"), danger = true, onDismiss = { removing = false }) {
+            removing = false
+            save(null)
+        }
+    }
+}
+
+/** The number as it is typed into the box: its eight digits in two groups, with no country code or marks. */
+internal fun localNumber(canonical: String): String {
+    val local = canonical.removePrefix("+965")
+    return if (local.length == 8) "${local.take(4)} ${local.drop(4)}" else canonical
+}
+
+/** A round press with a picture, named for TalkBack: the number's pencil and bin. */
+@Composable
+private fun RoundIcon(label: String, tag: String, danger: Boolean, enabled: Boolean, onPress: () -> Unit, glyph: @Composable () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onPress)
+            .semantics { role = Role.Button; contentDescription = label }.testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(if (danger) Brand.danger.copy(alpha = 0.1f) else Brand.surface)
+                .border(1.dp, if (danger) Brand.danger.copy(alpha = 0.25f) else Brand.line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { glyph() }
+    }
+}
+
+/** How many of a list's products its card shows photos of — the server's `LIST_PREVIEW_PHOTOS`. */
+private const val CARD_PHOTOS = 4
+
+/**
+ * A list's photos, on the owner's word: the newest four things on it, the
+ * fourth counting the rest when there are more, each fitted whole on white.
+ * For the eye and the finger alone — the list's name is what TalkBack meets.
+ */
+@Composable
+private fun ListPhotos(list: WishlistSummary, model: WishlistsModel, onOpen: () -> Unit) {
+    val app = LocalApp.current
+    val ids = list.previewIds.take(CARD_PHOTOS)
+    if (list.itemCount == 0 || ids.isEmpty()) {
+        Row(
+            Modifier.fillMaxWidth().border(1.dp, Brand.line, RoundedCornerShape(16.dp)).padding(12.dp).testTag("wish-photos-empty-${list.id}"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(if (list.isPublic) Brand.successFill else Brand.tint), contentAlignment = Alignment.Center) {
+                HeartGlyph(filled = false, size = 18.dp, outline = if (list.isPublic) Brand.success else Brand.navy)
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(app.t("wish.cardEmpty"), style = inter(13.sp, 400, Brand.muted), modifier = Modifier.weight(1f))
+        }
+        return
+    }
+    val more = list.itemCount - CARD_PHOTOS
+    Row(
+        // For the eye and the finger: the list's name is the press TalkBack meets.
+        // At most a phone card's width: on a tablet four squares would each be a third of the screen.
+        Modifier.widthIn(max = 448.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpen).clearAndSetSemantics { testTag = "wish-photos-${list.id}" },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (index in 0 until CARD_PHOTOS) {
+            val id = ids.getOrNull(index)
+            val product = id?.let { model.photos[it] }
+            Box(
+                Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+                    .background(if (id == null) Brand.ground else Brand.photoFrame)
+                    .border(1.dp, Brand.cardLine, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    product != null -> RemotePhoto(product.images.firstOrNull()?.url, null, Modifier.fillMaxSize())
+                    id != null && model.photosAnswered -> BasketGlyph(18.dp, Brand.muted)
+                    id != null -> Skeleton(Modifier.fillMaxSize())
+                }
+                if (index == CARD_PHOTOS - 1 && more > 0) {
+                    Box(Modifier.fillMaxSize().background(Brand.deepNavy.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
+                        Text("+${more + 1}", style = inter(17.sp, 800, Color.White).copy(textDirection = TextDirection.Ltr))
+                    }
+                }
             }
         }
     }
 }
 
-/** One list: its name and how many things are on it, who can see it, and what can be done with it. */
-@OptIn(ExperimentalLayoutApi::class)
+/** One list: its name and how many things are on it, its photos, who can see it, and what can be done with it. */
 @Composable
 private fun ListRow(list: WishlistSummary, model: WishlistsModel, go: Go) {
     val app = LocalApp.current
@@ -367,12 +504,12 @@ private fun ListRow(list: WishlistSummary, model: WishlistsModel, go: Go) {
             }
         }
     }
-    Column(Card.testTag("wish-list-${list.id}"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Card.testTag("wish-list-${list.id}"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     list.title,
-                    style = inter(16.sp, 700, Brand.navy),
+                    style = inter(17.sp, 700, Brand.navy),
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { go.wishlist(list.id) }.semantics { role = Role.Button },
                 )
                 Text(if (list.itemCount == 1) app.t("wish.itemCountOne") else app.t("wish.itemCount", "count" to list.itemCount), style = inter(13.sp, 400, Brand.muted))
@@ -386,25 +523,27 @@ private fun ListRow(list: WishlistSummary, model: WishlistsModel, go: Go) {
                 Text(app.t(if (list.isPublic) "wish.public" else "wish.private"), style = inter(12.sp, 700, if (list.isPublic) Brand.success else Brand.muted))
             }
         }
+        ListPhotos(list, model) { go.wishlist(list.id) }
         Text(app.t(if (list.isPublic) "wish.publicNote" else "wish.privateNote"), style = inter(13.sp, 400, Brand.body))
         if (list.isPublic && model.phoneRead && model.phone == null) {
             Text(app.t("wish.phoneNeeded"), style = inter(12.sp, 400, Brand.accentInk))
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ListPill(app.t("wish.open"), "wish-open-${list.id}") { go.wishlist(list.id) }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Brand.cardLine))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top) {
+            CardAction(app.t("wish.open"), "wish-open-${list.id}", CardTone.NAVY, Modifier.weight(1f), { ListGlyph(20.dp, Color.White) }) { go.wishlist(list.id) }
             if (list.isPublic) {
                 model.tokens[list.id]?.let { token ->
-                    ListPill(app.t("wish.shareLink"), "wish-share-${list.id}", glyph = { ShareGlyph(Modifier.size(15.dp), Brand.navy) }) {
+                    CardAction(app.t("wish.shareLink"), "wish-share-${list.id}", CardTone.GREEN, Modifier.weight(1f), { ShareGlyph(Modifier.size(20.dp), Brand.success) }) {
                         shareProduct(context, app.t("wish.shareLink"), list.title, giftLink(token))
                     }
                 }
-                ListPill(app.t("wish.unpublish"), "wish-unpublish-${list.id}", glyph = { LockGlyph(15.dp, Brand.navy) }) { asking = "unpublish" }
+                CardAction(app.t("wish.unpublish"), "wish-unpublish-${list.id}", CardTone.SLATE, Modifier.weight(1f), { LockGlyph(20.dp, Brand.navy) }) { asking = "unpublish" }
             } else {
-                ListPill(app.t("wish.publish"), "wish-publish-${list.id}", glyph = { GiftGlyph(15.dp, Brand.navy) }) {
+                CardAction(app.t("wish.publish"), "wish-publish-${list.id}", CardTone.GREEN, Modifier.weight(1f), { GiftGlyph(20.dp, Brand.success) }) {
                     attempt { model.setVisibility(list, public = true) }
                 }
             }
-            ListPill(app.t("wish.deleteList"), "wish-delete-${list.id}", danger = true, glyph = { BinGlyph(15.dp, Brand.danger) }) { asking = "delete" }
+            CardAction(app.t("wish.deleteList"), "wish-delete-${list.id}", CardTone.RED, Modifier.weight(1f), { BinGlyph(20.dp, Brand.danger) }) { asking = "delete" }
         }
     }
     when (asking) {
@@ -416,6 +555,29 @@ private fun ListRow(list: WishlistSummary, model: WishlistsModel, go: Go) {
             asking = null
             attempt { model.remove(list) }
         }
+    }
+}
+
+/** The colour of one of a list card's presses. */
+private enum class CardTone { NAVY, GREEN, SLATE, RED }
+
+/** One of a list card's presses: a round picture over its word, on the owner's word ("make the icons better"). */
+@Composable
+private fun CardAction(label: String, tag: String, tone: CardTone, modifier: Modifier, glyph: @Composable () -> Unit, onPress: () -> Unit) {
+    val fill = when (tone) {
+        CardTone.NAVY -> Brand.navyFill
+        CardTone.GREEN -> Brand.successFill
+        CardTone.SLATE -> Brand.tint
+        CardTone.RED -> Brand.danger.copy(alpha = 0.1f)
+    }
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onPress).semantics(mergeDescendants = true) { role = Role.Button }
+            .testTag(tag).padding(vertical = 6.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) { glyph() }
+        Text(label, style = inter(12.sp, 700, if (tone == CardTone.RED) Brand.danger else Brand.navy).copy(textAlign = TextAlign.Center))
     }
 }
 
@@ -521,7 +683,12 @@ fun WishlistScreen(go: Go, id: Int) {
             is LoadState.Loaded -> {
                 val list = current.data
                 item { WishTop(list.list.title, go, note = app.t(if (list.list.visibility == "public") "wish.publicNote" else "wish.privateNote")) }
-                item { ShownAsCard(list.list.ownerName) { name -> attempt("wish.savedToast") { app.client.call(WishApi.update, WishApi.Change(id, ownerName = name.trim())); load() } } }
+                // What visitors see it under, and a note to whoever buys each
+                // thing, are a public list's alone, on the owner's word: nobody
+                // visits a private list.
+                if (list.list.visibility == "public") {
+                    item { ShownAsCard(list.list.ownerName) { name -> attempt("wish.savedToast") { app.client.call(WishApi.update, WishApi.Change(id, ownerName = name.trim())); load() } } }
+                }
                 // Only when it has something to say: drawn empty, it was a blank card over the items.
                 if (list.items.isEmpty() || productsUnread) {
                     item {
@@ -686,8 +853,9 @@ private fun ItemCard(
                 contentAlignment = Alignment.Center,
             ) { BinGlyph(18.dp, Brand.danger) }
         }
+        val public = visibility == "public"
         if (editable) {
-            NoteField(entry.note, onNote)
+            if (public) NoteField(entry.note, onNote)
             val other = if (visibility == "public") "private" else "public"
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ListPill(
@@ -696,7 +864,7 @@ private fun ItemCard(
                 ) { onMove(other) }
                 ListPill(app.t("wish.moveToSaved"), "wish-move-saved-${entry.id}") { onMove("saved") }
             }
-        } else {
+        } else if (public) {
             entry.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = inter(13.sp, 400, Brand.body)) }
         }
     }
@@ -711,7 +879,7 @@ private fun NoteField(saved: String?, onSave: (String) -> Unit) {
     LabeledField(
         app.t("wish.noteLabel"), typed, { typed = it.take(WishApi.NoteChange.MAX_NOTE) },
         placeholder = app.t("wish.notePlaceholder"),
-        modifier = Modifier.onFocusChanged { state ->
+        modifier = Modifier.testTag("wish-note-field").onFocusChanged { state ->
             if (focused && !state.isFocused && typed.trim() != saved.orEmpty().trim()) onSave(typed)
             focused = state.isFocused
         },

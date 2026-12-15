@@ -513,7 +513,15 @@ data class ProfileDetails(
 )
 
 @Serializable
-data class WishlistSummary(val id: Int, val title: String, val visibility: String, val itemCount: Int = 0, val phone: String? = null) {
+data class WishlistSummary(
+    val id: Int,
+    val title: String,
+    val visibility: String,
+    val itemCount: Int = 0,
+    val phone: String? = null,
+    /** The newest few products on it, newest first — the photos on its card, on the owner's word; absent from an older server. */
+    val previewIds: List<String> = emptyList(),
+) {
     val isPublic: Boolean get() = visibility == "public"
 }
 

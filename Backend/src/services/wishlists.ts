@@ -30,7 +30,7 @@
  * against a real database.
  */
 import { randomBytes } from "node:crypto";
-import { and, eq, gte, inArray, isNotNull, isNull, like, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, like, lt, or, sql } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
 import {
   customerPreferences,
@@ -43,6 +43,7 @@ import {
 import { getDb } from "./db.js";
 import {
   CLAIM_HOLD_DAYS,
+  LIST_PREVIEW_PHOTOS,
   MAX_HELD_CLAIMS,
   MAX_ITEMS_PER_LIST,
   MAX_LISTS_PER_SHOPPER,
@@ -181,7 +182,7 @@ export async function listMine(userId: number): Promise<OwnerListView[]> {
     .where(eq(wishlists.userId, userId))
     .orderBy(wishlists.createdAt, wishlists.id);
 
-  const phone = await phoneFor(userId);
+  const [phone, previews] = await Promise.all([phoneFor(userId), previewsFor(rows.map(row => row.id))]);
 
   return rows.map(row => ({
     id: row.id,
@@ -190,7 +191,31 @@ export async function listMine(userId: number): Promise<OwnerListView[]> {
     itemCount: row.itemCount,
     phone,
     updatedAt: row.updatedAt.toISOString(),
+    previewIds: previews.get(row.id) ?? [],
   }));
+}
+
+/**
+ * Each list's newest products, for the photos on its card — newest first,
+ * ties to the later row, at most `LIST_PREVIEW_PHOTOS` a list. One read for
+ * every list the shopper has: twelve lists of two hundred is the ceiling, and
+ * the ids are all it carries.
+ */
+async function previewsFor(listIds: number[]): Promise<Map<number, string[]>> {
+  const previews = new Map<number, string[]>();
+  if (listIds.length === 0) return previews;
+  const rows = await (await db())
+    .select({ listId: wishlistItems.wishlistId, productId: wishlistItems.productId })
+    .from(wishlistItems)
+    .where(inArray(wishlistItems.wishlistId, listIds))
+    .orderBy(desc(wishlistItems.createdAt), desc(wishlistItems.id));
+  for (const row of rows) {
+    const ids = previews.get(row.listId) ?? [];
+    if (ids.length >= LIST_PREVIEW_PHOTOS || ids.includes(row.productId)) continue;
+    ids.push(row.productId);
+    previews.set(row.listId, ids);
+  }
+  return previews;
 }
 
 /**

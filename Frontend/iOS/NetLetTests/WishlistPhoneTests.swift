@@ -45,6 +45,36 @@ final class WishlistPhoneTests: XCTestCase {
     }
 }
 
+/// A list's card shows the photos of what was added last, on the owner's
+/// word: the model reads every list's previews together, once the lists are in.
+@MainActor
+final class WishlistPhotoTests: XCTestCase {
+    /// The recordings, noting which products the photos were asked for.
+    private final class PhotosAPI: APICalling, @unchecked Sendable {
+        var asked: [String] = []
+
+        func call<Input, Output>(_ procedure: Procedure<Input, Output>, _ input: Input) async throws -> Output {
+            if let ids = input as? API.ProductIds { asked = ids.ids.sorted() }
+            return try await Fixtures.client.call(procedure, input)
+        }
+
+        func call<Output>(_ procedure: Procedure<NoInput, Output>) async throws -> Output {
+            try await Fixtures.client.call(procedure)
+        }
+    }
+
+    func testTheCardsPhotosAreReadOnceForEveryList() async throws {
+        let api = PhotosAPI()
+        let model = WishlistsModel(api: api)
+        await model.load()
+        let list = try XCTUnwrap(model.lists.value?.first)
+        XCTAssertEqual(list.previews, ["223", "10", "216"], "the recording's previews, newest first")
+        XCTAssertEqual(api.asked, ["10", "216", "223"])
+        XCTAssertTrue(model.photosAnswered)
+        XCTAssertNotNil(model.photos["10"], "the recorded shirt's photo was not read")
+    }
+}
+
 /// An emptied note is sent as null, which the server clears; a plain nil was
 /// left out of the body, and the server keeps a note it is not sent.
 final class WishlistNoteTests: XCTestCase {

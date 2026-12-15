@@ -8880,6 +8880,38 @@ keeps a note it is not sent, so a note once written could never be emptied
 in the app. Adding a product sends no note at all, keeping the one the list
 has (`WishlistNoteTests`). The web's box sent null already.
 
+**A list's card shows what is on it, and a private list asks nothing for
+visitors, on the owner's word** ("for private wishlist remove the shown to
+visitors … remove the note to whoever buys it … instead of a remove number
+text, make it an icon … an edit number icon … show the images of the
+products added to the wishlist"; `WishlistManager` on the web, `ListRow`,
+`ListPhotos` and `PhoneCard` in the app and on Android). **Each card draws
+its newest four products' photos** (`wishlists.mine`'s `previewIds`, at most
+`LIST_PREVIEW_PHOTOS`, read back with `commerce.products.byIds` in one go for
+every card), the fourth a "+N" over a navy veil when the list holds more,
+and a dashed line saying to add things with the heart when it holds none.
+The photos are a press for the eye and the finger; the list's name is the one
+a keyboard and a screen reader meet. Its presses are round tiles with their
+words — Open list, Share or Copy link, Make private or Publish, Delete list —
+and on a wide screen they and the photos keep to a phone card's width
+(`max-w-md`, 448 in the apps), or four squares were each a third of the
+screen. **A private list's page has no "Shown to visitors as" and no note
+for whoever buys it**: nobody visits it, so both were questions with no
+reader. A public list keeps both, and a note written while a list was public
+is kept, unshown, for the day it is public again. **The wishlist number is a
+row with a pencil and a bin**: the pencil opens the form on the number held,
+with Cancel; the bin asks first ("Remove your wishlist number?", saying links
+already shared still open the lists), through the site's removal question —
+drawn inside the card, `ConfirmDialog`'s `h2` sat between the card's `h3`
+and the lists' `h4`s, which axe reported. `WishlistPrivate.test.ts` and
+`WishlistPhoneCard.test.ts` (both failing on the old card),
+`wishlists.test.ts`'s preview order, `WishlistCardsUITests` and
+`WishlistPhotoTests` in the app, and Android's `wishlistNumber*` and
+`wishlistPrivate*` hold it. Walked at 320, 390 and 1440 in both languages
+(`.scratch/wish-cards.mjs`): four photos and the "+3", the bin asking with
+Escape keeping the number, the pencil opening on it, a private list with
+neither field, axe clean with each question open, no sideways scroll.
+
 ## Frequently bought
 
 **What a shopper buys again and again is a list of its own, on the owner's

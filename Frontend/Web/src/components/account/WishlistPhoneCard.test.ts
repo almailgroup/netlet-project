@@ -57,9 +57,16 @@ describe("the wishlists' phone card", () => {
     expect(html).toMatch(/<form[^>]*novalidate/i);
   });
 
-  it("shows the number the account holds", () => {
-    const html = draw("55001122");
-    expect(html).toContain("wish.phoneClear");
+  /* On the owner's word: the "Remove number" words became an icon that asks
+     first, with a pencil beside it to change the number. */
+  it("shows the number the account holds, with a pencil and a bin", () => {
+    const html = draw("+96555001122");
+    expect(html).toContain("5500 1122");
     expect(html).not.toContain("wish.phoneSave");
+    const named = (key: string) => new RegExp(`<button[^>]*aria-label="${key.replace(".", "\\.")}"[^>]*>\\s*<svg`);
+    expect(html).toMatch(named("wish.phoneEdit"));
+    expect(html).toMatch(named("wish.phoneClear"));
+    /* The bin is a picture, not the words. */
+    expect(html).not.toMatch(/>wish\.phoneClear</);
   });
 });

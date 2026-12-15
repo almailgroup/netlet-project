@@ -1836,6 +1836,10 @@ export const laterEn = {
   "wish.phoneSaved": "Number saved.",
   "wish.phoneCleared": "Number removed. Your lists are no longer findable by phone.",
   "wish.phoneNeeded": "Add a number so people can find your published lists.",
+  "wish.phoneEdit": "Edit number",
+  "wish.phoneRemoveAsk": "Remove your wishlist number?",
+  "wish.phoneRemoveBody": "Family and friends will no longer find your public lists by this number. Links you have already shared still open them.",
+  "wish.cardEmpty": "Nothing here yet. Add things with the heart on any product.",
 
   /* The public side: somebody buying a gift, usually signed out. */
   "gift.heading": "Buy someone a gift",
@@ -4225,6 +4229,10 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "wish.phoneSaved": "تم حفظ الرقم.",
   "wish.phoneCleared": "أُزيل الرقم. لم تعد قوائمك قابلة للعثور عليها بالهاتف.",
   "wish.phoneNeeded": "أضف رقمًا ليتمكن الناس من العثور على قوائمك المنشورة.",
+  "wish.phoneEdit": "تعديل الرقم",
+  "wish.phoneRemoveAsk": "إزالة رقم قائمة أمنياتك؟",
+  "wish.phoneRemoveBody": "لن يجد الأهل والأصدقاء قوائمك المنشورة بهذا الرقم بعد الآن. الروابط التي شاركتها من قبل ستظل تفتحها.",
+  "wish.cardEmpty": "لا شيء هنا بعد. أضف ما تحب بالقلب على أي منتج.",
 
   "gift.heading": "اشترِ هدية لشخص ما",
   "gift.intro": "اكتب رقم جواله أو الاسم الظاهر على قائمته لترى أي قائمة نشرها.",

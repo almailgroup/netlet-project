@@ -8,7 +8,12 @@
           "visibility": "public",
           "itemCount": 3,
           "phone": "+96555001122",
-          "updatedAt": "2026-10-20T12:56:04.585Z"
+          "updatedAt": "2026-10-20T12:56:04.585Z",
+          "previewIds": [
+            "223",
+            "10",
+            "216"
+          ]
         }
       ]
     }

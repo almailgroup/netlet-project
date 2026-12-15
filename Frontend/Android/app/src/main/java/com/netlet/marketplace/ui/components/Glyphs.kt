@@ -322,3 +322,33 @@ private fun PdfFileMarkLtr(label: String, width: Dp, height: Dp) {
         )
     }
 }
+
+/** Lucide's paths, the website's icon set, drawn on its 24 grid at its line weight. */
+@Composable
+private fun LucideGlyph(paths: List<androidx.compose.ui.graphics.Path>, size: Dp, tint: Color) = Canvas(Modifier.size(size)) {
+    scale(this.size.width / 24f, pivot = Offset.Zero) {
+        for (path in paths) drawPath(path, tint, style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+private fun lucide(vararg data: String) = data.map { androidx.compose.ui.graphics.vector.PathParser().parsePathString(it).toPath() }
+
+private val PENCIL_PATHS by lazy {
+    lucide("M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z", "m15 5 4 4")
+}
+private val PHONE_PATHS by lazy {
+    lucide("M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384")
+}
+private val LIST_PATHS by lazy { lucide("m3 17 2 2 4-4", "m3 7 2 2 4-4", "M13 6h8", "M13 12h8", "M13 18h8") }
+
+/** A pencil: changing something already saved. */
+@Composable
+fun PencilGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(PENCIL_PATHS, size, tint)
+
+/** A telephone: the number something is found by. */
+@Composable
+fun PhoneGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(PHONE_PATHS, size, tint)
+
+/** A ticked list: opening a list. */
+@Composable
+fun ListGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(LIST_PATHS, size, tint)

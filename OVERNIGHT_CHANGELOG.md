@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 334 — Wishlists: photos on each card, the number's pencil and bin, a private list without visitors' fields
+
+On the owner's word, on the website, the iPhone and Android.
+
+- Each list's card shows its newest four products' photos, the fourth with
+  "+N" when the list holds more, and a line saying how to add things when it
+  holds none. The server answers each list's `previewIds` with the lists.
+- The card's presses are round tiles with their words: Open list, Share or
+  Copy link, Make private or Publish, Delete list. On a wide screen they keep
+  to a phone card's width.
+- The wishlist number is a row with a pencil, which opens the form on the
+  number held with Cancel, and a bin, which asks first.
+- A private list's page has no "Shown to visitors as" and no note for
+  whoever buys; a public list keeps both.
+- Found while walking it: the number's question, drawn inside the card, put
+  its heading out of order for a screen reader. It is the site's removal
+  question now, drawn over the page.
+- Tests: the cards, the number and a private list on the web (failing on the
+  old card), the preview order on the server, the app's UI and model tests,
+  and Android's screens in both languages (pictures 254–255).
+
 ### 333 — Generate with AI on Android's new-product form
 
 Android's new-product form had no way to start from a draft; the website's

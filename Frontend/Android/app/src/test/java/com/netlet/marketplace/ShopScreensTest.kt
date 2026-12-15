@@ -3680,6 +3680,67 @@ class ShopScreensTest {
         compose.onNodeWithTag("wish-item-11").assertExists()
     }
 
+    /**
+     * The wishlists, on the owner's word: each list's card shows the photos of
+     * what is on it, the number has a pencil that opens its form on it and a
+     * bin that asks first, and Cancel keeps the number.
+     */
+    private fun wishlistNumber(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "saved-wishlists") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-tile-public"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("wish-tile-public").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-phone-edit"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("wish-phone-remove").assertExists()
+        assertTrue("the bin is a picture, not the words", compose.onAllNodesWithText(app.t("wish.phoneClear")).fetchSemanticsNodes().isEmpty())
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-photos-24"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/254-wishlist-card-${language.code}.png")
+
+        compose.onNodeWithTag("wish-phone-remove").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("wish.phoneRemoveAsk")), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/254-wishlist-number-remove-${language.code}.png")
+        compose.onNode(hasText(app.t("common.cancel"))).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(app.t("wish.phoneRemoveAsk")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("wish-phone-edit").assertExists()
+
+        compose.onNodeWithTag("wish-phone-edit").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-phone-cancel"), timeoutMillis = 5_000)
+        compose.onAllNodesWithText("5500 1122")[0].assertExists()
+        compose.onNodeWithTag("wish-phone-cancel").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-phone-edit"), timeoutMillis = 5_000)
+    }
+
+    @Test fun wishlistNumberEn() = wishlistNumber(Language.EN)
+
+    @Test fun wishlistNumberAr() = wishlistNumber(Language.AR)
+
+    /** A private list has no name for visitors and no note for whoever buys, on the owner's word: nobody visits it. */
+    private fun wishlistPrivate(language: Language) {
+        val app = model(language, variant = "privatelist")
+        compose.setContent { NetLetApp(app, "wishlist/24") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-item-10"), timeoutMillis = 20_000)
+        assertTrue("a private list asks for a name for visitors", compose.onAllNodesWithTag("wish-shown-as").fetchSemanticsNodes().isEmpty())
+        assertTrue("a private list asks for a note for a buyer", compose.onAllNodesWithTag("wish-note-field").fetchSemanticsNodes().isEmpty())
+        assertTrue("a private list shows a note meant for a buyer", compose.onAllNodesWithText("Size M please").fetchSemanticsNodes().isEmpty())
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/255-wishlist-private-${language.code}.png")
+    }
+
+    @Test fun wishlistPrivateEn() = wishlistPrivate(Language.EN)
+
+    @Test fun wishlistPrivateAr() = wishlistPrivate(Language.AR)
+
+    /** A public list keeps both. */
+    @Test fun wishlistPublicKeepsItsNotes() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "wishlist/24") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-item-10"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("wish-shown-as").assertExists()
+        assertTrue(compose.onAllNodesWithTag("wish-note-field").fetchSemanticsNodes().isNotEmpty())
+    }
+
     @Test fun wishlistItemsEn() = wishlistItems(Language.EN)
 
     @Test fun wishlistItemsAr() = wishlistItems(Language.AR)

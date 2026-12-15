@@ -19,7 +19,7 @@ struct WishlistsTab: View {
 
     var body: some View {
         if app.session.isSignedIn {
-            ModelHost(make: { WishlistsModel(api: app.services.api) }) { model in
+            ModelHost(make: { WishlistsModel(api: app.services.api, language: l.current) }) { model in
                 owned(model)
                     .task { await model.load() }
                     // An item added or taken off here fills or empties hearts elsewhere.
@@ -98,19 +98,41 @@ final class WishlistsModel {
     private(set) var phoneUnread = false
     /// Each published list's share token, read as the list is drawn.
     private(set) var tokens: [Int: String] = [:]
+    /// The products on the lists' cards, by id — every list's newest few,
+    /// read together once the lists are in.
+    private(set) var photos: [String: Product] = [:]
+    /// The photos were asked about: a product with no answer is gone, drawn
+    /// as a quiet square rather than one that waits for good.
+    private(set) var photosAnswered = false
     let api: APICalling
+    private let language: Language
 
-    init(api: APICalling) {
+    init(api: APICalling, language: Language = .en) {
         self.api = api
+        self.language = language
         lists = Loader { try await api.call(API.wishlists) }
     }
 
     func load() async {
         await lists.load()
+        await readPhotos()
         await readPhone()
         for list in lists.value ?? [] where list.isPublic && tokens[list.id] == nil {
             if let token = try? await api.call(API.wishlistShareToken, .init(listId: list.id)) { tokens[list.id] = token }
         }
+    }
+
+    /// The cards' photos. A failure leaves quiet squares: the card is still a
+    /// list to open, and its name and count say what it holds.
+    func readPhotos() async {
+        let wanted = Array(Set((lists.value ?? []).flatMap(\.previews))).filter { photos[$0] == nil }
+        guard !wanted.isEmpty else { photosAnswered = true; return }
+        do {
+            for product in try await api.call(API.productsByIds, .init(ids: wanted, locale: language.rawValue)) { photos[product.id] = product }
+        } catch {
+            if APIError.from(error) == .cancelled { return }
+        }
+        photosAnswered = true
     }
 
     /// The number a family finds the lists by; a failure is said, never drawn as none.
@@ -242,7 +264,9 @@ private struct VisibilityGroup: View {
     }
 }
 
-/// The number a family finds the published lists by.
+/// The number a family finds the published lists by: once held, it is drawn
+/// with a pencil that changes it and a bin that takes it off after asking —
+/// two pictures, on the owner's word, where "Remove number" was words.
 private struct PhoneCard: View {
     let model: WishlistsModel
     @State private var typed = ""
@@ -250,6 +274,8 @@ private struct PhoneCard: View {
     /// Save pressed over an empty box or a number that is not one: said under
     /// it, where Save greyed out with nothing beside it.
     @State private var tried = false
+    /// The pencil was pressed: the form is open on the number held.
+    @State private var editing = false
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -283,16 +309,8 @@ private struct PhoneCard: View {
                 } else {
                     ProgressView().tint(Brand.navy).frame(minHeight: 44)
                 }
-            } else if let current = model.phone {
-                HStack {
-                    Text("\u{2066}\(PhoneNumber.display(current))\u{2069}").font(.inter(16, .bold)).foregroundStyle(Brand.ink)
-                    Spacer()
-                    Button(l.t("wish.phoneClear")) { save(nil) }
-                        .font(.inter(13, .bold))
-                        .foregroundStyle(Brand.danger)
-                        .frame(minHeight: 44)
-                        .disabled(saving)
-                }
+            } else if let current = model.phone, !editing {
+                held(current)
             } else {
                 LabeledField(
                     label: l.t("wish.phoneLabel"),
@@ -303,17 +321,75 @@ private struct PhoneCard: View {
                     content: .telephoneNumber,
                     leftToRight: true
                 )
-                Button(l.t("wish.phoneSave")) {
-                    tried = true
-                    guard problem == nil else { Haptics.refused(); return }
-                    save(typed.trimmingCharacters(in: .whitespaces))
-                }
+                HStack(spacing: 10) {
+                    Button(l.t("wish.phoneSave")) {
+                        tried = true
+                        guard problem == nil else { Haptics.refused(); return }
+                        save(typed.trimmingCharacters(in: .whitespaces))
+                    }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(saving)
+                    if editing {
+                        Button(l.t("common.cancel")) {
+                            editing = false
+                            tried = false
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityIdentifier("wish-phone-cancel")
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    /// The number held, on a panel of its own, with its two presses.
+    private func held(_ current: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "phone.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Brand.success)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(Brand.successFill))
+                .accessibilityHidden(true)
+            Text("\u{2066}\(PhoneNumber.display(current))\u{2069}")
+                .font(.inter(16, .bold))
+                .foregroundStyle(Brand.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            round(symbol: "pencil", label: l.t("wish.phoneEdit"), danger: false, id: "wish-phone-edit") {
+                typed = PhoneNumber.display(current)
+                tried = false
+                editing = true
+            }
+            round(symbol: "trash", label: l.t("wish.phoneClear"), danger: true, id: "wish-phone-remove") {
+                Task {
+                    guard await RemovalQuestion.ask(l, title: l.t("wish.phoneRemoveAsk"), message: l.t("wish.phoneRemoveBody"), confirm: l.t("wish.phoneClear")) else { return }
+                    save(nil)
+                }
+            }
+            .disabled(saving)
+        }
+        .padding(.vertical, 6)
+        .padding(.leading, 8)
+        .padding(.trailing, 4)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.well))
+    }
+
+    private func round(symbol: String, label: String, danger: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(danger ? Brand.danger : Brand.navy)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(danger ? Brand.danger.opacity(0.1) : Brand.surface))
+                .overlay(Circle().strokeBorder(danger ? Brand.danger.opacity(0.25) : Brand.line, lineWidth: 1))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.tap)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
     }
 
     private func save(_ value: String?) {
@@ -323,8 +399,92 @@ private struct PhoneCard: View {
             if await app.attempt(done: value == nil ? "wish.phoneCleared" : "wish.phoneSaved", { try await model.setPhone(value) }) {
                 typed = ""
                 tried = false
+                editing = false
             }
         }
+    }
+}
+
+/// A list's photos, on the owner's word: the newest four things on it, the
+/// fourth counting the rest when there are more, each fitted whole on white.
+/// For the eye and the finger alone — the list's name is what VoiceOver
+/// meets, and its count says how many.
+private struct ListPhotos: View {
+    let list: WishlistSummary
+    let model: WishlistsModel
+    let open: () -> Void
+    @Environment(LanguageSettings.self) private var l
+
+    private static let slots = 4
+
+    var body: some View {
+        let ids = Array(list.previews.prefix(Self.slots))
+        if list.itemCount == 0 || ids.isEmpty {
+            HStack(spacing: 12) {
+                Image(systemName: "heart")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(list.isPublic ? Brand.success : Brand.navy)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(list.isPublic ? Brand.successFill : Brand.tint))
+                    .accessibilityHidden(true)
+                Text(l.t("wish.cardEmpty"))
+                    .font(.inter(13))
+                    .foregroundStyle(Brand.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Brand.line, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+        } else {
+            let more = list.itemCount - Self.slots
+            Button(action: open) {
+                HStack(spacing: 8) {
+                    ForEach(0..<Self.slots, id: \.self) { index in
+                        square(index < ids.count ? ids[index] : nil, more: index == Self.slots - 1 && more > 0 ? more + 1 : nil)
+                    }
+                }
+                // Four squares the width of a phone's card; an iPad's card
+                // would make each a third of the screen.
+                .frame(maxWidth: 448)
+            }
+            .buttonStyle(.tap)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+            .accessibilityIdentifier("wish-photos-\(list.id)")
+        }
+    }
+
+    private func square(_ id: String?, more: Int?) -> some View {
+        let product = id.flatMap { model.photos[$0] }
+        return Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let product {
+                    RemoteImage(reference: product.images.first?.url, label: product.title)
+                        .background(Brand.photoFrame)
+                } else if id != nil {
+                    ZStack {
+                        Brand.photo
+                        if model.photosAnswered {
+                            Image(systemName: "bag").font(.system(size: 16)).foregroundStyle(Brand.muted)
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if let more {
+                    ZStack {
+                        Brand.deepNavy.opacity(0.7)
+                        Text("\u{2066}+\(more)\u{2069}").font(.inter(17, .heavy)).foregroundStyle(.white)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Brand.cardLine, style: id == nil ? StrokeStyle(lineWidth: 1, dash: [4, 3]) : StrokeStyle(lineWidth: 1))
+            }
+            .frame(maxWidth: .infinity)
     }
 }
 
@@ -340,13 +500,16 @@ private struct ListRow: View {
         var id: Self { self }
     }
 
+    /// The colour of one of the card's presses.
+    enum Tone { case navy, green, slate, red }
+
     var body: some View {
         let link = model.tokens[list.id].map { app.services.configuration.url(path: "/gifts/\($0)") }
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Button { app.push(.wishlist(id: list.id)) } label: {
-                        Text(list.title).font(.inter(16, .bold)).foregroundStyle(Brand.navy).multilineTextAlignment(.leading)
+                        Text(list.title).font(.inter(17, .bold)).foregroundStyle(Brand.navy).multilineTextAlignment(.leading)
                     }
                     .buttonStyle(.tap)
                     Text(list.itemCount == 1 ? l.t("wish.itemCountOne") : l.t("wish.itemCount", ["count": "\(list.itemCount)"]))
@@ -361,6 +524,7 @@ private struct ListRow: View {
                     .padding(.vertical, 4)
                     .background(Capsule().fill(list.isPublic ? Brand.successFill : Brand.tint))
             }
+            ListPhotos(list: list, model: model) { app.push(.wishlist(id: list.id)) }
             Text(l.t(list.isPublic ? "wish.publicNote" : "wish.privateNote"))
                 .font(.inter(13))
                 .foregroundStyle(Brand.body)
@@ -368,22 +532,25 @@ private struct ListRow: View {
             if list.isPublic && model.phoneRead && model.phone == nil {
                 Text(l.t("wish.phoneNeeded")).font(.inter(12)).foregroundStyle(Brand.accentInk)
             }
-            FlowLayout(spacing: 8) {
-                small(l.t("wish.open"), symbol: "list.bullet") { app.push(.wishlist(id: list.id)) }
+            Divider().overlay(Brand.cardLine)
+            HStack(alignment: .top, spacing: 4) {
+                action(l.t("wish.open"), symbol: "list.bullet", tone: .navy, id: "wish-open-\(list.id)") { app.push(.wishlist(id: list.id)) }
                 if list.isPublic {
                     if let link {
                         ShareLink(item: link, subject: Text(list.title)) {
-                            pill(l.t("wish.shareLink"), symbol: "square.and.arrow.up")
+                            face(l.t("wish.shareLink"), symbol: "square.and.arrow.up", tone: .green)
                         }
                         .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("wish-share-\(list.id)")
                     }
-                    small(l.t("wish.unpublish"), symbol: "lock") { confirming = .unpublish }
+                    action(l.t("wish.unpublish"), symbol: "lock.fill", tone: .slate, id: "wish-unpublish-\(list.id)") { confirming = .unpublish }
                 } else {
-                    small(l.t("wish.publish"), symbol: "gift") {
+                    action(l.t("wish.publish"), symbol: "gift", tone: .green, id: "wish-publish-\(list.id)") {
                         Task { await app.attempt { try await model.setVisibility(list, public: true) } }
                     }
                 }
-                small(l.t("wish.deleteList"), symbol: "trash", danger: true) { confirming = .delete }
+                action(l.t("wish.deleteList"), symbol: "trash", tone: .red, id: "wish-delete-\(list.id)") { confirming = .delete }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -411,18 +578,43 @@ private struct ListRow: View {
         confirming == .delete ? l.t("wish.deleteWarning", ["name": list.title]) : l.t("wish.unpublishWarning")
     }
 
-    private func small(_ title: String, symbol: String, danger: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) { pill(title, symbol: symbol, danger: danger) }
+    private func action(_ title: String, symbol: String, tone: Tone, id: String, run: @escaping () -> Void) -> some View {
+        Button(action: run) { face(title, symbol: symbol, tone: tone) }
             .buttonStyle(.tap)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier(id)
     }
 
-    private func pill(_ title: String, symbol: String, danger: Bool = false) -> some View {
-        Label(title, systemImage: symbol)
-            .font(.inter(13, .bold))
-            .foregroundStyle(danger ? Brand.danger : Brand.navy)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 40)
-            .liquidGlass(.clear)
+    private func paint(_ tone: Tone) -> (fill: Color, ink: Color) {
+        switch tone {
+        case .navy: return (Brand.navyFill, .white)
+        case .green: return (Brand.successFill, Brand.success)
+        case .slate: return (Brand.tint, Brand.navy)
+        case .red: return (Brand.danger.opacity(0.1), Brand.danger)
+        }
+    }
+
+    /// A round picture over its word, on the owner's word ("make the icons better").
+    private func face(_ title: String, symbol: String, tone: Tone) -> some View {
+        let colours = paint(tone)
+        let fill = colours.fill
+        let ink = colours.ink
+        return VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(ink)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(fill))
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.inter(12, .bold))
+                .foregroundStyle(tone == .red ? Brand.danger : Brand.navy)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 }
 
@@ -589,15 +781,21 @@ private struct WishlistDetailBody: View {
         let on = app.features.isOn("wishlists")
         let onList = Set(detail.items.map(\.productId))
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                LabeledField(label: l.t("wish.shownAs"), text: $shownAs, placeholder: l.t("wish.shownAsPlaceholder"), hint: l.t("wish.shownAsNote"))
-                Button(l.t("account.saveChanges")) {
-                    Task { await app.attempt(done: "wish.savedToast") { try await model.saveOwnerName(shownAs) } }
+            // What visitors see it under, and a note to whoever buys each
+            // thing, are a public list's alone, on the owner's word: nobody
+            // visits a private list.
+            if isPublic {
+                VStack(alignment: .leading, spacing: 8) {
+                    LabeledField(label: l.t("wish.shownAs"), text: $shownAs, placeholder: l.t("wish.shownAsPlaceholder"), hint: l.t("wish.shownAsNote"))
+                    Button(l.t("account.saveChanges")) {
+                        Task { await app.attempt(done: "wish.savedToast") { try await model.saveOwnerName(shownAs) } }
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
                 }
-                .buttonStyle(SecondaryButtonStyle())
+                .card()
+                .onAppear { shownAs = detail.list.ownerName ?? "" }
+                .accessibilityIdentifier("wish-shown-as")
             }
-            .card()
-            .onAppear { shownAs = detail.list.ownerName ?? "" }
 
             VStack(alignment: .leading, spacing: 10) {
                 if model.productsUnread && !detail.items.isEmpty {
@@ -664,8 +862,11 @@ private struct WishlistDetailBody: View {
         model.products[item.productId]?.title ?? item.productId
     }
 
+    /// A public list is one visitors open: only it has a name for them and notes for a buyer.
+    private var isPublic: Bool { detail.list.visibility == "public" }
+
     /// The kind of list this is not — where "Move to …" sends one item.
-    private var otherKind: String { detail.list.visibility == "public" ? "private" : "public" }
+    private var otherKind: String { isPublic ? "private" : "public" }
 
     /// One item to the other kind of list or to Saved items, on the owner's
     /// word: the whole list could change kind, and no single item could.
@@ -732,7 +933,7 @@ private struct WishlistDetailBody: View {
                 }
             }
             if editable {
-                NoteField(item: item, model: model)
+                if isPublic { NoteField(item: item, model: model) }
                 FlowLayout(spacing: 8) {
                     let other = otherKind
                     moveButton(l.t(other == "public" ? "wish.moveToPublic" : "wish.moveToPrivate"), symbol: other == "public" ? "gift" : "lock", name: name) {
@@ -742,7 +943,7 @@ private struct WishlistDetailBody: View {
                         move(item, to: "saved")
                     }
                 }
-            } else if let note = item.note, !note.isEmpty {
+            } else if isPublic, let note = item.note, !note.isEmpty {
                 Text(note).font(.inter(13)).foregroundStyle(Brand.body)
             }
             if item.id != detail.items.last?.id { Divider() }
@@ -789,6 +990,7 @@ private struct NoteField: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(l.t("wish.noteLabel")).font(.inter(12, .semibold)).foregroundStyle(Brand.muted)
             TextField(l.t("wish.notePlaceholder"), text: $note)
+                .accessibilityIdentifier("wish-note-field")
                 .font(.inter(14))
                 .focused($focused)
                 .submitLabel(.done)
