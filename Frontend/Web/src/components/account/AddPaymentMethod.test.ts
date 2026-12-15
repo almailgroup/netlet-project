@@ -10,7 +10,7 @@ vi.mock("@/hooks/useTranslation", () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: "en", isArabic: false }),
 }));
 
-const { AddPaymentMethod, KnetPreview, ApplePreview } = await import("./AddPaymentMethod");
+const { AddPaymentMethod, PaypalPreview, faceNumber } = await import("./AddPaymentMethod");
 const { SavedCards } = await import("./SavedCards");
 
 describe("Add a payment method (a preview)", () => {
@@ -23,32 +23,44 @@ describe("Add a payment method (a preview)", () => {
     expect(button).toContain('aria-haspopup="dialog"');
   });
 
-  it("says it is a preview before anything else, and offers the three ways", () => {
+  /* On the owner's word: a card or PayPal, never KNET or Apple Pay, which save nothing. */
+  it("says it is a preview before anything else, and offers a card or PayPal", () => {
     const html = renderToStaticMarkup(createElement(AddPaymentMethod, { onClose: () => {} }));
     expect(html).toContain('role="dialog"');
     expect(html.indexOf("payments.add.preview")).toBeLessThan(html.indexOf("payments.add.chooseType"));
-    expect(html.match(/name="add-payment-way"/g)).toHaveLength(3);
-    for (const way of ["payments.add.typeCard", "checkout.payKnet", "checkout.payApple"]) expect(html).toContain(way);
+    expect(html.match(/name="add-payment-way"/g)).toHaveLength(2);
+    for (const way of ["payments.add.typeCard", "payments.add.typePaypal"]) expect(html).toContain(way);
+    expect(html).not.toContain("checkout.payKnet");
+    expect(html).not.toContain("checkout.payApple");
   });
 
-  /* A box that takes a real card number and cannot keep it would be a form that lies. */
-  it("draws the card's boxes, the default switch and Save switched off, ready for the provider", () => {
+  /* The number can be typed so the card can be recognised; Save stays off, nothing is kept. */
+  it("takes the card's boxes with the names a card form needs, and keeps Save off", () => {
     const html = renderToStaticMarkup(createElement(AddPaymentMethod, { onClose: () => {} }));
-    const fieldset = html.match(/<fieldset disabled=""[^>]*>[\s\S]*?<\/fieldset>/)?.[0] ?? "";
-    for (const name of ["cc-number", "cc-name", "cc-exp", "cc-csc"]) expect(fieldset.toLowerCase()).toContain(`autocomplete="${name}"`);
-    expect(fieldset).toContain('role="switch"');
-    const save = html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*payments\.add\.save/)?.[0] ?? "";
-    expect(save).toMatch(/<button[^>]*disabled=""/);
+    expect(html).not.toMatch(/<fieldset disabled/);
+    for (const name of ["cc-number", "cc-name", "cc-exp", "cc-csc"]) expect(html.toLowerCase()).toContain(`autocomplete="${name}"`);
+    const number = html.match(/<input[^>]*data-testid="add-payment-number"[^>]*>/)?.[0] ?? "";
+    expect(number).not.toContain("disabled");
+    expect(html).toContain('role="switch"');
+    const save = html.match(/<button[^>]*data-testid="add-payment-save"[^>]*>/)?.[0] ?? "";
+    expect(save).toContain('disabled=""');
     expect(html).toContain("payments.add.tokenNote");
+    // The three networks taken, each by its own mark, none faded before a number is typed.
+    expect(html.match(/data-network="(visa|mastercard|amex)"/g)).toEqual(['data-network="visa"', 'data-network="mastercard"', 'data-network="amex"']);
+    expect(html).not.toContain('data-dim="true"');
   });
 
-  it("explains KNET in three steps and Apple Pay with nothing to add", () => {
-    const knet = renderToStaticMarkup(createElement(KnetPreview));
-    expect(knet.match(/<li/g)).toHaveLength(3);
-    expect(knet).toContain("payments.add.knetBody");
-    expect(knet).not.toContain("<input");
-    const apple = renderToStaticMarkup(createElement(ApplePreview));
-    expect(apple).toContain("payments.add.appleBody");
-    expect(apple).not.toContain("<input");
+  it("explains PayPal in three steps, with nothing to type", () => {
+    const paypal = renderToStaticMarkup(createElement(PaypalPreview));
+    expect(paypal.match(/<li/g)).toHaveLength(3);
+    expect(paypal).toContain("payments.add.paypalBody");
+    expect(paypal).not.toContain("<input");
+  });
+
+  it("draws the number on the card's face as typed, with dots for the rest", () => {
+    expect(faceNumber("", null)).toBe("•••• •••• •••• ••••");
+    expect(faceNumber("424242", "visa")).toBe("4242 42•• •••• ••••");
+    expect(faceNumber("3782", "amex")).toBe("3782 •••••• •••••");
+    expect(faceNumber("4242424242424242424", "visa")).toBe("4242 4242 4242 4242 424");
   });
 });

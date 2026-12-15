@@ -2281,6 +2281,30 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 346 — Adding a payment method: a card or PayPal, the card's network recognised as it is typed
+
+The owner asked for the "Add a payment method" preview to offer a credit
+card and PayPal rather than KNET and Apple Pay, and for the card's type to
+be recognised as its number is typed, with the networks' own marks. On the
+website, the iPhone and Android the sheet now has two tiles, "Credit or
+debit card" (carrying the Visa, Mastercard and American Express badges) and
+PayPal. The card's boxes take typing, and nothing typed is sent or kept;
+Save card stays off with "Coming soon". As the number is typed the card face
+turns that network's colour and carries its mark, the mark appears at the
+end of the number box, the other two networks fade, and a screen reader is
+told once. The number is grouped as the card prints it (American Express
+4-6-5), the security code takes four digits for American Express and three
+otherwise, and a number that doesn't add up, a network NetLet doesn't take,
+a bad month and an expired card are each said under the box. PayPal shows
+its mark and wordmark, how connecting works in three steps, and a gold
+"Connect PayPal" that is off for now. The rule is one shared function with
+Swift and Kotlin twins on the same cases. Tests: the rule on all three, the
+sheet's web tests, an iPhone UI test (a Visa in English, an American Express
+in Arabic, a wrong number), Android screen tests in both languages, and a
+browser walk at 320, 390 and 1440 in both languages (axe clean). The walk
+found two faint lines on the card face and PayPal's light blue under the
+contrast bar; both are now white and navy on all three.
+
 ### 345 — NetLet AI: a greeting, answers you can act on, editing a question; Liquid Glass on the iPhone
 
 The owner asked to enhance the assistant's design and features on every

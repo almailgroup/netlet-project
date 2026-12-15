@@ -2,29 +2,36 @@ import SwiftUI
 
 /// "Add a payment method", drawn ahead of the payment provider — the web's
 /// `AddPaymentMethod`, on the owner's word ("add a mockup design for adding
-/// your payment method … later on we will integrate the payment methods … so
-/// do the design for now for it to be ready for future"). The saved cards'
-/// Add opens it.
+/// your payment method … so do the design for now for it to be ready for
+/// future"). The saved cards' Add opens it.
 ///
-/// **It is a preview, and says so before anything else.** The three ways are
-/// checkout's own round faces (`RoundFace`, `PaymentMark`), and choosing one
-/// shows what adding it will be: a card's face and its four boxes, a switch to
-/// make it the default and Save card; KNET, paid on the bank's own page and
-/// saving nothing; Apple Pay, which uses the cards in the Wallet. **The card's
-/// boxes, the switch and Save are switched off**: a box that took a real card
-/// number and could not keep it would be a form that lies. The boxes carry the
-/// content types a card form needs, so turning it on is the provider's
-/// tokenising call and taking `disabled` off, not a redesign.
+/// **A card or PayPal, on the owner's word** ("there shouldn't be KNET or
+/// Apple Pay. There should be credit card and PayPal"): two tiles, the card's
+/// carrying the marks of the three networks NetLet takes (`NetworkBadge`, from
+/// their published artwork) and PayPal's its own.
+///
+/// **The card's number is recognised as it is typed** ("it should
+/// automatically detect what type of card it is. Visa, Mastercard or American
+/// Express"; `CardNumber`, the web's `cardNumber.ts`): the face turns the
+/// network's colour and carries its mark, the mark shows at the box's end,
+/// the other two fade in the row of the cards taken, and VoiceOver is told
+/// once. The number is grouped as the card prints it, the security code asks
+/// four digits of an American Express, and a number none of the three could
+/// be, a check digit that does not add up, a month that is not one and a card
+/// that has expired are each said under their box.
+///
+/// **It is still a preview, and says so before anything else**: the boxes
+/// take typing so the card can be recognised, and nothing typed is sent or
+/// kept — the sheet holds it in its own state and forgets it when it closes.
+/// Save card and Connect PayPal stay off with "Coming soon" until a payment
+/// provider takes the number itself. The boxes carry the content types a card
+/// form needs, so turning it on is the provider's tokenising call.
 struct AddPaymentMethodSheet: View {
+    enum Way: String { case card, paypal }
+
     @Environment(LanguageSettings.self) private var l
     @Environment(\.dismiss) private var dismiss
-    @State private var way: PaymentMark = .card
-
-    private let ways: [(mark: PaymentMark, title: String)] = [
-        (.card, "payments.add.typeCard"),
-        (.knet, "checkout.payKnet"),
-        (.apple, "checkout.payApple"),
-    ]
+    @State private var way: Way = .card
 
     var body: some View {
         NavigationStack {
@@ -33,18 +40,24 @@ struct AddPaymentMethodSheet: View {
                     preview
                     chooser
                     switch way {
-                    case .knet: knet
-                    case .apple: apple
-                    default: card
+                    case .card: CardPreview()
+                    case .paypal: PaypalPreview()
                     }
                 }
                 .padding(16)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Brand.ground)
             .safeAreaInset(edge: .bottom) {
-                if way == .card {
-                    saveBar
+                VStack {
+                    switch way {
+                    case .card: saveButton
+                    case .paypal: connectButton
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassBar()
             }
             .navigationTitle(l.t("payments.addCard"))
             .navigationBarTitleDisplayMode(.inline)
@@ -92,44 +105,199 @@ struct AddPaymentMethodSheet: View {
                 .font(.inter(14, .heavy))
                 .foregroundStyle(Brand.navy)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
-                ForEach(ways, id: \.mark) { entry in
-                    let chosen = entry.mark == way
-                    Button {
-                        withAnimation(.easeOut(duration: 0.18)) { way = entry.mark }
-                    } label: {
-                        VStack(spacing: 0) {
-                            RoundFace(fill: entry.mark.fill(chosen: chosen), ring: chosen) { entry.mark.mark(chosen: chosen) }
-                            RoundLabel(title: l.t(entry.title))
+            HStack(spacing: 10) {
+                WayTile(chosen: way == .card, title: l.t("payments.add.typeCard"), identifier: "add-payment-way-card") {
+                    withAnimation(.easeOut(duration: 0.18)) { way = .card }
+                } marks: {
+                    HStack(spacing: 4) {
+                        ForEach(CardBrand.allCases, id: \.self) { brand in
+                            NetworkBadge(network: PaymentNetwork(brand), width: 36, height: 24)
                         }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.tap)
-                    .accessibilityLabel(l.t(entry.title))
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
-                    .accessibilityIdentifier("add-payment-way-\(entry.mark.rawValue)")
+                }
+                WayTile(chosen: way == .paypal, title: l.t("payments.add.typePaypal"), identifier: "add-payment-way-paypal") {
+                    withAnimation(.easeOut(duration: 0.18)) { way = .paypal }
+                } marks: {
+                    PaypalWordmark(height: 22)
                 }
             }
         }
     }
 
-    private var card: some View {
+    private var saveButton: some View {
+        Button {} label: {
+            HStack(spacing: 8) {
+                Image(systemName: "lock").font(.system(size: 14, weight: .semibold))
+                Text(l.t("payments.add.save"))
+                ComingSoonChip()
+            }
+            .font(.inter(15, .bold))
+            .foregroundStyle(Brand.muted)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Capsule().fill(Brand.well))
+        }
+        .buttonStyle(.tap)
+        .disabled(true)
+        .accessibilityIdentifier("add-payment-save")
+    }
+
+    /// PayPal's own gold button with its mark, off with the rest of the preview.
+    private var connectButton: some View {
+        Button {} label: {
+            HStack(spacing: 10) {
+                PaypalWordmark(height: 20)
+                ComingSoonChip()
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Capsule().fill(Color(red: 1, green: 196 / 255, blue: 57 / 255)))
+            .opacity(0.6)
+        }
+        .buttonStyle(.tap)
+        .disabled(true)
+        .accessibilityLabel(l.t("payments.add.connectPaypal"))
+        .accessibilityIdentifier("add-payment-paypal-connect")
+    }
+}
+
+/// A way to save, as a tile: its marks, its name, a navy rim and a tick while it is chosen.
+private struct WayTile<Marks: View>: View {
+    let chosen: Bool
+    let title: String
+    let identifier: String
+    let choose: () -> Void
+    @ViewBuilder let marks: () -> Marks
+
+    var body: some View {
+        Button(action: choose) {
+            VStack(spacing: 10) {
+                marks()
+                Text(title)
+                    .font(.inter(13, .bold))
+                    .foregroundStyle(Brand.navy)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 92)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(chosen ? Calm.chosen : Brand.surface))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(chosen ? Brand.navy : Calm.rim, lineWidth: chosen ? 2 : 1))
+            .overlay(alignment: .topTrailing) {
+                if chosen {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(Brand.navyFill))
+                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                        .offset(x: 6, y: -6)
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.tap)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : [.isButton])
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct ComingSoonChip: View {
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        Text(l.t("checkout.paySoon"))
+            .font(.inter(12, .bold))
+            .foregroundStyle(Color(red: 74 / 255, green: 90 / 255, blue: 114 / 255))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.white.opacity(0.75)))
+    }
+}
+
+/// PayPal's mark and its name in its two blues, drawn left to right in either language.
+private struct PaypalWordmark: View {
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 4) {
+            NetworkMark(network: .paypal).frame(height: height)
+            HStack(spacing: 0) {
+                Text("Pay").foregroundStyle(Color(red: 0, green: 48 / 255, blue: 135 / 255))
+                Text("Pal").foregroundStyle(Color(red: 0, green: 48 / 255, blue: 135 / 255))
+            }
+            .font(.system(size: height * 0.8, weight: .heavy).italic())
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The card: its face as the boxes fill it, the networks taken, the boxes,
+/// the default switch and how the number will be kept.
+private struct CardPreview: View {
+    @Environment(LanguageSettings.self) private var l
+    @State private var number = ""
+    @State private var name = ""
+    @State private var expiry = ""
+    @State private var cvc = ""
+    @State private var makeDefault = false
+
+    private var brand: CardBrand? { CardNumber.brand(number) }
+
+    private var numberBinding: Binding<String> {
+        Binding(
+            get: { CardNumber.formatted(number) },
+            set: { typed in
+                let digits = CardNumber.digits(typed)
+                number = String(digits.prefix(CardNumber.maxDigits(CardNumber.brand(digits))))
+            }
+        )
+    }
+
+    private var expiryBinding: Binding<String> {
+        Binding(get: { expiry }, set: { expiry = CardNumber.formatExpiry($0) })
+    }
+
+    private var cvcBinding: Binding<String> {
+        Binding(get: { cvc }, set: { cvc = CardNumber.cvcDigits($0, CardNumber.brand(number)) })
+    }
+
+    private var numberProblem: String? {
+        switch CardNumber.problem(number) {
+        case .unsupported: return "payments.add.unsupported"
+        case .invalid: return "payments.add.invalidNumber"
+        case nil: return nil
+        }
+    }
+
+    private var expiryProblem: String? {
+        let now = Calendar(identifier: .gregorian).dateComponents([.year, .month], from: Date())
+        switch CardNumber.expiryProblem(expiry, year: now.year ?? 2026, month: now.month ?? 1) {
+        case .month: return "payments.add.badMonth"
+        case .past: return "payments.add.expired"
+        case nil: return nil
+        }
+    }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardFacePreview(nameLabel: l.t("payments.add.nameOnCard"))
+            CardFace(digits: number, brand: brand, name: name, expiry: expiry, nameLabel: l.t("payments.add.nameOnCard"))
                 .frame(maxWidth: 340)
                 .frame(maxWidth: .infinity)
-            Text(l.t("payments.add.accepts"))
-                .font(.inter(13))
-                .foregroundStyle(Brand.muted)
+            networks
             VStack(alignment: .leading, spacing: 12) {
-                LabeledField(label: l.t("payments.add.cardNumber"), text: .constant(""), placeholder: "1234 5678 9012 3456", keyboard: .numberPad, content: .creditCardNumber, leftToRight: true, soft: true)
-                LabeledField(label: l.t("payments.add.nameOnCard"), text: .constant(""), placeholder: l.t("payments.add.nameHint"), content: .name, soft: true)
+                numberBox
+                LabeledField(label: l.t("payments.add.nameOnCard"), text: $name, placeholder: l.t("payments.add.nameHint"), content: .name, soft: true, limit: 60)
                 HStack(alignment: .top, spacing: 12) {
-                    LabeledField(label: l.t("payments.add.expiry"), text: .constant(""), placeholder: l.t("payments.add.expiryHint"), keyboard: .numberPad, leftToRight: true, soft: true)
-                    LabeledField(label: l.t("payments.add.cvv"), text: .constant(""), placeholder: "123", hint: l.t("payments.add.cvvHint"), keyboard: .numberPad, leftToRight: true, soft: true)
+                    LabeledField(label: l.t("payments.add.expiry"), text: expiryBinding, placeholder: l.t("payments.add.expiryHint"), problem: expiryProblem, keyboard: .numberPad, leftToRight: true, soft: true)
+                        .accessibilityIdentifier("add-payment-expiry")
+                    LabeledField(label: l.t("payments.add.cvv"), text: cvcBinding, placeholder: brand == .amex ? "1234" : "123", hint: l.t(brand == .amex ? "payments.add.cvvHintAmex" : "payments.add.cvvHint"), keyboard: .numberPad, leftToRight: true, soft: true)
+                        .accessibilityIdentifier("add-payment-cvv")
                 }
-                Toggle(isOn: .constant(false)) {
+                Toggle(isOn: $makeDefault) {
                     Text(l.t("payments.add.makeDefault"))
                         .font(.inter(14, .bold))
                         .foregroundStyle(Brand.navy)
@@ -138,8 +306,6 @@ struct AddPaymentMethodSheet: View {
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
             }
-            .disabled(true)
-            .accessibilityIdentifier("add-payment-boxes")
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "lock").font(.system(size: 13, weight: .semibold)).padding(.top, 2).accessibilityHidden(true)
                 Text(l.t("payments.add.tokenNote")).fixedSize(horizontal: false, vertical: true)
@@ -147,15 +313,178 @@ struct AddPaymentMethodSheet: View {
             .font(.inter(13))
             .foregroundStyle(Brand.muted)
         }
+        .accessibilityIdentifier("add-payment-card")
+        .onChange(of: brand) { _, found in
+            // Said once, as the network becomes known.
+            guard let found else { return }
+            AccessibilityNotification.Announcement(l.t("payments.add.detected", ["brand": l.t("payments.brand.\(found.rawValue)")])).post()
+        }
     }
 
-    private var knet: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(l.t("payments.add.knetBody"))
-                .font(.inter(14))
-                .foregroundStyle(Brand.body)
+    /// The three networks taken, the one typed standing out once it is known.
+    private var networks: some View {
+        HStack(alignment: .center, spacing: 10) {
+            HStack(spacing: 6) {
+                ForEach(CardBrand.allCases, id: \.self) { network in
+                    NetworkBadge(network: PaymentNetwork(network), dim: brand != nil && brand != network)
+                }
+            }
+            Text(l.t("payments.add.accepts"))
+                .font(.inter(13))
+                .foregroundStyle(Brand.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(Array(["payments.add.knetStep1", "payments.add.knetStep2", "payments.add.knetStep3"].enumerated()), id: \.offset) { index, step in
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The card number, left to right in either language, its network's mark at its end.
+    private var numberBox: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(l.t("payments.add.cardNumber"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Brand.ink)
+            HStack(spacing: 8) {
+                TextField(brand == .amex ? "3782 822463 10005" : "1234 5678 9012 3456", text: numberBinding)
+                    .keyboardType(.numberPad)
+                    .textContentType(.creditCardNumber)
+                    .autocorrectionDisabled()
+                    .font(.system(size: 17).monospacedDigit())
+                    .accessibilityLabel(l.t("payments.add.cardNumber"))
+                    .accessibilityIdentifier("add-payment-number")
+                ZStack {
+                    if let brand {
+                        NetworkBadge(network: PaymentNetwork(brand), spoken: l.t("payments.brand.\(brand.rawValue)"))
+                            .accessibilityIdentifier("add-payment-brand")
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    } else {
+                        Image(systemName: "creditcard")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(Calm.icon)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(width: 44, height: 28)
+                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: brand)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(numberProblem == nil ? Calm.field : Brand.surface))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(numberProblem != nil ? Brand.danger : Calm.rim, lineWidth: numberProblem == nil ? 1 : 1.5)
+            )
+            FieldProblem(key: numberProblem)
+                .accessibilityIdentifier("add-payment-number-problem")
+        }
+    }
+}
+
+/// A card's face as the boxes fill it, for the eye alone: NetLet's navy until
+/// the number says which network, then that network's colour and mark. A card
+/// is printed left to right in either language, so it is drawn that way on the
+/// Arabic page too.
+private struct CardFace: View {
+    let digits: String
+    let brand: CardBrand?
+    let name: String
+    let expiry: String
+    let nameLabel: String
+
+    private var fill: Color {
+        switch brand {
+        case .visa: return Color(red: 26 / 255, green: 31 / 255, blue: 113 / 255)
+        case .mastercard: return Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
+        case .amex: return Color(red: 0, green: 111 / 255, blue: 207 / 255)
+        case nil: return Color(red: 10 / 255, green: 40 / 255, blue: 90 / 255)
+        }
+    }
+
+    private var shownName: String {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? nameLabel : trimmed.uppercased()
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 20, style: .continuous).fill(fill)
+            GeometryReader { box in
+                Circle().fill(Color.white.opacity(0.07))
+                    .frame(width: box.size.width * 0.66)
+                    .offset(x: box.size.width * 0.55, y: -box.size.width * 0.3)
+                Circle().fill(Color.white.opacity(0.05))
+                    .frame(width: box.size.width * 0.6)
+                    .offset(x: -box.size.width * 0.12, y: box.size.height * 0.55)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Color(red: 226 / 255, green: 194 / 255, blue: 122 / 255))
+                        .frame(width: 44, height: 32)
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color(red: 201 / 255, green: 162 / 255, blue: 78 / 255), lineWidth: 2))
+                    Spacer()
+                    Image(systemName: "wave.3.right").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                }
+                Spacer(minLength: 12)
+                Text(CardNumber.face(digits, brand))
+                    .font(.system(size: 20, weight: .semibold).monospacedDigit())
+                    .kerning(1.5)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(shownName).font(.inter(12)).foregroundStyle(.white).lineLimit(1)
+                        Text(expiry.isEmpty ? "MM/YY" : expiry).font(.inter(13, .semibold)).foregroundStyle(.white)
+                    }
+                    Spacer(minLength: 8)
+                    faceMark
+                }
+                .padding(.top, 12)
+            }
+            .padding(20)
+        }
+        .aspectRatio(1.586, contentMode: .fit)
+        .animation(.easeOut(duration: 0.3), value: brand)
+        .shadow(color: fill.opacity(0.35), radius: 14, y: 10)
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var faceMark: some View {
+        switch brand {
+        case .visa: NetworkMark(network: .visa, onDark: true).frame(height: 18)
+        case .mastercard: NetworkMark(network: .mastercard).frame(height: 34)
+        case .amex: NetworkMark(network: .amex, onDark: true).frame(height: 40)
+        case nil: Color.clear.frame(width: 1, height: 34)
+        }
+    }
+}
+
+/// PayPal: what connecting will be, in three steps. Nothing to type.
+private struct PaypalPreview: View {
+    @Environment(LanguageSettings.self) private var l
+    private let steps = ["payments.add.paypalStep1", "payments.add.paypalStep2", "payments.add.paypalStep3"]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 14) {
+                NetworkMark(network: .paypal)
+                    .frame(height: 24)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(Color.white))
+                    .overlay(Circle().strokeBorder(Brand.cardLine, lineWidth: 1))
+                Text(l.t("payments.add.paypalBody"))
+                    .font(.inter(14))
+                    .foregroundStyle(Brand.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.well))
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .top, spacing: 12) {
                     Text("\(index + 1)")
                         .font(.inter(13, .heavy))
@@ -174,105 +503,7 @@ struct AddPaymentMethodSheet: View {
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
             }
         }
-        .accessibilityIdentifier("add-payment-knet")
-    }
-
-    private var apple: some View {
-        HStack(alignment: .top, spacing: 14) {
-            RoundFace(fill: PaymentMark.apple.fill(chosen: false), ring: false) { PaymentMark.apple.mark(chosen: false) }
-            Text(l.t("payments.add.appleBody"))
-                .font(.inter(14))
-                .foregroundStyle(Brand.body)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("add-payment-apple")
-    }
-
-    private var saveBar: some View {
-        Button {} label: {
-            HStack(spacing: 8) {
-                Image(systemName: "lock").font(.system(size: 14, weight: .semibold))
-                Text(l.t("payments.add.save"))
-                Text(l.t("checkout.paySoon"))
-                    .font(.inter(12, .bold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Brand.surface.opacity(0.7)))
-            }
-            .font(.inter(15, .bold))
-            .foregroundStyle(Brand.muted)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Capsule().fill(Brand.well))
-        }
-        .buttonStyle(.tap)
-        .disabled(true)
-        .accessibilityIdentifier("add-payment-save")
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .glassBar()
-    }
-}
-
-/// A card's face as the boxes would fill it, for the eye alone. A card is
-/// printed left to right in either language, so it is drawn that way on the
-/// Arabic page too.
-private struct CardFacePreview: View {
-    let nameLabel: String
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(red: 10 / 255, green: 40 / 255, blue: 90 / 255))
-            GeometryReader { box in
-                Circle().fill(Color(red: 18 / 255, green: 58 / 255, blue: 120 / 255))
-                    .frame(width: box.size.width * 0.66)
-                    .offset(x: box.size.width * 0.55, y: -box.size.width * 0.3)
-                Circle().fill(Color(red: 13 / 255, green: 51 / 255, blue: 114 / 255))
-                    .frame(width: box.size.width * 0.6)
-                    .offset(x: -box.size.width * 0.12, y: box.size.height * 0.55)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color(red: 226 / 255, green: 194 / 255, blue: 122 / 255))
-                        .frame(width: 44, height: 32)
-                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color(red: 201 / 255, green: 162 / 255, blue: 78 / 255), lineWidth: 2))
-                    Spacer()
-                    Image(systemName: "wave.3.right").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
-                }
-                Spacer(minLength: 12)
-                Text("•••• •••• •••• ••••")
-                    .font(.inter(20, .semibold))
-                    .kerning(2)
-                    .foregroundStyle(.white.opacity(0.9))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(nameLabel).font(.inter(12)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
-                        Text("MM/YY").font(.inter(13, .semibold)).foregroundStyle(.white.opacity(0.85))
-                    }
-                    Spacer(minLength: 8)
-                    HStack(spacing: 8) {
-                        Text("VISA").font(.system(size: 18, weight: .black).italic()).foregroundStyle(.white)
-                        ZStack {
-                            Circle().fill(Color(red: 235 / 255, green: 0, blue: 27 / 255)).frame(width: 22, height: 22).offset(x: -7)
-                            Circle().fill(Color(red: 247 / 255, green: 158 / 255, blue: 27 / 255)).frame(width: 22, height: 22).offset(x: 7).opacity(0.92)
-                        }
-                        .frame(width: 36, height: 22)
-                    }
-                }
-                .padding(.top, 12)
-            }
-            .padding(20)
-        }
-        .aspectRatio(1.586, contentMode: .fit)
-        .shadow(color: Color(red: 10 / 255, green: 40 / 255, blue: 90 / 255).opacity(0.35), radius: 14, y: 10)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("add-payment-paypal")
     }
 }

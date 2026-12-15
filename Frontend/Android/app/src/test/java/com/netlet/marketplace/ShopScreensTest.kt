@@ -413,7 +413,13 @@ class ShopScreensTest {
      * says so first; the card's boxes, its default switch and Save are
      * switched off; KNET and Apple Pay each say why there is nothing to save.
      */
-    private fun addPayment(language: Language) {
+    /**
+     * "Add a payment method": a card or PayPal (never KNET or Apple Pay), the
+     * card's network recognised as its number is typed, its official mark in
+     * the box and on the face, a wrong check digit said under the box, and
+     * Save and Connect PayPal off while it is a preview.
+     */
+    private fun addPayment(language: Language, typed: String, written: String, brand: String) {
         val app = model(language, variant = "shopper")
         compose.setContent { NetLetApp(app, "payments") }
         compose.waitUntilAtLeastOneExists(hasTestTag("add-payment-open"), timeoutMillis = 20_000)
@@ -421,28 +427,43 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasTestTag("add-payment-method"), timeoutMillis = 20_000)
         compose.onNodeWithTag("add-payment-preview", useUnmergedTree = true).assertExists()
         compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.preview")), timeoutMillis = 5_000)
-        val box = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.EditableText)
-        assertTrue("the card has its four boxes", compose.onAllNodes(box).fetchSemanticsNodes().size >= 4)
-        compose.onAllNodes(box).assertAll(androidx.compose.ui.test.isNotEnabled())
-        assertEquals("no box takes typing", 0, compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("add-payment-way-card").assertExists()
+        compose.onNodeWithTag("add-payment-way-paypal").assertExists()
+        assertEquals("KNET is still a way to save", 0, compose.onAllNodesWithTag("add-payment-way-knet").fetchSemanticsNodes().size)
+        assertEquals("Apple Pay is still a way to save", 0, compose.onAllNodesWithTag("add-payment-way-apple").fetchSemanticsNodes().size)
         compose.onNodeWithTag("add-payment-save").assertIsNotEnabled()
+        compose.onNodeWithTag("add-payment-face-none", useUnmergedTree = true).assertExists()
+
+        compose.onNodeWithTag("add-payment-number").assertIsEnabled().performTextInput(typed)
+        compose.waitForIdle()
+        compose.onNodeWithTag("add-payment-number").assert(hasText(written))
+        compose.onNodeWithTag("add-payment-brand-$brand", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("add-payment-face-$brand", useUnmergedTree = true).assertExists()
+        assertEquals("a good number is said to be wrong", 0, compose.onAllNodesWithTag("add-payment-number-problem", useUnmergedTree = true).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("add-payment-expiry").performTextInput("1229")
+        compose.onNodeWithTag("add-payment-expiry").assert(hasText("12/29"))
         compose.waitForIdle()
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/258-add-payment-card-${language.code}.png")
-        compose.onNodeWithTag("add-payment-way-knet").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.knetStep1")), timeoutMillis = 5_000)
-        assertEquals("KNET offers no card to save", 0, compose.onAllNodesWithTag("add-payment-save").fetchSemanticsNodes().size)
+
+        compose.onNodeWithTag("add-payment-number").performTextClearance()
+        compose.onNodeWithTag("add-payment-number").performTextInput("4242424242424241")
+        compose.waitUntilAtLeastOneExists(hasTestTag("add-payment-number-problem"), timeoutMillis = 5_000)
+        compose.onNodeWithTag("add-payment-number-problem", useUnmergedTree = true).assert(hasText(app.t("payments.add.invalidNumber")))
+
+        compose.onNodeWithTag("add-payment-way-paypal").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.paypalStep1")), timeoutMillis = 5_000)
+        assertEquals("PayPal offers a card to save", 0, compose.onAllNodesWithTag("add-payment-save").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("add-payment-paypal-connect").assertIsNotEnabled()
         compose.waitForIdle()
-        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/259-add-payment-knet-${language.code}.png")
-        compose.onNodeWithTag("add-payment-way-apple").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.appleBody")), timeoutMillis = 5_000)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/259-add-payment-paypal-${language.code}.png")
         compose.onNodeWithTag("add-payment-close").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilDoesNotExist(hasTestTag("add-payment-method"), timeoutMillis = 10_000)
         compose.onNodeWithTag("add-payment-open").assertExists()
     }
 
-    @Test fun addPaymentEn() = addPayment(Language.EN)
+    @Test fun addPaymentEn() = addPayment(Language.EN, "4242424242424242", "4242 4242 4242 4242", "visa")
 
-    @Test fun addPaymentAr() = addPayment(Language.AR)
+    @Test fun addPaymentAr() = addPayment(Language.AR, "378282246310005", "3782 822463 10005", "amex")
 
     /** The account's Payment methods row opens the page. */
     @Test fun theAccountOpensPaymentMethods() {

@@ -1,56 +1,87 @@
 import XCTest
 
 /// "Add a payment method", on the owner's word: the saved cards' Add opens a
-/// preview of adding one — said to be coming first, the three ways as round
-/// faces, the card's boxes and Save switched off, and KNET and Apple Pay each
-/// saying why there is nothing to save.
+/// preview of adding one — said to be coming first, a card or PayPal (never
+/// KNET or Apple Pay), the card's network recognised as its number is typed
+/// and its official mark shown, Save and Connect PayPal switched off.
 final class AddPaymentMethodUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    func testAddOpensThePreview() {
-        check(language: "en", add: "Add a payment method", knet: "KNET", apple: "Apple Pay", close: "Close")
+    func testAVisaIsRecognisedAsItIsTyped() {
+        check(language: "en", add: "Add a payment method", card: "Credit or debit card", paypal: "PayPal",
+              typed: "4242424242424242", written: "4242 4242 4242 4242", brand: "Visa", connect: "Connect PayPal", close: "Close")
     }
 
-    func testAddOpensThePreviewInArabic() {
-        check(language: "ar", add: "إضافة طريقة دفع", knet: "كي نت", apple: "أبل باي", close: "إغلاق")
+    func testAnAmericanExpressIsRecognisedInArabic() {
+        check(language: "ar", add: "إضافة طريقة دفع", card: "بطاقة ائتمان أو خصم", paypal: "باي بال",
+              typed: "378282246310005", written: "3782 822463 10005", brand: "أمريكان إكسبريس", connect: "اربط باي بال", close: "إغلاق")
     }
 
-    private func check(language: String, add: String, knet: String, apple: String, close: String, file: StaticString = #filePath, line: UInt = #line) {
+    func testANumberThatDoesNotAddUpIsSaid() {
+        let app = openSheet(language: "en")
+        let number = app.textFields["add-payment-number"]
+        XCTAssertTrue(number.waitForExistence(timeout: 10), "The card has no number box.")
+        number.tap()
+        number.typeText("4242424242424241")
+        let problem = app.descendants(matching: .any)["add-payment-number-problem"]
+        XCTAssertTrue(problem.waitForExistence(timeout: 5), "A number whose check digit is wrong says nothing.")
+        XCTAssertTrue(problem.label.contains("doesn't add up"), "The number's problem says \(problem.label).")
+    }
+
+    private func openSheet(language: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-NetLetDemo", "YES", "-netlet.language", language, "-NetLetUITest", "YES",
                                "-NetLetDemoAs", "shopper", "-NetLetOpen", "section:payments"]
         app.launch()
-
         let open = app.buttons["add-payment-open"]
         XCTAssertTrue(open.waitForExistence(timeout: 20), "The saved cards have no Add.", file: file, line: line)
-        XCTAssertTrue(open.isEnabled, "Add cannot be pressed.", file: file, line: line)
-        XCTAssertTrue(open.label.contains(add), "Add says \(open.label).", file: file, line: line)
         open.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-payment-preview"].waitForExistence(timeout: 10), "Add opened no preview.", file: file, line: line)
+        return app
+    }
 
-        let preview = app.descendants(matching: .any)["add-payment-preview"]
-        XCTAssertTrue(preview.waitForExistence(timeout: 10), "Add opened no preview.", file: file, line: line)
+    private func check(language: String, add: String, card: String, paypal: String, typed: String, written: String, brand: String,
+                       connect: String, close: String, file: StaticString = #filePath, line: UInt = #line) {
+        let app = openSheet(language: language, file: file, line: line)
+        let open = app.buttons["add-payment-open"]
+        XCTAssertTrue(open.label.contains(add), "Add says \(open.label).", file: file, line: line)
+
+        XCTAssertFalse(app.buttons["add-payment-way-knet"].exists, "KNET is still a way to save.", file: file, line: line)
+        XCTAssertFalse(app.buttons["add-payment-way-apple"].exists, "Apple Pay is still a way to save.", file: file, line: line)
+        let cardWay = app.buttons["add-payment-way-card"]
+        XCTAssertTrue(cardWay.exists && cardWay.label.contains(card), "There is no card to choose.", file: file, line: line)
+        XCTAssertTrue(cardWay.isSelected, "The card is not chosen to start with.", file: file, line: line)
+
         let save = app.buttons["add-payment-save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5), "The card has no Save.", file: file, line: line)
         XCTAssertFalse(save.isEnabled, "Save can be pressed in a preview.", file: file, line: line)
-        let fields = app.textFields.allElementsBoundByIndex.filter { $0.isHittable }
-        XCTAssertFalse(fields.isEmpty, "The card has no boxes.", file: file, line: line)
-        XCTAssertTrue(fields.allSatisfy { !$0.isEnabled }, "A card box takes typing in a preview.", file: file, line: line)
+        XCTAssertFalse(app.descendants(matching: .any)["add-payment-brand"].exists, "A network is shown before a number is typed.", file: file, line: line)
 
-        let knetWay = app.buttons["add-payment-way-knet"]
-        XCTAssertTrue(knetWay.exists && knetWay.label.contains(knet), "There is no KNET to choose.", file: file, line: line)
-        knetWay.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["add-payment-knet"].waitForExistence(timeout: 5), "KNET says nothing.", file: file, line: line)
-        XCTAssertFalse(save.exists, "KNET offers to save a card.", file: file, line: line)
+        let number = app.textFields["add-payment-number"]
+        XCTAssertTrue(number.waitForExistence(timeout: 5) && number.isEnabled, "The card's number box takes no typing.", file: file, line: line)
+        number.tap()
+        number.typeText(typed)
+        let mark = app.descendants(matching: .any)["add-payment-brand"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 5), "No network was recognised for \(typed).", file: file, line: line)
+        XCTAssertEqual(mark.label, brand, "The box's mark says \(mark.label).", file: file, line: line)
+        XCTAssertEqual(number.value as? String, written, "The number is not grouped as the card prints it.", file: file, line: line)
+        XCTAssertFalse(app.descendants(matching: .any)["add-payment-number-problem"].exists, "A good number is said to be wrong.", file: file, line: line)
 
-        let appleWay = app.buttons["add-payment-way-apple"]
-        XCTAssertTrue(appleWay.label.contains(apple), "There is no Apple Pay to choose.", file: file, line: line)
-        appleWay.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["add-payment-apple"].waitForExistence(timeout: 5), "Apple Pay says nothing.", file: file, line: line)
+        let done = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Done", "تم")).firstMatch
+        if done.exists { done.tap() }
+        let paypalWay = app.buttons["add-payment-way-paypal"]
+        XCTAssertTrue(paypalWay.label.contains(paypal), "There is no PayPal to choose.", file: file, line: line)
+        paypalWay.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["add-payment-paypal"].waitForExistence(timeout: 5), "PayPal says nothing.", file: file, line: line)
+        XCTAssertFalse(save.exists, "PayPal offers to save a card.", file: file, line: line)
+        let connectButton = app.buttons["add-payment-paypal-connect"]
+        XCTAssertTrue(connectButton.exists && connectButton.label.contains(connect), "PayPal has no Connect.", file: file, line: line)
+        XCTAssertFalse(connectButton.isEnabled, "Connect PayPal can be pressed in a preview.", file: file, line: line)
 
         app.buttons[close].firstMatch.tap()
         XCTAssertTrue(open.waitForExistence(timeout: 10), "Close did not come back to the saved cards.", file: file, line: line)
-        XCTAssertFalse(preview.exists, "The preview is still up after Close.", file: file, line: line)
+        XCTAssertFalse(app.descendants(matching: .any)["add-payment-preview"].exists, "The preview is still up after Close.", file: file, line: line)
     }
 }

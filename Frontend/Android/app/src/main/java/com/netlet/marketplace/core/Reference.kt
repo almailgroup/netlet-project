@@ -60,6 +60,14 @@ data class TabIconDrawing(
 @Serializable
 data class TabIcons(val strokeWidth: Double = 2.0, val size: Double = 28.0, val icons: Map<String, TabIconDrawing> = emptyMap())
 
+/** One path of a payment network's mark (`paymentMarks.json`): its own colour, and its white on a dark card face. */
+@Serializable
+data class PaymentMarkLayer(val d: String, val fill: String, val onDark: String? = null)
+
+/** A payment network's mark, from its published artwork: the artwork's box (x, y, width, height) and its paths. */
+@Serializable
+data class PaymentMarkArt(val box: List<Double> = emptyList(), val layers: List<PaymentMarkLayer> = emptyList())
+
 /** A group of notices a shopper turns on or off (`Shared/commerce/noticeCategories.ts`); no preference is always on. */
 @Serializable
 data class NoticeCategory(val id: String, val title: String, val body: String, val preference: String? = null)
@@ -276,6 +284,8 @@ class Reference(
     val help: com.netlet.marketplace.model.HelpContent = com.netlet.marketplace.model.HelpContent(),
     /** The shop's search rule's folding table and synonyms (`search.json`). */
     val searchRules: SearchRules = SearchRules(),
+    /** The card networks' and PayPal's own marks (`paymentMarks.json`), the web's `content/paymentMarks.ts`. */
+    val paymentMarks: Map<String, PaymentMarkArt> = emptyMap(),
 ) {
     /** The shop's one search rule, for what the app searches from what it holds (a store's own shelf). */
     val search: SearchRank by lazy { SearchRank(searchRules, departments.associate { it.name to it.nameAr }) }
@@ -326,6 +336,7 @@ class Reference(
                     json.decodeFromJsonElement(com.netlet.marketplace.model.HelpContent.serializer(), block)
                 }.getOrDefault(com.netlet.marketplace.model.HelpContent()),
                 searchRules = runCatching { json.decodeFromString<SearchRules>(text("search.json")) }.getOrDefault(SearchRules()),
+                paymentMarks = runCatching { json.decodeFromString<Map<String, PaymentMarkArt>>(text("paymentMarks.json")) }.getOrDefault(emptyMap()),
             )
         }
     }

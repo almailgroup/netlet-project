@@ -3257,28 +3257,57 @@ adding your payment method … later on we will integrate the payment methods
 … so do the design for now for it to be ready for future";
 `AddPaymentMethod` on the web, `AddPaymentMethodSheet` in the app and on
 Android): a sheet from a phone's foot and a card from `sm`, saying first, on
-a pale amber note, that it is coming and why the boxes are off; then "How
-will you pay?" as checkout's own round faces (`paymentFace` and `RoundFace`
-on the web, `PaymentMark` in the app, drawn again on Android) — Card, KNET,
-Apple Pay — a radio group that changes the preview. **Card** is a drawn card
-face (navy, a chip, the contactless mark, the dots, "Name on card", MM/YY,
-the Visa and Mastercard marks, laid out left to right in either language,
-the map's rule), the accepted cards, the four boxes (number, name on card,
-expiry, security code, with the hint under it), "Make it my default way to
-pay" and Save card with its "Coming soon" — **every one of them switched
-off** (one `fieldset disabled` on the web, `.disabled(true)` in the app,
-`enabled = false` on Android), because a box that took a real card number
-and could not keep it would be a form that lies; they carry the
-`autocomplete` names and content types a card form needs (`cc-number`,
-`cc-name`, `cc-exp`, `cc-csc`), so turning the form on is the provider's
-tokenising call and taking `disabled` off. **KNET** says it is paid on the
-bank's own page at checkout, nothing to save, in three numbered steps;
-**Apple Pay** that it uses the cards in the Apple Wallet. Focus goes to
-Close as it opens and back to Add after; Escape closes it. Its words are
-`payments.add.*`. `AddPaymentMethod.test.ts`, `AddPaymentMethodUITests` and
-Android's `addPayment` hold it; the CI photographs it (`125-add-payment`,
+a pale amber note, that it is coming and that nothing typed is sent or kept;
+then "How will you pay?" as two tiles, **a credit or debit card and PayPal,
+on the owner's word** ("there shouldn't be Knet or Apple Pay. There should be
+credit card and PayPal"), a radio group that changes the preview. KNET and
+Apple Pay are ways to pay at checkout, not ways a card is saved, so they left
+the sheet; checkout keeps them as coming. **Card** is a drawn card face (a
+chip, the contactless mark, the number, the name, MM/YY), the accepted
+networks, the four boxes (number, name on card, expiry, security code),
+"Make it my default way to pay" and Save card with its "Coming soon". **The
+boxes take typing and nothing leaves the device**: Save card is the one thing
+switched off, because a form that took a card number and could not keep it
+would lie only at that press, and the boxes carry the `autocomplete` names
+and content types a card form needs (`cc-number`, `cc-name`, `cc-exp`,
+`cc-csc`), so turning it on is the provider's tokenising call and taking
+`disabled` off Save. **The network is recognised as the number is typed, on
+the owner's word** ("it should automatically detect what type of card it is.
+Visa, Mastercard or American Express … add all this official icons"):
+`Shared/commerce/cardNumber.ts` is the rule, pure (a 4 is Visa, 34 or 37
+American Express, 51–55 or 2221–2720 Mastercard; the lengths each allows;
+the Luhn check; the security code's length; MM/YY and whether it has passed,
+said only once the number or the date is whole), with its twins
+`CardNumber.swift` and Android's `CardNumber.kt` on the same cases. The face
+turns the network's colour (Visa's navy, Mastercard's black, American
+Express's blue; NetLet's navy before it is known) and carries its mark, the
+mark shows at the end of the number box, the other two networks fade in the
+accepted row, and a screen reader is told once ("This is a Visa card."). The
+number is grouped as that card prints it (American Express 4-6-5, the rest
+in fours) and held to its length, the security code takes four digits for
+American Express and three otherwise, an Arabic keyboard's digits are read as
+digits, and a number that does not add up, a network NetLet does not take, a
+month that is not one and a card that has expired are each said under the
+box. **The marks are the networks' own shapes** (simple-icons, CC0, the Visa,
+Mastercard, American Express and PayPal paths in their own colours), written
+by `pnpm ios:resources` into `content/paymentMarks.ts` and the apps'
+`paymentMarks.json`, and drawn as the official acceptance badges: white with
+a hairline for Visa and Mastercard, American Express's blue box with its
+words in white (`PaymentMarks.tsx`, `NetworkMark.swift`, Android's
+`NetworkMark`). **PayPal** is its mark and wordmark (in one navy, the
+current PayPal logo's, which also keeps its contrast), how connecting works
+in three numbered steps, and a gold "Connect PayPal" switched off with its
+"Coming soon". Focus goes to Close as it opens and back to Add after; Escape
+closes it. Its words are `payments.add.*` and `payments.brand.*`.
+`cardNumber.test.ts`, `AddPaymentMethod.test.ts`, `CardNumberTests`,
+`AddPaymentMethodUITests` (a Visa typed in English, an American Express in
+Arabic, a number that does not add up) and Android's `CardNumberTest` and
+`addPayment` hold it; the CI photographs it (`125-add-payment`,
 `-NetLetOpen addPayment`). Walked at 320, 390 and 1440 in both languages:
-axe clean with the card and with Apple Pay chosen, no sideways scroll. **Help and the
+each network recognised from its number, a wrong check digit and an
+unsupported network said, the expiry written 11/29, the code held to four,
+PayPal's panel with no Save, axe clean with the card and with PayPal chosen,
+no sideways scroll. **Help and the
 affiliate programme are each on the page once, on the owner's word**: "Help
 from NetLet" left the rows, since the help centre's "Message NetLet" opens the
 same conversation and an answer from NetLet is a notice under the bell — on
