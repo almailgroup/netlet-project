@@ -2281,6 +2281,32 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 339 — A preview of adding a payment method (web, iPhone, Android)
+
+On the owner's word: "add a mockup design for adding your payment method.
+Because later on we will integrate the payment methods to accept payments.
+So do the design for now for it to be ready for future."
+
+- Payment methods' "Add a payment method" can be pressed now. It opens a
+  sheet (a card on a wide screen) that says first, on a pale amber note,
+  that it is coming and that the boxes are switched off until NetLet
+  connects its payment provider.
+- "How will you pay?": Card, KNET and Apple Pay as checkout's round faces.
+- Card: a drawn card face, the accepted cards, the card number, name on
+  card, expiry and security code boxes, "Make it my default way to pay"
+  and Save card, all switched off, with a note on how the number is kept.
+  The boxes carry the names a card form needs, so turning it on is the
+  provider's call and taking "disabled" off.
+- KNET: paid on your bank's page at checkout, in three steps. Apple Pay:
+  uses the cards in your Apple Wallet.
+- The page's Add button lost its "Coming soon" pill, which broke it over two
+  lines on a phone; the empty card above it already says cards are coming.
+- Tests: a web component test (Add pressable, the preview first, the boxes
+  and Save off, KNET's three steps), an iPhone UI test in both languages,
+  Android screen tests with pictures, and a browser walk at 320, 390 and
+  1440 in both languages (axe clean, no sideways scroll, focus to Close and
+  back to Add).
+
 ### 338 — Android: the photo fixes and the maker's images
 
 The iPhone's way of putting a photo on a product, on Android, for the

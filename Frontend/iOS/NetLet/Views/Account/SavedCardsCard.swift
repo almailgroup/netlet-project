@@ -8,14 +8,26 @@ import SwiftUI
 ///
 /// The saved cards and one way to add one, nothing else: the ways to pay
 /// (cash on delivery, KNET, a card, Apple Pay) are checkout's question. There
-/// are no saved cards yet, and "Add a payment method" cannot be pressed:
-/// saving one needs a payment provider that holds it as a token, and NetLet
-/// integrates none yet. NetLet never stores a card number, and the card says so.
+/// are no saved cards yet, and "Add a payment method" opens a preview of adding
+/// one (`AddPaymentMethodSheet`, on the owner's word: "a mockup design for
+/// adding your payment method"), its boxes switched off: saving one needs a
+/// payment provider that holds it as a token, and NetLet integrates none yet.
+/// NetLet never stores a card number, and the card says so.
 struct SavedCardsCard: View {
     @Environment(LanguageSettings.self) private var l
+    @Environment(AppModel.self) private var app
+    @State private var adding = false
 
     var body: some View {
         cards
+            .sheet(isPresented: $adding) {
+                AddPaymentMethodSheet().languageDirection()
+            }
+            .onAppear {
+                guard app.addPaymentStart else { return }
+                app.addPaymentStart = false
+                adding = true
+            }
     }
 
     private var cards: some View {
@@ -41,24 +53,21 @@ struct SavedCardsCard: View {
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(light: 0xFBFCFE, dark: 0x1A263D)))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.line, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             .accessibilityElement(children: .combine)
-            Button {} label: {
+            Button { adding = true } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "plus").font(.system(size: 15, weight: .bold))
                     Text(l.t("payments.addCard"))
-                    Text(l.t("checkout.paySoon"))
-                        .font(.inter(12, .bold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Brand.well))
                 }
                 .font(.inter(15, .bold))
-                .foregroundStyle(Brand.muted)
+                .foregroundStyle(Brand.navy)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(Capsule().fill(Brand.surface))
-                .overlay(Capsule().strokeBorder(Brand.line, lineWidth: 1))
+                .overlay(Capsule().strokeBorder(Brand.navy.opacity(0.25), lineWidth: 1))
+                .contentShape(Capsule())
             }
             .buttonStyle(.tap)
-            .disabled(true)
+            .accessibilityHint(l.t("payments.noCardsNote"))
+            .accessibilityIdentifier("add-payment-open")
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "lock").font(.system(size: 13, weight: .semibold)).padding(.top, 2).accessibilityHidden(true)
                 Text(l.t("payments.neverStored")).fixedSize(horizontal: false, vertical: true)

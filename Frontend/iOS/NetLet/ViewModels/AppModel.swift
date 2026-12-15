@@ -301,6 +301,8 @@ final class AppModel {
     var browseSheetStart: String?
     /// My orders with its Filters sheet up — the screenshots' `-NetLetOpen orderFilters`.
     var orderFiltersStart = false
+    /// Payment methods with its "Add a payment method" preview up — the screenshots' `-NetLetOpen addPayment`.
+    var addPaymentStart = false
     /// Checkout opened at its foot — the screenshots' `-NetLetOpen checkoutFoot`.
     var checkoutFootOnOpen = false
     /// The tutorial is over the app (`AppTutorial`): on a new install's first
@@ -654,6 +656,10 @@ final class AppModel {
         case "frequent":
             selectedTab = .account
             accountPath = NavigationPath([Route.frequent])
+        case "addPayment":
+            selectedTab = .account
+            addPaymentStart = true
+            accountPath = NavigationPath([Route.payments])
         case "autoPurchase":
             selectedTab = .account
             accountPath = NavigationPath([Route.autoPurchase])

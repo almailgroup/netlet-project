@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -513,6 +514,8 @@ fun PaymentMethodsScreen(go: Go) {
 @Composable
 fun SavedCardsCard() {
     val app = LocalApp.current
+    var adding by remember { mutableStateOf(false) }
+    if (adding) AddPaymentMethodSheet(onClose = { adding = false })
     Column(AccountPanel.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(app.t("payments.savedCards"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })
         Row(
@@ -529,16 +532,17 @@ fun SavedCardsCard() {
                 Text(app.t("payments.noCardsNote"), style = inter(13.sp, 400, Brand.body))
             }
         }
-        // Coming: drawn, and not pressable until a payment provider is wired.
+        // Opens a preview of adding one, its boxes switched off until a payment provider is wired.
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(50)).background(Brand.surface).border(1.dp, Brand.line, RoundedCornerShape(50))
-                .semantics { role = Role.Button; contentDescription = app.t("payments.addCard") + ", " + app.t("checkout.paySoon") },
+            Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(50)).background(Brand.surface)
+                .border(1.dp, Brand.navy.copy(alpha = 0.25f), RoundedCornerShape(50))
+                .clickable { adding = true }
+                .semantics { role = Role.Button }.testTag("add-payment-open"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
-            Text("+", style = inter(17.sp, 700, Brand.muted))
-            Text(app.t("payments.addCard"), style = inter(15.sp, 700, Brand.muted))
-            Text(app.t("checkout.paySoon"), style = inter(12.sp, 700, Brand.muted), modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.well).padding(horizontal = 8.dp, vertical = 2.dp))
+            Text("+", style = inter(17.sp, 700, Brand.navy))
+            Text(app.t("payments.addCard"), style = inter(15.sp, 700, Brand.navy))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.padding(top = 2.dp)) { com.netlet.marketplace.ui.components.LockGlyph(13.dp, Brand.muted) }

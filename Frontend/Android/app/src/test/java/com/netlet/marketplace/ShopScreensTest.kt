@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isRoot
@@ -406,6 +407,42 @@ class ShopScreensTest {
     @Test fun paymentMethodsEn() = shoot("231-payment-methods", Language.EN, "payments", "payments.neverStored")
 
     @Test fun paymentMethodsAr() = shoot("231-payment-methods", Language.AR, "payments", "payments.neverStored")
+
+    /**
+     * "Add a payment method": a preview of adding one, on the owner's word. It
+     * says so first; the card's boxes, its default switch and Save are
+     * switched off; KNET and Apple Pay each say why there is nothing to save.
+     */
+    private fun addPayment(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "payments") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("add-payment-open"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("add-payment-open").assertIsEnabled().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("add-payment-method"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("add-payment-preview", useUnmergedTree = true).assertExists()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.preview")), timeoutMillis = 5_000)
+        val box = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.EditableText)
+        assertTrue("the card has its four boxes", compose.onAllNodes(box).fetchSemanticsNodes().size >= 4)
+        compose.onAllNodes(box).assertAll(androidx.compose.ui.test.isNotEnabled())
+        assertEquals("no box takes typing", 0, compose.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("add-payment-save").assertIsNotEnabled()
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/258-add-payment-card-${language.code}.png")
+        compose.onNodeWithTag("add-payment-way-knet").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.knetStep1")), timeoutMillis = 5_000)
+        assertEquals("KNET offers no card to save", 0, compose.onAllNodesWithTag("add-payment-save").fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/259-add-payment-knet-${language.code}.png")
+        compose.onNodeWithTag("add-payment-way-apple").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.appleBody")), timeoutMillis = 5_000)
+        compose.onNodeWithTag("add-payment-close").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilDoesNotExist(hasTestTag("add-payment-method"), timeoutMillis = 10_000)
+        compose.onNodeWithTag("add-payment-open").assertExists()
+    }
+
+    @Test fun addPaymentEn() = addPayment(Language.EN)
+
+    @Test fun addPaymentAr() = addPayment(Language.AR)
 
     /** The account's Payment methods row opens the page. */
     @Test fun theAccountOpensPaymentMethods() {

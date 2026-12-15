@@ -3246,12 +3246,37 @@ add one, and nothing else, on the owner's word** ("remove the ways to pay …
 only saved cards; you can only add payment methods"): they listed cash on
 delivery as the default and KNET, a card and Apple Pay as coming, and how an
 order is paid is checkout's question, not the account's. The card says what
-is true today — no saved cards, "Add a payment method" drawn and not
-pressable, marked as coming, and a line that NetLet never stores a card
-number. Saving a card needs a payment provider that keeps it as a token
-(KNET's gateway, or a card processor) — a provider account and a table of
-tokens, a schema change shown first — and until then a card form would be a
-form that cannot do what it says. **Help and the
+is true today — no saved cards, "Add a payment method" and a line that
+NetLet never stores a card number. Saving a card needs a payment provider
+that keeps it as a token (KNET's gateway, or a card processor) — a provider
+account and a table of tokens, a schema change shown first. **Add opens a
+preview of adding one, on the owner's word** ("add a mockup design for
+adding your payment method … later on we will integrate the payment methods
+… so do the design for now for it to be ready for future";
+`AddPaymentMethod` on the web, `AddPaymentMethodSheet` in the app and on
+Android): a sheet from a phone's foot and a card from `sm`, saying first, on
+a pale amber note, that it is coming and why the boxes are off; then "How
+will you pay?" as checkout's own round faces (`paymentFace` and `RoundFace`
+on the web, `PaymentMark` in the app, drawn again on Android) — Card, KNET,
+Apple Pay — a radio group that changes the preview. **Card** is a drawn card
+face (navy, a chip, the contactless mark, the dots, "Name on card", MM/YY,
+the Visa and Mastercard marks, laid out left to right in either language,
+the map's rule), the accepted cards, the four boxes (number, name on card,
+expiry, security code, with the hint under it), "Make it my default way to
+pay" and Save card with its "Coming soon" — **every one of them switched
+off** (one `fieldset disabled` on the web, `.disabled(true)` in the app,
+`enabled = false` on Android), because a box that took a real card number
+and could not keep it would be a form that lies; they carry the
+`autocomplete` names and content types a card form needs (`cc-number`,
+`cc-name`, `cc-exp`, `cc-csc`), so turning the form on is the provider's
+tokenising call and taking `disabled` off. **KNET** says it is paid on the
+bank's own page at checkout, nothing to save, in three numbered steps;
+**Apple Pay** that it uses the cards in the Apple Wallet. Focus goes to
+Close as it opens and back to Add after; Escape closes it. Its words are
+`payments.add.*`. `AddPaymentMethod.test.ts`, `AddPaymentMethodUITests` and
+Android's `addPayment` hold it; the CI photographs it (`125-add-payment`,
+`-NetLetOpen addPayment`). Walked at 320, 390 and 1440 in both languages:
+axe clean with the card and with Apple Pay chosen, no sideways scroll. **Help and the
 affiliate programme are each on the page once, on the owner's word**: "Help
 from NetLet" left the rows, since the help centre's "Message NetLet" opens the
 same conversation and an answer from NetLet is a notice under the bell — on

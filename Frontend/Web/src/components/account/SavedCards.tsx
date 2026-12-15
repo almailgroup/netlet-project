@@ -12,19 +12,23 @@
  * checkout's question, and this card is about what is kept on the account.
  *
  * **It says what is true today.** There are no saved cards, and "Add a
- * payment method" is drawn and cannot be pressed: saving a card needs a
- * payment provider that holds it (a token, never the number), and NetLet
- * integrates none yet. When one is, the list is that provider's tokens and
+ * payment method" opens a preview of adding one (`AddPaymentMethod`, on the
+ * owner's word: "a mockup design for adding your payment method"), marked
+ * coming soon, its boxes switched off: saving a card needs a payment provider
+ * that holds it (a token, never the number), and NetLet integrates none yet. When one is, the list is that provider's tokens and
  * this card is where they are named, made the default and removed. NetLet
  * itself never stores a card number, and the card says so, because that is
  * what a shopper reading a card form on a new shop wants to know first.
  */
 import { CreditCard, Lock, Plus } from "lucide-react";
+import { useState } from "react";
+import { AddPaymentMethod } from "@/components/account/AddPaymentMethod";
 import { PANEL } from "@/components/account/profileParts";
 import { useTranslation } from "@/hooks/useTranslation";
 
 export function SavedCards() {
   const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
 
   return (
     <section aria-labelledby="wallet-cards" className={`${PANEL} px-4 py-4 sm:px-5`}>
@@ -33,23 +37,25 @@ export function SavedCards() {
         <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eef1f6] text-[#0a285a]"><CreditCard className="size-5" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-bold text-[#0a285a]">{t("payments.noCards")}</span>
-          <span className="mt-0.5 block text-[13px] leading-5 text-[#404553]">{t("payments.noCardsNote")}</span>
+          <span id="wallet-no-cards" className="mt-0.5 block text-[13px] leading-5 text-[#404553]">{t("payments.noCardsNote")}</span>
         </span>
       </div>
       <button
         type="button"
-        disabled
-        aria-describedby="wallet-add-soon"
-        className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#d5dfeb] bg-white px-5 text-[15px] font-bold text-[#536b8c] disabled:cursor-not-allowed"
+        onClick={() => setAdding(true)}
+        aria-haspopup="dialog"
+        aria-describedby="wallet-no-cards"
+        data-testid="add-payment-open"
+        className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#0a285a]/25 bg-white px-4 py-2 text-[15px] font-bold leading-5 text-[#0a285a] hover:bg-[#f0f2f5]"
       >
         <Plus className="size-5" aria-hidden />
         {t("payments.addCard")}
-        <span id="wallet-add-soon" className="rounded-full bg-[#f0f2f5] px-2 py-0.5 text-[12px] font-bold">{t("checkout.paySoon")}</span>
       </button>
       <p className="mt-3 flex items-start gap-2 text-[13px] leading-5 ink-muted">
         <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
         {t("payments.neverStored")}
       </p>
+      {adding ? <AddPaymentMethod onClose={() => setAdding(false)} /> : null}
     </section>
   );
 }
