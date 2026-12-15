@@ -509,17 +509,15 @@ function ListRow({ list, previews, hasPhone, onOpen, onChanged }: {
         <ListPhotos list={list} photos={previews} onOpen={onOpen} />
       </div>
 
-      <p className="mt-3 max-w-prose text-xs leading-5 ink-muted">
-        {t(published ? "wish.publicNote" : "wish.privateNote")}
-        {published && link.data ? (
-          <>
-            {" "}
-            <Link href={`/gifts/${link.data}`} className="inline-flex items-center gap-1 font-bold text-[#0a285a] underline underline-offset-2">
-              <Eye className="size-3.5" aria-hidden />{t("wish.viewAsVisitor")}
-            </Link>
-          </>
-        ) : null}
-      </p>
+      {/* Who can see the list is said once, over the tile's lists, on the
+          owner's word ("just a summary is enough"); a card says it no more. */}
+      {published && link.data ? (
+        <p className="mt-3 text-xs leading-5">
+          <Link href={`/gifts/${link.data}`} className="inline-flex items-center gap-1 font-bold text-[#0a285a] underline underline-offset-2">
+            <Eye className="size-3.5" aria-hidden />{t("wish.viewAsVisitor")}
+          </Link>
+        </p>
+      ) : null}
       {published && !hasPhone ? (
         <p className="mt-1 max-w-prose text-xs leading-5 ink-accent">{t("wish.phoneNeeded")}</p>
       ) : null}

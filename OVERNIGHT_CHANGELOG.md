@@ -2281,6 +2281,17 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 335 — The wishlist page's explanations, shorter
+
+On the owner's word ("simpler and more compact. Just a summary is enough"),
+on the website, the iPhone and Android, which share the words.
+
+- The intro is two short sentences, where it was four long ones.
+- Each tile's note, the number's note, the gift finder's line, the empty
+  states and the confirmations are shorter, in English and Arabic.
+- Who can see a list is said once, over the tile's lists; a card no longer
+  repeats it under its photos.
+
 ### 334 — Wishlists: photos on each card, the number's pencil and bin, a private list without visitors' fields
 
 On the owner's word, on the website, the iPhone and Android.

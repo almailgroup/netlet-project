@@ -525,10 +525,8 @@ private struct ListRow: View {
                     .background(Capsule().fill(list.isPublic ? Brand.successFill : Brand.tint))
             }
             ListPhotos(list: list, model: model) { app.push(.wishlist(id: list.id)) }
-            Text(l.t(list.isPublic ? "wish.publicNote" : "wish.privateNote"))
-                .font(.inter(13))
-                .foregroundStyle(Brand.body)
-                .fixedSize(horizontal: false, vertical: true)
+            // Who can see the list is said once, over the tile's lists, on the
+            // owner's word ("just a summary is enough"); a card says it no more.
             if list.isPublic && model.phoneRead && model.phone == nil {
                 Text(l.t("wish.phoneNeeded")).font(.inter(12)).foregroundStyle(Brand.accentInk)
             }

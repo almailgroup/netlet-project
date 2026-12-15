@@ -524,7 +524,8 @@ private fun ListRow(list: WishlistSummary, model: WishlistsModel, go: Go) {
             }
         }
         ListPhotos(list, model) { go.wishlist(list.id) }
-        Text(app.t(if (list.isPublic) "wish.publicNote" else "wish.privateNote"), style = inter(13.sp, 400, Brand.body))
+        // Who can see the list is said once, over the tile's lists, on the
+        // owner's word ("just a summary is enough"); a card says it no more.
         if (list.isPublic && model.phoneRead && model.phone == null) {
             Text(app.t("wish.phoneNeeded"), style = inter(12.sp, 400, Brand.accentInk))
         }

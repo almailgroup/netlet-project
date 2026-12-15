@@ -8912,6 +8912,16 @@ and the lists' `h4`s, which axe reported. `WishlistPrivate.test.ts` and
 Escape keeping the number, the pencil opening on it, a private list with
 neither field, axe clean with each question open, no sideways scroll.
 
+**The page's explanations are one-line summaries, on the owner's word**
+("simpler and more compact. Just a summary is enough"): the intro is two
+sentences (private lists are yours alone; family and friends can buy you
+things from your public ones), each tile's note, the number's note, the
+gift finder's line, the empty states and the questions say only what a
+shopper needs, in both languages, and **who can see a list is said once, over
+the tile's lists** — every card said it again under its photos, and now
+carries only "See what visitors see" on the web for a public list. The words
+are shared, so the website, the iPhone and Android changed together.
+
 ## Frequently bought
 
 **What a shopper buys again and again is a list of its own, on the owner's
