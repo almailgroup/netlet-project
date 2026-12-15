@@ -2281,6 +2281,17 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 343 — Which icon a build carries, from App Store Connect
+
+The owner saw the old roof on navy on TestFlight's page for build 399.
+Build 399 was archived from the commit with the new logo, and nothing in
+either workflow rewrites the icon, but neither run keeps the built app. A
+new workflow started by hand (`asc-builds.yml`, Linux, the upload's own
+App Store Connect key, never printed) lists the five newest builds and
+keeps the icon Apple recorded for each. Apple recorded the new logo on
+white for 399 and the old roof for 396 and before: the build is right, and
+the TestFlight page was showing the phone's copy of an older build's icon.
+
 ### 342 — Checkout is not left by a sideways swipe (iPhone)
 
 The first Mac run of the checkout scroll test failed in both languages: on

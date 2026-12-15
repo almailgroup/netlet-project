@@ -15280,7 +15280,13 @@ because the runner's default, Xcode 16.4, builds with the iOS 18.5 SDK and App
 Store Connect takes only the iOS 26 SDK — after signing had already worked. A
 beta is skipped, since App Store Connect refuses what one builds, and the
 tests run on the same Xcode so they see the SDK a phone runs the app under.
-`PrivacyInfo.xcprivacy` is what the
+**Which icon a build carries is App Store Connect's word, read by hand**
+(`asc-builds.yml`, on Linux with the upload's own key): the five newest
+builds with their state and the icon Apple recorded out of each, kept as
+the run's `asc-build-icons`. The TestFlight app's page went on showing the
+old roof on navy for build 399 while Apple had recorded the new logo for it
+(and the old one for 396), so a stale icon on that page is the phone's
+copy of an older build's, not the build. `PrivacyInfo.xcprivacy` is what the
 upload is checked against — no tracking, UserDefaults for the app's own
 settings (`CA92.1`), and what an account and an order collect, each linked and
 for running the shop.
