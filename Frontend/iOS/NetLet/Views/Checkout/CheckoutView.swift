@@ -84,6 +84,12 @@ private struct CheckoutForm: View {
         // the cart, rather than "Your cart is empty" over a full bag.
         let nothingChosen = empty && !(app.cart.cart?.isEmpty ?? true)
         ScrollView {
+            // One block the width of the screen, so nothing a hair too wide
+            // can make the page slide sideways under a finger; and the page
+            // never pulled past its top, its foot or its sides, on the owner's
+            // word ("the contents move around with your finger. It shouldn't
+            // move at all") — it scrolls up and down, and that is all.
+            VStack(spacing: 0) {
             if nothingChosen {
                 EmptyStateView(
                     systemImage: "checklist",
@@ -148,7 +154,11 @@ private struct CheckoutForm: View {
             }
             .padding(16)
             }
+            }
+            .containerRelativeFrame(.horizontal, alignment: .leading)
+            .background(alignment: .topLeading) { StillScroll().frame(width: 1, height: 1) }
         }
+        .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         // The screenshots' `-NetLetOpen checkoutFoot`: opened at its foot, on
         // the codes, the ways to pay and the summary.

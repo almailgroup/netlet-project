@@ -2281,6 +2281,18 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 336 — Checkout holds still under the finger
+
+On the owner's word, with a picture of the iPhone's checkout dragged down and
+to the side ("It shouldn't move at all. Should be intact").
+
+- iPhone: the checkout's content is held to the screen's width, and the page
+  no longer bounces past its top, its foot or its sides; it scrolls up and
+  down and that is all (`StillScroll`).
+- Android: no stretch when the checkout is pulled past its ends.
+- Test: `CheckoutStillUITests` drags the page every way a thumb does, in
+  both languages, and reads the page's own account of how far it moved.
+
 ### 335 — The wishlist page's explanations, shorter
 
 On the owner's word ("simpler and more compact. Just a summary is enough"),

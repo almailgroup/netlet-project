@@ -13709,6 +13709,23 @@ home page's departments are a sideways row too
 (`DepartmentCardGrid(row: true)`), and its front door has no buttons, both the
 web's.
 
+**Checkout holds still but for its scroll, on the owner's word** (a picture
+of the iPhone's checkout dragged down and to the side: "the contents move
+around with your finger. It shouldn't move at all. Should be intact").
+Its content is one block the scroll's width (`containerRelativeFrame`), so
+nothing a hair too wide leaves room to slide into, and `StillScroll`
+(`Views/Components/StillScroll.swift`) finds the `UIScrollView` it is drawn in
+and turns its rubber band off — no pull past the top or the foot, no sideways
+bounce, one direction at a time — since SwiftUI's `ScrollView` has no say over
+its own. Under a UI test the same probe is the page's account of how it moved
+("still-scroll": how far sideways, past the top, past the foot), because a
+rubber band springs back before a test can look again;
+`CheckoutStillUITests` drags it sideways, diagonally, down from the top and up
+to the foot in both languages and reads that account. Android's checkout has
+no stretch at its ends either (`verticalScroll(…, overscrollEffect = null)`);
+a Compose column cannot slide sideways. The website's page is the browser's
+own, and was already measured with no sideways scroll at 320 and 390.
+
 **The Profile and Cart tabs have no header, the header's end is
 the saved location, the Profile page is the delivery apps' layout and the
 assistant says "Need help?" — the web's changes, on the owner's word.**
