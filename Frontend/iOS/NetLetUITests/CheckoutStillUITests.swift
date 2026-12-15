@@ -43,6 +43,10 @@ final class CheckoutStillUITests: XCTestCase {
         page.swipeUp()
         page.swipeUp()
 
+        // From iOS 26 a sideways swipe anywhere on a pushed page goes back:
+        // the first run of this test was taken out of checkout to the cart by
+        // its first one, which is the page sliding with the finger.
+        XCTAssertTrue(still.exists, "A sideways swipe took the shopper out of checkout.", file: file, line: line)
         let account = still.value as? String ?? ""
         print("TEST-NOTE checkout still \(language): \(account)")
         XCTAssertTrue(account.hasPrefix("scroll=found"), "The page's scroll was not found: \(account)", file: file, line: line)
@@ -50,6 +54,7 @@ final class CheckoutStillUITests: XCTestCase {
         XCTAssertTrue(account.contains(" sideways=0 "), "The page moved sideways under the finger: \(account)", file: file, line: line)
         XCTAssertTrue(account.contains(" pastTop=0 "), "The page was pulled down past its top: \(account)", file: file, line: line)
         XCTAssertTrue(account.contains(" pastFoot=0 "), "The page was pulled up past its foot: \(account)", file: file, line: line)
+        XCTAssertFalse(account.contains("contentPop=on"), "The swipe back from anywhere is still on over checkout: \(account)", file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, file: file, line: line)
     }
 }

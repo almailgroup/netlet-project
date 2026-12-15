@@ -2281,6 +2281,15 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 342 — Checkout is not left by a sideways swipe (iPhone)
+
+The first Mac run of the checkout scroll test failed in both languages: on
+iOS 26 a sideways swipe anywhere on a pushed page goes back, so the test's
+first sideways swipe slid checkout away to the cart — the page moving with
+the finger, as the owner described. While checkout is on screen that swipe
+from anywhere is off; the edge swipe and Back still go back. The test now
+fails if checkout is left or the swipe is on.
+
 ### 341 — The app's icon is NetLet's logo (iPhone, Android)
 
 On the owner's word ("replace the logo of the app with this, for both iOS and

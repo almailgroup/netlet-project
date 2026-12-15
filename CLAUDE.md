@@ -13747,8 +13747,17 @@ its own. Under a UI test the same probe is the page's account of how it moved
 ("still-scroll": how far sideways, past the top, past the foot), because a
 rubber band springs back before a test can look again;
 `CheckoutStillUITests` drags it sideways, diagonally, down from the top and up
-to the foot in both languages and reads that account. Android's checkout has
-no stretch at its ends either (`verticalScroll(…, overscrollEffect = null)`);
+to the foot in both languages and reads that account. **And iOS 26's swipe
+back from anywhere is off while checkout is on screen**: from iOS 26 a
+sideways swipe anywhere on a pushed page is the navigation controller's way
+back (`interactiveContentPopGestureRecognizer`), sliding the whole page with
+the finger — the first Mac run of `CheckoutStillUITests` was taken out of
+checkout to the cart by its first sideways swipe, in both languages, which is
+the likeliest thing the owner saw. The probe turns that recognizer off while
+it is in a window and back on when it leaves, asked for by name and only
+where the navigation controller answers to it; the edge swipe and the Back
+button still go back, and the test fails if checkout is left or the swipe is
+on. Android's checkout has no stretch at its ends either (`verticalScroll(…, overscrollEffect = null)`);
 a Compose column cannot slide sideways. The website's page is the browser's
 own, and was already measured with no sideways scroll at 320 and 390.
 
