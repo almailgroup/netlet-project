@@ -67,7 +67,7 @@ class SystemOrderNotifier(
                 else -> card.detail ?: card.labels.getOrNull(card.step).orEmpty()
             }
             return NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.notification_roof)
+                .setSmallIcon(R.drawable.notification_logo)
                 .setColor(0xFFF2683A.toInt())
                 .setContentTitle(card.headline)
                 .setContentText(text)

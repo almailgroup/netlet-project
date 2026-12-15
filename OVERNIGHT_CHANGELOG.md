@@ -2281,6 +2281,16 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 347 — Android's notification icon is the whole logo
+
+Asked whether Android's status bar icon should stay the plain roof or show
+the full logo, the owner chose the full logo. The order notifications now
+carry NetLet's name under its roof as a white silhouette, the roof's two
+dots cut out, 22dp wide in the 24dp square at every density; Android tints
+it as it draws the status bar. The plain roof drawable is gone. Tests: the
+lock screen notification test checks the icon is the new drawable and is a
+silhouette wider than tall, and the full Android suite passes.
+
 ### 346 — Adding a payment method: a card or PayPal, the card's network recognised as it is typed
 
 The owner asked for the "Add a payment method" preview to offer a credit

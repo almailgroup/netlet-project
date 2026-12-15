@@ -14741,9 +14741,14 @@ platforms; Android 12's own with no icon, `splash_blank`); the opening; the
 lock screen; the Groceries back button; the Lock Screen card and the Dynamic
 Island; and the widgets (`BrandLogoMark` in `NetLetShared/BrandLogo.swift`, the
 web's logo files copied small as `logo-small.png` and `logo-small-white.png`;
-Android's `widget_logo` and `widget_logo_white`). Only Android's notification
-small icon keeps the roof alone (`notification_roof`): a status bar icon is a
-one-colour silhouette a few pixels high, where the name would be a smudge.
+Android's `widget_logo` and `widget_logo_white`). **Android's notification
+small icon is the whole logo too, on the owner's word** ("use the full
+logo"), where it kept the roof alone for a while: `notification_logo`, a
+white silhouette of the name under the roof made from the themed app icon's
+(`ic_launcher_monochrome`, the roof's two dots cut out as holes), 22dp wide
+in the 24dp square at every density, which Android tints as it draws the
+status bar. It is small there (the letters about 4dp tall), the owner's
+choice over the plain roof; `LiveOrdersTest` holds it.
 
 **The app opens by zooming into its logo's roof, and the shop is seen through
 it — on the owner's word** ("make the opening intro animation better, don't add

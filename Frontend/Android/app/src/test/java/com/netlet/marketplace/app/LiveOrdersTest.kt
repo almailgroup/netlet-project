@@ -6,8 +6,11 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
+import com.netlet.marketplace.R
 import com.netlet.marketplace.core.Language
 import com.netlet.marketplace.core.Phrasebook
 import com.netlet.marketplace.core.Reference
@@ -245,6 +248,18 @@ class LiveOrdersTest {
         assertEquals(1_000L, shown.`when`)
         assertEquals(Notification.VISIBILITY_PUBLIC, shown.visibility)
         assertEquals(NotificationCompat.CATEGORY_STATUS, shown.category)
+        // Its small icon is NetLet's whole logo, the name under the roof, on the
+        // owner's word: a silhouette clearly wider than tall, not the roof alone.
+        assertEquals(R.drawable.notification_logo, shown.smallIcon.resId)
+        val logo = (context.getDrawable(R.drawable.notification_logo) as BitmapDrawable).bitmap
+        var left = logo.width; var right = -1; var top = logo.height; var bottom = -1
+        for (y in 0 until logo.height) for (x in 0 until logo.width) {
+            if (Color.alpha(logo.getPixel(x, y)) > 128) {
+                left = minOf(left, x); right = maxOf(right, x); top = minOf(top, y); bottom = maxOf(bottom, y)
+            }
+        }
+        assertTrue("the logo is drawn", right >= 0)
+        assertTrue("the logo is wider than tall", (right - left + 1) > 2 * (bottom - top + 1))
         // The channel is named in the app's language, makes no sound and shows on the lock screen.
         val made = system.getNotificationChannel(SystemOrderNotifier.CHANNEL)
         assertEquals("Orders on their way", made.name.toString())
