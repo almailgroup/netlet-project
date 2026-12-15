@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -71,7 +73,8 @@ import kotlinx.coroutines.launch
 /**
  * The grocery button, in the home page's start corner — the left in
  * English, the right in Arabic, across from "Need help?" — the iPhone's
- * `GroceriesSwitch`: a green disc with a basket that switches the home tab to
+ * `GroceriesSwitch`: a green disc with a carrot (on the owner's word: "use an
+ * icon of a vegetable"; it was a basket) that switches the home tab to
  * NetLet Groceries, and in NetLet Groceries NetLet's navy with its roof, which
  * switches back.
  */
@@ -93,13 +96,42 @@ fun GroceriesSwitch(modifier: Modifier = Modifier) {
     ) {
         Crossfade(on, label = "groceries") { inGroceries ->
             Box(Modifier.fillMaxSize().background(if (inGroceries) Brand.navyFill else Brand.grocery), contentAlignment = Alignment.Center) {
-                if (inGroceries) RoofGlyph(24.dp) else BasketGlyph(22.dp, Color.White)
+                if (inGroceries) RoofGlyph(24.dp) else CarrotGlyph(24.dp, Color.White, Brand.grocery)
             }
         }
     }
 }
 
-/** A basket: NetLet Groceries' own mark, on the 24 grid the shop's small pictures use. */
+/**
+ * A carrot: NetLet Groceries' own mark, on the owner's word ("use an icon of a
+ * vegetable"), on the 24 grid the shop's small pictures use — the body and its
+ * leaves filled in [tint], two grooves across the body in [groove], the colour
+ * under it. The iPhone's is the system's `carrot.fill`.
+ */
+@Composable
+fun CarrotGlyph(size: Dp, tint: Color, groove: Color) = Canvas(Modifier.size(size)) {
+    scale(this.size.width / 24f, pivot = Offset.Zero) {
+        for (shape in CARROT_SHAPES) {
+            drawPath(shape, tint)
+            drawPath(shape, tint, style = Stroke(1.4f, join = StrokeJoin.Round))
+        }
+        for (line in CARROT_GROOVES) drawPath(line, groove, style = Stroke(1.6f, cap = StrokeCap.Round))
+    }
+}
+
+private val CARROT_SHAPES by lazy {
+    listOf(
+        "M2.27 21.7s9.87-3.5 12.73-6.36a4.5 4.5 0 0 0-6.36-6.37C5.77 11.84 2.27 21.7 2.27 21.7z",
+        "M22 9s-1.33-2-3.5-2C16.86 7 15 9 15 9s1.33 2 3.5 2S22 9 22 9z",
+        "M15 2s-2 1.33-2 3.5S15 9 15 9s2-1.84 2-3.5C17 3.33 15 2 15 2z",
+    ).map { PathParser().parsePathString(it).toPath() }
+}
+
+private val CARROT_GROOVES by lazy {
+    listOf("M8.64 14l-2.05-2.04", "M12.34 16.4l-1.7-1.7").map { PathParser().parsePathString(it).toPath() }
+}
+
+/** A basket, on the 24 grid the shop's small pictures use: a wishlist's photo that has gone. */
 @Composable
 fun BasketGlyph(size: Dp, tint: Color) = Canvas(Modifier.size(size)) {
     fun u(value: Float) = this.size.width * value / 24f
@@ -183,7 +215,7 @@ private fun GroceriesBand(count: Int?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(48.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { BasketGlyph(24.dp, Brand.grocery) }
+        Box(Modifier.size(48.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) { CarrotGlyph(26.dp, Brand.grocery, Color.White) }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(app.t("ios.groceries.title"), style = inter(22.sp, 800, Color.White))
             if (count != null && count > 0) {
@@ -202,7 +234,7 @@ private fun GroceriesEmpty(app: AppModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BasketGlyph(32.dp, Brand.muted)
+        CarrotGlyph(32.dp, Brand.muted, Brand.surface)
         Text(app.t("ios.groceries.empty"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
         Text(app.t("ios.groceries.emptyNote"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
         NavyButton(app.t("ios.groceries.back")) { app.switchGroceries(false) }
@@ -250,7 +282,7 @@ private fun AisleTile(slug: String?, title: String, count: Int) {
         ) {
             val art = slug?.let { assetBitmap(app.reference.subcategoryArt("grocery", it)) }
             if (art != null) Image(art, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(4.dp))
-            else BasketGlyph(26.dp, Brand.grocery)
+            else CarrotGlyph(28.dp, Brand.grocery, if (slug == null) Brand.groceryWash else Color.White)
         }
         Text(title, style = inter(12.sp, if (picked) 700 else 500, if (picked) Brand.groceryInk else Brand.navy), textAlign = TextAlign.Center, maxLines = 2)
         Spacer(Modifier.height(2.dp))

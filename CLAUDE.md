@@ -11140,7 +11140,8 @@ the page scrolls down, with the tab bar, coming back with it on the way up,
 both on the owner's word** ("move the netlet grocery icon on top of the AI
 icon, and when you scroll down it would disappear"; it sat in the start
 corner, across from "Need help?", until then): glass round a green disc with
-a basket (`Brand.grocery`, white on it 5.4:1), one `VStack` with the
+a carrot (`carrot.fill`, on the owner's word: "use an icon of a vegetable";
+it was a basket; `Brand.grocery`, white on it 5.4:1), one `VStack` with the
 assistant's button in `ShopPage`'s end overlay, end edges level, stepping
 aside for the keyboard (`floatsAtFoot`), and the page keeps room under its
 last row for both (`footRoom`, 130 with the assistant); `ShopPage` draws it
@@ -13187,7 +13188,7 @@ nothing on the page saying so since the preview banner was removed.
 **`Frontend/iOS` is a native SwiftUI app, iOS 17 up, and it is a second client
 of the same API, not a second shop.** It replaced the Expo WebView shell, on
 the owner's word, and took its bundle identifier, `com.netlet.marketplace`;
-nothing of the shell was reused but its icon. Browsing, search, the product
+nothing of the shell was reused but its icon, since replaced (below, "The app's icon is NetLet's logo"). Browsing, search, the product
 page, the bag, cash-on-delivery checkout, sign-in with the emailed code and
 the reCAPTCHA box, every section of the account, the footer's pages, the shop
 assistant, and the whole of the seller and admin portal are all there.
@@ -14638,6 +14639,23 @@ own sharper copy is decoded (`ImagePipeline.anySize`), and a photo still on
 its way breathes gently rather than sitting flat, so loading reads differently
 from no photo (still under Reduce Motion).
 
+**The app's icon is NetLet's logo, on white, on the owner's word** ("replace
+the logo of the app with this, for both iOS and Android"): the navy name under
+its orange roof, the owner's own file, where it was the roof alone on navy.
+`AppIcon-1024.png` is that file on pure white with no alpha (App Store
+Connect refuses an icon with transparency), cleaned of the JPEG's speckle;
+the system rounds its corners. On Android the adaptive icon's background is
+white (`icon_background`) and its foreground the logo with nothing round it,
+scaled so its farthest corner is 31dp from the middle — inside the 66dp
+circle every launcher's mask keeps — at every density; the themed icon
+(`ic_launcher_monochrome`) is the logo's shape with the roof's two navy dots
+cut out as holes, so a tinted icon still shows them. All of them are made
+from the owner's file by one script (an edge's alpha read from its distance to
+white and its colour un-blended, so the outline between the roof and the
+letters stays a gap). The launch screen and the opening animation keep their
+navy and the roof, which the logo still carries. Android's notification and
+widget roof marks are the roof alone, a status bar icon being a silhouette.
+
 **The app opens by zooming into its roof, and the shop is seen through it —
 on the owner's word** ("make the opening intro animation better, don't add
 glow … a zoom into the logo as it reveals the app itself"; `LaunchSplash`). It
@@ -14651,9 +14669,10 @@ bars meet, slow to start and fast at the end, until the window is the screen —
 and the shop behind settles from 108% to its own size as it does (`revealing`,
 in `NetLetApp`). About a second and a quarter, on a cold launch only, with the
 shop loading underneath the whole time. **The roof is drawn, not a picture**
-(`RoofMark`): the icon's own geometry in its 1024 grid — two rounded bars at
-forty-five degrees, their union less the two holes near the feet, checked
-against `AppIcon-1024.png` by drawing one over the other — so it is as sharp
+(`RoofMark`): the old icon's own geometry in its 1024 grid — two rounded bars
+at forty-five degrees, their union less the two holes near the feet, checked
+against the roof-on-navy `AppIcon-1024.png` it was then by drawing one over
+the other — so it is as sharp
 at ninety times its size as at its own. The curtain is one even-odd path, the
 screen with the roof cut out (`RoofCurtain`), so a frame of the zoom redraws a
 few curves rather than masking the whole screen. **How far it zooms is
@@ -17734,7 +17753,7 @@ the iPhone's `GroceriesSwitch` and `GroceriesHome`): a button on top of
 in Arabic — gone while the page scrolls down (`AnimatedVisibility` on
 `tabBarAway`, a fade and a scale, back on the way up; its height and gap over
 the pill are `GROCERY_OVER_ASSISTANT`, and the home page keeps room for both,
-`homeFootRoom`), a green disc with a basket that switches the home tab to
+`homeFootRoom`), a green disc with a carrot (`CarrotGlyph`, lucide's carrot filled, the owner's vegetable) that switches the home tab to
 NetLet Groceries (`AppModel.inGroceries`, kept while the app runs and never
 across launches), then NetLet's navy with its orange roof, which switches back.
 NetLet Groceries is `commerce.groceries`' shelf alone under a green band naming

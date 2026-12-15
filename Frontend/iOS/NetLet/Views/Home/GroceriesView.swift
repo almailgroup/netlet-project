@@ -4,7 +4,8 @@ import SwiftUI
 /// the right in Arabic, across from "Need help?" — on the owner's word ("add
 /// a grocery icon to the bottom left of the app in the homepage; when you tap
 /// on it, it would switch to NetLet Groceries"). Glass round a green disc with
-/// a basket; in NetLet Groceries the disc is NetLet's navy with its roof, and
+/// a carrot, on the owner's word ("use an icon of a vegetable"; it was a
+/// basket); in NetLet Groceries the disc is NetLet's navy with its roof, and
 /// a press switches back. It rides down with the tab bar and steps aside for
 /// the keyboard, as everything floating over a page does (`floatsAtFoot`).
 struct GroceriesSwitch: View {
@@ -26,7 +27,7 @@ struct GroceriesSwitch: View {
                         .background(Circle().fill(Brand.navyFill))
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
-                    Image(systemName: "basket.fill")
+                    Image(systemName: "carrot.fill")
                         .font(.system(size: 19, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 44, height: 44)
@@ -75,7 +76,7 @@ struct GroceriesHome: View {
     /// NetLet Groceries named, on its green, with how many products it holds.
     private func band(count: Int?) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: "basket.fill")
+            Image(systemName: "carrot.fill")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Brand.grocery)
                 .frame(width: 48, height: 48)
@@ -106,7 +107,7 @@ struct GroceriesHome: View {
         let department = ReferenceData.shared.department(slug: "grocery")
         let aisles = GroceryAisles.counted(shelf, order: department?.subs.map(\.slug) ?? [])
         if shelf.products.isEmpty {
-            EmptyStateView(systemImage: "basket", title: l.t("ios.groceries.empty"), note: l.t("ios.groceries.emptyNote"), actionTitle: l.t("ios.groceries.back")) {
+            EmptyStateView(systemImage: "carrot", title: l.t("ios.groceries.empty"), note: l.t("ios.groceries.emptyNote"), actionTitle: l.t("ios.groceries.back")) {
                 withAnimation(.snappy(duration: 0.35)) { app.switchGroceries(false) }
             }
             .padding(.top, 24)
@@ -164,7 +165,7 @@ private struct AisleRow: View {
                     if let slug, let art = WebAssets.subcategory("grocery", slug) {
                         Image(uiImage: art).resizable().scaledToFit().padding(4)
                     } else {
-                        Image(systemName: slug.flatMap { department?.sub($0)?.symbol } ?? "basket.fill")
+                        Image(systemName: slug.flatMap { department?.sub($0)?.symbol } ?? "carrot.fill")
                             .font(.system(size: 24, weight: .semibold))
                             .foregroundStyle(Brand.grocery)
                     }

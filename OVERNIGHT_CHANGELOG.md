@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 341 — The app's icon is NetLet's logo (iPhone, Android)
+
+On the owner's word ("replace the logo of the app with this, for both iOS and
+Android"), the icon on the home screen is the owner's logo — the navy name
+under its orange roof — on white, where it was the roof alone on navy. The
+iPhone's `AppIcon-1024.png` is the file on pure white with no transparency.
+Android's adaptive icon is a white background and the logo inside the safe
+circle at every density, and its themed (monochrome) icon is the logo's shape
+with the roof's two dots cut out. The next TestFlight build carries it.
+
+### 340 — NetLet Groceries' button is a carrot (iPhone, Android)
+
+On the owner's word ("for the NetLet grocery icon, use an icon of a
+vegetable"), the green grocery button over "Need help?" on the home page
+shows a white carrot where it showed a basket, on the iPhone
+(`carrot.fill`) and on Android (`CarrotGlyph`, lucide's carrot drawn
+filled, its two grooves in the disc's green). NetLet Groceries' own band,
+its empty state and an aisle with no picture carry the carrot too. The
+website has no grocery button. Android's basket stays for a wishlist's
+missing photo.
+
 ### 339 — A preview of adding a payment method (web, iPhone, Android)
 
 On the owner's word: "add a mockup design for adding your payment method.
