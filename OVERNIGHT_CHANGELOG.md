@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 349 — The card's boxes write the number in its groups as it is typed
+
+The iPhone build after #348 (run 49664520875) found the card number box and
+typed into it, and read back "4242424242424242": SwiftUI's `TextField` keeps
+what the keyboard typed while it has focus, whatever its binding returns, so
+the groups were never shown (and the expiry never got its slash, nor was the
+security code held to its length on screen). The three boxes are a UIKit
+field now (`FormattedTextField`), whose delegate writes the formatted text and
+places the caret itself (`FormattedEdit`, tested in `FormattedEditTests`:
+typing at the end, Arabic digits, pasting, a backspace over a space or the
+slash, a digit typed in the middle). The third test's "Multiple matching
+elements" was the problem line: `FieldProblem`'s icon and sentence were two
+elements, the icon read as "Error"; it is one element, the sentence. The Face
+ID lock switch's test passed on this run.
+
 ### 348 — The iPhone build's four failed tests: the card form's name, and the lock switch's press
 
 The build carrying the NetLet AI assistant and the card and PayPal sheet

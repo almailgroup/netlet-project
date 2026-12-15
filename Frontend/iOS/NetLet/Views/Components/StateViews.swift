@@ -120,6 +120,12 @@ struct FieldProblem: View {
                 .font(.footnote)
                 .foregroundStyle(Brand.danger)
                 .labelStyle(.titleAndIcon)
+                // One element, the sentence: the icon was an element of its own
+                // that VoiceOver read as "Error", and a name for tests on the
+                // line found both (iOS run 49664520875, "Multiple matching
+                // elements found" for the card number's problem).
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(l.t(key))
                 .accessibilityAddTraits(.isStaticText)
         }
     }
@@ -147,6 +153,10 @@ struct LabeledField: View {
     /// web's `maxLength`. A longer paste was refused whole as "not in the
     /// shape we expected", with no word on which box.
     var limit: Int?
+    /// What the box shows for what is typed, written as each key is typed — a
+    /// card's expiry with its slash. Drawn by UIKit's box when given, since
+    /// SwiftUI's keeps what the keyboard typed while it has focus.
+    var format: ((String) -> String)?
 
     @State private var revealed = false
     @Environment(LanguageSettings.self) private var l
@@ -172,6 +182,9 @@ struct LabeledField: View {
                 Group {
                     if secure && !revealed {
                         SecureField(placeholder, text: $text)
+                    } else if let format {
+                        FormattedTextField(placeholder: placeholder, text: $text, format: format,
+                                           keyboard: keyboard, content: content, leftToRight: leftToRight)
                     } else {
                         TextField(placeholder, text: NumberPad.typed(held, keyboard), axis: axis)
                             .lineLimit(axis == .vertical ? 4...10 : 1...1)

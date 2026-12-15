@@ -3320,7 +3320,19 @@ found no `add-payment-number` — its own record of the screen read
 that names itself is first made an element of its own
 (`.accessibilityElement(children: .contain)`), and
 `Frontend/iOS/scripts/swiftContainerIds.test.ts` fails on one that is not
-while anything inside it has a name (it found only this one). **Help and the
+while anything inside it has a name (it found only this one). **The card's
+number, expiry and security code are UIKit boxes** (`FormattedTextField`,
+`LabeledField`'s `format`): SwiftUI's `TextField` keeps what the keyboard typed
+for as long as it has focus, whatever its binding hands back, so the next run
+(49664520875) read "4242424242424242" from a box bound through
+`CardNumber.formatted` while the card's face drew the groups beside it. The
+UIKit box's delegate writes the text itself as each key is typed
+(`FormattedEdit`: the caret kept after the same digits, a backspace over a
+space or a slash taking the digit before it, `FormattedEditTests`). **A box
+that shows what is typed differently from how it was typed is one of these**,
+never a SwiftUI field with a transforming binding. And `FieldProblem` is one
+element, the sentence: its icon was an element of its own that VoiceOver read
+as "Error", and a name for tests on the line matched both. **Help and the
 affiliate programme are each on the page once, on the owner's word**: "Help
 from NetLet" left the rows, since the help centre's "Message NetLet" opens the
 same conversation and an answer from NetLet is a notice under the bell — on

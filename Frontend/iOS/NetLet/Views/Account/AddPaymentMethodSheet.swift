@@ -292,9 +292,11 @@ private struct CardPreview: View {
                 numberBox
                 LabeledField(label: l.t("payments.add.nameOnCard"), text: $name, placeholder: l.t("payments.add.nameHint"), content: .name, soft: true, limit: 60)
                 HStack(alignment: .top, spacing: 12) {
-                    LabeledField(label: l.t("payments.add.expiry"), text: expiryBinding, placeholder: l.t("payments.add.expiryHint"), problem: expiryProblem, keyboard: .numberPad, leftToRight: true, soft: true)
+                    LabeledField(label: l.t("payments.add.expiry"), text: expiryBinding, placeholder: l.t("payments.add.expiryHint"), problem: expiryProblem, keyboard: .numberPad, leftToRight: true, soft: true,
+                                 format: CardNumber.formatExpiry)
                         .accessibilityIdentifier("add-payment-expiry")
-                    LabeledField(label: l.t("payments.add.cvv"), text: cvcBinding, placeholder: brand == .amex ? "1234" : "123", hint: l.t(brand == .amex ? "payments.add.cvvHintAmex" : "payments.add.cvvHint"), keyboard: .numberPad, leftToRight: true, soft: true)
+                    LabeledField(label: l.t("payments.add.cvv"), text: cvcBinding, placeholder: brand == .amex ? "1234" : "123", hint: l.t(brand == .amex ? "payments.add.cvvHintAmex" : "payments.add.cvvHint"), keyboard: .numberPad, leftToRight: true, soft: true,
+                                 format: { [brand] in CardNumber.cvcDigits($0, brand) })
                         .accessibilityIdentifier("add-payment-cvv")
                 }
                 Toggle(isOn: $makeDefault) {
@@ -348,13 +350,15 @@ private struct CardPreview: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Brand.ink)
             HStack(spacing: 8) {
-                TextField(brand == .amex ? "3782 822463 10005" : "1234 5678 9012 3456", text: numberBinding)
-                    .keyboardType(.numberPad)
-                    .textContentType(.creditCardNumber)
-                    .autocorrectionDisabled()
-                    .font(.system(size: 17).monospacedDigit())
-                    .accessibilityLabel(l.t("payments.add.cardNumber"))
-                    .accessibilityIdentifier("add-payment-number")
+                // UIKit's box, which writes the groups itself as each digit
+                // is typed (`FormattedTextField` says why SwiftUI's does not).
+                FormattedTextField(placeholder: brand == .amex ? "3782 822463 10005" : "1234 5678 9012 3456",
+                                   text: numberBinding,
+                                   format: { CardNumber.formatted(CardNumber.digits($0)) },
+                                   content: .creditCardNumber,
+                                   font: .monospacedDigitSystemFont(ofSize: 17, weight: .regular),
+                                   label: l.t("payments.add.cardNumber"),
+                                   identifier: "add-payment-number")
                 ZStack {
                     if let brand {
                         NetworkBadge(network: PaymentNetwork(brand), spoken: l.t("payments.brand.\(brand.rawValue)"))
