@@ -67,6 +67,37 @@ object ChatText {
         }
     }
 
+    /**
+     * The part of the shopper's day (`partOfDay`): morning from five to noon,
+     * afternoon to five, evening otherwise — night included.
+     */
+    fun partOfDay(hour: Int): String = when (hour) {
+        in 5..11 -> "morning"
+        in 12..16 -> "afternoon"
+        else -> "evening"
+    }
+
+    /**
+     * The name the welcome greets by (`greetingName`): the first word of the
+     * account's name, and none for one too long or carrying contact details —
+     * an address typed as a name, say.
+     */
+    fun greetingName(name: String?): String? {
+        val first = name?.trim()?.split(Regex("\\s+"))?.firstOrNull().orEmpty()
+        return first.takeIf { it.isNotEmpty() && it.length <= 40 && ContactFilter.findings(it).isEmpty() }
+    }
+
+    /**
+     * The words of an answer as they are read aloud (`spokenAnswer`): its
+     * text alone, never the markers, each list item a line without its bullet.
+     */
+    fun spokenAnswer(answer: String): String =
+        pieces(answer).filterIsInstance<ChatPiece.Text>().joinToString("\n") { it.text }
+            .split("\n")
+            .map { it.replace(Regex("^\\s*[-•*]\\s+"), "").trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n")
+
     data class Turn(val fromShopper: Boolean, val text: String, val state: String = "done")
 
     /**

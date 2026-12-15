@@ -4717,6 +4717,64 @@ class ShopScreensTest {
 
     @Test fun assistantAnswersAr() = assistantAnswers(Language.AR)
 
+    /**
+     * The welcome greets the shopper by the part of their day and offers four
+     * cards; an answer has its actions, Try another answer asks again in place,
+     * and the last question can be put back in the box, changed and asked
+     * again in place of the old one and what followed.
+     */
+    private fun assistantGreetsAndEdits(language: Language) {
+        val app = model(language, variant = "assistant")
+        val gateway = StandInGateway(streamedReply)
+        app.chatLines = gateway
+        openAssistant(app, "home")
+        val part = com.netlet.marketplace.model.ChatText.partOfDay(java.time.LocalTime.now().hour)
+        val greetingKey = when (part) { "morning" -> "shopChat.goodMorningPlain"; "afternoon" -> "shopChat.goodAfternoonPlain"; else -> "shopChat.goodEveningPlain" }
+        compose.onAllNodesWithText(app.t(greetingKey))[0].assertExists()
+        for (key in listOf("shopChat.askFind", "shopChat.askDelivery", "shopChat.askReturns", "shopChat.askPay")) {
+            compose.onAllNodesWithText(app.t(key))[0].assertExists()
+        }
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/260-assistant-welcome-${language.code}.png")
+        compose.onAllNodesWithText(app.t("shopChat.askFind"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("Which one is waterproof?"), timeoutMillis = 20_000)
+        // The answer's actions, each named; no voice on the JVM, so no read aloud.
+        for (key in listOf("shopChat.share", "shopChat.copy", "shopChat.regenerate")) {
+            compose.waitUntilAtLeastOneExists(hasContentDescription(app.t(key)), timeoutMillis = 20_000)
+        }
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/261-assistant-actions-${language.code}.png")
+        compose.onAllNodesWithContentDescription(app.t("shopChat.regenerate"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { gateway.asked.size == 2 }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("shopChat.regenerate")), timeoutMillis = 20_000)
+        // Asked again in place: still one question.
+        assertEquals(1, compose.onAllNodesWithContentDescription(app.t("shopChat.you"), substring = true).fetchSemanticsNodes().size)
+        compose.onAllNodesWithText(app.t("shopChat.edit"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("shopChat.editing")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/262-assistant-editing-${language.code}.png")
+        // Cancel puts it away, and asks nothing.
+        compose.onAllNodesWithText(app.t("common.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("shopChat.editing")).fetchSemanticsNodes().isEmpty() }
+        assertEquals(2, gateway.asked.size)
+        // Edited and sent: the new question stands in for the old.
+        compose.onAllNodesWithText(app.t("shopChat.edit"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("shopChat.editing")), timeoutMillis = 20_000)
+        compose.onAllNodesWithContentDescription(app.t("shopChat.inputLabel"))[0].performTextReplacement("Show me lamps")
+        compose.onAllNodesWithContentDescription(app.t("shopChat.send"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { gateway.asked.size == 3 }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("shopChat.regenerate")), timeoutMillis = 20_000)
+        val asked = gateway.asked.last()
+        assertTrue(asked, asked.contains("Show me lamps") && !asked.contains(app.t("shopChat.askFind")))
+        val questions = compose.onAllNodesWithContentDescription(app.t("shopChat.you"), substring = true).fetchSemanticsNodes()
+        assertEquals(1, questions.size)
+        assertEquals(0, compose.onAllNodesWithText(app.t("shopChat.editing")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun assistantGreetsAndEditsEn() = assistantGreetsAndEdits(Language.EN)
+
+    @Test fun assistantGreetsAndEditsAr() = assistantGreetsAndEdits(Language.AR)
+
     /** With no gateway the question is never lost in silence: what went wrong, and Try again. */
     @Test fun assistantWithoutAGatewaySaysSoEn() {
         val app = model(Language.EN)

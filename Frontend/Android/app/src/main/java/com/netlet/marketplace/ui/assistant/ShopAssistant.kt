@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -40,6 +42,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +61,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -71,6 +77,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.netlet.marketplace.app.AnswerReader
+import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.ChatModel
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.model.ChatPiece
@@ -79,7 +87,20 @@ import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.GatewayRefusal
 import com.netlet.marketplace.ui.LocalGo
+import com.netlet.marketplace.ui.components.BulbGlyph
+import com.netlet.marketplace.ui.components.CardGlyph
+import com.netlet.marketplace.ui.components.CopyGlyph
+import com.netlet.marketplace.ui.components.PencilGlyph
+import com.netlet.marketplace.ui.components.RefreshGlyph
 import com.netlet.marketplace.ui.components.RemotePhoto
+import com.netlet.marketplace.ui.components.ScaleGlyph
+import com.netlet.marketplace.ui.components.SearchGlyph
+import com.netlet.marketplace.ui.components.ShareGlyph
+import com.netlet.marketplace.ui.components.SparkleGlyph
+import com.netlet.marketplace.ui.components.SpeakerGlyph
+import com.netlet.marketplace.ui.components.TickGlyph
+import com.netlet.marketplace.ui.components.TruckGlyph
+import com.netlet.marketplace.ui.components.UndoGlyph
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.delay
@@ -157,21 +178,41 @@ fun ShopChatSheet() {
     if (!app.chatOpen) return
     val chat = app.shopChat
     var draft by rememberSaveable { mutableStateOf("") }
+    /* The shopper's question being edited: sending replaces it and what follows. */
+    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val list = rememberLazyListState()
+    val reader = AnswerReader.of(LocalContext.current)
+    val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) { app.chatUnread = false }
+    DisposableEffect(Unit) { onDispose { reader.stop() } }
     // The log follows the newest words.
     val last = chat.messages.lastOrNull()
     LaunchedEffect(chat.messages.size, last?.text?.length) {
         val end = list.layoutInfo.totalItemsCount - 1
         if (end >= 0) list.scrollToItem(end)
     }
+    // An answer that comes whole is felt, as on the iPhone.
+    LaunchedEffect(last?.id, last?.state) {
+        if (last != null && !last.fromShopper && last.state == "done" && last.text.isNotEmpty()) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    // The question being edited went with the conversation it was in.
+    LaunchedEffect(chat.messages.map { it.id }) {
+        if (editing != null && chat.messages.none { it.id == editing }) editing = null
+    }
     fun send(text: String) {
         if (chat.busy) return
-        if (chat.send(text)) draft = ""
+        val target = editing
+        val sent = if (target != null) chat.resend(target, text) else chat.send(text)
+        if (sent) {
+            draft = ""
+            editing = null
+            reader.stop()
+        }
     }
-    val starters = (if (chat.product != null) listOf("shopChat.askProduct", "shopChat.askUse", "shopChat.askCompare", "shopChat.askDelivery")
-    else listOf("shopChat.askFind", "shopChat.askDelivery", "shopChat.askReturns", "shopChat.askPay")).map { app.t(it) }
+    val starterKeys = if (chat.product != null) listOf("shopChat.askProduct", "shopChat.askUse", "shopChat.askCompare", "shopChat.askDelivery")
+    else listOf("shopChat.askFind", "shopChat.askDelivery", "shopChat.askReturns", "shopChat.askPay")
+    val starters = starterKeys.map { app.t(it) }
     ModalBottomSheet(onDismissRequest = { app.chatOpen = false }, sheetState = sheet, containerColor = Brand.ground) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +222,7 @@ fun ShopChatSheet() {
                     Text(app.t("shopChat.note"), style = inter(12.sp, 400, Brand.body))
                 }
                 if (chat.messages.isNotEmpty()) {
-                    HeaderButton(app.t("shopChat.newChat")) { chat.reset(); draft = "" }
+                    HeaderButton(app.t("shopChat.newChat")) { reader.stop(); chat.reset(); draft = ""; editing = null }
                 }
                 HeaderButton(app.t("common.close"), app.t("shopChat.close")) { app.chatOpen = false }
             }
@@ -205,24 +246,99 @@ fun ShopChatSheet() {
                 }
                 if (chat.messages.isEmpty()) {
                     item(key = "welcome") {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            AssistantMark(56.dp)
-                            Text(app.t("shopChat.welcome"), style = inter(18.sp, 700, Brand.navy))
-                            Text(app.t("shopChat.greeting"), style = inter(14.sp, 400, Brand.body), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AssistantMark(58.dp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                greeting(app, app.session.user?.name),
+                                style = inter(21.sp, 700, Brand.navy), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(app.t("shopChat.welcome"), style = inter(16.sp, 600, Brand.navy))
+                            Text(app.t("shopChat.greeting"), style = inter(13.sp, 400, Brand.body), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
                 }
-                items(chat.messages, key = { it.id }) { message -> MessageRow(chat, message) }
+                items(chat.messages, key = { it.id }) { message ->
+                    MessageRow(
+                        chat, message, editing = editing,
+                        onEdit = { editing = message.id; draft = message.text },
+                    )
+                }
             }
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!chat.busy) {
-                    val (questions, followUps) = chat.offer(starters)
-                    SuggestionsRow(questions, app.t(if (followUps) "shopChat.followUps" else "shopChat.suggestions")) { send(it) }
+                    if (chat.messages.isEmpty()) {
+                        StarterCards(starterKeys.zip(starters), app.t("shopChat.suggestions")) { send(it) }
+                    } else {
+                        val (questions, followUps) = chat.offer(starters)
+                        SuggestionsRow(questions, app.t(if (followUps) "shopChat.followUps" else "shopChat.suggestions")) { send(it) }
+                    }
+                }
+                if (editing != null) {
+                    Row(
+                        Modifier.fillMaxWidth().background(Brand.surface, RoundedCornerShape(14.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(14.dp))
+                            .padding(start = 12.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PencilGlyph(14.dp, Brand.navy)
+                        Text(app.t("shopChat.editing"), style = inter(13.sp, 600, Brand.navy), modifier = Modifier.weight(1f))
+                        Text(
+                            app.t("common.cancel"), style = inter(13.sp, 700, Brand.navy),
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { editing = null; draft = "" }
+                                .semantics { role = Role.Button }.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 12.dp),
+                        )
+                    }
                 }
                 Composer(chat, draft, app.t("shopChat.placeholder"), app.t("shopChat.inputLabel"), { draft = it; if (chat.error != null && chat.failed == null) chat.dismissError() }) { send(draft) }
             }
         }
     }
+}
+
+/**
+ * "Good evening, Noura" by the shopper's own clock and first name, or the
+ * plain greeting with none (`partOfDay`, `greetingName`).
+ */
+internal fun greeting(app: AppModel, name: String?): String {
+    val part = ChatText.partOfDay(java.time.LocalTime.now().hour)
+    val first = ChatText.greetingName(name)
+    val key = when (part) { "morning" -> "shopChat.goodMorning"; "afternoon" -> "shopChat.goodAfternoon"; else -> "shopChat.goodEvening" }
+    return if (first != null) app.t(key, "name" to "\u2068$first\u2069") else app.t(key + "Plain")
+}
+
+/** The welcome's four questions to start from, two by two, each with its picture. */
+@Composable
+internal fun StarterCards(cards: List<Pair<String, String>>, label: String, onAsk: (String) -> Unit) {
+    Column(Modifier.semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in cards.chunked(2)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((key, text) in row) {
+                    Row(
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 58.dp).clip(RoundedCornerShape(18.dp))
+                            .background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp))
+                            .clickable { onAsk(text) }.semantics(mergeDescendants = true) { role = Role.Button }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(Modifier.size(32.dp).background(Brand.tint, CircleShape), contentAlignment = Alignment.Center) { StarterGlyph(key) }
+                        Text(text, style = inter(13.sp, 600, Brand.navy))
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StarterGlyph(key: String) = when (key) {
+    "shopChat.askProduct" -> SparkleGlyph(16.dp, Brand.navy)
+    "shopChat.askUse" -> BulbGlyph(16.dp)
+    "shopChat.askCompare" -> ScaleGlyph(16.dp)
+    "shopChat.askDelivery" -> TruckGlyph(16.dp, Brand.navy)
+    "shopChat.askReturns" -> UndoGlyph(16.dp)
+    "shopChat.askPay" -> CardGlyph(16.dp)
+    else -> SearchGlyph(16.dp)
 }
 
 /** The questions to ask, one row above the box (`ChatSuggestions`). */
@@ -304,16 +420,31 @@ internal fun Composer(chat: ChatModel, draft: String, placeholder: String, label
 }
 
 @Composable
-private fun MessageRow(chat: ChatModel, message: ChatModel.Message) {
+private fun MessageRow(chat: ChatModel, message: ChatModel.Message, editing: Int?, onEdit: () -> Unit) {
     val app = LocalApp.current
     if (message.fromShopper) {
-        Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(1f).widthIn(min = 40.dp))
-            Text(
-                message.text, style = inter(15.sp, 400, Color.White),
-                modifier = Modifier.background(Brand.navyFill, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
-                    .semantics { contentDescription = app.t("shopChat.you") + " " + message.text },
-            )
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(1f).widthIn(min = 40.dp))
+                Text(
+                    message.text, style = inter(15.sp, 400, Color.White),
+                    modifier = Modifier.background(Brand.navyFill, RoundedCornerShape(20.dp))
+                        .then(if (editing == message.id) Modifier.border(2.dp, Brand.orange, RoundedCornerShape(20.dp)) else Modifier)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .semantics { contentDescription = app.t("shopChat.you") + " " + message.text },
+                )
+            }
+            // The last question can be put back in the box and asked again, changed.
+            if (message.id == chat.messages.lastOrNull { it.fromShopper }?.id && !chat.busy && editing == null) {
+                Row(
+                    Modifier.clip(CircleShape).background(Brand.surface).border(1.dp, Brand.cardLine, CircleShape).clickable(onClick = onEdit)
+                        .semantics(mergeDescendants = true) { role = Role.Button }.heightIn(min = 36.dp).padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    PencilGlyph(13.dp, Brand.navy)
+                    Text(app.t("shopChat.edit"), style = inter(12.sp, 600, Brand.navy))
+                }
+            }
         }
         return
     }
@@ -326,8 +457,14 @@ private fun MessageRow(chat: ChatModel, message: ChatModel.Message) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when {
-                message.text.isNotEmpty() -> ChatAnswer(message)
-                message.state == "streaming" -> TypingDots()
+                message.text.isNotEmpty() -> ChatAnswer(
+                    message,
+                    onRegenerate = if (message.id == chat.messages.lastOrNull()?.id && !chat.busy && message.state == "done") ({ chat.retry() }) else null,
+                )
+                message.state == "streaming" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TypingDots()
+                    Text(app.t("shopChat.thinking"), style = inter(13.sp, 600, Brand.body))
+                }
             }
             if (failed) {
                 Text(app.t(GatewayRefusal.keyFor(chat.error ?: "model_unavailable")), style = inter(13.sp, 500, Brand.danger))
@@ -355,9 +492,11 @@ internal fun TypingDots() {
 
 /** An answer: its words, its shelves once it is whole, and that it came from a model, with Copy. */
 @Composable
-internal fun ChatAnswer(message: ChatModel.Message, note: String = "shopChat.generated") {
+internal fun ChatAnswer(message: ChatModel.Message, note: String = "shopChat.generated", onRegenerate: (() -> Unit)? = null) {
     val app = LocalApp.current
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val reader = AnswerReader.of(context)
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     val streaming = message.state == "streaming"
@@ -389,16 +528,40 @@ internal fun ChatAnswer(message: ChatModel.Message, note: String = "shopChat.gen
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(app.t(note), style = inter(12.sp, 400, Brand.muted), modifier = Modifier.weight(1f))
             if (words.isNotEmpty()) {
-                Text(
-                    app.t(if (copied) "shopChat.copied" else "shopChat.copy"), style = inter(12.sp, 600, Brand.navy),
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
-                        clipboard.setText(AnnotatedString(words))
-                        copied = true
-                        scope.launch { delay(1600); copied = false }
-                    }.semantics { role = Role.Button }.heightIn(min = 36.dp).padding(horizontal = 8.dp, vertical = 10.dp),
-                )
+                // Read aloud only with a voice on the phone for the page's language.
+                if (reader.available(app.language)) {
+                    val reading = reader.speaking == message.id
+                    AnswerAction(app.t(if (reading) "shopChat.stopReading" else "shopChat.readAloud"), filled = reading, onClick = {
+                        reader.toggle(message.id, ChatText.spokenAnswer(message.text), app.language)
+                    }) {
+                        if (reading) Box(Modifier.size(10.dp).background(Color.White, RoundedCornerShape(2.dp))) else SpeakerGlyph(16.dp)
+                    }
+                }
+                AnswerAction(app.t("shopChat.share"), onClick = {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, words) }
+                    runCatching { context.startActivity(android.content.Intent.createChooser(send, app.t("shopChat.share")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) { ShareGlyph(16.dp) }
+                AnswerAction(app.t(if (copied) "shopChat.copied" else "shopChat.copy"), onClick = {
+                    clipboard.setText(AnnotatedString(words))
+                    copied = true
+                    scope.launch { delay(1600); copied = false }
+                }) { if (copied) TickGlyph(16.dp, Brand.navy) else CopyGlyph(16.dp) }
+                if (onRegenerate != null) {
+                    AnswerAction(app.t("shopChat.regenerate"), onClick = { reader.stop(); onRegenerate() }) { RefreshGlyph(16.dp) }
+                }
             }
         }
+    }
+}
+
+/** An answer's small round action, named for TalkBack. */
+@Composable
+private fun AnswerAction(name: String, filled: Boolean = false, onClick: () -> Unit, glyph: @Composable () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick).semantics { role = Role.Button; contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(30.dp).background(if (filled) Brand.navyFill else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) { glyph() }
     }
 }
 

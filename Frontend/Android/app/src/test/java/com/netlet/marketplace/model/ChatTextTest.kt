@@ -97,4 +97,27 @@ class ChatTextTest {
             assertFalse(state, ChatText.nextQuestions(turns, starters).second)
         }
     }
+
+    // The welcome and reading aloud, on chatText.test.ts's own cases.
+    @Test fun thePartOfTheDayIsTheShoppersOwnClock() {
+        val hours = listOf(0, 4, 5, 11, 12, 16, 17, 23)
+        assertEquals(
+            listOf("evening", "evening", "morning", "morning", "afternoon", "afternoon", "evening", "evening"),
+            hours.map { ChatText.partOfDay(it) },
+        )
+    }
+
+    @Test fun theWelcomeGreetsByTheFirstNameOrNoName() {
+        assertEquals("Noura", ChatText.greetingName("Noura Al-Sabah"))
+        assertEquals("نورة", ChatText.greetingName("  نورة الصباح "))
+        for (name in listOf(null, "   ", "noura@example.com", "x".repeat(41))) assertEquals(name, null, ChatText.greetingName(name))
+    }
+
+    @Test fun anAnswerIsReadWithoutItsMarkersOrBullets() {
+        assertEquals(
+            "Two good options:\nWireless earbuds\nA speaker",
+            ChatText.spokenAnswer("Two good options:\n- Wireless earbuds\n- A speaker\n\n[[search: wireless earbuds]]\n[[ask: Are they waterproof?]]"),
+        )
+        assertEquals("", ChatText.spokenAnswer("[[search: lamps]]"))
+    }
 }

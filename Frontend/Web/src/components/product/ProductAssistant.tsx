@@ -122,7 +122,11 @@ export function ProductAssistant({ product, className = "" }: {
               <span dir="auto" className="block">{message.text}</span>
             </p>
           ) : message.text ? (
-            <ChatAnswer key={message.id} message={message} />
+            <ChatAnswer
+              key={message.id}
+              message={message}
+              onRegenerate={!busy && message.state === "done" && message === chat.messages[chat.messages.length - 1] ? chat.retry : undefined}
+            />
           ) : message.state === "streaming" ? (
             <p key={message.id} className="flex items-center gap-2 text-[13px] ink-muted">
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden />

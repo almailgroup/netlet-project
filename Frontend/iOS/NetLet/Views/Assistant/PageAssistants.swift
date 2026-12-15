@@ -31,7 +31,11 @@ struct ProductAssistantPanel: View {
                                 .foregroundStyle(Brand.navy)
                                 .accessibilityLabel(l.t("shopChat.you") + " " + message.text)
                         } else if !message.text.isEmpty {
-                            ChatAnswerView(message: message, note: "assistant.generated")
+                            ChatAnswerView(
+                                message: message,
+                                note: "assistant.generated",
+                                onRegenerate: message.id == chat.last?.id && !chat.busy && message.state == "done" ? { chat.retry() } : nil
+                            )
                                 .padding(12)
                                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.tint.opacity(0.5)))
                         } else if message.state == "streaming" {
@@ -93,7 +97,11 @@ struct HelpAskBox: View {
                     }
                     if let answer = chat.messages.last(where: { !$0.fromShopper }) {
                         if !answer.text.isEmpty {
-                            ChatAnswerView(message: answer, note: "help.askAnswerNote")
+                            ChatAnswerView(
+                                message: answer,
+                                note: "help.askAnswerNote",
+                                onRegenerate: !chat.busy && answer.state == "done" ? { chat.retry() } : nil
+                            )
                                 .padding(12)
                                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.tint.opacity(0.5)))
                         } else if answer.state == "streaming" {

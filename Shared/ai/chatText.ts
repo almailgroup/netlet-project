@@ -94,3 +94,39 @@ export function nextQuestions(turns: readonly ChatTurn[], starters: readonly str
   if (offered.length) return { questions: offered, followUps: true };
   return { questions: starters.filter(fresh).slice(0, MAX_ASKS), followUps: false };
 }
+
+/**
+ * The part of the day a chat's greeting names, by the shopper's own clock:
+ * morning from five, afternoon from noon, evening from five in the afternoon
+ * until the next morning. The same hours in every app.
+ */
+export function partOfDay(hour: number): "morning" | "afternoon" | "evening" {
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 17) return "afternoon";
+  return "evening";
+}
+
+/**
+ * The name a chat greets the shopper by: the first word of the name on their
+ * account, or nothing. Drawn on their own screen and never sent anywhere —
+ * the model is not told who is asking.
+ */
+export function greetingName(name: string | null | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0] ?? "";
+  return first && first.length <= 40 && contactFindings(first).length === 0 ? first : null;
+}
+
+/**
+ * An answer's words as they are read aloud or shared: the text alone, never a
+ * search or a question marker, each list line read as its words without its
+ * dash, and nothing while there is nothing to say.
+ */
+export function spokenAnswer(answer: string): string {
+  return chatPieces(answer)
+    .flatMap(piece => (piece.kind === "text" ? [piece.text] : []))
+    .join("\n")
+    .split("\n")
+    .map(line => line.replace(/^\s*[-•*]\s+/, "").trim())
+    .filter(Boolean)
+    .join("\n");
+}

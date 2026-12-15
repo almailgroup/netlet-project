@@ -184,14 +184,24 @@ export function useAIChat(options: {
   const send = useCallback((text: string) => ask(text, messages), [ask, messages]);
 
   /**
-   * Ask the last question again, after an answer that did not come — in its
-   * place, so the conversation does not carry the failure twice.
+   * Ask the last question again, in its place, so the conversation does not
+   * carry it twice: after an answer that did not come, or for another answer
+   * to it ("Try another answer").
    */
   const retry = useCallback(() => {
     const at = messages.map(message => message.role).lastIndexOf("user");
     if (at < 0 || status !== "idle") return;
     void ask(messages[at].text, messages.slice(0, at));
   }, [ask, messages, status]);
+
+  /**
+   * Ask `text` in place of the shopper's question `id` — an edited question —
+   * so it and everything after it give way to the new one.
+   */
+  const resend = useCallback((id: number, text: string) => {
+    const at = messages.findIndex(message => message.id === id && message.role === "user");
+    return ask(text, at < 0 ? messages : messages.slice(0, at));
+  }, [ask, messages]);
 
   /** Stop the answer being written; what has arrived stays. */
   const stop = useCallback(() => controller.current?.abort(), []);
@@ -209,6 +219,7 @@ export function useAIChat(options: {
     status,
     error,
     send,
+    resend,
     retry,
     stop,
     reset,

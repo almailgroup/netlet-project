@@ -71,7 +71,12 @@ fun ProductAssistantPanel(product: Product) {
                 message.text.isNotEmpty() -> Column(
                     Modifier.fillMaxWidth().background(Brand.tint, RoundedCornerShape(14.dp)).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) { ChatAnswer(message, note = "assistant.generated") }
+                ) {
+                    ChatAnswer(
+                        message, note = "assistant.generated",
+                        onRegenerate = if (message.id == chat.messages.lastOrNull()?.id && !chat.busy && message.state == "done") ({ chat.retry() }) else null,
+                    )
+                }
                 message.state == "streaming" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TypingDots()
                     Text(app.t("assistant.thinking"), style = inter(13.sp, 400, Brand.muted))
@@ -118,7 +123,12 @@ fun HelpAskBox() {
                 answer.text.isNotEmpty() -> Column(
                     Modifier.fillMaxWidth().background(Brand.tint, RoundedCornerShape(14.dp)).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) { ChatAnswer(answer, note = "help.askAnswerNote") }
+                ) {
+                    ChatAnswer(
+                        answer, note = "help.askAnswerNote",
+                        onRegenerate = if (!chat.busy && answer.state == "done") ({ chat.retry() }) else null,
+                    )
+                }
                 answer.state == "streaming" -> TypingDots()
                 answer.state == "failed" -> FailedLine(chat)
             }

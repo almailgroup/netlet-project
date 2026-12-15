@@ -17,14 +17,21 @@ struct AssistantMark: View {
 
 /// One answer, the web's `ChatAnswer`: its words as paragraphs and lists,
 /// the searches it suggests as NetLet's own shelves, a line saying it came
-/// from a model, and Copy.
+/// from a model, and its actions — Read aloud (`AnswerReader`, the phone's
+/// own voice), Share (the share sheet), Copy, and on the latest answer of a
+/// chat that can ask again, Try another answer (`onRegenerate`).
 struct ChatAnswerView: View {
     let message: ChatModel.Message
     var note = "shopChat.generated"
     /// Following anything out of an answer; the shop chat puts itself away.
     var onNavigate: (() -> Void)?
+    /// Ask the same question again for another answer; given for the latest answer alone.
+    var onRegenerate: (() -> Void)?
     @State private var copied = false
     @Environment(LanguageSettings.self) private var l
+    /// Computed rather than stored: Swift 5 mode reads a stored property's
+    /// initial value off the main actor this reader belongs to.
+    private var reader: AnswerReader { .shared }
 
     var body: some View {
         let streaming = message.state == "streaming"
@@ -74,6 +81,30 @@ struct ChatAnswerView: View {
                     Text(l.t(note)).font(.inter(12)).foregroundStyle(Brand.muted)
                     Spacer()
                     if !words.isEmpty {
+                        let reading = reader.speaking == message.id
+                        Button {
+                            reader.toggle(message.id, text: ChatText.spokenAnswer(message.text), language: l.current)
+                        } label: {
+                            Image(systemName: reading ? "stop.fill" : "speaker.wave.2")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(reading ? Color.white : Brand.navy)
+                                .frame(width: 30, height: 30)
+                                .background(Circle().fill(reading ? Brand.navyFill : Color.clear))
+                                .frame(width: 36, height: 36)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.tap)
+                        .accessibilityLabel(l.t(reading ? "shopChat.stopReading" : "shopChat.readAloud"))
+                        .accessibilityAddTraits(reading ? .isSelected : [])
+                        ShareLink(item: words) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Brand.navy)
+                                .frame(width: 36, height: 36)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.tap)
+                        .accessibilityLabel(l.t("shopChat.share"))
                         Button {
                             UIPasteboard.general.string = words
                             Haptics.succeeded()
@@ -92,6 +123,20 @@ struct ChatAnswerView: View {
                         }
                         .buttonStyle(.tap)
                         .accessibilityLabel(l.t(copied ? "shopChat.copied" : "shopChat.copy"))
+                        if let onRegenerate {
+                            Button {
+                                reader.stop()
+                                onRegenerate()
+                            } label: {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Brand.navy)
+                                    .frame(width: 36, height: 36)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.tap)
+                            .accessibilityLabel(l.t("shopChat.regenerate"))
+                        }
                     }
                 }
             }
@@ -315,73 +360,78 @@ struct ChatComposer: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.updatesFrequently)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                TextField(dictation.listening ? l.t("search.voiceListening") : placeholder, text: $draft, axis: .vertical)
-                    .lineLimit(1...5)
-                    .font(.inter(16))
-                    .focused(focused)
-                    .submitLabel(.send)
-                    .onSubmit { send(draft) }
-                    .onChange(of: draft) {
-                        if chat.error != nil && chat.failed == nil { chat.dismissError() }
-                    }
-                    .padding(.vertical, 10)
-                    .accessibilityLabel(label)
-                if draft.count >= rules.maxChatText - 200 {
-                    Text("\(draft.count)/\(rules.maxChatText)").font(.inter(11)).foregroundStyle(Brand.muted).environment(\.layoutDirection, .leftToRight)
-                        .padding(.bottom, 12)
-                }
-                if app.features.isOn("voiceSearch") && Dictation.isAvailable && !chat.busy {
-                    Button {
-                        if dictation.listening {
-                            dictation.stop()
-                        } else {
-                            let before = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-                            dictation.start(language: l.current) { heard in draft = before.isEmpty ? heard : before + " " + heard }
+            // The box as a capsule of bright glass and the send disc of navy
+            // glass beside it, drawn together (`GlassGroup`) — never one glass
+            // inside the other, which the system draws as glass on glass.
+            GlassGroup {
+                HStack(alignment: .bottom, spacing: 8) {
+                    HStack(alignment: .bottom, spacing: 6) {
+                        TextField(dictation.listening ? l.t("search.voiceListening") : placeholder, text: $draft, axis: .vertical)
+                            .lineLimit(1...5)
+                            .font(.inter(16))
+                            .focused(focused)
+                            .submitLabel(.send)
+                            .onSubmit { send(draft) }
+                            .onChange(of: draft) {
+                                if chat.error != nil && chat.failed == nil { chat.dismissError() }
+                            }
+                            .padding(.vertical, 10)
+                            .accessibilityLabel(label)
+                        if draft.count >= rules.maxChatText - 200 {
+                            Text("\(draft.count)/\(rules.maxChatText)").font(.inter(11)).foregroundStyle(Brand.muted).environment(\.layoutDirection, .leftToRight)
+                                .padding(.bottom, 12)
                         }
-                    } label: {
-                        Image(systemName: dictation.listening ? "mic.fill" : "mic")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(dictation.listening ? Color.white : Brand.navy)
-                            .frame(width: 40, height: 40)
-                            .background(Circle().fill(dictation.listening ? Brand.navyFill : Color.clear))
+                        if app.features.isOn("voiceSearch") && Dictation.isAvailable && !chat.busy {
+                            Button {
+                                if dictation.listening {
+                                    dictation.stop()
+                                } else {
+                                    let before = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    dictation.start(language: l.current) { heard in draft = before.isEmpty ? heard : before + " " + heard }
+                                }
+                            } label: {
+                                Image(systemName: dictation.listening ? "mic.fill" : "mic")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundStyle(dictation.listening ? Color.white : Brand.navy)
+                                    .frame(width: 36, height: 36)
+                                    .background(Circle().fill(dictation.listening ? Brand.navyFill : Color.clear))
+                            }
+                            .buttonStyle(.tap)
+                            .accessibilityLabel(l.t(dictation.listening ? "shopChat.stopListening" : "shopChat.speak"))
+                            .padding(.bottom, 4)
+                        }
                     }
-                    .buttonStyle(.tap)
-                    .accessibilityLabel(l.t(dictation.listening ? "shopChat.stopListening" : "shopChat.speak"))
-                    .padding(.bottom, 2)
-                }
-                if chat.busy {
-                    Button(action: chat.stop) {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 40, height: 40)
-                            .liquidGlass(.navy, in: Circle())
+                    .padding(.leading, 16)
+                    .padding(.trailing, 6)
+                    .frame(minHeight: 46)
+                    .liquidGlass(.bright, in: RoundedRectangle(cornerRadius: 23, style: .continuous), interactive: false)
+                    if chat.busy {
+                        Button(action: chat.stop) {
+                            Image(systemName: "stop.fill")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 46, height: 46)
+                                .liquidGlass(.navy, in: Circle())
+                        }
+                        .buttonStyle(.tap)
+                        .accessibilityLabel(l.t("assistant.stop"))
+                    } else {
+                        Button {
+                            send(draft)
+                        } label: {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 46, height: 46)
+                                .liquidGlass(.navy, in: Circle(), enabled: problem == nil)
+                                .flipsForRightToLeftLayoutDirection(true)
+                        }
+                        .buttonStyle(.action)
+                        .disabled(problem != nil)
+                        .accessibilityLabel(l.t("shopChat.send"))
                     }
-                    .buttonStyle(.tap)
-                    .accessibilityLabel(l.t("assistant.stop"))
-                    .padding(.bottom, 2)
-                } else {
-                    Button {
-                        send(draft)
-                    } label: {
-                        Image(systemName: "paperplane.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 40, height: 40)
-                            .liquidGlass(.navy, in: Circle(), enabled: problem == nil)
-                            .flipsForRightToLeftLayoutDirection(true)
-                    }
-                    .buttonStyle(.action)
-                    .disabled(problem != nil)
-                    .accessibilityLabel(l.t("shopChat.send"))
-                    .padding(.bottom, 2)
                 }
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 4)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Brand.surface))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
         }
         .onDisappear { dictation.cancel() }
     }

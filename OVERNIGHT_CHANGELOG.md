@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 345 — NetLet AI: a greeting, answers you can act on, editing a question; Liquid Glass on the iPhone
+
+The owner asked to enhance the assistant's design and features on every
+platform, and for Liquid Glass on the iPhone. The welcome now greets by the
+shopper's time of day and first name ("Good evening, Noura") with four
+starter questions as cards with pictures. Each finished answer has Read
+aloud (only with a voice on the device itself, so nothing is sent away to
+be spoken), Share, Copy and, on the latest, Try another answer. The last
+question has "Edit question", which puts it back in the box; sending
+replaces it and what followed. "NetLet AI is thinking…" sits beside the
+dots, and the phones tap once when an answer is whole. On the iPhone the
+sheet, the bubbles, the answers, the box, the header's presses and the
+cards are Liquid Glass. Tests: the three rules on shared cases on all three
+platforms, a browser walk at 320, 390 and 1440 in both languages (axe
+clean), Android screen tests of the welcome, the actions and editing in
+both languages, and an iPhone UI test of the cards and editing.
+
 ### 344 — The old logo is gone everywhere (website, iPhone, Android)
 
 The owner asked for the old logo (the orange roof alone on navy) to go and

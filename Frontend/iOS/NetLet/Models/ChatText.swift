@@ -65,6 +65,39 @@ enum ChatText {
         }
     }
 
+    /// The part of the shopper's day (`partOfDay`): morning from five to
+    /// noon, afternoon to five, evening otherwise — night included.
+    static func partOfDay(hour: Int) -> String {
+        if hour >= 5 && hour < 12 { return "morning" }
+        if hour >= 12 && hour < 17 { return "afternoon" }
+        return "evening"
+    }
+
+    /// The name the welcome greets by (`greetingName`): the first word of the
+    /// account's name, and none for a word that is too long or carries
+    /// contact details — an address typed as a name, say.
+    static func greetingName(_ name: String?) -> String? {
+        guard let first = name?.split(whereSeparator: { $0.isWhitespace }).first.map(String.init),
+              (first as NSString).length <= 40,
+              ContactFilter.findings(first).isEmpty else { return nil }
+        return first
+    }
+
+    /// The words of an answer as they are read aloud (`spokenAnswer`): its
+    /// text alone, never the markers, each list item a line without its bullet.
+    static func spokenAnswer(_ answer: String) -> String {
+        pieces(answer)
+            .compactMap { piece -> String? in
+                if case .text(let words) = piece { return words }
+                return nil
+            }
+            .joined(separator: "\n")
+            .components(separatedBy: "\n")
+            .map { $0.replacingOccurrences(of: #"^\s*[-•*]\s+"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+    }
+
     struct Turn: Sendable {
         let fromShopper: Bool
         let text: String

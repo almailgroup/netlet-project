@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ASKS, MAX_SEARCHES, chatPieces, nextQuestions } from "./chatText.js";
+import { MAX_ASKS, MAX_SEARCHES, chatPieces, greetingName, nextQuestions, partOfDay, spokenAnswer } from "./chatText.js";
 
 describe("chatPieces", () => {
   it("turns search markers into buttons and keeps the words around them", () => {
@@ -100,5 +100,38 @@ describe("nextQuestions", () => {
       const turns = [asked("What is this?"), answer("A watch.\n[[ask: Is it waterproof?]]", state)];
       expect(nextQuestions(turns, starters).followUps).toBe(false);
     }
+  });
+});
+
+describe("partOfDay", () => {
+  it("is morning from five, afternoon from noon and evening from five in the afternoon", () => {
+    expect([0, 4, 5, 11, 12, 16, 17, 23].map(partOfDay)).toEqual([
+      "evening", "evening", "morning", "morning", "afternoon", "afternoon", "evening", "evening",
+    ]);
+  });
+});
+
+describe("greetingName", () => {
+  it("is the first word of the account's name", () => {
+    expect(greetingName("Noura Al-Sabah")).toBe("Noura");
+    expect(greetingName("  نورة الصباح ")).toBe("نورة");
+  });
+
+  it("is nothing for no name, a blank one or one that is contact details", () => {
+    expect(greetingName(null)).toBeNull();
+    expect(greetingName("   ")).toBeNull();
+    expect(greetingName("noura@example.com")).toBeNull();
+    expect(greetingName("x".repeat(41))).toBeNull();
+  });
+});
+
+describe("spokenAnswer", () => {
+  it("reads the words alone, without markers or list dashes", () => {
+    const answer = "Two good options:\n- Wireless earbuds\n- A speaker\n\n[[search: wireless earbuds]]\n[[ask: Are they waterproof?]]";
+    expect(spokenAnswer(answer)).toBe("Two good options:\nWireless earbuds\nA speaker");
+  });
+
+  it("is nothing when an answer is only markers", () => {
+    expect(spokenAnswer("[[search: lamps]]")).toBe("");
   });
 });

@@ -77,6 +77,15 @@ class ChatModel(
         ask(messages[at].text, messages.subList(0, at))
     }
 
+    /**
+     * Asks [text] in place of the shopper's question [id] — an edited question
+     * — so it and everything after it give way to the new one.
+     */
+    fun resend(id: Int, text: String): Boolean {
+        val at = messages.indexOfFirst { it.id == id && it.fromShopper }
+        return if (at < 0) send(text) else ask(text, messages.subList(0, at))
+    }
+
     fun stop() { running?.cancel() }
 
     fun reset() {

@@ -54,22 +54,25 @@
  * know it is there.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { ArrowDown, Maximize2, Mic, Minimize2, Package, RotateCcw, Send, Sparkles, Square, X } from "lucide-react";
+import { ArrowDown, CreditCard, LayoutGrid, Lightbulb, Maximize2, Mic, Minimize2, Package, Pencil, RotateCcw, Scale, Search, Send, Sparkles, Square, Truck, Undo2, X, type LucideIcon } from "lucide-react";
 import { ChatAnswer } from "@/components/assistant/ChatAnswer";
 import { ChatSuggestions } from "@/components/assistant/ChatSuggestions";
 import { Thumb } from "@/components/product/Thumb";
 import { chatDraftProblem, useAIChat } from "@/hooks/useAIChat";
+import { useAuth } from "@/hooks/useAuth";
 import { useDictation } from "@/hooks/useDictation";
 import { useFeature } from "@/hooks/useFeature";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useOverlay } from "@/hooks/useOverlay";
+import { stopReadingAloud } from "@/hooks/useReadAloud";
 import { useTranslation } from "@/hooks/useTranslation";
 import { gatewayErrorMessage } from "@/lib/aiGateway";
 import { readStored, writeStored } from "@/lib/browserStore";
+import { isolate } from "@/lib/isolate";
 import { canListen } from "@/lib/speech";
 import type { ProductBrief } from "@shared/commerce/assistant";
 import { departmentByName } from "@shared/commerce/departments";
-import { nextQuestions } from "@shared/ai/chatText";
+import { greetingName, nextQuestions, partOfDay } from "@shared/ai/chatText";
 import { MAX_CHAT_TEXT } from "@shared/ai/gateway";
 
 /** The tab's conversation, in `sessionStorage`. */
@@ -82,6 +85,20 @@ const SIZE_KEY = "netlet:shop-chat-size";
 const DRAG_CLOSE = 110;
 /** How long the sheet takes to go back down, matching `.chat-sheet`'s rise. */
 const LEAVE_MS = 220;
+
+/** Each starter's picture on the welcome's cards. */
+const STARTER_ICONS: Record<StarterKey, LucideIcon> = {
+  "shopChat.askProduct": Sparkles,
+  "shopChat.askUse": Lightbulb,
+  "shopChat.askCompare": Scale,
+  "shopChat.askDelivery": Truck,
+  "shopChat.askDepartment": LayoutGrid,
+  "shopChat.askFind": Search,
+  "shopChat.askReturns": Undo2,
+  "shopChat.askPay": CreditCard,
+};
+type StarterKey = "shopChat.askProduct" | "shopChat.askUse" | "shopChat.askCompare" | "shopChat.askDelivery"
+  | "shopChat.askDepartment" | "shopChat.askFind" | "shopChat.askReturns" | "shopChat.askPay";
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -111,6 +128,9 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
   const wide = useMediaQuery("(min-width: 1024px)");
   const chat = useAIChat({ product: product?.brief ?? null, persist: CHAT_KEY });
   const [draft, setDraft] = useState("");
+  /* The shopper's question being edited: sending replaces it and what follows. */
+  const [editing, setEditing] = useState<number | null>(null);
+  const { user } = useAuth();
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -152,6 +172,7 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
   const dismiss = (refocus: boolean) => {
     if (leaving) return;
     dictation.cancel();
+    stopReadingAloud();
     if (wide || reducedMotion()) { onClose(refocus); return; }
     setLeaving(true);
     window.setTimeout(() => { setLeaving(false); setPull(0); onClose(refocus); }, LEAVE_MS);
@@ -226,7 +247,10 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
     setDraft("");
     pinned.current = true;
     setBehind(false);
-    void chat.send(text);
+    if (editing !== null) {
+      void chat.resend(editing, text);
+      setEditing(null);
+    } else void chat.send(text);
     if (wide || document.activeElement === field.current) field.current?.focus({ preventScroll: true });
   };
 
@@ -276,11 +300,44 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
   };
 
   const shown = department ? departmentByName(department) : null;
-  const starters = (product
-    ? ["shopChat.askProduct", "shopChat.askUse", "shopChat.askCompare", "shopChat.askDelivery"] as const
-    : [...(department ? ["shopChat.askDepartment"] as const : []), "shopChat.askFind", "shopChat.askDelivery", "shopChat.askReturns", "shopChat.askPay"] as const
-  ).map(key => t(key, key === "shopChat.askDepartment" ? { department: shown ? t(shown.label) : department ?? "" } : undefined));
-  const offer = nextQuestions(chat.messages, starters);
+  const starterKeys: readonly StarterKey[] = product
+    ? ["shopChat.askProduct", "shopChat.askUse", "shopChat.askCompare", "shopChat.askDelivery"]
+    /* Four cards, two by two: in a department, choosing there leads and paying gives way. */
+    : department
+      ? ["shopChat.askDepartment", "shopChat.askFind", "shopChat.askDelivery", "shopChat.askReturns"]
+      : ["shopChat.askFind", "shopChat.askDelivery", "shopChat.askReturns", "shopChat.askPay"];
+  const starterCards = starterKeys.map(key => ({
+    key,
+    text: t(key, key === "shopChat.askDepartment" ? { department: shown ? t(shown.label) : department ?? "" } : undefined),
+  }));
+  const offer = nextQuestions(chat.messages, starterCards.map(card => card.text));
+  /* The question being edited goes if the conversation moved on without it. */
+  const edited = editing === null ? null : chat.messages.find(message => message.id === editing && message.role === "user") ?? null;
+  useEffect(() => {
+    if (editing !== null && !edited) setEditing(null);
+  }, [editing, edited]);
+  const lastQuestion = [...chat.messages].reverse().find(message => message.role === "user");
+  const startEditing = (id: number, text: string) => {
+    dictation.cancel();
+    setEditing(id);
+    setDraft(text);
+    window.requestAnimationFrame(() => {
+      const box = field.current;
+      box?.focus({ preventScroll: true });
+      box?.setSelectionRange(box.value.length, box.value.length);
+    });
+  };
+  const stopEditing = () => {
+    setEditing(null);
+    setDraft("");
+    field.current?.focus({ preventScroll: true });
+  };
+  /* By the shopper's own clock, with their first name where the account has one. */
+  const name = greetingName(user?.name);
+  const part = partOfDay(new Date().getHours());
+  const hello = name
+    ? t(part === "morning" ? "shopChat.goodMorning" : part === "afternoon" ? "shopChat.goodAfternoon" : "shopChat.goodEvening", { name: isolate(name) })
+    : t(part === "morning" ? "shopChat.goodMorningPlain" : part === "afternoon" ? "shopChat.goodAfternoonPlain" : "shopChat.goodEveningPlain");
 
   const titleId = "shop-chat-title";
   const iconButton = "grid size-10 shrink-0 place-items-center rounded-full bg-white/70 text-[#0a285a] ring-1 ring-white/80 hover:bg-[#f0f2f5]";
@@ -338,7 +395,7 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
             {chat.messages.length ? (
               <button
                 type="button"
-                onClick={() => { chat.reset(); setDraft(""); pinned.current = true; setBehind(false); field.current?.focus(); }}
+                onClick={() => { chat.reset(); stopReadingAloud(); setDraft(""); setEditing(null); pinned.current = true; setBehind(false); field.current?.focus(); }}
                 aria-label={t("shopChat.newChat")}
                 title={t("shopChat.newChat")}
                 className={iconButton}
@@ -385,26 +442,47 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
                 {product ? <ProductChip brief={product.brief} image={product.image} /> : null}
                 <div className="my-auto flex flex-col items-center px-2 py-4 text-center">
                   <Mark size="lg" />
-                  <p className="mt-3 text-[19px] leading-7 font-extrabold text-[#0a285a]">{t("shopChat.welcome")}</p>
-                  <p className="mt-1 max-w-[34ch] text-[14px] leading-6 font-medium text-[#2b3a55]">{t("shopChat.greeting")}</p>
+                  <p className="mt-3 text-[21px] leading-7 font-extrabold text-[#0a285a]">{hello}</p>
+                  <p className="mt-0.5 text-[16px] leading-6 font-bold text-[#0a285a]">{t("shopChat.welcome")}</p>
+                  <p className="mt-1.5 max-w-[34ch] text-[13px] leading-5 font-medium text-[#2b3a55]">{t("shopChat.greeting")}</p>
                 </div>
               </div>
             ) : product ? <ProductChip brief={product.brief} image={product.image} /> : null}
 
             {chat.messages.map(message => message.role === "user" ? (
-              <p key={message.id} className={`ms-auto w-fit max-w-[85%] whitespace-pre-line rounded-[20px] rounded-se-md bg-[#0a285a] px-4 py-2.5 text-[14px] leading-6 font-medium text-white shadow-[0_4px_12px_rgba(10,40,90,.2)] ${settled.current?.has(message.id) ? "" : "chat-rise"}`}>
-                <span className="sr-only">{t("shopChat.you")} </span><span dir="auto" className="block">{message.text}</span>
-              </p>
+              <div key={message.id} className={`flex flex-col items-end gap-1.5 ${settled.current?.has(message.id) ? "" : "chat-rise"}`}>
+                <p className={`w-fit max-w-[85%] whitespace-pre-line rounded-[20px] rounded-se-md bg-[#0a285a] px-4 py-2.5 text-[14px] leading-6 font-medium text-white shadow-[0_4px_12px_rgba(10,40,90,.2)] ${editing === message.id ? "ring-2 ring-[#f2683a]" : ""}`}>
+                  <span className="sr-only">{t("shopChat.you")} </span><span dir="auto" className="block">{message.text}</span>
+                </p>
+                {/* The last question can be put back in the box and asked again, changed. */}
+                {message === lastQuestion && !busy && editing === null ? (
+                  <button
+                    type="button"
+                    onClick={() => startEditing(message.id, message.text)}
+                    className="tap-target inline-flex min-h-8 items-center gap-1.5 rounded-full bg-white/90 px-3 text-[12px] font-semibold text-[#0a285a] ring-1 ring-white hover:bg-[#f0f2f5]"
+                  >
+                    <Pencil className="size-3" aria-hidden />{t("shopChat.edit")}
+                  </button>
+                ) : null}
+              </div>
             ) : message.text || message.state === "streaming" || message === failed ? (
               <div key={message.id} className={`flex items-start gap-2 ${settled.current?.has(message.id) ? "" : "chat-rise"}`}>
                 <span className="mt-1"><Mark size="sm" /></span>
                 <div className="min-w-0 flex-1 space-y-2">
                   <span className="sr-only">{t("shopChat.them")}</span>
                   {message.text ? (
-                    <ChatAnswer message={message} note="shopChat.generated" onNavigate={leave} />
+                    <ChatAnswer
+                      message={message}
+                      note="shopChat.generated"
+                      onNavigate={leave}
+                      onRegenerate={message === last && !busy && message.state === "done" ? () => { pinned.current = true; setBehind(false); stopReadingAloud(); chat.retry(); } : undefined}
+                    />
                   ) : message.state === "streaming" ? (
-                    <span className="inline-flex gap-1 rounded-[20px] rounded-ss-md bg-white px-4 py-3.5 ring-1 ring-[#0a285a]/[.07]" aria-hidden>
-                      {[0, 1, 2].map(dot => <span key={dot} className="size-1.5 animate-pulse rounded-full bg-[#0a285a]/45" style={{ animationDelay: `${dot * 160}ms` }} />)}
+                    <span className="inline-flex items-center gap-2.5 rounded-[20px] rounded-ss-md bg-white px-4 py-3 ring-1 ring-[#0a285a]/[.07]">
+                      <span className="inline-flex gap-1" aria-hidden>
+                        {[0, 1, 2].map(dot => <span key={dot} className="size-1.5 animate-pulse rounded-full bg-[#0a285a]/45" style={{ animationDelay: `${dot * 160}ms` }} />)}
+                      </span>
+                      <span className="text-[13px] font-semibold text-[#2b3a55]">{t("shopChat.thinking")}</span>
                     </span>
                   ) : null}
                   {message === failed ? (
@@ -432,12 +510,14 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
         </div>
 
         {/* The questions to start from, then each answer's own: one row above the box. */}
-        {busy ? null : (
+        {busy ? null : chat.messages.length === 0 ? (
+          <StarterCards cards={starterCards} label={t("shopChat.suggestions")} onAsk={ask} />
+        ) : (
           <ChatSuggestions
             questions={offer.questions}
             label={t(offer.followUps ? "shopChat.followUps" : "shopChat.suggestions")}
             onAsk={ask}
-            rise={chat.messages.length > 0}
+            rise
             className="px-3 pt-3"
           />
         )}
@@ -446,6 +526,19 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
           onSubmit={event => { event.preventDefault(); send(draft); }}
           className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:pb-3"
         >
+          {edited ? (
+            <div className="mb-2 flex items-center gap-2 rounded-xl bg-white px-3 py-1.5 ring-1 ring-white">
+              <Pencil className="size-3.5 shrink-0 text-[#0a285a]" aria-hidden />
+              <p className="min-w-0 flex-1 text-[13px] font-semibold text-[#0a285a]">{t("shopChat.editing")}</p>
+              <button
+                type="button"
+                onClick={stopEditing}
+                className="inline-flex min-h-9 items-center rounded-full px-3 text-[13px] font-bold text-[#0a285a] hover:bg-[#0a285a]/[.06]"
+              >
+                {t("common.cancel")}
+              </button>
+            </div>
+          ) : null}
           <div aria-live="polite">
             {problem?.kind === "contact" || problem?.kind === "tooLong" || (chat.error && !failed && !problem) ? (
               <p className="mb-2 rounded-xl bg-white px-3 py-2 text-[13px] font-semibold text-[#8c2f22] ring-1 ring-[#efc6bd]">
@@ -474,6 +567,12 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
                 if (dictation.problem) dictation.dismiss();
               }}
               onKeyDown={event => {
+                if (event.key === "Escape" && editing !== null) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  stopEditing();
+                  return;
+                }
                 if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   send(draft);
@@ -523,6 +622,39 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
       </div>
       </div>
     </>
+  );
+}
+
+/**
+ * The welcome's questions to start from, as four cards two by two, each with
+ * its picture — on white plates over the glass, like every press with words.
+ * After the first answer the same place is the row of chips.
+ */
+function StarterCards({ cards, label, onAsk }: {
+  cards: readonly { key: StarterKey; text: string }[];
+  label: string;
+  onAsk: (question: string) => void;
+}) {
+  return (
+    <ul aria-label={label} className="grid grid-cols-2 gap-2 px-3 pt-3">
+      {cards.map(card => {
+        const Icon = STARTER_ICONS[card.key];
+        return (
+          <li key={card.key} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => onAsk(card.text)}
+              className="flex h-full min-h-[60px] w-full items-center gap-2.5 rounded-2xl bg-white p-2.5 text-start shadow-[0_1px_2px_rgba(10,40,90,.06)] ring-1 ring-[#0a285a]/10 hover:bg-[#f0f2f5]"
+            >
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e8eef8] text-[#0a285a]">
+                <Icon className={`size-4 ${card.key === "shopChat.askDelivery" || card.key === "shopChat.askReturns" ? "rtl:-scale-x-100" : ""}`} />
+              </span>
+              <bdi dir="auto" className="min-w-0 text-[13px] leading-[18px] font-semibold text-[#0a285a]">{card.text}</bdi>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

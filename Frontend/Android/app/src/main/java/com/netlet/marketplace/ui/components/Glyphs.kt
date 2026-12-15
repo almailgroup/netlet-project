@@ -1,6 +1,7 @@
 package com.netlet.marketplace.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -352,3 +353,68 @@ fun PhoneGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(PHONE_P
 /** A ticked list: opening a list. */
 @Composable
 fun ListGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(LIST_PATHS, size, tint)
+
+private fun circle(cx: Float, cy: Float, r: Float) = "M${cx + r} ${cy}a$r $r 0 1 1 ${-2 * r} 0a$r $r 0 1 1 ${2 * r} 0"
+
+private val SPEAKER_PATHS by lazy {
+    lucide(
+        "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+        "M16 9a5 5 0 0 1 0 6", "M19.364 18.364a9 9 0 0 0 0-12.728",
+    )
+}
+private val SHARE_PATHS by lazy { lucide(circle(18f, 5f, 3f), circle(6f, 12f, 3f), circle(18f, 19f, 3f), "M8.59 13.51 15.42 17.49", "M15.41 6.51 8.59 10.49") }
+private val COPY_PATHS by lazy { lucide("M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z", "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2") }
+private val REFRESH_PATHS by lazy {
+    lucide("M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5")
+}
+private val SEARCH_PATHS by lazy { lucide(circle(11f, 11f, 8f), "m21 21-4.3-4.3") }
+private val UNDO_PATHS by lazy { lucide("M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11") }
+private val CARD_PATHS by lazy { lucide("M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M2 10h20") }
+private val BULB_PATHS by lazy {
+    lucide("M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5", "M9 18h6", "M10 22h4")
+}
+private val SCALE_PATHS by lazy {
+    lucide(
+        "m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z", "m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z",
+        "M7 21h10", "M12 3v18", "M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2",
+    )
+}
+
+/** A speaker: reading an answer aloud. */
+@Composable
+fun SpeakerGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(SPEAKER_PATHS, size, tint)
+
+/** Three joined dots: the phone's share sheet, the same way round in either language. */
+@Composable
+fun ShareGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(SHARE_PATHS, size, tint)
+
+/** Two sheets: copying words. */
+@Composable
+fun CopyGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(COPY_PATHS, size, tint)
+
+/** Two arrows round: asking again for another answer. */
+@Composable
+fun RefreshGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(REFRESH_PATHS, size, tint)
+
+/** A magnifier: finding something. */
+@Composable
+fun SearchGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(SEARCH_PATHS, size, tint)
+
+/** An arrow turning back: returns, mirrored on an Arabic page. */
+@Composable
+fun UndoGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) {
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(Modifier.scale(if (mirrored) -1f else 1f, 1f)) { LucideGlyph(UNDO_PATHS, size, tint) }
+}
+
+/** A card: paying. */
+@Composable
+fun CardGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(CARD_PATHS, size, tint)
+
+/** A light bulb: what something is good for. */
+@Composable
+fun BulbGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(BULB_PATHS, size, tint)
+
+/** Scales: comparing. */
+@Composable
+fun ScaleGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = LucideGlyph(SCALE_PATHS, size, tint)

@@ -67,6 +67,14 @@ final class ChatModel {
         ask(messages[at].text, after: Array(messages[..<at]))
     }
 
+    /// Asks `text` in place of the shopper's question `id` — an edited
+    /// question — so it and everything after it give way to the new one.
+    @discardableResult
+    func resend(_ id: Int, text: String) -> Bool {
+        guard let at = messages.firstIndex(where: { $0.id == id && $0.fromShopper }) else { return send(text) }
+        return ask(text, after: Array(messages[..<at]))
+    }
+
     func stop() {
         running?.cancel()
     }

@@ -487,6 +487,23 @@ final class ChatTextTests: XCTestCase {
         XCTAssertEqual(GatewayRefusal(code: "anything").messageKey, "ai.error.unavailable")
     }
 
+    func testTheWelcomeGreetsByThePartOfTheDayAndTheFirstName() {
+        let parts = [0, 4, 5, 11, 12, 16, 17, 23].map { ChatText.partOfDay(hour: $0) }
+        XCTAssertEqual(parts, ["evening", "evening", "morning", "morning", "afternoon", "afternoon", "evening", "evening"])
+        XCTAssertEqual(ChatText.greetingName("Noura Al-Sabah"), "Noura")
+        XCTAssertEqual(ChatText.greetingName("  نورة الصباح "), "نورة")
+        XCTAssertNil(ChatText.greetingName(nil))
+        XCTAssertNil(ChatText.greetingName("   "))
+        XCTAssertNil(ChatText.greetingName("noura@example.com"), "an address typed as a name is not a name")
+        XCTAssertNil(ChatText.greetingName(String(repeating: "x", count: 41)))
+    }
+
+    func testAnAnswerIsReadAloudWithoutItsMarkersOrBullets() {
+        let answer = "Two good options:\n- Wireless earbuds\n- A speaker\n\n[[search: wireless earbuds]]\n[[ask: Are they waterproof?]]"
+        XCTAssertEqual(ChatText.spokenAnswer(answer), "Two good options:\nWireless earbuds\nA speaker")
+        XCTAssertEqual(ChatText.spokenAnswer("[[search: lamps]]"), "")
+    }
+
     func testADraftWithContactDetailsDoesNotGo() {
         XCTAssertEqual(ChatModel.draftProblem("   "), "empty")
         XCTAssertEqual(ChatModel.draftProblem("my number is 99887766"), "contact_details")

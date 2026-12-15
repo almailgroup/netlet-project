@@ -21,32 +21,40 @@
  * for the latest answer only. Drawn under the answer, inside the log, they
  * arrived after the log had scrolled and were cut off at its foot.
  *
- * Every answer carries the line saying a model wrote it, and a finished one a
- * Copy — somebody sending "what do I need for a car seat" to their partner
- * should not have to select a chat bubble on a phone.
+ * Every answer carries the line saying a model wrote it, and a finished one
+ * its actions: **Read aloud** (`useReadAloud`, the device's own voice only),
+ * **Share** on a phone (its share sheet), **Copy** — somebody sending "what do
+ * I need for a car seat" to their partner should not have to select a chat
+ * bubble on a phone — and, on the latest answer of a chat that can ask again,
+ * **Try another answer** (`onRegenerate`), which asks the same question in its
+ * place.
  */
 import { noteViewSource } from "@/lib/productViews";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, Copy, ImageOff, Plus, Search } from "lucide-react";
+import { Check, Copy, ImageOff, Plus, RefreshCw, Search, Share2, Square, Volume2 } from "lucide-react";
 import { Link } from "wouter";
 import { Thumb } from "@/components/product/Thumb";
 import { useCart } from "@/contexts/CartContext";
-import { chatPieces } from "@shared/ai/chatText";
+import { chatPieces, spokenAnswer } from "@shared/ai/chatText";
 import { searchPath } from "@shared/commerce/browse";
 import { descriptionBlocks } from "@shared/commerce/productDetail";
 import type { Product } from "@shared/commerce/types";
 import type { ChatMessage } from "@/hooks/useAIChat";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useReadAloud } from "@/hooks/useReadAloud";
 import { trpc } from "@/lib/trpc";
 
 /** How many of a search's products a shelf shows; "See all" is the rest. */
 const SHELF = 4;
 
-export function ChatAnswer({ message, onNavigate, note = "assistant.generated" }: {
+export function ChatAnswer({ message, onNavigate, onRegenerate, note = "assistant.generated" }: {
   message: ChatMessage;
   /** Called as a link out of the answer is followed — the chat closes itself on a phone, say. */
   onNavigate?: () => void;
+  /** Ask the same question again for another answer; given for the latest answer alone. */
+  onRegenerate?: () => void;
   note?: "assistant.generated" | "help.askAnswerNote" | "shopChat.generated";
 }) {
   const { t } = useTranslation();
@@ -75,9 +83,26 @@ export function ChatAnswer({ message, onNavigate, note = "assistant.generated" }
       {message.state === "blocked" ? <p className="mt-2 text-[12px] font-semibold text-[#8c2f22]">{t("assistant.blocked")}</p> : null}
       {message.state === "stopped" ? <p className="mt-2 text-[12px] font-semibold ink-muted">{t("assistant.stopped")}</p> : null}
       {streaming ? null : (
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="text-[12px] font-semibold ink-muted">{t(note)}</p>
-          {words ? <CopyButton text={words} /> : null}
+          {words ? (
+            <div className="flex items-center gap-0.5">
+              <ReadAloudButton text={spokenAnswer(message.text)} />
+              <ShareButton text={words} />
+              <CopyButton text={words} />
+              {onRegenerate ? (
+                <button
+                  type="button"
+                  onClick={onRegenerate}
+                  aria-label={t("shopChat.regenerate")}
+                  title={t("shopChat.regenerate")}
+                  className={ACTION}
+                >
+                  <RefreshCw className="size-3.5" aria-hidden />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       )}
     </div>
@@ -188,6 +213,46 @@ function ShelfAdd({ product }: { product: Product }) {
   );
 }
 
+/** An answer's small round action, the same for each. */
+const ACTION = "tap-target grid size-8 shrink-0 place-items-center rounded-full text-[#0a285a]/75 hover:text-[#0a285a]";
+
+/** Reads the answer aloud on the device's own voice; drawn only where there is one. */
+function ReadAloudButton({ text }: { text: string }) {
+  const { t, isArabic } = useTranslation();
+  const reader = useReadAloud(isArabic);
+  if (!reader.available || !text) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => (reader.speaking ? reader.stop() : reader.speak(text))}
+      aria-label={t(reader.speaking ? "shopChat.stopReading" : "shopChat.readAloud")}
+      aria-pressed={reader.speaking}
+      title={t(reader.speaking ? "shopChat.stopReading" : "shopChat.readAloud")}
+      className={reader.speaking ? "tap-target grid size-8 shrink-0 place-items-center rounded-full bg-[#0a285a] text-white hover:bg-[#0d3372]" : ACTION}
+    >
+      {reader.speaking ? <Square className="size-3 fill-current" aria-hidden /> : <Volume2 className="size-3.5" aria-hidden />}
+    </button>
+  );
+}
+
+/** The phone's share sheet for the answer's words; a mouse has Copy. */
+function ShareButton({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const touch = useMediaQuery("(pointer: coarse)");
+  if (!touch || typeof navigator === "undefined" || typeof navigator.share !== "function") return null;
+  return (
+    <button
+      type="button"
+      onClick={() => { void navigator.share({ text }).catch(() => undefined); }}
+      aria-label={t("shopChat.share")}
+      title={t("shopChat.share")}
+      className={ACTION}
+    >
+      <Share2 className="size-3.5 rtl:-scale-x-100" aria-hidden />
+    </button>
+  );
+}
+
 function CopyButton({ text }: { text: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -204,7 +269,7 @@ function CopyButton({ text }: { text: string }) {
       }}
       aria-label={t(copied ? "shopChat.copied" : "shopChat.copy")}
       title={t(copied ? "shopChat.copied" : "shopChat.copy")}
-      className="tap-target grid size-7 shrink-0 place-items-center rounded-full text-[#0a285a]/70 hover:text-[#0a285a]"
+      className={ACTION}
     >
       {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
       <span aria-live="polite" className="sr-only">{copied ? t("shopChat.copied") : ""}</span>

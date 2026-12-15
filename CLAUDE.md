@@ -5479,6 +5479,43 @@ the sheet closing on a 200px drag and on the dim, springing back from a short
 one; the larger card at 680 × 780 under the header, kept after a reload; the
 sheet's title 10.7:1 and its note 7.1:1 over the dimmed page.
 
+**It greets, its answers can be acted on, and the last question can be
+changed — on the owner's word, the same on all three** ("enhance the UI and
+features of NetLet AI assistant chatbot, for all platforms"). The welcome
+says "Good evening, Noura" by the shopper's own clock and first name
+(`partOfDay`: 5–11 morning, 12–16 afternoon, else evening; `greetingName`:
+the name's first word, at most forty characters and never one carrying
+contact details, else the plain "Good evening"), "How can I help?" and the
+line it always had; the starters are **four cards with pictures, two by
+two**, while nothing has been asked, and the chips row after. A finished
+answer has its actions as small round icons, each named: **Read aloud**
+(`spokenAnswer`, the words alone — no markers, no bullets — and **only
+with a voice on the device**: the web asks `speechSynthesis` for a
+`localService` voice in the page's language, Android `TextToSpeech` for one
+not needing the network, the iPhone `AVSpeechSynthesizer`, which speaks on
+the phone; an answer about somebody's order is not sent away to be spoken,
+so with no such voice the button is not drawn), **Share** (the phone's own
+sheet; on the web where the pointer is a finger), **Copy**, and **Try
+another answer** on the latest one, which asks the same question in its
+place (`retry`). **"Edit question"** under the shopper's last question
+puts it back in the box with "Editing your question" and Cancel above it;
+sending replaces that question and everything after it (`resend`), so the
+conversation never holds both. While the first words are awaited the dots
+say "NetLet AI is thinking…". A finished answer is felt as one tap on the
+phones. The product page's assistant and the help page's box take Try
+another answer too. `chatText.test.ts` (the iPhone's `ChatTextTests`,
+Android's `ChatTextTest`) holds the three rules on the same cases.
+
+**On the iPhone it is Liquid Glass, on the owner's word** (`ShopChatSheet`):
+the sheet is the clean glass at an even 70% (`presentationBackground` with
+`GlassSurface`), the shopper's bubbles navy glass, each answer a bright
+glass plate (solid when it failed, its Try again being glass), the box a
+bright glass capsule with the send and stop disc beside it in one
+`GlassGroup`, the header's presses frost discs, the four cards bright glass
+tiles in a `GlassGroup`, and the edit pill and the editing line bright
+glass — never system glass inside system glass. Not yet seen on a phone
+from this sandbox.
+
 ## The discount permit
 
 Kuwaiti law requires a Ministry of Commerce discount permit before a shop may
