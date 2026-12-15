@@ -559,7 +559,12 @@ it passes `-NetLetAppLock <delay>`; the phone is stood in for by
 `-NetLetOpen appLock` photographs the lock screen (`85b-app-lock`).
 `AppLockTests` holds the rule and the model; `AppLockUITests` launches locked,
 unlocks, leaves for the home screen and comes back to the lock, reads the
-Arabic lock screen, and turns the switch on and off. The permission text
+Arabic lock screen, and turns the switch on and off — and since run
+49649023172, where its press landed on the knob of a still page and the
+switch never moved, the app notes each press of the switch and how turning
+it on ended (`ScrollTrace`, "lock switch on", "lock turned on"), and the test
+presses once more only when the app never saw the press, failing with the
+trace when it saw one that turned nothing on. The permission text
 iOS shows the first time (`ios.permission.faceId`) says it opens the app too.
 Not yet seen on a phone from this sandbox.
 
@@ -3307,7 +3312,15 @@ Arabic, a number that does not add up) and Android's `CardNumberTest` and
 each network recognised from its number, a wrong check digit and an
 unsupported network said, the expiry written 11/29, the code held to four,
 PayPal's panel with no Save, axe clean with the card and with PayPal chosen,
-no sideways scroll. **Help and the
+no sideways scroll. **A name for tests on a stack replaces every name inside
+it**: the card form wore `add-payment-card` on its `VStack`, SwiftUI handed it
+down to each box, and the first Mac run of the test (iOS run 49649023172)
+found no `add-payment-number` — its own record of the screen read
+`TextField, identifier: 'add-payment-card', label: 'Card number'`. A stack
+that names itself is first made an element of its own
+(`.accessibilityElement(children: .contain)`), and
+`Frontend/iOS/scripts/swiftContainerIds.test.ts` fails on one that is not
+while anything inside it has a name (it found only this one). **Help and the
 affiliate programme are each on the page once, on the owner's word**: "Help
 from NetLet" left the rows, since the help centre's "Message NetLet" opens the
 same conversation and an answer from NetLet is a notice under the bell — on

@@ -2281,6 +2281,22 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 348 — The iPhone build's four failed tests: the card form's name, and the lock switch's press
+
+The build carrying the NetLet AI assistant and the card and PayPal sheet
+compiled and failed four tests, so it did not reach TestFlight. Three were
+the new payment sheet's: the test's own record of the screen showed the card
+number box named "add-payment-card", the name given to the whole card form,
+because SwiftUI hands a stack's name down to everything inside it. The form is
+now an element of its own, so each box keeps its name, and a new source check
+fails on any stack that names itself over children with names of their own
+(it found only this one). The fourth was the Face ID card's "Open NetLet with
+Face ID" switch: the test's press landed on the knob of a still page and the
+switch never moved, on a screen nothing in the build touched. The app now
+notes each press of that switch under a UI test, and the test presses once
+more only when the app never saw the press. Tests: the app's source checks
+pass; the Mac run decides the rest.
+
 ### 347 — Android's notification icon is the whole logo
 
 Asked whether Android's status bar icon should stay the plain roof or show

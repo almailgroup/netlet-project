@@ -90,9 +90,9 @@ final class AppLockUITests: XCTestCase {
         print("TEST-NOTE app lock switch: \(swipes) swipe(s), still after \(String(format: "%.1f", still))s at \(toggle.frame)")
 
         // The switch's own knob, at the row's end.
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         let hour = app.buttons["app-lock-oneHour"]
-        XCTAssertTrue(hour.waitForExistence(timeout: 10), "Turning the lock on did not offer when to ask again (the switch reads \(toggle.value as? String ?? "?")).")
+        XCTAssertTrue(pressOn(toggle, until: hour, in: app),
+                      "Turning the lock on did not offer when to ask again (the switch reads \(toggle.value as? String ?? "?")). What the app saw: \(trace(app))")
         XCTAssertEqual(toggle.value as? String, "1", "The switch did not stay on once the phone said yes.")
         XCTAssertTrue(app.buttons["app-lock-everyTime"].isSelected, "Every time is not the choice to start with.")
         hour.tap()
@@ -103,6 +103,39 @@ final class AppLockUITests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         XCTAssertTrue(gone(hour), "When to ask again stayed with the lock off.")
         XCTAssertEqual(toggle.value as? String, "0")
+    }
+
+    /// Presses the switch on and waits for `hour`. iOS run 49649023172 failed
+    /// here once: the step log showed the press synthesized on the switch's
+    /// knob, on a page still for most of a second, and the switch never moved
+    /// — on a screen nothing in that build had touched. The step log cannot
+    /// tell a touch the simulator never delivered from a switch that took it
+    /// and stayed off, so the app notes each press of the switch and how
+    /// turning it on ended (`AppLockRow`, under `-NetLetUITest`). A press it
+    /// never saw is made once more, with a note on the run; one it saw that
+    /// did not turn the lock on fails with what it saw.
+    private func pressOn(_ toggle: XCUIElement, until hour: XCUIElement, in app: XCUIApplication) -> Bool {
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        if hour.waitForExistence(timeout: 6) { return true }
+        let seen = trace(app)
+        guard !seen.contains("lock switch on") else { return false }
+        print("TEST-NOTE app lock the app never saw the press on the switch; pressing again. Trace: \(seen)")
+        settle()
+        _ = untilStill(toggle, steady: 2)
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        return hour.waitForExistence(timeout: 10)
+    }
+
+    /// What the app noted (`ScrollTrace`), in the pieces it hands over.
+    private func trace(_ app: XCUIApplication) -> String {
+        var whole = ""
+        for index in 0..<8 {
+            let name = index == 0 ? "scroll-trace" : "scroll-trace-\(index)"
+            let piece = app.descendants(matching: .any).matching(identifier: name).firstMatch
+            guard let value = (try? piece.snapshot())?.value as? String, !value.isEmpty else { break }
+            whole += value
+        }
+        return whole.isEmpty ? "no trace" : whole
     }
 
     /// Presses Unlock and waits for the lock to go.

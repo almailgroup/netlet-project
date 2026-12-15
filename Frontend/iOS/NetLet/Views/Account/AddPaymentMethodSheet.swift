@@ -313,6 +313,10 @@ private struct CardPreview: View {
             .font(.inter(13))
             .foregroundStyle(Brand.muted)
         }
+        // A container's own element, or its name replaces every box's inside
+        // it: the number field was found as "add-payment-card" (iOS run
+        // 49649023172's screen record).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("add-payment-card")
         .onChange(of: brand) { _, found in
             // Said once, as the network becomes known.

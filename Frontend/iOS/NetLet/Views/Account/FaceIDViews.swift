@@ -283,6 +283,9 @@ struct AppLockRow: View {
         let name = l.t(kind.nameKey)
         VStack(alignment: .leading, spacing: 12) {
             Toggle(isOn: Binding(get: { lock.enabled || turningOn }, set: { on in
+                // For `AppLockUITests`, which once saw its press land and the
+                // switch never move (iOS run 49649023172).
+                ScrollTrace.note("lock switch \(on ? "on" : "off")")
                 if on { Task { await turnOn(name: name) } } else { turnOff(name: name) }
             })) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -338,6 +341,7 @@ struct AppLockRow: View {
     private func turnOn(name: String) async {
         turningOn = true
         let on = await app.lock.turnOn(reason: l.t("ios.appLock.turnOnReason", ["kind": name]))
+        ScrollTrace.note("lock turned \(on ? "on" : "not on")")
         turningOn = false
         if on {
             Haptics.succeeded()
