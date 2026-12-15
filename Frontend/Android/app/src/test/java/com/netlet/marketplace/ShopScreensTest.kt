@@ -1149,6 +1149,82 @@ class ShopScreensTest {
 
     @Test fun portalNewProductAr() = newProduct(Language.AR)
 
+    /** The catalogue route's answer, written over several lines as a server may. */
+    private val catalogAnswer = """
+        {
+          "ok": true,
+          "data": {
+            "title": { "en": "Galaxy A55 phone", "ar": "هاتف جالكسي A55" },
+            "description": { "en": "A phone with a bright screen.", "ar": "هاتف بشاشة ساطعة." },
+            "department": "electronics",
+            "tags": ["phone", "samsung"],
+            "attributes": [{ "key": "storage", "value": "256" }, { "key": "warranty", "value": "One year" }],
+            "missing": ["ram"],
+            "seo": { "title": "Galaxy A55", "description": "A bright screen" }
+          }
+        }
+    """.trimIndent().lines()
+
+    /**
+     * "Generate with AI" on the new-product form: Generate with nothing to go
+     * on says so and asks nothing; with notes it asks the gateway with a token
+     * for the store, shows the draft whole and labelled, and "Use this draft"
+     * fills the names, the warranty and the rows; "Draft with AI" beside the
+     * Arabic name fills it from its own answer.
+     */
+    private fun newProductGenerate(language: Language) {
+        val app = model(language, variant = "generate")
+        val gateway = StandInGateway(catalogAnswer)
+        app.chatLines = gateway
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/new") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.genHeading")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onAllNodesWithText(app.t("admin.genGenerate"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.genNeedInput")), timeoutMillis = 20_000)
+        assertTrue("nothing was asked", gateway.asked.isEmpty())
+        compose.onAllNodesWithContentDescription(app.t("admin.genNotes"))[0].performTextInput("Samsung Galaxy A55, 256 GB, one-year warranty")
+        compose.onAllNodesWithText(app.t("admin.genGenerate"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.genDraftHeading")), timeoutMillis = 20_000)
+        val asked = gateway.asked.single()
+        assertTrue(asked, asked.contains("Samsung Galaxy A55, 256 GB") && asked.contains("\"department\":null") && asked.contains("\"locale\":\"${language.code}\""))
+        compose.onAllNodesWithText(app.t("admin.genDraftNote"))[0].assertExists()
+        compose.onAllNodesWithText("Galaxy A55 phone")[0].assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/252-new-product-generated-${language.code}.png")
+        swipeUntilComposed(app.t("admin.genUse"))
+        compose.onAllNodesWithText(app.t("admin.genUse"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.genApplied")), timeoutMillis = 20_000)
+        // The boxes hold the draft now: the names and the warranty.
+        swipeUntilComposed(app.t("admin.newStepBasics"))
+        compose.waitUntilAtLeastOneExists(hasText("Galaxy A55 phone"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText("One year"), timeoutMillis = 20_000)
+        // The Arabic name's own draft replaces it.
+        compose.onAllNodesWithText(app.t("admin.arabicDraft"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText("مصباح طاولة نحاسي"), timeoutMillis = 20_000)
+        // The drafted row is under the description, the warranty not among them.
+        swipeUntilComposed(app.t("admin.newSpecs"))
+        val storage = app.reference.editor.attributeSchema["electronics"]!!.first { it.key == "storage" }.shown(language)
+        compose.waitUntilAtLeastOneExists(hasText(storage, substring = true), timeoutMillis = 20_000)
+        compose.onAllNodesWithText("256")[0].assertExists()
+        swipeUntilNearTop(app.t("admin.newSpecs"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/253-new-product-rows-${language.code}.png")
+    }
+
+    @Test fun newProductGenerateEn() = newProductGenerate(Language.EN)
+
+    @Test fun newProductGenerateAr() = newProductGenerate(Language.AR)
+
+    /** With no model the form is the form: no card, no Arabic draft. */
+    @Test fun newProductWithoutAModelHasNoDraftCard() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/new") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.newStepBasics")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.genHeading")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.arabicDraft")).fetchSemanticsNodes().size)
+    }
+
     /**
      * The returns desk: each request with only the acts the server offers. A
      * decline pressed over an empty reason says why under the box and sends

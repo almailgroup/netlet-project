@@ -47,7 +47,7 @@ what was done; finding an order by its number and email; the answers to what peo
 from NetLet and the shop's step-by-step guides; the terms, the privacy policy, the seller agreement and the returns policy; and
 Sell with us, the seller application with its papers and NetLet's contract to sign. The
 seller portal is all there, behind the owner's device check for an administrator: its front page (the dashboard, for a rank that reads the money), the co-pilot, the orders desk, the products
-list, the stock page, adding a product, the product editor (details,
+list, the stock page, adding a product (with Generate with AI and the Arabic name's draft), the product editor (details,
 new or refurbished, its views, photos, its catalogues (made smaller on the phone when over 5 MB), variants, delivery and specifications, the size chart, warranty and installation, tax, affiliates, commission or a store's proposal, the store it is in, and deleting it), the returns desk, price requests, payouts, discount
 codes and gift cards, the store's team, ways to pay and documents,
 product views, bundles, importing a spreadsheet, warranty claims, damage

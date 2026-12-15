@@ -46,11 +46,19 @@ import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.core.PhotoPrep
+import com.netlet.marketplace.model.DraftSpec
+import com.netlet.marketplace.model.GeneratedListing
 import com.netlet.marketplace.model.ListingChecks
+import com.netlet.marketplace.model.ListingFill
 import com.netlet.marketplace.model.OwnStore
 import com.netlet.marketplace.model.PortalCategory
 import com.netlet.marketplace.model.ProductDraft
 import com.netlet.marketplace.model.StoreListRow
+import com.netlet.marketplace.net.AIApi
+import com.netlet.marketplace.net.AIGateway
+import com.netlet.marketplace.net.CatalogAssistBody
+import com.netlet.marketplace.net.CatalogImage
+import com.netlet.marketplace.net.GatewayRefusal
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.CalmField
@@ -62,11 +70,12 @@ import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** A photo on the new-product form: stored on its way in, or added by its address; a failed one says why. */
-private data class NewPhoto(val url: String? = null, val failure: String? = null, val pending: Boolean = false, val key: Int)
+private class NewPhoto(val url: String? = null, val failure: String? = null, val pending: Boolean = false, val key: Int, val jpeg: ByteArray? = null)
 
 /**
  * Adding a product — the web's `/admin/products/new` and the iPhone's
@@ -101,10 +110,19 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
     var refusal by remember { mutableStateOf<String?>(null) }
     var skuTaken by remember { mutableStateOf(false) }
     var nextKey by remember { mutableStateOf(0) }
+    // "Generate with AI" and the Arabic name's draft: a model's words, kept only when the seller says so.
+    var notes by remember { mutableStateOf("") }
+    var generator by remember { mutableStateOf<GeneratorState>(GeneratorState.Idle) }
+    var needInput by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf<Job?>(null) }
+    var specs by remember { mutableStateOf<List<DraftSpec>>(emptyList()) }
+    var arabicDraftOn by remember { mutableStateOf(false) }
+    var draftingArabic by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         categories = runCatching { app.client.call(PortalApi.categories) }.getOrDefault(emptyList())
         if (admin) stores = runCatching { app.client.call(PortalApi.storeList, PortalApi.StoreQuery()) }.getOrNull()?.rows.orEmpty()
         else ownStore = runCatching { app.client.call(PortalApi.myStore) }.getOrNull()
+        arabicDraftOn = runCatching { app.client.call(PortalApi.arabicDraftAvailable) }.getOrDefault(false)
     }
     // A store's own people act for theirs; an administrator chooses, the store they came from first.
     val vendorId: Int? = when {
@@ -122,6 +140,69 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
     val full = photos.size >= limits.maxPhotos
     val mayPublish = vendorId != null && app.sellerCan("product.publish", vendorId)
     val goesToReview = app.seller?.kind == "vendor" && ownStore?.autoPublish == false
+    val ai = app.reference.rules.ai
+    // The photos a draft looks at: the first uploads — a photo added by its address is on somebody else's server.
+    val draftPhotos = photos.filter { it.url != null && it.jpeg != null }.take(ai.maxDraftImages)
+    val shownSpecs = GeneratedListing.shownSpecs(specs, app.reference.editor, departmentSlug)
+    // A token is signed only for somebody who may create a product in that store, so each store has its own.
+    val gateway = remember(vendorId) {
+        vendorId?.let { store ->
+            AIGateway(app.client, { app.reference.rules.ai }, { url, token, json, onLine -> app.chatLines.post(url, token, json, onLine) },
+                mint = { app.client.call(AIApi.catalogSession, AIApi.CatalogScope(store)) })
+        }
+    }
+
+    fun generate() {
+        val trimmed = notes.trim()
+        val sending = draftPhotos
+        if (trimmed.isEmpty() && sending.isEmpty()) { needInput = true; return }
+        needInput = false
+        val asking = gateway ?: return
+        generator = GeneratorState.Working
+        generating?.cancel()
+        generating = scope.launch {
+            try {
+                val images = withContext(Dispatchers.Default) {
+                    sending.mapNotNull { photo ->
+                        photo.jpeg?.let { PhotoPrep.searchDataUrl(it, ai.photoMaxEdge, ai.maxPhotoChars) }?.let { CatalogImage("image/jpeg", it.substringAfter(',')) }
+                    }
+                }
+                generator = GeneratorState.Done(asking.catalog(CatalogAssistBody(app.language.code, trimmed, departmentSlug, images)))
+            } catch (failure: Throwable) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                generator = GeneratorState.Failed(GeneratedListing.messageFor((failure as? GatewayRefusal)?.code ?: "model_unavailable"))
+            }
+        }
+    }
+
+    fun useDraft(generated: com.netlet.marketplace.net.CatalogDraft) {
+        val filled = GeneratedListing.use(ListingFill(draft, descriptionAr, categoryId, tags, specs), generated, categories)
+        draft = filled.draft
+        descriptionAr = filled.descriptionAr
+        categoryId = filled.categoryId
+        tags = filled.tags
+        specs = filled.specs
+        skuTaken = false
+        generator = GeneratorState.Idle
+        app.toast(app.t("admin.genApplied"))
+    }
+
+    fun draftArabicName() {
+        val store = vendorId ?: return
+        val title = draft.title.trim()
+        if (title.isEmpty() || draftingArabic) return
+        draftingArabic = true
+        scope.launch {
+            try {
+                val answer = app.client.call(PortalApi.draftArabicTitle, PortalApi.ArabicTitleAsk(store, title))
+                val text = answer.text?.takeIf { answer.kind == "draft" && it.isNotBlank() }
+                if (text == null) app.toast(app.t("admin.arabicDraftUnavailable")) else draft = draft.copy(titleAr = text.take(limits.maxTitle))
+            } catch (failure: Throwable) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                app.toast(app.t("admin.arabicDraftUnavailable"))
+            } finally { draftingArabic = false }
+        }
+    }
 
     fun upload(uri: Uri) {
         val key = nextKey++
@@ -130,7 +211,7 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
             val done = try {
                 val bytes = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } ?: throw PhotoPrep.Problem.Unreadable
                 val jpeg = withContext(Dispatchers.Default) { PhotoPrep.jpeg(bytes, app.reference.rules.media) }
-                NewPhoto(url = app.client.upload("/api/media", "image/jpeg", jpeg, "media.failed").url, key = key)
+                NewPhoto(url = app.client.upload("/api/media", "image/jpeg", jpeg, "media.failed").url, key = key, jpeg = jpeg)
             } catch (failure: Throwable) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 val said = if (failure is PhotoPrep.Problem) failure.message.orEmpty() else failure.asApiError().sayKey
@@ -152,7 +233,7 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
             try {
                 val created = app.client.call(
                     PortalApi.create,
-                    PortalApi.createInput(vendor, folded, descriptionAr, categoryId, ListingChecks.tags(tags), photos.mapNotNull { it.url }, refurbished),
+                    PortalApi.createInput(vendor, folded, descriptionAr, categoryId, ListingChecks.tags(tags), photos.mapNotNull { it.url }, refurbished, shownSpecs),
                 )
                 val named = app.t("admin.newCreated", "title" to "⁨${draft.title.trim()}⁩")
                 val message = if (!publish) "$named ${app.t("admin.newDraftNote")}" else try {
@@ -175,6 +256,21 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
     }
 
     PortalFrame(go, app.t("admin.newHeading"), app.t("admin.newIntro")) {
+        // A draft to start from, where a model can be asked for one.
+        if (app.aiCatalog && vendorId != null) {
+            item {
+                GenerateCard(
+                    notes = notes, onNotes = { notes = it; needInput = false },
+                    draftPhotos = draftPhotos.mapNotNull { it.url },
+                    canAddPhoto = !full, addPhoto = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    needInput = needInput, state = generator, categories = categories,
+                    generate = ::generate,
+                    cancel = { generating?.cancel(); generating = null; generator = GeneratorState.Idle },
+                    use = ::useDraft,
+                    discard = { generator = GeneratorState.Idle },
+                )
+            }
+        }
         // 1. The basics: where it is sold, its names, its department and its condition.
         item {
             Step(1, app.t("admin.newStepBasics")) {
@@ -189,6 +285,20 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
                 LabeledField(app.t("admin.newTitle"), draft.title, { draft = draft.copy(title = it.take(limits.maxTitle)) }, problem = said("title"))
                 Text(app.t("admin.newTitleHint"), style = inter(12.sp, 400, Brand.muted))
                 LabeledField(app.t("admin.newTitleAr"), draft.titleAr, { draft = draft.copy(titleAr = it.take(limits.maxTitle)) }, problem = said("titleAr"))
+                if (arabicDraftOn && vendorId != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = draft.title.isNotBlank() && !draftingArabic, onClick = ::draftArabicName)
+                                .semantics { role = Role.Button }.padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (draftingArabic) androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = Brand.navy, strokeWidth = 2.dp)
+                            else com.netlet.marketplace.ui.components.SparkleGlyph(14.dp, Brand.navy)
+                            Text(app.t("admin.arabicDraft"), style = inter(14.sp, 600, if (draft.title.isNotBlank()) Brand.navy else Brand.muted))
+                        }
+                        Text(app.t("admin.arabicDraftNote"), style = inter(12.sp, 400, Brand.muted))
+                    }
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(app.t("admin.fieldCategory"), style = inter(14.sp, 600, Brand.ink))
                     val none = app.t("admin.fieldNoCategory")
@@ -249,6 +359,11 @@ fun PortalNewProduct(go: Go, vendorFromAddress: Int?) {
                 Description(app.t("admin.fieldDescriptionAr"), descriptionAr, app.t("admin.fieldDescriptionArHint"), null) { descriptionAr = it.take(limits.maxDescription) }
                 LabeledField(app.t("admin.fieldTags"), tags, { tags = it }, problem = if (submitted && tagsProblem != null) app.t(tagsProblem.first, "max" to tagsProblem.second) else null)
                 Text(app.t("admin.tagsHint"), style = inter(12.sp, 400, Brand.muted))
+                DraftSpecRows(
+                    shownSpecs, departmentSlug,
+                    change = { key, value -> specs = specs.map { if (it.key == key) it.copy(value = value) else it } },
+                    remove = { key -> specs = specs.filterNot { it.key == key } },
+                )
             }
         }
         item {
@@ -342,7 +457,7 @@ private fun PhotoRow(photo: NewPhoto, cover: Boolean, makeCover: () -> Unit, rem
 
 /** A box of several lines with its label above, its hint under it and its problem under that. */
 @Composable
-private fun Description(label: String, value: String, hint: String, problem: String?, onChange: (String) -> Unit) {
+internal fun Description(label: String, value: String, hint: String, problem: String?, placeholder: String? = null, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = inter(14.sp, 600, Brand.ink))
         BasicTextField(
@@ -352,6 +467,12 @@ private fun Description(label: String, value: String, hint: String, problem: Str
             cursorBrush = SolidColor(Brand.navy),
             modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).clip(RoundedCornerShape(14.dp)).background(CalmField)
                 .border(1.dp, if (problem != null) Brand.danger else CalmRim, RoundedCornerShape(14.dp)).semantics { contentDescription = label }.padding(14.dp),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty() && placeholder != null) Text(placeholder, style = inter(15.sp, 400, Brand.muted))
+                    inner()
+                }
+            },
         )
         Text(hint, style = inter(12.sp, 400, Brand.muted))
         problem?.let { Text(it, style = inter(13.sp, 500, Brand.danger)) }

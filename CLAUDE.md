@@ -15729,9 +15729,46 @@ the store already uses comes back on the SKU box. Create is one call
 (`inventory.products.create`, `PortalApi.createInput`); Create and publish
 then publishes, saying "sent for review" for a store whose listings are
 checked first, and a product made but not published says why; either opens
-its editor. Generate with AI, the Arabic draft, the specification rows, the
-extras and the search preview follow. The answer was recorded by creating a
-product on a local server and deleting it (`.scratch/android-create-record.mjs`).
+its editor. The extras and the search preview follow. The answer was recorded
+by creating a product on a local server and deleting it
+(`.scratch/android-create-record.mjs`).
+
+**"Generate with AI" is on Android's new-product form too, the iPhone's**
+(`ui/portal/NewProductAI.kt`, `GeneratedListing` in
+`model/GeneratedListing.kt`; the iPhone's `generateCard` and
+`NewListingViewModel.use`). A card at the form's top, drawn only while
+`ai.available` says `catalog` (`AppModel.aiCatalog`) and there is a store:
+what the seller knows in a box held to `ai.maxNotes`, the first
+`maxDraftImages` photos uploaded (each kept with its prepared JPEG, shrunk
+again by photo search's rule and sent as base64) with a "+" that adds one to
+the gallery, and Generate, which with nothing to go on says so and asks
+nothing. **The gateway's token is the store's**: `AIGateway` takes the token's
+source now (`mint`, the chat's by default), and the form makes one per store
+from `ai.catalogSession`, posting to `ai.catalogPath` through the same
+`ChatLines` the conversations use, its one JSON answer read whole from the
+lines it arrives in, the token asked for again once when the gateway refuses
+it (`AIGateway.catalog`). The draft is shown whole and labelled as a model's
+— both names, the department in the page's language, the tags, the rows by
+their own labels and units, what the notes did not answer, both
+descriptions, and the search preview with its note that nothing keeps it —
+and goes into the boxes only on "Use this draft" (`GeneratedListing.use`):
+what it has replaces a box and what it lacks leaves it alone, a department
+the seller chose stands, the warranty goes to its box, and the price and SKU
+are never touched. Its rows are drawn under the description to change or
+take out, only the ones the department asks for (`shownSpecs`), and Create
+sends them (`createInput`'s `specs`, a blank one not sent). A refusal is said
+in the seller's words (`messageFor`). **"Draft with AI" beside the Arabic
+name** (`inventory.arabicDraftAvailable`, `draftArabicTitle`) fills it from
+the English name, or toasts that it is unavailable. `CatalogGatewayTest`
+holds the call against a stand-in server, `GeneratedListingTest` the fill on
+the iPhone's rule, and the screen tests the card in both languages with a
+stand-in gateway (pictures 252, 253) and its absence with no model. **The demo
+is signed out unless a variant says otherwise**: a portal test's variant
+needs its own `demo.auth.me.<variant>.json` (a copy of the shopper's), or
+nobody is the store and the form draws no card — the probe found `seller`
+null. The recordings of the gateway and the Arabic draft are test recordings
+with a made-up address (`demo.*.generate.json`), a model being out of this
+sandbox's reach. The seller tutorials ("Show me") are not on Android yet.
 
 **The returns desk is the iPhone's** (`PortalReturns.kt`, the iPhone's
 `PortalReturnsView`; `/admin/returns`, `?q=` from the portal's search, which

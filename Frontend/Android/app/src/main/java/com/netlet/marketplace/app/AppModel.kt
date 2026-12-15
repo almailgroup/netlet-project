@@ -254,6 +254,10 @@ class AppModel(
     var aiModel by mutableStateOf(false)
         private set
 
+    /** Whether "Generate with AI" can draft a listing (`ai.available`'s catalogue), as on the iPhone. */
+    var aiCatalog by mutableStateOf(false)
+        private set
+
     /** What sends a question to the gateway and reads the answer: OkHttp on a phone, a stand-in under the tests. */
     var chatLines: com.netlet.marketplace.net.ChatLines = com.netlet.marketplace.net.OkHttpChatLines()
     private val gateway by lazy {
@@ -336,7 +340,7 @@ class AppModel(
             runCatching { client.call(com.netlet.marketplace.net.FeaturesApi.states) }.getOrNull()?.let { features = it }
         }
         scope.launch {
-            runCatching { client.call(com.netlet.marketplace.net.AIApi.available) }.getOrNull()?.let { aiChat = it.chat; aiModel = it.chat || it.catalog }
+            runCatching { client.call(com.netlet.marketplace.net.AIApi.available) }.getOrNull()?.let { aiChat = it.chat; aiCatalog = it.catalog; aiModel = it.chat || it.catalog }
         }
         scope.launch {
             runCatching { client.call(com.netlet.marketplace.net.Api.photoAvailable) }.getOrNull()?.let { photoReadable = it.available }

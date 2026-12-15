@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 333 — Generate with AI on Android's new-product form
+
+Android's new-product form had no way to start from a draft; the website's
+and the iPhone's have "Generate with AI" and "Draft with AI" beside the
+Arabic name.
+
+- A card at the top of the form, drawn only while a model can draft a
+  listing: the seller's notes, the first three photos uploaded, and Generate.
+  The draft is shown whole and labelled as a model's, and goes into the boxes
+  only on "Use this draft".
+- The gateway's token is signed for the store (`ai.catalogSession`); the
+  catalogue route's answer is read whole, the token asked for again once
+  when refused, and a refusal said in the seller's words.
+- The draft's rows are drawn under the description to change or take out,
+  and Create sends them. The price and SKU are never touched.
+- "Draft with AI" beside the Arabic name fills it from the English one.
+- Tests: the gateway call against a stand-in server, the fill on the
+  iPhone's rule, and the form in both languages with a stand-in gateway
+  (pictures 252–253). The demo is signed out unless a variant says so, which
+  a probe found when the card first did not appear.
+
 ### 332 — Sort and Filter on Android's browse pages, at the top
 
 The owner asked for Sort and Filter at the top of every browse page on every

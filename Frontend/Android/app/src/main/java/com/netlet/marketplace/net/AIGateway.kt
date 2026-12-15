@@ -27,6 +27,50 @@ data class GatewaySession(val available: Boolean = false, val url: String? = nul
 object AIApi {
     val available = Procedure.query("ai.available", AIAvailability.serializer())
     val chatSession = Procedure.mutation("ai.chatSession", GatewaySession.serializer())
+
+    /** Which store a catalogue token is for; signed only for somebody who may create a product there. */
+    @Serializable
+    data class CatalogScope(val vendorId: Int?)
+
+    val catalogSession = Procedure.mutation("ai.catalogSession", CatalogScope.serializer(), GatewaySession.serializer())
+}
+
+/** A photo "Generate with AI" looks at: a JPEG's bytes in base64, with no `data:` prefix (`CatalogImage`). */
+@Serializable
+data class CatalogImage(val mimeType: String, val data: String)
+
+/**
+ * What "Generate with AI" sends (`CatalogAssistRequest`): the seller's notes,
+ * the department already chosen (written as null rather than left out, as the
+ * web does) and up to three photos shrunk on the phone.
+ */
+@Serializable
+data class CatalogAssistBody(val locale: String, val notes: String, val department: String?, val images: List<CatalogImage>)
+
+/**
+ * A listing drafted by the model for the seller to read, change and keep —
+ * never saved by itself (`CatalogDraft`), already held to the shop's
+ * departments and rows by the gateway (`draftFromModel`).
+ */
+@Serializable
+data class CatalogDraft(
+    val title: Words = Words(),
+    val description: Words = Words(),
+    val department: String? = null,
+    val tags: List<String> = emptyList(),
+    val attributes: List<Row> = emptyList(),
+    val missing: List<String> = emptyList(),
+    /** Shown and kept nowhere: the search preview is `productMeta`'s rule. */
+    val seo: Search = Search(),
+) {
+    @Serializable
+    data class Words(val en: String = "", val ar: String = "")
+
+    @Serializable
+    data class Row(val key: String, val value: String)
+
+    @Serializable
+    data class Search(val title: String = "", val description: String = "")
 }
 
 /** A refusal from the gateway, by its code (`GATEWAY_ERRORS`). */
@@ -121,15 +165,18 @@ class AIGateway(
     private val rules: () -> AiRules,
     private val lines: ChatLines = OkHttpChatLines(),
     private val now: () -> Long = System::currentTimeMillis,
+    /** Where the token comes from: the shop's conversations by default, a store's catalogue for "Generate with AI". */
+    private val mint: suspend () -> GatewaySession = { client.call(AIApi.chatSession) },
 ) {
     private data class Ticket(val url: String, val token: String, val expires: Long)
 
     private var ticket: Ticket? = null
     private val json = Json { encodeDefaults = true; explicitNulls = true }
+    private val reader = Json { ignoreUnknownKeys = true }
 
     private suspend fun current(fresh: Boolean): Ticket? {
         ticket?.let { if (!fresh && it.expires - now() > 30_000) return it }
-        val answer = client.call(AIApi.chatSession)
+        val answer = mint()
         val url = answer.url
         val token = answer.token
         if (!answer.available || url.isNullOrBlank() || token.isNullOrBlank()) {
@@ -152,6 +199,35 @@ class AIGateway(
                     Json.parseToJsonElement(text).jsonObject["error"]?.jsonObject?.get("code")?.jsonPrimitive?.contentOrNull
                 }.getOrNull()
             } ?: "model_unavailable"
+            if (code == "unauthorised" && !fresh) {
+                ticket = null
+                continue
+            }
+            throw GatewayRefusal(code)
+        }
+        throw GatewayRefusal("unauthorised")
+    }
+
+    /**
+     * Asks the catalogue route for a listing draft. Its answer is one JSON
+     * body, `{ ok, data }` or `{ ok: false, error: { code } }`, read whole
+     * from the lines it arrives in.
+     */
+    suspend fun catalog(body: CatalogAssistBody): CatalogDraft {
+        val payload = json.encodeToString(CatalogAssistBody.serializer(), body)
+        val path = rules().catalogPath.trimStart('/')
+        for (fresh in listOf(false, true)) {
+            val held = current(fresh) ?: throw GatewayRefusal("not_configured")
+            val read = StringBuilder()
+            val reply = lines.post("${held.url}/$path", held.token, payload) { line -> read.append(line).append('\n') }
+            val text = if (reply.status == 200) read.toString() else reply.body.orEmpty()
+            val answer = runCatching { reader.parseToJsonElement(text).jsonObject }.getOrNull()
+            val ok = (answer?.get("ok") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull == "true"
+            if (reply.status == 200 && ok) {
+                val data = answer?.get("data") ?: throw GatewayRefusal("model_unavailable")
+                return runCatching { reader.decodeFromJsonElement(CatalogDraft.serializer(), data) }.getOrElse { throw GatewayRefusal("model_unavailable") }
+            }
+            val code = runCatching { answer?.get("error")?.jsonObject?.get("code")?.jsonPrimitive?.contentOrNull }.getOrNull() ?: "model_unavailable"
             if (code == "unauthorised" && !fresh) {
                 ticket = null
                 continue

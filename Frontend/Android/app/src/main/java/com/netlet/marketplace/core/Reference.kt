@@ -145,6 +145,10 @@ data class AiRules(
     val maxPhotoChars: Int = 240_000,
     /** The two questions a department's shoppers ask first, as message keys. */
     val departmentQuestions: Map<String, List<String>> = emptyMap(),
+    /** "Generate with AI": the gateway's catalogue route, the notes' ceiling and how many photos it looks at. */
+    val catalogPath: String = "/api/ai/catalog-assist",
+    val maxNotes: Int = 4000,
+    val maxDraftImages: Int = 3,
 )
 
 @Serializable

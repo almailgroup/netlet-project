@@ -269,9 +269,21 @@ object PortalApi {
     /** A new product: its first variant, opening count and gallery in one transaction, so Create is one outcome. */
     val create = Procedure.mutation("inventory.products.create", JsonElement.serializer(), com.netlet.marketplace.model.CreatedListing.serializer())
 
+    /** Whether "Draft with AI" can be offered beside the Arabic name. */
+    val arabicDraftAvailable = Procedure.query("inventory.arabicDraftAvailable", Boolean.serializer())
+
+    @kotlinx.serialization.Serializable
+    data class ArabicTitleAsk(val vendorId: Int, val title: String)
+
+    /** A draft of the Arabic name for the seller to read and keep or change (`ArabicDraft`). */
+    @kotlinx.serialization.Serializable
+    data class ArabicDraft(val kind: String, val text: String? = null)
+
+    val draftArabicTitle = Procedure.mutation("inventory.draftArabicTitle", ArabicTitleAsk.serializer(), ArabicDraft.serializer())
+
     fun createInput(
         vendorId: Int, draft: com.netlet.marketplace.model.ProductDraft, descriptionAr: String, categoryId: Int?, tags: List<String>,
-        images: List<String>, refurbished: Boolean,
+        images: List<String>, refurbished: Boolean, specs: List<com.netlet.marketplace.model.DraftSpec> = emptyList(),
     ): JsonElement = kotlinx.serialization.json.buildJsonObject {
         fun trimmed(value: String): JsonElement = value.trim().let { if (it.isEmpty()) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(it) }
         put("vendorId", kotlinx.serialization.json.JsonPrimitive(vendorId))
@@ -290,6 +302,14 @@ object PortalApi {
         })
         put("images", kotlinx.serialization.json.JsonArray(images.map { url -> kotlinx.serialization.json.buildJsonObject { put("url", kotlinx.serialization.json.JsonPrimitive(url)) } }))
         if (refurbished) put("condition", kotlinx.serialization.json.JsonPrimitive("refurbished"))
+        // The rows a draft filled, by the department's own keys; a blank one is not sent.
+        val rows = specs.mapNotNull { row -> row.value.trim().takeIf { it.isNotEmpty() }?.let { row.key to it } }
+        if (rows.isNotEmpty()) put("specs", kotlinx.serialization.json.JsonArray(rows.map { (key, value) ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("key", kotlinx.serialization.json.JsonPrimitive(key))
+                put("value", kotlinx.serialization.json.JsonPrimitive(value))
+            }
+        }))
     }
 
     fun reorderInput(variantId: Int, lowStockAt: Int?): JsonElement = kotlinx.serialization.json.buildJsonObject {
