@@ -1,12 +1,10 @@
 {
   "dependencies": {
-    "@radix-ui/react-tooltip": "^1.2.8",
     "@tanstack/react-query": "^5.90.2",
     "@trpc/client": "^11.6.0",
     "@trpc/react-query": "^11.6.0",
     "@trpc/server": "^11.6.0",
     "@vercel/functions": "3.10.6",
-    "clsx": "^2.1.1",
     "compression": "^1.8.1",
     "cookie": "^1.0.2",
     "dotenv": "^17.2.2",
@@ -26,13 +24,11 @@
     "react-dom": "^19.2.1",
     "sonner": "^2.0.7",
     "superjson": "^1.13.3",
-    "tailwind-merge": "^3.3.1",
     "wouter": "^3.3.5",
     "zod": "^4.1.12"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
-    "@tailwindcss/typography": "^0.5.15",
     "@tailwindcss/vite": "^4.1.3",
     "@types/compression": "^1.8.1",
     "@types/express": "4.17.21",
@@ -43,13 +39,8 @@
     "@types/react": "^19.2.1",
     "@types/react-dom": "^19.2.1",
     "@vitejs/plugin-react": "^5.0.4",
-    "add": "^2.0.6",
-    "autoprefixer": "^10.4.20",
     "drizzle-kit": "^0.31.4",
     "esbuild": "^0.25.0",
-    "pnpm": "^10.15.1",
-    "postcss": "^8.4.47",
-    "prettier": "^3.6.2",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.19.1",
     "tw-animate-css": "^1.4.0",
@@ -65,20 +56,19 @@
       "tailwindcss>nanoid": "3.3.7"
     },
     "patchedDependencies": {
-      "wouter@3.7.1": "patches/wouter@3.7.1.patch"
+      "wouter@3.7.1": "Frontend/Web/patches/wouter@3.7.1.patch"
     }
   },
   "scripts": {
-    "build": "vite build && esbuild Backend/src/core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
-    "vercel-build": "vite build && node Backend/scripts/build-function.mjs",
+    "build": "vite build --config Frontend/Web/vite.config.ts && esbuild Backend/src/core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
+    "vercel-build": "vite build --config Frontend/Web/vite.config.ts && node Backend/scripts/build-function.mjs",
     "check": "tsc --noEmit",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "db:push": "drizzle-kit generate --config Backend/database/drizzle.config.ts && drizzle-kit migrate --config Backend/database/drizzle.config.ts",
     "db:seed": "tsx Backend/scripts/seed.ts",
-    "db:studio": "drizzle-kit studio",
+    "db:studio": "drizzle-kit studio --config Backend/database/drizzle.config.ts",
     "dev": "NODE_ENV=development tsx watch Backend/src/core/index.ts",
     "ios:resources": "tsx Frontend/iOS/scripts/exportShared.ts",
     "ios:portal-recordings": "tsx Frontend/iOS/scripts/portalRecordings.ts",
-    "format": "prettier --write .",
     "preflight": "tsx Backend/scripts/preflight.ts",
     "setup:env": "tsx Backend/scripts/setup-env.ts",
     "smoke": "pnpm vercel-build && node Backend/scripts/smoke-function.mjs",

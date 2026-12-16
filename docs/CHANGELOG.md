@@ -1,4 +1,4 @@
-# Overnight changelog
+# Changelog
 
 ## Night of 29–30 November 2026
 
@@ -2280,6 +2280,29 @@ those wait for the owner.
   its figures, the links, the applicant's recordings (made off a local
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
+
+### 354 — The repository tidied: folders for everything, nothing unused
+
+On the owner's word ("everything should be stored in folders … remove any
+unwanted files or folders"):
+
+- **Configs moved into the part they belong to**: the website's build is
+  `Frontend/Web/vite.config.ts`, Drizzle's is
+  `Backend/database/drizzle.config.ts`, the wouter patch is
+  `Frontend/Web/patches/`, and this changelog is `docs/CHANGELOG.md` (it was
+  `OVERNIGHT_CHANGELOG.md` at the root). The scripts name each config.
+- **Removed, as nothing used them**: `components.json` (the shadcn CLI),
+  `tsconfig.node.json`, Prettier's `.prettierrc`, `.prettierignore` and the
+  `format` script, the `.sweep/` script, the `@assets` alias, two unused
+  pictures (`collection-style.svg`, `hero.svg`), the two applied migration
+  proposals, and nine unused packages.
+- **What stays at the root** is only what a tool needs there; the README says
+  which and why.
+- Checked: `pnpm check`, the whole `pnpm test`, `pnpm build` and
+  `pnpm smoke`; the dev server serves the page from the moved config;
+  `drizzle-kit check` and `generate` read the moved config and find no schema
+  change. knip found no unused source file, with tests as entry points and
+  without.
 
 ### 353 — Pages move where a shopper acts or waits (Android)
 

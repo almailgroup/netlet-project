@@ -6,7 +6,7 @@ import { hasPageHead, pagePathOf, pageWithHead } from "../services/pageShell.js"
 import { siteOrigin } from "./app.js";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import viteConfig from "../../../vite.config.js";
+import viteConfig from "../../../Frontend/Web/vite.config.js";
 
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {

@@ -13,6 +13,30 @@ React app; `iOS/` and `Android/`, the native apps), `Backend/` is what runs on a
 spans them stays at the root, and so does `api/`, because Vercel only finds a
 function there.
 
+**The root holds only what a tool insists on finding there, on the owner's
+word** ("everything should be stored in folders"): `package.json` and
+`pnpm-lock.yaml` (pnpm), `vercel.json` and `api/` (Vercel), `tsconfig.json`
+and `vitest.config.ts` (one type check and one test run across the three
+folders), `.env.example` (`.env` is written beside it), `.gitignore`,
+`README.md` and this file. A config that belongs to one part lives in it and
+is named on the command line: the website's build is
+`Frontend/Web/vite.config.ts` (`vite build --config …`, which the server's dev
+mode imports too), Drizzle's is `Backend/database/drizzle.config.ts`
+(`drizzle-kit … --config …`; its paths are the repository's, since drizzle-kit
+reads them from where it runs), the wouter patch is `Frontend/Web/patches/`,
+and the changelog is `docs/CHANGELOG.md`. **What nothing used went**: the
+shadcn CLI's `components.json` (components are adapted by hand), a second
+`tsconfig.node.json` nothing read, Prettier's two files and its `format`
+script (the code was never formatted by it, and running it would have rewritten
+every file), a one-off sweep script pointing at a folder that no longer exists,
+the `@assets` alias to a folder that never existed, two pictures nothing drew,
+the two migration proposals already applied (their migrations are in
+`Backend/database/`), and nine packages nothing imported (the tooltip library,
+`clsx`, `tailwind-merge`, Tailwind's typography plugin, `autoprefixer`,
+`postcss`, `prettier`, `pnpm` and an accidental `add`). knip, run over every
+entry point with tests and without, found no source file nothing imports, and
+every Android picture and sound is named somewhere.
+
 **`Shared/` is its own folder because it belongs to neither side**, and that is
 what makes the rules checkable: permissions, commission, order arithmetic and
 the password floor each decide something that costs money or access, and both

@@ -3,7 +3,7 @@
  * rule): which address this tab is on, the router's location hook there, and
  * the links between the shop and the two portals.
  *
- * `PORTAL_DOMAIN` is read at build (`envPrefix` in `vite.config.ts`); unset,
+ * `PORTAL_DOMAIN` is read at build (`envPrefix` in `Frontend/Web/vite.config.ts`); unset,
  * the portals hang from the shop's own address less `www.`
  * (`domainOfShopHost`), because the shop has no `/admin` of its own any more,
  * on the owner's word. A tab on `admin.` or `vendor.` is the portal either

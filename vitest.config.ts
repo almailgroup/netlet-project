@@ -9,7 +9,6 @@ export default defineConfig({
     alias: {
       "@": path.resolve(templateRoot, "Frontend", "Web", "src"),
       "@shared": path.resolve(templateRoot, "Shared"),
-      "@assets": path.resolve(templateRoot, "attached_assets"),
     },
   },
   /* React's own JSX runtime, as the Vite build uses: without it esbuild
@@ -28,8 +27,8 @@ export default defineConfig({
      * not be tested even if somebody wrote a test for it — which is what
      * happened the first time one was.
      */
-    /* `workers/` holds the AI gateway, a Cloudflare Worker that is deployed
-       on its own and would otherwise have no tests anybody runs. */
+    /* `Backend/gateway/` holds the AI gateway, a Cloudflare Worker that is
+       deployed on its own and would otherwise have no tests anybody runs. */
     include: ["{Backend,Shared,Frontend}/**/*.{test,spec}.{ts,tsx}"],
   },
 });

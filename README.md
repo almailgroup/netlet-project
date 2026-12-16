@@ -43,6 +43,9 @@ boot.
 
 ## Layout
 
+Everything lives in a folder by what it is for; the root holds only what a
+tool insists on finding there.
+
 ```
 Frontend/
   Web/                 React app — Vite, wouter, Tailwind v4
@@ -51,15 +54,23 @@ Frontend/
     src/hooks/         state a view reads: useAuth, useAIChat, useCatalog…
     src/contexts/      app-wide state: the cart, the customer
     src/lib/           services and utilities: the tRPC client, storage, formatting
+    src/assets/        pictures and sounds the build fingerprints
     public/            files served as they are
-  iOS/                 the native app — SwiftUI, MVVM, async/await; see Frontend/iOS/README.md
+    build/             the build's own code: each page's preload table
+    patches/           the one patch on a dependency (wouter)
+    vite.config.ts     the website's build
+  iOS/                 the native iPhone app — SwiftUI, MVVM; see Frontend/iOS/README.md
     NetLet/            Models, Services, ViewModels, Views, Utilities, Resources
-    NetLetTests/       unit tests, run on macOS by .github/workflows/ios.yml
+    NetLetShared/      what the app and its widgets both draw
+    NetLetWidgets/     the home screen widgets and the Lock Screen order
+    NetLetTests/       unit tests, NetLetUITests/ the UI tests, run on macOS by CI
+    scripts/           exports Shared/ to the app, and the Swift source checks
+  Android/             the native Android app — Kotlin, Jetpack Compose; see Frontend/Android/README.md
 Backend/
   src/core/            configuration and infrastructure: app, auth, env, security, tRPC, entry points
   src/routes/          the API — one tRPC router per surface; index.ts is the app router
   src/services/        the data layer — inventory, orders, catalog, profile — with its tests
-  database/            the models (schema.ts) and the migrations
+  database/            the models (schema.ts), the migrations and drizzle.config.ts
   gateway/             the AI gateway, a Cloudflare Worker deployed on its own
   scripts/             setup, seed, preflight, bootstrap and smoke
 Shared/                imported by both sides, and pure
@@ -69,12 +80,21 @@ Shared/                imported by both sides, and pure
   auth/                password rules, rate-limit policy
   ai/                  the AI gateway's contract: tokens, requests, the stream
 api/                   the Vercel entry point — a two-line stub over the bundled function
-docs/                  setup guides and the requirements
+docs/                  setup guides, the database files to paste, the requirements and the changelog
+.github/workflows/     CI, the iPhone and Android builds, TestFlight, and the live checks
+.claude/skills/        the skills Claude Code uses on this repository
 ```
 
-Configuration that spans the folders stays at the root: `package.json`, the
-TypeScript, Vite, Vitest and Drizzle configs, and `vercel.json` with `api/`,
-which Vercel only looks for at the project root.
+What stays at the root, and why each must:
+
+| File | Why it is at the root |
+|---|---|
+| `package.json`, `pnpm-lock.yaml` | pnpm installs from the folder that holds them |
+| `vercel.json`, `api/` | Vercel only looks for them at the project root |
+| `tsconfig.json` | one type check across all three folders; editors find it by walking up |
+| `vitest.config.ts` | one test run across all three folders |
+| `.env.example` | `pnpm setup:env` writes `.env` beside it, where the server reads it |
+| `.gitignore`, `README.md`, `CLAUDE.md` | Git, GitHub and Claude Code read them there |
 
 **`Shared/` is pure on purpose.** Permissions, commission, the order
 arithmetic, the password floor — each decides something that costs money or
@@ -96,9 +116,13 @@ skips silently.
 | [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md) | Running it on your own hardware |
 | [`Backend/gateway/README.md`](Backend/gateway/README.md) | The AI gateway — the Cloudflare Worker every Gemini call goes through |
 | [`Frontend/iOS/README.md`](Frontend/iOS/README.md) | The iOS app — running it, its demo mode, and what it copies from `Shared/` |
+| [`Frontend/Android/README.md`](Frontend/Android/README.md) | The Android app — building it, its tests, and what it reads from the iPhone app's exports |
+| [`docs/MAPS.md`](docs/MAPS.md) | The Google and Apple map keys |
+| [`docs/ANDROID-SIGNING.md`](docs/ANDROID-SIGNING.md) | The Android app's signing key |
 | [`docs/Netlet-Requirements.pdf`](docs/Netlet-Requirements.pdf) | What was asked for — the owner's requirements document (11 August 2026) |
 | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | Each of those requirements against the code |
 | [`CLAUDE.md`](CLAUDE.md) | Why the code is the way it is — read this before changing it |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | What changed, round by round |
 
 `CLAUDE.md` is the architecture document. It records the decisions and, more
 usefully, the ones that were wrong the first time.

@@ -71,9 +71,8 @@ video is added by its address, since NetLet stores photos only (3.1.9), and the
 return pickup is recorded by the seller rather than sent to a delivery company
 (3.2.8, already said there).
 
-*Before that, it was updated after the eight schema changes in
-[`PROPOSED-MIGRATIONS-REQUIREMENTS.md`](PROPOSED-MIGRATIONS-REQUIREMENTS.md) were
-approved and applied (migrations 0062–0069), which moved ten rows to built: both
+*Before that, it was updated after the eight schema changes proposed for the
+remaining requirements were approved and applied (migrations 0062–0069), which moved ten rows to built: both
 referral tracks with their admin-set percentages and the hold until the return
 window (3.1.14, 3.1.15), fast or regular chosen per line (3.2.5), commission
 proposals for a fixed amount or one product (3.3.2), one employee allowed to set

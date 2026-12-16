@@ -4,8 +4,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import type { Rollup } from "vite";
-import { routeTable, routesFromApp } from "./Frontend/Web/build/routePreloads";
-import { portalDomain } from "./Shared/portal";
+import { routeTable, routesFromApp } from "./build/routePreloads";
+import { portalDomain } from "../../Shared/portal";
+
+/** The website's own folder, and the repository round it (`.env`, `Shared/`, `dist/`). */
+const WEB = import.meta.dirname;
+const ROOT = path.resolve(WEB, "..", "..");
 
 /**
  * Each shopping address's code, fetched the moment the page arrives rather
@@ -27,7 +31,7 @@ function routePreloads(): Plugin {
         const bundle = context.bundle as Rollup.OutputBundle | undefined;
         if (!bundle) return [];
         const chunks = Object.values(bundle).filter((item): item is Rollup.OutputChunk => item.type === "chunk");
-        const routes = routesFromApp(readFileSync(path.resolve(import.meta.dirname, "Frontend", "Web", "src", "App.tsx"), "utf8"));
+        const routes = routesFromApp(readFileSync(path.resolve(WEB, "src", "App.tsx"), "utf8"));
         /* `lazyPage` fetches the shop's later words beside every page, so
            every page preloads them too. */
         const { table, unplaced } = routeTable(routes, chunks, base, ["/Shared/i18n/laterMessages.ts"]);
@@ -59,19 +63,18 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), routePreloads()],
   resolve: {
     alias: {
-      "@": path.resolve(import.meta.dirname, "Frontend", "Web", "src"),
-      "@shared": path.resolve(import.meta.dirname, "Shared"),
-      "@assets": path.resolve(import.meta.dirname, "attached_assets"),
+      "@": path.resolve(WEB, "src"),
+      "@shared": path.resolve(ROOT, "Shared"),
     },
   },
-  envDir: path.resolve(import.meta.dirname),
+  envDir: ROOT,
   // `PORTAL_DOMAIN` is the server's setting and the page's too: one value in
   // Vercel moves the portal to its own addresses (`Shared/portal.ts`).
   envPrefix: ["VITE_", "PORTAL_DOMAIN"],
-  root: path.resolve(import.meta.dirname, "Frontend", "Web"),
-  publicDir: path.resolve(import.meta.dirname, "Frontend", "Web", "public"),
+  root: WEB,
+  publicDir: path.resolve(WEB, "public"),
   build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
+    outDir: path.resolve(ROOT, "dist", "public"),
     emptyOutDir: true,
     rollupOptions: {
       output: {
