@@ -3337,7 +3337,22 @@ a control out from under a bar before pressing it**: typing the number
 scrolled the sheet's choices up under its title bar, XCUITest counted the
 sliver still showing as pressable and pressed above the sheet (run
 49679137333), so the test drags the sheet back by its edge, slowly, until the
-whole control is below the bar. **Help and the
+whole control is below the bar. **A clip hides what spills past a view and
+leaves it pressable**: the card picture's two faint circles are drawn past its
+corners and clipped, and the top one reached about 100 points above the card,
+over the lower half of the PayPal tile on the English page, so a press there
+chose nothing (run 49693519008: the card form's area starting at y 280 under a
+tile at 246–362; the Arabic page's PayPal is on the other side, which is why
+that test passed). A picture that fills its box or is moved inside it, then
+clipped, says where it can be pressed — `.contentShape(…)` with the clip's
+shape, or `.allowsHitTesting(false)` for one only drawn — and `RemoteImage`
+clips and shapes its own box, so every product photo does
+(`swiftClippedHits.test.ts`, which reads each clip back to where its view
+starts and failed on six: the card's circles, the home page's three tiles,
+whose pictures are wider than their tiles, the avatar, the sign-in band, the
+tutorial's street and a new listing's photo tiles). The test presses PayPal
+low on its tile now. The web and Android need nothing: a clipped box clips
+presses there. **Help and the
 affiliate programme are each on the page once, on the owner's word**: "Help
 from NetLet" left the rows, since the help centre's "Message NetLet" opens the
 same conversation and an answer from NetLet is a notice under the bell — on

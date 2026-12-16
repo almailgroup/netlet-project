@@ -664,6 +664,7 @@ private struct GuideStepCard: View {
                     .frame(width: 112, height: 112)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.pearl))
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
                 VStack(alignment: .leading, spacing: 8) {
                     if drawn != nil {

@@ -2281,6 +2281,32 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 351 — The lower half of the PayPal tile chooses PayPal (iPhone)
+
+The re-run of the build after #350 (run 49693519008) passed the Arabic card
+test and failed the English one: the drag had brought PayPal into view (y 246
+to 362, below the title bar), the press landed on it, and PayPal stayed
+unchosen. The hierarchy at the failure named the cause: the card form's area
+started at y 280, inside the tile. The card picture draws two faint circles
+past its corners and clips them away, and in SwiftUI a clip hides what spills
+over without stopping it taking presses, so the top circle, about 100 points
+above the card, sat over the lower half of the PayPal tile on the English
+page, and a shopper's press there did nothing. On the Arabic page PayPal is on
+the other side, out of the circle's reach.
+
+The circles take no presses now (`.allowsHitTesting(false)`), and the same
+fault is fixed wherever a picture fills or is moved inside a clipped box: the
+home page's three tiles (each picture is wider than its tile, so a tile could
+take a press meant for its neighbour), the profile photo and the default
+avatar, the sign-in band, the tutorial's street, a new listing's photo tiles
+and its draft thumbnails, a guide step's picture, and `RemoteImage`, which now
+clips and shapes its own box, so every product photo does.
+`Frontend/iOS/scripts/swiftClippedHits.test.ts` reads every clip in the app
+back to where its view starts and fails on one whose filled or moved content is
+left pressable; it failed on six before the fix. The payment test presses
+PayPal low on its tile, where the circle was. The web and Android need
+nothing: there a clipped box clips presses too.
+
 ### 350 — The payment sheet's test scrolls PayPal back into view before pressing it
 
 The build after #349 (run 49679137333) grouped the card number as the card

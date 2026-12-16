@@ -28,6 +28,11 @@ struct RemoteImage: View {
             PipelinedImage(url: url, pixels: ImagePipeline.pixels(for: box.size, scale: scale), sized: box.size.width >= 1 && box.size.height >= 1,
                            contentMode: contentMode, still: still)
                 .frame(width: box.size.width, height: box.size.height)
+                // A filled picture spills past its box: clipped there, and
+                // pressable only there — a clip alone leaves what it hides
+                // pressable, over whatever is beside the box.
+                .clipped()
+                .contentShape(Rectangle())
         }
         .accessibilityElement()
         .accessibilityLabel(label ?? "")

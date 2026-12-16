@@ -23,6 +23,7 @@ struct ProfileAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+        .contentShape(Circle())
         .accessibilityHidden(true)
     }
 }
@@ -51,6 +52,7 @@ struct DefaultAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+        .contentShape(Circle())
         .accessibilityHidden(true)
     }
 }

@@ -88,7 +88,9 @@ final class AddPaymentMethodUITests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(paypalWay.frame.minY, bar.frame.maxY, "PayPal stayed under the sheet's title bar at \(paypalWay.frame).",
                                     file: file, line: line)
-        paypalWay.tap()
+        // Pressed low on the tile: the card picture's circles, clipped away and
+        // still pressable, reached over the lower half of it (run 49693519008).
+        paypalWay.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
         XCTAssertTrue(app.descendants(matching: .any)["add-payment-paypal"].waitForExistence(timeout: 5),
                       "PayPal says nothing (PayPal \(paypalWay.isSelected ? "is" : "is not") chosen, at \(paypalWay.frame)).", file: file, line: line)
         XCTAssertFalse(save.exists, "PayPal offers to save a card.", file: file, line: line)

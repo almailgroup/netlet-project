@@ -425,6 +425,10 @@ private struct CardFace: View {
                     .offset(x: -box.size.width * 0.12, y: box.size.height * 0.55)
             }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            // Only drawn: a clip hides the circles past the card's corners and
+            // leaves them pressable, and the top one reached over the lower
+            // half of the PayPal tile above the card (iOS run 49693519008).
+            .allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)

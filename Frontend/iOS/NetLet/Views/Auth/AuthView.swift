@@ -100,6 +100,7 @@ private struct AuthForm: View {
                     .frame(height: 160)
                     .overlay { Image(uiImage: street).resizable().aspectRatio(contentMode: .fill) }
                     .clipped()
+                    .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 0) {

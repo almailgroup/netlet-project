@@ -368,6 +368,7 @@ private struct WelcomePicture: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 200)
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay(
                     LinearGradient(colors: [.clear, Brand.deepNavy.opacity(0.55)], startPoint: .center, endPoint: .bottom)
                         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))

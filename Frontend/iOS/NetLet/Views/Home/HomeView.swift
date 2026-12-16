@@ -416,6 +416,10 @@ private struct HeroPicture: View {
         }
         .environment(\.layoutDirection, .leftToRight)
         .clipped()
+        // A picture is wider than its tile, and the part a clip hides is still
+        // pressable: without its own shape a tile took presses meant for the
+        // one beside it.
+        .contentShape(Rectangle())
         .accessibilityHidden(true)
     }
 }

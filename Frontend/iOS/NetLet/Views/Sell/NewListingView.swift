@@ -139,6 +139,7 @@ private struct NewListingForm: View {
             HStack(spacing: 8) {
                 ForEach(model.draftPhotos) { photo in
                     thumbnail(photo).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 if model.draftPhotos.isEmpty { Text(l.t("admin.genPhotosNone")).font(.footnote).foregroundStyle(Brand.muted) }
                 if model.canAddPhoto, model.draftPhotos.count < ReferenceData.shared.rules.aiRules.maxDraftImages {
@@ -623,6 +624,7 @@ private struct PhotoTile: View {
         }
         .frame(width: 96, height: 96)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(alignment: .bottomLeading) {
             if cover {
                 Text(l.t("admin.newPhotoCover"))
