@@ -65,12 +65,16 @@ fun ProductCard(product: Product, modifier: Modifier = Modifier, note: String? =
     val variant = product.leadVariant
     val inBag = variant?.let { app.cart.quantityOf(it.id) } ?: 0
     val haptics = LocalHapticFeedback.current
+    // The card gives under the finger and springs back as it lifts.
+    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
-        modifier.testTag("card-${product.id}").clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
+        modifier.testTag("card-${product.id}").givesUnderFinger(press).clip(RoundedCornerShape(16.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp))
             // A press opens the product; holding it opens the preview over the
             // page (the iPhone's). The plus, the stepper, the heart and Buy now
             // take their own presses, so a hold on them is theirs.
             .combinedClickable(
+                interactionSource = press,
+                indication = androidx.compose.foundation.LocalIndication.current,
                 onLongClickLabel = app.t("quick.title"),
                 onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -232,8 +236,8 @@ fun CartGlyph(color: Color = Brand.nearBlack) {
  * pairs (`chunked(2)`), each spanning the grid's two columns.
  */
 @Composable
-fun ProductPair(pair: List<Product>, note: (Product) -> String? = { null }, onOpen: (Product) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+fun ProductPair(pair: List<Product>, note: (Product) -> String? = { null }, modifier: Modifier = Modifier, onOpen: (Product) -> Unit) {
+    Row(modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for (product in pair) ProductCard(product, Modifier.weight(1f).fillMaxHeight(), note(product), onOpen)
         if (pair.size == 1) Spacer(Modifier.weight(1f))
     }

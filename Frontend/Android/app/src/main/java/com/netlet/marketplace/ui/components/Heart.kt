@@ -57,6 +57,8 @@ fun HeartButton(productId: String, name: String, modifier: Modifier = Modifier, 
     val hearted = app.saved.isHearted(productId)
     var asking by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf<HeartStep?>(null) }
+    // When the shopper last pressed it: the heart beats once for its own answer.
+    var pressedAt by remember { mutableStateOf<Long?>(null) }
     fun save() = scope.launch {
         if (app.saved.toggle(productId)) app.toast(app.t("wish.savedToast")) else app.toast(app.t("error.serverProblem"))
     }
@@ -73,6 +75,7 @@ fun HeartButton(productId: String, name: String, modifier: Modifier = Modifier, 
         modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)
             .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                pressedAt = System.currentTimeMillis()
                 if (hearted) asking = true else choosing = HeartStep.Kind
             }
             .semantics {
@@ -80,7 +83,7 @@ fun HeartButton(productId: String, name: String, modifier: Modifier = Modifier, 
                 contentDescription = app.t(if (hearted) "product.removeSaved" else "product.save", "name" to name)
             },
         contentAlignment = Alignment.Center,
-    ) { HeartGlyph(filled = hearted, size = size * 0.5f, outline = Brand.photoInk) }
+    ) { Box(Modifier.beatsWhenPressed(hearted, pressedAt)) { HeartGlyph(filled = hearted, size = size * 0.5f, outline = Brand.photoInk) } }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },

@@ -18279,6 +18279,31 @@ swapped). **In Arabic the Categories results' heading ("الأقسام") is the
 page's own title**, so a test waits for the grid's tiles to go, not for the
 heading.
 
+**Android's pages move where a shopper acts or waits, the iPhone's motion in
+Compose** (`ui/components/Motion.kt`, on the owner's word: "enhance the
+animations across all the pages in the app"). **A page pushed or popped
+slides a tenth of the width along the reading line and fades** (Material's
+shared axis, 300ms on the emphasized curve, mirrored on the Arabic page by
+`PageMotion.slide`), and **a move between two tabs fades through** (90ms out,
+then 210ms in from 96%); they were navigation's default 700ms cross-fade,
+which read as the app hesitating on every press (`MotionScreensTest` fails on
+it). **What arrives after a wait fades in**: the home page's shelves and a
+department's, a search's, a store's, Saved's and My orders' rows
+(`arrives()`, `animateItem` with a fade and no placement, so a row never
+slides under a finger; items the list opened with or scrolled to hold still).
+**A tile or row gives under the finger** and springs back (`givesUnderFinger`,
+`tilePress`: a card, the home page's grid and departments, a store, a brand,
+the account's tiles and rows; at most 4% or ten points across, `PressGive`,
+first in the chain so its clip and background give with it). **A heart beats
+once for its own press** (`beatsWhenPressed`, `HeartBeat`: a press within the
+last minute, so the Saved-or-wishlist sheet's answer still beats and a saved
+list arriving does not). **The stepper's count rolls** up or down to its new
+digits (`RollingCount`) and its minus fades into the bin at one. **The toast
+drops in** with a little spring and leaves keeping its words and its Undo. All
+of it is a cut with the phone's animations off (Compose scales its durations by
+the animator scale). `MotionTest` holds the rules. Not yet seen on a phone from
+this sandbox.
+
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in
 `app/build.gradle.kts`) into its cache, and the tests read that copy

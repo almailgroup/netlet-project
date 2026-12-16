@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.components.arrives
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -220,7 +221,7 @@ fun OrdersScreen(go: Go) {
                             Text(app.t("returns.mineEmptyNote"), style = inter(14.sp, 400, Brand.body))
                         }
                     }
-                    items(current.data, key = { "return-${it.id}" }) { request -> ReturnRequestRow(request, go) }
+                    items(current.data, key = { "return-${it.id}" }) { request -> Box(arrives()) { ReturnRequestRow(request, go) } }
                 }
                 is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { loadReturns() } } }
                 else -> items(2) { Skeleton(Modifier.fillMaxWidth().height(110.dp)) }
@@ -240,7 +241,7 @@ fun OrdersScreen(go: Go) {
                         }
                     }
                 }
-                items(current.data, key = { it.id }) { order -> OrderListRow(order, go) }
+                items(current.data, key = { it.id }) { order -> Box(arrives()) { OrderListRow(order, go) } }
                 if (current.data.size < total) item {
                     if (moreFailed) {
                         Column(Modifier.fillMaxWidth().heightIn(min = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {

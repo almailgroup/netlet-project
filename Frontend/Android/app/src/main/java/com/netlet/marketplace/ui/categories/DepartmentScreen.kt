@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.categories
 
+import com.netlet.marketplace.ui.components.arrives
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -285,7 +286,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                         }
                     }
                 } else {
-                    items(current.data.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+                    items(current.data.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair, modifier = arrives()) { go.product(it.handle) } }
                 }
             }
             is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(current.error) { scope.launch { load() } } }

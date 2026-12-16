@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.search
 
+import com.netlet.marketplace.ui.components.arrives
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -424,7 +425,7 @@ private fun Results(
                         }
                     }
                 }
-                items(shown.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+                items(shown.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair, modifier = arrives()) { go.product(it.handle) } }
                 item(span = { GridItemSpan(2) }) {
                     RefineButton(term, { answer.products + held() }, onRefined, Modifier.padding(top = 8.dp))
                 }

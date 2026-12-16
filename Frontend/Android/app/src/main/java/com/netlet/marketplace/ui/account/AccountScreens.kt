@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.components.tilePress
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -304,7 +305,7 @@ private fun HelpAndInformation(go: Go) {
 @Composable
 private fun AccountRow(label: String, count: String? = null, last: Boolean = false, note: String? = null, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 14.dp),
+        Modifier.fillMaxWidth().tilePress(RoundedCornerShape(12.dp), onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (note == null) {

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import com.netlet.marketplace.ui.components.CyclingExample
+import com.netlet.marketplace.ui.components.pageEnter
+import com.netlet.marketplace.ui.components.pageExit
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -273,8 +276,18 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 androidx.compose.animation.core.tween(800, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)),
                 label = "settle",
             )
+            // A page pushed or popped slides a tenth of the width along the
+            // reading line and fades (Material's shared axis, mirrored on the
+            // Arabic page); a move between two tabs fades through instead. They
+            // were the library's 700ms cross-fade, which read as the app
+            // hesitating on every press.
+            val rtl = app.language.isRightToLeft
             NavHost(
                 nav, startDestination = start,
+                enterTransition = { pageEnter(forward = true, rtl = rtl) },
+                exitTransition = { pageExit(forward = true, rtl = rtl) },
+                popEnterTransition = { pageEnter(forward = false, rtl = rtl) },
+                popExitTransition = { pageExit(forward = false, rtl = rtl) },
                 modifier = Modifier.fillMaxSize()
                     .nestedScroll(follower)
                     .onSizeChanged { follower.viewportPx = it.height.toFloat() }
@@ -386,12 +399,23 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     route == "orders" || route?.startsWith("portal") == true || route?.startsWith("order/") == true || route?.startsWith("wishlist/") == true || route?.startsWith("gift/") == true || route?.startsWith("support/") == true || route?.startsWith("guide/") == true || route?.startsWith("legal/") == true || route?.startsWith("invoice") == true || route in ACCOUNT_PAGES -> Tab.PROFILE
                     else -> null
                 }
-            app.toastText?.let { text ->
-                com.netlet.marketplace.ui.components.ToastCard(
-                    text,
-                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp, start = 16.dp, end = 16.dp),
-                    undo = app.toastUndo?.let { { app.undoToast() } },
-                )
+            // The toast drops in under the header with a little spring and lifts
+            // away, keeping its words and its Undo while it leaves (the iPhone's
+            // `ToastLayer`); a cut with the phone's animations off.
+            var shownToast by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<String, (() -> Unit)?>?>(null) }
+            app.toastText?.let { text -> shownToast = text to app.toastUndo }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = app.toastText != null,
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp, start = 16.dp, end = 16.dp),
+                enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f)) { -it / 2 } +
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) +
+                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f), initialScale = 0.94f),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) +
+                    androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(160), targetScale = 0.96f),
+            ) {
+                shownToast?.let { (text, undo) ->
+                    com.netlet.marketplace.ui.components.ToastCard(text, undo = undo?.let { { app.undoToast() } })
+                }
             }
             // "Need help?" above the tab bar on the shopping pages, folded to
             // its mark on a product's (the iPhone's rule), and the conversation.

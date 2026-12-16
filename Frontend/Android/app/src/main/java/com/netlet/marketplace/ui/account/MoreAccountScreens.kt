@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.components.arrives
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -180,7 +181,7 @@ fun SavedScreen(go: Go, startOnWishlists: Boolean = false) {
                         style = inter(14.sp, 400, Brand.body),
                     )
                 }
-                items(products.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair) { go.product(it.handle) } }
+                items(products.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair, modifier = arrives()) { go.product(it.handle) } }
                 item(span = { GridItemSpan(2) }, key = "for-me") { com.netlet.marketplace.ui.home.RecommendedRail(forMe, go, quiet = false) }
             }
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(260.dp)) }

@@ -1,5 +1,7 @@
 package com.netlet.marketplace.ui.account
 
+import androidx.compose.ui.composed
+import com.netlet.marketplace.ui.components.givesUnderFinger
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -146,6 +148,12 @@ object AccountInk {
 internal val AccountPanel: Modifier
     get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(24.dp))
 
+/** The account's card when the whole card is one press: it gives under the finger. */
+internal fun Modifier.pressedPanel(onOpen: () -> Unit): Modifier = composed {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    givesUnderFinger(press).then(AccountPanel).clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current, onClick = onOpen)
+}
+
 /** The dashed line between two rows of a card, the iPhone's `DashedRule`. */
 @Composable
 fun DashedRule() {
@@ -243,7 +251,7 @@ fun AccountTop(unread: Int, onBell: () -> Unit) {
 fun ProfileCard(user: com.netlet.marketplace.model.User, phone: String?, onOpen: () -> Unit) {
     val app = LocalApp.current
     Row(
-        AccountPanel.clickable(onClick = onOpen).semantics { role = Role.Button }.padding(16.dp),
+        Modifier.pressedPanel(onOpen).semantics { role = Role.Button }.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -283,7 +291,7 @@ fun TilePair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifie
 fun PreviewTile(title: String, photos: List<String>?, failed: Boolean, empty: String, waiting: String?, modifier: Modifier, onOpen: () -> Unit) {
     val app = LocalApp.current
     Column(
-        modifier.then(AccountPanel).clickable(onClick = onOpen)
+        modifier.pressedPanel(onOpen)
             .semantics { role = Role.Button; contentDescription = waiting?.let { "$title, $it" } ?: title }
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -330,7 +338,7 @@ fun WalletTile(points: Int?, modifier: Modifier, onOpen: () -> Unit) {
     val app = LocalApp.current
     val shown = points?.let(::countText)
     Column(
-        modifier.then(AccountPanel).clickable(onClick = onOpen)
+        modifier.pressedPanel(onOpen)
             .semantics {
                 role = Role.Button
                 contentDescription = listOfNotNull(app.t("account.wallet"), shown?.let { app.t("rewards.balance", "points" to it) }).joinToString(", ")

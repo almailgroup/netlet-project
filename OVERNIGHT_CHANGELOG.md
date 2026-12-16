@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 353 — Pages move where a shopper acts or waits (Android)
+
+The same request on the Android app (`ui/components/Motion.kt`):
+
+- **Pages slide and fade a little along the reading line** when one is opened
+  or closed (mirrored in Arabic), and **tabs fade through** — in place of the
+  library's 700ms cross-fade. `MotionScreensTest` fails on the old fade.
+- **Content that arrives after a wait fades in**: the home page's shelves and
+  the rows of a department, a search, a store, Saved and My orders. Rows the
+  page opened with or scrolled to hold still.
+- **Tiles and rows give under a finger** and spring back: product cards, the
+  home grid and departments, stores, brands, the account's tiles and rows.
+- **A heart beats once for its own press**; **the stepper's count rolls** and
+  its minus fades into the bin at one; **the toast drops in** and keeps its
+  words while it leaves.
+- Every piece is still with the phone's animations off. `MotionTest` holds
+  the rules.
+
 ### 352 — Pages move where a shopper acts or waits (iPhone)
 
 On the owner's word ("enhance the animations across all the pages in the

@@ -1,5 +1,7 @@
 package com.netlet.marketplace.ui.store
 
+import com.netlet.marketplace.ui.components.arrives
+import com.netlet.marketplace.ui.components.tilePress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -205,7 +207,7 @@ fun StoreScreen(go: Go, slug: String) {
                         }
                         else -> {
                             items(shelf.chunked(2).size, key = { "pair-${shelf[it * 2].id}" }, span = { GridItemSpan(2) }) { index ->
-                                ProductPair(shelf.chunked(2)[index]) { go.product(it.handle) }
+                                ProductPair(shelf.chunked(2)[index], modifier = arrives()) { go.product(it.handle) }
                             }
                             if (found.products.size < found.store.products) item(span = { GridItemSpan(2) }) {
                                 Text(
@@ -431,7 +433,7 @@ fun StoreTile(store: StoreCard, modifier: Modifier = Modifier, onOpen: () -> Uni
         if (verified) add(app.t("badge.verified"))
     }.joinToString(", ")
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onOpen)
+        modifier.tilePress(RoundedCornerShape(20.dp), onClick = onOpen)
             .clearAndSetSemantics { contentDescription = spoken; role = Role.Button },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),

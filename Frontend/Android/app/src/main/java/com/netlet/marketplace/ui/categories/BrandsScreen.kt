@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.categories
 
+import com.netlet.marketplace.ui.components.tilePress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,7 +110,7 @@ fun BrandTile(brand: BrandCount, modifier: Modifier = Modifier, onOpen: () -> Un
     val app = LocalApp.current
     val count = app.t(if (brand.count == 1) "home.brandCountOne" else "home.brandCountMany", "count" to brand.count)
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onOpen)
+        modifier.tilePress(RoundedCornerShape(20.dp), onClick = onOpen)
             .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = "${brand.name}, $count" },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),

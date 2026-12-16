@@ -519,10 +519,16 @@ fun Stepper(value: Int, ceiling: Int, floor: Int = 0, binAtOne: Boolean = false,
                 .then(if (bin) Modifier.semantics { contentDescription = app.t("cart.removeFromCart") } else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            if (bin) com.netlet.marketplace.ui.components.BinGlyph(if (compact) 16.dp else 18.dp, Brand.navy)
-            else PlusMinus(plus = false, color = if (value > floor) Brand.navy else Brand.muted)
+            // The minus turns into the bin at one, rather than swapping in a frame.
+            androidx.compose.animation.Crossfade(bin, animationSpec = androidx.compose.animation.core.tween(200), label = "bin") { showBin ->
+                if (showBin) com.netlet.marketplace.ui.components.BinGlyph(if (compact) 16.dp else 18.dp, Brand.navy)
+                else PlusMinus(plus = false, color = if (value > floor) Brand.navy else Brand.muted)
+            }
         }
-        Text("$value", style = inter(if (compact) 15.sp else 16.sp, 700, Brand.ink), modifier = Modifier.width(if (compact) 32.dp else 40.dp).semantics { contentDescription = app.t("product.quantity") + " $value" }, textAlign = TextAlign.Center)
+        com.netlet.marketplace.ui.components.RollingCount(
+            value, inter(if (compact) 15.sp else 16.sp, 700, Brand.ink),
+            Modifier.width(if (compact) 32.dp else 40.dp).semantics { contentDescription = app.t("product.quantity") + " $value" },
+        )
         Box(Modifier.size(edge).clip(CircleShape).clickable(enabled = value < ceiling) { onChange(value + 1) }, contentAlignment = Alignment.Center) {
             PlusMinus(plus = true, color = if (value < ceiling) Brand.navy else Brand.muted)
         }

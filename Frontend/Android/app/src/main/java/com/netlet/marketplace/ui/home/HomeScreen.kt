@@ -1,5 +1,7 @@
 package com.netlet.marketplace.ui.home
 
+import com.netlet.marketplace.ui.components.arrives
+import com.netlet.marketplace.ui.components.tilePress
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -136,27 +138,29 @@ fun HomeScreen(go: Go) {
             is LoadState.Failed -> item(key = "failed") {
                 LoadFailed(state.error, title = app.t("home.catalogSlow")) { app.scope.launch { home.load(app.language, force = true) } }
             }
+            // What arrives after the outline fades in (the iPhone's `Arrival`);
+            // shelves the page opened with, or scrolled to, hold still.
             is LoadState.Loaded -> {
                 // The products stores sponsored lead the shelves, as the website's do — the
                 // place a store asks and pays for — then the paid banners; each labelled,
                 // and absent when none runs today.
-                if (extras.sponsored.isNotEmpty()) item(key = "sponsored") { HomeSponsoredShelf(extras.sponsored, go) }
-                if (extras.banners.isNotEmpty()) item(key = "banners") { HomeBanners(extras.banners, go) }
-                if (shelves.mega.isNotEmpty()) item(key = "mega") { DealsBand(app.t("rail.mega.title"), shelves.mega, go) }
-                item(key = "deals-for-me") { RecommendedRail(extras.dealsForMe, go, quiet = true, deals = true) }
-                if (shelves.deals.isNotEmpty()) item(key = "deals") { TabbedShelf(app.t("rail.deals.title"), shelves.deals, go) { go.tab(Tab.DEALS) } }
-                item(key = "for-me") { RecommendedRail(extras.forMe, go, quiet = true) }
+                if (extras.sponsored.isNotEmpty()) item(key = "sponsored") { Box(arrives()) { HomeSponsoredShelf(extras.sponsored, go) } }
+                if (extras.banners.isNotEmpty()) item(key = "banners") { Box(arrives()) { HomeBanners(extras.banners, go) } }
+                if (shelves.mega.isNotEmpty()) item(key = "mega") { Box(arrives()) { DealsBand(app.t("rail.mega.title"), shelves.mega, go) } }
+                item(key = "deals-for-me") { Box(arrives()) { RecommendedRail(extras.dealsForMe, go, quiet = true, deals = true) } }
+                if (shelves.deals.isNotEmpty()) item(key = "deals") { Box(arrives()) { TabbedShelf(app.t("rail.deals.title"), shelves.deals, go) { go.tab(Tab.DEALS) } } }
+                item(key = "for-me") { Box(arrives()) { RecommendedRail(extras.forMe, go, quiet = true) } }
                 // The seasons and the occasions whose shopping is on today.
-                for (occasion in shelves.occasions) item(key = "occasion-${occasion.slug}") { OccasionBand(occasion, go) }
-                if (shelves.trending.isNotEmpty()) item(key = "trending") { TabbedShelf(app.t("rail.trending.title"), shelves.trending, go) }
-                if (shelves.bestsellers.isNotEmpty()) item(key = "best") { TabbedShelf(app.t("rail.bestsellers.title"), shelves.bestsellers, go, ranked = true) }
+                for (occasion in shelves.occasions) item(key = "occasion-${occasion.slug}") { Box(arrives()) { OccasionBand(occasion, go) } }
+                if (shelves.trending.isNotEmpty()) item(key = "trending") { Box(arrives()) { TabbedShelf(app.t("rail.trending.title"), shelves.trending, go) } }
+                if (shelves.bestsellers.isNotEmpty()) item(key = "best") { Box(arrives()) { TabbedShelf(app.t("rail.bestsellers.title"), shelves.bestsellers, go, ranked = true) } }
                 // The refurbished section's own shelf, never mixed into the new shop's, from the shelves' floor up.
-                if (home.refurbished.size >= Shelves.FLOOR) item(key = "refurbished") {
+                if (home.refurbished.size >= Shelves.FLOOR) item(key = "refurbished") { Box(arrives()) {
                     TabbedShelf(app.t("refurbished.title"), home.refurbished, go, note = app.t("refurbished.shelfNote")) { go.refurbished() }
-                }
-                if (app.viewed.ids.isNotEmpty()) item(key = "viewed") { PreviouslyViewed(go) }
-                if (shelves.newest.isNotEmpty()) item(key = "newest") { TabbedShelf(app.t("rail.newest.title"), shelves.newest, go) { go.department("all") } }
-                if (extras.guides.isNotEmpty()) item(key = "guides") { HomeGuidesRow(extras.guides, go) }
+                } }
+                if (app.viewed.ids.isNotEmpty()) item(key = "viewed") { Box(arrives()) { PreviouslyViewed(go) } }
+                if (shelves.newest.isNotEmpty()) item(key = "newest") { Box(arrives()) { TabbedShelf(app.t("rail.newest.title"), shelves.newest, go) { go.department("all") } } }
+                if (extras.guides.isNotEmpty()) item(key = "guides") { Box(arrives()) { HomeGuidesRow(extras.guides, go) } }
             }
             else -> item(key = "loading") {
                 Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -274,8 +278,7 @@ private fun HeroTile(frame: HeroFrame, large: Boolean, size: HeroGrid.Size, labe
     val shape = RoundedCornerShape(corner.dp)
     Box(
         Modifier.offset(frame.x.dp, frame.y.dp).size(frame.width.dp, frame.height.dp)
-            .clip(shape).background(Brand.navyFill)
-            .clickable(role = Role.Button, onClick = onClick)
+            .tilePress(shape, Role.Button, onClick).background(Brand.navyFill)
             .testTag("hero-tile-$tag"),
     ) {
         picture()
@@ -346,7 +349,7 @@ private fun DepartmentRow(go: Go) {
 
 @Composable
 fun DepartmentTile(name: String, art: String?, modifier: Modifier = Modifier, chosen: Boolean = false, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.tilePress(RoundedCornerShape(16.dp), onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(Brand.tileField)
                 .then(if (chosen) Modifier.border(2.dp, Brand.navy, RoundedCornerShape(18.dp)) else Modifier),
