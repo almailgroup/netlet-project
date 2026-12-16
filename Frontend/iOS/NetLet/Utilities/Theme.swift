@@ -75,7 +75,10 @@ struct SecondaryButtonStyle: ButtonStyle {
 }
 
 /// A press anywhere on a tile shades it the way a finger shades the web's
-/// controls (`(hover: none)` and `:active`): the press fill, nothing moving.
+/// controls (`(hover: none)` and `:active`), and the tile gives a little
+/// under the finger and springs back as it lifts (`givesUnderFinger`, on the
+/// owner's word: "enhance the animations across all the pages") — still under
+/// Reduce Motion, where the shade alone answers.
 struct PressFillStyle: ButtonStyle {
     var cornerRadius: CGFloat = 16
     /// How firmly a press is felt — half, as every haptic in the app is now
@@ -89,6 +92,7 @@ struct PressFillStyle: ButtonStyle {
                     .fill(Brand.navy.opacity(configuration.isPressed ? 0.06 : 0))
                     .allowsHitTesting(false)
             )
+            .givesUnderFinger(configuration.isPressed)
             .pressHaptic(configuration.isPressed, strength: strength)
     }
 }

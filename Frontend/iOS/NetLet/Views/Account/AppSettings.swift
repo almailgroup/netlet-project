@@ -282,6 +282,7 @@ struct BrowsingHistoryView: View {
                         .padding(.horizontal, 16)
                         .panel()
                     }
+                    .animatesRows(products.map(\.id))
                 }
             }
         }

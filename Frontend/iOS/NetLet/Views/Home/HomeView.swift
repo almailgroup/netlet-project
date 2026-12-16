@@ -12,6 +12,9 @@ import SwiftUI
 /// — NetLet's own first, then the calendar's — sit after Picked for you
 /// (`OccasionBand`).
 struct HomeView: View {
+    /// The shelves fade in as they arrive after their outline (`Arrival`);
+    /// remembered shelves, there from the first frame, hold still.
+    @State private var arrival = Arrival()
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -48,6 +51,7 @@ struct HomeView: View {
                 // page is open; the page is a couple of dozen cards, so there is
                 // nothing to save by making them late. The search row still pins.
                 VStack(alignment: .leading, spacing: 0) { homeShelves(shelf) }
+                    .notesArrival(waiting: shelf.catalogue.isWaiting, into: $arrival)
                     .transition(.opacity)
             }
         }
@@ -96,6 +100,14 @@ struct HomeView: View {
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(red: 242 / 255, green: 182 / 255, blue: 158 / 255), lineWidth: 1))
                 .padding(16)
         case .loaded:
+            loadedShelves(shelf, shelves: shelves)
+        }
+    }
+
+    /// Everything under the departments once the catalogue is in — one block,
+    /// so it fades in together as it arrives after the outline.
+    private func loadedShelves(_ shelf: HomeShelf, shelves: HomeShelf.Shelves) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             if shelf.showingEarlier {
                 EarlierShelfNote { await shelf.load(language: l.current, force: true) }
                     .padding(.horizontal, 16)
@@ -141,6 +153,7 @@ struct HomeView: View {
             }
             GuideShelf()
         }
+        .arrives(arrival.fades())
     }
 }
 

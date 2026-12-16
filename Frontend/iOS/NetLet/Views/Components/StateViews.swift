@@ -8,16 +8,24 @@ struct LoadStateView<Value, Content: View, Placeholder: View>: View {
     let retry: () async -> Void
     @ViewBuilder let content: (Value) -> Content
     @ViewBuilder let placeholder: () -> Placeholder
+    /// What came after a wait fades in; what was there from the start holds still.
+    @State private var arrival = Arrival()
 
     var body: some View {
-        switch state {
-        case .loaded(let value):
-            content(value)
-        case .failed(let error):
-            ErrorStateView(error: error, retry: retry)
-        case .idle, .loading:
-            placeholder()
+        let fades = arrival.fades()
+        // A stack of one, not a `Group`, so the note below is the stack's own
+        // and not run again for each child the switch puts in it.
+        VStack(spacing: 0) {
+            switch state {
+            case .loaded(let value):
+                content(value).arrives(fades)
+            case .failed(let error):
+                ErrorStateView(error: error, retry: retry).arrives(fades)
+            case .idle, .loading:
+                placeholder()
+            }
         }
+        .notesArrival(waiting: state.isWaiting, into: $arrival)
     }
 }
 

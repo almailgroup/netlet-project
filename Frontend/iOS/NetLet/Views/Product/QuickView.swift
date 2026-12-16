@@ -56,6 +56,8 @@ private struct QuickViewContent: View {
     @State private var failure: String?
     /// The photograph showing, among the stills.
     @State private var photo = 0
+    /// When the heart was last pressed, so it beats once its answer lands.
+    @State private var heartPressedAt: Date?
     /// Add to cart was pressed and taken: the button says so for a moment.
     @State private var added = false
     @State private var addedReset: Task<Void, Never>?
@@ -132,6 +134,7 @@ private struct QuickViewContent: View {
             Spacer(minLength: 8)
             let hearted = app.saved.isHearted(product.id)
             Button {
+                heartPressedAt = .now
                 Task { await app.heart(product) }
             } label: {
                 Image(systemName: hearted ? "heart.fill" : "heart")
@@ -140,6 +143,7 @@ private struct QuickViewContent: View {
                     // under 3:1; this is 5.3:1.
                     .foregroundStyle(hearted ? Color(red: 1, green: 107 / 255, blue: 127 / 255) : .white)
                     .contentTransition(.symbolEffect(.replace))
+                    .beatsWhenPressed(saved: hearted, pressedAt: $heartPressedAt)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.action)

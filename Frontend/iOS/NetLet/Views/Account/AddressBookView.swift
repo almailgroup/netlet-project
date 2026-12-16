@@ -96,6 +96,7 @@ struct AddressBookView: View {
                 .font(.inter(12))
                 .foregroundStyle(Brand.muted)
         }
+        .animatesRows(rows.map(\.id))
     }
 
     private func card(_ row: SavedAddress, isDefault: Bool) -> some View {

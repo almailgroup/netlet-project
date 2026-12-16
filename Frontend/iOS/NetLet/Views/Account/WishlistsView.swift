@@ -825,6 +825,9 @@ private struct WishlistDetailBody: View {
                 .card()
             }
         }
+        // An item removed or moved fades out and the list closes up, the
+        // card of saved products under it with it.
+        .animatesRows(detail.items.map(\.id))
         .alert(l.t("wish.removeAsk"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { item in
             Button(l.t("wish.removeConfirm"), role: .destructive) {
                 Task { await app.attempt(done: "wish.removed") { try await model.remove(item) } }

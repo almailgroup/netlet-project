@@ -14900,6 +14900,38 @@ anywhere else (it failed on the three chimes as they were). Not
 measured on a device here, which this sandbox cannot reach — Instruments'
 hitches template on a ProMotion iPhone is the check.
 
+**The app's pages move where a shopper acts or waits, and nowhere else, on
+the owner's word** ("enhance the animations across all the pages in the
+app"; `Views/Components/Motion.swift`). **What arrives after a wait fades
+in** (`Arrival`, `.arrives`, `.notesArrival`): `LoadStateView` — twenty-two
+pages — the home page's shelves, a department's, a search's and Deals' grid,
+a store's page, the stores, NetLet Groceries and the product page, over
+0.28s, opacity alone, so nothing under the finger moves. **What was there
+from the start holds still**: a page opened on remembered shelves, and a row
+of a lazy stack made again after it was scrolled away (`Arrival.window`,
+0.6s). The fade is decided as the content is made, from whether the page was
+waiting, because the render that first draws it comes before `onChange`
+hears the wait is over. **A pressed tile gives under the finger and springs
+back** (`PressFillStyle`, every tile and row that wears it, with
+`givesUnderFinger`): at most 4% and never more than ten points across
+(`PressGive`), so a row the screen's width moves as far as a tile. **A heart
+beats once for its own press** (`beatsWhenPressed`, the card's, the photo's
+and the preview's): the press is kept as a time, since a filled heart asks
+first and an empty one asks Saved or a wishlist in a sheet, and a heart that
+fills because the saved list arrived holds still — the web's `[data-pop]`.
+**The stepper's count rolls to its new digits** (`rollsAs`, the cart's
+figures' way) **and its minus turns into the bin at one**. **A list closes up
+as a row leaves** (`animatesRows`: the address book, Saved, browsing history,
+a wishlist's items), the animation on the list's own block. **The toast drops
+in under the header with a little spring** and lifts away. **The search and
+the toast keep their animations to themselves** (`SearchLayer`,
+`ToastLayer`): both were `.animation` on the whole tab view, which animated
+every other change made in the same moment — a cart line leaving with its
+toast, a page's layout as the search opened — the page-wide animation
+`CartView` learnt to avoid; `swiftPageAnimations.test.ts` fails if one is hung
+there again (it failed on the two). Everything is a cut under Reduce Motion.
+`MotionTests` holds the rules. Not yet seen on a phone from this sandbox.
+
 **A drawn shape is mirrored on the Arabic page, so a picture says
 left-to-right.** SwiftUI flips a `Shape` under a right-to-left layout: the
 points coin's N read "И" and the order-placed tick read as a chevron, both

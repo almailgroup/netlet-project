@@ -31,6 +31,8 @@ struct ProductPhotos: View {
     @Environment(LanguageSettings.self) private var l
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var findingSimilar = false
+    /// When the heart was last pressed, so it beats once its answer lands.
+    @State private var heartPressedAt: Date?
     @Environment(\.displayScale) private var scale
 
     var body: some View {
@@ -182,9 +184,11 @@ struct ProductPhotos: View {
     private var saveButton: some View {
         let saved = app.saved.isHearted(product.id)
         return Button {
+            heartPressedAt = .now
             Task { await app.heart(product) }
         } label: {
             disc(symbol: saved ? "heart.fill" : "heart", tint: saved ? Color(red: 230 / 255, green: 28 / 255, blue: 56 / 255) : Brand.navy)
+                .beatsWhenPressed(saved: saved, pressedAt: $heartPressedAt)
         }
         .buttonStyle(.action)
         .accessibilityLabel(l.t(saved ? "product.removeSaved" : "product.save", ["name": product.title]))

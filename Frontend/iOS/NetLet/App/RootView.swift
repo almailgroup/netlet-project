@@ -57,23 +57,12 @@ struct RootView: View {
         .scrollIndicators(.hidden, axes: .vertical)
         // The Deals tab's burst, over every page and taking no touch.
         .overlay { DealsBurst() }
-        .overlay {
-            if app.searchOpen {
-                SearchOverlay()
-                    .transition(.opacity)
-            }
-        }
-        .overlay(alignment: .top) {
-            if let toast = app.toastMessage {
-                ToastView(text: toast.text, undo: toast.undo) { app.dismissToast() }
-                .padding(.top, 72)
-                .padding(.horizontal, 16)
-                .transition(.move(edge: .top).combined(with: .opacity))
-                .id(toast.id)
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: app.searchOpen)
-        .animation(.easeOut(duration: 0.25), value: app.toastMessage)
+        // Each layer keeps its animation to itself. On the whole app they
+        // animated every other change made in the same moment — a cart line
+        // leaving with its toast, a page's layout as the search opened —
+        // which is the page-wide animation `CartView` learnt to avoid.
+        .overlay { SearchLayer() }
+        .overlay(alignment: .top) { ToastLayer() }
         .task(id: l.current) { await app.shelf.load(language: l.current) }
         // The day's rates, once prices are read in another currency.
         .task(id: l.currency) { await app.refreshRates() }
@@ -138,6 +127,50 @@ struct RootView: View {
                 Haptics.tab()
                 app.select(tab)
             }
+        )
+    }
+}
+
+/// The search sheet's layer: it fades in over the page and out again.
+private struct SearchLayer: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ZStack {
+            if app.searchOpen {
+                SearchOverlay()
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: app.searchOpen)
+    }
+}
+
+/// The toast's layer: it drops in under the header with a little spring and
+/// lifts away, each one afresh (`id`), so a second toast replaces the first
+/// rather than changing its words in place. Under Reduce Motion it fades.
+private struct ToastLayer: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            if let toast = app.toastMessage {
+                ToastView(text: toast.text, undo: toast.undo) { app.dismissToast() }
+                    .padding(.top, 72)
+                    .padding(.horizontal, 16)
+                    .transition(transition)
+                    .id(toast.id)
+            }
+        }
+        .animation(still ? .easeOut(duration: 0.2) : .spring(duration: 0.42, bounce: 0.28), value: app.toastMessage)
+    }
+
+    private var transition: AnyTransition {
+        guard !still else { return .opacity }
+        return .asymmetric(
+            insertion: .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.94, anchor: .top)),
+            removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .top))
         )
     }
 }

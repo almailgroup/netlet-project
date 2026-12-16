@@ -51,6 +51,8 @@ struct GroceriesSwitch: View {
 /// hold something, "All" first) and the page's own search, which the header's
 /// field becomes (`ios.groceries.search`).
 struct GroceriesHome: View {
+    /// The shelf fades in as it arrives after its outline (`Arrival`).
+    @State private var arrival = Arrival()
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -65,8 +67,10 @@ struct GroceriesHome: View {
                 ErrorStateView(error: error) { await model.load(language: l.current, force: true) }
             case .loaded(let shelf):
                 shelfView(shelf, model: model)
+                    .arrives(arrival.fades())
             }
         }
+        .notesArrival(waiting: model.state.isWaiting, into: $arrival)
         .task(id: l.current) { await model.load(language: l.current) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("groceries-home")

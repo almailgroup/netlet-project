@@ -191,6 +191,7 @@ struct SavedView: View {
                                 })
                             }
                         }
+                        .animatesRows(found.map(\.id))
                     }
                 }
                 // Under the hearts it learns from, and only once it has learnt
@@ -303,6 +304,8 @@ struct BrandsView: View {
 /// a list, a row a store.
 struct StoresView: View {
     @State private var stores: LoadState<[StoreCard]> = .idle
+    /// The stores fade in as they arrive after the wait (`Arrival`).
+    @State private var arrival = Arrival()
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -330,6 +333,7 @@ struct StoresView: View {
                             TileGrid(spacing: 12, columns: 3, widest: 150, rowSpacing: 18) {
                                 ForEach(list) { store in StoreTile(store: store) }
                             }
+                            .arrives(arrival.fades())
                         }
                     }
                 }
@@ -338,6 +342,7 @@ struct StoresView: View {
             .padding(.horizontal, 16)
             .padding(.top, 24)
             .padding(.bottom, 48)
+            .notesArrival(waiting: stores.isWaiting, into: $arrival)
         }
         .task(id: l.current) { await load() }
     }
@@ -363,6 +368,8 @@ struct StoreView: View {
     @State private var sort: ProductSort = .relevance
     /// Words searched for inside this store, past a dozen products.
     @State private var term = ""
+    /// The store fades in as it arrives after the wait (`Arrival`).
+    @State private var arrival = Arrival()
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -377,6 +384,7 @@ struct StoreView: View {
                 case .loaded(let found):
                     if let found {
                         content(found)
+                            .arrives(arrival.fades())
                     } else {
                         EmptyStateView(systemImage: "storefront", title: l.t("stores.notFound"), note: l.t("stores.notFoundNote"), actionTitle: l.t("stores.seeAll")) {
                             app.push(.stores)
@@ -388,6 +396,7 @@ struct StoreView: View {
             .padding(.horizontal, 16)
             .padding(.top, 24)
             .padding(.bottom, 48)
+            .notesArrival(waiting: page.isWaiting, into: $arrival)
         }
         .task(id: l.current) { await load() }
     }

@@ -25,4 +25,12 @@ enum LoadState<Value> {
         if case .loading = self { return true }
         return false
     }
+
+    /// Before an answer: not yet asked, or asked and waiting.
+    var isWaiting: Bool {
+        switch self {
+        case .idle, .loading: return true
+        case .loaded, .failed: return false
+        }
+    }
 }

@@ -2281,6 +2281,31 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 352 — Pages move where a shopper acts or waits (iPhone)
+
+On the owner's word ("enhance the animations across all the pages in the
+app"), one file of shared motion (`Motion.swift`) used across the app:
+
+- **Content that arrives after a wait fades in** — every page drawn through
+  `LoadStateView` (twenty-two), the home page's shelves, a department's,
+  a search's and Deals' grid, a store's page, the stores, NetLet Groceries and
+  the product page. Opacity alone, 0.28s. A page opened on remembered shelves,
+  and a lazy row made again after a scroll, hold still (`Arrival`).
+- **Tiles and rows give under a finger** and spring back (`PressFillStyle`,
+  at most 4% or ten points across), still under Reduce Motion.
+- **A heart beats once for its own press**, the card's, the photo's and the
+  preview's — after the Saved-or-wishlist sheet too — and never when the saved
+  list merely arrives.
+- **The stepper's count rolls** to its new digits, and its minus turns into the
+  bin at one.
+- **Lists close up as a row leaves**: the address book, Saved, browsing
+  history, a wishlist's items.
+- **The toast drops in with a small spring.** It and the search sheet each
+  carry their animation in a layer of their own: both were hung on the whole
+  tab view, so every change made with a toast — a cart line leaving — was
+  animated too. `swiftPageAnimations.test.ts` keeps them off it (it failed on
+  the two); `MotionTests` holds the rules.
+
 ### 351 — The lower half of the PayPal tile chooses PayPal (iPhone)
 
 The re-run of the build after #350 (run 49693519008) passed the Arabic card

@@ -167,6 +167,7 @@ struct QuantityStepper: View {
     @FocusState private var typing: Bool
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         HStack(spacing: 0) {
@@ -174,6 +175,9 @@ struct QuantityStepper: View {
                 change(quantity - 1)
             } label: {
                 Image(systemName: quantity <= 1 && removes ? "trash" : "minus")
+                    // The minus turns into the bin at one, and back.
+                    .contentTransition(.symbolEffect(.replace))
+                    .animation(still ? nil : .snappy(duration: 0.25), value: quantity <= 1 && removes)
                     .frame(width: press.width, height: press.height)
             }
             .buttonStyle(.action)
@@ -203,7 +207,7 @@ struct QuantityStepper: View {
                     .accessibilityValue("\(quantity)")
             } else {
                 Group {
-                    if busy { ProgressView().tint(Brand.navy) } else { Text("\(quantity)").font(.inter(16, .bold)).monospacedDigit() }
+                    if busy { ProgressView().tint(Brand.navy) } else { Text("\(quantity)").font(.inter(16, .bold)).monospacedDigit().rollsAs(Double(quantity)) }
                 }
                 .frame(minWidth: 30)
                 .accessibilityLabel(l.t("cart.quantityShort", ["count": "\(quantity)"]))
@@ -676,17 +680,21 @@ struct CardGallery: View {
 /// The heart on a card's photo: a disc of Liquid Glass, red and filled once saved.
 struct HeartButton: View {
     let product: Product
+    /// When this heart was last pressed, so it beats once its answer lands.
+    @State private var pressedAt: Date?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
     var body: some View {
         let saved = app.saved.isHearted(product.id)
         Button {
+            pressedAt = .now
             Task { await app.heart(product) }
         } label: {
             Image(systemName: saved ? "heart.fill" : "heart")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(saved ? Color(red: 230 / 255, green: 28 / 255, blue: 56 / 255) : Brand.navy)
+                .beatsWhenPressed(saved: saved, pressedAt: $pressedAt)
                 .frame(width: 32, height: 32)
                 .liquidGlass(.frost, in: Circle())
                 .frame(width: 44, height: 44)

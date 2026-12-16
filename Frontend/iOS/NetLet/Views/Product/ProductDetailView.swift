@@ -3,6 +3,9 @@ import SwiftUI
 /// One product, in the shop's frame — the web's `/products/<handle>`.
 struct ProductDetailView: View {
     let handle: String
+    /// The page fades in when the product arrives after a wait; opened on a
+    /// card's copy, it is there from the first frame and holds still.
+    @State private var arrival = Arrival()
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -17,6 +20,7 @@ struct ProductDetailView: View {
         ZStack {
             if case .loaded(let found) = model.product, let product = found {
                 ProductPage(product: product, model: model)
+                    .arrives(arrival.fades())
             } else {
                 // Waiting, failed or gone: still the shop's frame, with its way back.
                 ShopPage(logo: false, refresh: { await model.load(language: l.current) }, viewSource: "product") {
@@ -32,6 +36,7 @@ struct ProductDetailView: View {
                 }
             }
         }
+        .notesArrival(waiting: model.product.isWaiting, into: $arrival)
         .task(id: l.current) {
             await model.load(language: l.current)
             // Opened, so the home page's "Previously viewed" and the picks can count it — on this phone alone.

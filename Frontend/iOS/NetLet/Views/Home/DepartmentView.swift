@@ -95,6 +95,8 @@ private struct BrowsePage: View {
     @Bindable var model: BrowseModel
     var root = false
     @State private var sheet: BrowseSheet?
+    /// The products fade in as they arrive after the outline (`Arrival`).
+    @State private var arrival = Arrival()
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
     @Environment(\.accessibilityReduceMotion) private var still
@@ -149,6 +151,7 @@ private struct BrowsePage: View {
             .padding(.top, 24)
             .padding(.bottom, 48)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .notesArrival(waiting: model.products.isWaiting, into: $arrival)
         }
         .sheet(item: $sheet) { open in
             Group {
@@ -635,6 +638,14 @@ private struct BrowsePage: View {
         case .failed(let error):
             ErrorStateView(error: error) { await model.load(language: l.current) }
         case .loaded:
+            arrived
+        }
+    }
+
+    /// The grid and what leads it, once the products are in: one block, so
+    /// it fades in together as it arrives after the outline.
+    private var arrived: some View {
+        VStack(alignment: .leading, spacing: 0) {
             let shown = model.shown
             if let corrected = model.correctedTo, !corrected.isEmpty, !shown.isEmpty {
                 Text(l.t("browse.showingFor", ["term": corrected]))
@@ -656,6 +667,7 @@ private struct BrowsePage: View {
                 ProductGrid(products: shown)
             }
         }
+        .arrives(arrival.fades())
     }
 
     @ViewBuilder
