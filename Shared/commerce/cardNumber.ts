@@ -9,7 +9,7 @@
  * card, and its Save stays off until a payment provider takes the number
  * itself. These rules are what the sheet says as somebody types.
  */
-import { latinDigits } from "./typedQuantity";
+import { latinDigits } from "./typedQuantity.js";
 
 export type CardBrand = "visa" | "mastercard" | "amex";
 

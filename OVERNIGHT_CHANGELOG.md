@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 350 — The payment sheet's test scrolls PayPal back into view before pressing it
+
+The build after #349 (run 49679137333) grouped the card number as the card
+prints it, and two of the sheet's tests then failed one step later: "PayPal
+says nothing". Its screen record showed why. Typing the number had scrolled
+the sheet so the box sat above the keyboard, and the Card and PayPal choices
+went up under the sheet's title bar (the PayPal tile at y −31 to 85, the bar
+at 78 to 132). XCUITest counted the sliver still showing as pressable and
+pressed above the sheet, so the card stayed chosen. The test now drags the
+sheet back down by its edge, slowly and a little at a time, until the whole
+tile is below the title bar, says where the tile was if it is not, and says
+whether PayPal was chosen when its panel does not come. The app is unchanged.
+
+The website's CI had been red since #346 on one line of mine:
+`Shared/commerce/cardNumber.ts` imported `./typedQuantity` with no `.js`,
+which `imports.test.ts` refuses for anything the server bundle can reach. It
+has its ending now, and the full suite ran before the push.
+
 ### 349 — The card's boxes write the number in its groups as it is typed
 
 The iPhone build after #348 (run 49664520875) found the card number box and

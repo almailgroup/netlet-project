@@ -73,8 +73,24 @@ final class AddPaymentMethodUITests: XCTestCase {
         if done.exists { done.tap() }
         let paypalWay = app.buttons["add-payment-way-paypal"]
         XCTAssertTrue(paypalWay.label.contains(paypal), "There is no PayPal to choose.", file: file, line: line)
+        // Typing the number scrolled the sheet so the box sat above the
+        // keyboard, and the choices went up under the sheet's title bar: a
+        // tap on the sliver still showing landed above the sheet (iOS run
+        // 49679137333's screen record: the tile at y −31…85 under a bar at
+        // 78…132, and the card still chosen). Back down until the whole tile
+        // is below the bar, a little at a time so the sheet is never dragged,
+        // by the sheet's edge, clear of the boxes.
+        let bar = app.otherElements["add-payment-method"].navigationBars.firstMatch
+        for _ in 0..<5 where paypalWay.frame.minY < bar.frame.maxY + 4 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.62))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertGreaterThanOrEqual(paypalWay.frame.minY, bar.frame.maxY, "PayPal stayed under the sheet's title bar at \(paypalWay.frame).",
+                                    file: file, line: line)
         paypalWay.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["add-payment-paypal"].waitForExistence(timeout: 5), "PayPal says nothing.", file: file, line: line)
+        XCTAssertTrue(app.descendants(matching: .any)["add-payment-paypal"].waitForExistence(timeout: 5),
+                      "PayPal says nothing (PayPal \(paypalWay.isSelected ? "is" : "is not") chosen, at \(paypalWay.frame)).", file: file, line: line)
         XCTAssertFalse(save.exists, "PayPal offers to save a card.", file: file, line: line)
         let connectButton = app.buttons["add-payment-paypal-connect"]
         XCTAssertTrue(connectButton.exists && connectButton.label.contains(connect), "PayPal has no Connect.", file: file, line: line)

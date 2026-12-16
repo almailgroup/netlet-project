@@ -3332,7 +3332,12 @@ space or a slash taking the digit before it, `FormattedEditTests`). **A box
 that shows what is typed differently from how it was typed is one of these**,
 never a SwiftUI field with a transforming binding. And `FieldProblem` is one
 element, the sentence: its icon was an element of its own that VoiceOver read
-as "Error", and a name for tests on the line matched both. **Help and the
+as "Error", and a name for tests on the line matched both. **A UI test brings
+a control out from under a bar before pressing it**: typing the number
+scrolled the sheet's choices up under its title bar, XCUITest counted the
+sliver still showing as pressable and pressed above the sheet (run
+49679137333), so the test drags the sheet back by its edge, slowly, until the
+whole control is below the bar. **Help and the
 affiliate programme are each on the page once, on the owner's word**: "Help
 from NetLet" left the rows, since the help centre's "Message NetLet" opens the
 same conversation and an answer from NetLet is a notice under the bell — on
