@@ -85,14 +85,18 @@ final class KeyboardUITests: XCTestCase {
         email.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Pressing the email box brought up no keyboard.")
 
+        // Twenty seconds, as every wait for something to go: with the keyboard
+        // up a read of the screen took over two seconds on GitHub's Mac (run
+        // 50045660168), so six seconds held a single read, while the
+        // recording showed the button gone with the keyboard.
         let aside = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false OR hittable == false"), object: assistant)
-        XCTAssertEqual(XCTWaiter().wait(for: [aside], timeout: 6), .completed, "The assistant's button is still over the form with the keyboard up.")
+        XCTAssertEqual(XCTWaiter().wait(for: [aside], timeout: 20), .completed, "The assistant's button is still over the form with the keyboard up.")
 
         let done = app.buttons["Done"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done above the keyboard.")
         done.tap()
         let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: assistant)
-        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 8), .completed, "The assistant's button did not come back once the keyboard went.")
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 20), .completed, "The assistant's button did not come back once the keyboard went.")
     }
 
     /// Finding out, not judging. From iOS 26 the row Done floats in is clear

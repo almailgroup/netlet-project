@@ -37,6 +37,33 @@ final class GroceriesUITests: XCTestCase {
         XCTAssertLessThan(endGap, 4, "The grocery button's end edge is not level with the assistant's.")
     }
 
+    /// Presses the switch and waits for NetLet Groceries to open, or to close.
+    /// iOS run 50045660168 failed here once: the recording showed the button
+    /// dim under the press and nothing switch, the same press passing in the
+    /// Arabic test beside it. The app notes each press of the switch (under
+    /// `-NetLetUITest`), as the category tiles do, so a press it never saw is
+    /// pressed once more and noted, and one it saw that switched nothing fails
+    /// with what it saw.
+    private func pressSwitches(_ app: XCUIApplication, toGroceries: Bool, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let toggle = app.buttons["groceries-switch"]
+        let home = app.otherElements["groceries-home"]
+        let arrived = { toGroceries ? home.waitForExistence(timeout: 10) : self.gone(home, within: 10) }
+        toggle.tap()
+        if arrived() { return true }
+        let seen = app.noted
+        guard !seen.contains("groceries switch \(toGroceries ? "on" : "off")") else {
+            XCTFail("The button did not switch \(toGroceries ? "to NetLet Groceries" : "back to NetLet") though the app took the press. Trace: \(seen)", file: file, line: line)
+            return false
+        }
+        print("TEST-NOTE groceries the app never saw the press on the switch; pressing again. Trace: \(seen)")
+        toggle.tap()
+        guard arrived() else {
+            XCTFail("The button did not switch \(toGroceries ? "to NetLet Groceries" : "back to NetLet"), pressed twice. Trace: \(app.noted)", file: file, line: line)
+            return false
+        }
+        return true
+    }
+
     /// A scroll down takes it away with the tab bar; a scroll up brings it back.
     func testItGoesWhileThePageScrollsDown() {
         let app = launch(language: "en")
@@ -58,8 +85,7 @@ final class GroceriesUITests: XCTestCase {
         XCTAssertGreaterThan(toggle.frame.midY, screen.height * 0.6, "The grocery button is not at the bottom.")
         sitsOnTopOfTheAssistant(toggle, app: app, name: "Need help?")
 
-        toggle.tap()
-        XCTAssertTrue(app.otherElements["groceries-home"].waitForExistence(timeout: 10), "The button did not switch to NetLet Groceries.")
+        guard pressSwitches(app, toGroceries: true) else { return }
         XCTAssertTrue(any(app, containing: "Full cream milk").waitForExistence(timeout: 10), "NetLet Groceries shows no groceries.")
         XCTAssertFalse(any(app, containing: "dishdasha").exists, "NetLet Groceries shows a product that is not a grocery.")
         XCTAssertEqual(app.buttons["groceries-switch"].label, "Back to NetLet")
@@ -71,8 +97,7 @@ final class GroceriesUITests: XCTestCase {
         XCTAssertTrue(any(app, containing: "Full cream milk").waitForExistence(timeout: 5))
         XCTAssertTrue(gone(any(app, containing: "Bananas"), within: 5), "The aisle did not narrow the page.")
 
-        app.buttons["groceries-switch"].tap()
-        XCTAssertTrue(gone(app.otherElements["groceries-home"], within: 10), "The button did not switch back to NetLet.")
+        guard pressSwitches(app, toGroceries: false) else { return }
         XCTAssertEqual(app.buttons["groceries-switch"].label, "NetLet Groceries")
     }
 
@@ -83,7 +108,6 @@ final class GroceriesUITests: XCTestCase {
         XCTAssertEqual(toggle.label, "بقالة نت‑لت")
         XCTAssertLessThan(toggle.frame.midX, app.windows.firstMatch.frame.midX, "The grocery button is not at the left in Arabic.")
         sitsOnTopOfTheAssistant(toggle, app: app, name: "تحتاج مساعدة؟")
-        toggle.tap()
-        XCTAssertTrue(app.otherElements["groceries-home"].waitForExistence(timeout: 10), "The button did not switch to NetLet Groceries in Arabic.")
+        _ = pressSwitches(app, toGroceries: true)
     }
 }

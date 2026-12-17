@@ -11353,8 +11353,13 @@ the app. `groceries.test.ts` holds the server's read against a real Postgres
 recorded off a local server holding eleven grocery products whose photos are
 their aisles' own pictures); `GroceriesUITests` presses the button in both
 languages, checks its corner, an aisle narrowing the page and the way back; the
-CI photographs it (`123-groceries`, `-NetLetOpen groceries`). Not yet seen on a
-phone from this sandbox.
+CI photographs it (`123-groceries`, `-NetLetOpen groceries`). Since run
+50045660168, where the recording showed the button dim under a press and
+nothing switch while the same press passed in Arabic, the app notes each press
+of the switch (`ScrollTrace`, "groceries switch on"), and the test presses once
+more only when the app never saw the press, failing with the trace when it saw
+one that switched nothing — the category tiles' rule. Not yet seen on a phone
+from this sandbox.
 
 **Every subcategory has a picture of its own, a file, on the owner's word**
 ("there you go, add all these for the sub-category and push it to netlet app

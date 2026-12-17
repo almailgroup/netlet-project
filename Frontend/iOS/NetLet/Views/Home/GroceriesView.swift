@@ -16,6 +16,10 @@ struct GroceriesSwitch: View {
     var body: some View {
         let on = app.inGroceries
         Button {
+            // For `GroceriesUITests` to tell a press the app never received
+            // from one it received and did not act on; a shopper's app
+            // records nothing.
+            ScrollTrace.note("groceries switch \(on ? "off" : "on")")
             withAnimation(still ? nil : .snappy(duration: 0.35)) { app.switchGroceries(!on) }
         } label: {
             // NetLet's logo in green with "Grocery" under it, on the owner's

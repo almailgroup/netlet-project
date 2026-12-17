@@ -165,6 +165,9 @@ struct LabeledField: View {
     /// card's expiry with its slash. Drawn by UIKit's box when given, since
     /// SwiftUI's keeps what the keyboard typed while it has focus.
     var format: ((String) -> String)?
+    /// A name for tests on the box itself, never on the stack round it, which
+    /// would hand it to the label and the problem too.
+    var fieldId: String?
 
     @State private var revealed = false
     @Environment(LanguageSettings.self) private var l
@@ -198,6 +201,7 @@ struct LabeledField: View {
                             .lineLimit(axis == .vertical ? 4...10 : 1...1)
                     }
                 }
+                .modifier(FieldIdentifier(id: fieldId))
                 .textContentType(content)
                 .keyboardType(keyboard)
                 .textInputAutocapitalization(leftToRight || secure ? .never : .sentences)
@@ -234,6 +238,19 @@ struct LabeledField: View {
     private var fill: Color {
         if fromPin { return Brand.fromPin }
         return soft && problem == nil ? Calm.field : Color.white
+    }
+}
+
+/// A test's name for a box, only where one is given.
+private struct FieldIdentifier: ViewModifier {
+    let id: String?
+
+    func body(content: Content) -> some View {
+        if let id {
+            content.accessibilityIdentifier(id)
+        } else {
+            content
+        }
     }
 }
 

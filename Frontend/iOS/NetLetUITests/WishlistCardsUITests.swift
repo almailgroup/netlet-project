@@ -47,8 +47,10 @@ final class WishlistCardsUITests: XCTestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 10), "Cancel did not keep the number.", file: file, line: line)
 
         // The pencil opens the form on the number held, and Cancel closes it.
+        // The number's own box by name: "Buy someone a gift" leads the tab,
+        // so the first box on the page is the gift finder's.
         edit.tap()
-        let field = app.textFields.firstMatch
+        let field = app.textFields["wish-phone-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "The pencil did not open the number's form.", file: file, line: line)
         XCTAssertTrue((field.value as? String ?? "").contains("5500 1122"), "The form did not start from the number held.", file: file, line: line)
         let stop = app.buttons["wish-phone-cancel"]

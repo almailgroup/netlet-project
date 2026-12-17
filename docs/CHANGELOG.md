@@ -2312,6 +2312,14 @@ grocery button for the green logo, and a small picture in each chip.
   refusals and rows against a real Postgres, the iPhone's and Android's
   recordings, and pictures of the home tile with and without uploads and of
   the portal page in both languages.
+- The iPhone build's first run of this failed three screen tests, none on
+  the app: the wishlist number's test found the gift finder's box, now
+  first on the page (it finds the number's box by name, `wish-phone-field`);
+  the keyboard test waited six seconds on a Mac that took two to read the
+  screen once (twenty now, as every wait for something to go); and the
+  grocery button's press dimmed the button and switched nothing in English
+  while passing in Arabic (the app notes each press, and the test presses
+  again only when the app never saw it).
 
 ### 354 — The repository tidied: folders for everything, nothing unused
 

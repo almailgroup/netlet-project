@@ -321,7 +321,8 @@ private struct PhoneCard: View {
                     problem: tried ? problem.map { l.t($0) } : nil,
                     keyboard: .phonePad,
                     content: .telephoneNumber,
-                    leftToRight: true
+                    leftToRight: true,
+                    fieldId: "wish-phone-field"
                 )
                 HStack(spacing: 10) {
                     Button(l.t("wish.phoneSave")) {
