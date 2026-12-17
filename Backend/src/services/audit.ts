@@ -146,6 +146,7 @@ export const AUDIT_ACTIONS = [
   "device.removeOthers",
   /* A subcategory's picture kept or taken off the shop's Categories page. */
   "subcategory.setPicture",
+  "homeBanner.set",
   /* A paper added to a store's documents, or taken out of them — by NetLet or
      by the store's owner (`Shared/inventory/storeDocuments.ts`). */
   "vendor.document.add",

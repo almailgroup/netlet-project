@@ -10,7 +10,7 @@ vi.mock("@/hooks/useTranslation", () => ({
   useTranslation: () => ({ t: (key: string) => key, locale: "en", isArabic: false }),
 }));
 
-const { AddPaymentMethod, PaypalPreview, faceNumber } = await import("./AddPaymentMethod");
+const { AddPaymentMethod, faceNumber } = await import("./AddPaymentMethod");
 const { SavedCards } = await import("./SavedCards");
 
 describe("Add a payment method (a preview)", () => {
@@ -23,13 +23,14 @@ describe("Add a payment method (a preview)", () => {
     expect(button).toContain('aria-haspopup="dialog"');
   });
 
-  /* On the owner's word: a card or PayPal, never KNET or Apple Pay, which save nothing. */
-  it("says it is a preview before anything else, and offers a card or PayPal", () => {
+  /* On the owner's word: a card alone — never KNET or Apple Pay, which save
+     nothing, and no longer PayPal ("remove PayPal"). */
+  it("says it is a preview before anything else, and offers a card alone", () => {
     const html = renderToStaticMarkup(createElement(AddPaymentMethod, { onClose: () => {} }));
     expect(html).toContain('role="dialog"');
-    expect(html.indexOf("payments.add.preview")).toBeLessThan(html.indexOf("payments.add.chooseType"));
-    expect(html.match(/name="add-payment-way"/g)).toHaveLength(2);
-    for (const way of ["payments.add.typeCard", "payments.add.typePaypal"]) expect(html).toContain(way);
+    expect(html.indexOf("payments.add.preview")).toBeLessThan(html.indexOf("payments.add.cardNumber"));
+    expect(html).not.toContain('name="add-payment-way"');
+    expect(html.toLowerCase()).not.toContain("paypal");
     expect(html).not.toContain("checkout.payKnet");
     expect(html).not.toContain("checkout.payApple");
   });
@@ -48,13 +49,6 @@ describe("Add a payment method (a preview)", () => {
     // The three networks taken, each by its own mark, none faded before a number is typed.
     expect(html.match(/data-network="(visa|mastercard|amex)"/g)).toEqual(['data-network="visa"', 'data-network="mastercard"', 'data-network="amex"']);
     expect(html).not.toContain('data-dim="true"');
-  });
-
-  it("explains PayPal in three steps, with nothing to type", () => {
-    const paypal = renderToStaticMarkup(createElement(PaypalPreview));
-    expect(paypal.match(/<li/g)).toHaveLength(3);
-    expect(paypal).toContain("payments.add.paypalBody");
-    expect(paypal).not.toContain("<input");
   });
 
   it("draws the number on the card's face as typed, with dots for the rest", () => {

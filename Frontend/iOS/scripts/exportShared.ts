@@ -25,6 +25,7 @@
  *     pnpm ios:resources            # write the files
  *     pnpm ios:resources --check    # fail when they are stale
  */
+import { HOME_BANNER_ASPECT, HOME_BANNER_DEFAULT_LINK, HOME_BANNER_LINK_MAX, HOME_BANNER_MAX_WIDTH, HOME_BANNER_MIN_WIDTH, HOME_BANNER_NAME_MAX, MAX_HOME_BANNERS } from "../../../Shared/commerce/homeBanner.js";
 import { PORTAL_SEARCH_KINDS, PORTAL_SEARCH_MAX, PORTAL_SEARCH_MIN, PORTAL_SEARCH_NEEDS } from "../../../Shared/inventory/portalSearch.js";
 import { RETURN_DESK_PAGE } from "../../../Shared/commerce/returnRequests.js";
 import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
@@ -397,7 +398,7 @@ export function buildResources(): Record<string, string> {
     "assets.json": json(buildAssets().manifest),
     /* The tab bar's five icons, the web's own paths (`content/tabIcons.ts`). */
     "tabIcons.json": json({ strokeWidth: TAB_ICON_STROKE, size: TAB_ICON_SIZE, icons: TAB_ICONS }),
-    /* Visa, Mastercard, American Express and PayPal by their own marks
+    /* Visa, Mastercard and American Express by their own marks
        (`content/paymentMarks.ts`), for "Add a payment method". */
     "paymentMarks.json": json(PAYMENT_MARKS),
     /* The seller's mini tutorials (`sellerTutorials.ts`): the scenes and the
@@ -452,6 +453,12 @@ export function buildResources(): Record<string, string> {
       ads: {
         slots: AD_SLOTS, rates: AD_RATES, capacity: AD_CAPACITY, maxDays: MAX_AD_DAYS, maxLeadDays: MAX_AD_LEAD_DAYS,
         headlineMax: BANNER_HEADLINE_MAX, noteMax: BANNER_NOTE_MAX, bannerAspect: BANNER_ASPECT, bannerMinWidth: BANNER_MIN_WIDTH, bannerMaxWidth: BANNER_MAX_WIDTH,
+      },
+      /* The home page's banner (`homeBanner.ts`): how many pictures, their
+         shape and size, and how long a link and a name may be. */
+      homeBanner: {
+        max: MAX_HOME_BANNERS, aspect: HOME_BANNER_ASPECT, maxWidth: HOME_BANNER_MAX_WIDTH, minWidth: HOME_BANNER_MIN_WIDTH,
+        linkMax: HOME_BANNER_LINK_MAX, nameMax: HOME_BANNER_NAME_MAX, defaultLink: HOME_BANNER_DEFAULT_LINK,
       },
       /* Sponsored products (`sponsorRequests.ts`): the words' lengths, the
          highest day rate and how long a store is given to pay. */

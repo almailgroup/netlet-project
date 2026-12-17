@@ -5,10 +5,11 @@ import SwiftUI
 /// your payment method … so do the design for now for it to be ready for
 /// future"). The saved cards' Add opens it.
 ///
-/// **A card or PayPal, on the owner's word** ("there shouldn't be KNET or
-/// Apple Pay. There should be credit card and PayPal"): two tiles, the card's
-/// carrying the marks of the three networks NetLet takes (`NetworkBadge`, from
-/// their published artwork) and PayPal's its own.
+/// **A card alone, on the owner's word** ("remove PayPal", after "there
+/// shouldn't be KNET or Apple Pay"): KNET and Apple Pay are ways to pay at
+/// checkout and save nothing, and PayPal went in its turn, so the sheet is
+/// the card's form with no choice before it. The networks NetLet takes carry
+/// their marks (`NetworkBadge`, from their published artwork).
 ///
 /// **The card's number is recognised as it is typed** ("it should
 /// automatically detect what type of card it is. Visa, Mastercard or American
@@ -23,41 +24,29 @@ import SwiftUI
 /// **It is still a preview, and says so before anything else**: the boxes
 /// take typing so the card can be recognised, and nothing typed is sent or
 /// kept — the sheet holds it in its own state and forgets it when it closes.
-/// Save card and Connect PayPal stay off with "Coming soon" until a payment
-/// provider takes the number itself. The boxes carry the content types a card
-/// form needs, so turning it on is the provider's tokenising call.
+/// Save card stays off with "Coming soon" until a payment provider takes the
+/// number itself. The boxes carry the content types a card form needs, so
+/// turning it on is the provider's tokenising call.
 struct AddPaymentMethodSheet: View {
-    enum Way: String { case card, paypal }
-
     @Environment(LanguageSettings.self) private var l
     @Environment(\.dismiss) private var dismiss
-    @State private var way: Way = .card
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     preview
-                    chooser
-                    switch way {
-                    case .card: CardPreview()
-                    case .paypal: PaypalPreview()
-                    }
+                    CardPreview()
                 }
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Brand.ground)
             .safeAreaInset(edge: .bottom) {
-                VStack {
-                    switch way {
-                    case .card: saveButton
-                    case .paypal: connectButton
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .glassBar()
+                saveButton
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .glassBar()
             }
             .navigationTitle(l.t("payments.addCard"))
             .navigationBarTitleDisplayMode(.inline)
@@ -99,31 +88,6 @@ struct AddPaymentMethodSheet: View {
         .accessibilityIdentifier("add-payment-preview")
     }
 
-    private var chooser: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(l.t("payments.add.chooseType"))
-                .font(.inter(14, .heavy))
-                .foregroundStyle(Brand.navy)
-                .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 10) {
-                WayTile(chosen: way == .card, title: l.t("payments.add.typeCard"), identifier: "add-payment-way-card") {
-                    withAnimation(.easeOut(duration: 0.18)) { way = .card }
-                } marks: {
-                    HStack(spacing: 4) {
-                        ForEach(CardBrand.allCases, id: \.self) { brand in
-                            NetworkBadge(network: PaymentNetwork(brand), width: 36, height: 24)
-                        }
-                    }
-                }
-                WayTile(chosen: way == .paypal, title: l.t("payments.add.typePaypal"), identifier: "add-payment-way-paypal") {
-                    withAnimation(.easeOut(duration: 0.18)) { way = .paypal }
-                } marks: {
-                    PaypalWordmark(height: 22)
-                }
-            }
-        }
-    }
-
     private var saveButton: some View {
         Button {} label: {
             HStack(spacing: 8) {
@@ -140,68 +104,6 @@ struct AddPaymentMethodSheet: View {
         .disabled(true)
         .accessibilityIdentifier("add-payment-save")
     }
-
-    /// PayPal's own gold button with its mark, off with the rest of the preview.
-    private var connectButton: some View {
-        Button {} label: {
-            HStack(spacing: 10) {
-                PaypalWordmark(height: 20)
-                ComingSoonChip()
-            }
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Capsule().fill(Color(red: 1, green: 196 / 255, blue: 57 / 255)))
-            .opacity(0.6)
-        }
-        .buttonStyle(.tap)
-        .disabled(true)
-        .accessibilityLabel(l.t("payments.add.connectPaypal"))
-        .accessibilityIdentifier("add-payment-paypal-connect")
-    }
-}
-
-/// A way to save, as a tile: its marks, its name, a navy rim and a tick while it is chosen.
-private struct WayTile<Marks: View>: View {
-    let chosen: Bool
-    let title: String
-    let identifier: String
-    let choose: () -> Void
-    @ViewBuilder let marks: () -> Marks
-
-    var body: some View {
-        Button(action: choose) {
-            VStack(spacing: 10) {
-                marks()
-                Text(title)
-                    .font(.inter(13, .bold))
-                    .foregroundStyle(Brand.navy)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, minHeight: 92)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(chosen ? Calm.chosen : Brand.surface))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(chosen ? Brand.navy : Calm.rim, lineWidth: chosen ? 2 : 1))
-            .overlay(alignment: .topTrailing) {
-                if chosen {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .heavy))
-                        .foregroundStyle(.white)
-                        .frame(width: 20, height: 20)
-                        .background(Circle().fill(Brand.navyFill))
-                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
-                        .offset(x: 6, y: -6)
-                        .accessibilityHidden(true)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.tap)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : [.isButton])
-        .accessibilityIdentifier(identifier)
-    }
 }
 
 private struct ComingSoonChip: View {
@@ -214,24 +116,6 @@ private struct ComingSoonChip: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
             .background(Capsule().fill(Color.white.opacity(0.75)))
-    }
-}
-
-/// PayPal's mark and its name in its two blues, drawn left to right in either language.
-private struct PaypalWordmark: View {
-    let height: CGFloat
-
-    var body: some View {
-        HStack(spacing: 4) {
-            NetworkMark(network: .paypal).frame(height: height)
-            HStack(spacing: 0) {
-                Text("Pay").foregroundStyle(Color(red: 0, green: 48 / 255, blue: 135 / 255))
-                Text("Pal").foregroundStyle(Color(red: 0, green: 48 / 255, blue: 135 / 255))
-            }
-            .font(.system(size: height * 0.8, weight: .heavy).italic())
-        }
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityHidden(true)
     }
 }
 
@@ -427,7 +311,7 @@ private struct CardFace: View {
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             // Only drawn: a clip hides the circles past the card's corners and
             // leaves them pressable, and the top one reached over the lower
-            // half of the PayPal tile above the card (iOS run 49693519008).
+            // half of a tile once drawn above the card (iOS run 49693519008).
             .allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
@@ -472,50 +356,5 @@ private struct CardFace: View {
         case .amex: NetworkMark(network: .amex, onDark: true).frame(height: 40)
         case nil: Color.clear.frame(width: 1, height: 34)
         }
-    }
-}
-
-/// PayPal: what connecting will be, in three steps. Nothing to type.
-private struct PaypalPreview: View {
-    @Environment(LanguageSettings.self) private var l
-    private let steps = ["payments.add.paypalStep1", "payments.add.paypalStep2", "payments.add.paypalStep3"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 14) {
-                NetworkMark(network: .paypal)
-                    .frame(height: 24)
-                    .frame(width: 48, height: 48)
-                    .background(Circle().fill(Color.white))
-                    .overlay(Circle().strokeBorder(Brand.cardLine, lineWidth: 1))
-                Text(l.t("payments.add.paypalBody"))
-                    .font(.inter(14))
-                    .foregroundStyle(Brand.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.well))
-            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .top, spacing: 12) {
-                    Text("\(index + 1)")
-                        .font(.inter(13, .heavy))
-                        .foregroundStyle(Brand.navy)
-                        .frame(width: 28, height: 28)
-                        .background(Circle().fill(Brand.tint))
-                        .accessibilityHidden(true)
-                    Text(l.t(step))
-                        .font(.inter(14))
-                        .foregroundStyle(Brand.navy)
-                        .padding(.top, 3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("add-payment-paypal")
     }
 }

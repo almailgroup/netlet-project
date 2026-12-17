@@ -266,16 +266,16 @@ function Wishlists() {
   if (isAuthenticated) return <><h2 className="sr-only">{t("saved.tabWishlists")}</h2><WishlistManager /></>;
   return (
     <div className="space-y-5">
-      <EmptyState icon={<Gift className="size-6" />} title={t("wish.guestTitle")} note={t("wish.guestNote")}>
-        <button type="button" onClick={() => setAuthOpen(true)} className={BUTTON_PRIMARY}>
-          {t("header.signIn")} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
-        </button>
-      </EmptyState>
       <section aria-labelledby="find-a-list" className={`${CARD} p-4 sm:p-5`}>
         <h2 id="find-a-list" className="text-base font-extrabold text-[#0a285a]">{t("gift.heading")}</h2>
         <p className="mt-1 text-[13px] leading-5 ink-muted">{t("gift.intro")}</p>
         <div className="mt-3"><GiftFinder /></div>
       </section>
+      <EmptyState icon={<Gift className="size-6" />} title={t("wish.guestTitle")} note={t("wish.guestNote")}>
+        <button type="button" onClick={() => setAuthOpen(true)} className={BUTTON_PRIMARY}>
+          {t("header.signIn")} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
+        </button>
+      </EmptyState>
       {authOpen ? createPortal(<Suspense fallback={null}><AuthDialog open onClose={() => setAuthOpen(false)} /></Suspense>, document.body) : null}
     </div>
   );

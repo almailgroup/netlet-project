@@ -14,6 +14,7 @@ enum PortalIcons {
         "/admin/bundles": "square.stack.3d.up",
         "/admin/review": "checklist",
         "/admin/subcategory-pictures": "photo.on.rectangle.angled",
+        "/admin/home-banner": "photo.stack",
         "/admin/orders": "list.bullet.rectangle.portrait",
         "/admin/dispatch": "box.truck",
         "/admin/fulfilment": "archivebox",

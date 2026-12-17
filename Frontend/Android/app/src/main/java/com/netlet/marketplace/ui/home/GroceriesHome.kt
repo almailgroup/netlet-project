@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -67,35 +68,60 @@ import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
 
 /**
- * The grocery button, in the home page's start corner — the left in
- * English, the right in Arabic, across from "Need help?" — the iPhone's
- * `GroceriesSwitch`: a green disc with a carrot (on the owner's word: "use an
- * icon of a vegetable"; it was a basket) that switches the home tab to
- * NetLet Groceries, and in NetLet Groceries a white disc with NetLet's logo —
- * the app icon's — which switches back.
+ * The grocery button, on top of "Need help?" in the home page's end corner,
+ * gone while the page scrolls down — the iPhone's `GroceriesSwitch`: NetLet's
+ * logo in green with "Grocery" under it, on the owner's word ("green NetLet
+ * logo for NetLet grocery, Grocery text below the icon"; it was a green disc
+ * with a carrot), on a white plate in a frosted card; a press switches the
+ * home tab to NetLet Groceries, where it is NetLet's own logo and "Back".
  */
 @Composable
 fun GroceriesSwitch(modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val haptics = LocalHapticFeedback.current
     val on = app.inGroceries
+    val outer = RoundedCornerShape(18.dp)
+    val plate = RoundedCornerShape(14.dp)
     Box(
-        modifier.shadow(10.dp, CircleShape, ambientColor = Brand.shadow.copy(alpha = 0.2f), spotColor = Brand.shadow.copy(alpha = 0.2f))
-            .background(Brand.surface.copy(alpha = 0.95f), CircleShape).border(0.5.dp, Brand.cardLine, CircleShape).padding(5.dp)
-            .size(44.dp).clip(CircleShape)
+        modifier.shadow(10.dp, outer, ambientColor = Brand.shadow.copy(alpha = 0.2f), spotColor = Brand.shadow.copy(alpha = 0.2f))
+            .background(Brand.surface.copy(alpha = 0.95f), outer).border(0.5.dp, Brand.cardLine, outer)
+            .clip(outer)
             .clickable(onClickLabel = if (on) null else app.t("ios.groceries.hint")) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 app.switchGroceries(!on)
             }
-            .semantics { contentDescription = app.t(if (on) "ios.groceries.back" else "ios.groceries.title"); role = Role.Button },
+            .semantics { contentDescription = app.t(if (on) "ios.groceries.back" else "ios.groceries.title"); role = Role.Button }
+            .padding(4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(on, label = "groceries") { inGroceries ->
-            Box(Modifier.fillMaxSize().background(if (inGroceries) Color.White else Brand.grocery), contentAlignment = Alignment.Center) {
-                if (inGroceries) LogoGlyph() else CarrotGlyph(24.dp, Color.White, Brand.grocery)
+            // A white plate in either appearance: Brand.grocery is 5.4:1 on it.
+            Column(
+                Modifier.background(Color.White, plate).padding(horizontal = 9.dp, vertical = 6.dp).width(56.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.height(16.dp), contentAlignment = Alignment.Center) {
+                    if (inGroceries) LogoGlyph() else GreenLogo()
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    app.t(if (inGroceries) "nav.back" else "ios.groceries.button"),
+                    style = inter(11.sp, 700, if (inGroceries) Brand.deepNavy else Brand.grocery),
+                    maxLines = 1,
+                    modifier = Modifier.testTag("groceries-switch-word"),
+                )
             }
         }
     }
+}
+
+/** NetLet's logo in green, 16dp tall: the grocery button's (`grocery_logo.png`). */
+@Composable
+private fun GreenLogo() {
+    Image(
+        androidx.compose.ui.res.painterResource(com.netlet.marketplace.R.drawable.grocery_logo), null,
+        Modifier.height(16.dp).testTag("groceries-green-logo"), contentScale = ContentScale.Fit,
+    )
 }
 
 /**
@@ -143,7 +169,7 @@ fun BasketGlyph(size: Dp, tint: Color) = Canvas(Modifier.size(size)) {
 @Composable
 private fun LogoGlyph() {
     val app = LocalApp.current
-    assetBitmap(app.reference.assets.logo)?.let { Image(it, null, Modifier.width(34.dp)) }
+    assetBitmap(app.reference.assets.logo)?.let { Image(it, null, Modifier.height(16.dp), contentScale = ContentScale.Fit) }
         ?: Text("netlet", style = inter(12.sp, 800, Brand.deepNavy))
 }
 

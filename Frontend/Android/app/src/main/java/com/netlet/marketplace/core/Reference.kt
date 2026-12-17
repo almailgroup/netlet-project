@@ -284,7 +284,7 @@ class Reference(
     val help: com.netlet.marketplace.model.HelpContent = com.netlet.marketplace.model.HelpContent(),
     /** The shop's search rule's folding table and synonyms (`search.json`). */
     val searchRules: SearchRules = SearchRules(),
-    /** The card networks' and PayPal's own marks (`paymentMarks.json`), the web's `content/paymentMarks.ts`. */
+    /** The card networks' own marks (`paymentMarks.json`), the web's `content/paymentMarks.ts`. */
     val paymentMarks: Map<String, PaymentMarkArt> = emptyMap(),
 ) {
     /** The shop's one search rule, for what the app searches from what it holds (a store's own shelf). */

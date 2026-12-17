@@ -49,6 +49,11 @@
           "need": "content.manage"
         },
         {
+          "href": "/admin/home-banner",
+          "label": "homeBanner.title",
+          "need": "content.manage"
+        },
+        {
           "href": "/admin/occasions",
           "label": "occasions.title",
           "need": "content.manage"
@@ -3931,6 +3936,15 @@
     "bannerAspect": 3,
     "bannerMinWidth": 900,
     "bannerMaxWidth": 2400
+  },
+  "homeBanner": {
+    "max": 6,
+    "aspect": 1.6,
+    "maxWidth": 1600,
+    "minWidth": 960,
+    "linkMax": 180,
+    "nameMax": 120,
+    "defaultLink": "/categories"
   },
   "sponsor": {
     "noteMax": 400,

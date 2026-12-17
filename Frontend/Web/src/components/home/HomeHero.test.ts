@@ -13,7 +13,8 @@ const { HomeHero, heroLayout, TILE_FILES } = await import("./HomeHero");
 const { heroSlides } = await import("@/lib/brandAssets");
 
 const slide = (name: string): Slide => ({ src: `/${name}.webp`, phone: null, wide: null, name });
-const draw = () => renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, createElement(HomeHero)));
+const draw = (banners?: Parameters<typeof HomeHero>[0]["banners"]) =>
+  renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, createElement(HomeHero, { banners })));
 
 describe("the home page's grid of pictures", () => {
   /* On the owner's word ("redesign it", choosing a grid of pictures): one
@@ -35,7 +36,7 @@ describe("the home page's grid of pictures", () => {
   /* The band had no words, on the owner's word; a tile with no name is a
      picture nobody knows to press, so each says where it goes, and the
      pictures stay decorative. */
-  it("names each tile in words and keeps its pictures for the eye", () => {
+  it("names each small tile in words and keeps its pictures for the eye", () => {
     const html = draw();
     expect(html).toContain("hero-tile-name");
     expect(html.match(/<img\b[^>]*alt=""/g)?.length).toBeGreaterThanOrEqual(3);
@@ -47,6 +48,36 @@ describe("the home page's grid of pictures", () => {
     const first = html.match(/<img\b[^>]*>/)?.[0] ?? "";
     expect(first).toContain('fetchPriority="high"');
     expect(first).toContain("object-position:50% 34%");
+  });
+});
+
+/* On the owner's word ("remove the All departments text from the banner …
+   let the admin upload images"): the large tile carries no words, and shows
+   the pictures the administrator uploaded, each opening its own page. */
+describe("the large tile", () => {
+  const large = (html: string) => html.match(/<a\b[^>]*data-testid="hero-large-tile"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+
+  it("says nothing in words, and is named All departments to a screen reader when nothing is uploaded", () => {
+    const tile = large(draw());
+    expect(tile).toContain('aria-label="category.all"');
+    expect(tile).toContain('href="/categories"');
+    expect(tile).not.toContain("hero-tile-name");
+  });
+
+  it("shows the uploaded pictures, named by their own names, opening their own pages", () => {
+    const tile = large(draw([
+      { picture: "/media/abc", link: "/category/electronics", nameEn: "Phones this week", nameAr: null },
+      { picture: "/media/def", link: null, nameEn: null, nameAr: null },
+    ]));
+    expect(tile).toContain('aria-label="Phones this week"');
+    expect(tile).toContain('href="/category/electronics"');
+    expect(tile).toContain('src="/media/abc"');
+    expect(tile).not.toContain("hero-tile-name");
+  });
+
+  it("keeps the small tiles' names whatever the large tile shows", () => {
+    const html = draw([{ picture: "/media/abc", link: null, nameEn: null, nameAr: null }]);
+    expect(html.match(/hero-tile-name/g)?.length).toBe(2);
   });
 });
 

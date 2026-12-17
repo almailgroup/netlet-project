@@ -95,6 +95,8 @@ export default function Home() {
   /* The header search goes to the results page on Enter; the shelves are the shop's, not the search's. */
   /* NetLet's own occasions running today (`occasions.live`), and the calendar's it took over or switched off. */
   const occasions = trpc.occasions.live.useQuery({ locale }, { staleTime: 5 * 60 * 1000 });
+  /* The large tile's pictures, uploaded on the portal's Home banner. */
+  const frontBanners = trpc.homeBanner.list.useQuery(undefined, { staleTime: 5 * 60 * 1000 }).data;
   const shelves = useMemo(
     () => shelvesFor(catalog, bestsellers.data ?? [], trending.data ?? [], new Date(), occasions.data),
     [catalog, bestsellers.data, trending.data, occasions.data],
@@ -125,7 +127,7 @@ export default function Home() {
 
     {/* The front door: a grid of three pictures, each a way into the shop.
         It carries the page's h1, the shop's name, for a screen reader. */}
-    <HomeHero />
+    <HomeHero banners={frontBanners} />
 
     {/* The departments, a row to scroll sideways. */}
     <DepartmentCards />

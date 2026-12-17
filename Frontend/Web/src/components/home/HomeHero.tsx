@@ -12,11 +12,14 @@
  * a wide screen the small tiles stand beside the large one, at the page's end
  * side; below a laptop's width they are a row of two under it.
  *
- * **Each tile names where it goes**, a white pill at its foot — the one place
- * the front door carries words since the owner took its line and its buttons
- * away; the grid's design is a way in per tile, and a tile with no name is a
- * picture nobody knows to press. The page's `h1` is still here, the shop's
- * name, for a screen reader's outline and nobody's eye.
+ * **The small tiles name where they go**, a white pill at each one's foot;
+ * **the large tile carries no words, on the owner's word** ("remove the All
+ * departments text from the banner … instead let the admin upload images"):
+ * it shows the pictures an administrator uploaded on the portal's Home
+ * banner page (`homeBanner.list`), each opening its own page, or with none
+ * NetLet's own story, opening All departments — named to a screen reader by
+ * the picture showing. The page's `h1` is still here, the shop's name, for a
+ * screen reader's outline and nobody's eye.
  *
  * **Which picture is which tile is decided by its file's name**
  * (`TILE_FILES`), so the slideshow's own order (`heroSlides`: the street,
@@ -42,7 +45,9 @@ import { ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/hooks/useTranslation";
+import { appPath } from "@/lib/basePath";
 import { heroSlides, type Slide } from "@/lib/brandAssets";
+import { HOME_BANNER_DEFAULT_LINK, bannerHref, bannerName, type HomeBanner } from "@shared/commerce/homeBanner";
 import type { MessageKey } from "@shared/i18n/dictionary";
 
 /** How long each picture stays before the next fades in. */
@@ -83,42 +88,32 @@ export function heroLayout(slides: Slide[]): { story: Slide[]; tiles: HeroTile[]
 
 const LAYOUT = heroLayout(heroSlides);
 
-export function HomeHero() {
-  const { t } = useTranslation();
-  const { story, tiles } = LAYOUT;
-  const many = story.length > 1;
-  const [index, setIndex] = useState(0);
-  /* The picture being covered, which stays whole under the one fading in. */
-  const [previous, setPrevious] = useState<number | null>(null);
-  /* A picture is fetched once it is about to be shown, never all at once. */
-  const [fetched, setFetched] = useState(() => new Set([0, 1]));
-  /* Loaded and decoded, so its fade has a picture to fade. */
-  const [ready, setReady] = useState<ReadonlySet<number>>(() => new Set());
-  /* The current picture has had its time; the next waits only on loading. */
-  const [due, setDue] = useState(false);
+/** What the large tile plays: each picture with where it opens and what it is called. */
+type StorySlide = { slide: Slide; href: string; name: string };
+
+/* `banners` are the pictures an administrator uploaded for the large tile
+   (the portal's Home banner), which the home page asks for and hands in; with
+   none, NetLet's own story, opening All departments. */
+export function HomeHero({ banners }: { banners?: readonly HomeBanner[] | null } = {}) {
+  const { t, locale } = useTranslation();
+  const { story: ownStory, tiles } = LAYOUT;
+  const uploaded = banners?.length ? banners : null;
+  const story: StorySlide[] = uploaded
+    ? uploaded.map((banner, at) => ({
+        slide: { src: appPath(banner.picture), phone: null, wide: null, name: `banner-${at}` },
+        href: bannerHref(banner),
+        name: bannerName(banner, locale) ?? (bannerHref(banner) === HOME_BANNER_DEFAULT_LINK ? t("category.all") : t("home.bannerFallback")),
+      }))
+    : ownStory.map(slide => ({ slide, href: TILE_LINKS.departments.href, name: t(TILE_LINKS.departments.label) }));
   const [held, setHeld] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
   const stillWanted = useMediaQuery("(prefers-reduced-motion: reduce)");
   const gridRef = useRef<HTMLElement>(null);
 
-  const show = (next: number) => {
-    const wrapped = (next + story.length) % story.length;
-    setPrevious(index);
-    setIndex(wrapped);
-    setDue(false);
-    setFetched(before => new Set([...before, wrapped, (wrapped + 1) % story.length]));
-  };
-  const markReady = (slide: number) => setReady(before => before.has(slide) ? before : new Set(before).add(slide));
-  const onLoaded = (slide: number, image: HTMLImageElement) => {
-    /* Decoded off the main thread before it is faded in, so the fade does
-       not stall on the first frame that draws it. */
-    void image.decode().catch(() => undefined).finally(() => markReady(slide));
-  };
-
   /* Off screen or in a hidden tab, nobody is watching it change. */
   useEffect(() => {
     const grid = gridRef.current;
-    if (!many || !grid) return;
+    if (!grid) return;
     let visible = true;
     let tabShown = document.visibilityState === "visible";
     const apply = () => setOnScreen(visible && tabShown);
@@ -127,19 +122,7 @@ export function HomeHero() {
     const onTab = () => { tabShown = document.visibilityState === "visible"; apply(); };
     document.addEventListener("visibilitychange", onTab);
     return () => { observer?.disconnect(); document.removeEventListener("visibilitychange", onTab); };
-  }, [many]);
-
-  const running = many && !held && onScreen && !stillWanted;
-  const upcoming = (index + 1) % Math.max(story.length, 1);
-  useEffect(() => {
-    if (!running) { setDue(false); return; }
-    const timer = window.setTimeout(() => setDue(true), SLIDE_MS);
-    return () => window.clearTimeout(timer);
-  }, [running, index]);
-  useEffect(() => {
-    if (running && due && ready.has(upcoming)) show(upcoming);
-    /* `show` reads the index, which `upcoming` already follows. */
-  }, [running, due, ready, upcoming]);
+  }, []);
 
   return (
     <section
@@ -150,37 +133,17 @@ export function HomeHero() {
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeld(false); }}
     >
       {/* The page's heading, for a screen reader's outline: the grid shows
-          pictures and the tiles' names. */}
+          pictures and the small tiles' names. */}
       <h1 id="home-hero-title" className="sr-only">{t("home.heading")}</h1>
       {story.length ? (
         <div className={`hero-grid grid gap-2.5 sm:gap-3 lg:gap-4 ${tiles.length ? "grid-cols-2 lg:grid-cols-3 lg:grid-rows-2" : ""}`}>
-          {/* The large tile: the shop's story, changing by itself. */}
-          <Link
-            href={TILE_LINKS.departments.href}
-            className={`hero-tile relative isolate block overflow-hidden rounded-[18px] bg-[#0a285a] aspect-[16/10] sm:aspect-[2/1] sm:rounded-[22px] lg:aspect-[19/10] lg:rounded-[28px] ${
-              tiles.length ? "col-span-2 lg:row-span-2" : ""
-            }`}
-          >
-            {/* Decorative: the tile's name is in its pill. */}
-            <span aria-hidden className="absolute inset-0">
-              {story.map((slide, at) => fetched.has(at) ? (
-                <HeroPicture
-                  key={slide.src}
-                  slide={slide}
-                  first={at === 0}
-                  onReady={image => image ? onLoaded(at, image) : markReady(at)}
-                  /* The first picture is simply there — fading in the page's
-                     largest picture would hold back its largest paint. */
-                  className={`hero-picture absolute inset-0 size-full object-cover ${
-                    at === index ? `z-[2] opacity-100${previous === null ? "" : " hero-slide-in"}`
-                    : at === previous ? "z-[1] opacity-100"
-                    : "opacity-0"
-                  }`}
-                />
-              ) : null)}
-            </span>
-            <TileName label={t(TILE_LINKS.departments.label)} large />
-          </Link>
+          {/* The large tile, changing by itself; a new set of pictures starts afresh. */}
+          <StoryTile
+            key={uploaded ? "uploaded" : "own"}
+            story={story}
+            running={!held && onScreen && !stillWanted}
+            wide={tiles.length === 0}
+          />
 
           {tiles.map(({ key, slide }) => (
             <Link
@@ -197,6 +160,81 @@ export function HomeHero() {
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * The large tile: its pictures and nothing written on them, on the owner's
+ * word ("remove the All departments text from the banner"). The tile is one
+ * link, opening where the picture showing opens and named by it, so a screen
+ * reader hears what a press does.
+ */
+function StoryTile({ story, running: allowed, wide }: { story: StorySlide[]; running: boolean; wide: boolean }) {
+  const many = story.length > 1;
+  const [index, setIndex] = useState(0);
+  /* The picture being covered, which stays whole under the one fading in. */
+  const [previous, setPrevious] = useState<number | null>(null);
+  /* A picture is fetched once it is about to be shown, never all at once. */
+  const [fetched, setFetched] = useState(() => new Set([0, 1]));
+  /* Loaded and decoded, so its fade has a picture to fade. */
+  const [ready, setReady] = useState<ReadonlySet<number>>(() => new Set());
+  /* The current picture has had its time; the next waits only on loading. */
+  const [due, setDue] = useState(false);
+
+  const show = (next: number) => {
+    const wrapped = (next + story.length) % story.length;
+    setPrevious(index);
+    setIndex(wrapped);
+    setDue(false);
+    setFetched(before => new Set([...before, wrapped, (wrapped + 1) % story.length]));
+  };
+  const markReady = (slide: number) => setReady(before => before.has(slide) ? before : new Set(before).add(slide));
+  const onLoaded = (slide: number, image: HTMLImageElement) => {
+    /* Decoded off the main thread before it is faded in, so the fade does
+       not stall on the first frame that draws it. */
+    void image.decode().catch(() => undefined).finally(() => markReady(slide));
+  };
+
+  const running = many && allowed;
+  const upcoming = (index + 1) % Math.max(story.length, 1);
+  useEffect(() => {
+    if (!running) { setDue(false); return; }
+    const timer = window.setTimeout(() => setDue(true), SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [running, index]);
+  useEffect(() => {
+    if (running && due && ready.has(upcoming)) show(upcoming);
+    /* `show` reads the index, which `upcoming` already follows. */
+  }, [running, due, ready, upcoming]);
+
+  const current = story[Math.min(index, story.length - 1)];
+  return (
+    <Link
+      href={current.href}
+      aria-label={current.name}
+      data-testid="hero-large-tile"
+      className={`hero-tile relative isolate block overflow-hidden rounded-[18px] bg-[#0a285a] aspect-[16/10] sm:aspect-[2/1] sm:rounded-[22px] lg:aspect-[19/10] lg:rounded-[28px] ${
+        wide ? "" : "col-span-2 lg:row-span-2"
+      }`}
+    >
+      <span aria-hidden className="absolute inset-0">
+        {story.map(({ slide }, at) => fetched.has(at) ? (
+          <HeroPicture
+            key={slide.src}
+            slide={slide}
+            first={at === 0}
+            onReady={image => image ? onLoaded(at, image) : markReady(at)}
+            /* The first picture is simply there — fading in the page's
+               largest picture would hold back its largest paint. */
+            className={`hero-picture absolute inset-0 size-full object-cover ${
+              at === index ? `z-[2] opacity-100${previous === null ? "" : " hero-slide-in"}`
+              : at === previous ? "z-[1] opacity-100"
+              : "opacity-0"
+            }`}
+          />
+        ) : null)}
+      </span>
+    </Link>
   );
 }
 

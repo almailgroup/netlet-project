@@ -115,6 +115,9 @@ describe("dictionary completeness", () => {
       // pasted into, as Supabase names it — the `features.why` reason — and
       // shows an email address to type in the shape of one — the `https` reason.
       "courier.notOpen", "courier.problem.emailShape",
+      // The home banner's link is an address on the shop and is shown as one
+      // is typed — "/category/electronics".
+      "homeBanner.badLink", "homeBanner.linkHint",
     ]);
     // Placeholders are Latin by design and are filled with translated values
     // at render time, so they are removed before looking for English.

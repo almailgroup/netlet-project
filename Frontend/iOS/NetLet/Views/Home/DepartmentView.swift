@@ -97,6 +97,9 @@ private struct BrowsePage: View {
     @State private var sheet: BrowseSheet?
     /// The products fade in as they arrive after the outline (`Arrival`).
     @State private var arrival = Arrival()
+    /// The subcategory pictures an administrator kept (`subcategoryPictures.list`),
+    /// by `department/slug`; a chip with none draws its own file.
+    @State private var keptPictures: [String: String] = [:]
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
     @Environment(\.accessibilityReduceMotion) private var still
@@ -170,6 +173,11 @@ private struct BrowsePage: View {
         }
         .task(id: l.current) { await model.load(language: l.current) }
         .task(id: "\(l.current.rawValue)|\(model.filters.sub ?? "")") { await model.loadStores(language: l.current) }
+        .task(id: model.department?.slug) {
+            guard model.department != nil, keptPictures.isEmpty,
+                  let kept = try? await app.services.api.call(API.subcategoryPictures) else { return }
+            keptPictures = kept
+        }
         .onAppear {
             // A screenshot's sheet (`browseSheet:` in `AppModel.openScreen`).
             guard let start = app.browseSheetStart else { return }
@@ -551,9 +559,15 @@ private struct BrowsePage: View {
             StartingRow(first: "all", ids: ["all"] + subs.map(\.slug)) {
                 GlassGroup {
                     HStack(spacing: 8) {
-                        subChip(title: l.t("categories.allSub"), count: model.products.value?.count ?? 0, slug: nil).id("all")
+                        subChip(title: l.t("categories.allSub"), count: model.products.value?.count ?? 0, slug: nil) {
+                            if let department = model.department?.slug { DepartmentArt(slug: department).padding(2) }
+                        }
+                        .id("all")
                         ForEach(subs) { entry in
-                            subChip(title: entry.shown(l.current), count: counts[entry.slug] ?? 0, slug: entry.slug).id(entry.slug)
+                            subChip(title: entry.shown(l.current), count: counts[entry.slug] ?? 0, slug: entry.slug) {
+                                chipPicture(entry)
+                            }
+                            .id(entry.slug)
                         }
                     }
                 }
@@ -568,10 +582,28 @@ private struct BrowsePage: View {
         }
     }
 
+    /// A subcategory's picture at its chip's start: the one kept from the
+    /// portal, else its own file (`WebAssets.subcategory`), else its symbol.
+    @ViewBuilder
+    private func chipPicture(_ entry: Department.Subcategory) -> some View {
+        let department = model.department?.slug ?? ""
+        if let kept = keptPictures["\(department)/\(entry.slug)"] {
+            RemoteImage(reference: kept, contentMode: .fit).padding(2)
+        } else if let art = WebAssets.subcategory(department, entry.slug) {
+            Image(uiImage: art).resizable().scaledToFit().padding(2)
+        } else {
+            Image(systemName: entry.symbol)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Brand.body)
+        }
+    }
+
     /// A subcategory, compact (on the owner's word: "compact, in one line,
-    /// where you can scroll through them"): a press opens it as a page of its
-    /// own, with its own filters, and Back comes back to the department.
-    private func subChip(title: String, count: Int, slug: String?) -> some View {
+    /// where you can scroll through them"), led by its picture (on the
+    /// owner's word: "icons shown in the subcategories at the top"; All, the
+    /// department's own): a press opens it as a page of its own, with its own
+    /// filters, and Back comes back to the department.
+    private func subChip<Picture: View>(title: String, count: Int, slug: String?, @ViewBuilder picture: () -> Picture) -> some View {
         let pressed = model.filters.sub == slug
         return Button {
             guard !pressed else { return }
@@ -581,13 +613,20 @@ private struct BrowsePage: View {
                 app.push(.subcategory(department: department, sub: slug))
             }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
+                picture()
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Brand.photoFrame))
+                    .clipShape(Circle())
+                    .overlay(Circle().strokeBorder(Brand.cardLine, lineWidth: 1))
+                    .accessibilityHidden(true)
                 Text(title).lineLimit(1)
                 Text("\(count)").foregroundStyle(pressed ? Color.white.opacity(0.8) : Brand.muted)
             }
             .font(.inter(13, .semibold))
             .foregroundStyle(pressed ? Color.white : Brand.navy)
-            .padding(.horizontal, 12)
+            .padding(.leading, 4)
+            .padding(.trailing, 12)
             .frame(minHeight: 34)
             .glassChip(chosen: pressed)
             // Drawn 34 points tall, it answers a thumb over 44.

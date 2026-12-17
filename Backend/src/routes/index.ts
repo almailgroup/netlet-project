@@ -11,6 +11,7 @@ import { tryOnRouter } from "./tryOn.js";
 import { guidesRouter } from "./guides.js";
 import { occasionsRouter } from "./occasions.js";
 import { subcategoryPicturesRouter } from "./subcategoryPictures.js";
+import { homeBannerRouter } from "./homeBanner.js";
 import { fulfilmentRouter } from "./fulfilment.js";
 import { membershipRouter } from "./membership.js";
 import { affiliatesRouter } from "./affiliates.js";
@@ -59,6 +60,7 @@ export const appRouter = router({
   guides: guidesRouter,
   occasions: occasionsRouter,
   subcategoryPictures: subcategoryPicturesRouter,
+  homeBanner: homeBannerRouter,
   fulfilment: fulfilmentRouter,
   membership: membershipRouter,
   affiliates: affiliatesRouter,

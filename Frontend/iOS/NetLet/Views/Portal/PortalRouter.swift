@@ -45,6 +45,7 @@ struct PortalRouter: View {
         case .devices: PortalDevicesView()
         case .staff: PortalStaffView()
         case .subcategoryPictures: PortalSubcategoryPicturesView()
+        case .homeBanner: PortalFrontBannerView()
         case .storeDocuments: PortalStoreDocumentsView()
         case .paymentMethods: PortalPaymentMethodsView()
         case .occasions: PortalOccasionsView()

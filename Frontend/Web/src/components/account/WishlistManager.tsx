@@ -72,6 +72,17 @@ export function WishlistManager() {
 
   return (
     <div className="space-y-5">
+      {/* Somebody else's list, found by their number or the name on it —
+          here, on the owner's word, where the account's own lists are, and
+          at the top ("put the buy someone a gift field at the top"), never
+          under the private lists, where it read as part of them. */}
+      {on ? (
+        <section aria-labelledby="find-a-list" className={`${CARD} p-4 sm:p-5`}>
+          <h3 id="find-a-list" className="text-base font-extrabold text-[#0a285a]">{t("gift.heading")}</h3>
+          <p className="mt-1 text-[13px] leading-5 ink-muted">{t("gift.intro")}</p>
+          <div className="mt-3"><GiftFinder /></div>
+        </section>
+      ) : null}
       <p className="max-w-prose text-sm leading-6 ink-muted">{t(on ? "wish.intro" : "wish.switchedOff")}</p>
 
       <QueryGate audience="shopper" queries={[lists]}>
@@ -158,15 +169,6 @@ export function WishlistManager() {
         )}
       </QueryGate>
 
-      {/* Somebody else's list, found by their number or the name on it —
-          here, on the owner's word, where the account's own lists are. */}
-      {on ? (
-        <section aria-labelledby="find-a-list" className={`${CARD} p-4 sm:p-5`}>
-          <h3 id="find-a-list" className="text-base font-extrabold text-[#0a285a]">{t("gift.heading")}</h3>
-          <p className="mt-1 text-[13px] leading-5 ink-muted">{t("gift.intro")}</p>
-          <div className="mt-3"><GiftFinder /></div>
-        </section>
-      ) : null}
     </div>
   );
 }

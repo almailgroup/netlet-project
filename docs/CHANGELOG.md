@@ -2281,6 +2281,38 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 355 — The home banner is the administrator's; six changes on all three
+
+On the owner's word: "Remove the all departments text from the banner in
+homepage instead let the admin upload images or an image, customized banner.
+Green NetLet logo for NetLet grocery. Grocery text below the icon. Icons shown
+in the subcategories at the top. Buy someone a gift to be removed in the
+private wishlists. Put the buy someone a gift field at the top in the wishlist
+page. Remove PayPal." Asked, they chose the big tile for the uploads, the
+grocery button for the green logo, and a small picture in each chip.
+
+- **Home banner.** The big tile at the top of the home page has no words on
+  it on the website, the iPhone and Android. It shows the pictures an
+  administrator uploads on the portal's new Home banner page
+  (`/admin/home-banner`): up to six, each cut to 16:10 on the device, each
+  opening a page on the shop (else Categories) and named in both languages
+  for a screen reader. One holds still; several change every three seconds.
+  With none, NetLet's own pictures show, still without words. Kept in
+  `platform_settings`, so no migration. `homeBanner.list` and
+  `homeBanner.set` (`content.manage`, on the audit trail).
+- **Grocery button.** NetLet's logo in green with "Grocery" under it, on a
+  white plate, in place of the carrot (iPhone and Android).
+- **Subcategory chips.** Each chip at the top of a department page starts
+  with the subcategory's picture, "All" with the department's (all three).
+- **Gift finder.** "Buy someone a gift" leads the Wishlists tab and is no
+  longer under the private lists (all three).
+- **PayPal.** Gone from "Add a payment method": the sheet is the card alone
+  (all three).
+- Tests: the banner's rule on its own cases on all three, the server's
+  refusals and rows against a real Postgres, the iPhone's and Android's
+  recordings, and pictures of the home tile with and without uploads and of
+  the portal page in both languages.
+
 ### 354 — The repository tidied: folders for everything, nothing unused
 
 On the owner's word ("everything should be stored in folders … remove any

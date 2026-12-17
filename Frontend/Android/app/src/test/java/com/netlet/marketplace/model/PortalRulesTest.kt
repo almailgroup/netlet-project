@@ -90,6 +90,7 @@ class PortalRulesTest {
         assertEquals(PortalPage.StoreDocuments, PortalPage.parse("/admin/store-documents"))
         assertEquals(PortalPage.Views, PortalPage.parse("/admin/views"))
         assertEquals(PortalPage.Bundles, PortalPage.parse("/admin/bundles"))
+        assertEquals(PortalPage.FrontBanner, PortalPage.parse("/admin/home-banner"))
     }
 
     @Test fun theProductsAndStockPagesAreOfferedToAStoresOwner() {

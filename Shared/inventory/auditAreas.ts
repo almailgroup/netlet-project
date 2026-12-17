@@ -38,6 +38,7 @@ const BY_PREFIX: Record<string, AuditArea> = {
   platform: "settings",
   guide: "settings",
   occasion: "settings",
+  homeBanner: "settings",
 };
 
 /** The area an act belongs to, or null for one this list does not name. */

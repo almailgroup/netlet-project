@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// The grocery button, in the home page's start corner — the left in English,
-/// the right in Arabic, across from "Need help?" — on the owner's word ("add
-/// a grocery icon to the bottom left of the app in the homepage; when you tap
-/// on it, it would switch to NetLet Groceries"). Glass round a green disc with
-/// a carrot, on the owner's word ("use an icon of a vegetable"; it was a
-/// basket); in NetLet Groceries the disc is white with NetLet's logo, the
-/// app icon's, and a press switches back. It rides down with the tab bar and steps aside for
-/// the keyboard, as everything floating over a page does (`floatsAtFoot`).
+/// The grocery button, on top of "Need help?" in the home page's end corner,
+/// gone while the page scrolls down. NetLet's logo in green with "Grocery"
+/// under it, on the owner's word ("green NetLet logo for NetLet grocery,
+/// Grocery text below the icon"; it was a green disc with a carrot), on a
+/// white plate in frosted glass; inside NetLet Groceries, NetLet's own logo
+/// and "Back", and a press switches back. It rides down with the tab bar and
+/// steps aside for the keyboard, as everything floating over a page does
+/// (`floatsAtFoot`).
 struct GroceriesSwitch: View {
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
@@ -18,24 +18,32 @@ struct GroceriesSwitch: View {
         Button {
             withAnimation(still ? nil : .snappy(duration: 0.35)) { app.switchGroceries(!on) }
         } label: {
-            ZStack {
-                if on {
-                    BrandLogoMark(height: 15)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(Color.white))
-                        .overlay(Circle().strokeBorder(Brand.deepNavy.opacity(0.12), lineWidth: 1))
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                } else {
-                    Image(systemName: "carrot.fill")
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(Brand.grocery))
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+            // NetLet's logo in green with "Grocery" under it, on the owner's
+            // word; inside NetLet Groceries, NetLet's own logo and "Back".
+            VStack(spacing: 3) {
+                ZStack {
+                    if on {
+                        BrandLogoMark(height: 16)
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    } else {
+                        BrandLogoMark(green: true, height: 16)
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    }
                 }
+                .frame(height: 16)
+                Text(l.t(on ? "nav.back" : "ios.groceries.button"))
+                    .font(.inter(11, .bold))
+                    // A white plate in either appearance: Brand.grocery is 5.4:1 on it.
+                    .foregroundStyle(on ? Brand.deepNavy : Brand.grocery)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(5)
-            .liquidGlass(.frost, lifted: true)
+            .frame(minWidth: 56)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.photoFrame))
+            .padding(4)
+            .liquidGlass(.frost, in: RoundedRectangle(cornerRadius: 18, style: .continuous), lifted: true)
         }
         .buttonStyle(.action)
         .accessibilityLabel(l.t(on ? "ios.groceries.back" : "ios.groceries.title"))

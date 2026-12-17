@@ -4,11 +4,10 @@
  * design for now for it to be ready for future"). The Payment methods page's
  * Add opens it: a sheet from a phone's foot, a card from `sm`.
  *
- * **A card or PayPal, on the owner's word** ("there shouldn't be KNET or Apple
- * Pay. There should be credit card and PayPal"): KNET and Apple Pay are ways
- * to pay at checkout and save nothing, so they left this sheet. Each is a
- * tile in a radio group, the card's carrying the marks of the three networks
- * NetLet takes and PayPal's its own.
+ * **A card alone, on the owner's word** ("remove PayPal", after "there
+ * shouldn't be KNET or Apple Pay"): KNET and Apple Pay are ways to pay at
+ * checkout and save nothing, and PayPal went in its turn, so the sheet is the
+ * card's form with no choice before it.
  *
  * **The card's number is recognised as it is typed** ("it should
  * automatically detect what type of card it is. Visa, Mastercard or American
@@ -23,7 +22,7 @@
  * **It is still a preview, and says so before anything else**: the boxes take
  * typing so the card can be recognised, and **nothing typed is sent or kept**
  * — the sheet holds it in its own state and forgets it when it closes, and
- * Save card (and PayPal's Connect) stay off with "Coming soon" until a
+ * Save card stays off with "Coming soon" until a
  * payment provider takes the number itself (its tokenising call). The boxes
  * wear the `autocomplete` names a card form needs, so turning it on is that
  * call, not a redesign.
@@ -46,11 +45,9 @@ import {
   type CardBrand,
 } from "@shared/commerce/cardNumber";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { Check, CreditCard, Lock, Sparkles, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CreditCard, Lock, Sparkles, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-
-type Way = "card" | "paypal";
 
 const BRAND_NAME: Record<CardBrand, MessageKey> = {
   visa: "payments.brand.visa",
@@ -68,7 +65,6 @@ const FACE: Record<CardBrand | "none", string> = {
 
 export function AddPaymentMethod({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const [way, setWay] = useState<Way>("card");
   const titleId = useId();
   const previewId = useId();
   const close = useRef<HTMLButtonElement>(null);
@@ -106,88 +102,25 @@ export function AddPaymentMethod({ onClose }: { onClose: () => void }) {
             </span>
           </p>
 
-          <fieldset>
-            <legend className="mb-2 text-[14px] font-extrabold text-[#0a285a]">{t("payments.add.chooseType")}</legend>
-            <div className="grid grid-cols-2 gap-2.5">
-              <WayTile way="card" chosen={way === "card"} onChoose={setWay} title={t("payments.add.typeCard")}>
-                <span className="flex items-center gap-1">
-                  {CARD_BRANDS.map(brand => <MarkBadge key={brand} name={brand} size="sm" />)}
-                </span>
-              </WayTile>
-              <WayTile way="paypal" chosen={way === "paypal"} onChoose={setWay} title={t("payments.add.typePaypal")}>
-                <PaypalWordmark className="h-6" />
-              </WayTile>
-            </div>
-          </fieldset>
-
-          {way === "card" ? <CardPreview /> : <PaypalPreview />}
+          <CardPreview />
         </div>
 
         <div className="border-t border-[#eef1f5] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-          {way === "card" ? (
-            <button
-              type="button"
-              disabled
-              aria-describedby={previewId}
-              data-testid="add-payment-save"
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0a285a] px-5 text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#c9d2df] disabled:text-[#4a5a72]"
-            >
-              <Lock className="size-4" aria-hidden />
-              {t("payments.add.save")}
-              <span className="rounded-full bg-white/70 px-2 py-0.5 text-[12px] font-bold text-[#4a5a72]">{t("checkout.paySoon")}</span>
-            </button>
-          ) : (
-            /* PayPal's own button: its gold and its mark, off with the rest of the preview. */
-            <button
-              type="button"
-              disabled
-              aria-describedby={previewId}
-              aria-label={t("payments.add.connectPaypal")}
-              data-testid="add-payment-paypal-connect"
-              className="flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-full bg-[#ffc439] px-5 opacity-60"
-            >
-              <PaypalWordmark className="h-[22px]" />
-              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[12px] font-bold text-[#4a3a00]">{t("checkout.paySoon")}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            disabled
+            aria-describedby={previewId}
+            data-testid="add-payment-save"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0a285a] px-5 text-[15px] font-bold text-white disabled:cursor-not-allowed disabled:bg-[#c9d2df] disabled:text-[#4a5a72]"
+          >
+            <Lock className="size-4" aria-hidden />
+            {t("payments.add.save")}
+            <span className="rounded-full bg-white/70 px-2 py-0.5 text-[12px] font-bold text-[#4a5a72]">{t("checkout.paySoon")}</span>
+          </button>
         </div>
       </div>
     </div>,
     document.body,
-  );
-}
-
-/** A way to save, as a tile: its marks, its name, a navy rim and a tick while it is chosen. A real radio underneath. */
-function WayTile({ way, chosen, onChoose, title, children }: { way: Way; chosen: boolean; onChoose: (way: Way) => void; title: string; children: ReactNode }) {
-  return (
-    <label
-      data-testid={`add-payment-way-${way}`}
-      className={`relative flex min-h-[92px] min-w-0 cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border px-2 py-3 text-center transition-[border-color,box-shadow] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#0a285a]/20 ${
-        chosen ? "border-[#0a285a] bg-[#f5f8fc] shadow-[inset_0_0_0_1px_#0a285a]" : "border-[#d6dfeb] bg-white hover:bg-[#f0f2f5]"
-      }`}
-    >
-      <input type="radio" name="add-payment-way" value={way} checked={chosen} onChange={() => onChoose(way)} className="sr-only" />
-      {children}
-      <span className="text-[13px] font-bold leading-4 text-[#0a285a]">{title}</span>
-      {chosen ? (
-        <span aria-hidden className="absolute -end-1.5 -top-1.5 grid size-5 place-items-center rounded-full border-2 border-white bg-[#0a285a] text-white">
-          <Check className="size-3" strokeWidth={3} />
-        </span>
-      ) : null}
-    </label>
-  );
-}
-
-/** PayPal's mark and its name in its two blues, drawn left to right in either language. */
-function PaypalWordmark({ className }: { className?: string }) {
-  return (
-    <span aria-hidden className={`inline-flex items-center gap-1 [direction:ltr] ${className ?? ""}`}>
-      <PaymentMark name="paypal" className="h-full w-auto" />
-      <span className="text-[17px] font-extrabold italic leading-none tracking-[-0.02em]">
-        <span className="text-[#003087]">Pay</span>
-        <span className="text-[#003087]">Pal</span>
-      </span>
-    </span>
   );
 }
 
@@ -375,29 +308,6 @@ function CardFace({ digits, brand, name, expiry }: { digits: string; brand: Card
           </span>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function PaypalPreview() {
-  const { t } = useTranslation();
-  const steps: MessageKey[] = ["payments.add.paypalStep1", "payments.add.paypalStep2", "payments.add.paypalStep3"];
-  return (
-    <div className="space-y-4" data-testid="add-payment-paypal">
-      <div className="flex items-start gap-3.5 rounded-2xl border border-[#e1e6ee] bg-[#f7fafd] px-3.5 py-3.5">
-        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full border border-[#e1e6ee] bg-white">
-          <PaymentMark name="paypal" className="h-6 w-auto" />
-        </span>
-        <p className="min-w-0 text-[14px] leading-6 text-[#2b3a55]">{t("payments.add.paypalBody")}</p>
-      </div>
-      <ol className="space-y-2.5">
-        {steps.map((step, index) => (
-          <li key={step} className="flex items-start gap-3 rounded-2xl border border-[#e1e6ee] px-3.5 py-3">
-            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[#eef3fa] text-[13px] font-extrabold text-[#0a285a]">{index + 1}</span>
-            <span className="min-w-0 pt-0.5 text-[14px] leading-5 text-[#0a285a]">{t(step)}</span>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

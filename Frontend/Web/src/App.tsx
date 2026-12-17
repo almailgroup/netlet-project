@@ -86,6 +86,7 @@ const AdminSponsored = lazyPage(() => import("@/pages/admin/Sponsored"));
 const AdminSubscriptions = lazyPage(() => import("@/pages/admin/Subscriptions"));
 const AdminGuides = lazyPage(() => import("@/pages/admin/Guides"));
 const AdminSubcategoryPictures = lazyPage(() => import("@/pages/admin/SubcategoryPictures"));
+const AdminHomeBanner = lazyPage(() => import("@/pages/admin/HomeBanner"));
 const AdminGuideEditor = lazyPage(() => import("@/pages/admin/GuideEditor"));
 const AdminOccasions = lazyPage(() => import("@/pages/admin/Occasions"));
 const AdminOccasionEditor = lazyPage(() => import("@/pages/admin/OccasionEditor"));
@@ -343,6 +344,7 @@ const ROUTES: { path: string; page: ComponentType<RouteComponentProps>; frame: "
   { path: "/admin/subscriptions", page: AdminSubscriptions, frame: "admin" },
   { path: "/admin/guides", page: AdminGuides, frame: "admin" },
   { path: "/admin/subcategory-pictures", page: AdminSubcategoryPictures, frame: "admin" },
+  { path: "/admin/home-banner", page: AdminHomeBanner, frame: "admin" },
   { path: "/admin/guides/:id", page: AdminGuideEditor, frame: "admin" },
   { path: "/admin/occasions", page: AdminOccasions, frame: "admin" },
   { path: "/admin/occasions/:id", page: AdminOccasionEditor, frame: "admin" },

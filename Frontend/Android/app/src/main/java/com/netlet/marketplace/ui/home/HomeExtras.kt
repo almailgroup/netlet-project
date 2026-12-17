@@ -1,5 +1,7 @@
 package com.netlet.marketplace.ui.home
 
+import com.netlet.marketplace.model.FrontBanner
+import com.netlet.marketplace.net.FrontBannerApi
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,6 +83,9 @@ import kotlinx.coroutines.launch
  */
 @Stable
 class HomeExtras {
+    /** The pictures NetLet's administrator uploaded for the big tile at the top (`homeBanner.list`); none shows NetLet's own. */
+    var frontBanners by mutableStateOf<List<FrontBanner>>(emptyList())
+        private set
     var banners by mutableStateOf<List<HomeBanner>>(emptyList())
         private set
     var sponsored by mutableStateOf<List<Product>>(emptyList())
@@ -96,6 +101,7 @@ class HomeExtras {
         val locale = app.language.code
         val recommending = app.isOn("recommendations")
         val viewed = app.viewed.ids.ifEmpty { null }
+        val front = async { quietly(emptyList()) { app.client.call(FrontBannerApi.list) } }
         val banners = async { quietly(emptyList()) { app.client.call(Api.homeBanners, Api.LocaleOnly(locale)) } }
         val sponsored = async { quietly(emptyList()) { app.client.call(Api.sponsored, Api.SponsoredQuery("home", locale = locale)) } }
         val forMe = async { if (!recommending) null else quietly(null) { app.client.call(Api.forMe, Api.ForMe(app.cart.id, 8, locale, viewed)) } }
@@ -104,6 +110,7 @@ class HomeExtras {
             if (!app.isOn("articles")) emptyList()
             else quietly(emptyList()) { app.client.call(ShopGuidesApi.published).filter { it.audience == "shopper" }.take(GUIDES_SHOWN) }
         }
+        this@HomeExtras.frontBanners = front.await()
         this@HomeExtras.banners = banners.await()
         this@HomeExtras.sponsored = sponsored.await()
         this@HomeExtras.forMe = forMe.await()

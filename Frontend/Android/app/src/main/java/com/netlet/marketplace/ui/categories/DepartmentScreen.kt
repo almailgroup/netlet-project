@@ -2,6 +2,19 @@ package com.netlet.marketplace.ui.categories
 
 import com.netlet.marketplace.ui.components.arrives
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -143,6 +156,13 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
             app.client.call(Api.sponsored, Api.SponsoredQuery("department", departmentSlug = slug, locale = language.code))
         }
     }
+    // The pictures an administrator kept (`subcategoryPictures.list`), by
+    // `department/slug`; a chip with none draws its own file.
+    var keptPictures by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(department?.slug) {
+        if (department == null || refurbished || brand != null || keptPictures.isNotEmpty()) return@LaunchedEffect
+        keptPictures = com.netlet.marketplace.ui.home.quietly(emptyMap()) { app.client.call(com.netlet.marketplace.net.SubcategoryPictureApi.list) }
+    }
     // "Shop by store": the stores selling in this department or subcategory lead its products.
     var stores by remember(slug, sub, language) { mutableStateOf<List<com.netlet.marketplace.model.StoreCard>>(emptyList()) }
     LaunchedEffect(slug, sub, language) {
@@ -223,10 +243,20 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
         }
         if (!refurbished && brand == null && department != null && department.subcategories.isNotEmpty()) {
             item(span = { GridItemSpan(2) }) {
+                // Each chip led by its picture, on the owner's word ("icons
+                // shown in the subcategories at the top"); All, the department's own.
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
-                    item { Chip(app.t("categories.allSub"), sub == null) { if (sub != null) go.department(department.slug) } }
+                    item {
+                        SubChip(app.t("categories.allSub"), sub == null, "all", art = app.reference.departmentArt(department.slug)) {
+                            if (sub != null) go.department(department.slug)
+                        }
+                    }
                     items(department.subcategories, key = { it.slug }) { item ->
-                        Chip(item.name(language), item.slug == sub) { if (item.slug != sub) go.department(department.slug, item.slug) }
+                        SubChip(
+                            item.name(language), item.slug == sub, item.slug,
+                            art = app.reference.subcategoryArt(department.slug, item.slug),
+                            kept = keptPictures["${department.slug}/${item.slug}"],
+                        ) { if (item.slug != sub) go.department(department.slug, item.slug) }
                     }
                 }
             }
@@ -312,3 +342,35 @@ sealed class BrowseSheet {
 
 @Composable
 private fun SearchRowFull(go: Go, onBack: (() -> Unit)?) = SearchRow(go, onBack = onBack, topInset = true, horizontal = 0.dp)
+
+/**
+ * A subcategory chip: its picture in a white disc at its start (the one kept
+ * from the portal, else its own file), then its name — the web's and the
+ * iPhone's chip. The picture is for the eye; the name is what TalkBack says.
+ */
+@Composable
+private fun SubChip(label: String, chosen: Boolean, slug: String, art: String?, kept: String? = null, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val bitmap = if (kept == null) com.netlet.marketplace.ui.components.assetBitmap(art) else null
+    androidx.compose.foundation.layout.Row(
+        Modifier.clip(shape).background(if (chosen) Brand.navyFill else Brand.surface)
+            .border(1.dp, if (chosen) Brand.navy else Brand.line, shape)
+            .clickable(onClick = onClick).semantics { role = Role.Button; selected = chosen }
+            .padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp)
+            .testTag("sub-chip-$slug"),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(26.dp).clip(CircleShape).background(Brand.photoFrame).border(1.dp, Brand.cardLine, CircleShape)
+                .testTag("sub-chip-picture-$slug").clearAndSetSemantics { },
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            when {
+                kept != null -> com.netlet.marketplace.ui.components.RemotePhoto(kept, null, Modifier.size(22.dp))
+                bitmap != null -> androidx.compose.foundation.Image(bitmap, null, contentScale = androidx.compose.ui.layout.ContentScale.Fit, modifier = Modifier.size(22.dp))
+            }
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+        Text(label, style = inter(13.sp, 500, if (chosen) androidx.compose.ui.graphics.Color.White else Brand.navy))
+    }
+}

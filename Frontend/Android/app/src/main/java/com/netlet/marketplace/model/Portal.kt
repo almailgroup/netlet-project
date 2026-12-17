@@ -90,6 +90,8 @@ class PortalRules(
     val ads: AdsRules = AdsRules(),
     /** Sponsored products' lengths, highest day rate and days to pay (`portal.json`'s `sponsor`). */
     val sponsor: SponsorLimits = SponsorLimits(),
+    /** The home page's banner: how many pictures, their shape and the longest link and name (`portal.json`'s `homeBanner`). */
+    val frontBanner: FrontBannerRules = FrontBannerRules(),
     /** How many claims the damage desk reads at once (`CLAIM_PAGE`), and a company's longest answer to one. */
     val claimPage: Int = 100,
     val maxClaimResponse: Int = 2000,
@@ -214,6 +216,14 @@ class PortalRules(
                         maxRate = (sponsor["maxRate"] as? JsonPrimitive)?.content ?: "999.000", payWithinDays = int("payWithinDays", 3),
                     )
                 } ?: SponsorLimits(),
+                frontBanner = (root["homeBanner"] as? JsonObject)?.let { banner ->
+                    fun int(key: String, fallback: Int) = (banner[key] as? JsonPrimitive)?.intOrNull ?: fallback
+                    FrontBannerRules(
+                        max = int("max", 6), aspect = (banner["aspect"] as? JsonPrimitive)?.doubleOrNull ?: 1.6,
+                        maxWidth = int("maxWidth", 1600), minWidth = int("minWidth", 960), linkMax = int("linkMax", 180),
+                        nameMax = int("nameMax", 120), defaultLink = (banner["defaultLink"] as? JsonPrimitive)?.content ?: "/categories",
+                    )
+                } ?: FrontBannerRules(),
                 claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 maxClaimResponse = (root["maxClaimResponse"] as? JsonPrimitive)?.intOrNull ?: 2000,
                 auditAreas = strings(root["auditAreas"]).ifEmpty { listOf("products", "stores", "orders", "money", "people", "settings") },
@@ -353,6 +363,8 @@ sealed class PortalPage {
     data object Staff : PortalPage()
     /** The picture beside each subcategory on the Categories page. */
     data object SubcategoryPictures : PortalPage()
+    /** The home page's banner pictures (`/admin/home-banner`). */
+    data object FrontBanner : PortalPage()
     /** NetLet's occasions (`/admin/occasions`): its own, and the calendar's with what stands over each. */
     data object Occasions : PortalPage()
     /** One occasion's editor (`/admin/occasions/:id`), or a new one (`/admin/occasions/new`), `?from=` the calendar occasion it customises. */
@@ -389,6 +401,7 @@ sealed class PortalPage {
                 "/admin/devices" -> Devices
                 "/admin/staff" -> Staff
                 "/admin/subcategory-pictures" -> SubcategoryPictures
+                "/admin/home-banner" -> FrontBanner
                 "/admin/occasions" -> Occasions
                 "/admin/guides" -> Guides
                 "/admin/guides/new" -> GuideEditor()

@@ -2021,7 +2021,8 @@ beside it at the page's end side, one over the other (`grid-cols-3`,
 `row-span-2`); below that the large one is the column's width (16:10 on a
 phone, 2:1 from `sm`) and the small ones a row of two under it at 16:10. All
 on the page's own ground, rounded, under the container's gutter — no navy band
-and no fade any more (`.hero-foot` went). **Each tile names where it goes**, a
+and no fade any more (`.hero-foot` went). **Each small tile names where it
+goes** (the large one carries no words, below), a
 white pill at its foot on the start side with a chevron (`TileName`): the
 grid's design is a way in per tile, and a tile with no name is a picture
 nobody knows to press; the pictures stay `alt=""`. **Which picture is which
@@ -2066,6 +2067,42 @@ on the road, one cart, unboxing, at the door — 1600 × 900 WebP between 46 and
 screen up to 640px wide. **The street is the one soft picture**, 1120px wide; a
 `large/` copy beside any picture (`hero/large/`, `auth/large/`, about 3200px
 wide) is what a wide screen then draws (`Slide.wide`), sharp on a Retina screen.
+
+**The large tile carries no words and shows the pictures NetLet's
+administrator uploads, on the owner's word** ("remove the All departments text
+from the banner in homepage instead let the admin upload images or an image,
+customized banner", choosing the big tile over the whole banner; on all three
+— the website's `StoryTile`, the iPhone's and Android's `HomeHero`).
+`Shared/commerce/homeBanner.ts` is the rule, pure; `services/homeBanner.ts`
+the database half; `homeBanner.list` (public) and `homeBanner.set`
+(`content.manage`, on the trail as `homeBanner.set`, the settings area).
+**Kept in `platform_settings`, rows of `homebanner:<n>:p|l|e|a`** — the
+picture, where it opens, its English and Arabic names — so no migration;
+`resolveSettings` reads past them, and `bannersFromRows` reads past a picture
+that is not one of NetLet's own `/media` uploads or a link that is not a page
+on the shop, so a hand edit never puts on the front page what the portal
+would refuse. At most `MAX_HOME_BANNERS` (6); one holds still, several change
+every three seconds with the story's fade; a press opens the picture's own
+page (`bannerHref`, a path on the shop and never another site — the
+off-platform sale at its biggest audience), else Categories. With none, the
+tile is NetLet's story as before, without its pill. **What a picture is, is
+said to a screen reader alone** — its name in the page's language, else the
+other's, else "All departments" or "Featured on NetLet" (`bannerName`,
+`home.bannerFallback`); the tile keeps the `hero-tile-departments` name for
+tests. **The portal's desk is `/admin/home-banner`** (`content.manage`, after
+Subcategory pictures; the iPhone's `PortalFrontBannerView`, Android's
+`PortalFrontBanner`): the pictures in their order, each cut to 16:10 on the
+device before it goes up (`prepareHomeBanner` on the web, the app's own crop,
+Android's `PhotoPrep.banner`; refused under `HOME_BANNER_MIN_WIDTH`, 960px,
+as `homeBanner.tooSmall`), moved up and down, taken out after a question, its
+link and names said under their boxes with Save (`homeBannerProblems`, the
+server's own refusals; Android brings the first row with a problem into view),
+and nothing reaching the home page until Save, which sends the whole list.
+**Both apps name theirs `FrontBanner`**, the paid banners being `HomeBanner`
+there already. The home page asks it with its first reads (`routeData`) and
+remembers it with the shelves (`shelfMemory`, the iPhone's `ShelfMemory`), so a
+returning shopper opens on the administrator's pictures rather than the
+story first; Android asks it with the home page's other reads (`HomeExtras`).
 
 `DepartmentCards` follows under a heading of its own — a tile per department
 and "All departments", each a link — **a department's opening the
@@ -3287,11 +3324,12 @@ adding your payment method … later on we will integrate the payment methods
 `AddPaymentMethod` on the web, `AddPaymentMethodSheet` in the app and on
 Android): a sheet from a phone's foot and a card from `sm`, saying first, on
 a pale amber note, that it is coming and that nothing typed is sent or kept;
-then "How will you pay?" as two tiles, **a credit or debit card and PayPal,
-on the owner's word** ("there shouldn't be Knet or Apple Pay. There should be
-credit card and PayPal"), a radio group that changes the preview. KNET and
-Apple Pay are ways to pay at checkout, not ways a card is saved, so they left
-the sheet; checkout keeps them as coming. **Card** is a drawn card face (a
+then the card's form, **the card alone, on the owner's word** ("remove
+PayPal", after "there shouldn't be Knet or Apple Pay"): it was two tiles, a
+card and PayPal, and PayPal went whole — its tile, its three steps, its gold
+Connect, its mark and its words — so there is no choice before the form. KNET
+and Apple Pay are ways to pay at checkout, not ways a card is saved, so they
+left the sheet; checkout keeps them as coming. The sheet's the sheet; checkout keeps them as coming. **Card** is a drawn card face (a
 chip, the contactless mark, the number, the name, MM/YY), the accepted
 networks, the four boxes (number, name on card, expiry, security code),
 "Make it my default way to pay" and Save card with its "Coming soon". **The
@@ -3318,15 +3356,12 @@ American Express and three otherwise, an Arabic keyboard's digits are read as
 digits, and a number that does not add up, a network NetLet does not take, a
 month that is not one and a card that has expired are each said under the
 box. **The marks are the networks' own shapes** (simple-icons, CC0, the Visa,
-Mastercard, American Express and PayPal paths in their own colours), written
+Mastercard and American Express paths in their own colours), written
 by `pnpm ios:resources` into `content/paymentMarks.ts` and the apps'
 `paymentMarks.json`, and drawn as the official acceptance badges: white with
 a hairline for Visa and Mastercard, American Express's blue box with its
 words in white (`PaymentMarks.tsx`, `NetworkMark.swift`, Android's
-`NetworkMark`). **PayPal** is its mark and wordmark (in one navy, the
-current PayPal logo's, which also keeps its contrast), how connecting works
-in three numbered steps, and a gold "Connect PayPal" switched off with its
-"Coming soon". Focus goes to Close as it opens and back to Add after; Escape
+`NetworkMark`). Focus goes to Close as it opens and back to Add after; Escape
 closes it. Its words are `payments.add.*` and `payments.brand.*`.
 `cardNumber.test.ts`, `AddPaymentMethod.test.ts`, `CardNumberTests`,
 `AddPaymentMethodUITests` (a Visa typed in English, an American Express in
@@ -3335,8 +3370,7 @@ Arabic, a number that does not add up) and Android's `CardNumberTest` and
 `-NetLetOpen addPayment`). Walked at 320, 390 and 1440 in both languages:
 each network recognised from its number, a wrong check digit and an
 unsupported network said, the expiry written 11/29, the code held to four,
-PayPal's panel with no Save, axe clean with the card and with PayPal chosen,
-no sideways scroll. **A name for tests on a stack replaces every name inside
+axe clean, no sideways scroll. **A name for tests on a stack replaces every name inside
 it**: the card form wore `add-payment-card` on its `VStack`, SwiftUI handed it
 down to each box, and the first Mac run of the test (iOS run 49649023172)
 found no `add-payment-number` — its own record of the screen read
@@ -3361,7 +3395,8 @@ a control out from under a bar before pressing it**: typing the number
 scrolled the sheet's choices up under its title bar, XCUITest counted the
 sliver still showing as pressable and pressed above the sheet (run
 49679137333), so the test drags the sheet back by its edge, slowly, until the
-whole control is below the bar. **A clip hides what spills past a view and
+whole control is below the bar (PayPal's tile, which that test pressed, has
+gone since). **A clip hides what spills past a view and
 leaves it pressable**: the card picture's two faint circles are drawn past its
 corners and clipped, and the top one reached about 100 points above the card,
 over the lower half of the PayPal tile on the English page, so a press there
@@ -3374,8 +3409,7 @@ clips and shapes its own box, so every product photo does
 (`swiftClippedHits.test.ts`, which reads each clip back to where its view
 starts and failed on six: the card's circles, the home page's three tiles,
 whose pictures are wider than their tiles, the avatar, the sign-in band, the
-tutorial's street and a new listing's photo tiles). The test presses PayPal
-low on its tile now. The web and Android need nothing: a clipped box clips
+tutorial's street and a new listing's photo tiles). The web and Android need nothing: a clipped box clips
 presses there. **Help and the
 affiliate programme are each on the page once, on the owner's word**: "Help
 from NetLet" left the rows, since the help centre's "Message NetLet" opens the
@@ -3443,7 +3477,14 @@ number family find the public ones by (the phone card, which sat above
 everything), its lists or the line saying how to start one, and a new list
 **of that kind**: `wishlists.create` takes `visibility`, so a list made
 under Public is public at once, with its link; absent, private, as an older
-app's is. The finder for somebody else's list follows the tiles.
+app's is. **"Buy someone a gift", the finder for somebody else's list, is the
+tab's first card, on the owner's word** ("put the buy someone a gift field at
+the top", and "to be removed in the private wishlists"): it followed the
+tiles, so with Private open it sat under the private lists and read as part
+of them. It leads the tab for a guest too, over the sign-in, and Android's
+card says "Buy someone a gift" as the other two do, where it said "Find a
+wishlist" (`WishlistFinderTop.test.ts`, Android's
+`theWishlistsTabFindsSomebodyElsesList`).
 `wishlists.test.ts` makes one from the Public tile; `WishlistTilesUITests`
 holds the app's in both languages.
 
@@ -11276,9 +11317,13 @@ same end corner — the right in English, the left in Arabic — and goes while
 the page scrolls down, with the tab bar, coming back with it on the way up,
 both on the owner's word** ("move the netlet grocery icon on top of the AI
 icon, and when you scroll down it would disappear"; it sat in the start
-corner, across from "Need help?", until then): glass round a green disc with
-a carrot (`carrot.fill`, on the owner's word: "use an icon of a vegetable";
-it was a basket; `Brand.grocery`, white on it 5.4:1), one `VStack` with the
+corner, across from "Need help?", until then): **NetLet's logo in green
+with "Grocery" under it, on the owner's word** ("green NetLet logo for
+NetLet grocery, Grocery text below the icon"; it was a green disc with a
+carrot, and a basket before that) — `logo-small-green.png`, NetLet's own
+small logo with its navy made `Brand.grocery` and its orange roof a lighter
+green, and `ios.groceries.button` in `Brand.grocery` (5.4:1), on a white
+plate in frosted glass, the same in dark mode — one `VStack` with the
 assistant's button in `ShopPage`'s end overlay, end edges level, stepping
 aside for the keyboard (`floatsAtFoot`), and the page keeps room under its
 last row for both (`footRoom`, 130 with the assistant); `ShopPage` draws it
@@ -11286,9 +11331,10 @@ where `groceriesSwitch` is set, the home page alone. `GroceriesUITests` checks
 it is above the assistant's pill, level with its end edge, in both languages,
 and gone after a scroll down and back after one up. A press switches
 the home tab to NetLet Groceries (`AppModel.inGroceries`, kept while the app
-runs and never across launches; `switchGroceries`), and the disc becomes
-white with NetLet's logo (`BrandLogoMark`), "Back to NetLet", which switches
-back. **NetLet
+runs and never across launches; `switchGroceries`), and the button becomes
+NetLet's own logo (`BrandLogoMark`) over "Back" (VoiceOver: "Back to
+NetLet"), which switches back; `GroceriesTests` holds that the green logo
+ships and is green alone. **NetLet
 Groceries shows grocery products and nothing else**: `commerce.groceries`
 (`listGroceries` in `services/catalog.ts`) is the grocery department's
 published products, the newest `GROCERY_SHELF_LIMIT` (200), shaped as the shop
@@ -11421,6 +11467,16 @@ not the three. Everything is still in the Filter pill's sheet and the wide
 screen's sidebar, where a subcategory's own filters follow the department.
 "Seller" reads "Store" (`browse.seller`), and the Brand chip "الماركة" in
 Arabic (`browse.chipBrand`) so three fit at 320.
+
+**A department's subcategory chips lead with their pictures, on the
+owner's word** ("icons shown in the subcategories at the top"): a 26px white
+disc at each chip's start holding the subcategory's picture — the one kept
+from the portal, else its own file (`shownSubcategoryPicture`), else its
+outline icon — and All the department's own art; the name follows, the
+chip keeping its one line. The picture is for the eye, the name what a
+screen reader says (`ChipPicture` in `Category.tsx`; the app's `subChip`
+in `DepartmentView.swift`; Android's `SubChip` in `DepartmentScreen.kt`,
+held by `subcategoryChipPictures` in `ShopScreensTest`, picture 260).
 
 **A subcategory's own filters are rows in `subcategoryFields.ts`**, a few
 for every subcategory of every department — a phone's storage, memory,
@@ -17959,9 +18015,11 @@ the iPhone's `GroceriesSwitch` and `GroceriesHome`): a button on top of
 in Arabic — gone while the page scrolls down (`AnimatedVisibility` on
 `tabBarAway`, a fade and a scale, back on the way up; its height and gap over
 the pill are `GROCERY_OVER_ASSISTANT`, and the home page keeps room for both,
-`homeFootRoom`), a green disc with a carrot (`CarrotGlyph`, lucide's carrot filled, the owner's vegetable) that switches the home tab to
+`homeFootRoom`), NetLet's logo in green with "Grocery" under it on a white
+plate in a frosted card (`grocery_logo.png`, the iPhone's green logo; on the
+owner's word, where it was a green disc with a carrot), that switches the home tab to
 NetLet Groceries (`AppModel.inGroceries`, kept while the app runs and never
-across launches), then a white disc with NetLet's logo, which switches back.
+across launches), then NetLet's own logo and "Back", which switches back.
 NetLet Groceries is `commerce.groceries`' shelf alone under a green band naming
 it with its count (`Brand.grocery`, white on it 5.4:1), the aisles that hold
 something as a row of picture tiles in the grocery department's own order

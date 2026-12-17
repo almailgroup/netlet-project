@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The marks a saved payment carries: the three card networks NetLet takes
-/// and PayPal.
+/// The marks a saved card carries: the three card networks NetLet takes.
 enum PaymentNetwork: String, CaseIterable, Sendable {
-    case visa, mastercard, amex, paypal
+    case visa, mastercard, amex
 
     init(_ brand: CardBrand) {
         switch brand {

@@ -94,15 +94,9 @@ import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import java.util.Calendar
 
-/** The two ways to save, on the owner's word: a card or PayPal, never KNET or Apple Pay. */
-internal enum class AddWay(val title: String, val tag: String) {
-    CARD("payments.add.typeCard", "card"),
-    PAYPAL("payments.add.typePaypal", "paypal"),
-}
-
-/** The marks a saved payment carries: the three card networks NetLet takes and PayPal. */
+/** The marks a saved card carries: the three card networks NetLet takes. */
 internal enum class PaymentNetwork(val tag: String) {
-    VISA("visa"), MASTERCARD("mastercard"), AMEX("amex"), PAYPAL("paypal");
+    VISA("visa"), MASTERCARD("mastercard"), AMEX("amex");
 
     companion object {
         fun of(brand: CardBrand): PaymentNetwork = when (brand) {
@@ -120,8 +114,9 @@ internal enum class PaymentNetwork(val tag: String) {
  * design for now for it to be ready for future"). The saved cards' Add opens
  * it.
  *
- * **A card or PayPal, on the owner's word** ("there shouldn't be KNET or
- * Apple Pay. There should be credit card and PayPal"). **The card's number is
+ * **A card alone, on the owner's word** ("remove PayPal", after "there
+ * shouldn't be KNET or Apple Pay"): the sheet is the card's form with no
+ * choice before it. **The card's number is
  * recognised as it is typed** (`CardNumber`, the web's `cardNumber.ts`): the
  * face turns the network's colour and carries its official mark (drawn from
  * `paymentMarks.json`), the mark shows at the box's end, the other two fade
@@ -132,15 +127,13 @@ internal enum class PaymentNetwork(val tag: String) {
  * are each said under their box.
  *
  * It says it is a preview before anything else. The boxes take typing so the
- * card can be recognised, and nothing typed is sent or kept; Save card and
- * Connect PayPal stay off with "Coming soon" until a payment provider takes
- * the number itself.
+ * card can be recognised, and nothing typed is sent or kept; Save card stays
+ * off with "Coming soon" until a payment provider takes the number itself.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPaymentMethodSheet(onClose: () -> Unit) {
     val app = LocalApp.current
-    var way by remember { mutableStateOf(AddWay.CARD) }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Brand.ground) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().testTag("add-payment-method")) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -157,44 +150,19 @@ fun AddPaymentMethodSheet(onClose: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 PreviewNotice()
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(app.t("payments.add.chooseType"), style = inter(14.sp, 800, Brand.navy), modifier = Modifier.semantics { heading() })
-                    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        for (entry in AddWay.entries) {
-                            WayTile(entry, chosen = entry == way, modifier = Modifier.weight(1f)) { way = entry }
-                        }
-                    }
-                }
-                when (way) {
-                    AddWay.CARD -> CardPreview()
-                    AddWay.PAYPAL -> PaypalPreview()
-                }
+                CardPreview()
             }
-            when (way) {
-                AddWay.CARD -> Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).heightIn(min = 50.dp)
-                        .clip(RoundedCornerShape(50)).background(Brand.well)
-                        .testTag("add-payment-save")
-                        .clearAndSetSemantics { role = Role.Button; disabled(); contentDescription = app.t("payments.add.save") + ", " + app.t("checkout.paySoon") },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                ) {
-                    LockGlyph(14.dp, Brand.muted)
-                    Text(app.t("payments.add.save"), style = inter(15.sp, 700, Brand.muted))
-                    ComingSoonChip()
-                }
-                // PayPal's own gold button with its mark, off with the rest of the preview.
-                AddWay.PAYPAL -> Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).heightIn(min = 50.dp)
-                        .clip(RoundedCornerShape(50)).background(Color(0xFFFFC439)).alpha(0.6f)
-                        .testTag("add-payment-paypal-connect")
-                        .clearAndSetSemantics { role = Role.Button; disabled(); contentDescription = app.t("payments.add.connectPaypal") + ", " + app.t("checkout.paySoon") },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                ) {
-                    PaypalWordmark(20.dp)
-                    ComingSoonChip()
-                }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).heightIn(min = 50.dp)
+                    .clip(RoundedCornerShape(50)).background(Brand.well)
+                    .testTag("add-payment-save")
+                    .clearAndSetSemantics { role = Role.Button; disabled(); contentDescription = app.t("payments.add.save") + ", " + app.t("checkout.paySoon") },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                LockGlyph(14.dp, Brand.muted)
+                Text(app.t("payments.add.save"), style = inter(15.sp, 700, Brand.muted))
+                ComingSoonChip()
             }
         }
     }
@@ -233,53 +201,6 @@ private fun ComingSoonChip() {
         LocalApp.current.t("checkout.paySoon"), style = inter(12.sp, 700, Color(0xFF4A5A72)),
         modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.75f)).padding(horizontal = 8.dp, vertical = 2.dp),
     )
-}
-
-/** A way to save, as a tile: its marks, its name, a navy rim and a tick while it is chosen. */
-@Composable
-private fun WayTile(way: AddWay, chosen: Boolean, modifier: Modifier, onChoose: () -> Unit) {
-    val app = LocalApp.current
-    val shape = RoundedCornerShape(16.dp)
-    Box(modifier) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = 92.dp).clip(shape)
-                .background(if (chosen) Brand.of(0xFFF3F7FC, 0xFF1A293D) else Brand.surface)
-                .border(if (chosen) 2.dp else 1.dp, if (chosen) Brand.navy else CalmRim, shape)
-                .selectable(selected = chosen, role = Role.RadioButton, onClick = onChoose)
-                .padding(horizontal = 8.dp, vertical = 12.dp).testTag("add-payment-way-${way.tag}"),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-        ) {
-            Box(Modifier.clearAndSetSemantics { }) {
-                when (way) {
-                    AddWay.CARD -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for (brand in CardBrand.entries) NetworkBadge(PaymentNetwork.of(brand), width = 36.dp, height = 24.dp)
-                        }
-                    }
-                    AddWay.PAYPAL -> PaypalWordmark(22.dp)
-                }
-            }
-            Text(app.t(way.title), style = inter(13.sp, 700, Brand.navy).copy(textAlign = TextAlign.Center))
-        }
-        if (chosen) {
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).size(20.dp).clip(CircleShape)
-                    .background(Color.White).padding(2.dp).clip(CircleShape).background(Brand.navyFill).clearAndSetSemantics { },
-                contentAlignment = Alignment.Center,
-            ) {
-                Canvas(Modifier.size(9.dp)) {
-                    val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
-                    val path = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(size.width * 0.1f, size.height * 0.55f)
-                        lineTo(size.width * 0.4f, size.height * 0.85f)
-                        lineTo(size.width * 0.92f, size.height * 0.15f)
-                    }
-                    drawPath(path, Color.White, style = stroke)
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -337,19 +258,6 @@ internal fun NetworkBadge(network: PaymentNetwork, dim: Boolean = false, width: 
             }
             PaymentNetwork.VISA -> NetworkMark(network, Modifier.height(height * 0.46f))
             else -> NetworkMark(network, Modifier.height(height * 0.62f))
-        }
-    }
-}
-
-/** PayPal's mark and its name in its two blues, drawn left to right in either language. */
-@Composable
-private fun PaypalWordmark(height: Dp) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(Modifier.clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            NetworkMark(PaymentNetwork.PAYPAL, Modifier.height(height))
-            val size = (height.value * 0.8f).sp
-            Text("Pay", style = inter(size, 800, Color(0xFF003087)).copy(fontStyle = FontStyle.Italic))
-            Text("Pal", style = inter(size, 800, Color(0xFF003087)).copy(fontStyle = FontStyle.Italic))
         }
     }
 }
@@ -572,35 +480,6 @@ private fun CardFace(digits: String, brand: CardBrand?, name: String, expiry: St
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/** PayPal: what connecting will be, in three steps. Nothing to type. */
-@Composable
-private fun PaypalPreview() {
-    val app = LocalApp.current
-    Column(Modifier.testTag("add-payment-paypal"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.well).padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(Color.White).border(1.dp, Brand.cardLine, CircleShape).clearAndSetSemantics { },
-                contentAlignment = Alignment.Center,
-            ) { NetworkMark(PaymentNetwork.PAYPAL, Modifier.height(24.dp)) }
-            Text(app.t("payments.add.paypalBody"), style = inter(14.sp, 400, Brand.body), modifier = Modifier.weight(1f))
-        }
-        for ((index, step) in listOf("payments.add.paypalStep1", "payments.add.paypalStep2", "payments.add.paypalStep3").withIndex()) {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp)).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(Modifier.size(28.dp).clip(CircleShape).background(Brand.tint).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-                    Text("${index + 1}", style = inter(13.sp, 800, Brand.navy))
-                }
-                Text(app.t(step), style = inter(14.sp, 400, Brand.navy), modifier = Modifier.weight(1f).padding(top = 3.dp))
             }
         }
     }

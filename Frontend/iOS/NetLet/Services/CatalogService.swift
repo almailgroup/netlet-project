@@ -37,6 +37,9 @@ protocol CatalogServicing: Sendable {
     func rememberedStores(language: Language) -> [StoreCard]?
     func rememberedBrands() -> [BrandCount]?
     func rememberedLiveOccasions(language: Language) -> LiveOccasions?
+    /// The home page's big tile's pictures, as NetLet's administrator uploaded them.
+    func frontBanners() async throws -> [FrontBanner]
+    func rememberedFrontBanners() -> [FrontBanner]?
 }
 
 /// A stand-in remembers nothing, has curated no occasion and sells nothing refurbished.
@@ -56,6 +59,8 @@ extension CatalogServicing {
     func rememberedDepartmentCounts() -> [String: Int]? { nil }
     func rememberedStores(language: Language) -> [StoreCard]? { nil }
     func rememberedBrands() -> [BrandCount]? { nil }
+    func frontBanners() async throws -> [FrontBanner] { [] }
+    func rememberedFrontBanners() -> [FrontBanner]? { nil }
 }
 
 struct CatalogService: CatalogServicing {
@@ -153,5 +158,13 @@ struct CatalogService: CatalogServicing {
 
     func rememberedBrands() -> [BrandCount]? {
         client.remembered(API.brands)
+    }
+
+    func frontBanners() async throws -> [FrontBanner] {
+        try await client.call(API.frontBanners)
+    }
+
+    func rememberedFrontBanners() -> [FrontBanner]? {
+        client.remembered(API.frontBanners)
     }
 }

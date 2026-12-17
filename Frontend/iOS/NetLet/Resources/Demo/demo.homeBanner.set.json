@@ -1,0 +1,20 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "picture": "/media/abcdefghijklmnopqrstuvwx.webp",
+          "link": "/category/electronics",
+          "nameEn": "Phones this week",
+          "nameAr": "هواتف هذا الأسبوع"
+        },
+        {
+          "picture": "/media/zyxwvutsrqponmlkjihgfedc.webp",
+          "link": null,
+          "nameEn": null,
+          "nameAr": null
+        }
+      ]
+    }
+  }
+}

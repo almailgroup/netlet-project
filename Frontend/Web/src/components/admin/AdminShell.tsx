@@ -34,7 +34,7 @@ import { can, type Actor, type Capability } from "@shared/inventory/permissions"
 import { roleName } from "@shared/inventory/team";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { menuFor } from "@/content/adminMenu";
-import { ArrowLeft, LogOut, BadgeCheck, Eye, BookOpen, Boxes, Building2, CalendarHeart, ClipboardCheck, ClipboardList, Coins, FileText, FolderLock, Gauge, Images, Handshake, Landmark, LayoutGrid, LifeBuoy, Megaphone, Menu, MonitorSmartphone, PackageSearch, Percent, Receipt, Repeat, Rocket, RotateCcw, ScanEye, ScrollText, ShieldAlert, ShieldCheck, Sparkles, Store, Ticket, ToggleRight, Truck, Upload, UserCog, Users, Wallet, Warehouse } from "lucide-react";
+import { ArrowLeft, LogOut, BadgeCheck, Eye, BookOpen, Boxes, Building2, CalendarHeart, ClipboardCheck, ClipboardList, Coins, FileText, FolderLock, GalleryHorizontal, Gauge, Images, Handshake, Landmark, LayoutGrid, LifeBuoy, Megaphone, Menu, MonitorSmartphone, PackageSearch, Percent, Receipt, Repeat, Rocket, RotateCcw, ScanEye, ScrollText, ShieldAlert, ShieldCheck, Sparkles, Store, Ticket, ToggleRight, Truck, Upload, UserCog, Users, Wallet, Warehouse } from "lucide-react";
 import { isActiveHref, MenuDrawer, Sidebar, useJumpShortcut, useRail, type FrameGroup } from "@/components/admin/frame";
 import { PortalSearch, PortalSearchButton } from "@/components/admin/PortalSearch";
 import { CopilotPanel } from "@/components/admin/CopilotPanel";
@@ -74,6 +74,7 @@ const MENU_ICONS: Record<string, ReactNode> = {
   "/admin/bundles": <Boxes className="size-4" />,
   "/admin/review": <ClipboardCheck className="size-4" />,
   "/admin/subcategory-pictures": <Images className="size-4" />,
+  "/admin/home-banner": <GalleryHorizontal className="size-4" />,
   "/admin/occasions": <CalendarHeart className="size-4" />,
   "/admin/orders": <Receipt className="size-4" />,
   "/admin/dispatch": <Truck className="size-4" />,

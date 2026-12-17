@@ -261,6 +261,9 @@ function resolve(path: string, rawInput: unknown): unknown {
     /* No picture has been kept in the demo: the rows keep their outline icons. */
     case "subcategoryPictures.list":
       return {};
+    /* Nobody has uploaded a home banner: the large tile is NetLet's own story. */
+    case "homeBanner.list":
+      return [];
     case "commerce.subcategoryCounts": {
       /* The same rule over the invented catalogue: each product's own filing. */
       const counts: Record<string, Record<string, number>> = {};
@@ -763,6 +766,9 @@ function resolve(path: string, rawInput: unknown): unknown {
     /* The pictures are NetLet's to keep, and the demo is a store's manager. */
     case "subcategoryPictures.set":
       throw new Error("FORBIDDEN:platform.configure");
+    /* So is the home page's banner (`content.manage`). */
+    case "homeBanner.set":
+      throw new Error("FORBIDDEN:content.manage");
     /* The occasions desk is NetLet's too. */
     case "occasions.list":
     case "occasions.get":

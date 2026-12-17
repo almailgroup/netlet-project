@@ -116,6 +116,7 @@ fun PortalScreen(go: Go, path: String) {
         is PortalPage.Devices -> PortalDevices(go)
         is PortalPage.Staff -> PortalStaff(go)
         is PortalPage.SubcategoryPictures -> PortalSubcategoryPictures(go)
+        is PortalPage.FrontBanner -> PortalFrontBanner(go)
         is PortalPage.Occasions -> PortalOccasions(go)
         is PortalPage.OccasionEditor -> PortalOccasionEditor(go, page.id, page.from)
         is PortalPage.Guides -> PortalGuides(go)

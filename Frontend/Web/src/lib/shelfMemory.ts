@@ -34,6 +34,7 @@ const REMEMBERED = new Set([
   "commerce.departmentCounts",
   "commerce.subcategoryCounts",
   "subcategoryPictures.list",
+  "homeBanner.list",
   "commerce.bestsellers",
   "commerce.trending",
   "commerce.brands",

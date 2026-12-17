@@ -29,6 +29,9 @@ final class HomeShelf {
     /// — the calendar's Halloween shown for a moment over one NetLet switched
     /// off would be a band that flashes.
     private(set) var curated: LiveOccasions?
+    /// The pictures NetLet's administrator uploaded for the front door's big
+    /// tile (`homeBanner.list`), in the order they play; none shows NetLet's own.
+    private(set) var frontBanners: [FrontBanner] = []
     /// Products on sale per department; nil until the server has answered.
     private(set) var counts: [String: Int]?
     /// The refurbished section's first products, for its own shelf here — a
@@ -133,6 +136,7 @@ final class HomeShelf {
             brands = catalog.rememberedBrands() ?? brands
             counts = catalog.rememberedDepartmentCounts() ?? counts
             curated = catalog.rememberedLiveOccasions(language: language) ?? curated
+            frontBanners = catalog.rememberedFrontBanners() ?? frontBanners
             warm(kept + bestsellers + trending)
         }
         if catalogue.value == nil { catalogue = .loading }
@@ -145,6 +149,7 @@ final class HomeShelf {
         async let occasions = try? catalog.liveOccasions(language: language)
         async let used = try? catalog.refurbished(first: Self.tabbed, department: nil, language: language)
         async let usedSummary = try? catalog.refurbishedSummary()
+        async let uploaded = try? catalog.frontBanners()
         do {
             let products = try await catalog.products(first: Self.size, department: nil, language: language)
             warm(products)
@@ -167,6 +172,7 @@ final class HomeShelf {
         // it keeps the one it had, or is the calendar's own.
         refurbished = await used ?? refurbished
         refurbishedSummary = await usedSummary ?? refurbishedSummary
+        frontBanners = await uploaded ?? frontBanners
         let answered = await occasions
         curated = answered ?? curated ?? LiveOccasions.empty
         warm(curated?.occasions.flatMap(\.products) ?? [])

@@ -60,7 +60,11 @@ import type { Product } from "@shared/commerce/types";
 import { ALL_DEPARTMENTS, SHOP_DEPARTMENTS, hiddenFromShop } from "@shared/commerce/departments";
 import { categoryMessageKey } from "@/content/homeLayout";
 import { departmentMeta, privatePageMeta, refurbishedMeta } from "@shared/seo";
-import { findSubcategory, subcategoriesOf, subcategoryName } from "@shared/commerce/subcategories";
+import { findSubcategory, subcategoriesOf, subcategoryName, type Subcategory } from "@shared/commerce/subcategories";
+import { shownSubcategoryPicture } from "@shared/commerce/subcategoryPictures";
+import { SubcategoryIcon } from "@/components/browse/SubcategoryIcon";
+import { DepartmentArt } from "@/components/browse/DepartmentArt";
+import { appPath } from "@/lib/basePath";
 import { filterFieldsFor, shownOption, type AttributeField } from "@shared/commerce/attributeSchema";
 import { occasionFromSlug, productsForOccasion } from "@shared/commerce/occasions";
 import { curatedProducts, occasionName } from "@shared/commerce/occasionDesk";
@@ -375,6 +379,10 @@ export default function Category() {
     for (const product of inCategory) if (product.subcategory) counted.set(product.subcategory, (counted.get(product.subcategory) ?? 0) + 1);
     return counted;
   }, [inCategory, wholeShelfCounts]);
+  /* The pictures a subcategory's chip leads with: the one kept on the portal,
+     else the subcategory's own file (`shownSubcategoryPicture`), so the chips
+     draw their files at once and the list only stands a kept one in. */
+  const subPictures = trpc.subcategoryPictures.list.useQuery(undefined, { staleTime: 5 * 60_000, enabled: Boolean(knownDepartment) }).data;
   const subChips = knownDepartment && !searching && !onSearchPage
     ? subcategoriesOf(knownDepartment.slug).filter(entry => (subCounts.get(entry.slug) ?? 0) > 0 || entry.slug === filters.sub)
     : [];
@@ -678,10 +686,19 @@ export default function Category() {
                   type="button"
                   aria-pressed={pressed}
                   onClick={() => openSub(entry?.slug ?? null)}
-                  className={`compact-chip flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold ${
+                  className={`compact-chip flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border pe-3 ps-1 text-[13px] font-semibold ${
                     pressed ? "border-[#0a285a] bg-[#0a285a] text-white hover:bg-[#0d3372]" : "border-[#d5dfeb] bg-white text-[#0a285a] hover:bg-[#f0f2f5]"
                   }`}
                 >
+                  {/* Its picture first, on the owner's word ("icons shown in the
+                      subcategories at the top"); All, the department's own. */}
+                  {entry && knownDepartment
+                    ? <ChipPicture entry={entry} picture={shownSubcategoryPicture(subPictures, knownDepartment.slug, entry.slug)} />
+                    : knownDepartment ? (
+                      <span aria-hidden className="grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-full border border-[#e3e8ef] bg-white">
+                        <DepartmentArt slug={knownDepartment.slug} className="size-[22px]" />
+                      </span>
+                    ) : null}
                   <span className="whitespace-nowrap">{entry ? subcategoryName(entry, locale === "ar") : t("categories.allSub")}</span>
                   <span className={pressed ? "text-white/80" : "ink-muted"}>{count}</span>
                 </button>
@@ -980,5 +997,22 @@ export default function Category() {
       ) : null}
       <QuickView product={quickProduct} onClose={() => setQuickProduct(null)} />
     </>
+  );
+}
+
+/**
+ * A subcategory chip's picture: a white disc at the chip's start with the
+ * subcategory's picture fitted whole, or its icon where the picture cannot be
+ * read. For the eye alone; the chip's name is what a screen reader says.
+ */
+function ChipPicture({ entry, picture }: { entry: Subcategory; picture: string | null }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const shown = picture && failed !== picture ? picture : null;
+  return (
+    <span aria-hidden data-testid={`sub-chip-picture-${entry.slug}`} className="grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-full border border-[#e3e8ef] bg-white text-[#2b3a55]">
+      {shown
+        ? <img src={appPath(shown)} alt="" loading="eager" decoding="async" width={26} height={26} onError={() => setFailed(shown)} className="size-full object-contain p-[2px]" />
+        : <SubcategoryIcon icon={entry.icon} className="size-[15px]" />}
+    </span>
   );
 }

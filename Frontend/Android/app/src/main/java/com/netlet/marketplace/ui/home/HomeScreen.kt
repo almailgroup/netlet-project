@@ -1,5 +1,9 @@
 package com.netlet.marketplace.ui.home
 
+import com.netlet.marketplace.model.FrontBanner
+import com.netlet.marketplace.model.AppLink
+import com.netlet.marketplace.BuildConfig
+import coil3.compose.AsyncImage
 import com.netlet.marketplace.ui.components.arrives
 import com.netlet.marketplace.ui.components.tilePress
 import android.provider.Settings
@@ -127,7 +131,7 @@ fun HomeScreen(go: Go) {
             return@LazyColumn
         }
         stickyHeader(key = "search") { SearchRow(go) }
-        item(key = "hero") { HomeHero(go) }
+        item(key = "hero") { HomeHero(go, extras.frontBanners) }
         item(key = "departments") {
             Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ShelfTitle(app.t("home.shopByCategory"))
@@ -206,33 +210,41 @@ private fun PreviouslyViewed(go: Go) {
 
 /**
  * The front door, the website's `HomeHero` (and the iPhone's), on the owner's
- * word: NetLet's pictures as a grid of three tiles, each a way into the shop.
- * The large one opens Categories and shows the shop's story — the street, the
- * van on the road, a parcel at the door — changing by itself every three
- * seconds, the next fading in over the last, which stays whole underneath;
- * the small ones are New arrivals and Deals, each with its own picture. Which
- * picture is which tile is its file's name (`HeroLayout`), and the geometry is
- * the web's at the width it is given (`HeroGrid`). Each tile names where it
- * goes in a white pill at its foot (`HeroTileName`); the pictures are for the
- * eye alone, and the shop's name is the page's heading to TalkBack. With the
- * phone's animations off it holds still.
+ * word: a grid of three tiles, each a way into the shop. The large one is the
+ * pictures NetLet's administrator uploaded (`homeBanner.list`, the portal's
+ * Home banner), each opening the page it was given, else Categories; with
+ * none it is the shop's story — the street, the van on the road, a parcel at
+ * the door. It carries no words, on the owner's word ("remove the All
+ * departments text from the banner"): what a picture is, is said to TalkBack
+ * alone. One picture holds still; several change every three seconds, the
+ * next fading in over the last, which stays whole underneath. The small ones
+ * are New arrivals and Deals, each with its own picture and its name in a
+ * white pill at its foot (`HeroTileName`). Which story picture is which tile
+ * is its file's name (`HeroLayout`), and the geometry is the web's at the
+ * width it is given (`HeroGrid`). With the phone's animations off it holds
+ * still.
  */
 @Composable
-private fun HomeHero(go: Go) {
+private fun HomeHero(go: Go, uploaded: List<FrontBanner>) {
     val app = LocalApp.current
     val slides = app.reference.assets.heroSlides
     val layout = remember(slides) { HeroLayout.of(slides) }
-    if (layout.story.isEmpty()) return
+    if (layout.story.isEmpty() && uploaded.isEmpty()) return
+    val count = if (uploaded.isNotEmpty()) uploaded.size else layout.story.size
     val context = LocalContext.current
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var current by rememberSaveable { mutableIntStateOf(0) }
     var previous by remember { mutableStateOf<Int?>(null) }
     val fade = remember { Animatable(1f) }
-    LaunchedEffect(layout, still) {
-        if (layout.story.size < 2 || still) return@LaunchedEffect
+    LaunchedEffect(layout, uploaded, still) {
+        // Another set of pictures starts again from its first.
+        previous = null
+        fade.snapTo(1f)
+        if (current >= count) current = 0
+        if (count < 2 || still) return@LaunchedEffect
         while (true) {
             delay(HERO_SLIDE_MS)
-            val next = (current + 1) % layout.story.size
+            val next = (current + 1) % count
             previous = current
             fade.snapTo(0f)
             current = next
@@ -241,13 +253,24 @@ private fun HomeHero(go: Go) {
         }
     }
     val heading = app.t("home.heading")
+    val banner = uploaded.getOrNull(current % count)
+    val largeLabel = banner?.let { it.name(app.language) ?: app.t(if (it.link == null) "category.all" else "home.bannerFallback") }
+        ?: app.t(HeroLayout.Kind.DEPARTMENTS.label)
     BoxWithConstraints(Modifier.fillMaxWidth().semantics { heading(); contentDescription = heading }) {
         val size = HeroGrid.size(maxWidth.value)
         val (frames, height) = HeroGrid.frames(maxWidth.value, 1 + layout.tiles.size)
         Box(Modifier.fillMaxWidth().height(height.dp)) {
-            HeroTile(frames[0], large = true, size = size, label = app.t(HeroLayout.Kind.DEPARTMENTS.label), tag = HeroLayout.Kind.DEPARTMENTS.tag, onClick = { go.tab(Tab.CATEGORIES) }) {
-                previous?.let { HeroPicture(layout.story[it % layout.story.size], frames[0]) }
-                HeroPicture(layout.story[current % layout.story.size], frames[0], Modifier.graphicsLayer { alpha = fade.value })
+            HeroTile(frames[0], large = true, size = size, label = largeLabel, tag = HeroLayout.Kind.DEPARTMENTS.tag, named = false, onClick = {
+                val target = banner?.link?.let { AppLink.parse(it, app.reference::hiddenFromShop) }
+                if (target != null) go.open(target) else go.tab(Tab.CATEGORIES)
+            }) {
+                if (uploaded.isNotEmpty()) {
+                    previous?.let { BannerPicture(uploaded[it % count].picture) }
+                    BannerPicture(uploaded[current % count].picture, Modifier.graphicsLayer { alpha = fade.value })
+                } else {
+                    previous?.let { HeroPicture(layout.story[it % layout.story.size], frames[0]) }
+                    HeroPicture(layout.story[current % layout.story.size], frames[0], Modifier.graphicsLayer { alpha = fade.value })
+                }
             }
             layout.tiles.forEachIndexed { index, tile ->
                 frames.getOrNull(index + 1)?.let { frame ->
@@ -264,12 +287,19 @@ private fun HomeHero(go: Go) {
     }
 }
 
+/** An uploaded banner picture, filling the tile as the web's `object-cover` does; a path is NetLet's own `/media`. */
+@Composable
+private fun BannerPicture(picture: String, modifier: Modifier = Modifier) {
+    val address = if (picture.startsWith("/")) BuildConfig.API_BASE_URL + picture else picture
+    AsyncImage(model = address, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.fillMaxSize())
+}
+
 /** How long each picture stays before the next fades in (the web's `SLIDE_MS`). */
 private const val HERO_SLIDE_MS = 3000L
 
-/** One tile: its picture on navy, rounded, its name at its foot, a press opening where it goes. */
+/** One tile: its picture on navy, rounded, its name at its foot (not on the large one, which says it to TalkBack alone), a press opening where it goes. */
 @Composable
-private fun HeroTile(frame: HeroFrame, large: Boolean, size: HeroGrid.Size, label: String, tag: String, onClick: () -> Unit, picture: @Composable () -> Unit) {
+private fun HeroTile(frame: HeroFrame, large: Boolean, size: HeroGrid.Size, label: String, tag: String, named: Boolean = true, onClick: () -> Unit, picture: @Composable () -> Unit) {
     val corner = when (size) {
         HeroGrid.Size.PHONE -> if (large) 18 else 14
         HeroGrid.Size.ROOMY -> if (large) 22 else 18
@@ -279,10 +309,11 @@ private fun HeroTile(frame: HeroFrame, large: Boolean, size: HeroGrid.Size, labe
     Box(
         Modifier.offset(frame.x.dp, frame.y.dp).size(frame.width.dp, frame.height.dp)
             .tilePress(shape, Role.Button, onClick).background(Brand.navyFill)
+            .then(if (named) Modifier else Modifier.semantics { contentDescription = label })
             .testTag("hero-tile-$tag"),
     ) {
         picture()
-        HeroTileName(label, large, size, Modifier.align(Alignment.BottomStart))
+        if (named) HeroTileName(label, large, size, Modifier.align(Alignment.BottomStart))
     }
 }
 

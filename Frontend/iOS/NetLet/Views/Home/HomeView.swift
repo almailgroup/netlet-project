@@ -159,33 +159,37 @@ struct HomeView: View {
 
 /// The front door, the website's `HomeHero`, on the owner's word ("I want the
 /// banner in the homepage to be the same as the website for iOS and
-/// Android"): NetLet's pictures as a grid of three tiles, each a way into the
-/// shop. It was a band of one picture at a time the width of the screen.
+/// Android"): a grid of three tiles, each a way into the shop.
 ///
-/// **One large tile and two small ones.** The large one opens All departments
-/// (the Categories tab, as the web's `/categories`) and shows the shop's story
-/// — the street, the van on the road, a parcel at the door — changing by
-/// itself every three seconds; the small ones are New arrivals (a box of
-/// goods) and Deals (a room of opened parcels), each with its own picture, so
-/// every picture NetLet has is on screen at once. Which picture is which tile
-/// is its file's name (`HeroLayout`, the web's `heroLayout`), and the grid's
-/// geometry is the web's at the width it is given (`HeroGrid`): on a phone the
-/// large tile is the column's width at 16:10 with the small ones a row of two
-/// under it, from 640 points 2:1, and from 1024 the small ones stand beside it
-/// at the page's end side.
+/// **The large tile is NetLet's banner, with no words on it, on the owner's
+/// word** ("remove the All departments text from the banner … instead let the
+/// admin upload images or an image, customized banner"): the pictures NetLet's
+/// administrator uploads on the portal's Home banner page (`homeBanner.list`,
+/// read with the shelves and kept for the day), one staying still and several
+/// changing every three seconds, each opening the page it was given — the
+/// Categories page with none. Until something is uploaded it is the shop's
+/// story — the street, the van on the road, a parcel at the door — opening
+/// the Categories page. VoiceOver hears each picture's own name, else where it
+/// opens. The small tiles are New arrivals and Deals, each named by a white
+/// pill at its foot (`HeroTileName`). Which of NetLet's own pictures is which
+/// tile is its file's name (`HeroLayout`, the web's `heroLayout`), and the
+/// grid's geometry is the web's at the width it is given (`HeroGrid`): on a
+/// phone the large tile is the column's width at 16:10 with the small ones a
+/// row of two under it, from 640 points 2:1, and from 1024 the small ones
+/// stand beside it at the page's end side.
 ///
-/// **Each tile names where it goes**, a white pill at its foot on the start
-/// side with a chevron (`HeroTileName`), and the pictures are for the eye
-/// alone; the shop's name is the page's heading to VoiceOver. The next picture
-/// fades in over the last, which stays whole underneath, and is decoded before
-/// it is shown. Nobody who asked for less motion sees it move.
+/// The next picture fades in over the last, which stays whole underneath, and
+/// is decoded before it is shown. Nobody who asked for less motion sees it move.
 struct HomeHero: View {
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.displayScale) private var scale
     @State private var current = 0
     @State private var previous: Int?
+    /// The large tile's size, so an uploaded picture is fetched at the size it is drawn.
+    @State private var tileSize = CGSize.zero
 
     /// How long each picture stays before the next fades in (`SLIDE_MS`).
     static let slideSeconds = 3.0
@@ -210,17 +214,32 @@ struct HomeHero: View {
                     .accessibilityAddTraits(.isHeader)
             }
             .accessibilityElement(children: .contain)
-            .task(id: still) { await run() }
+            .task(id: Playing(still: still, banners: uploaded)) { await run() }
         }
     }
 
+    /// What the slideshow runs for: started afresh when either changes.
+    private struct Playing: Equatable {
+        let still: Bool
+        let banners: [FrontBanner]
+    }
+
+    /// NetLet's administrator's pictures, else none and the shop's story plays.
+    private var uploaded: [FrontBanner] { app.shelf.frontBanners }
+    private var slideCount: Int { uploaded.isEmpty ? layout.story.count : uploaded.count }
+
     private var wide: Bool { sizeClass == .regular }
 
-    /// The large tile: the shop's story, changing by itself.
+    /// The large tile: NetLet's banner, or the shop's story, changing by itself.
     private var largeTile: some View {
         let corner: CGFloat = wide ? 28 : 18
+        let banner = uploaded.isEmpty ? nil : uploaded[current % uploaded.count]
         return Button {
-            app.openCategories(nil)
+            if let banner, let link = banner.link, let route = Route.from(link: link) {
+                app.open(route)
+            } else {
+                app.openCategories(nil)
+            }
         } label: {
             ZStack {
                 Brand.deepNavy
@@ -230,14 +249,19 @@ struct HomeHero: View {
                     .transition(.opacity)
                     .zIndex(2)
             }
-            .overlay(alignment: .bottomLeading) {
-                HeroTileName(label: l.t(HeroLayout.Kind.departments.label), large: true, wide: wide)
-            }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { tileSize = $0 }
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
         .buttonStyle(SpringPressStyle(cornerRadius: corner))
+        // No words on the tile: its name is for VoiceOver — the picture's own,
+        // else where it opens (`bannerName`, the web's tile).
+        .accessibilityLabel(banner.map(bannerLabel) ?? l.t(HeroLayout.Kind.departments.label))
         .accessibilityIdentifier("hero-tile-departments")
+    }
+
+    private func bannerLabel(_ banner: FrontBanner) -> String {
+        banner.name(l.current) ?? l.t(banner.link == nil ? "category.all" : "home.bannerFallback")
     }
 
     private func smallTile(_ tile: HeroLayout.Tile) -> some View {
@@ -263,25 +287,45 @@ struct HomeHero: View {
         .accessibilityIdentifier("hero-tile-\(tile.kind.rawValue)")
     }
 
+    @ViewBuilder
     private func slide(_ index: Int) -> some View {
-        let name = layout.story[index % layout.story.count]
-        return HeroPicture(image: WebAssets.image(name), focus: HeroLayout.focus(of: name))
+        if uploaded.isEmpty {
+            let name = layout.story[index % layout.story.count]
+            HeroPicture(image: WebAssets.image(name), focus: HeroLayout.focus(of: name))
+        } else {
+            RemoteImage(reference: uploaded[index % uploaded.count].picture)
+        }
     }
 
     /// Changes the large tile's picture every three seconds while it is on screen.
     private func run() async {
-        guard layout.story.count > 1, !still else { return }
+        // A new list starts from its first picture.
+        current = 0
+        previous = nil
+        guard slideCount > 1, !still else { return }
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(Self.slideSeconds))
             guard !Task.isCancelled else { return }
-            let next = (current + 1) % layout.story.count
+            let next = (current + 1) % slideCount
             // Decoded before it is shown, and off the main thread: its fade
             // has a picture to fade, and nothing on the page waits for it.
-            await WebAssets.prepare(layout.story[next])
+            await prepare(next)
             guard !Task.isCancelled else { return }
             previous = current
             ScrollTrace.note("slide \(next)")
             withAnimation(.easeInOut(duration: 1)) { current = next }
+        }
+    }
+
+    /// The picture at `index` ready to draw: NetLet's own decoded, or an
+    /// uploaded one fetched at the tile's size, which `RemoteImage` then
+    /// draws on its first frame.
+    private func prepare(_ index: Int) async {
+        if uploaded.isEmpty {
+            await WebAssets.prepare(layout.story[index % layout.story.count])
+        } else if let url = app.services.configuration.resolve(uploaded[index % uploaded.count].picture),
+                  tileSize.width >= 1, tileSize.height >= 1 {
+            _ = await ImagePipeline.shared.image(url, pixels: ImagePipeline.pixels(for: tileSize, scale: scale))
         }
     }
 }

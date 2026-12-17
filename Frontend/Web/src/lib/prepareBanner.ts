@@ -10,31 +10,42 @@
  * again and trusts none of this.
  */
 import { BANNER_ASPECT, BANNER_MAX_WIDTH, BANNER_MIN_WIDTH } from "@shared/commerce/adBookings";
+import { HOME_BANNER_ASPECT, HOME_BANNER_MAX_WIDTH, HOME_BANNER_MIN_WIDTH } from "@shared/commerce/homeBanner";
 import { MAX_UPLOAD_BYTES, type StoredType } from "@shared/commerce/media";
 
 export type PreparedBanner = { blob: Blob; type: StoredType; width: number; height: number };
 export type BannerPrepareProblem = "media.notAnImage" | "ads.bannerTooSmall" | "media.tooLarge";
+export type HomeBannerPrepareProblem = "media.notAnImage" | "homeBanner.tooSmall" | "media.tooLarge";
 
 function encode(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
   return new Promise(resolve => canvas.toBlob(resolve, type, quality));
 }
 
-export async function prepareBanner(file: Blob): Promise<PreparedBanner | BannerPrepareProblem> {
+export function prepareBanner(file: Blob): Promise<PreparedBanner | BannerPrepareProblem> {
+  return cropTo(file, BANNER_ASPECT, BANNER_MAX_WIDTH, BANNER_MIN_WIDTH, "ads.bannerTooSmall");
+}
+
+/** The home page's big tile's picture, 16:10, the portal's Home banner desk's (`homeBanner.ts`). */
+export function prepareHomeBanner(file: Blob): Promise<PreparedBanner | HomeBannerPrepareProblem> {
+  return cropTo(file, HOME_BANNER_ASPECT, HOME_BANNER_MAX_WIDTH, HOME_BANNER_MIN_WIDTH, "homeBanner.tooSmall");
+}
+
+async function cropTo<Small extends string>(file: Blob, aspect: number, maxWidth: number, minWidth: number, tooSmall: Small): Promise<PreparedBanner | Small | "media.notAnImage" | "media.tooLarge"> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
     return "media.notAnImage";
   }
-  /* The largest 3:1 box the picture holds, centred. */
-  const wide = bitmap.width / bitmap.height >= BANNER_ASPECT;
-  const cropWidth = wide ? bitmap.height * BANNER_ASPECT : bitmap.width;
-  const cropHeight = wide ? bitmap.height : bitmap.width / BANNER_ASPECT;
-  const width = Math.round(Math.min(cropWidth, BANNER_MAX_WIDTH));
-  const height = Math.round(width / BANNER_ASPECT);
-  if (width < BANNER_MIN_WIDTH) {
+  /* The largest box of the shape the picture holds, centred. */
+  const wide = bitmap.width / bitmap.height >= aspect;
+  const cropWidth = wide ? bitmap.height * aspect : bitmap.width;
+  const cropHeight = wide ? bitmap.height : bitmap.width / aspect;
+  const width = Math.round(Math.min(cropWidth, maxWidth));
+  const height = Math.round(width / aspect);
+  if (width < minWidth) {
     bitmap.close();
-    return "ads.bannerTooSmall";
+    return tooSmall;
   }
 
   const canvas = document.createElement("canvas");

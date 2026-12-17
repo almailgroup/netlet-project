@@ -27,17 +27,22 @@ struct WishlistsTab: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 14) {
+                finder
                 EmptyStateView(systemImage: "gift", title: l.t("wish.guestTitle"), note: l.t("wish.guestNote"), actionTitle: l.t("header.signIn")) {
                     app.open(.wishlists)
                 }
                 .card(padding: 0)
-                finder
             }
         }
     }
 
     private func owned(_ model: WishlistsModel) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            // Somebody else's list, found by their number or the name on it —
+            // here, on the owner's word, where the account's own lists are,
+            // and at the top ("put the buy someone a gift field at the top"),
+            // never under the private lists, where it read as part of them.
+            if app.features.isOn("wishlists") { finder }
             Text(l.t(app.features.isOn("wishlists") ? "wish.intro" : "wish.switchedOff"))
                 .font(.inter(14))
                 .foregroundStyle(Brand.body)
@@ -64,9 +69,6 @@ struct WishlistsTab: View {
                     }
                 }
             }
-            // Somebody else's list, found by their number or the name on it —
-            // here, on the owner's word, where the account's own lists are.
-            if app.features.isOn("wishlists") { finder }
         }
     }
 

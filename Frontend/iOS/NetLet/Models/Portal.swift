@@ -258,6 +258,8 @@ enum PortalPage: Hashable, Sendable {
     case staff
     /// The pictures beside the subcategories on Categories (`subcategoryPictures.ts`).
     case subcategoryPictures
+    /// The home page's banner: the pictures in its big tile (`homeBanner.ts`).
+    case homeBanner
     /// A store's own documents, for its owner (`Shared/inventory/storeDocuments.ts`);
     /// NetLet reads each store's on that store's page.
     case storeDocuments
@@ -343,6 +345,7 @@ enum PortalPage: Hashable, Sendable {
             case "devices": self = .devices
             case "staff": self = .staff
             case "subcategory-pictures": self = .subcategoryPictures
+            case "home-banner": self = .homeBanner
             case "store-documents": self = .storeDocuments
             case "payment-methods": self = .paymentMethods
             case "occasions": self = .occasions

@@ -197,18 +197,23 @@ internal class WishlistsModel(private val app: AppModel) {
 /** A list's address for somebody else to open: `/gifts/<token>` on the shop. */
 internal fun giftLink(token: String): String = BuildConfig.API_BASE_URL.trimEnd('/') + "/gifts/" + token
 
-/** The Wishlists tab of Saved items: the two tiles, one open at a time and none to start with, then the finder for somebody else's list. */
+/**
+ * The Wishlists tab of Saved items: "Buy someone a gift" first, on the owner's
+ * word ("put the buy someone a gift field at the top", and never under the
+ * private lists, where it read as part of them), then the two tiles, one open
+ * at a time and none to start with.
+ */
 @Composable
 fun WishlistsTab(go: Go) {
     val app = LocalApp.current
     if (app.session.user == null) {
+        // Somebody looking for a relative's list looks where their own are — the web's Wishlists tab.
+        if (app.isOn("wishlists")) GiftFinderCard(go)
         Column(Card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(app.t("wish.guestTitle"), style = inter(18.sp, 700, Brand.ink))
             Text(app.t("wish.guestNote"), style = inter(14.sp, 400, Brand.body))
             NavyButton(app.t("header.signIn"), Modifier.fillMaxWidth()) { go.tab(Tab.PROFILE) }
         }
-        // Somebody looking for a relative's list looks where their own are — the web's Wishlists tab.
-        if (app.isOn("wishlists")) GiftFinderCard(go)
         return
     }
     val model = remember { WishlistsModel(app) }
@@ -217,6 +222,7 @@ fun WishlistsTab(go: Go) {
     LaunchedEffect(app.saved.wished) { model.load() }
     val creates = app.isOn("wishlists")
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (creates) GiftFinderCard(go)
         Text(app.t(if (creates) "wish.intro" else "wish.switchedOff"), style = inter(14.sp, 400, Brand.body))
         when (val current = model.lists) {
             is LoadState.Loaded -> {
@@ -236,16 +242,15 @@ fun WishlistsTab(go: Go) {
             is LoadState.Failed -> LoadFailed(current.error) { scope.launch { model.load() } }
             else -> Skeleton(Modifier.fillMaxWidth().height(140.dp))
         }
-        if (creates) GiftFinderCard(go)
     }
 }
 
-/** Finding a relative's or a friend's list, under the shopper's own: its heading, then the finder. */
+/** Finding a relative's or a friend's list, above the shopper's own: "Buy someone a gift", a line, then the finder, on a card — the web's and the iPhone's. */
 @Composable
 private fun GiftFinderCard(go: Go) {
     val app = LocalApp.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(app.t("gift.title"), style = inter(19.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+    Column(Card.testTag("gift-finder-card"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(app.t("gift.heading"), style = inter(16.sp, 800, Brand.navy), modifier = Modifier.semantics { heading() })
         Text(app.t("gift.intro"), style = inter(13.sp, 400, Brand.body))
         GiftFinder(go)
     }

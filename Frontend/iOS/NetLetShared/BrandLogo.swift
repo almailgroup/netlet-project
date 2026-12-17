@@ -20,8 +20,9 @@ enum BrandLogo {
 
     private static let cache = NSCache<NSString, UIImage>()
 
-    static func image(white: Bool) -> UIImage? {
-        let name = white ? "logo-small-white" : "logo-small"
+    static func image(white: Bool, green: Bool = false) -> UIImage? {
+        // The green one is NetLet Groceries' button's (`logo-small-green.png`).
+        let name = green ? "logo-small-green" : white ? "logo-small-white" : "logo-small"
         if let kept = cache.object(forKey: name as NSString) { return kept }
         guard let path = Bundle.main.path(forResource: name, ofType: "png"),
               let image = UIImage(contentsOfFile: path) else { return nil }
@@ -34,10 +35,12 @@ enum BrandLogo {
 /// read draws the shop's name, so the place never goes blank.
 struct BrandLogoMark: View {
     var white = false
+    /// NetLet Groceries' green logo, the grocery button's.
+    var green = false
     var height: CGFloat
 
     var body: some View {
-        if let image = BrandLogo.image(white: white) {
+        if let image = BrandLogo.image(white: white, green: green) {
             Image(uiImage: image)
                 .resizable()
                 .interpolation(.high)
@@ -47,7 +50,7 @@ struct BrandLogoMark: View {
         } else {
             Text(verbatim: "netlet")
                 .font(.system(size: height * 0.8, weight: .heavy))
-                .foregroundStyle(white ? Color.white : Brand.deepNavy)
+                .foregroundStyle(white ? Color.white : green ? Brand.grocery : Brand.deepNavy)
                 .accessibilityHidden(true)
         }
     }

@@ -96,6 +96,8 @@ export function prefetchRouteData(
   if (path === "/") {
     ask(utils.commerce.trending.prefetch({ locale }));
     ask(utils.commerce.bestsellers.prefetch({ locale }));
+    /* The big tile's uploaded pictures, so NetLet's own are not shown first. */
+    ask(utils.homeBanner.list.prefetch());
   }
   /* The sign-in form's other ways in (Apple, Google, a phone number) arrived a
      round trip after the form, and on a wide screen the card is centred in

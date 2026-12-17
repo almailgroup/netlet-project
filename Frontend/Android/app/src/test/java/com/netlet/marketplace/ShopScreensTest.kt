@@ -144,7 +144,9 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasTestTag("hero-tile-departments"), timeoutMillis = 20_000)
         compose.waitForIdle()
         fun tile(tag: String) = compose.onNodeWithTag("hero-tile-$tag").fetchSemanticsNode().boundsInRoot
-        compose.onNode(hasTestTag("hero-tile-departments") and hasText(app.t("category.all"))).assertExists()
+        // The large tile carries no words, on the owner's word; it is named to TalkBack alone.
+        compose.onNode(hasTestTag("hero-tile-departments") and hasContentDescription(app.t("category.all"))).assertExists()
+        compose.onNode(hasTestTag("hero-tile-departments") and hasText(app.t("category.all"))).assertDoesNotExist()
         compose.onNode(hasTestTag("hero-tile-newArrivals") and hasText(app.t("footer.newArrivals"))).assertExists()
         compose.onNode(hasTestTag("hero-tile-deals") and hasText(app.t("nav.deals"))).assertExists()
         val large = tile("departments")
@@ -185,6 +187,29 @@ class ShopScreensTest {
     @Test fun homeHeroEn() = homeHero(Language.EN)
 
     @Test fun homeHeroAr() = homeHero(Language.AR)
+
+    /**
+     * With pictures uploaded on the portal's Home banner, the large tile is
+     * theirs: no words on it, the first picture's name said to TalkBack, and
+     * a press opening the page it was given.
+     */
+    private fun homeHeroUploaded(language: Language) {
+        val app = model(language, variant = "banner")
+        compose.setContent { NetLetApp(app, "home") }
+        val name = if (language == Language.AR) "هواتف هذا الأسبوع" else "Phones this week"
+        compose.waitUntilAtLeastOneExists(hasTestTag("hero-tile-departments") and hasContentDescription(name), timeoutMillis = 20_000)
+        compose.onNode(hasTestTag("hero-tile-departments") and hasText(app.t("category.all"))).assertDoesNotExist()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/198-home-hero-uploaded-${language.code}.png")
+        if (language != Language.EN) return
+        compose.onNodeWithTag("hero-tile-departments").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntilDoesNotExist(hasTestTag("hero-tile-departments"), timeoutMillis = 10_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("category.electronics")), timeoutMillis = 10_000)
+    }
+
+    @Test fun homeHeroUploadedEn() = homeHeroUploaded(Language.EN)
+
+    @Test fun homeHeroUploadedAr() = homeHeroUploaded(Language.AR)
 
     /**
      * The home page's paid shelves and Picked for you, as the iPhone draws
@@ -259,6 +284,32 @@ class ShopScreensTest {
     @Test fun departmentEn() = shoot("03-department", Language.EN, "department/electronics", "category.electronics")
 
     @Test fun departmentAr() = shoot("03-department", Language.AR, "department/electronics", "category.electronics")
+
+    /**
+     * The subcategories at the top of a department carry their pictures, on
+     * the owner's word ("icons shown in the subcategories at the top"): a
+     * white disc at each chip's start, its name after it, All the
+     * department's own art.
+     */
+    private fun subcategoryChipPictures(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "department/electronics") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("sub-chip-all"), timeoutMillis = 20_000)
+        val electronics = app.reference.departments.first { it.slug == "electronics" }
+        for (slug in listOf("all", electronics.subcategories.first().slug)) {
+            val picture = compose.onNode(hasTestTag("sub-chip-picture-$slug"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val chip = compose.onNode(hasTestTag("sub-chip-$slug"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue("The $slug chip's picture is not inside its chip", picture.left >= chip.left - 1 && picture.right <= chip.right + 1)
+            val atStart = if (language == Language.AR) chip.right - picture.right < picture.left - chip.left else picture.left - chip.left < chip.right - picture.right
+            assertTrue("The $slug chip's picture is not at its start", atStart)
+            assertTrue("The $slug chip's picture is not a 26dp disc", picture.width > 20f)
+        }
+        compose.onRoot().captureRoboImage("build/shots/260-subcategory-chips-${language.code}.png")
+    }
+
+    @Test fun subcategoryChipPicturesEn() = subcategoryChipPictures(Language.EN)
+
+    @Test fun subcategoryChipPicturesAr() = subcategoryChipPictures(Language.AR)
 
     @Test fun dealsEn() = shoot("04-deals", Language.EN, "deals", "nav.deals")
 
@@ -409,15 +460,10 @@ class ShopScreensTest {
     @Test fun paymentMethodsAr() = shoot("231-payment-methods", Language.AR, "payments", "payments.neverStored")
 
     /**
-     * "Add a payment method": a preview of adding one, on the owner's word. It
-     * says so first; the card's boxes, its default switch and Save are
-     * switched off; KNET and Apple Pay each say why there is nothing to save.
-     */
-    /**
-     * "Add a payment method": a card or PayPal (never KNET or Apple Pay), the
-     * card's network recognised as its number is typed, its official mark in
-     * the box and on the face, a wrong check digit said under the box, and
-     * Save and Connect PayPal off while it is a preview.
+     * "Add a payment method": a card alone (never KNET, Apple Pay or PayPal,
+     * on the owner's word), the card's network recognised as its number is
+     * typed, its official mark in the box and on the face, a wrong check digit
+     * said under the box, and Save off while it is a preview.
      */
     private fun addPayment(language: Language, typed: String, written: String, brand: String) {
         val app = model(language, variant = "shopper")
@@ -427,10 +473,10 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasTestTag("add-payment-method"), timeoutMillis = 20_000)
         compose.onNodeWithTag("add-payment-preview", useUnmergedTree = true).assertExists()
         compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.preview")), timeoutMillis = 5_000)
-        compose.onNodeWithTag("add-payment-way-card").assertExists()
-        compose.onNodeWithTag("add-payment-way-paypal").assertExists()
-        assertEquals("KNET is still a way to save", 0, compose.onAllNodesWithTag("add-payment-way-knet").fetchSemanticsNodes().size)
-        assertEquals("Apple Pay is still a way to save", 0, compose.onAllNodesWithTag("add-payment-way-apple").fetchSemanticsNodes().size)
+        for (way in listOf("card", "paypal", "knet", "apple")) {
+            assertEquals("the sheet still offers a choice ($way)", 0, compose.onAllNodesWithTag("add-payment-way-$way").fetchSemanticsNodes().size)
+        }
+        assertEquals("PayPal is still offered", 0, compose.onAllNodesWithTag("add-payment-paypal").fetchSemanticsNodes().size)
         compose.onNodeWithTag("add-payment-save").assertIsNotEnabled()
         compose.onNodeWithTag("add-payment-face-none", useUnmergedTree = true).assertExists()
 
@@ -450,12 +496,6 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasTestTag("add-payment-number-problem"), timeoutMillis = 5_000)
         compose.onNodeWithTag("add-payment-number-problem", useUnmergedTree = true).assert(hasText(app.t("payments.add.invalidNumber")))
 
-        compose.onNodeWithTag("add-payment-way-paypal").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        compose.waitUntilAtLeastOneExists(hasText(app.t("payments.add.paypalStep1")), timeoutMillis = 5_000)
-        assertEquals("PayPal offers a card to save", 0, compose.onAllNodesWithTag("add-payment-save").fetchSemanticsNodes().size)
-        compose.onNodeWithTag("add-payment-paypal-connect").assertIsNotEnabled()
-        compose.waitForIdle()
-        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/259-add-payment-paypal-${language.code}.png")
         compose.onNodeWithTag("add-payment-close").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilDoesNotExist(hasTestTag("add-payment-method"), timeoutMillis = 10_000)
         compose.onNodeWithTag("add-payment-open").assertExists()
@@ -2319,6 +2359,36 @@ class ShopScreensTest {
     @Test fun portalSubcategoryPicturesAr() = subcategoryPictures(Language.AR)
 
     /**
+     * The home page's banner on the portal: the pictures uploaded, in their
+     * order, each with where it opens and its names; a link that is not a page
+     * on the shop is said under its box with Save, and nothing is sent.
+     */
+    private fun frontBanner(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/home-banner") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("home-banner-row"), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("homeBanner.count", "count" to 2, "max" to 6)).assertExists()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/107-portal-home-banner-${language.code}.png")
+        if (language != Language.EN) return
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("https://example.com")
+        // Save is at the page's foot: swipe down to it, then press it.
+        repeat(16) {
+            if (compose.onAllNodesWithTag("home-banner-save").fetchSemanticsNodes().isNotEmpty()) return@repeat
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.3f) }
+            compose.waitForIdle()
+        }
+        compose.onNodeWithTag("home-banner-save").performSemanticsAction(SemanticsActions.OnClick)
+        // The page comes back up to the picture whose link is not a page on the shop.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("homeBanner.badLink")), timeoutMillis = 10_000)
+        compose.onNodeWithText(app.t("homeBanner.saved")).assertDoesNotExist()
+    }
+
+    @Test fun portalHomeBannerEn() = frontBanner(Language.EN)
+
+    @Test fun portalHomeBannerAr() = frontBanner(Language.AR)
+
+    /**
      * NetLet's team as a full administrator: the people with their roles, the
      * add form saying what is missing under its box, and a new role refused
      * with no name and nothing it opens.
@@ -3721,14 +3791,25 @@ class ShopScreensTest {
 
     @Test fun giftLookupAr() = giftLookup(Language.AR)
 
-    /** The Wishlists tab of Saved items and wishlists ends on the finder for somebody else's list. */
+    /**
+     * The Wishlists tab of Saved items and wishlists starts with "Buy someone a
+     * gift", on the owner's word: at the top, above the Public and Private
+     * tiles, and never under the private lists once Private is open.
+     */
     @Test fun theWishlistsTabFindsSomebodyElsesList() {
         val app = model(Language.EN, variant = "shopper")
         compose.setContent { NetLetApp(app, "saved-wishlists") }
-        compose.waitUntilAtLeastOneExists(hasText(app.t("wish.publicGroup")), timeoutMillis = 20_000)
-        swipeUntilComposed(app.t("gift.lookupSubmit"))
-        compose.onAllNodesWithText(app.t("gift.title"))[0].assertExists()
+        compose.waitUntilAtLeastOneExists(hasTestTag("wish-tile-public"), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("gift.heading"))[0].assertExists()
         compose.onAllNodesWithContentDescription(app.t("gift.lookupLabel"))[0].assertExists()
+        val finder = compose.onNodeWithTag("gift-finder-card").fetchSemanticsNode().positionInRoot.y
+        val tiles = compose.onNodeWithTag("wish-tile-public").fetchSemanticsNode().positionInRoot.y
+        assertTrue("the finder is not above the tiles ($finder, $tiles)", finder < tiles)
+        compose.onNodeWithTag("wish-tile-private").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("the finder is drawn twice", 1, compose.onAllNodesWithTag("gift-finder-card").fetchSemanticsNodes().size)
+        assertTrue("the finder moved under the private lists",
+            compose.onNodeWithTag("gift-finder-card").fetchSemanticsNode().positionInRoot.y < compose.onNodeWithTag("wish-tile-private").fetchSemanticsNode().positionInRoot.y)
     }
 
     /**
@@ -5255,6 +5336,11 @@ class ShopScreensTest {
         assertTrue("and just above it ($place, $assistant)", assistant.top - place.bottom < 90)
         val endGap = if (language.isRightToLeft) place.left - assistant.left else assistant.right - place.right
         assertTrue("its end edge is level with the pill's ($endGap)", endGap in 0f..30f)
+        // NetLet's logo in green with "Grocery" under it, on the owner's word.
+        val logo = compose.onNode(hasTestTag("groceries-green-logo"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val word = compose.onNode(hasText(app.t("ios.groceries.button")), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("\"Grocery\" is under the logo ($logo, $word)", word.top >= logo.bottom - 1 && word.bottom <= place.bottom)
+        assertTrue("the button holds its word ($place, $word)", word.left >= place.left && word.right <= place.right)
         compose.onRoot().captureRoboImage("build/shots/194-groceries-button-${language.code}.png")
         button.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText("Fresh chicken 1kg"), timeoutMillis = 20_000)
