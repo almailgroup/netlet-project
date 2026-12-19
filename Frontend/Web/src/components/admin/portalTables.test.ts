@@ -54,6 +54,8 @@ describe("the portal's sideways scrollers", () => {
  * its last columns are a pointer's alone (axe's scrollable-region-focusable):
  * the codes desk's gift cards, at 320 in English, scrolled with no way in.
  * A wrapper drawn only from `md` up (`hidden md:block`) is wide enough there.
+ * Its name is not also a section's around it, or a screen reader meets two
+ * landmarks of one name (axe's landmark-unique, which the first fix drew).
  */
 describe("a portal table drawn on a phone", () => {
   it("is a named region the keyboard can reach", () => {
@@ -69,6 +71,10 @@ describe("a portal table drawn on a phone", () => {
           if (/hidden md:block/.test(tag)) continue;
           if (!/tabIndex=\{0\}/.test(tag) || !/role="region"/.test(tag) || !/aria-label(ledby)?=/.test(tag)) {
             found.push(`${name}: ${tag.slice(0, 90)}`);
+          }
+          const by = /aria-labelledby="([^"]+)"/.exec(tag)?.[1];
+          if (by && new RegExp(`<section\\b[^>]*aria-labelledby="${by}"`).test(source)) {
+            found.push(`${name}: a section is named by ${by} too`);
           }
         }
       }

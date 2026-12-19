@@ -2310,7 +2310,8 @@ live site checked from outside. What was found and fixed:
 - **Website: the codes desk's gift cards could not be scrolled by keyboard**
   on a 320 phone, where the table runs past its box. It is a named region the
   keyboard reaches, like every other portal table now, and a test fails on a
-  portal table a phone draws that is not one.
+  portal table a phone draws that is not one, or whose name is also the
+  section's around it (two landmarks of one name, which the first fix drew).
 - **Android: a wishlist read that failed emptied the hearts.** The account is
   read again when the screen is drawn afresh (a turn of the phone, a change to
   dark mode), and offline the products on a wishlist lost their filled heart

@@ -345,7 +345,7 @@ function Promotions({ actor }: { actor: Actor }) {
                   )}
                 </section>
 
-                {netlet ? <section aria-labelledby="cards-title" className="min-w-0">
+                {netlet ? <section className="min-w-0">
                   <SectionHeading><span id="cards-title">{t("admin.cardsTitle")}</span></SectionHeading>
                   {data.cardCount > data.cards.length ? (
                     <p className="mb-3 text-[13px] ink-muted">{t("admin.cardsCapped", { shown: formatCount(data.cards.length, lang), total: formatCount(data.cardCount, lang) })}</p>
