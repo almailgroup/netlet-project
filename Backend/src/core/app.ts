@@ -21,7 +21,7 @@ import express, { type Express } from "express";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { appRouter } from "../routes/index.js";
 import { createContext } from "./context.js";
-import { applySecurity, apiRateLimit, authRateLimit, signInRateLimit } from "./security.js";
+import { applySecurity, apiRateLimit, credentialCeilings } from "./security.js";
 import { appleMapToken } from "./maps.js";
 import { sql } from "drizzle-orm";
 import { describeError } from "./describeError.js";
@@ -839,11 +839,8 @@ export function createApp(): Express {
     }
   });
 
-  app.use("/api/trpc/auth.login", signInRateLimit);
-  app.use("/api/trpc/auth.register", authRateLimit);
-  app.use("/api/trpc/auth.verifyEmail", authRateLimit);
-  app.use("/api/trpc/auth.resendCode", authRateLimit);
-  app.use("/api/trpc/auth.completeReset", authRateLimit);
+  /* By the procedures a request names, not its path: see `credentialCeilings`. */
+  app.use("/api/trpc", credentialCeilings);
   app.use("/api/trpc", apiRateLimit);
   /**
    * Server errors are logged, not just returned.
@@ -862,6 +859,10 @@ export function createApp(): Express {
     createExpressMiddleware({
       router: appRouter,
       createContext,
+      /* No page batches more than fifty calls (the site's links and the app's
+         reads both stop there), and a longer batch is only a way to make one
+         request do a great deal of work. */
+      maxBatchSize: 50,
       onError({ error, path, type }) {
         if (error.code !== "INTERNAL_SERVER_ERROR") return;
         console.error(`[trpc] ${type} ${path ?? "<no path>"} failed: ${describeError(error)}`);

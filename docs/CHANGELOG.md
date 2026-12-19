@@ -2281,6 +2281,35 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 357 — Security patches
+
+On the owner's word: "I want you to do security patches."
+
+- **Every page carries the security headers.** The pages Vercel serves from
+  the static output (the home page, checkout, the account, sign-in, all three
+  portals) went out with no Content-Security-Policy, no frame protection, no
+  nosniff and no referrer policy. `vercel.json` now gives them
+  `frame-ancestors 'none'`, `X-Frame-Options: DENY`, nosniff, the referrer and
+  opener policies, and the built page carries the server's own policy as a
+  meta tag. Helmet's frame option is `DENY` and the policy forbids inline
+  event handlers.
+- **One request can no longer carry a pile of sign-ins.** A batch, an encoded
+  comma or dot, or an extra path segment each slipped a sign-in past the
+  address ceiling, and calls in one batch raced past the guess counter
+  together. The ceilings are run by the procedures a request names, a request
+  naming two credential calls is refused, and a batch is at most fifty calls.
+- **Changing the password or email, or deleting the account, counts
+  guesses.** The current password was re-checked with no ceiling, so an open
+  session on a shared computer could guess it for ever. Misses now count as
+  failed sign-ins.
+- **Dependencies patched**: 95 known advisories (8 critical) to none —
+  Express, the rate limiter, Drizzle, compression and the build toolchain,
+  with transitive pins. Android's release libraries checked against OSV: none
+  known. The dictionary's unused-key test made fast enough for Vitest 4.
+- Tests: `credentialBatch.test.ts`, `profile.test.ts`'s guessing case,
+  `contentSecurity.test.ts` and `vercelHeaders.test.ts`, each failing on the
+  old code; `pnpm smoke` checks the shell's meta policy.
+
 ### 356 — A bug hunt across all three
 
 On the owner's word: "Work on fixing bugs across all platforms". Every

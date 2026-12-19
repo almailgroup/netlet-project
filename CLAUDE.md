@@ -945,6 +945,29 @@ every failure: the reply is identical for an address with no account, on
 purpose, so there is no failure to count. The abuse being stopped is using
 NetLet to post mail into somebody else's inbox.
 
+**A credential call is counted by the procedure it names, never by its
+path.** The coarse limiters were mounted on `/api/trpc/auth.login` and four
+other bare paths, and tRPC reads what a request calls from its path's last
+segment, decoded and split at its commas — so `auth.login,auth.login?batch=1`,
+`auth.login%2Cauth.login`, `auth%2Elogin` and `x/auth.login` were each a
+sign-in the address ceiling never saw, and fifty in one batch all passed the
+Postgres throttle together, since it checks before it records.
+`credentialCeilings` (`core/security.ts`) reads the procedures as tRPC does
+(`proceduresNamed`), runs the sign-in and account ceilings for any request
+naming one, and refuses outright — in the API's own shape, every call of it —
+a request naming more than one credential call (`CREDENTIAL_PROCEDURES`: every
+call that checks or sends a password or a code; no page sends two at once). A
+batch is at most fifty calls (`maxBatchSize`; the site's two links stop there,
+the app's reads at twenty-five). `credentialBatch.test.ts` sends each spelling.
+
+**Re-checking the current password counts as a sign-in does.** Changing the
+password or the email and deleting the account ask for it
+(`assertCurrentPassword`), and asked with no ceiling: a session left open on a
+shared computer was a way to guess the password for ever and then move the
+account's email. Each miss now counts against the account and the address in
+the sign-in's own bucket, so the eleventh guess is refused even when it is
+right (`profile.test.ts`, which failed on the old check).
+
 **Checkout's code box is throttled by address, on misses.** A discount code is a
 word somebody chose, and `orders.quoteVoucher` is open to a signed-out browser,
 so a code meant for one list of people was a dictionary away from everybody.
@@ -13247,6 +13270,41 @@ Locally the same thing is measured with a TCP proxy that holds every packet
 A procedure over two seconds says so in the server's log (`noteSlow`,
 `[slow] query <name> took …ms`, the name and the time and never the input), so
 the next slow page is found in Vercel's logs rather than guessed at.
+
+### Every page carries the security headers, the static ones too
+
+**The pages Vercel serves from the static output went out bare.** The home
+page, checkout, the account, sign-in and every page of the three portals had
+no Content-Security-Policy, no X-Frame-Options, no nosniff and no referrer
+policy — read off the live site with curl; only what the function answers (a
+product, a department, a store, the API) had helmet's — so another site could
+frame checkout under a picture of its own, and nothing bounded the scripts a
+page ran. Two halves now:
+
+- `vercel.json`'s first header rule gives every path but `/api/` and `/media/`
+  `frame-ancestors 'none'`, `X-Frame-Options: DENY`, nosniff, the referrer
+  policy and the opener policy (`vercelHeaders.test.ts` reads the rules for
+  each kind of page; it failed on eighteen of nineteen before).
+- The built `index.html` carries the policy itself as a meta tag, the very
+  directives helmet sends less the four a meta cannot carry
+  (`CONTENT_SECURITY_POLICY` and `withPolicyMeta` in `core/contentSecurity.ts`,
+  `pagePolicy` in `vite.config.ts`), first after the charset so it governs every
+  script after it. A page the function answers gets both, and they agree
+  (`contentSecurity.test.ts`). **Its hosts — the gateway, Apple's script, a
+  map — are read from the build's environment**, so a changed setting takes a
+  redeploy, as every Vercel setting does.
+
+Helmet's frame option is `DENY` now (nothing frames NetLet's pages: both apps'
+reCAPTCHA is HTML of their own), and the policy says `script-src-attr 'none'`.
+
+**Dependencies are kept to no known advisory** (`pnpm audit`). Ninety-five were
+open, eight critical: at runtime Express and what it carries, the rate limiter,
+Drizzle and compression; the rest in the build's toolchain (Vite, esbuild,
+Rollup, PostCSS). Transitive fixes are pins in `pnpm.overrides`. Vitest 4 calls
+a slow synchronous test a timeout, which the dictionary's unused-key test was
+(30s, now 0.4s with one pass over the source). The Android app's 189 release
+libraries were checked against OSV with none known; the iPhone app has no
+packages and the gateway none of its own.
 
 ### A missing asset is a 404, never the page
 

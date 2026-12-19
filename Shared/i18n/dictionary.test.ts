@@ -205,8 +205,15 @@ describe("dictionary hygiene", () => {
      * is true, since the prefix is only ever fed values from the same family.
      */
     const dynamicPrefixes = [...corpus.matchAll(/`([a-z][\w.]*\.)\$\{/g)].map((match) => match[1]);
+    /* Everything written between two double quotes, read once: the same
+       question as `corpus.includes(`"${key}"`)` for a key, which holds no
+       quote, but one pass over the corpus rather than one per key — six
+       thousand keys over 25 MB of source took half a minute, which Vitest 4
+       reports as the test timing out. The lookahead leaves the closing quote
+       to open the next segment, so no pair of neighbouring quotes is missed. */
+    const quoted = new Set([...corpus.matchAll(/"([^"]*)(?=")/g)].map((match) => match[1]));
     const reached = (key: MessageKey) =>
-      corpus.includes(`"${key}"`) || dynamicPrefixes.some((prefix) => key.startsWith(prefix));
+      quoted.has(key) || dynamicPrefixes.some((prefix) => key.startsWith(prefix));
 
     const unused = (Object.keys(en) as MessageKey[]).filter((key) => !reached(key));
     expect(unused).toEqual([]);

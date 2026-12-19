@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
+import { config as loadDotenv } from "dotenv";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import type { Rollup } from "vite";
@@ -55,12 +56,40 @@ function routePreloads(): Plugin {
  * annotator and its debug collector all used to sit in this pipeline, inlining
  * a second copy of React into every production page. None of them are here now.
  */
+/*
+ * The page's Content-Security-Policy, written into the built index.html as a
+ * `<meta http-equiv>`: Vercel's CDN serves that file itself for every page the
+ * function does not answer (the home page, checkout, the account, sign-in and
+ * every portal page), and sent it with no policy at all.
+ * `Backend/src/core/contentSecurity.ts` says why, and is where the policy is
+ * made — the same function the server's helmet header reads, from the same
+ * settings. Those are read from the environment when the page is built, which
+ * on Vercel is the project's own; on a laptop `.env` is read first, as the
+ * server reads it, so a local production build matches the local server.
+ * Imported only here, after the settings are in place, because the policy's
+ * module reads them as it loads. Builds only: the dev server sends no policy.
+ */
+function pagePolicy(): Plugin {
+  return {
+    name: "netlet-page-policy",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      async handler(html) {
+        loadDotenv({ path: path.resolve(ROOT, ".env"), quiet: true });
+        const { metaPolicy, withPolicyMeta } = await import("../../Backend/src/core/contentSecurity");
+        return withPolicyMeta(html, metaPolicy());
+      },
+    },
+  };
+}
+
 export default defineConfig({
   // Sub-directory deployments (GitHub Pages serves from `/<repo-name>/`) set
   // VITE_BASE_PATH at build time. Unset — dev, and the Express server build —
   // keeps the app at the domain root.
   base: process.env.VITE_BASE_PATH || "/",
-  plugins: [react(), tailwindcss(), routePreloads()],
+  plugins: [react(), tailwindcss(), routePreloads(), pagePolicy()],
   resolve: {
     alias: {
       "@": path.resolve(WEB, "src"),

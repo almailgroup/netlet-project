@@ -122,6 +122,31 @@ describe("changing your password", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("stops guessing after the sign-in ceiling, even with the right password", async () => {
+    /* A session left open on a shared computer is not a licence to guess the
+       password forever and then take the account: the re-check counts each
+       miss against the account, as sign-in does, and changing the email or
+       deleting the account asks the same bucket. */
+    const { MAX_FAILURES_PER_ACCOUNT } = await import("../../../Shared/auth/rateLimit.js");
+    const user = await freshUser("pw-guess@example.com");
+    const me = appRouter.createCaller(contextFor(user));
+    for (let i = 0; i < MAX_FAILURES_PER_ACCOUNT; i++) {
+      await expect(
+        me.auth.changePassword({ currentPassword: `wrong-guess-${i}`, newPassword: "a-brand-new-password" }),
+      ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    }
+    const throttled = { code: "TOO_MANY_REQUESTS", message: "auth.tooManyAttempts" };
+    await expect(
+      me.auth.changePassword({ currentPassword: PASSWORD, newPassword: "a-brand-new-password" }),
+    ).rejects.toMatchObject(throttled);
+    await expect(
+      me.auth.changeEmail({ email: "taken-over@example.com", currentPassword: PASSWORD }),
+    ).rejects.toMatchObject(throttled);
+    await expect(me.auth.deleteAccount({ currentPassword: PASSWORD })).rejects.toMatchObject(throttled);
+    // Nothing moved.
+    expect((await reload(user.id)).email).toBe("pw-guess@example.com");
+  });
+
   it("replaces it, and the new one is what signs in afterwards", async () => {
     const user = await freshUser("pw-change@example.com");
     const me = appRouter.createCaller(contextFor(user));

@@ -144,7 +144,7 @@ const trpcClient = trpc.createClient({
              answers still stream back one by one. The address is held under
              what a server and a proxy reliably take. */
           true: httpBatchStreamLink({ url: "/api/trpc", transformer: superjson, fetch: fetchWithCredentials, maxItems: 50, maxURLLength: 7000 }),
-          false: httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: fetchWithCredentials }),
+          false: httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: fetchWithCredentials, maxItems: 50 }),
         }),
   ],
 });

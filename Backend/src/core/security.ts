@@ -6,97 +6,13 @@
  * before it matters.
  */
 import compression from "compression";
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import type { Express, NextFunction, Request, RequestHandler, Response } from "express";
 import { parse as parseCookies } from "cookie";
-import { ENV } from "./env.js";
 import { verifySession } from "./auth.js";
 import { COOKIE_NAME } from "../../../Shared/const.js";
-import { MAP_TILE_ORIGIN } from "../../../Shared/commerce/geo.js";
-import { gatewayConfigured, gatewayOrigin } from "./aiGateway.js";
-
-/**
- * Sources the storefront legitimately loads from.
- *
- * Kept explicit rather than permissive: the point of a CSP is that anything
- * not listed cannot run, so a script injected through a product title or a
- * review has nowhere to phone home. `'unsafe-inline'` is present for styles
- * only — React sets element styles directly for the gallery lens and the
- * card fade, and there is no nonce plumbing on a static index.html.
- */
-/*
- * Google's "I'm not a robot" box on Create account, only while it is
- * configured: the script that draws it, and the frame it is drawn in. Unset, the
- * policy names nothing of Google's.
- */
-const CAPTCHA_SCRIPTS = ENV.recaptchaSiteKey && ENV.recaptchaSecretKey
-  ? ["https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"]
-  : [];
-const CAPTCHA_FRAMES = CAPTCHA_SCRIPTS.length ? ["https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"] : [];
-
-/*
- * Sign in with Apple on the website, only while a Services ID is set: Apple's
- * own script, and the page it opens. The page is a popup that hands the answer
- * back to this window, which needs the opener kept — see the opener policy
- * below.
- */
-const APPLE_WEB_SIGN_IN = Boolean(ENV.appleSigninServicesId);
-const APPLE_SIGN_IN_SCRIPTS = APPLE_WEB_SIGN_IN ? ["https://appleid.cdn-apple.com"] : [];
-const APPLE_SIGN_IN_FRAMES = APPLE_WEB_SIGN_IN ? ["https://appleid.apple.com"] : [];
-/* Sign in with Google on the website is a popup onto Google's own page, which
-   hands the token back to `/google-return.html` on this origin — nothing of
-   Google's runs in this page, so the policy names nothing of Google's. */
-const GOOGLE_WEB_SIGN_IN = Boolean(ENV.googleSigninWebClientId);
-
-/*
- * The pin picker's two maps (3.2.7), each only while its keys are set — the
- * hosts Google and Apple publish for their map scripts, tiles and data. Both
- * draw tiles in workers built from blobs.
- */
-const GOOGLE_MAPS = Boolean(ENV.googleMapsKey);
-const APPLE_MAPS = Boolean(ENV.appleMapkitToken || (ENV.appleMapkitTeamId && ENV.appleMapkitKeyId && ENV.appleMapkitPrivateKey));
-const MAP_SCRIPTS = [
-  ...(GOOGLE_MAPS ? ["https://*.googleapis.com", "https://*.gstatic.com", "https://*.google.com", "https://*.ggpht.com", "https://*.googleusercontent.com"] : []),
-  ...(APPLE_MAPS ? ["https://cdn.apple-mapkit.com"] : []),
-];
-const MAP_CONNECT = [
-  ...(GOOGLE_MAPS ? ["https://*.googleapis.com", "https://*.google.com", "https://*.gstatic.com"] : []),
-  ...(APPLE_MAPS ? ["https://*.apple-mapkit.com", "https://*.ls.apple.com"] : []),
-];
-const MAP_IMAGES = [
-  ...(GOOGLE_MAPS ? ["https://*.googleapis.com", "https://*.gstatic.com", "https://*.google.com", "https://*.googleusercontent.com"] : []),
-  ...(APPLE_MAPS ? ["https://*.apple-mapkit.com", "https://*.ls.apple.com"] : []),
-];
-const MAP_FRAMES = GOOGLE_MAPS ? ["https://*.google.com"] : [];
-
-/* The AI gateway (`Backend/gateway/`), which the browser streams the
-   assistant's answers from — only while it is configured. */
-const AI_GATEWAY = gatewayConfigured() ? [gatewayOrigin()!] : [];
-const MAP_WORKERS = GOOGLE_MAPS || APPLE_MAPS ? ["blob:"] : [];
-
-const CONTENT_SECURITY_POLICY = {
-  defaultSrc: ["'self'"],
-  scriptSrc: ["'self'", ...CAPTCHA_SCRIPTS, ...MAP_SCRIPTS, ...APPLE_SIGN_IN_SCRIPTS],
-  frameSrc: ["'self'", ...CAPTCHA_FRAMES, ...MAP_FRAMES, ...APPLE_SIGN_IN_FRAMES],
-  workerSrc: ["'self'", ...MAP_WORKERS],
-  styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-  fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-  // Product imagery: whatever MEDIA_HOST names, or any https origin while
-  // that is unset — see ENV.mediaHost. The demo catalog draws its own
-  // artwork as inline SVG data URIs.
-  // The map picker's tiles (3.2.7) come from one named host, which has to be
-  // listed once MEDIA_HOST narrows the rest.
-  imgSrc: ["'self'", "data:", "blob:", ...(ENV.mediaHost ? [ENV.mediaHost, MAP_TILE_ORIGIN, ...MAP_IMAGES] : ["https:"])],
-  // The catalog, the cart and checkout are all NetLet's own API; off-origin
-  // is only the maps and the AI gateway, each while it is configured.
-  connectSrc: ["'self'", ...MAP_CONNECT, ...AI_GATEWAY, ...APPLE_SIGN_IN_FRAMES],
-  formAction: ["'self'"],
-  frameAncestors: ["'none'"],
-  objectSrc: ["'none'"],
-  baseUri: ["'self'"],
-  upgradeInsecureRequests: [],
-} as const;
+import { APPLE_WEB_SIGN_IN, CONTENT_SECURITY_POLICY, GOOGLE_WEB_SIGN_IN } from "./contentSecurity.js";
 
 /**
  * Sign-in and registration, throttled per address rather than per request.
@@ -170,6 +86,74 @@ export const signInRateLimit: RequestHandler = rateLimit({
   handler: overCeiling("auth"),
 });
 
+/**
+ * The procedures a request names, as tRPC reads them: the last segment of the
+ * path, decoded, split at its commas. A limiter mounted on a path matched only
+ * the plain spelling, and tRPC answers several others —
+ * `auth.login,auth.login?batch=1`, `auth.login%2Cauth.login`, `auth%2Elogin`,
+ * `x/auth.login` — so each was a way past the address ceiling.
+ */
+export function proceduresNamed(path: string): string[] {
+  const last = path.slice(path.lastIndexOf("/") + 1);
+  try {
+    return decodeURIComponent(last).split(",");
+  } catch {
+    return []; // tRPC refuses a path it cannot decode, too
+  }
+}
+
+/*
+ * Procedure names are written as [namespace, name] pairs: spelled whole in
+ * quotes, the sign-up's "send the code again" reads to the message placement
+ * test as the sentence of the same spelling, which this file never asks for.
+ */
+const names = (pairs: ReadonlyArray<readonly [string, string]>): ReadonlySet<string> =>
+  new Set(pairs.map(pair => pair.join(".")));
+
+/** Under the sign-in ceiling (failures alone). */
+const SIGN_IN = names([["auth", "login"]]);
+/** Under the account ceiling (every request). */
+const ACCOUNT_STEPS = names([["auth", "register"], ["auth", "verifyEmail"], ["auth", "resendCode"], ["auth", "completeReset"]]);
+/**
+ * Every call that checks a password or a code, or sends one. The Postgres
+ * throttle checks before it records, so calls in one batch all passed its
+ * check together: a batch may name one of these at most. No page sends two
+ * at once.
+ */
+export const CREDENTIAL_PROCEDURES: ReadonlySet<string> = new Set([
+  ...SIGN_IN,
+  ...ACCOUNT_STEPS,
+  ...names([
+    ["auth", "appleSignIn"], ["auth", "googleSignIn"], ["auth", "phoneStart"], ["auth", "phoneVerify"],
+    ["auth", "addEmailStart"], ["auth", "addEmailVerify"], ["auth", "changeEmail"], ["auth", "changePassword"],
+    ["auth", "requestPasswordReset"], ["auth", "resetWithCode"], ["auth", "codeStart"], ["auth", "codeSignIn"],
+    ["auth", "biometricChallenge"], ["auth", "biometricSignIn"], ["auth", "deleteAccount"],
+    ["devices", "codeStart"], ["devices", "codeVerify"],
+  ]),
+]);
+
+/**
+ * The credential ceilings for one request, by the procedures it names rather
+ * than by its path: the sign-in ceiling when it names a sign-in, the account
+ * ceiling when it names an account step, and a refusal (through the API's own
+ * shape, `overCeiling`) when it names more than one credential call.
+ */
+export const credentialCeilings: RequestHandler = (req, res, next) => {
+  const named = proceduresNamed(req.path);
+  if (named.filter(name => CREDENTIAL_PROCEDURES.has(name)).length > 1) {
+    (req as Marked).netletThrottled = "auth";
+  }
+  const limits = [
+    ...(named.some(name => SIGN_IN.has(name)) ? [signInRateLimit] : []),
+    ...(named.some(name => ACCOUNT_STEPS.has(name)) ? [authRateLimit] : []),
+  ];
+  const run = (index: number) => {
+    if (index === limits.length) return next();
+    limits[index](req, res, (error?: unknown) => (error ? next(error) : run(index + 1)));
+  };
+  run(0);
+};
+
 /** A far looser ceiling for everything else, to blunt scraping and floods. */
 export const apiRateLimit: RequestHandler = rateLimit({
   windowMs: 60 * 1000,
@@ -204,7 +188,13 @@ export function applySecurity(app: Express): void {
 
   app.use(
     helmet({
-      contentSecurityPolicy: isProduction ? { directives: CONTENT_SECURITY_POLICY } : false,
+      /* Exactly `CONTENT_SECURITY_POLICY`, with none of helmet's defaults
+         merged in, so the header and the meta the build writes into every
+         page (`contentSecurity.ts`) are one policy. */
+      contentSecurityPolicy: isProduction ? { useDefaults: false, directives: CONTENT_SECURITY_POLICY } : false,
+      /* DENY, as `vercel.json` sends on every page the CDN serves and as the
+         policy's `frame-ancestors 'none'` says: nothing frames NetLet. */
+      frameguard: { action: "deny" },
       // Vite's dev server needs a referrer; the default `no-referrer` breaks
       // the return journey.
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },

@@ -137,6 +137,15 @@ try {
     page.ok && /text\/html/.test(page.headers.get("content-type") ?? "") && pageBody.includes("<!-- netlet:head -->"),
     `HTTP ${page.status}`,
   );
+  /* The page's policy travels in the page itself, because Vercel's CDN serves
+     the same file with no header for every page the function does not answer
+     (Backend/src/core/contentSecurity.ts). */
+  const meta = pageBody.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/);
+  record(
+    "the page shell carries the page's own Content-Security-Policy",
+    Boolean(meta && /script-src 'self'/.test(meta[1]) && !/frame-ancestors/.test(meta[1])),
+    meta ? meta[1].slice(0, 80) : "no policy in the page",
+  );
 
   // With no DATABASE_URL the verdict is "not configured", never a crash.
   const ready = await fetch(`${BASE}/readyz`);

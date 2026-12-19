@@ -331,8 +331,22 @@ async function registerAdminDevice(
  * the current configuration. An account no store can vouch for is refused rather
  * than waved through: the failure mode of the alternative is silent and total.
  */
-async function assertCurrentPassword(user: User, password: string): Promise<void> {
-  if (!(await verifyCurrent(user, password))) throw wrongPassword;
+async function assertCurrentPassword(
+  ctx: { req: { ip?: string } },
+  user: User,
+  password: string,
+): Promise<void> {
+  /*
+   * Counted as a sign-in is, against the account and the address. Without it
+   * a session left open on a shared computer was a way to guess the password
+   * with no ceiling at all, and then change the email and take the account.
+   */
+  const caller = callerOf(ctx, user.email ?? `user:${user.id}`);
+  await assertNotThrottled(caller, "login");
+  if (!(await verifyCurrent(user, password))) {
+    await recordAuthAttempt(caller, "login");
+    throw wrongPassword;
+  }
 }
 
 /**
@@ -962,7 +976,7 @@ export const authRouter = router({
     .mutation(async ({ ctx, input }) => {
       const current = await loadUser(ctx.user.id);
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "auth.noAccount" });
-      await assertCurrentPassword(current, input.currentPassword);
+      await assertCurrentPassword(ctx, current, input.currentPassword);
 
       const next = input.email.trim().toLowerCase();
       if (next === current.email) return toPublicUser(current);
@@ -997,7 +1011,7 @@ export const authRouter = router({
     .mutation(async ({ ctx, input }) => {
       const current = await loadUser(ctx.user.id);
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "auth.noAccount" });
-      await assertCurrentPassword(current, input.currentPassword);
+      await assertCurrentPassword(ctx, current, input.currentPassword);
 
       await setPassword(current, input.newPassword);
       await tellAccountChanged(current.id, "password");
@@ -1385,7 +1399,7 @@ export const authRouter = router({
           throw new TRPCError({ code: "UNAUTHORIZED", message: "auth.phoneCodeWrong" });
         }
       } else if (input.currentPassword) {
-        await assertCurrentPassword(current, input.currentPassword);
+        await assertCurrentPassword(ctx, current, input.currentPassword);
       } else {
         throw wrongPassword;
       }
