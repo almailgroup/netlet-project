@@ -19,6 +19,13 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
     /** Every product on the account's wishlists, once each, so a heart fills for those as well (`wishedIds`). */
     var wished by mutableStateOf<Set<String>>(emptySet())
         private set
+    /**
+     * Signed in and the lists could not be read, so an empty [wished] is not
+     * "none": the account's Saved items tile says it could not load rather
+     * than "Nothing saved yet", the iPhone's `wishedUnread`.
+     */
+    var wishedUnread by mutableStateOf(false)
+        private set
 
     /** The heart is filled for what is saved or on a wishlist. */
     fun isHearted(productId: String) = productId in ids || productId in wished
@@ -41,7 +48,10 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
             ids = list
             unread = false
             prefs.edit().remove(KEY).apply()
-            wished = runCatching { client.call(WishApi.wishedIds).toSet() }.getOrDefault(emptySet())
+            // A read that fails keeps the hearts drawn: an activity drawn afresh
+            // offline read the account again, and an empty default here took
+            // every wishlisted product's heart away.
+            readWished()
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             unread = true
@@ -52,6 +62,7 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
         signedIn = false
         ids = device()
         wished = emptySet()
+        wishedUnread = false
         unread = false
     }
 
@@ -81,8 +92,17 @@ class SavedModel(private val client: TrpcClient, private val prefs: SharedPrefer
     }
 
     /** After a list's item is taken off: read which products are still on a list. */
-    suspend fun rereadWished() {
-        runCatching { client.call(WishApi.wishedIds).toSet() }.getOrNull()?.let { wished = it }
+    suspend fun rereadWished() = readWished()
+
+    /** The lists read again; a read that fails keeps what is drawn and says so. */
+    private suspend fun readWished() {
+        try {
+            wished = client.call(WishApi.wishedIds).toSet()
+            wishedUnread = false
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            wishedUnread = signedIn
+        }
     }
 
     /** Into Saved, if it is not there already: whether it is there now. */

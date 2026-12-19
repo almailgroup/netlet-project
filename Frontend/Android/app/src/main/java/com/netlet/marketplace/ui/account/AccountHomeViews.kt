@@ -186,8 +186,11 @@ suspend fun AccountHomeData.load(app: com.netlet.marketplace.app.AppModel) = cor
     val orders = async { runCatching { app.client.call(AccountApi.orders, AccountApi.OrderList(page = 1, pageSize = AccountTiles.MOST)) }.getOrNull() }
     val coming = async { runCatching { app.client.call(AccountApi.orders, AccountApi.OrderList(page = 1, pageSize = 1, view = "onTheWay")) }.getOrNull() }
     val hearts = (app.saved.ids.toList() + app.saved.wished).distinct().take(AccountTiles.MOST)
+    // Hearts that could not be read are not "nothing saved": the tile says it could not load.
+    val heartsUnread = app.saved.unread || app.saved.wishedUnread
     val saved = async {
-        if (hearts.isEmpty()) emptyList<String>()
+        if (hearts.isEmpty() && heartsUnread) null
+        else if (hearts.isEmpty()) emptyList<String>()
         else runCatching { app.client.call(MoreAccountApi.productsByIds, MoreAccountApi.Ids(hearts, locale)) }.getOrNull()
             ?.let { products -> AccountTiles.firstPhotos(products.map { product -> product.images.map { it.url } .take(1) }) }
     }

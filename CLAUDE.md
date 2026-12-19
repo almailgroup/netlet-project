@@ -4989,7 +4989,10 @@ and which every test at the time passed.
 Seven columns do not fit a phone, so each table scrolls sideways in a box that
 carries `tabIndex={0}`, `role="region"` and its own heading as the name — a
 region a mouse can drag and a keyboard cannot reach has no way to read the last
-column without a pointer. That audit also turned up the admin header's "Back to
+column without a pointer. **Every portal table a phone draws is such a region**
+(`portalTables.test.ts`, which reads each `tableClass.wrap` not drawn only from
+`md` up): the codes desk's gift cards scrolled at 320 with no way in, which the
+320 sweep's axe found. That audit also turned up the admin header's "Back to
 store" link, icon-only below `sm` with no accessible name at all, on every page
 of the portal. **A cell never wraps** (`cell` in `FinanceTable.tsx` is
 `whitespace-nowrap`): the cells wrapped instead of the box scrolling, so on the
@@ -15639,8 +15642,13 @@ question waits for the wishlists. **A guest's hearts are the phone's, and at
 sign-in they join the account's and leave the phone** (`SavedModel`,
 `CustomerContext`'s rule), so the next person on it starts with none; a
 refused heart goes back to how it was, and an account list that could not be
-read is said as that (`unread`), never "nothing saved". Saved items reads the
-hearts back by id (`commerce.products.byIds`) and **counts a heart as gone
+read is said as that (`unread`), never "nothing saved". **The wishlists'
+hearts are kept when reading them again fails** (`wishedUnread`, the
+iPhone's): sign-in's read defaulted to none on any failure, and the account is
+read again whenever the activity is drawn afresh (a turn of the phone, dark
+mode), so offline every wishlisted product's heart went empty and the account's
+Saved items tile said "Nothing saved yet"; the tile says it could not load now.
+Saved items reads the hearts back by id (`commerce.products.byIds`) and **counts a heart as gone
 from the catalogue only when the server was asked about it and did not
 answer** (`goneCount`): counted from what was drawn, the page said every
 heart was gone for the moment between the account's hearts arriving and

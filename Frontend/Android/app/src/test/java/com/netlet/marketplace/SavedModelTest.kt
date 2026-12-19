@@ -71,6 +71,39 @@ class SavedModelTest {
         assertEquals(setOf("10"), saved.ids)
     }
 
+    /**
+     * The wishlists' hearts are kept when reading them again fails: an
+     * activity drawn afresh (a turn of the phone, dark mode) reads the account
+     * again, and offline that emptied them, so a product on a list read as
+     * neither saved nor wished.
+     */
+    @Test fun theWishedHeartsAreKeptWhenReadingThemAgainFails() = runBlocking {
+        var wishedDown = false
+        val shop = object : Transport {
+            override suspend fun send(request: HttpRequest): HttpResponse = when {
+                request.url.contains("customer.saved.list") -> HttpResponse(200, """{"result":{"data":{"json":["10"]}}}""")
+                request.url.contains("wishlists.wishedIds") ->
+                    if (wishedDown) HttpResponse(503, "{}") else HttpResponse(200, """{"result":{"data":{"json":["216"]}}}""")
+                else -> HttpResponse(404, "{}")
+            }
+        }
+        val saved = SavedModel(TrpcClient("https://netlet.net", shop, retryPauseMs = 0), prefs())
+        saved.adoptAccount()
+        assertEquals(setOf("216"), saved.wished)
+        wishedDown = true
+        saved.adoptAccount()
+        assertEquals("a read that failed is not an empty list", setOf("216"), saved.wished)
+        assertFalse("the Saved list itself was read", saved.unread)
+        assertTrue("and the tile says the lists could not load", saved.wishedUnread)
+        assertTrue(saved.isHearted("216"))
+        wishedDown = false
+        saved.rereadWished()
+        assertFalse(saved.wishedUnread)
+        saved.signedOut()
+        assertFalse(saved.wishedUnread)
+        assertTrue(saved.wished.isEmpty())
+    }
+
     @Test fun anAccountListThatCouldNotBeReadIsSaidAsThat() = runBlocking {
         val broken = object : Transport { override suspend fun send(request: HttpRequest) = HttpResponse(503, "{}") }
         val saved = SavedModel(TrpcClient("https://netlet.net", broken, retryPauseMs = 0), prefs())

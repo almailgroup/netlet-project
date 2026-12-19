@@ -2307,6 +2307,15 @@ live site checked from outside. What was found and fixed:
 - **Website: the admin portal said "check your connection" when it had only
   been asked too often**, over a connection that worked. It says the shop's
   own "too many requests" sentence now.
+- **Website: the codes desk's gift cards could not be scrolled by keyboard**
+  on a 320 phone, where the table runs past its box. It is a named region the
+  keyboard reaches, like every other portal table now, and a test fails on a
+  portal table a phone draws that is not one.
+- **Android: a wishlist read that failed emptied the hearts.** The account is
+  read again when the screen is drawn afresh (a turn of the phone, a change to
+  dark mode), and offline the products on a wishlist lost their filled heart
+  and the account's Saved items tile said "Nothing saved yet". The hearts stay
+  as they were, and the tile says it could not load, as the iPhone's does.
 
 ### 355 — The home banner is the administrator's; six changes on all three
 
