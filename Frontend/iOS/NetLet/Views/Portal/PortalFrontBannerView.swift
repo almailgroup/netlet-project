@@ -209,18 +209,25 @@ struct PortalFrontBannerView: View {
     }
 
     /// Each picture cut to the tile's shape on the phone — the largest 16:10
-    /// box it holds, centred, as the web's `prepareHomeBanner` — and uploaded.
+    /// box it holds, centred, as the web's `prepareHomeBanner` — off the main
+    /// thread (`coverJPEGOffMain`), and uploaded.
     private func add(_ items: [PhotosPickerItem]) async {
         uploading = true
         defer { uploading = false }
         for item in items {
             guard (rows?.count ?? 0) < rules.max else { break }
-            guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+            guard let data = try? await item.loadTransferable(type: Data.self) else {
                 app.toast(l.t("media.notAnImage"))
                 continue
             }
-            guard let jpeg = cut(image) else {
+            let jpeg: Data
+            do {
+                jpeg = try await ImagePreparation.coverJPEGOffMain(from: data, aspect: rules.aspect, minWidth: rules.minWidth, maxWidth: rules.maxWidth)
+            } catch ImagePreparation.Problem.tooSmall {
                 app.toast(l.t("homeBanner.tooSmall"))
+                continue
+            } catch {
+                app.toast(l.t("media.notAnImage"))
                 continue
             }
             do {
@@ -232,27 +239,6 @@ struct PortalFrontBannerView: View {
                 app.toast(l.t(key == "error.serverProblem" ? "media.failed" : key))
             }
         }
-    }
-
-    /// The 16:10 box, at most `maxWidth` wide; nil when narrower than `minWidth`.
-    private func cut(_ image: UIImage) -> Data? {
-        let aspect = rules.aspect
-        let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
-        guard pixels.width > 0, pixels.height > 0 else { return nil }
-        let wide = pixels.width / pixels.height >= aspect
-        let crop = CGSize(width: wide ? pixels.height * aspect : pixels.width, height: wide ? pixels.height : pixels.width / aspect)
-        let width = min(crop.width, CGFloat(rules.maxWidth)).rounded()
-        guard width >= CGFloat(rules.minWidth) else { return nil }
-        let target = CGSize(width: width, height: (width / aspect).rounded())
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        let drawn = UIGraphicsImageRenderer(size: target, format: format).image { _ in
-            let scale = target.width / crop.width
-            let origin = CGPoint(x: -(pixels.width - crop.width) / 2 * scale, y: -(pixels.height - crop.height) / 2 * scale)
-            image.draw(in: CGRect(origin: origin, size: CGSize(width: pixels.width * scale, height: pixels.height * scale)))
-        }
-        return drawn.jpegData(compressionQuality: 0.86)
     }
 
     private func save() async {

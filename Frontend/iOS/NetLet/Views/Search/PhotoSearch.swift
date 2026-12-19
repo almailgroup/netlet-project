@@ -166,7 +166,7 @@ struct PhotoSearchSheet: View {
     }
 
     private func search(_ image: UIImage) async {
-        guard let dataURL = PhotoShrinker.dataURL(image) else {
+        guard let dataURL = await PhotoShrinker.dataURLOffMain(image) else {
             outcome = "search.photoUnreadable"
             return
         }
@@ -192,27 +192,6 @@ struct PhotoSearchSheet: View {
             let key = APIError.from(error).messageKey(knownKey: Phrasebook.shared.has)
             outcome = key == "error.serverProblem" ? "search.photoOff" : key
         }
-    }
-}
-
-/// A photo shrunk to the edge the server reads (`PHOTO_MAX_EDGE`) and sent
-/// as a JPEG data address under the body ceiling (`MAX_PHOTO_CHARS`) —
-/// enough to tell a kettle from a lamp.
-enum PhotoShrinker {
-    static func dataURL(_ image: UIImage) -> String? {
-        let rules = ReferenceData.shared.rules.aiRules
-        let edge = CGFloat(rules.photoMaxEdge)
-        let scale = min(1, edge / max(image.size.width, image.size.height))
-        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-        for quality in [0.8, 0.65, 0.5, 0.35] {
-            guard let data = small.jpegData(compressionQuality: quality) else { return nil }
-            let url = "data:image/jpeg;base64," + data.base64EncodedString()
-            if url.count <= rules.maxPhotoChars { return url }
-        }
-        return nil
     }
 }
 

@@ -538,7 +538,7 @@ private struct DocumentRow: View {
             guard let item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self) {
-                    let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) ?? data
+                    let jpeg = await ImagePreparation.reencodedOffMain(data, quality: 0.85)
                     await send(name: "\(kind).jpg", type: "image/jpeg", data: jpeg)
                 }
                 photo = nil

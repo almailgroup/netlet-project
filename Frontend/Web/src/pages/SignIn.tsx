@@ -149,7 +149,7 @@ export default function SignIn() {
             {checkingDevice ? (
               <p role="status" className="mx-auto max-w-[400px] py-16 text-center text-[15px] ink-muted">{t("admin.loading")}</p>
             ) : unreachable ? (
-              <PortalUnreachable onRetry={() => void deviceCheck.refetch()} />
+              <PortalUnreachable onRetry={() => void deviceCheck.refetch()} error={deviceCheck.error} />
             ) : refused ? (
               <DeviceRefusal onSignIn={() => setAskToSignIn(true)} />
             ) : (
@@ -174,12 +174,18 @@ export default function SignIn() {
  * The portal's server could not be asked: said as that, with another try,
  * and no way past — a gate that cannot be checked stays shut.
  */
-export function PortalUnreachable({ onRetry }: { onRetry: () => void }) {
+/**
+ * What failed is said as what it was: a refusal for asking too often is the
+ * shop's own throttle sentence, never "check your connection" over a
+ * connection that is fine.
+ */
+export function PortalUnreachable({ onRetry, error }: { onRetry: () => void; error?: { message?: string } | null }) {
   const { t } = useTranslation();
+  const throttled = error?.message === "error.tooManyRequests";
   return (
     <section aria-labelledby="portal-unreachable" className="mx-auto w-full max-w-md rounded-3xl border border-[#e1e7ef] bg-white px-6 py-8 shadow-[0_18px_50px_-30px_rgba(10,40,90,.45)] sm:px-8">
       <h1 id="portal-unreachable" className="text-[22px] leading-8 font-extrabold text-[#0a285a]">{t("admin.unreachable")}</h1>
-      <p className="mt-2 text-[15px] leading-6 text-[#3d5170]">{t("common.loadFailedNote")}</p>
+      <p className="mt-2 text-[15px] leading-6 text-[#3d5170]">{t(throttled ? "error.tooManyRequests" : "common.loadFailedNote")}</p>
       <button type="button" onClick={onRetry} className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#0a285a] px-5 text-[15px] font-semibold text-white hover:bg-[#0d3372]">
         {t("home.refreshCatalog")}
       </button>

@@ -183,7 +183,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   useJumpShortcut(() => {
     if (framed.current) setJumpOpen(true);
   });
-  const { isAuthenticated, loading: authLoading, user, logout, unknown, refresh } = useAuth();
+  const { isAuthenticated, loading: authLoading, user, logout, unknown, refresh, error: authError } = useAuth();
   const search = useSearch();
   /* On a portal's own address the portal keeps its own sign-in, so it has
      its own way out, asked first like the shop's. */
@@ -252,7 +252,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
   /* Who is signed in could not be read: not signed out, so no sign-in page —
      which on the admin portal went on to say the device was not authorised. */
-  if (!DEMO_MODE && unknown) return <Frame><PortalUnreachable onRetry={() => void refresh()} /></Frame>;
+  if (!DEMO_MODE && unknown) return <Frame><PortalUnreachable onRetry={() => void refresh()} error={authError} /></Frame>;
 
   if (!reachable) {
     /* Straight to the sign-in page of the address this is — on a portal's

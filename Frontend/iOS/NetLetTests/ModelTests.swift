@@ -1205,6 +1205,29 @@ final class ProfilePhotoTests: XCTestCase {
         XCTAssertEqual(smallRead.size.height * smallRead.scale, 300)
     }
 
+    /// The three banner desks' crop, now one helper run off the main thread.
+    func testABannerIsCutToItsShapeOffTheMainThread() async throws {
+        let wide = try XCTUnwrap(picture(2000, 1000).jpegData(compressionQuality: 0.9))
+        let cut = try await ImagePreparation.coverJPEGOffMain(from: wide, aspect: 1.6, minWidth: 960, maxWidth: 1600)
+        let read = try XCTUnwrap(UIImage(data: cut))
+        XCTAssertEqual(read.size.width * read.scale, 1600)
+        XCTAssertEqual(read.size.height * read.scale, 1000)
+
+        let narrow = try XCTUnwrap(picture(800, 600).jpegData(compressionQuality: 0.9))
+        do {
+            _ = try await ImagePreparation.coverJPEGOffMain(from: narrow, aspect: 1.6, minWidth: 960, maxWidth: 1600)
+            XCTFail("a picture narrower than the floor is refused")
+        } catch {
+            XCTAssertEqual(error as? ImagePreparation.Problem, .tooSmall)
+        }
+        do {
+            _ = try await ImagePreparation.coverJPEGOffMain(from: Data("not a picture".utf8), aspect: 3, minWidth: 960, maxWidth: 1600)
+            XCTFail("bytes that are not a picture are refused")
+        } catch {
+            XCTAssertEqual(error as? ImagePreparation.Problem, .unreadable)
+        }
+    }
+
     func testThePhotoIsShownSavedRemovedAndForgottenAtSignOut() async throws {
         let account = FakeAccountService()
         account.photo = ProfilePhotoInfo(ready: true, url: "/api/profile/photo/2?v=1")

@@ -214,7 +214,7 @@ struct PortalSubcategoryPicturesView: View {
         do {
             let answer = try await app.services.api.call(API.drawSubcategoryPicture, .init(department: department, slug: subcategory.slug, reference: reference))
             guard let bytes = Data(base64Encoded: answer.data), let image = UIImage(data: bytes) else { throw ImagePreparation.Problem.unreadable }
-            let square = try prepare(image)
+            let square = try await prepare(image)
             drafts[key] = Drawn(jpeg: square.data, image: square.image)
             return nil
         } catch {
@@ -225,9 +225,10 @@ struct PortalSubcategoryPicturesView: View {
         }
     }
 
-    private func prepare(_ image: UIImage) throws -> (data: Data, image: UIImage) {
+    /// The square drawn off the main thread (`squareJPEGOffMain`).
+    private func prepare(_ image: UIImage) async throws -> (data: Data, image: UIImage) {
         let rules = ReferenceData.shared.rules
-        return try ImagePreparation.squareJPEG(from: image, edge: Self.edge, minEdge: rules.media.minEdge, maxBytes: rules.media.maxUploadBytes)
+        return try await ImagePreparation.squareJPEGOffMain(from: image, edge: Self.edge, minEdge: rules.media.minEdge, maxBytes: rules.media.maxUploadBytes)
     }
 
     private func keep(department: String, subcategory: Department.Subcategory, picture: Drawn? = nil) async {
@@ -259,7 +260,7 @@ struct PortalSubcategoryPicturesView: View {
     }
 
     private func upload(_ data: Data, department: String, subcategory: Department.Subcategory) async {
-        guard let image = UIImage(data: data), let square = try? prepare(image) else {
+        guard let image = UIImage(data: data), let square = try? await prepare(image) else {
             Haptics.refused()
             app.toast(l.t("media.notAnImage"))
             return

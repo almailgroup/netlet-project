@@ -72,6 +72,40 @@ enum ImagePreparation {
         }
         throw Problem.unreadable
     }
+
+    /// A banner's crop: the largest box of `aspect` (width over height) the
+    /// picture holds, centred, at most `maxWidth` wide, as JPEG — the web's
+    /// `prepareBanner` and `prepareHomeBanner`, so what a desk shows is what
+    /// the home page draws. Narrower than `minWidth` is `tooSmall`: drawn up,
+    /// it would be blurred across a wide screen. The home banner, an
+    /// occasion's and a paid banner each had a copy of this, on the main thread.
+    static func coverJPEG(from data: Data, aspect: Double, minWidth: Int, maxWidth: Int) throws -> Data {
+        guard let image = UIImage(data: data) else { throw Problem.unreadable }
+        let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+        guard pixels.width > 0, pixels.height > 0, aspect > 0 else { throw Problem.unreadable }
+        let ratio = CGFloat(aspect)
+        let wide = pixels.width / pixels.height >= ratio
+        let crop = CGSize(width: wide ? pixels.height * ratio : pixels.width, height: wide ? pixels.height : pixels.width / ratio)
+        let width = min(crop.width, CGFloat(maxWidth)).rounded()
+        guard width >= CGFloat(minWidth) else { throw Problem.tooSmall }
+        let target = CGSize(width: width, height: (width / ratio).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let drawn = UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            let scale = target.width / crop.width
+            let origin = CGPoint(x: -(pixels.width - crop.width) / 2 * scale, y: -(pixels.height - crop.height) / 2 * scale)
+            image.draw(in: CGRect(origin: origin, size: CGSize(width: pixels.width * scale, height: pixels.height * scale)))
+        }
+        guard let jpeg = drawn.jpegData(compressionQuality: 0.86) else { throw Problem.unreadable }
+        return jpeg
+    }
+
+    /// Bytes from the library made a plain JPEG at `quality`, or handed back
+    /// as they came when they are not a picture this phone reads.
+    static func reencoded(_ data: Data, quality: CGFloat) -> Data {
+        UIImage(data: data)?.jpegData(compressionQuality: quality) ?? data
+    }
 }
 
 extension ImagePreparation {
@@ -82,6 +116,20 @@ extension ImagePreparation {
     static func jpegOffMain(from data: Data, rules: Rules.Media) async throws -> Data {
         try await Task.detached(priority: .userInitiated) {
             try jpeg(from: data, rules: rules)
+        }.value
+    }
+
+    /// `coverJPEG` off the main thread, for the same reason.
+    static func coverJPEGOffMain(from data: Data, aspect: Double, minWidth: Int, maxWidth: Int) async throws -> Data {
+        try await Task.detached(priority: .userInitiated) {
+            try coverJPEG(from: data, aspect: aspect, minWidth: minWidth, maxWidth: maxWidth)
+        }.value
+    }
+
+    /// `reencoded` off the main thread, for the same reason.
+    static func reencodedOffMain(_ data: Data, quality: CGFloat) async -> Data {
+        await Task.detached(priority: .userInitiated) {
+            reencoded(data, quality: quality)
         }.value
     }
 

@@ -263,15 +263,21 @@ final class NewListingViewModel {
         }
         needInput = false
         guard let vendorId else { return }
-        let images = sending.compactMap { photo -> CatalogAssistBody.Image? in
-            guard let data = photo.preview, let image = UIImage(data: data), let address = PhotoShrinker.dataURL(image) else { return nil }
-            return .init(mimeType: "image/jpeg", data: String(address.drop(while: { $0 != "," }).dropFirst()))
-        }
-        let body = CatalogAssistBody(locale: locale, notes: trimmed, department: departmentSlug, images: images)
+        let previews = sending.compactMap(\.preview)
+        let department = departmentSlug
         let gateway = gatewayFor(vendorId)
         generator = .working
         generating?.cancel()
         generating = Task { [weak self] in
+            // Each photo is shrunk off the main thread: decoding and encoding
+            // three of a phone's photos held the screen still for a moment.
+            var images: [CatalogAssistBody.Image] = []
+            for data in previews {
+                guard let address = await PhotoShrinker.dataURLOffMain(from: data) else { continue }
+                images.append(.init(mimeType: "image/jpeg", data: String(address.drop(while: { $0 != "," }).dropFirst())))
+            }
+            guard !Task.isCancelled else { return }
+            let body = CatalogAssistBody(locale: locale, notes: trimmed, department: department, images: images)
             do {
                 let answer = try await gateway.catalog(body)
                 guard !Task.isCancelled else { return }

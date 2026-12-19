@@ -12766,7 +12766,11 @@ the page had drawn. Three things said something false:
   for NetLet Admin", and a failed session check sent a signed-in administrator
   to the sign-in page, which then said the same. It still opens nothing — a
   gate that cannot be checked stays shut — and Try again asks again; only a
-  real answer of `known: false` is the refusal.
+  real answer of `known: false` is the refusal. **A check refused for asking
+  too often says so** (`error.tooManyRequests`, `PortalUnreachable`'s
+  `error`), never "check your connection" over a connection that works: the
+  bug hunt's API sweep, sharing the address, met it on the sign-in page
+  (`PortalUnreachable.test.ts`).
 
 Walked with the API refusing (`.scratch/api-down.mjs`, `signedin-down.mjs`,
 `bag-lost.mjs`, `flaky-refetch2.mjs`): every page names what failed and offers
@@ -14951,7 +14955,15 @@ from the library is made ready off the main thread**
 decoded, drawn smaller and encoded again is a few hundred milliseconds, and on
 the main thread that was a press that did not answer — on a review's photo, a
 profile photo, a new listing's and a guide's. The seller's photo fixes were
-already off it (`PhotoIntake.ready`). **A price is written with a formatter
+already off it (`PhotoIntake.ready`). **So is every other screen's, the bug
+hunt found seven more**: the three banner desks' crop (the home banner,
+occasions and placements, one helper now, `coverJPEGOffMain`), photo search,
+the try-on and the catalogue draft's photos (`PhotoShrinker.dataURLOffMain`,
+`Utilities/PhotoShrinker.swift`), the seller's application and the photo
+fixer's NetLet AI copy (`reencodedOffMain`) and the subcategory pictures
+(`squareJPEGOffMain`). `swiftMainThreadPhotos.test.ts` fails on a view or a
+view model that encodes, draws or shrinks a photo where it stands (it found
+those seven), the tab bar's vector icons excepted. **A price is written with a formatter
 made once** (`KeptFormatters` in `Money.swift`: one per language, currency and
 number of decimals, used under a lock): `Money.formatted` made a
 `NumberFormatter` for itself on every call, and a formatter reads a locale's

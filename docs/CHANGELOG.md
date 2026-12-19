@@ -2281,6 +2281,27 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 356 — A bug hunt across all three
+
+On the owner's word: "Work on fixing bugs across all platforms". Every
+procedure was called as a guest, a shopper, a store's owner, its staff and an
+administrator (490 procedures, five kinds of input each): no 500 and no leak.
+Every page of the shop and both portals was opened as each of them at 390 and
+1440 in both languages, with axe, the console, failed requests, sideways
+scroll and layout shift read on each. Android's lint was read whole, and the
+live site checked from outside. What was found and fixed:
+
+- **iPhone: seven screens prepared a photo on the main thread**, so the press
+  that chose it did not answer for a moment: the home banner, occasions and
+  placements desks' crop (one helper now, `coverJPEGOffMain`), photo search,
+  the try-on, the catalogue draft's photos, the seller's application, the
+  photo fixer's NetLet AI copy and the subcategory pictures. Each now awaits a
+  helper that does the work on a task of its own, and a test fails on a view
+  or view model that does it where it stands.
+- **Website: the admin portal said "check your connection" when it had only
+  been asked too often**, over a connection that worked. It says the shop's
+  own "too many requests" sentence now.
+
 ### 355 — The home banner is the administrator's; six changes on all three
 
 On the owner's word: "Remove the all departments text from the banner in

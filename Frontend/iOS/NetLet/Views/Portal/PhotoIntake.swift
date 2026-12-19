@@ -269,7 +269,7 @@ struct PhotoChoiceSheet: View {
         defer { cleaning = false }
         do {
             // The route takes a little over a megabyte; a heavier photo goes lighter.
-            let small = taken.jpeg.count <= 1_000_000 ? taken.jpeg : (UIImage(data: taken.jpeg)?.jpegData(compressionQuality: 0.6) ?? taken.jpeg)
+            let small = taken.jpeg.count <= 1_000_000 ? taken.jpeg : await ImagePreparation.reencodedOffMain(taken.jpeg, quality: 0.6)
             let drawn = try await app.services.seller.cleanUpPhoto(jpeg: small)
             // Square for a card, padded and never cut, if the model kept the photo's shape.
             cleaned = try await Self.ready(drawn, fix: false, square: true, rules: ReferenceData.shared.rules.media)

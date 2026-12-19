@@ -338,23 +338,15 @@ private struct AdBookForm: View {
             uploading = false
             self.picked = nil
         }
-        guard let data = try? await picked.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return app.toast(l.t("media.notAnImage")) }
-        let aspect = rules.ads.bannerAspect
-        let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
-        let wide = pixels.width / pixels.height >= aspect
-        let crop = CGSize(width: wide ? pixels.height * aspect : pixels.width, height: wide ? pixels.height : pixels.width / aspect)
-        let width = min(crop.width, CGFloat(rules.ads.bannerMaxWidth)).rounded()
-        guard width >= CGFloat(rules.ads.bannerMinWidth) else { return app.toast(l.t("ads.bannerTooSmall")) }
-        let target = CGSize(width: width, height: (width / aspect).rounded())
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        let drawn = UIGraphicsImageRenderer(size: target, format: format).image { _ in
-            let scale = target.width / crop.width
-            let origin = CGPoint(x: -(pixels.width - crop.width) / 2 * scale, y: -(pixels.height - crop.height) / 2 * scale)
-            image.draw(in: CGRect(origin: origin, size: CGSize(width: pixels.width * scale, height: pixels.height * scale)))
+        guard let data = try? await picked.loadTransferable(type: Data.self) else { return app.toast(l.t("media.notAnImage")) }
+        let jpeg: Data
+        do {
+            jpeg = try await ImagePreparation.coverJPEGOffMain(from: data, aspect: rules.ads.bannerAspect, minWidth: rules.ads.bannerMinWidth, maxWidth: rules.ads.bannerMaxWidth)
+        } catch ImagePreparation.Problem.tooSmall {
+            return app.toast(l.t("ads.bannerTooSmall"))
+        } catch {
+            return app.toast(l.t("media.notAnImage"))
         }
-        guard let jpeg = drawn.jpegData(compressionQuality: 0.86) else { return app.toast(l.t("media.notAnImage")) }
         do {
             let uploaded = try await app.services.seller.upload(jpeg: jpeg)
             // The upload's own id, from its address under /media.

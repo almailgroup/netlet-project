@@ -177,7 +177,7 @@ private struct TryOnSheet: View {
 
     private func tryIt() async {
         guard let photo, let id = Int(product.id) else { return }
-        guard let dataURL = PhotoShrinker.dataURL(photo), let comma = dataURL.firstIndex(of: ",") else {
+        guard let dataURL = await PhotoShrinker.dataURLOffMain(photo), let comma = dataURL.firstIndex(of: ",") else {
             problem = l.t("tryOn.unreadable")
             return
         }
