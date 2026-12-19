@@ -16178,7 +16178,13 @@ with where it came from (`X-NetLet-Source`). The client's `exchangeFile`
 for what was posted. The demo has no maker or model: its previews are one
 stand-in picture (`demo.maker.jpg`) and NetLet AI's copy the photo sent, and
 the seller's demo (`shopper`) can ask a model. Not yet run against the real
-routes from an Android phone.
+routes from an Android phone. **Each tile's picture is decoded off the main
+thread, no larger than the tile** (`rememberPreview`, over
+`PhotoPrep.preview`'s power-of-two step down to 720 pixels): the bug hunt
+found the three versions and every maker's candidate decoded while the sheet
+was drawn, at their whole size, and a maker's original of 4,000 pixels a side
+is 64 MB decoded. `NoDecodeWhileDrawingTest` fails on a screen that decodes a
+picture inside `remember` (it found both).
 
 **The returns desk is the iPhone's** (`PortalReturns.kt`, the iPhone's
 `PortalReturnsView`; `/admin/returns`, `?q=` from the portal's search, which

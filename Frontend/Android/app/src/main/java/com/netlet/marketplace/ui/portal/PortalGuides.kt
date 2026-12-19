@@ -436,8 +436,10 @@ private fun StepCard(
             try {
                 val answer = app.client.call(GuideApi.picture, GuideApi.StepWords(step.title.ifEmpty { step.titleAr }, step.body.ifEmpty { step.bodyAr }))
                 val bytes = Base64.decode(answer.data, Base64.DEFAULT)
-                val jpeg = withContext(Dispatchers.Default) { PhotoPrep.jpeg(bytes, app.reference.rules.media) }
-                val image = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() ?: throw PhotoPrep.Problem.Unreadable
+                val (jpeg, image) = withContext(Dispatchers.Default) {
+                    val jpeg = PhotoPrep.jpeg(bytes, app.reference.rules.media)
+                    jpeg to (BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() ?: throw PhotoPrep.Problem.Unreadable)
+                }
                 drew(StepDrawing(jpeg, image))
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error

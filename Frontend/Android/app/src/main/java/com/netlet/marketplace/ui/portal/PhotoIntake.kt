@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -252,7 +253,7 @@ private fun note(app: AppModel, chosen: Version, fixed: PreparedPhoto?): String 
 
 @Composable
 private fun VersionTile(photo: PreparedPhoto?, name: String, on: Boolean, modifier: Modifier, choose: () -> Unit) {
-    val picture: ImageBitmap? = remember(photo) { photo?.let { BitmapFactory.decodeByteArray(it.jpeg, 0, it.jpeg.size)?.asImageBitmap() } }
+    val picture = rememberPreview(photo?.jpeg)
     Column(
         modifier.clip(RoundedCornerShape(12.dp)).selectable(selected = on, role = Role.RadioButton, onClick = choose),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -455,7 +456,7 @@ private fun CandidateTile(
         previews[candidate.url] = if (drawable) bytes!! else ByteArray(0)
     }
     val loaded = previews[candidate.url]
-    val picture: ImageBitmap? = remember(loaded) { loaded?.takeIf { it.isNotEmpty() }?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val picture = rememberPreview(loaded?.takeIf { it.isNotEmpty() })
     Column(modifier.testTag("maker-candidate"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(Brand.photoFrame).border(1.dp, Brand.cardLine, RoundedCornerShape(12.dp)),
@@ -477,3 +478,17 @@ private fun CandidateTile(
         NavyButton(app.t("manufacturer.use"), Modifier.fillMaxWidth(), enabled = picture != null) { loaded?.let { use(candidate, it) } }
     }
 }
+
+/**
+ * A picture's bytes decoded for a tile off the main thread, no larger than
+ * the tile needs (`PhotoPrep.preview`): decoded while drawing, a maker's
+ * original stalled the sheet and could run the phone out of memory.
+ */
+@Composable
+internal fun rememberPreview(bytes: ByteArray?, maxEdge: Int = PREVIEW_EDGE): ImageBitmap? =
+    produceState<ImageBitmap?>(null, bytes) {
+        value = bytes?.let { withContext(Dispatchers.Default) { PhotoPrep.preview(it, maxEdge)?.asImageBitmap() } }
+    }.value
+
+/** Twice a tile's widest on a large phone, so the tile is sharp. */
+private const val PREVIEW_EDGE = 720

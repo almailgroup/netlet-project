@@ -2298,6 +2298,12 @@ live site checked from outside. What was found and fixed:
   photo fixer's NetLet AI copy and the subcategory pictures. Each now awaits a
   helper that does the work on a task of its own, and a test fails on a view
   or view model that does it where it stands.
+- **Android: the photo sheet decoded every picture while it drew**, the three
+  versions and each of the maker's pictures at their whole size; a maker's
+  original of 4,000 pixels a side is 64 MB decoded, so a sheet of them could
+  stall or run the phone out of memory. Each is decoded off the main thread,
+  no larger than its tile, and a test fails on a screen that decodes a
+  picture while it is drawn.
 - **Website: the admin portal said "check your connection" when it had only
   been asked too often**, over a connection that worked. It says the shop's
   own "too many requests" sentence now.

@@ -172,6 +172,22 @@ object PhotoPrep {
         }
     }.getOrNull()
 
+    /**
+     * A picture to look at, decoded no larger than it needs to be: the
+     * largest power-of-two step down whose long side still holds [maxEdge].
+     * A maker's original can be 4,000 pixels a side, 64 MB once decoded,
+     * and a sheet of them drawn whole could run the phone out of memory.
+     * Call it off the main thread.
+     */
+    fun preview(bytes: ByteArray, maxEdge: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxEdge) sample *= 2
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
     /** The size the shrunk photo will be, for a test: the long side held to [maxEdge]. */
     fun shrunkSize(width: Int, height: Int, maxEdge: Int): Pair<Int, Int> {
         val long = max(width, height)

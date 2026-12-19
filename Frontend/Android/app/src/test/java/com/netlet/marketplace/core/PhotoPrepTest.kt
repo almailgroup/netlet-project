@@ -79,6 +79,14 @@ class PhotoPrepTest {
         }
     }
 
+    @Test fun aPreviewIsDecodedNoLargerThanItNeeds() {
+        val wide = PhotoPrep.preview(photo(2000, 1000), 400)!!
+        assertEquals(500 to 250, wide.width to wide.height)
+        val small = PhotoPrep.preview(photo(300, 200), 720)!!
+        assertEquals(300 to 200, small.width to small.height)
+        assertEquals(null, PhotoPrep.preview("not a picture".toByteArray(), 720))
+    }
+
     @Test fun theShrunkSizeKeepsTheShape() {
         assertEquals(1200 to 900, PhotoPrep.shrunkSize(4000, 3000, 1200))
         assertEquals(300 to 1200, PhotoPrep.shrunkSize(1000, 4000, 1200))
