@@ -353,7 +353,7 @@ function Promotions({ actor }: { actor: Actor }) {
                   {data.cards.length === 0 ? (
                     <EmptyState title={asked ? t("admin.cardsNoMatch", { query: isolate(asked) }) : t("admin.cardsEmpty")} />
                   ) : (
-                    <div className={tableClass.wrap}>
+                    <div className={tableClass.wrap} role="region" aria-labelledby="cards-title" tabIndex={0}>
                       <table className={tableClass.table}>
                         <thead className={tableClass.head}>
                           <tr>

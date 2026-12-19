@@ -48,3 +48,32 @@ describe("the portal's sideways scrollers", () => {
     expect(found).toEqual([]);
   });
 });
+
+/*
+ * A table that can scroll sideways on a phone is reached by the keyboard, or
+ * its last columns are a pointer's alone (axe's scrollable-region-focusable):
+ * the codes desk's gift cards, at 320 in English, scrolled with no way in.
+ * A wrapper drawn only from `md` up (`hidden md:block`) is wide enough there.
+ */
+describe("a portal table drawn on a phone", () => {
+  it("is a named region the keyboard can reach", () => {
+    const roots = ["../../pages/admin", "."].map(dir => new URL(`${dir}/`, import.meta.url));
+    const found: string[] = [];
+    let read = 0;
+    for (const root of roots) {
+      for (const name of readdirSync(root).filter(file => file.endsWith(".tsx"))) {
+        const source = readFileSync(new URL(name, root), "utf8");
+        for (const match of source.matchAll(/<div\b[^>]*tableClass\.wrap[^>]*>/g)) {
+          read += 1;
+          const tag = match[0];
+          if (/hidden md:block/.test(tag)) continue;
+          if (!/tabIndex=\{0\}/.test(tag) || !/role="region"/.test(tag) || !/aria-label(ledby)?=/.test(tag)) {
+            found.push(`${name}: ${tag.slice(0, 90)}`);
+          }
+        }
+      }
+    }
+    expect(read).toBeGreaterThanOrEqual(8);
+    expect(found).toEqual([]);
+  });
+});
