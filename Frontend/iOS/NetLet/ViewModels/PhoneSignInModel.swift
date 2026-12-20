@@ -33,6 +33,9 @@ final class PhoneSignInModel {
     private(set) var resending = false
     /// The account the code signed into, held while the email step is up.
     private(set) var signedIn: User?
+    /// The texted code was right and the account has two-step sign-in on:
+    /// the second step's ticket, while its sheet is up.
+    var secondStepTicket: String?
 
     private let account: AccountServicing
     private var countdown: Task<Void, Never>?
@@ -98,7 +101,13 @@ final class PhoneSignInModel {
             }
             return answer.user
         } catch {
-            refusal = key(for: APIError.from(error))
+            let failure = APIError.from(error)
+            if case .twoStepNeeded(let ticket) = failure {
+                refusal = nil
+                secondStepTicket = ticket
+                return nil
+            }
+            refusal = key(for: failure)
             return nil
         }
     }

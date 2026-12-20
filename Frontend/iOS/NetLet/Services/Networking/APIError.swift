@@ -15,6 +15,10 @@ enum APIError: Error, Equatable, Sendable {
     case transport(String)
     case decoding(String)
     case unexpected(status: Int)
+    /// The password (or the code, Apple, Google, Face ID) was right and the
+    /// account has two-step sign-in on: the server asks for the code from the
+    /// authenticator app, against this five-minute ticket (`auth.twoStepVerify`).
+    case twoStepNeeded(ticket: String)
 
     var isUnauthorized: Bool {
         if case .server(let code, _, _) = self { return code == "UNAUTHORIZED" }
@@ -45,7 +49,7 @@ enum APIError: Error, Equatable, Sendable {
             return status >= 500
         case .offline, .timedOut, .transport:
             return true
-        case .cancelled, .decoding:
+        case .cancelled, .decoding, .twoStepNeeded:
             return false
         }
     }
@@ -88,6 +92,7 @@ enum APIError: Error, Equatable, Sendable {
         case .timedOut: return "ios.error.timedOut"
         case .cancelled, .transport, .unexpected: return "ios.error.network"
         case .decoding: return "ios.error.update"
+        case .twoStepNeeded: return "auth.twoStepNeeded"
         }
     }
 }

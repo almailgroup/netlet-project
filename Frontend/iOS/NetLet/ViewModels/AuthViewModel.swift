@@ -35,6 +35,9 @@ final class AuthViewModel {
         /// whether or not the address has an account.
         case signInCode(email: String)
         case resetSent(email: String)
+        /// The account has two-step sign-in on: the authenticator app's code
+        /// (`SecondStepModel`), against the ticket the first step answered with.
+        case secondStep(ticket: String)
     }
 
     var mode: Mode = .signIn {
@@ -216,6 +219,7 @@ final class AuthViewModel {
             return nil
         } catch {
             let failure = APIError.from(error)
+            if tookSecondStep(failure) { return nil }
             if failure.serverMessage == "auth.faceIdOff" {
                 faceID.forget(email: address)
                 emailChanged()
@@ -269,7 +273,8 @@ final class AuthViewModel {
         do {
             return try await account.appleSignIn(proof, name: name)
         } catch {
-            refusal = key(for: APIError.from(error))
+            let failure = APIError.from(error)
+            if !tookSecondStep(failure) { refusal = key(for: failure) }
             return nil
         }
     }
@@ -292,7 +297,8 @@ final class AuthViewModel {
         do {
             return try await account.googleSignIn(proof)
         } catch {
-            refusal = key(for: APIError.from(error))
+            let failure = APIError.from(error)
+            if !tookSecondStep(failure) { refusal = key(for: failure) }
             return nil
         }
     }
@@ -331,6 +337,7 @@ final class AuthViewModel {
                 return try await account.signIn(email: address, password: password)
             } catch {
                 let failure = APIError.from(error)
+                if tookSecondStep(failure) { return nil }
                 if failure.serverMessage == "auth.emailNotConfirmed" {
                     // The right password and a code that never came back: a fresh code, and the step that takes it.
                     step = .code(email: address, password: password, name: nil, fromRegister: false)
@@ -357,7 +364,8 @@ final class AuthViewModel {
                     return user
                 }
             } catch {
-                refusal = key(for: APIError.from(error))
+                let failure = APIError.from(error)
+                if !tookSecondStep(failure) { refusal = key(for: failure) }
                 return nil
             }
         case .reset:
@@ -392,11 +400,12 @@ final class AuthViewModel {
                 return try await account.verify(email: address, password: typedPassword, code: digits, name: typedName)
             case .signInCode(let address):
                 return try await account.codeSignIn(email: address, code: digits)
-            case .form, .resetSent:
+            case .form, .resetSent, .secondStep:
                 return nil
             }
         } catch {
-            refusal = key(for: APIError.from(error))
+            let failure = APIError.from(error)
+            if !tookSecondStep(failure) { refusal = key(for: failure) }
             return nil
         }
     }
@@ -441,10 +450,24 @@ final class AuthViewModel {
                     return
                 }
             }
-        case .form:
+        case .form, .secondStep:
             return
         }
         startCountdown()
+    }
+
+    /// Where a refusal is the server asking for the second step, the form
+    /// gives way to it, and nothing is said as a refusal.
+    private func tookSecondStep(_ failure: APIError) -> Bool {
+        guard case .twoStepNeeded(let ticket) = failure else { return false }
+        code = ""
+        submitted = false
+        refusal = nil
+        resentTo = nil
+        countdown?.cancel()
+        resendWait = 0
+        step = .secondStep(ticket: ticket)
+        return true
     }
 
     /// "Use my password instead": back to the form with the password box.
@@ -461,6 +484,12 @@ final class AuthViewModel {
         refusal = nil
         step = .code(email: address, password: typed, name: nil, fromRegister: false)
         startCountdown()
+    }
+
+    /// A reset by code that signed in and was asked for the second step: the
+    /// password is changed, and the app's code finishes signing in.
+    func takeSecondStep(ticket: String) {
+        _ = tookSecondStep(.twoStepNeeded(ticket: ticket))
     }
 
     /// "Use a different email": back to the form, with what was typed.

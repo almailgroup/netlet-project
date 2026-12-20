@@ -116,6 +116,8 @@ private struct AuthForm: View {
                     codeStep(email: email, kind: .signIn)
                 case .resetSent(let email):
                     resetSent(email: email)
+                case .secondStep(let ticket):
+                    SecondStepPanel(ticket: ticket, signedIn: { user in await app.signedIn(user) }, back: { model.backToForm() })
                 }
                 }
             }
@@ -544,7 +546,9 @@ private struct AuthForm: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
             // The code and the new password here, so nobody leaves for the mail's link.
-            ResetByCodeFields(email: email, signedIn: { user in await app.signedIn(user) }) { address, typed in
+            ResetByCodeFields(email: email, signedIn: { user in await app.signedIn(user) }, secondStep: { ticket in
+                model.takeSecondStep(ticket: ticket)
+            }) { address, typed in
                 model.waitForSignUpCode(email: address, password: typed)
             }
             .id(email)

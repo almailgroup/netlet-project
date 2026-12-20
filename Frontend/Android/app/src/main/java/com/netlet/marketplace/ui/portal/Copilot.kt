@@ -91,7 +91,7 @@ import kotlinx.coroutines.launch
  * shelf, never a driver — the iPhone's rule for its sparkle beside the search.
  */
 internal fun copilotFor(actor: SellerIdentity?, can: (SellerIdentity, String, Int?) -> Boolean): Boolean =
-    actor != null && actor.inPortal && actor.adminLocked != true && actor.kind != "courier" && can(actor, "product.view", actor.ownVendor)
+    actor != null && actor.inPortal && !actor.heldBack && actor.kind != "courier" && can(actor, "product.view", actor.ownVendor)
 
 /** The sparkle beside the portal's search, which opens the co-pilot. */
 @Composable

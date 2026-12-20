@@ -67,7 +67,7 @@ final class CheckoutViewModel {
         switch error {
         case .server(_, _, let status): return status >= 500
         case .timedOut, .transport, .decoding, .unexpected: return true
-        case .offline, .cancelled: return false
+        case .offline, .cancelled, .twoStepNeeded: return false
         }
     }
 

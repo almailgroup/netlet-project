@@ -364,7 +364,13 @@ extension SellerIdentity {
     /// An employee granted one capability on its own (3.3.9) has a portal too.
     /// An administrator on an install the owner has not authorised still has
     /// one: it is where the install asks to be authorised.
-    var inPortal: Bool { kind == "vendor" || kind == "courier" || kind == "admin" || !(grants ?? []).isEmpty || adminLocked == true }
+    /// An account whose two-step sign-in is still to be set up has one too:
+    /// it is where it is told to set it up.
+    var inPortal: Bool { kind == "vendor" || kind == "courier" || kind == "admin" || !(grants ?? []).isEmpty || adminLocked == true || twoStepNeeded != nil }
+
+    /// A portal drawn as nothing but where it stands: an install the owner
+    /// has not authorised, or two-step sign-in still to be set up.
+    var heldBack: Bool { adminLocked == true || twoStepNeeded != nil }
 
     func can(_ capability: String, vendorId: Int? = nil) -> Bool {
         PortalRules.shared.can(self, capability, vendorId: vendorId)

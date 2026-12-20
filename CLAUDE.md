@@ -1033,9 +1033,28 @@ still not enough; the owner's last resort is `TWO_STEP=off` in Vercel
 `JWT_SECRET` stops every authenticator's codes opening** (backup codes still
 work), which is why the incident plan signs everybody out by SQL first and
 rotates the secret only when it leaked. **Closed, not broken, until 0098 is
-pasted**: nothing is required and the card is not drawn. **The apps do not ask
-for the code yet**: an account with two-step on signs in on the website, and
-the apps' sessions already open go on working.
+pasted**: nothing is required and the card is not drawn. **The apps ask for
+the code too, on every door they have** — the password, the emailed code,
+Apple, Google, a phone's code, a reset by code (on the sign-in form and on
+Your profile's password card) — and the iPhone's Face ID, being a second
+factor of its own, is not asked again (`secondStepDone` on the server). The
+refusal's ticket is read off the error's `data.twoStepTicket` into an error
+of its own (the iPhone's `APIError.twoStepNeeded`, Android's
+`ApiError.TwoStepNeeded`), never an ordinary refusal; the step is the
+website's (`SecondStepPanel` and `SecondStepModel` on the iPhone, a sheet
+after a reset or a phone's code; `SecondStep` and `SecondStepRules` on
+Android, on the form or the card, never a dialog): the app's six digits,
+sent by themselves on the sixth (Arabic-Indic ones read as digits), or a
+backup code as typed, "Back to sign in" while the ticket lasts, and a toast
+when a backup code was spent. **The problem is the app's code's own
+sentence** (`twoStep.codeShape`, "Enter the 6 digits the app shows."): all
+three said the emailed code's "Enter the 6-digit code from the email."
+**Setting it up stays the website's**: an account it is required of and not
+set up yet is told on the apps' portal front page where to set it up
+(`twoStepNeeded` on `inventory.me`; the iPhone's `TwoStepHeldNote`,
+Android's `TwoStepHeld`), and nothing of the portal is drawn behind it; an
+administrator's install carries its device secret then too. An app session
+already open goes on working.
 
 **A spike of failed sign-ins tells NetLet's administrators**
 (`SIGN_IN_SPIKE_FAILURES`, 200 in the sign-in's 15-minute window across every

@@ -26,6 +26,19 @@ object AccountApi {
     @Serializable data class CodeSignIn(val email: String, val code: String, val remember: Boolean)
     /** Google's identity token and the nonce whose hash Google was handed (`providerSignIn`). */
     @Serializable data class ProviderSignIn(val idToken: String, val nonce: String, val remember: Boolean)
+    /** The ticket a sign-in answered with and the authenticator's code, or a backup code (`auth.twoStepVerify`). */
+    @Serializable data class TwoStepVerify(val ticket: String, val code: String)
+    /** Signed in by the second step, and whether a backup code was spent on it. */
+    @Serializable data class TwoStepSignedIn(
+        val id: Int,
+        val email: String? = null,
+        val phone: String? = null,
+        val name: String? = null,
+        val role: String = "user",
+        val usedBackupCode: Boolean = false,
+    ) {
+        val user: User get() = User(id, email, phone, name, role)
+    }
     @Serializable data class ProfileUpdate(val locale: String? = null, val cartId: String? = null)
     /** A page of orders under My orders' filters: a status, the words searched, the last days or two days of the shopper's own. */
     @Serializable data class OrderList(
@@ -121,6 +134,7 @@ object AccountApi {
     val providers = Procedure.query("auth.providers", com.netlet.marketplace.model.SignInProviders.serializer())
     val googleSignIn = Procedure.mutation("auth.googleSignIn", ProviderSignIn.serializer(), User.serializer())
     val signIn = Procedure.mutation("auth.login", SignIn.serializer(), User.serializer())
+    val twoStepVerify = Procedure.mutation("auth.twoStepVerify", TwoStepVerify.serializer(), TwoStepSignedIn.serializer())
     val register = Procedure.mutation("auth.register", Register.serializer(), RegistrationResult.serializer())
     val verifyEmail = Procedure.mutation("auth.verifyEmail", Verify.serializer(), User.serializer())
     val codeStart = Procedure.mutation("auth.codeStart", Email.serializer(), CodeStarted.serializer())

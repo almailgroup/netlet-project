@@ -546,6 +546,84 @@ final class AuthViewModelTests: XCTestCase {
         XCTAssertEqual(model.email, "noura@shop.test", "the address typed is kept")
     }
 
+    /// The right password on an account with two-step sign-in on goes to the
+    /// second step, says nothing as a refusal, and the app's code signs in.
+    func testTheRightPasswordWithTwoStepOnAsksForTheAppsCode() async {
+        let account = FakeAccountService()
+        account.signInResult = .failure(.twoStepNeeded(ticket: "a-ticket"))
+        let model = AuthViewModel(account: account, defaults: isolatedDefaults())
+        model.email = "noura@shop.test"
+        model.password = "right-password"
+        let user = await model.submit()
+        XCTAssertNil(user)
+        XCTAssertEqual(model.step, .secondStep(ticket: "a-ticket"))
+        XCTAssertNil(model.refusal, "the second step is not a refusal")
+
+        let step = SecondStepModel(ticket: "a-ticket", account: account)
+        let empty = await step.verify()
+        XCTAssertNil(empty, "nothing typed is not sent")
+        XCTAssertEqual(step.codeProblem, "twoStep.codeShape", "the app's code, never the email's sentence")
+        XCTAssertTrue(account.twoStepSent.isEmpty)
+        step.code = "١٢٣٤٥٦"
+        let signed = await step.verify()
+        XCTAssertEqual(signed?.user, FakeAccountService.user)
+        XCTAssertEqual(account.twoStepSent.last?.ticket, "a-ticket")
+        XCTAssertEqual(account.twoStepSent.last?.code, "123456", "Arabic-Indic digits are read as digits")
+    }
+
+    func testTheSecondStepTakesABackupCodeAndSaysAWrongOne() async {
+        let account = FakeAccountService()
+        let step = SecondStepModel(ticket: "a-ticket", account: account)
+        step.usesBackup = true
+        XCTAssertEqual(step.codeProblem, "twoStep.backupRequired")
+        step.code = "  ab12-cd34  "
+        account.twoStepResult = .failure(.server(code: "UNAUTHORIZED", message: "auth.twoStepWrongCode", status: 401))
+        let wrong = await step.verify()
+        XCTAssertNil(wrong)
+        XCTAssertEqual(account.twoStepSent.last?.code, "ab12-cd34", "a backup code is sent as typed, trimmed")
+        XCTAssertEqual(step.refusal, "auth.twoStepWrongCode")
+        XCTAssertFalse(step.expired)
+        step.code = "ab12-cd35"
+        step.codeChanged()
+        XCTAssertNil(step.refusal, "the fix takes the refusal away")
+
+        account.twoStepResult = .failure(.server(code: "UNAUTHORIZED", message: "auth.twoStepExpired", status: 401))
+        let late = await step.verify()
+        XCTAssertNil(late)
+        XCTAssertTrue(step.expired, "a ticket that ran out offers signing in again")
+        step.usesBackup = false
+        XCTAssertNil(step.refusal)
+        XCTAssertEqual(step.code, "", "switching ways empties the box")
+    }
+
+    /// Every other door — the emailed code, a reset by code — reaches the same step.
+    func testTheEmailedCodeAndAResetAlsoReachTheSecondStep() async {
+        let account = FakeAccountService()
+        account.codeSignInResult = .failure(.twoStepNeeded(ticket: "from-the-code"))
+        let model = AuthViewModel(account: account, defaults: isolatedDefaults())
+        model.method = .code
+        model.email = "noura@shop.test"
+        _ = await model.submit()
+        model.code = "123456"
+        let confirmed = await model.confirm()
+        XCTAssertNil(confirmed)
+        XCTAssertEqual(model.step, .secondStep(ticket: "from-the-code"))
+        XCTAssertNil(model.refusal)
+        model.backToForm()
+        XCTAssertEqual(model.step, .form)
+
+        let reset = ResetByCodeModel(email: "noura@shop.test", account: account)
+        account.resetWithCodeResult = .failure(.twoStepNeeded(ticket: "from-the-reset"))
+        reset.code = "123456"
+        reset.password = "a-long-new-pass-phrase"
+        reset.again = "a-long-new-pass-phrase"
+        let outcome = await reset.finish()
+        XCTAssertEqual(outcome, .secondStep(ticket: "from-the-reset"))
+        XCTAssertNil(reset.refusal)
+        model.takeSecondStep(ticket: "from-the-reset")
+        XCTAssertEqual(model.step, .secondStep(ticket: "from-the-reset"))
+    }
+
     func testAResetReadsTheSameWhoeverTheAddressBelongsTo() async {
         let account = FakeAccountService()
         account.resetError = .server(code: "INTERNAL_SERVER_ERROR", message: "boom", status: 500)

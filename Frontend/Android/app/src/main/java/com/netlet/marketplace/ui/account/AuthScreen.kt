@@ -97,6 +97,8 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
     var busy by remember { mutableStateOf(false) }
     /** Which code is awaited: none, the sign-up's ("verify") or a sign-in's ("signIn"). */
     var step by rememberSaveable { mutableStateOf<String?>(null) }
+    /** The ticket for the authenticator app's code, once a door answered that the account has two-step on. */
+    var secondStep by rememberSaveable { mutableStateOf<String?>(null) }
     var captchaKey by remember { mutableStateOf<String?>(null) }
     var captcha by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -150,6 +152,15 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
 
     fun said(failure: Throwable): String = app.t((failure as? ApiError)?.sayKey ?: "error.serverProblem")
 
+    /** A door that answered "the authenticator's code next" goes to the second step, as every door on the website and the iPhone does. */
+    fun tookSecondStep(failure: Throwable): Boolean {
+        val ticket = (failure as? ApiError.TwoStepNeeded)?.ticket ?: return false
+        step = null
+        refusal = null
+        secondStep = ticket
+        return true
+    }
+
     /**
      * A challenge from the server, the fingerprint or face (the key signs only
      * after it), and the signature back. Closing the prompt says nothing; a key
@@ -187,6 +198,7 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                 }
             } catch (failure: Throwable) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
+                if (tookSecondStep(failure)) return@launch
                 val key = (failure as? ApiError)?.sayKey ?: "error.serverProblem"
                 if (key == "auth.faceIdOff") {
                     app.biometrics.forget(address)
@@ -221,6 +233,7 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                 finish(app, app.client.call(AccountApi.googleSignIn, AccountApi.ProviderSignIn(token, nonce, remember)), onDone)
             } catch (failure: Throwable) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
+                if (tookSecondStep(failure)) return@launch
                 refusal = said(failure)
             } finally {
                 busy = false
@@ -260,6 +273,7 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                 }
             } catch (failure: Throwable) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
+                if (tookSecondStep(failure)) return@launch
                 refusal = said(failure)
                 captcha = null
             } finally {
@@ -280,6 +294,21 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            val ticket = secondStep
+            if (ticket != null) {
+                SecondStep(
+                    ticket,
+                    onBack = {
+                        secondStep = null
+                        password = ""
+                        tried = false
+                    },
+                ) { user ->
+                    secondStep = null
+                    finish(app, user, onDone)
+                }
+                return@Column
+            }
             val awaiting = step
             if (awaiting != null) {
                 CodeStep(
@@ -288,12 +317,16 @@ fun AuthScreen(onDone: (User) -> Unit = {}) {
                     onBack = { step = null },
                 ) { code ->
                     val address = email.trim()
-                    finish(
-                        app,
-                        if (awaiting == "signIn") app.client.call(AccountApi.codeSignIn, AccountApi.CodeSignIn(address, code, remember))
-                        else app.client.call(AccountApi.verifyEmail, AccountApi.Verify(address, password, code, name.trim().ifEmpty { null }, remember)),
-                        onDone,
-                    )
+                    try {
+                        finish(
+                            app,
+                            if (awaiting == "signIn") app.client.call(AccountApi.codeSignIn, AccountApi.CodeSignIn(address, code, remember))
+                            else app.client.call(AccountApi.verifyEmail, AccountApi.Verify(address, password, code, name.trim().ifEmpty { null }, remember)),
+                            onDone,
+                        )
+                    } catch (failure: ApiError.TwoStepNeeded) {
+                        tookSecondStep(failure)
+                    }
                 }
                 return@Column
             }

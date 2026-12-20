@@ -125,7 +125,7 @@ struct PortalScreen<Content: View>: View {
                     .animation(.easeOut(duration: 0.15), value: titleGone)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if let seller = app.session.seller, seller.inPortal, seller.adminLocked != true {
+                if let seller = app.session.seller, seller.inPortal, !seller.heldBack {
                     Button { jumpOpen = true } label: { Image(systemName: "magnifyingglass") }
                         .accessibilityLabel(l.t("portalSearch.label"))
                     if seller.kind != "courier", seller.can("product.view", vendorId: seller.ownVendor) {

@@ -8,13 +8,17 @@ struct ResetByCodeFields: View {
     let email: String
     /// Saving signed in: the account, as the server answered it.
     let signedIn: (User) async -> Void
+    /// The new password is set and the account has two-step sign-in on. A
+    /// caller with a step of its own for it takes it there; without one, the
+    /// second step opens as a sheet over the form.
+    var secondStep: ((String) -> Void)? = nil
     /// A sign-up whose code never came back: its own code step takes it from here.
     var verify: ((String, String) -> Void)? = nil
     @Environment(AppModel.self) private var app
 
     var body: some View {
         ModelHost(make: { ResetByCodeModel(email: email, account: app.services.account) }) { model in
-            ResetByCodeForm(model: model, signedIn: signedIn, verify: verify)
+            ResetByCodeForm(model: model, signedIn: signedIn, secondStep: secondStep, verify: verify)
         }
     }
 }
@@ -22,7 +26,10 @@ struct ResetByCodeFields: View {
 private struct ResetByCodeForm: View {
     @Bindable var model: ResetByCodeModel
     let signedIn: (User) async -> Void
+    let secondStep: ((String) -> Void)?
     let verify: ((String, String) -> Void)?
+    /// The second step's ticket, while its sheet is up.
+    @State private var ticket: String?
     @Environment(LanguageSettings.self) private var l
     @FocusState private var focus: Field?
 
@@ -86,6 +93,7 @@ private struct ResetByCodeForm: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(model.working)
         }
+        .secondStepSheet(ticket: $ticket, signedIn: signedIn)
     }
 
     private func save() async {
@@ -94,6 +102,8 @@ private struct ResetByCodeForm: View {
             await signedIn(user)
         case .verify(let email, let password)?:
             verify?(email, password)
+        case .secondStep(let held)?:
+            if let secondStep { secondStep(held) } else { ticket = held }
         case nil:
             Haptics.refused()
             if model.codeProblem != nil || model.refusalIsCode { focus = .code } else if model.passwordProblem == nil, model.againProblem != nil { focus = .again } else { focus = .password }

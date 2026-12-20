@@ -38,9 +38,18 @@ data class SellerIdentity(
     /** An administrator's rights held back on a device the owner has not authorised. */
     val adminLocked: Boolean? = null,
     val team: TeamSeat? = null,
+    /**
+     * Two-step sign-in is required of this account and not set up yet, so it
+     * is a shopper until it is: "admin" for NetLet's people, "vendor" for a
+     * store's owner or manager (`twoStepGate` on the server).
+     */
+    val twoStepNeeded: String? = null,
 ) {
     /** Somebody the portal is for: a store's, a delivery company's or NetLet's own. */
-    val inPortal: Boolean get() = kind == "vendor" || kind == "courier" || kind == "admin" || !grants.isNullOrEmpty() || adminLocked == true
+    val inPortal: Boolean get() = kind == "vendor" || kind == "courier" || kind == "admin" || !grants.isNullOrEmpty() || adminLocked == true || twoStepNeeded != null
+
+    /** Somebody the portal is for whose rights are held back: an install the owner has not authorised, or two-step not set up. */
+    val heldBack: Boolean get() = adminLocked == true || twoStepNeeded != null
 
     /** The store this person acts for, when they act for one. */
     val ownVendor: Int? get() = if (kind == "vendor") vendorId else null

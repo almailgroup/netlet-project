@@ -252,6 +252,33 @@ enum API {
         let remember: Bool
     }
 
+    /// The second step at sign-in (`auth.twoStepVerify`): the ticket the first
+    /// step was answered with, and the code from the authenticator app or one
+    /// of the backup codes.
+    struct TwoStepVerify: Encodable, Sendable {
+        let ticket: String
+        let code: String
+    }
+
+    /// The account, as any sign-in answers it, and whether a backup code was
+    /// spent — which then cannot be used again.
+    struct TwoStepSignedIn: Decodable, Sendable {
+        let user: User
+        let usedBackupCode: Bool
+
+        private enum CodingKeys: String, CodingKey { case usedBackupCode }
+
+        init(user: User, usedBackupCode: Bool) {
+            self.user = user
+            self.usedBackupCode = usedBackupCode
+        }
+
+        init(from decoder: Decoder) throws {
+            user = try User(from: decoder)
+            usedBackupCode = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(Bool.self, forKey: .usedBackupCode) ?? false
+        }
+    }
+
     struct Register: Encodable, Sendable {
         let email: String
         let password: String
@@ -421,6 +448,7 @@ enum API {
     static let addEmailVerify = Procedure<AddEmailVerify, User>(mutation: "auth.addEmailVerify")
     static let accountSignInWays = Procedure<NoInput, AccountSignInWays>(query: "auth.myProviders")
     static let signIn = Procedure<SignIn, User>(mutation: "auth.login")
+    static let twoStepVerify = Procedure<TwoStepVerify, TwoStepSignedIn>(mutation: "auth.twoStepVerify")
     static let register = Procedure<Register, RegistrationResult>(mutation: "auth.register")
     static let verifyEmail = Procedure<Verify, User>(mutation: "auth.verifyEmail")
     static let resendCode = Procedure<Email, Acknowledged>(mutation: "auth.resendCode")

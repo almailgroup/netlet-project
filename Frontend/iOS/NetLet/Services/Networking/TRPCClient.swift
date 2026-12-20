@@ -198,6 +198,8 @@ final class TRPCClient: Sendable {
                 struct Details: Decodable {
                     let code: String?
                     let httpStatus: Int?
+                    /// The second step's ticket, when the server asks for it.
+                    let twoStepTicket: String?
                 }
 
                 let message: String
@@ -221,6 +223,9 @@ final class TRPCClient: Sendable {
         }
         if let failure = try? decoder.decode(Failure.self, from: data) {
             let body = failure.error.json
+            if body.message == "auth.twoStepNeeded", let ticket = body.data?.twoStepTicket, !ticket.isEmpty {
+                throw APIError.twoStepNeeded(ticket: ticket)
+            }
             throw APIError.server(
                 code: body.data?.code ?? "INTERNAL_SERVER_ERROR",
                 message: body.message,

@@ -74,6 +74,8 @@ fun PasswordCard(user: User, security: SecurityState, open: Boolean, onOpen: (Bo
     var refusal by remember { mutableStateOf<String?>(null) }
     /** The emailed code is on its way: the code, the new password and again. */
     var recovering by remember { mutableStateOf(false) }
+    /** The new password is set and the account has two-step on: the authenticator's code signs this phone in again. */
+    var secondTicket by remember { mutableStateOf<String?>(null) }
     suspend fun readWays() {
         security.ways = try { LoadState.Loaded(app.client.call(SecurityApi.ways)) } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -82,7 +84,7 @@ fun PasswordCard(user: User, security: SecurityState, open: Boolean, onOpen: (Bo
     }
     LaunchedEffect(user.id) { readWays() }
     fun reset() {
-        current = ""; next = ""; again = ""; code = ""; tried = false; refusal = null; recovering = false
+        current = ""; next = ""; again = ""; code = ""; tried = false; refusal = null; recovering = false; secondTicket = null
     }
     val verdict = app.passwords.check(next)
     val nextProblem = when {
@@ -132,7 +134,15 @@ fun PasswordCard(user: User, security: SecurityState, open: Boolean, onOpen: (Bo
         }
         val ways = (security.ways as? LoadState.Loaded)?.data
         if (open && ways != null) {
+            val ticket = secondTicket
             when {
+                ticket != null -> SecondStep(ticket, onBack = null) { signedIn ->
+                    app.session.signedIn(signedIn)
+                    readWays()
+                    reset()
+                    onOpen(false)
+                    app.toast(app.t("account.passwordChanged"))
+                }
                 recovering -> {
                     Text(app.t("account.recoverSent", "email" to "⁨${user.email.orEmpty()}⁩"), style = inter(14.sp, 400, Brand.ink))
                     val digits = SecurityApi.codeDigits(code)
@@ -159,6 +169,8 @@ fun PasswordCard(user: User, security: SecurityState, open: Boolean, onOpen: (Bo
                                 reset()
                                 onOpen(false)
                                 app.toast(app.t("account.passwordChanged"))
+                            } catch (failure: com.netlet.marketplace.net.ApiError.TwoStepNeeded) {
+                                secondTicket = failure.ticket
                             } catch (failure: Throwable) {
                                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                                 refusal = app.t(failure.asApiError().sayKey)

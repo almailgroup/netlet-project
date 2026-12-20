@@ -169,6 +169,14 @@ final class FakeAccountService: AccountServicing, @unchecked Sendable {
     func signInWays() async throws -> SignInWays { SignInWays(apple: .init(app: appleOn, web: nil)) }
     func signIn(email: String, password: String) async throws -> User { try signInResult.get() }
 
+    /// The second step: the tickets and codes sent, and what checking one answers.
+    var twoStepResult: Result<API.TwoStepSignedIn, APIError> = .success(API.TwoStepSignedIn(user: FakeAccountService.user, usedBackupCode: false))
+    var twoStepSent: [(ticket: String, code: String)] = []
+    func twoStepVerify(ticket: String, code: String) async throws -> API.TwoStepSignedIn {
+        twoStepSent.append((ticket, code))
+        return try twoStepResult.get()
+    }
+
     func register(email: String, password: String, name: String?, captcha: String?) async throws -> RegistrationResult {
         try registerResult.get()
     }

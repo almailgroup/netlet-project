@@ -46,12 +46,21 @@ sealed class ApiError(message: String) : Exception(message) {
     /** An answer that could not be read as what was asked for. */
     class Unreadable(detail: String) : ApiError("error.serverProblem: $detail")
 
+    /**
+     * The password, code or provider was right and the account has two-step
+     * sign-in on: the server asks for the authenticator app's code next, by a
+     * ticket good for five minutes (`auth.twoStepNeeded`, the iPhone's
+     * `APIError.twoStepNeeded`). Nobody is signed in until the code is given.
+     */
+    class TwoStepNeeded(val ticket: String) : ApiError("auth.twoStepNeeded")
+
     /** The key to say it by. */
     val sayKey: String
         get() = when (this) {
             is Server -> if (key.contains('.') && !key.contains(' ')) key else "error.serverProblem"
             is Offline -> "error.network"
             is Unreadable -> "error.serverProblem"
+            is TwoStepNeeded -> "auth.twoStepNeeded"
         }
 
     /** Worth one more try: never a refusal, which would say the same twice. */
@@ -194,6 +203,8 @@ class TrpcClient(
             val data = body["data"] as? JsonObject
             val code = data?.get("code")?.jsonPrimitive?.contentOrNull
             val status = data?.get("httpStatus")?.jsonPrimitive?.intOrNull ?: answer.status
+            val ticket = data?.get("twoStepTicket")?.jsonPrimitive?.contentOrNull
+            if (message == "auth.twoStepNeeded" && !ticket.isNullOrEmpty()) throw ApiError.TwoStepNeeded(ticket)
             throw ApiError.Server(message, code, status)
         }
         val payload: JsonElement = root["result"]?.jsonObject?.get("data")?.jsonObject?.get("json") ?: JsonNull

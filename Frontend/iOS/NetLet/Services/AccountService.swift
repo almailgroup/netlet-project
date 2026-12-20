@@ -8,6 +8,9 @@ protocol AccountServicing: Sendable {
     func currentUser() async throws -> User?
     func signupOptions() async throws -> SignupOptions
     func signIn(email: String, password: String) async throws -> User
+    /// The second step, for an account with two-step sign-in on: the ticket
+    /// the first step was answered with, and the authenticator app's code.
+    func twoStepVerify(ticket: String, code: String) async throws -> API.TwoStepSignedIn
     func register(email: String, password: String, name: String?, captcha: String?) async throws -> RegistrationResult
     func verify(email: String, password: String, code: String, name: String?) async throws -> User
     func resendCode(email: String) async throws
@@ -77,6 +80,10 @@ extension AccountServicing {
     }
     func googleSignIn(_ proof: GoogleProof) async throws -> User {
         throw APIError.server(code: "PRECONDITION_FAILED", message: "auth.googleUnavailable", status: 412)
+    }
+    /// A stand-in asks for no second step, so a ticket is never its own.
+    func twoStepVerify(ticket: String, code: String) async throws -> API.TwoStepSignedIn {
+        throw APIError.server(code: "UNAUTHORIZED", message: "auth.twoStepExpired", status: 401)
     }
     /// A stand-in mails nothing, and so knows no code.
     func codeStart(email: String) async throws {}
@@ -229,6 +236,10 @@ struct AccountService: AccountServicing {
     /// Always "keep me signed in": a phone is somebody's own.
     func signIn(email: String, password: String) async throws -> User {
         try await client.call(API.signIn, .init(email: email, password: password, remember: true))
+    }
+
+    func twoStepVerify(ticket: String, code: String) async throws -> API.TwoStepSignedIn {
+        try await client.call(API.twoStepVerify, .init(ticket: ticket, code: code))
     }
 
     func register(email: String, password: String, name: String?, captcha: String?) async throws -> RegistrationResult {

@@ -18,6 +18,9 @@ final class ResetByCodeModel {
         case signedIn(User)
         /// A sign-up still waiting on its code: that step takes it from here.
         case verify(email: String, password: String)
+        /// The new password is set, and the account has two-step sign-in on:
+        /// the authenticator app's code finishes signing in.
+        case secondStep(ticket: String)
     }
 
     let email: String
@@ -66,7 +69,9 @@ final class ResetByCodeModel {
             case .verify(let address): return .verify(email: address, password: password)
             }
         } catch {
-            refusal = APIError.from(error).messageKey(knownKey: Phrasebook.shared.has)
+            let failure = APIError.from(error)
+            if case .twoStepNeeded(let ticket) = failure { return .secondStep(ticket: ticket) }
+            refusal = failure.messageKey(knownKey: Phrasebook.shared.has)
             return nil
         }
     }

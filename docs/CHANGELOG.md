@@ -2281,6 +2281,29 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 361 — The apps ask for the authenticator's code
+
+On the owner's word, after the security recommendations: "Do all now", and
+two-step required of "Admins, team and store owners". The website asked for
+the code from the start; the apps now do too.
+
+- **Signing in on the iPhone or Android asks for the code** after the
+  password, the emailed code, Apple, Google, a phone's code or a reset by
+  code, as the website does: the six digits from the authenticator app (sent
+  by themselves on the sixth), or one of the ten backup codes. Nobody is
+  signed in until it is given; a spent backup code is said.
+- **A store's owner or an administrator who must set it up and has not** is
+  told on the apps' portal front page to set it up on the website (at
+  vendor.netlet.net or admin.netlet.net), and nothing of the portal is drawn
+  behind it.
+- **The code step's problem says the app's code**, "Enter the 6 digits the
+  app shows.", on all three; it said "from the email".
+- Tests: the error carrying its ticket and the same refusal without one, the
+  ticket and the code signing in, the code's rules (Arabic digits, a backup
+  code as typed), the held-back portal, and on Android the sign-in walked
+  from the password to signed in in both languages, a backup code, and the
+  held-back front page in both languages.
+
 ### 360 — Paying online limited, and settled by one check
 
 On the owner's word, after the security recommendations: "Do all now". The

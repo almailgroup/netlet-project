@@ -24,6 +24,7 @@ struct PhoneSignInSteps: View {
             case .emailCode(let address): emailCodeStep(address)
             }
         }
+        .secondStepSheet(ticket: $model.secondStepTicket, signedIn: onSignedIn)
     }
 
     // MARK: The number

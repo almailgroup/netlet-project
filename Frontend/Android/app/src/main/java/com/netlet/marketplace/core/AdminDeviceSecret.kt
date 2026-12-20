@@ -57,6 +57,6 @@ class AdminDeviceSecret(private val prefs: SharedPreferences, private val random
          * `carryDeviceSecret` on the iPhone).
          */
         fun carries(actor: SellerIdentity): Boolean =
-            actor.kind == "admin" || actor.adminLocked == true || !actor.grants.isNullOrEmpty()
+            actor.kind == "admin" || actor.adminLocked == true || actor.twoStepNeeded == "admin" || !actor.grants.isNullOrEmpty()
     }
 }

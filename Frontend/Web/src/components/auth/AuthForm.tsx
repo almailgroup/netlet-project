@@ -1329,7 +1329,7 @@ function SecondStep({ ticket, Heading, headingId, onSignedIn, onBack }: {
 
   const issue: MessageKey | null = !submitted ? null
     : backup ? (!typed.trim() ? "twoStep.backupRequired" : null)
-    : !code ? "auth.codeRequired" : !isCodeShaped(code) ? "auth.codeShape" : null;
+    : !isCodeShaped(code) ? "twoStep.codeShape" : null;
   const expired = refusal === "auth.twoStepExpired";
 
   return (

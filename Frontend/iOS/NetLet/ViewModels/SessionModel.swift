@@ -85,7 +85,7 @@ final class SessionModel {
     /// with it, since the rights hold only on an install the owner authorised.
     private func carryDeviceSecret() async {
         guard let seller, !AdminDeviceSecret.shared.enabled else { return }
-        guard seller.kind == "admin" || seller.adminLocked == true || !(seller.grants ?? []).isEmpty else { return }
+        guard seller.kind == "admin" || seller.adminLocked == true || seller.twoStepNeeded == "admin" || !(seller.grants ?? []).isEmpty else { return }
         AdminDeviceSecret.shared.enable()
         self.seller = try? await account.sellerIdentity()
     }

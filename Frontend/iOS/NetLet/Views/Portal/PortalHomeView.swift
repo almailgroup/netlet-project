@@ -39,6 +39,8 @@ struct PortalHomeView: View {
                         await app.session.refreshSeller()
                         await load()
                     }
+                } else if let needed = actor.twoStepNeeded {
+                    TwoStepHeldNote(side: needed)
                 } else if actor.inPortal {
                     content(actor)
                 } else {
@@ -173,7 +175,7 @@ struct PortalHomeView: View {
             let who = try await api.call(API.portalIdentity, .init())
             actor = who
             failed = nil
-            guard who.inPortal, who.adminLocked != true else { return }
+            guard who.inPortal, !who.heldBack else { return }
             let own = who.ownVendor
             /// A read started now and awaited below; nil when it is not this person's, or failed.
             func start<T: Sendable>(_ allowed: Bool, _ ask: @escaping @Sendable () async throws -> T) -> Task<T?, Never> {
@@ -377,5 +379,42 @@ private struct HealthPanel: View {
             return "\(l.t(label)) \(value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value))"
         }
         .joined(separator: " · ")
+    }
+}
+
+/// Two-step sign-in is required of this account and not set up yet — the
+/// web's `TwoStepGate`. The portal's rights wait for it, and it is set up on
+/// the portal's own address on the website (a QR code to scan, and backup
+/// codes to keep); the app asks for the code from then on.
+private struct TwoStepHeldNote: View {
+    let side: String
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Image(systemName: "lock.shield")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Brand.navy)
+                .frame(width: 48, height: 48)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(light: 0xEEF2F8, dark: 0x1A283D)))
+                .accessibilityHidden(true)
+            Text(l.t("twoStep.gateTitle"))
+                .font(.inter(20, .heavy))
+                .foregroundStyle(Brand.navy)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(l.t(side == "admin" ? "twoStep.gateBodyAdmin" : "twoStep.gateBodyStore"))
+                .font(.inter(15))
+                .foregroundStyle(Brand.body)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(l.t("ios.twoStep.setUpOnWebsite", ["address": "\u{2068}\(side == "admin" ? "admin" : "vendor").netlet.net\u{2069}"]))
+                .font(.inter(15, .semibold))
+                .foregroundStyle(Brand.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .card(padding: 0)
+        .accessibilityIdentifier("portal-two-step-held")
     }
 }

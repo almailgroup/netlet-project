@@ -140,6 +140,10 @@ struct SellerIdentity: Decodable, Hashable, Sendable {
     /// The role a member of NetLet's team holds (`Shared/inventory/team.ts`);
     /// an administrator with none is a full administrator.
     var team: TeamSeat? = nil
+    /// An account that must use two-step sign-in and has not set it up:
+    /// `admin` or `vendor`, the portal whose rights wait for it
+    /// (`Shared/auth/twoStep.ts`). Until then the server reads it as a shopper.
+    var twoStepNeeded: String? = nil
 
     /// Somebody who belongs to a store.
     var isStoreMember: Bool { kind == "vendor" && vendorId != nil }

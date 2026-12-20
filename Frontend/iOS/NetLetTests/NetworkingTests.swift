@@ -51,6 +51,54 @@ final class TRPCClientTests: XCTestCase {
         }
     }
 
+    /// An account with two-step sign-in on is answered with a ticket, not a
+    /// session: the app reads it as the second step, never as "sign in again".
+    func testTheSecondStepsAskCarriesItsTicket() async throws {
+        let transport = StubTransport { request in
+            if request.url?.path.hasSuffix("auth.twoStepVerify") == true {
+                return (200, #"{"result":{"data":{"json":{"id":2,"email":"noura@shop.test","name":"Noura Al-Sabah","role":"user","createdAt":null,"portal":null,"usedBackupCode":true}}}}"#)
+            }
+            return (401, #"{"error":{"json":{"message":"auth.twoStepNeeded","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401,"path":"auth.login","twoStepTicket":"t.ticket-from-the-server"}}}}"#)
+        }
+        let service = AccountService(client: TRPCClient(configuration: configuration, transport: transport))
+        do {
+            _ = try await service.signIn(email: "noura@shop.test", password: "right")
+            XCTFail("the second step must throw")
+        } catch let error as APIError {
+            XCTAssertEqual(error, .twoStepNeeded(ticket: "t.ticket-from-the-server"))
+            XCTAssertFalse(error.worthAnotherTry)
+            XCTAssertEqual(error.messageKey(knownKey: Phrasebook.shared.has), "auth.twoStepNeeded")
+        }
+        let signedIn = try await service.twoStepVerify(ticket: "t.ticket-from-the-server", code: "123456")
+        XCTAssertEqual(signedIn.user.id, 2)
+        XCTAssertTrue(signedIn.usedBackupCode)
+        let body = try XCTUnwrap(transport.sent.last?.httpBody.flatMap { String(data: $0, encoding: .utf8) })
+        XCTAssertTrue(body.contains("t.ticket-from-the-server") && body.contains("123456"), body)
+
+        // Without a ticket it is an ordinary refusal.
+        let bare = StubTransport { _ in
+            (401, #"{"error":{"json":{"message":"auth.twoStepNeeded","code":-32001,"data":{"code":"UNAUTHORIZED","httpStatus":401}}}}"#)
+        }
+        do {
+            _ = try await AccountService(client: TRPCClient(configuration: configuration, transport: bare)).signIn(email: "a@b.co", password: "x")
+            XCTFail("a refusal must throw")
+        } catch let error as APIError {
+            XCTAssertEqual(error, .server(code: "UNAUTHORIZED", message: "auth.twoStepNeeded", status: 401))
+        }
+    }
+
+    /// A store's owner who has not set up two-step sign-in is a shopper to the
+    /// server until they do; the app's portal says where to set it up.
+    func testAnAccountWaitingOnTwoStepHasAPortalThatIsHeldBack() throws {
+        let held = try JSONDecoder().decode(SellerIdentity.self, from: Data(#"{"kind":"customer","userId":5,"twoStepNeeded":"vendor"}"#.utf8))
+        XCTAssertEqual(held.twoStepNeeded, "vendor")
+        XCTAssertTrue(held.inPortal)
+        XCTAssertTrue(held.heldBack)
+        let shopper = try JSONDecoder().decode(SellerIdentity.self, from: Data(#"{"kind":"customer","userId":6}"#.utf8))
+        XCTAssertFalse(shopper.inPortal)
+        XCTAssertFalse(shopper.heldBack)
+    }
+
     func testAMessageThatIsNotAKeyIsDescribedByItsCode() {
         let known = Phrasebook.shared.has
         XCTAssertEqual(APIError.server(code: "INTERNAL_SERVER_ERROR", message: "column x does not exist", status: 500).messageKey(knownKey: known), "error.serverProblem")

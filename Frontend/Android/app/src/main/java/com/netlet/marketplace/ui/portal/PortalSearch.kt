@@ -85,7 +85,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun PortalSearchButton(go: Go) {
     val app = LocalApp.current
-    val actor = app.seller?.takeIf { it.inPortal && it.adminLocked != true } ?: return
+    val actor = app.seller?.takeIf { it.inPortal && !it.heldBack } ?: return
     var open by remember { mutableStateOf(false) }
     Box(
         Modifier.size(40.dp).clip(CircleShape).background(Brand.surface).border(1.dp, Brand.cardLine, CircleShape)

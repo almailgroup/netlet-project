@@ -5779,4 +5779,70 @@ class ShopScreensTest {
         assertEquals(0, compose.onAllNodesWithText(app.t("orders.chosenClear")).fetchSemanticsNodes().size)
         compose.onAllNodesWithText(app.t("orders.editOrder"))[0].assertExists()
     }
+
+    /**
+     * Two-step sign-in, the website's and the iPhone's: the right password on
+     * an account with two-step on signs nobody in and asks for the
+     * authenticator app's code; Verify with nothing typed says what is
+     * missing; six digits (Arabic-Indic ones read as digits) send themselves
+     * and sign in. A backup code is the other way, and a spent one is said.
+     */
+    private fun twoStepSignIn(language: Language, backup: Boolean) {
+        val app = model(language, variant = if (backup) "twostepbackup" else "twostep")
+        compose.setContent { NetLetApp(app, Tab.PROFILE.route) }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.welcome")), timeoutMillis = 20_000)
+        compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("auth.email")))[0].performTextInput("noura@shop.test")
+        compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("auth.password")))[0].performTextInput("a long passphrase")
+        // The form's button, the last "Sign in" on the page (the first is the switch's half).
+        compose.onAllNodes(hasText(app.t("auth.signInTitle")) and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("twoStep.stepTitle")), timeoutMillis = 10_000)
+        assertEquals("nobody is signed in before the code", null, app.session.user)
+        assertEquals("the password's form is put away", 0, compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("auth.password"))).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("second-step-verify").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("twoStep.codeShape")), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/261-two-step-${language.code}.png")
+        if (backup) {
+            compose.onNodeWithTag("second-step-switch").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            compose.waitUntilAtLeastOneExists(hasText(app.t("twoStep.backupBody")), timeoutMillis = 5_000)
+            compose.onNodeWithTag("second-step-verify").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            compose.waitUntilAtLeastOneExists(hasText(app.t("twoStep.backupRequired")), timeoutMillis = 5_000)
+            compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("twoStep.backupLabel")))[0].performTextInput("ABCD-2345")
+            compose.onNodeWithTag("second-step-verify").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        } else {
+            compose.onAllNodes(hasSetTextAction() and hasContentDescription(app.t("twoStep.codeLabel")))[0].performTextInput("١٢٣٤٥٦")
+        }
+        compose.waitUntil(20_000) { app.session.user != null }
+        assertEquals(2, app.session.user?.id)
+        compose.waitUntilDoesNotExist(hasText(app.t("twoStep.stepTitle")), timeoutMillis = 10_000)
+        if (backup) compose.waitUntilAtLeastOneExists(hasText(app.t("twoStep.backupUsed")), timeoutMillis = 5_000)
+    }
+
+    @Test fun twoStepSignInEn() = twoStepSignIn(Language.EN, backup = false)
+
+    @Test fun twoStepSignInAr() = twoStepSignIn(Language.AR, backup = false)
+
+    @Test fun twoStepBackupCodeEn() = twoStepSignIn(Language.EN, backup = true)
+
+    /**
+     * A store's owner two-step is required of and not set up yet: the portal
+     * is still their door, and its front page says where to set it up and
+     * draws nothing of the portal behind it.
+     */
+    private fun twoStepHeld(language: Language) {
+        val app = model(language, variant = "twostepheld")
+        compose.setContent { NetLetApp(app, "portal") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("twoStep.gateTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("twoStep.gateBodyStore"))[0].assertExists()
+        compose.onAllNodesWithText("vendor.netlet.net", substring = true)[0].assertExists()
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.allClear")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(app.t("admin.noAccess")).fetchSemanticsNodes().size)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/262-two-step-held-${language.code}.png")
+    }
+
+    @Test fun twoStepHeldEn() = twoStepHeld(Language.EN)
+
+    @Test fun twoStepHeldAr() = twoStepHeld(Language.AR)
 }

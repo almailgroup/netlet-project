@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -221,7 +222,7 @@ fun PortalHome(go: Go) {
             // An administrator here for the first time: carry the install's secret and ask again with it.
             if (app.carryDeviceSecret(actor)) actor = app.client.call(PortalApi.me)
             who = LoadState.Loaded(actor)
-            if (!actor.inPortal || actor.adminLocked == true) return
+            if (!actor.inPortal || actor.heldBack) return
             coroutineScope {
                 val own = actor.ownVendor
                 val dashboard = async { if (mayMoney(actor)) loadBoard(range) }
@@ -282,7 +283,7 @@ fun PortalHome(go: Go) {
     }
     LaunchedEffect(app.session.user?.id) { load() }
     val loaded = (who as? LoadState.Loaded)?.data
-    val money = loaded != null && loaded.inPortal && loaded.adminLocked != true && mayMoney(loaded)
+    val money = loaded != null && loaded.inPortal && !loaded.heldBack && mayMoney(loaded)
     val intro = if (money) app.t("dashboard.asOf", "date" to dashboardToday(app.language)) else app.t("admin.overviewIntro")
     PortalFrame(go, app.t("admin.overview"), intro) {
         when (val state = who) {
@@ -296,6 +297,8 @@ fun PortalHome(go: Go) {
                             load()
                         })
                     }
+                    // Required to sign in in two steps and not set up yet: where to set it up, and nothing else.
+                    actor.twoStepNeeded != null -> item(key = "two-step-held") { TwoStepHeld(actor.twoStepNeeded) }
                     !actor.inPortal -> item { Notice(app.t("admin.noAccess"), app.t("admin.noAccessNote")) }
                     else -> {
                         val needs: @Composable () -> Unit = { Waiting(waitingTiles(actor, counts, desk, app.reference.portal, waiting), go, allClear = app.t("admin.allClear")) }
@@ -422,6 +425,31 @@ private fun Glance(value: Int, label: String, modifier: Modifier) {
     Column(modifier.then(PortalCard).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(value.toString(), style = inter(22.sp, 700, Brand.navy))
         Text(label, style = inter(13.sp, 500, Brand.body))
+    }
+}
+
+/**
+ * An account two-step sign-in is required of and not set up yet: it is a
+ * shopper until it is, so the portal says where to set it up and draws
+ * nothing else (the website's `TwoStepGate`, the iPhone's `TwoStepHeldNote`).
+ * The app does not set it up itself: the QR and the backup codes are the
+ * website's, on the side this account signs in on.
+ */
+@Composable
+private fun TwoStepHeld(side: String) {
+    val app = LocalApp.current
+    val address = "\u2068${if (side == "admin") "admin" else "vendor"}.netlet.net\u2069"
+    Column(
+        PortalCard.padding(20.dp).testTag("portal-two-step-held"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Brand.tint), contentAlignment = Alignment.Center) {
+            com.netlet.marketplace.ui.account.AccountGlyphMark(com.netlet.marketplace.ui.account.AccountGlyph.Shield, size = 26.dp, tint = Brand.navy)
+        }
+        Text(app.t("twoStep.gateTitle"), style = inter(17.sp, 700, Brand.navy), textAlign = TextAlign.Center)
+        Text(app.t(if (side == "admin") "twoStep.gateBodyAdmin" else "twoStep.gateBodyStore"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
+        Text(app.t("ios.twoStep.setUpOnWebsite", "address" to address), style = inter(14.sp, 500, Brand.ink), textAlign = TextAlign.Center)
     }
 }
 
