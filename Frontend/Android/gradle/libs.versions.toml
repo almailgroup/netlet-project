@@ -1,7 +1,7 @@
 [versions]
 agp = "8.10.1"
 kotlin = "2.1.21"
-composeBom = "2025.05.01"
+composeBom = "2026.12.00"
 coroutines = "1.10.2"
 serialization = "1.8.1"
 okhttp = "4.12.0"
