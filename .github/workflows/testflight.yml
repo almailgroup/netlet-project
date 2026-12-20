@@ -42,6 +42,11 @@ concurrency:
   group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) && 'testflight' || format('testflight-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
+# The upload reads the code and talks to Apple with its own key; GitHub's
+# token needs to read the repository and nothing more.
+permissions:
+  contents: read
+
 jobs:
   upload:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
@@ -58,7 +63,7 @@ jobs:
       API_BASE_URL: ${{ vars.NETLET_API_BASE_URL }}
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The commit the iOS workflow tested, not whatever main is by now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}

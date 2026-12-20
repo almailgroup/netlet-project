@@ -1,0 +1,40 @@
+# Dependabot opens a pull request when a dependency has a newer version, and
+# straight away when one has a known security advisory. Grouped so a week's
+# small updates arrive as one pull request per ecosystem rather than dozens;
+# a major version comes on its own, since it may need code changed. Nothing
+# merges itself: each pull request runs CI and waits for a person.
+version: 2
+updates:
+  # The website, the server and the shared code (pnpm-lock.yaml at the root).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # The Android app's libraries (Gradle's version catalogue).
+  - package-ecosystem: gradle
+    directory: /Frontend/Android
+    schedule:
+      interval: weekly
+      day: sunday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # The workflows' actions, which are pinned by commit: Dependabot moves the
+  # pin and its version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ["*"]

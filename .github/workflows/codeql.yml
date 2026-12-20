@@ -1,0 +1,57 @@
+# GitHub's CodeQL reads the website's, the server's and the shared code's
+# TypeScript, and the workflows themselves, for the shapes security faults take:
+# a query built from what somebody typed, a redirect to an address from the
+# request, a secret written into a log, a workflow that runs untrusted code
+# with a token. Findings appear under Security → Code scanning; they never fail
+# a push, so a finding is read and fixed rather than worked round.
+#
+# The iPhone's Swift and Android's Kotlin need their apps built to be read,
+# which the iOS and Android workflows already do on their own runners, so they
+# are not read here.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  schedule:
+    # Weekly, for new queries on code that has not changed.
+    - cron: "37 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - api/app.generated.js
+              - Frontend/iOS
+              - Frontend/Android
+              - "**/*.test.ts"
+              - "**/*.test.tsx"
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
