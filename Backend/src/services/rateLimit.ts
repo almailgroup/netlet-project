@@ -44,6 +44,7 @@ import {
   type RateVerdict,
 } from "../../../Shared/auth/rateLimit.js";
 import { getDb } from "./db.js";
+import { PAYMENT_TRY_WINDOW_MS } from "../../../Shared/commerce/paymentSettlement.js";
 
 /*
  * `codeSend` counts every sign-up code asked for, sent or resent — like a reset,
@@ -496,6 +497,57 @@ export async function takeHourlyAllowance(userId: number, kind: "photoClean" | "
   return true;
 }
 
+
+/**
+ * This hour's payment tries (`Shared/commerce/paymentSettlement.ts`): the
+ * payments this account started, those started from this address across
+ * accounts, and this account's payments that failed or were backed out. A
+ * card form is how stolen cards are tested, so `orders.paymentStart` asks
+ * this first and refuses once any ceiling is reached.
+ */
+export async function paymentTries(userId: number, address: string | null | undefined): Promise<{ startsByAccount: number; startsByAddress: number; failuresByAccount: number }> {
+  const db = await getDb();
+  if (!db) return { startsByAccount: 0, startsByAddress: 0, failuresByAccount: 0 };
+  const since = new Date(Date.now() - PAYMENT_TRY_WINDOW_MS);
+  const counted = (bucket: string, kind: string) => db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(authAttempts)
+    .where(and(eq(authAttempts.bucket, bucket), eq(authAttempts.kind, kind), gt(authAttempts.createdAt, since)))
+    .then(rows => rows[0]?.n ?? 0);
+  const [startsByAccount, startsByAddress, failuresByAccount] = await Promise.all([
+    counted(userBucket(userId), "paymentStart"),
+    address ? counted(addressBucket(address), "paymentStart") : Promise.resolve(0),
+    counted(userBucket(userId), "paymentFail"),
+  ]);
+  return { startsByAccount, startsByAddress, failuresByAccount };
+}
+
+/** A press on "Pay now", counted against the account and the address. */
+export async function recordPaymentStart(userId: number, address: string | null | undefined): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(authAttempts).values([
+    { bucket: userBucket(userId), kind: "paymentStart" },
+    ...(address ? [{ bucket: addressBucket(address), kind: "paymentStart" }] : []),
+  ]);
+  await prunePaymentTries(db);
+}
+
+/** A payment that failed or was backed out, counted against the account. */
+export async function recordPaymentFailure(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(authAttempts).values([{ bucket: userBucket(userId), kind: "paymentFail" }]);
+  await prunePaymentTries(db);
+}
+
+/* Its own kinds only: one table holds every ceiling. */
+async function prunePaymentTries(db: NonNullable<Awaited<ReturnType<typeof getDb>>>): Promise<void> {
+  await db.delete(authAttempts).where(and(
+    inArray(authAttempts.kind, ["paymentStart", "paymentFail"]),
+    lt(authAttempts.createdAt, new Date(Date.now() - PAYMENT_TRY_WINDOW_MS)),
+  ));
+}
 
 /**
  * Spends a portal pass (`signPortalPass`): true the first time its id is

@@ -12,6 +12,11 @@ updates:
       interval: weekly
       day: sunday
     open-pull-requests-limit: 5
+    # wouter carries NetLet's own patch (Frontend/Web/patches), which pnpm
+    # applies to one exact version: an update cannot carry it, and the first
+    # Dependabot run failed on it. A person moves it and the patch together.
+    ignore:
+      - dependency-name: wouter
     groups:
       minor-and-patch:
         update-types: [minor, patch]

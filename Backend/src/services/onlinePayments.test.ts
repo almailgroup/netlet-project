@@ -12,6 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  authAttempts,
   cartItems,
   carts,
   courierMembers,
@@ -183,6 +184,30 @@ describe("paying a cash order online on the test page", () => {
     await expect(payments.finishTestPayment(ids.shopper, started.paymentId, "paid")).rejects.toMatchObject({ reason: "orders.payMoved" });
     expect((await payments.paymentForShopper(ids.shopper, started.paymentId))?.status).toBe("failed");
     expect((await orderRow(placed.order.id)).paymentMethod).toBe("cod");
+  });
+
+  it("counts a payment backed out of, or refused at a figure that moved, against the account", async () => {
+    const { paymentTries } = await import("./rateLimit.js");
+    await db.delete(authAttempts);
+    const placed = await place([{ variantId: ids.lampVariant, quantity: 1 }, { variantId: ids.mugVariant, quantity: 1 }]);
+    const first = await payments.startTestPayment(ids.shopper, placed.order.reference, "knet", "18.000");
+    await payments.finishTestPayment(ids.shopper, first.paymentId, "cancelled");
+    expect((await paymentTries(ids.shopper, null)).failuresByAccount).toBe(1);
+    /* Pressing again on a payment already closed is no new failure. */
+    await payments.finishTestPayment(ids.shopper, first.paymentId, "cancelled");
+    expect((await paymentTries(ids.shopper, null)).failuresByAccount).toBe(1);
+
+    const second = await payments.startTestPayment(ids.shopper, placed.order.reference, "knet", "18.000");
+    const [mugLine] = await db.select().from(orderItems).where(eq(orderItems.variantId, ids.mugVariant));
+    await db.update(orderItems).set({ fulfilment: "cancelled" }).where(eq(orderItems.id, mugLine.id));
+    await expect(payments.finishTestPayment(ids.shopper, second.paymentId, "paid")).rejects.toMatchObject({ reason: "orders.payMoved" });
+    expect((await paymentTries(ids.shopper, null)).failuresByAccount).toBe(2);
+
+    /* A payment that goes through is no failure. */
+    const third = await payments.startTestPayment(ids.shopper, placed.order.reference, "knet", "14.000");
+    await payments.finishTestPayment(ids.shopper, third.paymentId, "paid");
+    expect((await paymentTries(ids.shopper, null)).failuresByAccount).toBe(2);
+    expect((await paymentTries(ids.stranger, null)).failuresByAccount).toBe(0);
   });
 
   it("is open while the driver is on the way and closed once it has arrived", async () => {

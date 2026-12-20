@@ -34,6 +34,7 @@ import {
 } from "../../../Shared/commerce/onlinePayment.js";
 import { isMissingTable } from "../core/describeError.js";
 import { getDb } from "./db.js";
+import { recordPaymentFailure } from "./rateLimit.js";
 import { stillOwedFor } from "./owed.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -226,6 +227,7 @@ export async function finishTestPayment(
   const db = await handle();
   /* A refusal is returned from the transaction, not thrown in it: the
      attempt is closed as failed, and that write has to be kept. */
+  let failed = false;
   const refused = await db.transaction(async (raw): Promise<PaymentRefused["reason"] | null> => {
     const tx = raw as unknown as Db;
     if (!(await paymentsTableReady(tx))) return "orders.payUnavailable";
@@ -243,6 +245,7 @@ export async function finishTestPayment(
 
     if (outcome === "cancelled") {
       await tx.update(orderPayments).set({ status: "failed" }).where(and(eq(orderPayments.id, payment.id), eq(orderPayments.status, "started")));
+      failed = true;
       return null;
     }
 
@@ -250,6 +253,7 @@ export async function finishTestPayment(
     const moved = compareMoney(found.owed, payment.amount) !== 0;
     if (!window.open || moved) {
       await tx.update(orderPayments).set({ status: "failed" }).where(and(eq(orderPayments.id, payment.id), eq(orderPayments.status, "started")));
+      failed = true;
       return window.open ? "orders.payMoved" : window.reason;
     }
 
@@ -269,6 +273,10 @@ export async function finishTestPayment(
     }
     throw error;
   });
+  /* A payment that failed or was backed out counts toward the hour's
+     ceiling (`MAX_PAYMENT_FAILURES_PER_HOUR`): a run of them is what testing
+     stolen cards looks like. Counted after the commit, never failing it. */
+  if (failed) await recordPaymentFailure(userId).catch(error => console.error("[payments] could not count a failed payment", error));
   if (refused) throw new PaymentRefused(refused);
   const view = await paymentForShopper(userId, paymentId);
   if (!view) throw new PaymentRefused("orders.payNotFound");

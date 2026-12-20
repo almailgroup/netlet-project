@@ -51,7 +51,8 @@ import { DESK_MOVES, DESK_VIEWS, MAX_DESK_MOVE } from "../../../Shared/commerce/
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 import { trackOrder, TrackingError } from "../services/tracking.js";
-import { checkVoucherAllowed, recordVoucherMiss } from "../services/rateLimit.js";
+import { checkVoucherAllowed, paymentTries, recordPaymentStart, recordVoucherMiss } from "../services/rateLimit.js";
+import { mayStartPayment } from "../../../Shared/commerce/paymentSettlement.js";
 import { applyOrderChange, buyAgain, changeOrderAddress, OrderChangeRefused, quoteOrderChange } from "../services/orderChanges.js";
 import { orderDetailForShopper } from "../services/orderDetail.js";
 import { externalPath } from "../../../Shared/portal.js";
@@ -257,7 +258,17 @@ export const ordersRouter = router({
       method: z.enum(ONLINE_METHODS),
       expectOwed: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/),
     }))
-    .mutation(({ ctx, input }) => paymentGuard(() => startTestPayment(ctx.user.id, input.reference, input.method, input.expectOwed))),
+    .mutation(async ({ ctx, input }) => {
+      /* A card form is how stolen cards are tested, so every press counts,
+         against the account and the address, and a run of failed payments
+         stops more for the hour (`Shared/commerce/paymentSettlement.ts`). */
+      const address = ctx.req.ip ?? null;
+      if (!mayStartPayment(await paymentTries(ctx.user.id, address))) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "payment.tooManyTries" });
+      }
+      await recordPaymentStart(ctx.user.id, address);
+      return paymentGuard(() => startTestPayment(ctx.user.id, input.reference, input.method, input.expectOwed));
+    }),
 
   /** One of the shopper's own payments, for the test page to draw. */
   paymentGet: protectedProcedure

@@ -4990,6 +4990,40 @@ the CI photographs the sheet with KNET chosen, an order with its QR and the
 board (`104`–`106`). VisionKit's reader has not been seen on a phone from this
 sandbox.
 
+**Paying online is limited and settled by one check before any gateway is
+connected, on the owner's word** ("Do all now", after the security
+recommendations for the payment gateway, which is to be Tahseel;
+`Shared/commerce/paymentSettlement.ts` the rule, pure). **A card form is how
+stolen cards are tested**, so every press on Pay counts in the ceilings'
+table (`paymentTries`, `recordPaymentStart` in `services/rateLimit.ts`, kinds
+`paymentStart` and `paymentFail`): an account may start
+`MAX_PAYMENT_STARTS_PER_HOUR` (10) an hour, an address
+`MAX_PAYMENT_STARTS_PER_ADDRESS` (30) across its accounts, and an account
+whose payments failed or were backed out `MAX_PAYMENT_FAILURES_PER_HOUR` (5)
+times may start none more that hour (`mayStartPayment`). `orders.paymentStart`
+asks before anything is started and counts the press whatever comes of it, so
+a refused one costs too; past a ceiling it answers `TOO_MANY_REQUESTS` with
+`payment.tooManyTries`, which suggests cash on delivery. A payment closed as
+failed — backed out of, or refused because the order moved — is counted after
+the commit (`finishTestPayment`), never failing it; pressing again on one
+already closed is no second failure. **A payment is settled by one check**
+(`settlementProblem`): the same gateway and reference it was started with,
+the same order, in KWD, for exactly the amount started, and paid — anything
+else named — which a real gateway's answer, read by NetLet's server with
+NetLet's own key, is handed to; the browser's word never marks an order paid.
+**A gateway's notice proves itself before it is read**
+(`core/paymentWebhook.ts`, `gatewaySignatureValid`): an HMAC-SHA256 of the
+raw body, hex or base64, in constant time, within `WEBHOOK_TOLERANCE_SECONDS`
+(300) where a timestamp is signed; a notice that passes is still only a reason
+to ask the gateway. **What waits for Tahseel's documents and test keys** —
+its own card page (PCI DSS SAQ A), the server's read of each payment, the
+notice address and its secret, refunds, and adding `tahseel` to
+`order_payments`' provider check (a migration, shown first) — is listed in
+`docs/SECURITY.md`. `paymentTries.test.ts` presses through the router (ten,
+then refused; thirty from one address across accounts; five failures; an hour
+gone), and `onlinePayments.test.ts` counts a backed-out and a moved payment;
+all four failed on the code before.
+
 **Buy again puts everything still for sale back in the bag at today's price**
 (`orders.buyAgain`): the bag stores no price, so nothing old is carried over; a
 product no longer on sale or sold out is named rather than dropped in silence.
@@ -18645,6 +18679,22 @@ screenshots, recordings and the recent apps while it is shown**
 (`SecureWhileShown`: `FLAG_SECURE` on the activity's window and a sheet's, and
 `ModalBottomSheetProperties(securePolicy = SecureOn)` on the card form).
 `AppSecurityTest` reads the manifest and both files and holds each rule.
+
+**Android's session cookie is kept sealed, on the owner's word** ("security
+patches … the foundation of the system must be very secure"; `net/CookieSeal.kt`,
+`KeptCookies` in `net/Transport.kt`). Each cookie is AES-256-GCM sealed under a
+key the Android Keystore makes and never lets out (`KeystoreCookieSeal`, alias
+`netlet.cookies`, a fresh nonce each time), written as `v1:` and base64, so the
+preferences file read straight off a rooted or seized phone signs nobody in —
+the iPhone's equal is the system's own cookie store. **A cookie kept before
+sealing is read once and written back sealed**, so an update signs nobody out;
+**one that will not open is dropped** (the key gone with a restore, a value
+tampered with), signing that phone out rather than trusting it. A phone whose
+Keystore cannot seal and open a probe keeps the cookies as before, which the
+app's private storage and its excluded backups still guard. Robolectric has no
+Keystore, so `CookieSealTest` stands a software key in: nothing readable in the
+file, a tampered value or another key refused, the old plain value rewritten
+sealed, a value that will not open dropped.
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

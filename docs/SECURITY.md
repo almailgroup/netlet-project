@@ -57,6 +57,9 @@ Each of these is described in full in `CLAUDE.md`, beside the code it is.
 - The iPhone and Android apps carry no launch switches in a release, keep
   secrets off the clipboard's preview and out of screenshots, and talk only
   to netlet.net over TLS.
+- The Android app keeps its session sealed with AES-256-GCM under a key held
+  in the phone's Android Keystore, so its storage alone signs nobody in. The
+  iPhone keeps it in the system's own cookie store.
 
 ## When something goes wrong
 
@@ -124,14 +127,37 @@ backup into a spare project to check it works.
 
 ## Before the payment gateway goes live
 
-- Card details are typed into the gateway's own fields, never NetLet's
-  pages, which keeps NetLet's card-security checklist to the shortest one
-  (PCI DSS SAQ A).
-- An order is marked paid only after NetLet's server asks the gateway, with
-  NetLet's own key, whether the money arrived: the amount, the currency and
-  the order. Never from what the shopper's browser says.
-- The gateway's notices are checked by their signature, and each is
-  recorded once, so a repeated one changes nothing.
-- Test and live keys are kept apart, and live keys only in Vercel.
+The gateway is to be Tahseel. What is already built, so the gateway plugs
+into rules that are tested:
+
+- **Paying is limited** (`Shared/commerce/paymentSettlement.ts`): an account
+  may start 10 payments an hour, an address 30 across its accounts, and an
+  account whose payments failed or were backed out 5 times may start no more
+  that hour. A card form is how stolen cards are tested, and this is what
+  stops it. Past a ceiling the press says "Too many payments have been
+  tried" and suggests cash on delivery.
+- **One check settles a payment** (`settlementProblem`): the same gateway and
+  payment reference it was started with, the same order, in Kuwaiti dinars,
+  for exactly the amount it was started at, and paid. Anything else is
+  refused by name and the order stays unpaid.
+- **A gateway's notice is checked by its signature first**
+  (`Backend/src/core/paymentWebhook.ts`): an HMAC-SHA256 of the body exactly
+  as it arrived, compared in constant time, within five minutes where a
+  timestamp is signed. Even a notice that passes is only a reason to ask the
+  gateway; it never marks an order paid by itself.
+- **One paid payment per order** is held by the database (migration 0086's
+  unique index), so two notices or two tabs cannot pay an order twice.
+
+What waits for Tahseel's developer documents and test keys:
+
+- Card details typed into Tahseel's own page or fields, never NetLet's, which
+  keeps NetLet's card-security checklist to the shortest one (PCI DSS SAQ A).
+- The server asking Tahseel, with NetLet's own key, about each payment, and
+  handing the answer to `settlementProblem`.
+- The notice address and its secret, and each notice recorded once.
+- Refunds through Tahseel, asked for by a person and shown on the trail.
+- Adding `tahseel` to the payments table's list of gateways: a migration,
+  shown to the owner before it is written.
+- Test and live keys kept apart, live keys only in Vercel.
 - A person who runs penetration tests checks the checkout and the portal
   before launch, and once a year after.

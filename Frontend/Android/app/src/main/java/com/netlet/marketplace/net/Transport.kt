@@ -130,12 +130,20 @@ private suspend fun Call.await(): HttpResponse = suspendCancellableCoroutine { c
     continuation.invokeOnCancellation { runCatching { cancel() } }
 }
 
-/** The server's cookies, kept between launches in the app's own preferences. */
 /** Whether this install holds a session cookie from an earlier launch — an update, not a new shopper. */
 fun keptSession(context: Context): Boolean = KeptCookies(context).any()
 
-private class KeptCookies(context: Context) : CookieJar {
+/**
+ * The server's cookies, kept between launches in the app's own preferences,
+ * each sealed under the Keystore's key (`CookieSeal`), so the file holds
+ * nothing that signs anybody in. A cookie kept before sealing is read once and
+ * written back sealed; one that will not open is dropped. On a phone whose
+ * Keystore cannot be used the cookies are kept as they were before sealing,
+ * which the app's private storage and its excluded backups still guard.
+ */
+internal class KeptCookies(context: Context, sealFor: () -> CookieSeal? = KeystoreCookieSeal::orNull) : CookieJar {
     private val store = context.getSharedPreferences("netlet.cookies", Context.MODE_PRIVATE)
+    private val seal by lazy(sealFor)
 
     @Synchronized
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
@@ -143,14 +151,32 @@ private class KeptCookies(context: Context) : CookieJar {
         for (cookie in cookies) {
             if (cookie.expiresAt < System.currentTimeMillis()) kept.remove(cookie.name) else kept[cookie.name] = cookie
         }
-        store.edit().putStringSet(url.host, kept.values.map { it.toString() }.toSet()).apply()
+        write(url.host, kept.values)
     }
 
     @Synchronized
     override fun loadForRequest(url: HttpUrl): List<Cookie> = load(url).filter { it.expiresAt >= System.currentTimeMillis() }
 
-    private fun load(url: HttpUrl): List<Cookie> =
-        store.getStringSet(url.host, emptySet()).orEmpty().mapNotNull { Cookie.parse(url, it) }
+    private fun load(url: HttpUrl): List<Cookie> {
+        var rewrite = false
+        val cookies = store.getStringSet(url.host, emptySet()).orEmpty().mapNotNull { value ->
+            val plain = if (CookieSeal.isSealed(value)) {
+                seal?.open(value)
+            } else {
+                // Kept before sealing: read it, and write it back sealed.
+                if (seal != null) rewrite = true
+                value
+            }
+            if (plain == null) rewrite = true
+            plain?.let { Cookie.parse(url, it) }
+        }
+        if (rewrite) write(url.host, cookies)
+        return cookies
+    }
+
+    private fun write(host: String, cookies: Collection<Cookie>) {
+        store.edit().putStringSet(host, cookies.map { cookie -> cookie.toString().let { seal?.seal(it) ?: it } }.toSet()).apply()
+    }
 
     fun any(): Boolean = store.all.values.any { (it as? Set<*>)?.isNotEmpty() == true }
 

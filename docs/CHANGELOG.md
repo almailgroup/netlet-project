@@ -2281,6 +2281,29 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 360 — Paying online limited, and settled by one check
+
+On the owner's word, after the security recommendations: "Do all now". The
+gateway is to be Tahseel; what does not depend on it is built now.
+
+- **Payment tries are limited.** An account may press Pay 10 times an hour,
+  an address 30 across its accounts, and an account whose payments failed or
+  were backed out 5 times may start no more that hour. Past a ceiling the
+  press says "Too many payments have been tried" and suggests cash on
+  delivery. This is what stops a card form being used to test stolen cards.
+- **One check settles a payment**: the same gateway, payment reference and
+  order it was started with, in Kuwaiti dinars, for exactly that amount, and
+  paid. The shopper's browser never marks an order paid.
+- **A gateway's notice is checked by its signature** before a word of it is
+  read, and even then is only a reason to ask the gateway.
+- `docs/SECURITY.md` lists what waits for Tahseel's documents and test keys.
+- **The Android app's session is kept sealed** under a key held in the
+  phone's Android Keystore, so the app's storage alone signs nobody in. A
+  session kept before the update is sealed on its next use, so nobody is
+  signed out.
+- Dependabot leaves `wouter` alone, since it carries NetLet's own patch; its
+  first run failed on it.
+
 ### 359 — Sessions that can be ended, two-step sign-in, a held payout account
 
 On the owner's word, after the security recommendations for the payment
