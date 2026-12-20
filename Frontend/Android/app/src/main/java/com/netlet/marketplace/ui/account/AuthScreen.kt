@@ -2,7 +2,9 @@ package com.netlet.marketplace.ui.account
 
 import android.annotation.SuppressLint
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.netlet.marketplace.BuildConfig
+import com.netlet.marketplace.core.CaptchaRules
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.model.User
@@ -451,13 +454,27 @@ private fun Captcha(siteKey: String, app: AppModel, onToken: (String?) -> Unit) 
         factory = { context ->
             WebView(context).apply {
                 settings.javaScriptEnabled = true
+                // Nothing on the phone and no new window: the box is Google's widget alone.
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.setSupportMultipleWindows(false)
+                settings.javaScriptCanOpenWindowsAutomatically = false
                 setBackgroundColor(0)
+                // Only the page itself and Google's own frames load (`CaptchaRules`), so
+                // nothing else ever runs beside the bridge below.
+                webViewClient = CaptchaClient(BuildConfig.API_BASE_URL)
                 addJavascriptInterface(object {
-                    @JavascriptInterface fun token(value: String) { post { onToken(value.ifEmpty { null }) } }
+                    @JavascriptInterface fun token(value: String) { post { onToken(CaptchaRules.token(value)) } }
                 }, "NetLet")
                 loadDataWithBaseURL(BuildConfig.API_BASE_URL, page, "text/html", "utf-8", null)
             }
         },
         modifier = Modifier.fillMaxWidth().height(84.dp),
     )
+}
+
+/** Refuses every load the captcha box was not made for (`CaptchaRules.allows`). */
+internal class CaptchaClient(private val origin: String) : WebViewClient() {
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+        !CaptchaRules.allows(request.url?.toString(), request.isForMainFrame, origin)
 }

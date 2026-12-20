@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -89,6 +91,7 @@ import com.netlet.marketplace.ui.components.CalmField
 import com.netlet.marketplace.ui.components.CalmRim
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LockGlyph
+import com.netlet.marketplace.ui.components.SecureWhileShown
 import com.netlet.marketplace.ui.components.TabPaths
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
@@ -134,7 +137,12 @@ internal enum class PaymentNetwork(val tag: String) {
 @Composable
 fun AddPaymentMethodSheet(onClose: () -> Unit) {
     val app = LocalApp.current
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Brand.ground) {
+    ModalBottomSheet(
+        onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Brand.ground,
+        // A card number being typed: not in a screenshot or the recent apps.
+        properties = ModalBottomSheetProperties(securePolicy = SecureFlagPolicy.SecureOn),
+    ) {
+        SecureWhileShown()
         Column(Modifier.fillMaxWidth().navigationBarsPadding().testTag("add-payment-method")) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(app.t("payments.addCard"), style = inter(18.sp, 800, Brand.navy), modifier = Modifier.weight(1f).semantics { heading() })

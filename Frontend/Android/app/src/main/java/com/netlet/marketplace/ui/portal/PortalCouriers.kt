@@ -1,7 +1,5 @@
 package com.netlet.marketplace.ui.portal
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -55,6 +53,7 @@ import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.core.Language
+import com.netlet.marketplace.core.copySecret
 import com.netlet.marketplace.core.Money
 import com.netlet.marketplace.model.AccountTyped
 import com.netlet.marketplace.model.CourierDetails
@@ -74,6 +73,7 @@ import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
+import com.netlet.marketplace.ui.components.SecureWhileShown
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.product.kuwaitToday
@@ -653,6 +653,8 @@ private fun NewDriverForm(courierId: Int, done: () -> Unit, made: () -> Unit) {
 
     val given = handOver
     if (given != null) {
+        // The password is on screen: not in a screenshot or the recent apps.
+        SecureWhileShown()
         val text = app.t("courier.handText", "url" to "https://$host", "email" to given.second, "password" to given.third)
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(2.dp, Brand.navy, RoundedCornerShape(18.dp)).padding(16.dp),
@@ -668,7 +670,7 @@ private fun NewDriverForm(courierId: Int, done: () -> Unit, made: () -> Unit) {
             Text(app.t("courier.handOnce"), style = inter(12.sp, 400, Brand.muted))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlineButton(app.t(if (copied) "courier.handCopied" else "courier.handCopy"), Modifier.weight(1f)) {
-                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(app.t("courier.handTitle", "name" to given.first), text))
+                    copySecret(context, app.t("courier.handTitle", "name" to given.first), text)
                     copied = true
                     app.toast(app.t("courier.handCopied"))
                 }

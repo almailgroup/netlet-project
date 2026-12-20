@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every connection is TLS, trusted only by the phone's own certificates:
+     never in the clear, never through a certificate a user or a profile
+     installed (SecurityConfigTest). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
