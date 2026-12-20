@@ -52,6 +52,14 @@ export async function sendEmail(email: Email): Promise<Sent> {
   }
 }
 
+/** An amount in an email, written as the page writes it. Western digits on
+    both pages, because the amounts everywhere else on NetLet are. */
+export function emailMoney(locale: "en" | "ar", amount: string): string {
+  const value = Number.parseFloat(amount);
+  if (!Number.isFinite(value)) return amount;
+  return new Intl.NumberFormat(locale === "ar" ? "ar-KW-u-nu-latn" : "en-KW", { style: "currency", currency: "KWD" }).format(value);
+}
+
 /** The site's own address, for the links in an email; empty when nothing says what it is. */
 export function siteOrigin(): string {
   const configured = ENV.siteUrl.trim().replace(/\/+$/, "");

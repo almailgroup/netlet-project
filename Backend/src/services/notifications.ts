@@ -61,7 +61,7 @@ import { defaultNotificationPreferences, type NotificationKind } from "../../../
 import { translate, type LocaleCode } from "../../../Shared/i18n/dictionary.js";
 import { fromFils, toFils } from "../../../Shared/money.js";
 import { clampPage, offsetFor } from "../../../Shared/pagination.js";
-import { emailConfigured, noticeEmail, sendEmail, siteOrigin } from "../core/email.js";
+import { emailConfigured, emailMoney, noticeEmail, sendEmail, siteOrigin, type Email } from "../core/email.js";
 import { domainOfShopHost, isPortalPath, portalDomain, portalUrl } from "../../../Shared/portal.js";
 import { describeError } from "../core/describeError.js";
 import { getDb } from "./db.js";
@@ -163,6 +163,7 @@ async function deliver(db: Db, deliveryId: number, now = new Date()): Promise<"s
 
   const [notice] = await db
     .select({
+      userId: notifications.userId,
       kind: notifications.kind,
       messageKey: notifications.messageKey,
       params: notifications.params,
@@ -176,12 +177,13 @@ async function deliver(db: Db, deliveryId: number, now = new Date()): Promise<"s
     .limit(1);
   /* Turned off since it was queued: what they asked for now wins. A kind the
      shop no longer has is not sent either. */
-  if (!notice || !(notice.allows ?? true) || !isNoticeKind(notice.kind)) {
+  if (!notice || !isNoticeKind(notice.kind) || !emailed(notice.kind, notice.allows ?? true)) {
     await db.update(notificationDeliveries).set({ status: "skipped" }).where(eq(notificationDeliveries.id, deliveryId));
     return "skipped";
   }
 
-  const email = renderEmail(claimed.address, notice.locale === "ar" ? "ar" : "en", notice);
+  const locale: LocaleCode = notice.locale === "ar" ? "ar" : "en";
+  const email = (await orderEmailFor(notice, claimed.address, locale)) ?? renderEmail(claimed.address, locale, notice);
   const sent = await sendEmail(email);
   if (sent.ok) {
     await db.update(notificationDeliveries).set({ status: "sent", sentAt: now, lastError: null }).where(eq(notificationDeliveries.id, deliveryId));
@@ -195,12 +197,26 @@ async function deliver(db: Db, deliveryId: number, now = new Date()): Promise<"s
   return failed ? "failed" : "pending";
 }
 
-/* An amount in an email, written as the page writes it. Western digits on
-   both pages, because the amounts everywhere else on NetLet are. */
-function emailMoney(locale: LocaleCode, amount: string): string {
-  const value = Number.parseFloat(amount);
-  if (!Number.isFinite(value)) return amount;
-  return new Intl.NumberFormat(locale === "ar" ? "ar-KW-u-nu-latn" : "en-KW", { style: "currency", currency: "KWD" }).format(value);
+/**
+ * An order's confirmation is the whole order — what was bought, the sum, how
+ * it is paid and where it goes (`orderConfirmation.ts`) — rather than the
+ * inbox's one sentence. Imported when it is needed, because that file reads
+ * the order through `orders.ts`, which tells people through this one. Any
+ * failure is the sentence instead: the shopper still hears the order exists.
+ */
+async function orderEmailFor(
+  notice: { userId: number; kind: string; params: Record<string, string | number> },
+  to: string,
+  locale: LocaleCode,
+): Promise<Email | null> {
+  if (notice.kind !== "order_placed" || typeof notice.params.reference !== "string") return null;
+  try {
+    const { orderConfirmationEmail } = await import("./orderConfirmation.js");
+    return await orderConfirmationEmail(notice.userId, notice.params.reference, to, locale);
+  } catch (error) {
+    console.error(`[notices] order ${notice.params.reference} email fell back to a sentence: ${describeError(error)}`);
+    return null;
+  }
 }
 
 /** The host of an origin like `https://netlet.net`, or nothing for one that is not. */

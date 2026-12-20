@@ -41,9 +41,17 @@ describe("the rules", () => {
   });
 
   it("emails nothing to somebody who said no, and never emails a new arrival", () => {
-    expect(emailed("order_placed", true)).toBe(true);
-    expect(emailed("order_placed", false)).toBe(false);
+    expect(emailed("order_on_the_way", true)).toBe(true);
+    expect(emailed("order_on_the_way", false)).toBe(false);
+    expect(emailed("support_answered", false)).toBe(false);
     expect(emailed("new_arrival", true)).toBe(false);
+  });
+
+  it("always emails an order's confirmation and a change to the password or the sign-in email", () => {
+    for (const kind of ["order_placed", "account_password_changed", "account_email_changed"] as const) {
+      expect(emailed(kind, true)).toBe(true);
+      expect(emailed(kind, false)).toBe(true);
+    }
   });
 
   it("backs off between email attempts", () => {

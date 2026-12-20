@@ -104,6 +104,13 @@ type NoticeRule = {
   preference: NotificationKind | null;
   /** Whether it goes out by email too, while email is configured. */
   email: boolean;
+  /**
+   * Emailed even to somebody who turned email off: an order's confirmation is
+   * its receipt, and a changed password or sign-in email is how somebody
+   * learns of a change they did not make — mail nobody should be able to
+   * switch off, any more than the inbox can be.
+   */
+  alwaysEmail?: true;
   /** The sentence, with `{placeholders}` from the notice's params. */
   key: MessageKey;
   /**
@@ -125,7 +132,7 @@ type NoticeRule = {
  * shopper opens is a different thing from mail they did not ask for.
  */
 export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
-  order_placed: { audience: "shopper", preference: null, email: true, key: "notice.orderPlaced" },
+  order_placed: { audience: "shopper", preference: null, email: true, alwaysEmail: true, key: "notice.orderPlaced" },
   order_on_the_way: { audience: "shopper", preference: "delivery_update", email: true, key: "notice.orderOnTheWay" },
   order_delivered: { audience: "shopper", preference: "delivery_update", email: true, key: "notice.orderDelivered" },
   /* A delivery the driver could not make (0096): said by its reason, in
@@ -198,8 +205,8 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
   /* A change to how the account is signed into (on the owner's word: "account
      and security" notifications stay on). Never silenced: it is how somebody
      learns that a password they did not change was changed. */
-  account_password_changed: { audience: "shopper", preference: null, email: true, key: "notice.accountPasswordChanged" },
-  account_email_changed: { audience: "shopper", preference: null, email: true, key: "notice.accountEmailChanged" },
+  account_password_changed: { audience: "shopper", preference: null, email: true, alwaysEmail: true, key: "notice.accountPasswordChanged" },
+  account_email_changed: { audience: "shopper", preference: null, email: true, alwaysEmail: true, key: "notice.accountEmailChanged" },
   /* An auto purchase (0095) that left something out, placed nothing this
      time, or is waiting for the shopper. Never silenced: each is an order the
      shopper set up and is counting on. A run that placed everything says so
@@ -260,7 +267,8 @@ export function silenced(
 
 /** Whether a notice of this kind goes out by email to somebody who allows email. */
 export function emailed(kind: NoticeKind, allowsEmail: boolean): boolean {
-  return allowsEmail && NOTICE_RULES[kind].email;
+  const rule = NOTICE_RULES[kind];
+  return rule.email && (allowsEmail || rule.alwaysEmail === true);
 }
 
 /* ------------------------------------------------------------- products --- */

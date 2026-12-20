@@ -38,7 +38,7 @@ let inventory: typeof import("./inventory.js");
 let ordersModule: typeof import("./orders.js");
 let email: typeof import("../core/email.js");
 const ids = { noura: 0, fahad: 0, owner: 0, acme: 0, lamp: 0, lampVariant: 0, chair: 0, chairVariant: 0 };
-const sent: { to: string[]; subject: string }[] = [];
+const sent: { to: string[]; subject: string; html: string; text: string }[] = [];
 let failNext = 0;
 
 const owner = (): Actor => ({ kind: "vendor", userId: ids.owner, vendorId: ids.acme, role: "owner" });
@@ -68,7 +68,7 @@ beforeAll(async () => {
       failNext -= 1;
       return new Response("provider down", { status: 503 });
     }
-    sent.push({ to: body.to, subject: body.subject });
+    sent.push({ to: body.to, subject: body.subject, html: body.html, text: body.text });
     return new Response("{}", { status: 200 });
   });
   notices = await import("./notifications.js");
@@ -237,6 +237,92 @@ describe("email", () => {
     await db.insert(customerPreferences).values({ userId: ids.fahad, locale: "ar" }).onConflictDoUpdate({ target: customerPreferences.userId, set: { locale: "ar" } });
     await notices.notify({ userId: ids.fahad, kind: "back_in_stock", params: { product: "Lamp", productAr: "مصباح" }, link: "/products/lamp", dedupe: "stock:ar" });
     expect(sent[0].subject).toBe("مصباح متوفر من جديد.");
+  });
+});
+
+describe("the order confirmation email", () => {
+  async function place(cartId: string, userId: number, extra: Record<string, unknown> = {}) {
+    const [cart] = await db.insert(carts).values({ id: cartId, userId }).returning();
+    await db.insert(cartItems).values({ cartId: cart.id, variantId: ids.chairVariant, quantity: 2 });
+    return ordersModule.placeOrder(cart.id, {
+      email: "noura@shop.test", userId, contactName: "Noura Al-Sabah", contactPhone: "+96550000000",
+      deliveryZoneId: "hawalli", addressLine: "Block 4, Street 2, House 7", addressNotes: "Ring twice", paymentMethod: "cod",
+      ...extra,
+    });
+  }
+
+  it("is the whole order: the number, the items, the sum, how it is paid and where it goes", async () => {
+    await db.update(users).set({ name: "Noura Al-Sabah" }).where(eq(users.id, ids.noura));
+    const placed = await place("cart-confirm", ids.noura);
+    const reference = placed.order.reference;
+    const mail = sent.find(row => row.to[0] === "noura@shop.test")!;
+    expect(mail.subject).toBe(`Your NetLet order ${reference} is confirmed`);
+    expect(mail.html).toContain("Thank you, \u2068Noura\u2069.");
+    expect(mail.html).toContain("Chair");
+    expect(mail.html).toContain("Qty 2");
+    expect(mail.html).toContain("Sold by \u2068Acme\u2069");
+    /* Amounts are the order's own, written as the page writes them (a no-break space after the currency). */
+    expect(mail.html).toContain("KWD\u00a090.000");
+    expect(mail.html).toContain(`Cash on delivery: pay KWD\u00a0${placed.order.grandTotal} at the door`);
+    expect(mail.html).toContain(`KWD\u00a0${placed.order.grandTotal}</td>`);
+    expect(mail.html).toContain("Block 4, Street 2, House 7");
+    expect(mail.html).toContain("Hawalli");
+    expect(mail.html).toContain("Ring twice");
+    expect(mail.html).toContain(`https://netlet.test/account/orders?order=${encodeURIComponent(reference)}`);
+    expect(mail.html).toContain("https://netlet.test/brand/netlet-logo.png");
+    expect(mail.html).toContain('dir="ltr"');
+    /* The plain version says the same. */
+    expect(mail.text).toContain(reference);
+    expect(mail.text).toContain("Chair");
+    expect(mail.text).toContain("View your order: https://netlet.test/account/orders");
+    /* Never the inbox's one sentence. */
+    expect(mail.html).not.toContain("You pay when it arrives");
+  });
+
+  it("goes even to somebody who turned email off, and other notices still do not", async () => {
+    await notices.setEmailPreference(ids.fahad, false);
+    const placed = await place("cart-confirm-off", ids.fahad, { email: "fahad@shop.test" });
+    const toFahad = sent.filter(row => row.to[0] === "fahad@shop.test");
+    expect(toFahad).toHaveLength(1);
+    expect(toFahad[0].subject).toContain(placed.order.reference);
+    sent.length = 0;
+    await notices.notify({ userId: ids.fahad, kind: "support_answered", link: "/account/help", dedupe: "support:off" });
+    expect(sent).toHaveLength(0);
+    await notices.setEmailPreference(ids.fahad, true);
+  });
+
+  it("is written in the shopper's language, right to left", async () => {
+    await db.insert(customerPreferences).values({ userId: ids.fahad, locale: "ar" }).onConflictDoUpdate({ target: customerPreferences.userId, set: { locale: "ar" } });
+    const placed = await place("cart-confirm-ar", ids.fahad, { email: "fahad@shop.test" });
+    const mail = sent.find(row => row.to[0] === "fahad@shop.test")!;
+    expect(mail.subject).toBe(`تم تأكيد طلبك ${placed.order.reference} من نت‑لت`);
+    expect(mail.html).toContain('<html lang="ar" dir="rtl">');
+    expect(mail.html).toContain("ما طلبته");
+    expect(mail.html).toContain("الدفع عند الاستلام");
+    expect(mail.html).toContain("حولي");
+    await db.update(customerPreferences).set({ locale: "en" }).where(eq(customerPreferences.userId, ids.fahad));
+  });
+
+  it("escapes what a seller typed, and never links a photo that is not https", async () => {
+    const [evil] = await db.insert(products).values({ vendorId: ids.acme, handle: "evil", title: "<script>alert(1)</script> Lamp", status: "published" }).returning();
+    const [evilVariant] = await db.insert(productVariants).values({ productId: evil.id, title: "<b>Big</b>", sku: "EVIL", price: "5.000", stock: 5 }).returning();
+    const [cart] = await db.insert(carts).values({ id: "cart-evil", userId: ids.noura }).returning();
+    await db.insert(cartItems).values({ cartId: cart.id, variantId: evilVariant.id, quantity: 1 });
+    await ordersModule.placeOrder(cart.id, {
+      email: "noura@shop.test", userId: ids.noura, contactName: "<img src=x onerror=alert(1)>", contactPhone: "+96550000000",
+      deliveryZoneId: "hawalli", addressLine: "Block 4", paymentMethod: "cod",
+    });
+    const mail = sent.find(row => row.to[0] === "noura@shop.test")!;
+    expect(mail.html).not.toContain("<script>");
+    expect(mail.html).not.toContain("<b>Big</b>");
+    expect(mail.html).not.toContain("<img src=x");
+    expect(mail.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt; Lamp");
+  });
+
+  it("falls back to the notice's sentence when the order cannot be read", async () => {
+    await notices.notify({ userId: ids.noura, kind: "order_placed", params: { reference: "NL-NOPE" }, link: "/account/orders?order=NL-NOPE", dedupe: "order:NL-NOPE:placed" });
+    const mail = sent.find(row => row.to[0] === "noura@shop.test")!;
+    expect(mail.subject).toBe("We received your order NL-NOPE. You pay when it arrives.");
   });
 });
 
