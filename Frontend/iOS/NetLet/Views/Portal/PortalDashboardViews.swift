@@ -581,7 +581,7 @@ struct DashboardActivity: View {
             .chartYAxis(.hidden)
             .frame(height: 56)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(title): \(l.t("dashboard.activityTotal", ["count": "\(total)"]))")
+            .accessibilityLabel(Text(verbatim: "\(title): \(l.t("dashboard.activityTotal", ["count": "\(total)"]))"))
         }
     }
 }

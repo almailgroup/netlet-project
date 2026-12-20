@@ -511,7 +511,7 @@ private struct DocumentRow: View {
                         .background(Capsule().fill(Brand.tint))
                     }
                     .disabled(model.uploading != nil)
-                    .accessibilityLabel("\(l.t(entry == nil ? "documents.upload" : "documents.replace")): \(l.t(DocumentWords.label(kind)))")
+                    .accessibilityLabel(Text(verbatim: "\(l.t(entry == nil ? "documents.upload" : "documents.replace")): \(l.t(DocumentWords.label(kind)))"))
                     if let latest = entry?.latest, latest.status != "accepted", model.editable {
                         Button(l.t("documents.remove")) {
                             // Asks first, on the owner's word.

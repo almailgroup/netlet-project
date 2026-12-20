@@ -411,7 +411,7 @@ struct LogoRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressFillStyle(cornerRadius: 12, strength: Haptics.actionStrength))
-            .accessibilityLabel("\(l.t("home.deliverTo")) \(place)")
+            .accessibilityLabel(Text(verbatim: "\(l.t("home.deliverTo")) \(place)"))
             .accessibilityHint(l.t("delivery.buttonTitle"))
             .layoutPriority(1)
             // Saved items — the hearts — counted, for everybody, on the

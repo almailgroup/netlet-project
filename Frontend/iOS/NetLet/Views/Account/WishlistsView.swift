@@ -224,7 +224,7 @@ private struct WishlistKindTile: View {
         .buttonStyle(SpringPressStyle(cornerRadius: 20))
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(counted)")
+        .accessibilityLabel(Text(verbatim: "\(name), \(counted)"))
         .accessibilityValue(l.t(open ? "ios.a11y.expanded" : "ios.a11y.collapsed"))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("wish-tile-\(kind)")
@@ -896,7 +896,7 @@ private struct WishlistDetailBody: View {
                 .liquidGlass(.clear)
         }
         .buttonStyle(.action)
-        .accessibilityLabel("\(label): \(name)")
+        .accessibilityLabel(Text(verbatim: "\(label): \(name)"))
     }
 
     private func itemRow(_ item: WishlistDetail.Item, editable: Bool) -> some View {

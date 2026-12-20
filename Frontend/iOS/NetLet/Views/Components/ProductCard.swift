@@ -204,7 +204,7 @@ struct QuantityStepper: View {
                         if now { draft = "" } else { commit() }
                     }
                     .accessibilityLabel(l.t("cart.quantityOf", ["name": name]))
-                    .accessibilityValue("\(quantity)")
+                    .accessibilityValue(Text(verbatim: "\(quantity)"))
             } else {
                 Group {
                     if busy { ProgressView().tint(Brand.navy) } else { Text("\(quantity)").font(.inter(16, .bold)).monospacedDigit().rollsAs(Double(quantity)) }
@@ -950,7 +950,7 @@ struct PhotoCartControl: View {
                     }
                 }
                 .accessibilityLabel(l.t("cart.quantityOf", ["name": product.title]))
-                .accessibilityValue("\(count)")
+                .accessibilityValue(Text(verbatim: "\(count)"))
             Button {
                 if count >= ceiling {
                     settleLater()

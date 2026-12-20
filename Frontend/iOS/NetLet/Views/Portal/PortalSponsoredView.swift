@@ -428,7 +428,7 @@ private struct SponsorStepsBar: View {
         }
         .padding(.top, 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(l.t("sponsor.stepsLabel")): \(l.t(stepKey(step)))")
+        .accessibilityLabel(Text(verbatim: "\(l.t("sponsor.stepsLabel")): \(l.t(stepKey(step)))"))
     }
 
     private func stepKey(_ step: String) -> String {

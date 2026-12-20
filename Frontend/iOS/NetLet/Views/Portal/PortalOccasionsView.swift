@@ -144,22 +144,22 @@ struct PortalOccasionsView: View {
                     if let row = entry.row {
                         NavigationLink(value: Route.portal("/admin/occasions/\(row.id)")) { Text(l.t("occasions.edit")) }
                             .buttonStyle(PortalSmallButtonStyle())
-                            .accessibilityLabel("\(l.t("occasions.edit")): \(name)")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("occasions.edit")): \(name)"))
                     } else {
                         NavigationLink(value: Route.portal("/admin/occasions/new?from=\(entry.slug)")) { Text(l.t("occasions.customise")) }
                             .buttonStyle(PortalSmallButtonStyle())
-                            .accessibilityLabel("\(l.t("occasions.customise")): \(name)")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("occasions.customise")): \(name)"))
                     }
                     if status == "hidden", let row = entry.row {
                         Button { Task { await showAgain(row.id) } } label: { Text(l.t("occasions.showAgain")) }
                             .buttonStyle(PortalSmallButtonStyle())
                             .disabled(busy)
-                            .accessibilityLabel("\(l.t("occasions.showAgain")): \(name)")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("occasions.showAgain")): \(name)"))
                     } else {
                         Button { hiding = entry.slug } label: { Label(l.t("occasions.hide"), systemImage: "eye.slash") }
                             .buttonStyle(PortalSmallButtonStyle(kind: .danger))
                             .disabled(busy)
-                            .accessibilityLabel("\(l.t("occasions.hide")): \(name)")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("occasions.hide")): \(name)"))
                     }
                 }
             }

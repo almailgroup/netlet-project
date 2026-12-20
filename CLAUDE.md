@@ -15308,6 +15308,23 @@ right on the Arabic page, Close at the left and each row unmirrored under
 Arabic words. `SheetDirectionUITests` opens Track in both languages and checks
 which side Close is on. A new `.sheet` or `.fullScreenCover` wears it.
 
+**An accessibility name is handed over as it stands** (`Text(verbatim:)`).
+Written as a string literal, `.accessibilityLabel("\(a): \(b)")` is a
+`LocalizedStringKey` to SwiftUI: it is looked up as a translation and each
+piece put into it is formatted for the page's locale, which on the Arabic page
+wraps every piece in direction isolates (U+2068 … U+2069, Foundation's rule
+for a localized format) and writes a number in Arabic-Indic digits. VoiceOver
+hears none of the marks; a UI test matching the name does. The Sign out of
+"Where you're signed in" read "تسجيل الخروج: Chrome on Windows" with the
+isolates in front, so `label BEGINSWITH "تسجيل الخروج:"` found nothing and the
+Arabic half of `SignedInDevicesUITests` failed (iOS run 50642153459) while the
+English half passed — seen in the run's screen recording, the card drawn whole
+and the button there. Thirty names and values were written that way; each is
+`Text(verbatim:)` now, and `swiftVerbatimLabels.test.ts` fails on one written
+as a literal with something put into it (it found all thirty). On failure the
+test now prints each matching button's name with its invisible marks spelt
+out.
+
 **A quality pass over the CI's pictures in both languages found six more,
 each now fixed**:
 

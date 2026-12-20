@@ -441,14 +441,14 @@ private struct DocumentReviewSection: View {
                     HStack(spacing: 8) {
                         Button { Task { await decide(latest, "accept") } } label: { Label(l.t("documents.accept"), systemImage: "checkmark") }
                             .buttonStyle(PortalSmallButtonStyle(kind: .primary))
-                            .accessibilityLabel("\(l.t("documents.accept")): \(l.t(DocumentWords.label(kind)))")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("documents.accept")): \(l.t(DocumentWords.label(kind)))"))
                         Button {
                             rejecting = latest.id
                             note = ""
                             noteUnsaid = false
                         } label: { Label(l.t("documents.reject"), systemImage: "xmark") }
                             .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                            .accessibilityLabel("\(l.t("documents.reject")): \(l.t(DocumentWords.label(kind)))")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("documents.reject")): \(l.t(DocumentWords.label(kind)))"))
                     }
                     .disabled(busy)
                 }

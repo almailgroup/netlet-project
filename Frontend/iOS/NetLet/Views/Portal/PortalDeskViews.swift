@@ -844,7 +844,7 @@ struct PortalTeamView: View {
                         Image(systemName: "trash").font(.system(size: 15)).foregroundStyle(Brand.danger).frame(width: 44, height: 44)
                     }
                     .buttonStyle(.tap)
-                    .accessibilityLabel("\(l.t("admin.remove")): \(member.shownName)")
+                    .accessibilityLabel(Text(verbatim: "\(l.t("admin.remove")): \(member.shownName)"))
                 }
             }
         }

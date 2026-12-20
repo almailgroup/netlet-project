@@ -409,7 +409,7 @@ private struct RateDelivery: View {
                                         .frame(width: 44, height: 40)
                                 }
                                 .buttonStyle(.tap)
-                                .accessibilityLabel("\(l.t(DeliveryRatingParts.label(part))): \(star == 1 ? l.t("review.starsOne") : l.t("review.stars", ["count": "\(star)"]))")
+                                .accessibilityLabel(Text(verbatim: "\(l.t(DeliveryRatingParts.label(part))): \(star == 1 ? l.t("review.starsOne") : l.t("review.stars", ["count": "\(star)"]))"))
                                 .accessibilityAddTraits(chosen == star ? .isSelected : [])
                             }
                         }

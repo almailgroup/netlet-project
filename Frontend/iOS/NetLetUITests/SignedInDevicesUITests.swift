@@ -38,7 +38,7 @@ final class SignedInDevicesUITests: XCTestCase {
             app.swipeUp(velocity: .slow)
             swipes += 1
         }
-        XCTAssertTrue(row.exists, "Chrome on Windows has no Sign out.", file: file, line: line)
+        XCTAssertTrue(row.exists, "Chrome on Windows has no Sign out. Its buttons read: \(named(app, "Chrome on Windows"))", file: file, line: line)
         row.tap()
 
         let asked = app.alerts[question]
@@ -54,5 +54,14 @@ final class SignedInDevicesUITests: XCTestCase {
         asked.buttons[signOut].tap()
         XCTAssertTrue(app.staticTexts[ended].waitForExistence(timeout: 8), "Signing the device out did not say so.", file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, file: file, line: line)
+    }
+
+    /// Each button naming `device`, its invisible marks spelled out: an Arabic name built as a
+    /// localized literal was wrapped in direction isolates, which a prefix match cannot see.
+    private func named(_ app: XCUIApplication, _ device: String) -> String {
+        let found = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", device)).allElementsBoundByIndex
+        return found.map { button in
+            button.label.unicodeScalars.map { $0.properties.generalCategory == .format ? "<U+\(String($0.value, radix: 16, uppercase: true))>" : String($0) }.joined()
+        }.joined(separator: " | ")
     }
 }

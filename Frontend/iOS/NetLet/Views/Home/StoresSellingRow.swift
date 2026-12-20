@@ -66,7 +66,7 @@ struct StoresSellingRow: View {
         }
         .buttonStyle(SpringPressStyle(cornerRadius: Self.side / 2))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(store.name), \(count)")
+        .accessibilityLabel(Text(verbatim: "\(store.name), \(count)"))
         .accessibilityAddTraits(.isButton)
     }
 }

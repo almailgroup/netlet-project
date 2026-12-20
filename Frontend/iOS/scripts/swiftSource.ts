@@ -18,7 +18,7 @@ export function swiftSources(dir: string): { file: string; text: string }[] {
 }
 
 /** The index just past the string that opens at `at`, interpolations and the strings inside them included. */
-function pastString(text: string, at: number): number {
+export function pastString(text: string, at: number): number {
   const triple = text.startsWith('"""', at);
   let i = at + (triple ? 3 : 1);
   while (i < text.length) {

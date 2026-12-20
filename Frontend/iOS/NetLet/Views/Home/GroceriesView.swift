@@ -199,7 +199,7 @@ private struct AisleRow: View {
             }
         }
         .buttonStyle(.tap)
-        .accessibilityLabel("\(title), \(l.productCount(count))")
+        .accessibilityLabel(Text(verbatim: "\(title), \(l.productCount(count))"))
         .accessibilityAddTraits(picked ? .isSelected : [])
     }
 }

@@ -444,7 +444,7 @@ private struct GiftRow: View {
                         } label: {
                             MenuField(text: product.variants.first(where: { $0.id == chosen }).map(GiftRow.label), placeholder: l.t("product.chooseOption"))
                         }
-                        .accessibilityLabel("\(l.t("product.chooseOption")): \(product.title)")
+                        .accessibilityLabel(Text(verbatim: "\(l.t("product.chooseOption")): \(product.title)"))
                     }
                     Button {
                         Task { await claim(variant) }

@@ -158,7 +158,7 @@ struct AddressBookView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.tap)
-                .accessibilityLabel("\(l.t("address.makeDefault")) — \(row.label)")
+                .accessibilityLabel(Text(verbatim: "\(l.t("address.makeDefault")) — \(row.label)"))
                 .padding(.top, 4)
             }
         }

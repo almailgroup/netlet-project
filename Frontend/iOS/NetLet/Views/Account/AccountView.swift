@@ -1080,7 +1080,7 @@ private struct ProfileForm: View {
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel("\(l.t("profile.nameTitle")), \(fullName ?? l.t("profile.notAdded"))")
+                    .accessibilityLabel(Text(verbatim: "\(l.t("profile.nameTitle")), \(fullName ?? l.t("profile.notAdded"))"))
                     if editing != .name {
                         ProfilePhotoSave(chosen: $chosenPhoto)
                     }

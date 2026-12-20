@@ -144,7 +144,7 @@ struct CatalogueEditorSection: View {
         }
         .buttonStyle(.tap)
         .disabled(busy)
-        .accessibilityLabel("\(l.t("catalogue.fileLabel")): \(l.t("storeDocs.chooseFile"))")
+        .accessibilityLabel(Text(verbatim: "\(l.t("catalogue.fileLabel")): \(l.t("storeDocs.chooseFile"))"))
         if let chosen {
             Text("\(OrderWording.isolated(chosen.name)) · \(DocumentWords.size(chosen.data.count, l))")
                 .font(.inter(13, .semibold))

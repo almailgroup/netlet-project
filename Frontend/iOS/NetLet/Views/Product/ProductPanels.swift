@@ -837,7 +837,7 @@ struct ReviewsSection: View {
                                 .frame(minHeight: 36)
                                 .liquidGlass(.clear)
                             }
-                            .accessibilityLabel("\(l.t("review.sortLabel")): \(l.t(Self.sortKey(sort)))")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("review.sortLabel")): \(l.t(Self.sortKey(sort)))"))
                         }
                         ForEach(page.items) { review in reviewCard(review) }
                         if page.items.count < page.total {

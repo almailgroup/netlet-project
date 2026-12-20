@@ -133,7 +133,7 @@ struct SignedInDevicesCard: View {
             .frame(minHeight: 44)
             .buttonStyle(.tap)
             .disabled(working)
-            .accessibilityLabel("\(l.t(session.current ? "sessions.signOutHere" : "sessions.signOut")): \(deviceName(session))")
+            .accessibilityLabel(Text(verbatim: "\(l.t(session.current ? "sessions.signOutHere" : "sessions.signOut")): \(deviceName(session))"))
         }
         .padding(.vertical, 10)
         .accessibilityElement(children: .contain)

@@ -266,7 +266,7 @@ struct StoreDocumentsCard: View {
             .background(Capsule().fill(Brand.tint))
         }
         .disabled(busy)
-        .accessibilityLabel("\(l.t("storeDocs.file")): \(l.t("storeDocs.chooseFile"))")
+        .accessibilityLabel(Text(verbatim: "\(l.t("storeDocs.file")): \(l.t("storeDocs.chooseFile"))"))
         if let chosen {
             Text("\(OrderWording.isolated(chosen.name)) · \(DocumentWords.size(chosen.data.count, l))")
                 .font(.inter(13, .semibold))

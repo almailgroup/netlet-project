@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 365 — The iPhone's button names are plain text in Arabic too
+
+Found by the iPhone's test of "Where you're signed in", which failed on the
+Arabic page only.
+
+- **Thirty button names and values on the iPhone are now plain text.** They
+  were written so that SwiftUI treated them as translations, which on the
+  Arabic page added invisible direction marks round each part and wrote
+  numbers in Arabic digits. VoiceOver read them the same; a test looking for
+  "تسجيل الخروج:" at the start of the Sign out button could not find it.
+- A check now refuses a name written that way anywhere in the app, and the
+  test says what each button's name holds if it ever fails again.
+
 ### 364 — Android's photo sheets stay open while the editor moves
 
 Found while checking the Android app: in the product editor, opening "Add

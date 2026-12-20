@@ -209,7 +209,7 @@ struct CopilotSheet: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.navyFill))
-                    .accessibilityLabel("\(l.t("copilot.you")): \(turn.text)")
+                    .accessibilityLabel(Text(verbatim: "\(l.t("copilot.you")): \(turn.text)"))
             }
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {

@@ -514,7 +514,7 @@ private struct ProductsPayingExtra: View {
                                     .frame(width: 44, height: 44)
                                     .background(Circle().fill(Brand.tint))
                             }
-                            .accessibilityLabel("\(l.t("affiliate.copyProductLink")): \(title)")
+                            .accessibilityLabel(Text(verbatim: "\(l.t("affiliate.copyProductLink")): \(title)"))
                         }
                         if row.id != result.rows.last?.id { Divider() }
                     }

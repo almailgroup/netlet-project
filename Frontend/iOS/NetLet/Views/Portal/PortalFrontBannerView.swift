@@ -137,7 +137,7 @@ struct PortalFrontBannerView: View {
                 }
                 .buttonStyle(PortalSmallButtonStyle())
                 .disabled(at == 0)
-                .accessibilityLabel("\(l.t("homeBanner.moveUp")): \(item)")
+                .accessibilityLabel(Text(verbatim: "\(l.t("homeBanner.moveUp")): \(item)"))
                 Button {
                     move(at, by: 1)
                 } label: {
@@ -145,14 +145,14 @@ struct PortalFrontBannerView: View {
                 }
                 .buttonStyle(PortalSmallButtonStyle())
                 .disabled(at == count - 1)
-                .accessibilityLabel("\(l.t("homeBanner.moveDown")): \(item)")
+                .accessibilityLabel(Text(verbatim: "\(l.t("homeBanner.moveDown")): \(item)"))
                 Button {
                     Task { await remove(row) }
                 } label: {
                     Label(l.t("homeBanner.remove"), systemImage: "trash")
                 }
                 .buttonStyle(PortalSmallButtonStyle(kind: .danger))
-                .accessibilityLabel("\(l.t("homeBanner.remove")): \(item)")
+                .accessibilityLabel(Text(verbatim: "\(l.t("homeBanner.remove")): \(item)"))
             }
             LabeledField(label: l.t("homeBanner.link"), text: binding(row.id, \.link), placeholder: rules.defaultLink,
                          hint: l.t("homeBanner.linkHint"), problem: tried ? linkProblem(row).map { l.t($0) } : nil,
