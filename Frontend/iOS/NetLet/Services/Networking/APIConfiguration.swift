@@ -3,9 +3,12 @@ import Foundation
 /// Where the NetLet server is.
 ///
 /// The address is a build setting (`NETLET_API_BASE_URL` in
-/// `Frontend/iOS/Config/Shared.xcconfig`, written into Info.plist), and a
-/// launch argument overrides it for development — `-NetLetAPIBaseURL
-/// http://localhost:3000` points a simulator at a server on the same Mac.
+/// `Frontend/iOS/Config/Shared.xcconfig`, written into Info.plist), and in a
+/// Debug build a launch argument overrides it for development —
+/// `-NetLetAPIBaseURL http://localhost:3000` points a simulator at a server on
+/// the same Mac. A release reads only the build setting and only an https one,
+/// so nothing on a phone can send its session cookie anywhere else, or in the
+/// clear.
 struct APIConfiguration: Sendable {
     static let fallback = URL(string: "https://netlet.net")!
 
@@ -15,18 +18,35 @@ struct APIConfiguration: Sendable {
         self.baseURL = baseURL
     }
 
-    static func current(bundle: Bundle = .main, defaults: UserDefaults = .standard) -> APIConfiguration {
+    #if DEBUG
+    static let allowsPlainHTTP = true
+    #else
+    static let allowsPlainHTTP = false
+    #endif
+
+    static func current(bundle: Bundle = .main) -> APIConfiguration {
         let candidates = [
-            defaults.string(forKey: "NetLetAPIBaseURL"),
+            LaunchSwitches.string("NetLetAPIBaseURL"),
             bundle.object(forInfoDictionaryKey: "NetLetAPIBaseURL") as? String,
         ]
         for candidate in candidates {
-            if let text = candidate?.trimmingCharacters(in: .whitespaces), !text.isEmpty,
-               let url = URL(string: text), url.scheme == "https" || url.scheme == "http", url.host != nil {
+            if let url = usable(candidate, plainHTTP: allowsPlainHTTP) {
                 return APIConfiguration(baseURL: url)
             }
         }
         return APIConfiguration(baseURL: fallback)
+    }
+
+    /// A server's address as written, or nil: https with a host, or http too
+    /// where `plainHTTP` allows it (a Debug build, for a laptop's server).
+    static func usable(_ text: String?, plainHTTP: Bool) -> URL? {
+        guard let text = text?.trimmingCharacters(in: .whitespaces), !text.isEmpty,
+              let url = URL(string: text), let host = url.host, !host.isEmpty else { return nil }
+        switch url.scheme?.lowercased() {
+        case "https": return url
+        case "http": return plainHTTP ? url : nil
+        default: return nil
+        }
     }
 
     /// A path on the server: `/api/trpc/auth.me`, `/api/media`.

@@ -6674,6 +6674,36 @@ after `EMAIL_ATTEMPTS`. The same run writes the bag reminders, through
 `cartRecovery.ts`'s own window. The email names the site by `SITE_URL` (or
 Vercel's production address) and links only to paths on it (`isSiteLink`).
 
+**An order placed is confirmed by an email of its own, on the owner's word**
+("there should be an email sent to the user once they order something from
+NetLet"; `Backend/src/core/orderEmail.ts` the page, pure;
+`Backend/src/services/orderConfirmation.ts` what goes in it). The
+`order_placed` notice was mailed as one sentence; it is now the receipt: the
+order's number, when it was placed and how it is paid, each item with its
+option, how many, its store and what it came to, the till's rows in
+`settle`'s order (`receiptRows`, the PDF receipt's own), what the driver
+collects at the door (`receiptPayment`), where it goes, View your order and
+how to reach a person — in the account's language, right to left in Arabic,
+in tables with inline styles as mail readers need, with a plain-text copy.
+Every typed word is escaped and isolated (`own`, `latin`), and a picture or a
+link is only https (`safeUrl`). **It goes whether or not the shopper's email
+switch is on** (`alwaysEmail` on the rule, read by `emailed()`): an order's
+confirmation, and a changed password or sign-in email, are mails a shop sends
+whatever its marketing switch says, and Preferences says so
+(`notices.emailNote`). It is built at sending time from the order as it
+stands (`getOrderForUser`), so the daily cron's retry is the same mail, and one
+that cannot be built — the order gone — falls back to the notice's sentence.
+`notifications.ts` loads it by a dynamic import, since `orders.ts` imports
+`notifications.ts`. Every order the server places writes the notice, auto
+purchase's and Subscribe & Save's runs included. **It needs `RESEND_API_KEY`
+and `NOTIFY_EMAIL_FROM` in Vercel**, the From address on a domain verified in
+Resend; unset, nothing is mailed and the inbox holds the notice. Its words are
+`email.order.*`, in the first download because the server spells them (about
+4 KB; the main chunk is 633 KB, 193 KB gzipped).
+`notifications.test.ts` reads the whole mail in both languages, sends it to a
+shopper who turned email off, escapes markup typed into an address, and falls
+back for an order that is not there.
+
 The inbox is `/account/notifications`: a page is marked read when it is
 opened, but the "New" tag stays for that visit, so the shopper still sees what
 was new. The header's dot, the account menu and the phone's Profile badge
@@ -15210,6 +15240,32 @@ own name. A long example is drawn a little smaller rather than cut
 (`minimumScaleFactor`): beside the microphone and the camera, "Search for home
 & kitchen" read "home & kitch…" in the owner's own screenshot.
 
+**The App Store build answers no launch switch, on the owner's word** ("I
+want security patches for the app, both iOS and Android";
+`Utilities/LaunchSwitches.swift`). `-NetLetDemo`, `-NetLetDemoAs`,
+`-NetLetDemoOffline`, `-NetLetOpen`, `-NetLetAPIBaseURL`,
+`-NetLetLockAnswers`, `-NetLetAppearance`, `-NetLetAppLock`, `-NetLetUITest`
+and `-NetLetSettleSeconds` are read there and nowhere else, and its `#else`
+branch answers nil and false: three of them (the demo, the server's address
+and the stand-in Face ID lock that always opens) were honoured in a release,
+where only the screenshots and the tests need them. **A release talks only to
+its build setting's server, and only over https** (`APIConfiguration.usable`,
+`allowsPlainHTTP` false outside Debug). **The captcha box is Google's widget
+and nothing else** (`CaptchaView`'s navigation and window delegates,
+`CaptchaRules`): the page itself in the top frame, https frames on Google's
+hosts, no new window, and a token taken only from the page's own script in a
+token's shape — it took a message from any frame, and a link in the widget
+could load another page into the box beside the bridge. The navigation
+decision is the async form, and `AppSecurityTests` asks the coordinator for
+the selectors WebKit calls, since a delegate method it does not find is
+skipped without a word. **Only `Clipboard` writes the pasteboard**, and a
+driver's handed-over password goes as a secret (`localOnly`, gone after two
+minutes) where it reached every Apple device on the account through Universal
+Clipboard. **A card number being typed and a driver's password being handed
+over are covered in the app switcher** (`hiddenInAppSwitcher()`, the page's
+ground while the scene is not active). `swiftAppSecurity.test.ts` holds every
+one of these from the Swift on every push.
+
 **It runs against recordings as well as a server.** `-NetLetDemo YES` answers
 every call from `NetLet/Resources/Demo/demo.<procedure>.json`, captured off a
 real server with the development seed, and `FixtureDecodingTests` decodes each
@@ -18474,6 +18530,27 @@ drops in** with a little spring and leaves keeping its words and its Undo. All
 of it is a cut with the phone's animations off (Compose scales its durations by
 the animator scale). `MotionTest` holds the rules. Not yet seen on a phone from
 this sandbox.
+
+**Nothing of NetLet's leaves an Android phone in a backup or a move to a new
+one, on the owner's word** (`res/xml/data_extraction_rules.xml`): `allowBackup`
+was false, but from Android 12 a phone-to-phone transfer reads
+`dataExtractionRules` instead, and with none it copied the session cookie,
+the admin device's secret and the rest of the app's preferences; every domain
+is excluded from both now. **Every connection is TLS on the phone's own
+certificates** (`network_security_config.xml`: no clear text, no user- or
+profile-installed authority, no debug override), **MainActivity keeps a task
+of its own** (`taskAffinity=""`, so another app cannot slip an activity into
+NetLet's task), and **the captcha web view is Google's widget alone**
+(`CaptchaClient` refusing every load `CaptchaRules` does not allow — the
+iPhone's rule, on the same cases — no file or content access, no new window,
+and only a token's shape handed to the app). **A driver's handed-over password
+goes on the clipboard marked sensitive** (`copySecret`,
+`ClipDescription.EXTRA_IS_SENSITIVE`), so the paste preview shows dots and a
+keyboard keeps no copy, and **a screen holding a secret is kept out of
+screenshots, recordings and the recent apps while it is shown**
+(`SecureWhileShown`: `FLAG_SECURE` on the activity's window and a sheet's, and
+`ModalBottomSheetProperties(securePolicy = SecureOn)` on the card form).
+`AppSecurityTest` reads the manifest and both files and holds each rule.
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

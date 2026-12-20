@@ -2281,6 +2281,38 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 358 — The order email, and security patches for the apps
+
+On the owner's word: "I want security patches for the app, both IOS and
+Android. And there should be an email sent to the user once they order
+something from Netlet."
+
+- **An order placed is confirmed by email.** The mail is the receipt: the
+  order's number, when it was placed and how it is paid, each item with its
+  option, quantity, store and price, the totals in the till's order, what the
+  driver collects, where it goes, View your order and how to reach a person.
+  It is in the account's language (right to left in Arabic), every typed word
+  escaped, and it goes even to a shopper who turned email off, as does a
+  changed password or sign-in email; Preferences says so. It needs
+  `RESEND_API_KEY` and `NOTIFY_EMAIL_FROM` in Vercel.
+- **iPhone:** the App Store build answers no test-only launch switch — the
+  recorded demo, another server's address and a stand-in Face ID lock that
+  always opened were honoured in a release — and talks only to its https
+  server. The captcha box loads only Google's widget, opens no window and
+  takes a token only from its own page. A driver's handed-over password is
+  copied to this phone alone and leaves the pasteboard after two minutes. The
+  card form and the password handover are blank in the app switcher.
+- **Android:** a move to a new phone copies nothing (it copied the session
+  cookie and the admin device's secret), every connection is TLS on the
+  phone's own certificates, NetLet keeps a task of its own, the captcha box
+  loads only Google's widget, the driver's password is copied as sensitive,
+  and the card form and the handover are kept out of screenshots and the
+  recent apps.
+- Tests: `notifications.test.ts` reads the whole mail in both languages and
+  escapes typed markup; `swiftAppSecurity.test.ts` and `AppSecurityTests`
+  hold the iPhone's rules; `AppSecurityTest` holds Android's; each fails on
+  the old code.
+
 ### 357 — Security patches
 
 On the owner's word: "I want you to do security patches."

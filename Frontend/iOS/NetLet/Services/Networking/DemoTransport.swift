@@ -31,7 +31,7 @@ struct DemoTransport: HTTPTransport {
         // `-NetLetDemoOffline auth.me` (procedures, comma-separated) fails
         // them as a phone with no connection would — for the UI tests of
         // what the app says when a read could not be made.
-        if let offline = UserDefaults.standard.string(forKey: "NetLetDemoOffline"),
+        if let offline = LaunchSwitches.string("NetLetDemoOffline"),
            offline.split(separator: ",").contains(where: { $0.trimmingCharacters(in: .whitespaces) == procedure }) {
             throw URLError(.notConnectedToInternet)
         }

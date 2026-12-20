@@ -4,7 +4,7 @@ import SwiftUI
 /// switched on by `-NetLetUITest YES` in a Debug build and never in a release.
 enum UITestHooks {
     #if DEBUG
-    static let on = UserDefaults.standard.bool(forKey: "NetLetUITest")
+    static let on = LaunchSwitches.bool("NetLetUITest")
 
     /// How long a card's stepper waits before it folds under a UI test
     /// (`PhotoCartControl.settleSeconds`): 8 seconds, or what a test asks for
@@ -14,7 +14,7 @@ enum UITestHooks {
     /// to find the button, two to synthesize the press, four to read the
     /// screen), and the stepper folding on its clock read as the bug.
     static let settleSeconds: Double = {
-        let asked = UserDefaults.standard.double(forKey: "NetLetSettleSeconds")
+        let asked = LaunchSwitches.double("NetLetSettleSeconds")
         return asked > 0 ? asked : 8
     }()
     #else

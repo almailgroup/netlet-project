@@ -637,7 +637,7 @@ private struct SponsorActSheet: View {
             Spacer(minLength: 6)
             if copy {
                 Button {
-                    UIPasteboard.general.string = value
+                    Clipboard.copy(value)
                     app.toast(l.t("sponsor.copied"))
                 } label: {
                     Image(systemName: "doc.on.doc").frame(width: 36, height: 36)

@@ -474,12 +474,13 @@ final class AppModel {
         chatOpen = true
     }
 
-    /// The real server, or the recorded demo when launched with `-NetLetDemo YES`.
-    static func live(arguments: [String] = ProcessInfo.processInfo.arguments, defaults: UserDefaults = .standard) -> AppModel {
-        let configuration = APIConfiguration.current(defaults: defaults)
-        let demo = defaults.bool(forKey: "NetLetDemo") || arguments.contains("-NetLetDemo")
+    /// The real server, or the recorded demo when a Debug build is launched
+    /// with `-NetLetDemo YES` (`LaunchSwitches`; a release is always the server).
+    static func live(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppModel {
+        let configuration = APIConfiguration.current()
+        let demo = LaunchSwitches.demo(arguments: arguments)
         // `-NetLetDemoAs shopper` answers as a signed-in shopper who also runs a store.
-        let transport: HTTPTransport = demo ? DemoTransport(variant: defaults.string(forKey: "NetLetDemoAs")) : URLSessionTransport()
+        let transport: HTTPTransport = demo ? DemoTransport(variant: LaunchSwitches.string("NetLetDemoAs")) : URLSessionTransport()
         // The real network sends the reads asked together as one request
         // (`ReadBatch`); the demo answers one recorded address at a time.
         let client = TRPCClient(configuration: configuration, transport: transport, memory: demo ? nil : .shared, batching: !demo)
@@ -499,7 +500,7 @@ final class AppModel {
             await widgetFeed.refresh(signedIn: false)
         }
         #if DEBUG
-        openScreen(UserDefaults.standard.string(forKey: "NetLetOpen"))
+        openScreen(LaunchSwitches.open)
         #endif
     }
 
@@ -863,7 +864,7 @@ final class AppModel {
     /// it today. Never in the recorded demo, a test or a screenshot run, and a
     /// count that fails says nothing.
     func countView(productId: String, source: String) {
-        guard !isDemo, !UITestHooks.on, UserDefaults.standard.string(forKey: "NetLetOpen") == nil, let id = Int(productId) else { return }
+        guard !isDemo, !UITestHooks.on, LaunchSwitches.open == nil, let id = Int(productId) else { return }
         let first = ViewCounting.markCounted(productId)
         let api = services.api
         Task { _ = try? await api.call(API.recordView, .init(productId: id, channel: "app", source: source, firstToday: first)) }

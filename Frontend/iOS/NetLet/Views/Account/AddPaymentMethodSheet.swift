@@ -56,6 +56,8 @@ struct AddPaymentMethodSheet: View {
                 }
             }
         }
+        // A card number being typed is not in the app switcher's picture.
+        .hiddenInAppSwitcher()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("add-payment-method")

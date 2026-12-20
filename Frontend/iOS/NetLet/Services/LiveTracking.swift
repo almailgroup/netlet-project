@@ -143,7 +143,7 @@ final class LiveTracking {
     }
 
     private var allowed: Bool {
-        !isDemo && !UITestHooks.on && UserDefaults.standard.string(forKey: "NetLetOpen") == nil && switchedOn && systemAllows
+        !isDemo && !UITestHooks.on && LaunchSwitches.open == nil && switchedOn && systemAllows
     }
 
     private var showing: [Activity<OrderActivityAttributes>] {

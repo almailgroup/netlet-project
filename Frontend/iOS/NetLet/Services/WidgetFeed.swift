@@ -33,7 +33,7 @@ final class WidgetFeed {
     }
 
     private var allowed: Bool {
-        !isDemo && !UITestHooks.on && UserDefaults.standard.string(forKey: "NetLetOpen") == nil
+        !isDemo && !UITestHooks.on && LaunchSwitches.open == nil
     }
 
     /// Which order the widget follows, decided apart from the reads so it can

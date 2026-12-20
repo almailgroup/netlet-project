@@ -23,14 +23,14 @@ struct NetLetApp: App {
     // Made in the initialiser, which is on the main actor, rather than as the
     // property's initial value, which Swift 5 mode evaluates outside it.
     init() {
-        let open = UserDefaults.standard.string(forKey: "NetLetOpen")
+        let open = LaunchSwitches.open
         #if DEBUG
         // Every UI test and screenshot starts with no Face ID lock whatever an
         // earlier launch chose; a test of it passes `-NetLetAppLock everyTime`,
         // and the lock screen's picture `-NetLetOpen appLock`.
         if UITestHooks.on || open != nil {
             AppLock.forget()
-            let asked = UserDefaults.standard.string(forKey: "NetLetAppLock") ?? (open == "appLock" ? AppLockDelay.everyTime.rawValue : nil)
+            let asked = LaunchSwitches.string("NetLetAppLock") ?? (open == "appLock" ? AppLockDelay.everyTime.rawValue : nil)
             if let asked, let delay = AppLockDelay(rawValue: asked) { AppLock.store(delay: delay) }
         }
         #endif
@@ -70,7 +70,7 @@ struct NetLetApp: App {
     /// `sellerTutorial:<id>`, a seller's mini tutorial playing its first scene.
     private var glassProbe: AnyView? {
         #if DEBUG
-        let open = UserDefaults.standard.string(forKey: "NetLetOpen") ?? ""
+        let open = LaunchSwitches.open ?? ""
         switch open {
         case "glassProbe": return AnyView(GlassProbe())
         case "journeyProbe": return AnyView(JourneyProbe())

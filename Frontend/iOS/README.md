@@ -11,14 +11,17 @@ simulator. Nothing needs installing first: there are no packages.
 
 The app talks to the server named by `NETLET_API_BASE_URL` in
 `Config/Shared.xcconfig`, which is the Vercel deployment. The scheme carries
-two launch arguments, off by default, under *Edit Scheme → Run → Arguments*:
+two launch arguments, off by default, under *Edit Scheme → Run → Arguments*.
+Every launch argument is read in Debug builds only (`LaunchSwitches`): a
+release — what TestFlight and the App Store carry — answers none of them and
+talks only to the https server its build setting names.
 
 - `-NetLetDemo YES` answers every call from the recordings in
   `NetLet/Resources/Demo/`, so the app runs with no server and no network.
 - `-NetLetAPIBaseURL http://localhost:3000` points a simulator at `pnpm dev`
   on the same Mac. A real phone needs the Mac's address on the network instead.
 
-Two more, for development and screenshots, in Debug builds only:
+Two more, for development and screenshots:
 
 - `-NetLetDemoAs shopper` makes the demo a signed-in shopper who also runs a
   store, so the bag, checkout, orders and Selling have something in them;

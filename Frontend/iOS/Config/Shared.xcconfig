@@ -6,7 +6,8 @@
 // runs a build that calls it.
 // An xcconfig reads `//` as the start of a comment, so the address is written
 // with `$()` between the slashes, which expands to nothing.
-// A launch argument overrides it for development, without editing this file:
+// In a Debug build a launch argument overrides it for development, without
+// editing this file (a release takes only this address, and only https):
 //   -NetLetAPIBaseURL http://localhost:3000
 NETLET_API_BASE_URL = https:/$()/netlet.net
 

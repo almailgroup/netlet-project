@@ -106,7 +106,7 @@ struct ChatAnswerView: View {
                         .buttonStyle(.tap)
                         .accessibilityLabel(l.t("shopChat.share"))
                         Button {
-                            UIPasteboard.general.string = words
+                            Clipboard.copy(words)
                             Haptics.succeeded()
                             copied = true
                             Task {

@@ -719,6 +719,8 @@ private struct NewDriverSheet: View {
                 }
             }
         }
+        // The password is on screen once it is made: not in the app switcher.
+        .hiddenInAppSwitcher()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(handOver != nil && !copied)
@@ -747,7 +749,7 @@ private struct NewDriverSheet: View {
             Text(l.t("courier.handOnce")).font(.inter(12)).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 Button {
-                    UIPasteboard.general.string = text
+                    Clipboard.copy(text, secret: true)
                     copied = true
                     app.toast(l.t("courier.handCopied"))
                 } label: { Label(l.t(copied ? "courier.handCopied" : "courier.handCopy"), systemImage: copied ? "checkmark" : "doc.on.doc") }

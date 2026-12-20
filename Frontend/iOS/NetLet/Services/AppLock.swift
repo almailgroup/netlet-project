@@ -112,9 +112,8 @@ final class StandInLock: AppLockAuthenticating {
     /// Read from the launch: the screenshots' `-NetLetOpen appLock` keeps the
     /// lock screen up by cancelling its first ask.
     static func fromLaunch() -> StandInLock {
-        let defaults = UserDefaults.standard
-        let given = defaults.string(forKey: "NetLetLockAnswers")
-            ?? (defaults.string(forKey: "NetLetOpen") == "appLock" ? "cancel" : "")
+        let given = LaunchSwitches.string("NetLetLockAnswers")
+            ?? (LaunchSwitches.open == "appLock" ? "cancel" : "")
         let answers: [AppLockAnswer] = given.split(separator: ",").compactMap {
             switch $0.trimmingCharacters(in: .whitespaces) {
             case "pass": return .passed

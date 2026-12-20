@@ -32,7 +32,7 @@ enum Appearance: String, CaseIterable, Identifiable, Sendable {
     nonisolated static var current: Appearance {
         let defaults = UserDefaults.standard
         #if DEBUG
-        if let forced = defaults.string(forKey: "NetLetAppearance"), let value = Appearance(rawValue: forced) {
+        if let forced = LaunchSwitches.string("NetLetAppearance"), let value = Appearance(rawValue: forced) {
             return value
         }
         #endif
