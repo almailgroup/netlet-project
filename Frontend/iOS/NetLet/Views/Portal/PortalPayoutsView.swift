@@ -69,7 +69,7 @@ struct PortalPayoutsView: View {
         let rows = batches ?? []
         HStack(alignment: .firstTextBaseline) {
             PortalSectionHeading(title: l.t("admin.payoutsReady"))
-            let payable = rows.filter(\.payable).count
+            let payable = rows.filter(\.preparable).count
             if admin && payable >= 2 {
                 Button(l.t("admin.payoutPrepareAll", ["count": "\(payable)"])) {
                     confirm = Confirmation(title: l.t("admin.payoutPrepareAllTitle", ["count": "\(payable)"]), body: l.t("admin.payoutPrepareAllBody"), verb: l.t("admin.payoutPrepare")) {
@@ -103,6 +103,14 @@ struct PortalPayoutsView: View {
             if !batch.payable {
                 Text(l.t("admin.payoutOwedBack", ["amount": Money(fils: abs(batch.total.fils)).formatted(l.current)])).font(.inter(13, .semibold)).foregroundStyle(Brand.danger)
             }
+            // A new payout account waits 72 hours, for an owner who did not
+            // expect the email to call NetLet; nothing here prepares it.
+            if let held = batch.heldUntil {
+                Text(l.t("admin.payoutHeldUntil", ["when": OrderWording.dateTime(held, language: l.current)]))
+                    .font(.inter(13, .semibold)).foregroundStyle(Brand.testInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("payout-held")
+            }
             VStack(spacing: 4) {
                 ForEach(Array(batch.lines.enumerated()), id: \.offset) { _, line in
                     HStack(spacing: 6) {
@@ -114,7 +122,7 @@ struct PortalPayoutsView: View {
                     }
                 }
             }
-            if admin && batch.payable {
+            if admin && batch.preparable {
                 if batch.iban != nil {
                     Button(l.t("admin.payoutPrepare")) {
                         let amount = batch.total.formatted(l.current)

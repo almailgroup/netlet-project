@@ -2281,6 +2281,20 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 362 — The apps confirm a new payout account and show its hold
+
+On the owner's word, after the security recommendations ("Do all now", with a
+72-hour hold on a new payout account). The website asked for this from the
+start; the apps now do too.
+
+- **Changing a store's IBAN in the iPhone or Android app asks for your
+  password, or your authenticator code** where two-step sign-in is on, under
+  the IBAN, only once the new one is different. A missing or wrong one is said
+  under the box and nothing is saved.
+- **The payouts desk in both apps says when a store's payouts are held** after
+  its account changed ("Payout account changed. Payouts wait until …") and
+  offers no Prepare for it until then.
+
 ### 361 — The apps ask for the authenticator's code
 
 On the owner's word, after the security recommendations: "Do all now", and

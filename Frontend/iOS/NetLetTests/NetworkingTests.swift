@@ -2768,4 +2768,27 @@ final class OnlinePaymentTests: XCTestCase {
         XCTAssertEqual(HandoverRules.token(fromScan: token), token)
         XCTAssertNil(HandoverRules.token(fromScan: "https://example.com/"))
     }
+
+    func testANewPayoutAccountSendsItsConfirmationAndHoldsThePayouts() throws {
+        // Saving only the percent sends no confirmation at all: the server
+        // asks for one only when the account moves (`services/reconfirm.ts`).
+        let plain = String(decoding: try JSONEncoder().encode(API.StorePatch(vendorId: 3, subscriptionPercent: .text("5"))), as: UTF8.self)
+        XCTAssertFalse(plain.contains("confirm"), plain)
+        let moved = String(decoding: try JSONEncoder().encode(API.StorePatch(vendorId: 3, payoutIban: .text("KW81CBKU0000000000001234560101"), confirm: "123456")), as: UTF8.self)
+        XCTAssertTrue(moved.contains(#""confirm":"123456""#), moved)
+
+        let decoder = TRPCClient.makeDecoder()
+        let held = try decoder.decode(PayoutBatch.self, from: Data(#"""
+        {"vendorId":3,"vendorName":"Acme","iban":"KW81CBKU0000000000001234560101","total":"12.500","payable":true,
+         "heldUntil":"2026-12-23T10:00:00.000Z","lines":[]}
+        """#.utf8))
+        XCTAssertNotNil(held.heldUntil)
+        XCTAssertFalse(held.preparable, "a store whose account just changed is not prepared")
+        // A server before 0098 sends no hold, and the batch is ready as before.
+        let before = try decoder.decode(PayoutBatch.self, from: Data(#"""
+        {"vendorId":3,"vendorName":"Acme","iban":null,"total":"12.500","payable":true,"lines":[]}
+        """#.utf8))
+        XCTAssertNil(before.heldUntil)
+        XCTAssertTrue(before.preparable)
+    }
 }

@@ -188,9 +188,14 @@ data class PayoutBatch(
     val iban: String? = null,
     val total: Money,
     val payable: Boolean,
+    /** The payout account changed in the last 72 hours: nothing is paid out until then (`payoutHold.ts`). None before 0098. */
+    val heldUntil: String? = null,
     val lines: List<Line> = emptyList(),
 ) {
     @Serializable data class Line(val orderId: Int? = null, val reference: String, val amount: Money, val kind: String = "payout")
+
+    /** Ready to be prepared now: something to send and no hold on the account. */
+    val preparable: Boolean get() = payable && heldUntil == null
 }
 
 /** A transfer frozen before the money moves (`finance.preparedPayouts`): never recomputed after. */

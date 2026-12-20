@@ -558,6 +558,7 @@
     "cardMax": 3
   },
   "maxBankReference": 80,
+  "payoutHoldHours": 72,
   "editor": {
     "attributeSchema": {
       "electronics": [

@@ -296,6 +296,9 @@ extension API {
         var codCeiling: OrNull<String>?
         var subscriptionPercent: OrNull<String>?
         var payoutIban: OrNull<String>?
+        /// The saver's password, or a code from their authenticator app, when
+        /// the payout account moves (`services/reconfirm.ts`). Sent only then.
+        var confirm: String?
     }
 
     static let updateStore = Procedure<StorePatch, Acknowledged>(mutation: "inventory.vendors.updateProfile")

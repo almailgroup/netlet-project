@@ -8039,8 +8039,15 @@ and holds that store out of a payout run until 72 hours have passed
 email they did not expect and call NetLet. The payouts desk says until when
 and hides Prepare for it; the store's page asks for the password beside the
 IBAN only once it changes. **Closed, not broken, until 0098 is pasted**: an
-IBAN saves as it did. The iPhone's and Android's store pages do not send the
-confirmation yet, so an IBAN is changed on the website.
+IBAN saves as it did. **The apps ask the same**: the iPhone's and Android's
+store pages draw the password or code box under the IBAN only once a valid new
+one differs from the stored (`ibanMoves`), send it as `confirm` with the save
+and nothing otherwise (the schema refuses a null), and say a missing or wrong
+one under the box; their payouts desks say until when and draw no Prepare for
+a held store (`PayoutBatch.heldUntil`, `preparable`). The hours are
+`payoutHoldHours` in `portal.json`, exported from `PAYOUT_HOLD_HOURS`.
+`testANewPayoutAccountSendsItsConfirmationAndHoldsThePayouts` and Android's
+`payoutHeld` and `ibanConfirm` screen tests hold it.
 
 **Prepared runs go out in a bank file**, `Shared/commerce/payoutFile.ts`, pure:
 ISO 20022 `pain.001.001.03` and a CSV with the same five facts. The message id

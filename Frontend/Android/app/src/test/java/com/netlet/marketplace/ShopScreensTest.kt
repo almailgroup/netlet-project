@@ -1476,6 +1476,56 @@ class ShopScreensTest {
     @Test fun portalPayoutsNetLetAr() = payoutsAsNetLet(Language.AR)
 
     /**
+     * A store whose payout account just changed: its batch says until when
+     * payouts wait, and NetLet is offered no Prepare for it (`payoutHold.ts`).
+     */
+    private fun payoutHeld(language: Language) {
+        val app = model(language, variant = "payoutheld")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/payouts") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("payout-held"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/263-payout-held-${language.code}.png")
+        assertEquals("a held store is not prepared", 0, compose.onAllNodesWithText(app.t("admin.payoutPrepare")).fetchSemanticsNodes().size)
+    }
+
+    @Test fun payoutHeldEn() = payoutHeld(Language.EN)
+
+    @Test fun payoutHeldAr() = payoutHeld(Language.AR)
+
+    /**
+     * A new payout account on a store's page asks whoever saves it to say it
+     * is them, and Save with nothing typed says so under the box and sends
+     * nothing; the old account asks nothing.
+     */
+    private fun ibanConfirm(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/vendors/2") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionProfile")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        swipeUntilComposed(app.t("admin.payoutIban"))
+        assertEquals("the store's own account asks nothing", 0, compose.onAllNodesWithTag("store-iban-confirm").fetchSemanticsNodes().size)
+        compose.onAllNodesWithContentDescription(app.t("admin.payoutIban"))[0].performTextReplacement("KW05NBOK0000000000001234560202")
+        compose.waitUntilAtLeastOneExists(hasTestTag("store-iban-confirm"), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        // One swipe brings the box under the IBAN into view for the picture.
+        val height = compose.onRoot().fetchSemanticsNode().size.height
+        compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.35f) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/264-iban-confirm-${language.code}.png")
+        val saves = compose.onAllNodesWithText(app.t("admin.save"))
+        // The payouts section's Save is the one right after the box.
+        // Read unclipped: a node below the screen's foot reads 0 in its clipped bounds.
+        val boxTop = compose.onAllNodesWithTag("store-iban-confirm")[0].fetchSemanticsNode().positionInRoot.y
+        val payoutsSave = saves.fetchSemanticsNodes().indexOfFirst { node -> node.positionInRoot.y > boxTop }
+        saves[payoutsSave].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("payout.confirmNeeded")), timeoutMillis = 20_000)
+    }
+
+    @Test fun ibanConfirmEn() = ibanConfirm(Language.EN)
+
+    @Test fun ibanConfirmAr() = ibanConfirm(Language.AR)
+
+    /**
      * The codes desk: Save with nothing typed says what the code and its value
      * need under their boxes, and sends nothing. A store makes codes on its own
      * products; NetLet sees every code and the gift cards too.

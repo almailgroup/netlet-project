@@ -67,6 +67,8 @@ struct PortalRules: Decodable, Sendable {
     var fulfilment: [String: [String]]?
     var settlement: Settlement?
     var maxBankReference: Int?
+    /// How long a store's payouts wait after its payout account changes (`PAYOUT_HOLD_HOURS`).
+    var payoutHoldHours: Int?
     var badges: BadgeRules?
     var money: MoneyRules?
     var guides: GuideLimits?

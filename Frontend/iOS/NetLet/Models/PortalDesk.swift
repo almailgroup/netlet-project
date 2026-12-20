@@ -452,9 +452,15 @@ struct PayoutBatch: Decodable, Identifiable, Hashable, Sendable {
     let iban: String?
     let total: Money
     let payable: Bool
+    /// The payout account changed in the last 72 hours: nothing is paid out
+    /// until then (`Shared/inventory/payoutHold.ts`). Absent from a server
+    /// before 0098.
+    let heldUntil: Date?
     let lines: [Line]
 
     var id: Int { vendorId }
+    /// Ready to be prepared now: something to send and no hold on the account.
+    var preparable: Bool { payable && heldUntil == nil }
 }
 
 /// A transfer frozen and waiting to be sent (`finance.preparedPayouts`).

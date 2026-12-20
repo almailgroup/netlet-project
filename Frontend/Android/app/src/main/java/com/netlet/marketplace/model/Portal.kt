@@ -88,6 +88,8 @@ class PortalRules(
     val settlementCardMax: Int = 3,
     /** The longest bank reference a transfer takes. */
     val maxBankReference: Int = 80,
+    /** How long a store's payouts wait after its payout account changes (`PAYOUT_HOLD_HOURS`). */
+    val payoutHoldHours: Int = 72,
     /** How many claims the warranty desk reads at once (`WARRANTY_DESK_PAGE`). */
     val warrantyDeskPage: Int = 100,
     /** The longest words a store gives with its answer to a set (`BUNDLE_NOTE_MAX`). */
@@ -203,6 +205,7 @@ class PortalRules(
                 settlementCardMin = ((root["settlement"] as? JsonObject)?.get("cardMin") as? JsonPrimitive)?.intOrNull ?: 1,
                 settlementCardMax = ((root["settlement"] as? JsonObject)?.get("cardMax") as? JsonPrimitive)?.intOrNull ?: 3,
                 maxBankReference = (root["maxBankReference"] as? JsonPrimitive)?.intOrNull ?: 80,
+                payoutHoldHours = (root["payoutHoldHours"] as? JsonPrimitive)?.intOrNull ?: 72,
                 warrantyDeskPage = (root["warrantyDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 bundleNoteMax = ((root["bundles"] as? JsonObject)?.get("noteMax") as? JsonPrimitive)?.intOrNull ?: 500,
                 inboundMaxLines = ((root["inbound"] as? JsonObject)?.get("maxLines") as? JsonPrimitive)?.intOrNull ?: 50,

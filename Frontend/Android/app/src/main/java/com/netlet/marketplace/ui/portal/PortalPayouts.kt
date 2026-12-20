@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
@@ -51,6 +52,7 @@ import com.netlet.marketplace.model.PreparedRuns
 import com.netlet.marketplace.net.DeskApi
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
+import com.netlet.marketplace.ui.account.shopDateTime
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -126,7 +128,7 @@ fun PortalPayouts(go: Go) {
             is LoadState.Failed -> item { LoadFailed(ready.error) { scope.launch { load() } } }
             is LoadState.Loaded -> {
                 val rows = ready.data
-                val payable = rows.count { it.payable }
+                val payable = rows.count { it.preparable }
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         SectionTitle(app.t("admin.payoutsReady"), Modifier.weight(1f))
@@ -289,6 +291,11 @@ private fun BatchCard(batch: PayoutBatch, admin: Boolean, busy: Boolean, prepare
         else Text(app.t("admin.payoutNoIban"), style = inter(13.sp, 600, Brand.danger))
         // A batch that nets negative sends nothing and says what the store owes.
         if (!batch.payable) Text(app.t("admin.payoutOwedBack", "amount" to app.money(Money(kotlin.math.abs(batch.total.fils)))), style = inter(13.sp, 600, Brand.danger))
+        // A new payout account waits 72 hours, for an owner who did not expect the email to call NetLet.
+        batch.heldUntil?.let { held ->
+            Text(app.t("admin.payoutHeldUntil", "when" to shopDateTime(held, app.language)), style = inter(13.sp, 600, Brand.warningInk),
+                modifier = Modifier.testTag("payout-held"))
+        }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             batch.lines.forEach { line ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -300,7 +307,7 @@ private fun BatchCard(batch: PayoutBatch, admin: Boolean, busy: Boolean, prepare
                 }
             }
         }
-        if (admin && batch.payable) {
+        if (admin && batch.preparable) {
             if (iban != null) NavyButton(app.t("admin.payoutPrepare"), enabled = !busy, onClick = prepare)
             else Text(app.t("admin.payoutNeedsIban"), style = inter(13.sp, 400, Brand.body))
         }

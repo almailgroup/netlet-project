@@ -418,6 +418,10 @@ struct PortalStoreView: View {
     @State private var saving: String?
     /// Which sections' Save has been pressed, so their problems are said.
     @State private var tried: Set<String> = []
+    /// What the saver typed to say it is them, when the payout account moves.
+    @State private var ibanConfirm = ""
+    /// The server's refusal of it ("type it", "not right"), said under its box.
+    @State private var confirmRefusal: String?
     /// The delivery companies on NetLet, for a store that uses its own (3.3.13).
     @State private var companies: [DeliveryCompany] = []
     /// The store's warnings, for somebody who reads them and does not issue
@@ -697,14 +701,63 @@ struct PortalStoreView: View {
         }
     }
 
+    /// A valid IBAN other than the one the store has: the edit that sends its
+    /// money somewhere else, which the saver confirms (the web's `ibanMoves`).
+    private var ibanMoves: Bool {
+        guard may("stores.manage"), let store, StoreRules.isValidIban(draft.payoutIban) else { return false }
+        return StoreRules.normaliseIban(draft.payoutIban) != StoreRules.normaliseIban(store.payoutIban ?? "")
+    }
+
     private var payments: some View {
         section("admin.sectionPayouts", note: "admin.sectionPayoutsNote", key: "payments", editable: may("stores.manage"), save: {
             // Said under its box as typed; the press is felt, never a dead button.
             guard ibanProblem == nil else { Haptics.refused(); return }
-            save("payments", .init(vendorId: vendorId, subscriptionPercent: .text(PhoneNumber.foldDigits(draft.subscriptionPercent)), payoutIban: .text(draft.payoutIban)))
+            let moves = ibanMoves
+            let typed = ibanConfirm.trimmingCharacters(in: .whitespaces)
+            if moves && typed.isEmpty {
+                confirmRefusal = "payout.confirmNeeded"
+                Haptics.refused()
+                return
+            }
+            Task {
+                await savePayments(.init(vendorId: vendorId, subscriptionPercent: .text(PhoneNumber.foldDigits(draft.subscriptionPercent)),
+                                         payoutIban: .text(draft.payoutIban), confirm: moves ? typed : nil))
+            }
         }) {
             LabeledField(label: l.t("admin.subscriptionPercent"), text: $draft.subscriptionPercent, hint: l.t("admin.subscriptionPercentHint"), keyboard: .decimalPad, leftToRight: true)
             LabeledField(label: l.t("admin.payoutIban"), text: $draft.payoutIban, hint: ibanRead(draft.payoutIban), problem: ibanProblem, keyboard: .asciiCapable, leftToRight: true)
+            if ibanMoves {
+                LabeledField(label: l.t("payout.confirmLabel"),
+                             text: Binding(get: { ibanConfirm }, set: { ibanConfirm = $0; confirmRefusal = nil }),
+                             hint: l.t("payout.confirmHint", ["hours": "\(PortalRules.shared.payoutHoldHours ?? 72)"]),
+                             problem: confirmRefusal.map { l.t($0) }, content: .password, secure: true, leftToRight: true,
+                             fieldId: "store-iban-confirm")
+            }
+        }
+    }
+
+    /// The payouts section's own save: a refusal of the confirmation is said
+    /// under its box, never only in a toast that is gone a moment later.
+    private func savePayments(_ patch: API.StorePatch) async {
+        saving = "payments"
+        defer { saving = nil }
+        do {
+            _ = try await app.services.api.call(API.updateStore, patch)
+            Haptics.succeeded()
+            app.toast(l.t("admin.saved"))
+            ibanConfirm = ""
+            confirmRefusal = nil
+            await load()
+        } catch {
+            let failure = APIError.from(error)
+            if failure == .cancelled { return }
+            Haptics.refused()
+            let key = failure.messageKey(knownKey: Phrasebook.shared.has)
+            if key == "payout.confirmNeeded" || key == "payout.confirmWrong" {
+                confirmRefusal = key
+            } else {
+                app.toast(l.t(key == "error.serverProblem" ? "admin.saveFailed" : key))
+            }
         }
     }
 

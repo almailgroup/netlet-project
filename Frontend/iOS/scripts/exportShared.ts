@@ -102,6 +102,7 @@ import { BRAND_MAX, BULK_ACTIONS, BULK_LIMIT, MAX_PERCENT, MAX_RESTOCK, MIN_PERC
 import { MAX_PHOTO_CHARS, PHOTO_MAX_EDGE } from "../../../Shared/commerce/photoSearch.js";
 import { FULFILMENT_STATES, nextStates } from "../../../Shared/commerce/fulfilment.js";
 import { MAX_BANK_REFERENCE } from "../../../Shared/commerce/payoutRuns.js";
+import { PAYOUT_HOLD_HOURS } from "../../../Shared/inventory/payoutHold.js";
 import { ATTRIBUTE_SCHEMA } from "../../../Shared/commerce/attributeSchema.js";
 import { SUBCATEGORY_FIELDS } from "../../../Shared/commerce/subcategoryFields.js";
 import { BASE_PER_UNIT, CANONICAL, DIMENSION_OF, SELL_UNITS } from "../../../Shared/commerce/units.js";
@@ -433,6 +434,7 @@ export function buildResources(): Record<string, string> {
       fulfilment: Object.fromEntries(FULFILMENT_STATES.map(state => [state, nextStates(state)])),
       settlement: { cod: SETTLEMENT_DAYS.cod.min, cardMin: SETTLEMENT_DAYS.card.min, cardMax: SETTLEMENT_DAYS.card.max },
       maxBankReference: MAX_BANK_REFERENCE,
+      payoutHoldHours: PAYOUT_HOLD_HOURS,
       /* The product editor's vocabulary: each department's specification
          rows, how units relate, the stock reasons, the size classes and the
          vehicle each needs, the delivery bands, the add-on kinds with the warranty

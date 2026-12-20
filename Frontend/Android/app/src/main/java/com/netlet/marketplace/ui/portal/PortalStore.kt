@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -144,6 +145,9 @@ fun PortalStore(go: Go, vendorId: Int) {
     var companies by remember(vendorId) { mutableStateOf<List<DeliveryCompany>>(emptyList()) }
     var warnings by remember(vendorId) { mutableStateOf<StoreWarnings?>(null) }
     var choosingDay by remember(vendorId) { mutableStateOf(false) }
+    // What the saver types to say it is them when the payout account moves, and the server's refusal of it.
+    var ibanConfirm by remember(vendorId) { mutableStateOf("") }
+    var confirmRefusal by remember(vendorId) { mutableStateOf<String?>(null) }
     fun may(capability: String) = app.sellerCan(capability, vendorId)
 
     suspend fun load() {
@@ -331,10 +335,36 @@ fun PortalStore(go: Go, vendorId: Int) {
                     // Only an editor is checked: anybody else reads the account masked, which no IBAN rule would pass.
                     val ibanProblem = if (!editable || draft.payoutIban.isBlank() || StoreRules.isValidIban(draft.payoutIban)) null else "admin.invalidIban"
                     val percentProblem = CommissionWords.percentProblem(draft.subscriptionPercent)
+                    // A valid IBAN other than the store's: the edit that sends its money somewhere else, which the saver confirms.
+                    val ibanMoves = editable && StoreRules.isValidIban(draft.payoutIban) &&
+                        StoreRules.normaliseIban(draft.payoutIban) != StoreRules.normaliseIban(shown.payoutIban.orEmpty())
                     Section(app.t("admin.sectionPayouts"), app.t("admin.sectionPayoutsNote"), editable, saving, "payments", onSave = {
                         if (ibanProblem != null || percentProblem != null) { tried = tried + "payments"; return@Section }
                         tried = tried - "payments"
-                        save("payments", mapOf("subscriptionPercent" to UploadPlan.figure(draft.subscriptionPercent), "payoutIban" to draft.payoutIban))
+                        val typed = ibanConfirm.trim()
+                        if (ibanMoves && typed.isEmpty()) { confirmRefusal = "payout.confirmNeeded"; return@Section }
+                        val fields = buildMap<String, Any?> {
+                            put("subscriptionPercent", UploadPlan.figure(draft.subscriptionPercent))
+                            put("payoutIban", draft.payoutIban)
+                            // Sent only when the account moves: the server takes no null here.
+                            if (ibanMoves) put("confirm", typed)
+                        }
+                        saving = "payments"
+                        scope.launch {
+                            try {
+                                app.client.call(StoreApi.updateProfile, StoreApi.patch(vendorId, fields))
+                                app.toast(app.t("admin.saved"))
+                                ibanConfirm = ""
+                                confirmRefusal = null
+                                load()
+                            } catch (failure: Throwable) {
+                                if (failure is CancellationException) throw failure
+                                // A refusal of the confirmation is said under its box, never only in a toast gone a moment later.
+                                val key = (failure as? com.netlet.marketplace.net.ApiError)?.sayKey
+                                if (key == "payout.confirmNeeded" || key == "payout.confirmWrong") confirmRefusal = key
+                                else app.toast(saveRefusal(app, failure))
+                            } finally { saving = null }
+                        }
                     }) { canEdit ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             LabeledField(
@@ -351,6 +381,13 @@ fun PortalStore(go: Go, vendorId: Int) {
                             if (canEdit && ibanProblem == null && StoreRules.isValidIban(draft.payoutIban)) StoreRules.ibanReadAs(draft.payoutIban)?.let {
                                 Text(app.t("admin.ibanReadAs", "iban" to latin(it)), style = inter(12.sp, 400, Brand.muted))
                             }
+                        }
+                        if (ibanMoves) Column(Modifier.testTag("store-iban-confirm"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LabeledField(
+                                label = app.t("payout.confirmLabel"), value = ibanConfirm, onChange = { ibanConfirm = it.take(200); confirmRefusal = null },
+                                secret = true, problem = confirmRefusal?.let(app::t), ltr = true, enabled = canEdit,
+                            )
+                            Text(app.t("payout.confirmHint", "hours" to app.reference.portal.payoutHoldHours), style = inter(12.sp, 400, Brand.muted))
                         }
                     }
                 }
