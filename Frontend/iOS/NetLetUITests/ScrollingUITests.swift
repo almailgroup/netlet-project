@@ -36,11 +36,36 @@ final class ScrollingUITests: XCTestCase {
         sleep(2)
         let travelled = frame(of: top).map { start - $0.minY } ?? .infinity
         guard travelled <= 600 else { return }
+        // Under 600 on a busy Mac is not yet the stand-still: run 50649300558's ran every
+        // scroll test half as slow again, and its flick went 541 points, all of them after
+        // the finger lifted. What this test is for is a page that does not carry on, so the
+        // page's own trace decides: the way it travelled once it was decelerating.
+        let story = trace(app)
+        if let carried = Self.carriedOn(story), carried >= 200, travelled > 0 {
+            print("TEST-NOTE flick: \(Int(travelled)) points, \(carried) after the finger lifted")
+            return
+        }
         // The page's own account of the flick, and what was under it: this is
         // the stand-still the drags have met, and each sighting should say more.
         keepScreenshot(app)
         let centre = [CGVector(dx: 0.5, dy: 0.5)]
-        XCTFail("A flick moved the home page only \(travelled) points. \(surroundings(app, at: centre)). Trace: \(trace(app)).")
+        XCTFail("A flick moved the home page only \(travelled) points. \(surroundings(app, at: centre)). Trace: \(story).")
+    }
+
+    /// How far the page went by itself after a flick, read off the app's trace: from where
+    /// it began decelerating ("decelerating y0") to where it came to rest ("idle y541").
+    static func carriedOn(_ trace: String) -> Int? {
+        func offsets(_ phase: String) -> [(at: Int, y: Int)] {
+            guard let pattern = try? NSRegularExpression(pattern: "\(phase) y(-?[0-9]+)") else { return [] }
+            let whole = NSRange(trace.startIndex..., in: trace)
+            return pattern.matches(in: trace, range: whole).compactMap { match -> (at: Int, y: Int)? in
+                guard let range = Range(match.range(at: 1), in: trace), let y = Int(trace[range]) else { return nil }
+                return (at: match.range.location, y: y)
+            }
+        }
+        guard let slowing = offsets("decelerating").first,
+              let rest = offsets("idle").first(where: { $0.at > slowing.at }) else { return nil }
+        return rest.y - slowing.y
     }
 
     func testHomeReachesItsFootAndComesBack() {

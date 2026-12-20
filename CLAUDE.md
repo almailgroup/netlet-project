@@ -14812,6 +14812,17 @@ held still, and only further runs without a stand-still can settle the
 question. **A small row after a large one in a lazy
 stack is the shape to avoid**: it is guessed at the large one's size until
 it is reached.
+**A flick is judged by whether it carried on, never by a distance** (run
+50649300558): that Mac ran every scroll test half as slow again (the foot
+test 79 seconds against 50) with the main thread held a second at a time,
+and its fast flick went 541 points where the test asked for 600 — every one
+of them after the finger lifted, from "decelerating y0" to "idle y541", with
+no bounce. A distance a swipe reaches depends on the runner's speed, the
+under-two-seconds rule again. Under 600 the test now reads the app's trace
+(`carriedOn`): 200 points or more travelled while decelerating, and the page
+still moved, is a flick that carried on, printed as a `TEST-NOTE`; anything
+less fails as before, with the screenshot and the trace — the stand-stills
+read 0.
 
 **A sideways row is as tall as its tallest card, and every card is that
 tall, on the owner's report** ("fix incomplete or cropped product images in

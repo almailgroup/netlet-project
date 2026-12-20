@@ -2293,6 +2293,10 @@ Arabic page only.
   "تسجيل الخروج:" at the start of the Sign out button could not find it.
 - A check now refuses a name written that way anywhere in the app, and the
   test says what each button's name holds if it ever fails again.
+- The home page's flick test judged a flick by how far it went, which
+  depends on how fast GitHub's Mac is; on a slow one a flick that carried on
+  by itself went 541 points of the 600 asked. It now asks whether the page
+  carried on after the finger lifted, which is what it is there to catch.
 
 ### 364 — Android's photo sheets stay open while the editor moves
 
