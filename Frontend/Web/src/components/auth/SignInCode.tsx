@@ -10,6 +10,7 @@
  * Supabase's own interval between mails to one address; "Use my password
  * instead" goes back to the form with the password box open.
  */
+import { useTakeSecondStep } from "@/lib/secondStep";
 import { CircleAlert, Check, LoaderCircle } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -41,9 +42,11 @@ export function SignInCode({ email, remember, Heading, headingId, onSignedIn, on
   const input = useRef<HTMLInputElement>(null);
   const lastTried = useRef<string | null>(null);
 
+  const takeSecondStep = useTakeSecondStep();
   const signIn = trpc.auth.codeSignIn.useMutation({
     onSuccess: user => onSignedIn(user),
     onError: error => {
+      if (takeSecondStep(error)) return;
       setRefusal(error.message);
       input.current?.focus();
       input.current?.select();

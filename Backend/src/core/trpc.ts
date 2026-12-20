@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import superjson from "superjson";
 import type { TrpcContext } from "./context.js";
 import { rootCauseOf } from "./describeError.js";
+import { TwoStepChallenge } from "./twoStepChallenge.js";
 import { featureForEntry } from "../../../Shared/features.js";
 import { featureOn } from "../services/features.js";
 import { isMessageKey } from "../../../Shared/i18n/dictionary.js";
@@ -39,6 +40,8 @@ import { isMessageKey } from "../../../Shared/i18n/dictionary.js";
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error, ctx }) {
+    /* A sign-in that must pass a second step carries its ticket back. */
+    if (error instanceof TwoStepChallenge) return { ...shape, data: { ...shape.data, twoStepTicket: error.ticket } };
     if (error.code === "BAD_REQUEST" && error.cause instanceof ZodError) {
       return { ...shape, message: inputRefusal(error.cause) };
     }

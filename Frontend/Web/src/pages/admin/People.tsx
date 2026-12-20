@@ -29,7 +29,7 @@ import { accountName, accountProblem, contactLine } from "@/components/admin/acc
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { can, VENDOR_ROLES, type VendorRole } from "@shared/inventory/permissions";
 import { Link } from "wouter";
-import { ShieldCheck, ShieldOff, UserMinus, UserPlus, X } from "lucide-react";
+import { KeyRound, ShieldCheck, ShieldOff, UserMinus, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Select } from "@/components/ui/Select";
@@ -59,7 +59,7 @@ function asIso(value: Date | string): string {
    a store, each ask first: one press used to make somebody an administrator,
    which reaches every store, every payout and this page. */
 type Pending =
-  | { kind: "grant" | "revoke"; userId: number; name: string }
+  | { kind: "grant" | "revoke" | "resetTwoStep"; userId: number; name: string }
   | { kind: "remove"; userId: number; name: string; vendorId: number; vendor: string };
 
 /**
@@ -108,6 +108,12 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
     onError: fail,
   });
   const removeFromVendor = trpc.inventory.people.removeFromVendor.useMutation(settle);
+  /* Two-step sign-in cleared for somebody who lost their phone: said as
+     what happened, since an account with none had nothing to reset. */
+  const resetTwoStep = trpc.inventory.people.resetTwoStep.useMutation({
+    onSuccess: answer => { setAsking(null); toast.success(t(answer.reset ? "people.resetTwoStepDone" : "people.resetTwoStepNone")); },
+    onError: error => { setAsking(null); fail(error); },
+  });
   const setGrant = trpc.inventory.people.setGrant.useMutation({
     onSuccess: (_reply, input) => { refresh(); toast.success(t(input.granted ? "grants.granted" : "grants.revoked")); },
     onError: fail,
@@ -115,7 +121,7 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
 
   const rows = people.data?.rows ?? [];
   const vendorRows = vendors.data?.rows ?? [];
-  const busy = setAdmin.isPending || removeFromVendor.isPending;
+  const busy = setAdmin.isPending || removeFromVendor.isPending || resetTwoStep.isPending;
 
   return (
     <>
@@ -183,6 +189,7 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
                         </p>
                       </div>
 
+                      <div className="flex flex-wrap items-start gap-2">
                       {person.owner ? (
                         /* The shop's owner stays an administrator: no button the
                            server would refuse, a line saying why instead. */
@@ -210,6 +217,20 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
                           <ShieldCheck className="size-4" aria-hidden />{t("admin.makeAdmin")}
                         </button>
                       )}
+                      {/* For a phone that is lost with its backup codes: never
+                          on the reader's own row or the owner's, which the
+                          server refuses too. */}
+                      {full && !person.owner && person.id !== selfId ? (
+                        <button
+                          type="button"
+                          onClick={() => setAsking({ kind: "resetTwoStep", userId: person.id, name })}
+                          disabled={busy}
+                          className={smallButtonClass.secondary}
+                        >
+                          <KeyRound className="size-4" aria-hidden />{t("people.resetTwoStep")}
+                        </button>
+                      ) : null}
+                      </div>
                     </div>
 
                     {/* One permission on its own (3.3.9): setting commission,
@@ -277,24 +298,28 @@ function People({ selfId, full, team }: { selfId: number; full: boolean; team: b
           asking?.kind === "grant" ? t("admin.makeAdminTitle", { name: isolate(asking.name) })
             : asking?.kind === "revoke" ? t("admin.revokeAdminTitle", { name: isolate(asking.name) })
             : asking?.kind === "remove" ? t("admin.removeFromTitle", { name: isolate(asking.name), vendor: isolate(asking.vendor) })
+            : asking?.kind === "resetTwoStep" ? t("people.resetTwoStepTitle", { name: isolate(asking.name) })
             : ""
         }
         body={
           asking?.kind === "grant" ? t("admin.makeAdminBody")
             : asking?.kind === "revoke" ? t("admin.revokeAdminBody")
+            : asking?.kind === "resetTwoStep" ? t("people.resetTwoStepBody")
             : t("admin.removeMemberBody")
         }
         confirmLabel={
           asking?.kind === "grant" ? t("admin.makeAdmin")
             : asking?.kind === "revoke" ? t("admin.revokeAdmin")
+            : asking?.kind === "resetTwoStep" ? t("people.resetTwoStep")
             : t("admin.removeMember")
         }
         tone={asking?.kind === "grant" ? "normal" : "danger"}
-        icon={asking?.kind === "grant" ? <ShieldCheck className="size-5" aria-hidden /> : asking?.kind === "revoke" ? <ShieldOff className="size-5" aria-hidden /> : <UserMinus className="size-5" aria-hidden />}
+        icon={asking?.kind === "grant" ? <ShieldCheck className="size-5" aria-hidden /> : asking?.kind === "revoke" ? <ShieldOff className="size-5" aria-hidden /> : asking?.kind === "resetTwoStep" ? <KeyRound className="size-5" aria-hidden /> : <UserMinus className="size-5" aria-hidden />}
         pending={busy}
         onConfirm={() => {
           if (!asking) return;
           if (asking.kind === "remove") removeFromVendor.mutate({ vendorId: asking.vendorId, userId: asking.userId });
+          else if (asking.kind === "resetTwoStep") resetTwoStep.mutate({ userId: asking.userId });
           else setAdmin.mutate({ userId: asking.userId, isAdmin: asking.kind === "grant" });
         }}
         onClose={() => setAsking(null)}

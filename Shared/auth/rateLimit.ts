@@ -21,6 +21,21 @@
 export const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
 /**
+ * Failed sign-ins across the whole shop, inside one window, that look like an
+ * attack rather than people forgetting passwords: one host spraying a common
+ * password over many accounts, or many hosts working through one list. The
+ * ceilings below already slow each of them; this tells NetLet's people it is
+ * happening (`watchForSignInSpike`), at most once an hour. A busy evening's
+ * real mistakes are a handful a minute, far below it.
+ */
+export const SIGN_IN_SPIKE_FAILURES = 200;
+
+/** Whether this many failed sign-ins inside `ATTEMPT_WINDOW_MS` is a spike. */
+export function signInSpike(failures: number): boolean {
+  return Number.isFinite(failures) && failures >= SIGN_IN_SPIKE_FAILURES;
+}
+
+/**
  * Failures against one account before it stops answering.
  *
  * Ten is enough to be a person who genuinely cannot remember which password

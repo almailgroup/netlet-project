@@ -47,6 +47,7 @@ import { formatPhone } from "@shared/commerce/wishlist";
 import { AboutEditor, PhoneEditor, useDetailsSave } from "@/components/account/ProfileDetailCards";
 import { DetailRow, FloatingField, NotAdded, PANEL, RowButtons, primary, secondary } from "@/components/account/profileParts";
 import { DeleteAccount } from "@/components/account/DeleteAccount";
+import { SignInSecurity } from "@/components/account/SignInSecurity";
 import { AddEmailFields } from "@/components/auth/PhoneSignIn";
 import { shownPhone } from "@shared/auth/phone";
 import { ProfileIdentity } from "@/components/account/ProfilePhoto";
@@ -161,6 +162,7 @@ export function ProfileManager({ user }: { user: PublicUser }) {
           <AboutEditor details={details.data ?? null} saving={detailsSave.pending} onSave={patch => detailsSave.send(patch)} onDone={close} />
         </DetailRow>
       </section>
+      <SignInSecurity />
       <DeleteAccount />
     </div>
   );

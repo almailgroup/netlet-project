@@ -674,16 +674,24 @@ export async function tellApplicant(applicationId: number, kind: ApplicantNotice
  * reset, or by somebody holding their session. Once per change: the dedupe
  * key is the moment of it. Never throws into the change it follows.
  */
-export async function tellAccountChanged(userId: number, what: "password" | "email", params: Record<string, string> = {}, now = new Date()): Promise<void> {
+export async function tellAccountChanged(userId: number, what: "password" | "email" | "twoStepOn" | "twoStepOff" | "payoutAccount", params: Record<string, string> = {}, now = new Date()): Promise<void> {
   await notifyQuietly({
     userId,
-    kind: what === "password" ? "account_password_changed" : "account_email_changed",
+    kind: ACCOUNT_CHANGE_KIND[what],
     params,
     // "Your profile", where the password is changed (Account security went into it).
     link: "/account/details",
     dedupe: `account:${what}:${now.getTime()}`,
   });
 }
+
+const ACCOUNT_CHANGE_KIND = {
+  password: "account_password_changed",
+  email: "account_email_changed",
+  twoStepOn: "account_two_step_on",
+  twoStepOff: "account_two_step_off",
+  payoutAccount: "seller_payout_account_changed",
+} as const;
 
 /* --------------------------------------------------------------- staff --- */
 

@@ -11,7 +11,7 @@
  * `db.ts` call its module-local `getDb`, which nothing outside can redirect,
  * so they cannot be tested against a real database.
  */
-import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, like, lt, sql } from "drizzle-orm";
 import { authAttempts } from "../../database/schema.js";
 import {
   ALLOWED,
@@ -39,6 +39,7 @@ import {
   MAX_IMPORTS_PER_ACCOUNT,
   IMPORT_WINDOW_MS,
   limitVerdict,
+  signInSpike,
   strictest,
   type RateVerdict,
 } from "../../../Shared/auth/rateLimit.js";
@@ -49,7 +50,7 @@ import { getDb } from "./db.js";
  * there is no failure to count, and the abuse is using NetLet to mail somebody
  * else. `codeMiss` counts a wrong code, like a wrong password.
  */
-export type AttemptKind = "login" | "reset" | "codeSend" | "codeMiss" | "faceMiss" | "giftLookup" | "offerRequest" | "imageImport" | "searchRefine" | "recommendModel" | "voucherMiss" | "photoSearch" | "placeLookup";
+export type AttemptKind = "login" | "reset" | "codeSend" | "codeMiss" | "faceMiss" | "twoStepMiss" | "giftLookup" | "offerRequest" | "imageImport" | "searchRefine" | "recommendModel" | "voucherMiss" | "photoSearch" | "placeLookup";
 
 /**
  * Who is asking, as the two keys the policy checks.
@@ -74,7 +75,7 @@ const addressBucket = (address: string) => `address:${address.trim()}`;
  */
 async function prune(db: NonNullable<Awaited<ReturnType<typeof getDb>>>): Promise<void> {
   await db.delete(authAttempts).where(
-    and(inArray(authAttempts.kind, ["login", "reset", "codeSend", "codeMiss", "faceMiss"]), lt(authAttempts.createdAt, new Date(Date.now() - ATTEMPT_WINDOW_MS))),
+    and(inArray(authAttempts.kind, ["login", "reset", "codeSend", "codeMiss", "faceMiss", "twoStepMiss"]), lt(authAttempts.createdAt, new Date(Date.now() - ATTEMPT_WINDOW_MS))),
   );
 }
 
@@ -133,6 +134,48 @@ export async function recordAuthAttempt(caller: Caller, kind: AttemptKind): Prom
   // Cheap enough to do inline and rare enough not to matter: only a failed
   // attempt reaches here, so this is not on the path a shopper signs in on.
   await prune(db);
+  if (kind === "login") await watchForSignInSpike(db);
+}
+
+/* Asked at most once a minute per instance: under an attack every failure
+   arrives here, and one count a minute is all the alert needs. */
+let spikeAskedAt = 0;
+
+/** Forgets when the spike was last asked about (tests). */
+export function forgetSpikeWatch(): void {
+  spikeAskedAt = 0;
+}
+
+/**
+ * Tells NetLet's people when failed sign-ins across the shop pass
+ * `SIGN_IN_SPIKE_FAILURES` inside the window (`signInSpike`): counted by
+ * address, so one failure is one row whichever account it named. Once an hour
+ * at most (the notice's dedupe key is the hour), to every full administrator
+ * and whoever reads Fraud watch. Never throws into the sign-in it follows.
+ */
+export async function watchForSignInSpike(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, now = Date.now()): Promise<void> {
+  if (now - spikeAskedAt < 60_000) return;
+  spikeAskedAt = now;
+  try {
+    const [row] = await db
+      .select({ failures: sql<number>`count(*)::int` })
+      .from(authAttempts)
+      .where(and(eq(authAttempts.kind, "login"), like(authAttempts.bucket, "address:%"), gt(authAttempts.createdAt, new Date(now - ATTEMPT_WINDOW_MS))));
+    const failures = Number(row?.failures ?? 0);
+    if (!signInSpike(failures)) return;
+    const { notifyStaff } = await import("./notifications.js");
+    await notifyStaff(
+      {
+        kind: "staff_sign_in_spike",
+        params: { count: String(failures), minutes: String(Math.round(ATTEMPT_WINDOW_MS / 60_000)) },
+        link: "/admin/fraud",
+        dedupe: `sign-in-spike:${Math.floor(now / 3_600_000)}`,
+      },
+      "fraud.view",
+    );
+  } catch (error) {
+    console.error("[sign-in] could not check for a spike of failed sign-ins:", error);
+  }
 }
 
 /**
@@ -476,7 +519,50 @@ export async function spendFaceChallenge(id: string): Promise<boolean> {
   return spendOnce("faceChallenge", `face:${id}`);
 }
 
-async function spendOnce(kind: "portalPass" | "faceChallenge", key: string): Promise<boolean> {
+/**
+ * Spends a two-step ticket (`verifyTwoStepTicket`) once: a ticket that passed
+ * its second step cannot start a second session.
+ */
+export async function spendTwoStepTicket(id: string): Promise<boolean> {
+  return spendOnce("twoStepTicket", `twostep:${id}`);
+}
+
+/**
+ * Wrong second steps against one account in the window (two-step sign-in):
+ * each ticket is one sign-in, so this is what stops a run of tickets guessing
+ * the six digits between them.
+ */
+export async function twoStepMissesFor(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  return (await failuresIn(db, `twostep:${userId}`, "twoStepMiss")).length;
+}
+
+export async function recordTwoStepMiss(userId: number, address?: string | null): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(authAttempts).values([
+    { bucket: `twostep:${userId}`, kind: "twoStepMiss" },
+    ...(address ? [{ bucket: addressBucket(address), kind: "twoStepMiss" as const }] : []),
+  ]);
+  await prune(db);
+}
+
+/** Two-step misses from one address, across accounts. */
+export async function twoStepMissesFrom(address: string | null | undefined): Promise<number> {
+  const db = await getDb();
+  if (!db || !address) return 0;
+  return (await failuresIn(db, addressBucket(address), "twoStepMiss")).length;
+}
+
+/** A second step passed: the account's misses are forgiven, the address's are not. */
+export async function clearTwoStepMisses(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(authAttempts).where(and(eq(authAttempts.bucket, `twostep:${userId}`), eq(authAttempts.kind, "twoStepMiss")));
+}
+
+async function spendOnce(kind: "portalPass" | "faceChallenge" | "twoStepTicket", key: string): Promise<boolean> {
   const db = await getDb();
   if (!db) return false;
   const bucket = key.slice(0, 340);

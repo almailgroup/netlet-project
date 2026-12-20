@@ -40,7 +40,8 @@ import { DELIVERY_SPEEDS, type DeliverySpeed } from "@shared/commerce/deliverySp
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { discountAllowed } from "@shared/inventory/discountLicence";
 import { can, VENDOR_ROLES, type Actor, type VendorRole } from "@shared/inventory/permissions";
-import { MAX_STORE_DESCRIPTION, ibanReadAs, isValidIban, isValidKuwaitPhone, logoUrlProblem, missingStoreDetails } from "@shared/inventory/storeProfile";
+import { MAX_STORE_DESCRIPTION, ibanReadAs, isValidIban, isValidKuwaitPhone, logoUrlProblem, missingStoreDetails, normaliseIban } from "@shared/inventory/storeProfile";
+import { PAYOUT_HOLD_HOURS } from "@shared/inventory/payoutHold";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "@shared/auth/passwordStrength";
 import {
   AWARDED_BADGES,
@@ -137,6 +138,10 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
   const row = vendor.data;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [terms, setTerms] = useState({ commissionPercent: "", commissionFixed: "" });
+  /* A new payout account is confirmed by whoever saves it (their password or
+     an authenticator code), and the server's refusal is said under the box. */
+  const [ibanConfirm, setIbanConfirm] = useState("");
+  const [confirmRefusal, setConfirmRefusal] = useState<MessageKey | null>(null);
 
   useEffect(() => {
     if (!row) return;
@@ -166,12 +171,15 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
     name: draft && !draft.name.trim() ? "admin.storeNeedName" : null,
     logoUrl: draft ? logoUrlProblem(draft.logoUrl) : null,
   }, { name: `store-${vendorId}-name`, logoUrl: `store-${vendorId}-logo` });
+  const newIban = draft ? normaliseIban(draft.payoutIban) : "";
+  const ibanMoves = Boolean(draft && row && can(actor, "stores.manage") && newIban && isValidIban(newIban) && newIban !== normaliseIban(row.payoutIban ?? ""));
   const paymentsCheck = useFormProblems({
     subscriptionPercent: draft?.subscriptionPercent.trim()
       && !(/^\d{1,2}(\.\d{1,2})?$/.test(draft.subscriptionPercent.trim()) && Number(draft.subscriptionPercent.trim()) <= MAX_SUBSCRIPTION_PERCENT)
       ? "admin.invalidPercent" : null,
     payoutIban: draft && can(actor, "stores.manage") && draft.payoutIban.trim() && !isValidIban(draft.payoutIban) ? "admin.invalidIban" : null,
-  }, { subscriptionPercent: `store-${vendorId}-subscription`, payoutIban: `store-${vendorId}-iban` });
+    ibanConfirm: ibanMoves && !ibanConfirm.trim() ? "payout.confirmNeeded" : null,
+  }, { subscriptionPercent: `store-${vendorId}-subscription`, payoutIban: `store-${vendorId}-iban`, ibanConfirm: `store-${vendorId}-iban-confirm` });
   const contactCheck = useFormProblems({
     contactEmail: draft ? optionalEmailProblem(draft.contactEmail) : null,
     contactPhone: draft?.contactPhone.trim() && !isValidKuwaitPhone(draft.contactPhone) ? "admin.invalidPhone" : null,
@@ -202,7 +210,17 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
   /* One section's fields and nothing else: an absent key writes nothing. */
   const save = (section: string, patch: Omit<Parameters<typeof saveProfile.mutate>[0], "vendorId">) => {
     setSaving(section);
-    saveProfile.mutate({ vendorId, ...patch }, { onSettled: () => setSaving(null) });
+    setConfirmRefusal(null);
+    saveProfile.mutate({ vendorId, ...patch }, {
+      onSettled: () => setSaving(null),
+      onSuccess: () => { if (patch.confirm) setIbanConfirm(""); },
+      onError: error => {
+        if (error.message === "payout.confirmNeeded" || error.message === "payout.confirmWrong") {
+          setConfirmRefusal(error.message);
+          document.getElementById(`store-${vendorId}-iban-confirm`)?.focus();
+        }
+      },
+    });
   };
   /* No flag to grey it out by: a section says its problems under their boxes
      when Save is pressed (`useFormProblems`), never a dead button. */
@@ -522,6 +540,7 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
             footer={may.edit && saveButton("payments", () => paymentsCheck.passes() && save("payments", {
               subscriptionPercent: blank(draft.subscriptionPercent),
               payoutIban: blank(draft.payoutIban),
+              ...(ibanMoves ? { confirm: ibanConfirm } : {}),
             }))}
           >
             <fieldset disabled={!may.edit} className="min-w-0">
@@ -538,6 +557,16 @@ function VendorDetail({ vendorId, actor }: { vendorId: number; actor: Actor }) {
                 >
                   <input id={`store-${vendorId}-iban`} dir="ltr" autoComplete="off" spellCheck={false} value={draft.payoutIban} onChange={e => set("payoutIban", e.target.value)} className={fieldClass} />
                 </Field>
+                {ibanMoves ? (
+                  <Field
+                    label={t("payout.confirmLabel")}
+                    hint={t("payout.confirmHint", { hours: String(PAYOUT_HOLD_HOURS) })}
+                    error={paymentsCheck.shown("ibanConfirm") ? t(paymentsCheck.shown("ibanConfirm")!) : confirmRefusal ? t(confirmRefusal) : undefined}
+                    className="sm:col-span-2"
+                  >
+                    <PasswordBox id={`store-${vendorId}-iban-confirm`} value={ibanConfirm} onChange={value => { setIbanConfirm(value); setConfirmRefusal(null); }} />
+                  </Field>
+                ) : null}
               </div>
             </fieldset>
           </Card>

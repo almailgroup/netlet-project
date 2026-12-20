@@ -30,7 +30,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { DEMO_MODE } from "@/lib/demoMode";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
-import { can, type Actor, type Capability } from "@shared/inventory/permissions";
+import { can, twoStepHeldBack, type Actor, type Capability } from "@shared/inventory/permissions";
 import { roleName } from "@shared/inventory/team";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { menuFor } from "@/content/adminMenu";
@@ -47,6 +47,7 @@ import { PORTAL_SIDE, portalHref } from "@/lib/portalHost";
 import { portalSideFor, type PortalSide } from "@shared/portal";
 import { DeliveryFrame } from "@/components/admin/delivery/DeliveryFrame";
 import { DeviceGate } from "@/components/admin/DeviceGate";
+import { TwoStepGate } from "@/components/admin/TwoStepGate";
 import { PortalUnreachable } from "@/pages/SignIn";
 import { roleLabelKey } from "@/lib/roleLabel";
 
@@ -189,6 +190,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
      its own way out, asked first like the shop's. */
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  /* The two-step gate stays drawn from the moment it shows the backup codes
+     until they are saved: turning two-step on lifts the hold on the server,
+     and the next read of who is asking would otherwise open the portal over
+     ten codes shown only once. */
+  const [gateKept, setGateKept] = useState<"admin" | "vendor" | null>(null);
   /*
    * The demo build is a signed-out guest everywhere — there is no server to
    * sign in to. The admin portal is the one page where that would show nothing
@@ -263,6 +269,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   const actor = me.data;
+  /* An account that must use two-step sign-in and has not set it up: its
+     rights wait on the server until it does, so the portal is the setup and
+     nothing else, on whichever portal it belongs to. */
+  const twoStepSide = twoStepHeldBack(actor) ?? gateKept;
+  if (twoStepSide) {
+    const side = twoStepSide;
+    if (PORTAL_SIDE && PORTAL_SIDE !== side) {
+      return <Frame><MoveToPortal side={side} address={`${location}${search ? `?${search}` : ""}`} /></Frame>;
+    }
+    return <Frame><TwoStepGate side={side} onCodesShown={() => setGateKept(side)} onDone={() => setGateKept(null)} /></Frame>;
+  }
   // A signed-in shopper reaching /admin is not an error — it is somebody
   // who has not been added to a vendor yet, and telling them who to ask is
   // more use than a 403.

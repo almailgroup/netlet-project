@@ -169,7 +169,9 @@ describe("auth with Supabase Auth as the password store", () => {
       recordAuthAttempt: async (_caller: unknown, kind: string) => { recorded.push(kind); },
       clearAccountFailures: async () => {},
     }));
-    vi.doMock("../services/db.js", () => ({ touchLastSignedIn: async () => {} }));
+    /* No database: no session rows and no two-step to ask (each reads as "not
+       pasted yet"), so sign-in is the stateless cookie it was before 0098. */
+    vi.doMock("../services/db.js", () => ({ touchLastSignedIn: async () => {}, getDb: async () => null }));
     vi.doMock("../services/referral.js", () => ({ recordReferral: async () => {} }));
     vi.doMock("../services/audit.js", () => ({
       recordAudit: async (actor: unknown, record: unknown) => { audited.push({ actor, record }); },

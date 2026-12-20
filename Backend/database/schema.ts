@@ -24,6 +24,7 @@ import type { PaymentMethod } from "../../Shared/commerce/customerDefaults.js";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   char,
   check,
@@ -4115,6 +4116,80 @@ export const orderItemTaxes = pgTable(
     included: boolean("included").notNull(),
   },
   table => [index("order_item_taxes_order_idx").on(table.orderId)],
+);
+
+/**
+ * Every signed-in device (migration 0098, on the owner's word: "sessions that
+ * can be ended"). A session's cookie carries a random secret; this row keeps
+ * only its SHA-256, so a copy of the table signs nobody in. A row ended —
+ * signed out, the password changed, or ended from another device — is
+ * refused on the next request (`Backend/src/services/sessions.ts`). Gone with
+ * the account.
+ */
+export const userSessions = pgTable(
+  "user_sessions",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    side: varchar("side", { length: 16 }).notNull().default("shop"),
+    device: varchar("device", { length: 120 }),
+    address: varchar("address", { length: 64 }),
+    remembered: boolean("remembered").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  table => [
+    check("user_sessions_side_known", sql`${table.side} in ('shop', 'app', 'admin', 'vendor', 'delivery')`),
+    index("user_sessions_user_idx").on(table.userId, table.endedAt),
+  ],
+);
+
+/**
+ * "Sign out everywhere" (migration 0098): every sign-in of the account made
+ * before `at` is refused, the ones from before 0098 included, which carry no
+ * session of their own.
+ */
+export const sessionResets = pgTable("session_resets", {
+  userId: integer("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Two-step sign-in with an authenticator app (migration 0098). `secret` is
+ * the shared key, encrypted with a key derived from JWT_SECRET
+ * (`Backend/src/core/twoFactor.ts`); `confirmedAt` is null until the first
+ * code is typed back, and only then is the second step asked; `lastStep` is
+ * the 30-second step of the last code accepted, so a code works once; the
+ * backup codes are SHA-256 hashes, each struck off as it is used.
+ */
+export const twoFactor = pgTable("two_factor", {
+  userId: integer("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  secret: text("secret").notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  lastStep: bigint("last_step", { mode: "number" }),
+  recoveryCodes: text("recovery_codes").array().notNull().default(sql`'{}'::text[]`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Each change of a store's payout account (migration 0098, on the owner's
+ * word). The last four characters before and after, never the whole IBAN,
+ * and who made it; a payout run waits `PAYOUT_HOLD_HOURS` after the newest
+ * (`Shared/inventory/payoutAccount.ts`).
+ */
+export const payoutAccountChanges = pgTable(
+  "payout_account_changes",
+  {
+    id: serial("id").primaryKey(),
+    vendorId: integer("vendor_id").notNull().references(() => vendors.id, { onDelete: "cascade" }),
+    changedBy: integer("changed_by").references(() => users.id, { onDelete: "set null" }),
+    oldLast4: varchar("old_last4", { length: 4 }),
+    newLast4: varchar("new_last4", { length: 4 }),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [index("payout_account_changes_vendor_idx").on(table.vendorId, table.changedAt)],
 );
 
 /* ------------------------------------------------------------- relations --- */

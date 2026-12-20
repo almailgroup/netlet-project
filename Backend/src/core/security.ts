@@ -111,7 +111,7 @@ const names = (pairs: ReadonlyArray<readonly [string, string]>): ReadonlySet<str
   new Set(pairs.map(pair => pair.join(".")));
 
 /** Under the sign-in ceiling (failures alone). */
-const SIGN_IN = names([["auth", "login"]]);
+const SIGN_IN = names([["auth", "login"], ["auth", "twoStepVerify"]]);
 /** Under the account ceiling (every request). */
 const ACCOUNT_STEPS = names([["auth", "register"], ["auth", "verifyEmail"], ["auth", "resendCode"], ["auth", "completeReset"]]);
 /**
@@ -128,6 +128,7 @@ export const CREDENTIAL_PROCEDURES: ReadonlySet<string> = new Set([
     ["auth", "addEmailStart"], ["auth", "addEmailVerify"], ["auth", "changeEmail"], ["auth", "changePassword"],
     ["auth", "requestPasswordReset"], ["auth", "resetWithCode"], ["auth", "codeStart"], ["auth", "codeSignIn"],
     ["auth", "biometricChallenge"], ["auth", "biometricSignIn"], ["auth", "deleteAccount"],
+    ["auth", "twoStepBegin"], ["auth", "twoStepConfirm"], ["auth", "twoStepNewCodes"], ["auth", "twoStepOff"],
     ["devices", "codeStart"], ["devices", "codeVerify"],
   ]),
 ]);

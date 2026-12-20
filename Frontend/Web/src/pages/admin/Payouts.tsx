@@ -24,7 +24,7 @@ import { Pager } from "@/components/ui/Pager";
 import { PayoutsDue } from "@/components/admin/PayoutsDue";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { useDateFormat } from "@/hooks/useDateFormat";
+import { useDateFormat, useDateTimeFormat } from "@/hooks/useDateFormat";
 import { useFormProblems } from "@/hooks/useFormProblems";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
@@ -155,6 +155,7 @@ function PrepareAll({ batches }: { batches: Batch[] }) {
 
 function BatchCard({ batch, canPrepare }: { batch: Batch; canPrepare: boolean }) {
   const { t, tError } = useTranslation();
+  const dateTime = useDateTimeFormat();
   const money = useMoney();
   const refresh = useRefresh();
   const [confirming, setConfirming] = useState(false);
@@ -178,6 +179,7 @@ function BatchCard({ batch, canPrepare }: { batch: Batch; canPrepare: boolean })
         {batch.iban ? <>{t("admin.payoutTo")} <bdi dir="ltr" className="font-mono">{batch.iban}</bdi></> : <span className="font-bold text-[#8c2f22]">{t("admin.payoutNoIban")}</span>}
       </p>
       {!batch.payable ? <p className="mt-1 text-[13px] font-semibold text-[#8c2f22]">{t("admin.payoutOwedBack", { amount: amount(batch.total.replace(/^-/, "")) })}</p> : null}
+      {batch.heldUntil ? <p className="mt-1 text-[13px] font-semibold text-[#8a5300]">{t("admin.payoutHeldUntil", { when: dateTime(batch.heldUntil) })}</p> : null}
       <ul className="mt-3 divide-y divide-[#f0f2f6] rounded-xl border border-[#e1e7ef] px-3.5 text-[13px]">
         {batch.lines.map(line => (
           /* By reference, which is unique within a batch: a placement fee has no
@@ -192,7 +194,7 @@ function BatchCard({ batch, canPrepare }: { batch: Batch; canPrepare: boolean })
           </li>
         ))}
       </ul>
-      {canPrepare && batch.payable ? (
+      {canPrepare && batch.payable && !batch.heldUntil ? (
         batch.iban ? (
           <button type="button" onClick={() => setConfirming(true)} disabled={prepare.isPending} className={`${primary} mt-3`}>{t("admin.payoutPrepare")}</button>
         ) : (

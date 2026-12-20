@@ -19,6 +19,7 @@
  * `AddEmailFields` is steps 3 and 4 alone, which "Your profile" draws for an
  * account that skipped them.
  */
+import { useTakeSecondStep } from "@/lib/secondStep";
 import { CircleAlert, LoaderCircle, Smartphone } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -212,9 +213,11 @@ function PhoneCode({ phone, Heading, headingId, headingRef, remember, onDone, on
   const input = useRef<HTMLInputElement>(null);
   const lastTried = useRef<string | null>(null);
 
+  const takeSecondStep = useTakeSecondStep();
   const verify = trpc.auth.phoneVerify.useMutation({
     onSuccess: user => onDone(user),
     onError: error => {
+      if (takeSecondStep(error)) return;
       setRefusal(error.message);
       input.current?.focus();
       input.current?.select();

@@ -30,6 +30,7 @@ import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/
 import { recordAudit } from "./audit.js";
 import { auditActor } from "./inventory.js";
 import { getDb } from "./db.js";
+import { holdsFor } from "./payoutHold.js";
 import { ENV } from "../core/env.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -41,6 +42,7 @@ export type PayoutRefusal =
   | "payouts.notFound"
   | "payouts.noIban"
   | "payouts.badIban"
+  | "payouts.accountHeld"
   | "payouts.nothingPrepared"
   | "payouts.fileEmpty"
   | DebtorProblem;
@@ -201,6 +203,8 @@ export type ReadyBatch = {
   iban: string | null;
   total: string;
   payable: boolean;
+  /** The payout account changed in the last 72 hours: nothing is paid out until then (`payoutHold.ts`). */
+  heldUntil: Date | null;
   lines: { orderId: number | null; reference: string; amount: string; kind: "payout" | "clawback" | "fee" }[];
 };
 
@@ -227,6 +231,7 @@ export async function readyBatches(actor: Actor, now = new Date()): Promise<Read
     .from(vendors)
     .where(inArray(vendors.id, sellerIds));
   const byId = new Map(sellers.map(seller => [seller.id, seller]));
+  const held = await holdsFor(db, sellerIds, now);
 
   return sellerIds
     .map(sellerId => {
@@ -237,6 +242,7 @@ export async function readyBatches(actor: Actor, now = new Date()): Promise<Read
         vendorName: seller?.name ?? `#${sellerId}`,
         iban: actor.kind === "admin" ? seller?.iban ?? null : maskIban(seller?.iban ?? null),
         ...shape(batch),
+        heldUntil: held.get(sellerId) ?? null,
       };
     })
     .filter(batch => batch.lines.length > 0)
@@ -268,6 +274,9 @@ async function prepareIn(db: Db, userId: number, vendorId: number, now: Date) {
       .for("update");
     if (!seller) throw new PayoutRefused("payouts.notFound");
     const iban = payeeIban(seller.iban);
+    /* A payout account changed in the last 72 hours pays nothing yet: the
+       window in which a real owner notices a change they did not make. */
+    if ((await holdsFor(tx, [vendorId], now)).has(vendorId)) throw new PayoutRefused("payouts.accountHeld");
 
     const { obligations, paid } = await ledgerFor(tx, vendorId, now);
     const fees = (await feesFor(tx, vendorId, now)).get(vendorId) ?? [];
@@ -331,7 +340,7 @@ export async function prepareAllPayouts(actor: Actor, now = new Date()) {
       await auditPrepared(actor, batch.vendorId, run);
       prepared += 1;
     } catch (error) {
-      if (error instanceof PayoutRefused && (error.reason === "payouts.noIban" || error.reason === "payouts.badIban")) skipped.push(batch.vendorName);
+      if (error instanceof PayoutRefused && (error.reason === "payouts.noIban" || error.reason === "payouts.badIban" || error.reason === "payouts.accountHeld")) skipped.push(batch.vendorName);
       /* Prepared by somebody else between the read and the lock: nothing to do. */
       else if (!(error instanceof PayoutRefused && error.reason === "payouts.nothingDue")) throw error;
     }

@@ -968,6 +968,83 @@ account's email. Each miss now counts against the account and the address in
 the sign-in's own bucket, so the eleventh guess is refused even when it is
 right (`profile.test.ts`, which failed on the old check).
 
+**A sign-in is a session NetLet can end, on the owner's word** (the
+security round before the payment gateway; migration 0098, `user_sessions`
+and `session_resets`; `Shared/auth/sessionRules.ts` the rule,
+`Backend/src/services/sessions.ts` the database half). The cookie is still
+NetLet's signed, httpOnly token, and it now carries a random secret (`sid`);
+the row is keyed by that secret's SHA-256, so the table alone signs nobody in.
+Every request reads its row beside the account (`authenticateRequest`), so a
+session ended anywhere is refused from the next request rather than lasting
+the token's year. **How long one lasts is who it is**: an administrator's 7
+days and 2 idle (`ADMIN_SESSION`), a store's or a driver's portal 30 and 7, a
+shopper who kept themselves signed in a year and 90 idle, anybody else a day
+(`lifetimeFor`). Signing out ends the row; a changed password, a reset and
+"Sign out everywhere else" end every other one and write `session_resets`,
+which also refuses **a sign-in from before 0098**, carrying no `sid`: accepted
+while no reset came after it, and given a row of its own on its next request,
+its id derived from the old token so a page's twenty requests make one row.
+"Where you're signed in" on Your profile (`SignedInDevices` in
+`components/account/SignInSecurity.tsx`, `auth.sessions`,
+`auth.endSession`, `auth.endOtherSessions`) lists each device — what it is,
+where it was last used and when — with Sign out on each behind a question.
+**Closed, not broken, until 0098 is pasted**: no table is the old stateless
+cookie, nothing refuses anything, and the section is not drawn.
+
+**Two-step sign-in is an authenticator app and ten backup codes, required
+of NetLet's people and a store's owners and managers, on the owner's word**
+("Admins, team and store owners"; `Shared/auth/twoStep.ts` the rule,
+`Backend/src/core/totp.ts` the arithmetic, `services/twoStep.ts` the database
+half, `two_factor` in 0098). RFC 6238 with Node's own crypto, six digits a
+thirty-second step, one step either side, and **each code works once**
+(`last_step`, in the update's predicate, so two presses of one code cannot
+both pass). The shared key is sealed with AES-256-GCM under a key HKDF derives
+from `JWT_SECRET`, so a copy of the database alone is no copy of anybody's
+authenticator; backup codes are kept as SHA-256 hashes and struck off as each
+is used. **Required** (`twoStepRequired`) of an administrator, a member of
+NetLet's team, an employee with a grant, and a store's owner or manager —
+whoever controls prices and payouts; optional for everyone else. **Until a
+required account sets it up, it is a shopper**: `twoStepGate` (cached 30
+seconds, forgotten on every change) marks the request and `resolveActor`
+answers `{ kind: "customer", twoStepNeeded }`, so every capability is refused
+by the one rule that refuses a shopper; `twoStepHeldBack` is what the portal
+reads, and `AdminShell` draws `TwoStepGate` — set it up, or sign out — and
+nothing else, on the right portal's address (`MoveToPortal` otherwise).
+**Signing in asks for the code after the password**, on every door —
+password, emailed code, Apple, Google, phone, a reset — through `startSession`:
+the refusal is `auth.twoStepNeeded` with a five-minute ticket
+(`TWO_STEP_TICKET_MS`) the error formatter hands back (`twoStepTicket`), and
+`auth.twoStepVerify` spends the ticket and the code; misses count
+(`MAX_TWO_STEP_MISSES`), a backup code is offered, and it says how many are
+left. The web's form is `SecondStep` in `AuthForm.tsx`, reached from any door
+by `useTakeSecondStep` (`lib/secondStep.ts`). **Setting it up is on Your
+profile** (`TwoStepSetup`): the password again (or a fresh sign-in), the QR
+(`qrcode`, fetched on the press) and the key spelled out with Copy, the first
+code, then the ten backup codes shown once with Copy and Download; on, it
+offers new backup codes and turning it off, each behind a code. Turning it on
+signs the account's other devices out, and turning it on or off tells the
+account by email, never silenced (`twoStepOn`, `twoStepOff`). **Lost phones**: a backup code; else a
+full administrator presses "Reset two-step sign-in" on People
+(`inventory.people.resetTwoStep`, audited as `user.resetTwoStep`, signing them
+out), never for their own account nor the owner's (`twoStep.resetSelf`,
+`twoStep.resetOwner`), so a rogue administrator with the owner's password is
+still not enough; the owner's last resort is `TWO_STEP=off` in Vercel
+(`twoStepRuleOff`), which `docs/SECURITY.md` says how to use. **A new
+`JWT_SECRET` stops every authenticator's codes opening** (backup codes still
+work), which is why the incident plan signs everybody out by SQL first and
+rotates the secret only when it leaked. **Closed, not broken, until 0098 is
+pasted**: nothing is required and the card is not drawn. **The apps do not ask
+for the code yet**: an account with two-step on signs in on the website, and
+the apps' sessions already open go on working.
+
+**A spike of failed sign-ins tells NetLet's administrators**
+(`SIGN_IN_SPIKE_FAILURES`, 200 in the sign-in's 15-minute window across every
+address; `watchForSignInSpike` in `services/rateLimit.ts`): asked at most once
+a minute per instance after a failure is recorded, written to everybody with
+`fraud.view` as `staff_sign_in_spike`, by email too, once an hour
+(`sign-in-spike:<hour>`). A password spray from many addresses passes every
+per-address ceiling, and this is what sees it.
+
 **Checkout's code box is throttled by address, on misses.** A discount code is a
 word somebody chose, and `orders.quoteVoucher` is open to a signed-out browser,
 so a code meant for one list of people was a dictionary away from everybody.
@@ -7894,6 +7971,23 @@ left the seller holding money the ledger said they never got. A placement's fee
 accruing at midnight was enough. `payoutRuns.test.ts` does both between the
 two presses now. The IBAN and the seller's name are frozen on the run, and a
 store with no valid IBAN cannot be prepared.
+
+**A new payout account waits 72 hours, on the owner's word**
+(`PAYOUT_HOLD_HOURS`, `Shared/inventory/payoutHold.ts`;
+`services/payoutHold.ts`, `payout_account_changes` in 0098). A store's IBAN is
+the edit a stolen administrator account makes first, so saving a different
+one asks whoever saves it to say it is them again — their password, or a code
+from their authenticator where two-step is on, counted as a sign-in's guess is
+(`confirmIdentity`, `services/reconfirm.ts`; `payout.confirmNeeded`,
+`payout.confirmWrong`) — records the change with the old and new last four
+digits, emails every owner of the store, never silenced (`payoutAccount`),
+and holds that store out of a payout run until 72 hours have passed
+(`holdsFor`; `payouts.accountHeld`), so a real owner has time to notice an
+email they did not expect and call NetLet. The payouts desk says until when
+and hides Prepare for it; the store's page asks for the password beside the
+IBAN only once it changes. **Closed, not broken, until 0098 is pasted**: an
+IBAN saves as it did. The iPhone's and Android's store pages do not send the
+confirmation yet, so an IBAN is changed on the website.
 
 **Prepared runs go out in a bank file**, `Shared/commerce/payoutFile.ts`, pure:
 ISO 20022 `pain.001.001.03` and a CSV with the same five facts. The message id
@@ -18621,6 +18715,19 @@ for setting a database up from the Supabase dashboard with nothing installed;
 `node Backend/scripts/build-bootstrap.mjs` regenerates it from `Backend/database/*.sql` and
 `Shared/commerce/departments.ts` — run that after a schema change rather than
 hand-editing, which is how it ended up two migrations behind.
+
+**The repository guards its own supply chain.** Every workflow's actions are
+pinned by commit, the tag it was in a comment beside it (`# v4.4.0`), since a
+moved tag is code nobody reviewed running with the repository's secrets; every
+workflow reads the repository only unless a job asks for more (iOS's
+`checks: write`). Dependabot (`.github/dependabot.yml`) opens a weekly pull
+request for npm, Gradle and the actions, minor and patch updates grouped;
+CodeQL (`.github/workflows/codeql.yml`, `security-extended`) reads the
+TypeScript and the workflows on every push and weekly. Secret scanning and
+push protection are on. Dependabot's alerts and security updates are a
+repository setting this session cannot change (the owner's, under Settings →
+Code security). `docs/SECURITY.md` is how to report a problem, what protects
+the shop and the incident plan, step by step, with the emergency switches.
 
 **An index a later migration drops is never created.** Created-then-dropped
 is the same as never created on any database, and only the first can fail:

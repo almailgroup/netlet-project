@@ -64,7 +64,9 @@ import { chartProblem, cleanChart, type SizeChart } from "../../../Shared/commer
 /* The readable part of a handle, shared so the "Add a product" form's search
    preview shows the address the server will actually make. */
 import { handleBase } from "../../../Shared/inventory/productDraft.js";
-import { notifyStaff, tellPastBuyers, withProductAlerts, withStoreAlerts, withVariantAlerts } from "./notifications.js";
+import { notifyStaff, tellAccountChanged, tellPastBuyers, withProductAlerts, withStoreAlerts, withVariantAlerts } from "./notifications.js";
+import { turnOffTwoStep } from "./twoStep.js";
+import { endOtherSessions } from "./sessions.js";
 import { modelReviewAvailable, modelScreen } from "./productReview.js";
 import { takeHourlyAllowance } from "./rateLimit.js";
 import { MAX_LISTING_SCREENS_PER_HOUR, reviewProduct as triageListing } from "../../../Shared/inventory/productReview.js";
@@ -85,7 +87,7 @@ import { teamReady, teamSeatOf } from "./teamSeats.js";
  * of belonging to exactly one.
  */
 export async function resolveActor(
-  user: { id: number; role: string; email?: string | null; adminDevice?: AdminDeviceClaim },
+  user: { id: number; role: string; email?: string | null; adminDevice?: AdminDeviceClaim; twoStepHeld?: "admin" | "vendor" },
   vendorId?: number,
 ): Promise<Actor> {
   if (user.role === "admin") {
@@ -101,6 +103,10 @@ export async function resolveActor(
   /* An administrator on a device the owner has not authorised: read as a
      shopper by `authenticateRequest`, and marked so the pages can say why. */
   const locked = user.adminDevice?.lockedRole === "admin";
+  /* Rights held back until two-step sign-in is set up (`authenticateRequest`,
+     `services/twoStep.ts`): a shopper's until then, on their way to the portal
+     that asks for it. A device not authorised is asked about first. */
+  if (!locked && user.twoStepHeld) return { kind: "customer", userId: user.id, twoStepNeeded: user.twoStepHeld };
   const db = await getDb();
   if (!db) return locked ? { kind: "customer", userId: user.id, adminLocked: true } : { kind: "customer", userId: user.id };
   const resolved = await resolveRoleActor(db, user, vendorId);
@@ -2439,6 +2445,40 @@ export async function setUserAdmin(actor: Actor, userId: number, isAdmin: boolea
   });
 
   return { id: userId, role: isAdmin ? "admin" : "user" } as const;
+}
+
+/**
+ * Clears somebody's two-step sign-in for a phone they lost and backup codes
+ * they cannot find. A full administrator's act on another account, never
+ * their own (they turn it off themselves with a backup code) and never the
+ * owner's: whoever holds the owner's password must not be one administrator
+ * away from the owner's account (the owner's way out is a backup code, or
+ * `TWO_STEP=off` in Vercel). The account is signed out everywhere and told,
+ * and an account that must use it is asked to set it up again at its next
+ * sign-in. On the trail as `user.resetTwoStep`.
+ */
+export async function resetUserTwoStep(actor: Actor, userId: number): Promise<{ reset: boolean }> {
+  assertCan(actor, "platform.manageUsers");
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+  const [target] = await db.select({ id: users.id, email: users.email, phone: users.phone }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!target) throw new Error("NOT_FOUND");
+  if (target.id === actor.userId) throw new Error("TWO_STEP_SELF");
+  if (isOwnerEmail(target.email)) throw new Error("TWO_STEP_OWNER");
+  const reset = await turnOffTwoStep(userId);
+  if (reset) {
+    await endOtherSessions(userId, null).catch(() => 0);
+    await tellAccountChanged(userId, "twoStepOff").catch(error => console.error("[two-step] could not tell an account its two-step was reset:", error));
+    await recordAudit(await auditActor(actor), {
+      action: "user.resetTwoStep",
+      subjectType: "user",
+      subjectId: userId,
+      subjectLabel: target.email ?? target.phone ?? String(userId),
+      before: { twoStep: "on" },
+      after: { twoStep: "off" },
+    });
+  }
+  return { reset };
 }
 
 /**

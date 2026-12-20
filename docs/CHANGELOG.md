@@ -2281,6 +2281,47 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 359 — Sessions that can be ended, two-step sign-in, a held payout account
+
+On the owner's word, after the security recommendations for the payment
+gateway: "Do all now". Migration 0098 (`user_sessions`, `session_resets`,
+`two_factor`, `payout_account_changes`), approved as shown; two-step required
+of "Admins, team and store owners"; a payout account change held "72 hours".
+
+- **A sign-in is a session NetLet can end.** The cookie carries a random
+  secret whose hash names a row every request reads, so signing out, a
+  changed password and "Sign out everywhere else" take effect on the next
+  request on every device. Your profile lists where the account is signed in,
+  with Sign out on each. An administrator's session lasts 7 days (2 idle), a
+  store's or a driver's 30 (7 idle).
+- **Two-step sign-in with an authenticator app and ten backup codes.** Set up
+  on Your profile (a QR, the key, the first code, the backup codes shown
+  once). Required of NetLet's administrators and team and of a store's owners
+  and managers, who see only "Set up two-step sign-in" on their portal until
+  they do; optional for everyone else. Every way in asks for the code after
+  the password. Each code works once, misses are counted, the key is
+  encrypted, and the account is emailed when it is turned on or off.
+- **A lost phone**: a backup code, or a full administrator's "Reset two-step
+  sign-in" on People (audited; never their own nor the owner's). The owner's
+  last resort is `TWO_STEP=off` in Vercel.
+- **A new payout account waits 72 hours.** Changing a store's IBAN asks for
+  the password or an authenticator code again, emails every owner of the
+  store, and keeps the store out of payout runs for 72 hours; the payouts desk
+  says until when.
+- **A spike of failed sign-ins** (200 in 15 minutes across the shop) tells
+  NetLet's administrators, by email too, once an hour.
+- **GitHub**: every workflow's actions pinned by commit, each workflow
+  read-only unless it asks, Dependabot weekly, CodeQL on every push.
+  `docs/SECURITY.md`: how to report a problem, what is in place, and the
+  incident plan with the emergency switches.
+- Closed, not broken, until 0098 is pasted: sign-in, payouts and the profile
+  work as before. The iPhone and Android apps do not ask for the code or
+  confirm an IBAN yet; until they do, an account with two-step on signs in on
+  the website (sessions already open in the apps go on working).
+- Tests: `sessionsTwoStep.test.ts` (sessions, the second step on every door,
+  the held portal, the reset, the spike), `totp.test.ts` (RFC 6238's own
+  vectors), `payoutAccount.test.ts`; each fails without its change.
+
 ### 358 — The order email, and security patches for the apps
 
 On the owner's word: "I want security patches for the app, both IOS and

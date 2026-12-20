@@ -58,6 +58,7 @@ import {
   setProductStatus,
   repriceProduct,
   setUserAdmin,
+  resetUserTwoStep,
   setProductCommission,
   setVendorBadges,
   setVendorCommission,
@@ -80,7 +81,7 @@ import { dashboard, stockHealth } from "../services/dashboard.js";
 import { productViewsReport } from "../services/productViews.js";
 import { DEFAULT_VIEW_RANGE } from "../../../Shared/commerce/productViews.js";
 import { ATTENTION_STATES, DEFAULT_DASHBOARD_RANGE } from "../../../Shared/commerce/dashboard.js";
-import { assertCan, GRANTABLE, VENDOR_ROLES, type Capability } from "../../../Shared/inventory/permissions.js";
+import { assertCan, can, GRANTABLE, VENDOR_ROLES, type Capability } from "../../../Shared/inventory/permissions.js";
 import { PRODUCT_SORTS } from "../../../Shared/inventory/productSort.js";
 import { GrantRefused, setGrant } from "../services/grants.js";
 import { listAudit, listAuditPage, markAuditSeen, sellerChangesForAdmin, type AuditAction } from "../services/audit.js";
@@ -120,6 +121,8 @@ import { BULK_LIMITS, BULK_UPLOAD_LIMIT, MAX_CATEGORISE_ROWS } from "../../../Sh
 import { categoriseRows } from "../services/importCategories.js";
 import { MAX_SIZE_LABEL, MAX_SIZES, MEASURES, type BodyMeasure, type SizeChart } from "../../../Shared/commerce/sizeGuide.js";
 import { cashOffLeavesNothing } from "../services/storePayments.js";
+import { payoutAccountMove, recordPayoutAccountChange, tellOwnersOfPayoutChange } from "../services/payoutHold.js";
+import { confirmIdentity } from "../services/reconfirm.js";
 import { getDb } from "../services/db.js";
 
 /**
@@ -174,6 +177,12 @@ async function guard<T>(work: () => Promise<T>): Promise<T> {
     }
     if (message === "OWNER_STAYS") {
       throw new TRPCError({ code: "BAD_REQUEST", message: "admin.ownerStays" });
+    }
+    if (message === "TWO_STEP_SELF") {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "twoStep.resetSelf" });
+    }
+    if (message === "TWO_STEP_OWNER") {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "twoStep.resetOwner" });
     }
     // Opening a store: both are things the admin can fix in the form in front
     // of them, so they are named rather than reported as a failure.
@@ -1293,6 +1302,14 @@ export const inventoryRouter = router({
         return guard(() => removeMemberAsAdmin(actor, input.vendorId, input.userId));
       }),
 
+    /** Two-step sign-in cleared for somebody who lost their phone (`resetUserTwoStep`). */
+    resetTwoStep: protectedProcedure
+      .input(z.object({ userId: rowId }))
+      .mutation(async ({ ctx, input }) => {
+        const actor = await resolveActor(ctx.user);
+        return guard(() => resetUserTwoStep(actor, input.userId));
+      }),
+
     /** One capability granted to one account, or taken back (3.3.9). */
     setGrant: protectedProcedure
       .input(z.object({ userId: rowId, capability: z.enum(GRANTABLE as [Capability, ...Capability[]]), granted: z.boolean() }))
@@ -1370,10 +1387,23 @@ export const inventoryRouter = router({
         vendorId: rowId,
         name: z.string().trim().min(1).max(255).optional(),
         ...storeDetails,
+        /** The saver's password, or a code from their authenticator app, when the payout account moves. */
+        confirm: z.string().max(200).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { vendorId, ...patch } = input;
+        const { vendorId, confirm, ...patch } = input;
         const actor = await resolveActor(ctx.user);
+        /* A new payout account sends the store's money somewhere else, so it
+           is the edit a stolen account makes first: whoever saves it says it
+           is them again, the owners are told, and payouts wait 72 hours
+           (`services/payoutHold.ts`). Asked only of somebody who may save it,
+           so the question tells nobody else anything. */
+        const move = patch.payoutIban !== undefined && can(actor, "stores.manage") ? await payoutAccountMove(vendorId, patch.payoutIban ?? null) : null;
+        let movedAt: Date | null = null;
+        if (move) {
+          await confirmIdentity(ctx.user, confirm, ctx.req.ip ?? null);
+          movedAt = await recordPayoutAccountChange({ vendorId, changedBy: ctx.user.id, before: move.before, after: move.after });
+        }
         /* Cash turned off here (an installed app still saves it with the
            store's details) must leave the store a way to be paid — the
            ways-to-pay page's rule (`Shared/commerce/storePayments.ts`). */
@@ -1381,7 +1411,12 @@ export const inventoryRouter = router({
           const db = await getDb();
           if (db && (await cashOffLeavesNothing(db, vendorId))) throw new TRPCError({ code: "BAD_REQUEST", message: "storePay.needOne" });
         }
-        return guard(() => updateVendorProfile(actor, vendorId, patch));
+        const updated = await guard(() => updateVendorProfile(actor, vendorId, patch));
+        if (move && movedAt) {
+          await tellOwnersOfPayoutChange({ vendorId, storeName: updated.name ?? move.storeName, after: move.after, at: movedAt })
+            .catch(error => console.error("[payout-hold] could not tell the owners of a payout account change:", error));
+        }
+        return updated;
       }),
 
     members: protectedProcedure

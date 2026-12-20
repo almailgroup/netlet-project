@@ -198,6 +198,12 @@ function resolve(path: string, rawInput: unknown): unknown {
       return { apple: { app: false, web: null }, google: { web: null, ios: null }, phone: false };
     case "auth.myProviders":
       return { password: true, apple: false, google: false };
+    /* No database behind the demo: two-step sign-in and the list of signed-in
+       devices read as not open yet, which draws neither card. */
+    case "auth.twoStep":
+      return { ready: false, enrolled: false, required: false, backupLeft: 0, pending: false, ruleOff: false };
+    case "auth.sessions":
+      return { ready: false, sessions: [] };
     case "auth.appleSignIn":
       throw new TRPCClientError("auth.appleUnavailable");
     case "auth.googleSignIn":

@@ -40,6 +40,14 @@ type Grants = {
    * the device is authorised.
    */
   adminLocked?: true;
+  /**
+   * Rights held back until the account sets up two-step sign-in
+   * (`Shared/auth/twoStep.ts`, migration 0098): an administrator's, a member
+   * of NetLet's team's or a granted capability's (`"admin"`), or a store
+   * owner's or manager's (`"vendor"`). The account can do nothing a shopper
+   * cannot, and still belongs on its portal, which asks for it first.
+   */
+  twoStepNeeded?: "admin" | "vendor";
 };
 
 export type Actor =
@@ -313,7 +321,12 @@ export const GRANTABLE: Capability[] = ["vendor.setCommission"];
 
 /** An administrator's rights, or a grant, held back on this request's device (`Shared/auth/adminDevice.ts`). */
 export function adminHeldBack(actor: Actor | null | undefined): boolean {
-  return Boolean(actor && actor.kind !== "admin" && actor.adminLocked);
+  return Boolean(actor && actor.kind !== "admin" && (actor.adminLocked || actor.twoStepNeeded === "admin"));
+}
+
+/** Rights held back until two-step sign-in is set up, and whose they are. */
+export function twoStepHeldBack(actor: Actor | null | undefined): "admin" | "vendor" | null {
+  return actor && actor.kind !== "admin" && actor.twoStepNeeded ? actor.twoStepNeeded : null;
 }
 
 export function can(actor: Actor, capability: Capability, vendorId?: number): boolean {

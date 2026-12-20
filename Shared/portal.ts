@@ -140,5 +140,6 @@ export function portalSideFor(actor: Actor | null | undefined): PortalSide | nul
   if (actor.kind === "courier") return "delivery";
   /* Rights held back on a device not authorised still belong on the admin
      portal: that is where the device is authorised. */
+  if (actor.twoStepNeeded) return actor.twoStepNeeded === "admin" ? "admin" : "vendor";
   return actor.grants?.length || actor.adminLocked ? "admin" : null;
 }

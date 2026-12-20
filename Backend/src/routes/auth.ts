@@ -24,7 +24,11 @@ import { COOKIE_NAME } from "../../../Shared/const.js";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "../../../Shared/auth/passwordStrength.js";
-import { SESSION_MAX_AGE_MS, SHORT_SESSION_MS, signFaceChallenge, signPortalPass, signSession, verifyFaceChallenge, verifyPortalPass } from "../core/auth.js";
+import { sessionSideOf, signFaceChallenge, signPortalPass, signSession, signTwoStepTicket, verifyFaceChallenge, verifyPortalPass, verifyTwoStepTicket } from "../core/auth.js";
+import { TwoStepChallenge } from "../core/twoStepChallenge.js";
+import { lifetimeFor } from "../../../Shared/auth/sessionRules.js";
+import { createSession, endOtherSessions, endSession, listSessions, sessionStartedAt, sessionsReady } from "../services/sessions.js";
+import { TwoStepError, asksSecondStep, twoStepRuleOff, beginTwoStep, checkSecondStep, confirmTwoStep, renewBackupCodes, turnOffTwoStep, twoStepFacts } from "../services/twoStep.js";
 import { getSessionCookieOptions } from "../core/cookies.js";
 import { recordAudit } from "../services/audit.js";
 import { ENV } from "../core/env.js";
@@ -56,7 +60,9 @@ import { tellAccountChanged } from "../services/notifications.js";
 import { deleteAccount, deletionCheck } from "../services/accountDeletion.js";
 import { saveNameParts } from "../services/profileDetails.js";
 import { composeName, NAME_PART_MAX } from "../../../Shared/commerce/profileDetails.js";
-import { checkAuthAllowed, clearAccountFailures, recordAuthAttempt, spendFaceChallenge, spendPortalPass, type AttemptKind, type Caller } from "../services/rateLimit.js";
+import { checkAuthAllowed, clearAccountFailures, clearTwoStepMisses, recordAuthAttempt, recordTwoStepMiss, spendFaceChallenge, spendPortalPass, spendTwoStepTicket, twoStepMissesFor, twoStepMissesFrom, type AttemptKind, type Caller } from "../services/rateLimit.js";
+import { MAX_FAILURES_PER_ADDRESS } from "../../../Shared/auth/rateLimit.js";
+import { MAX_TWO_STEP_MISSES } from "../../../Shared/auth/twoStep.js";
 import {
   BiometricKeyError,
   biometricKeyOwner,
@@ -233,6 +239,11 @@ async function startSession(
   ctx: { req: Parameters<typeof getSessionCookieOptions>[0] & RequestLike; res: { cookie: (name: string, value: string, options: object) => void } },
   given: { id: number; email: string | null; role: string },
   remember = true,
+  /* `secondStepDone`: the sign-in already passed two steps (Face ID or a
+     fingerprint, which is the phone and the face together; a portal pass
+     from a session that passed them; the code itself). `portal`: hand the
+     account on to its portal afterwards (`login`'s own option). */
+  options: { secondStepDone?: boolean; portal?: boolean } = {},
 ): Promise<void> {
   /* The shop's owner is an administrator whatever happened since (`core/owner.ts`). */
   const user = await keepOwnerAdmin(given);
@@ -264,12 +275,44 @@ async function startSession(
   if (!here && browserOnShop(ctx.req as Parameters<typeof browserOnShop>[0]) && portalSideFor(await resolveActor(user)) === "admin") {
     throw adminSignsInOnPortal;
   }
-  /* Not remembered: a cookie with no expiry, which the browser drops when it
-     closes, round a token that lapses in a day for a browser that keeps it. */
+  /*
+   * **Two-step sign-in** (migration 0098, `services/twoStep.ts`): an account
+   * that has it on is handed a ticket here in place of a session, and the
+   * page asks for the code (`twoStepVerify`). After the portal checks, so a
+   * refusal there tells nobody whether the account has it on.
+   */
+  if (!options.secondStepDone && (await asksSecondStep(user.id))) {
+    throw new TwoStepChallenge(await signTwoStepTicket(user.id, remember !== false, options.portal === true));
+  }
+  /*
+   * **A session NetLet can end** (migration 0098, `services/sessions.ts`): a
+   * row the account can see on "Your profile" and end from any other device,
+   * which a changed password, a reset and "Sign out everywhere" end too. Its
+   * clocks are the account's (`Shared/auth/sessionRules.ts`): a shopper's a
+   * year and ninety days idle, a portal's thirty and seven, an
+   * administrator's seven and two. Not remembered: a cookie with no expiry,
+   * which the browser drops when it closes, round a token that lapses in a
+   * day for a browser that keeps it. Before 0098 is pasted, the token alone.
+   */
+  const side = sessionSideOf(ctx.req as Parameters<typeof sessionSideOf>[0]);
+  const lifetime = lifetimeFor({ side, admin: user.role === "admin", remembered: remember !== false });
+  const userAgent = (ctx.req as { headers?: Record<string, unknown> }).headers?.["user-agent"];
+  const made = await createSession({
+    userId: user.id,
+    side,
+    admin: user.role === "admin",
+    remembered: remember !== false,
+    userAgent: typeof userAgent === "string" ? userAgent : null,
+    address: ctx.req.ip ?? null,
+  }).catch(error => {
+    console.error(`[sessions] could not write a session: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  });
+  const token = await signSession(user.id, lifetime.absoluteMs, made?.sid);
   if (remember === false) {
-    ctx.res.cookie(COOKIE_NAME, await signSession(user.id, SHORT_SESSION_MS), getSessionCookieOptions(ctx.req));
+    ctx.res.cookie(COOKIE_NAME, token, getSessionCookieOptions(ctx.req));
   } else {
-    ctx.res.cookie(COOKIE_NAME, await signSession(user.id), { ...getSessionCookieOptions(ctx.req), maxAge: SESSION_MAX_AGE_MS });
+    ctx.res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(ctx.req), maxAge: lifetime.absoluteMs });
   }
   const device = await registerAdminDevice(ctx, user);
   if (user.role === "admin") {
@@ -347,6 +390,51 @@ async function assertCurrentPassword(
     await recordAuthAttempt(caller, "login");
     throw wrongPassword;
   }
+}
+
+/** An account on NetLet's own side: an administrator (whatever a device or a hold made of it) or a granted employee. */
+function netletSide(user: { role: string; twoStepHeld?: "admin" | "vendor"; adminDevice?: { lockedRole?: string } }): boolean {
+  return user.role === "admin" || user.twoStepHeld === "admin" || user.adminDevice?.lockedRole === "admin";
+}
+
+/* One answer for every ticket that cannot sign anybody in — expired, spent,
+   forged — so a page cannot tell them apart. */
+const twoStepExpired = new TRPCError({ code: "UNAUTHORIZED", message: "auth.twoStepExpired" });
+
+/** A refusal from `services/twoStep.ts`, said in its own words. */
+function twoStepRefusal(error: unknown): TRPCError {
+  if (error instanceof TwoStepError) {
+    const code = error.message === "twoStep.unavailable" ? "PRECONDITION_FAILED" : error.message === "twoStep.wrongCode" ? "UNAUTHORIZED" : "BAD_REQUEST";
+    return new TRPCError({ code, message: error.message });
+  }
+  return error instanceof TRPCError ? error : new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: String(error) });
+}
+
+/** How long a sign-in counts as proof for setting two-step sign-in up without a password. */
+const RECENT_SIGN_IN_MS = 15 * 60 * 1000;
+
+/** The password, or a sign-in in the last quarter of an hour. */
+async function assertRecentProof(ctx: { req: { ip?: string }; user: { id: number; sessionId?: string } }, user: User, password: string | undefined): Promise<void> {
+  if (password) {
+    await assertCurrentPassword(ctx, user, password);
+    return;
+  }
+  const began = await sessionStartedAt(user.id, ctx.user.sessionId);
+  if (began && Date.now() - began.getTime() <= RECENT_SIGN_IN_MS) return;
+  throw new TRPCError({ code: "UNAUTHORIZED", message: "twoStep.signInAgain" });
+}
+
+/** A code from the account's own app (or a backup code), counted as a second step's miss is. */
+async function assertSecondStep(ctx: { req: { ip?: string }; user: { id: number } }, typed: string): Promise<void> {
+  const address = ctx.req.ip ?? null;
+  if ((await twoStepMissesFor(ctx.user.id)) >= MAX_TWO_STEP_MISSES) {
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "auth.tooManyAttempts" });
+  }
+  if (!(await checkSecondStep(ctx.user.id, typed))) {
+    await recordTwoStepMiss(ctx.user.id, address);
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "auth.twoStepWrongCode" });
+  }
+  await clearTwoStepMisses(ctx.user.id);
 }
 
 /**
@@ -1014,6 +1102,8 @@ export const authRouter = router({
       await assertCurrentPassword(ctx, current, input.currentPassword);
 
       await setPassword(current, input.newPassword);
+      /* Every other device signed in with the old password is signed out. */
+      await endOtherSessions(current.id, ctx.user.sessionId ?? null).catch(() => 0);
       await tellAccountChanged(current.id, "password");
       return { changed: true } as const;
     }),
@@ -1087,6 +1177,9 @@ export const authRouter = router({
       await tellAccountChanged(user.id, "password");
       await clearAccountFailures(email);
       await touchLastSignedIn(user.id);
+      /* The password was reset because it may be known to somebody else:
+         every session it opened ends, here and everywhere. */
+      await endOtherSessions(user.id, null).catch(() => 0);
       await startSession(ctx, user, input.remember);
       return { status: "signedIn" as const, user: toPublicUser(user) };
     }),
@@ -1125,6 +1218,9 @@ export const authRouter = router({
       await tellAccountChanged(user.id, "password");
       await clearAccountFailures(email);
       await touchLastSignedIn(user.id);
+      /* The password was reset because it may be known to somebody else:
+         every session it opened ends, here and everywhere. */
+      await endOtherSessions(user.id, null).catch(() => 0);
       await startSession(ctx, user, input.remember);
       return { status: "signedIn" as const, user: toPublicUser(user) };
     }),
@@ -1259,7 +1355,8 @@ export const authRouter = router({
       await touchBiometricKey(input.keyId);
       if (user.email) await clearAccountFailures(user.email);
       await touchLastSignedIn(user.id);
-      await startSession(ctx, user, input.remember);
+      /* The phone's key and the face or finger that unlocked it are two steps. */
+      await startSession(ctx, user, input.remember, { secondStepDone: true });
       return { ...toPublicUser(user), portal: null };
     }),
 
@@ -1316,7 +1413,7 @@ export const authRouter = router({
     // failure from a lockout for the next quarter of an hour.
     await clearAccountFailures(input.email);
     await touchLastSignedIn(user.id);
-    await startSession(ctx, user, input.remember);
+    await startSession(ctx, user, input.remember, { portal: Boolean(input.portal) });
     return { ...toPublicUser(user), portal: input.portal ? await portalHandover(ctx, user, null, input.remember !== false) : null };
   }),
 
@@ -1348,7 +1445,8 @@ export const authRouter = router({
       if (!user || portalSideFor(await resolveActor(user)) !== pass.side) throw passRefused;
       if (!(await spendPortalPass(pass.id))) throw passRefused;
       await touchLastSignedIn(user.id);
-      await startSession(ctx, user, pass.remember);
+      /* A pass comes from a session that already passed every step. */
+      await startSession(ctx, user, pass.remember, { secondStepDone: true });
       return toPublicUser(user);
     }),
 
@@ -1421,7 +1519,142 @@ export const authRouter = router({
       return { deleted: true } as const;
     }),
 
-  logout: publicProcedure.mutation(({ ctx }) => {
+  /**
+   * The second step of a sign-in (two-step sign-in, `services/twoStep.ts`):
+   * the ticket `startSession` handed back and a code from the account's
+   * authenticator app, or one of its backup codes. Five wrong codes against an
+   * account in a quarter of an hour, or the address's sign-in ceiling, and
+   * every code is refused alike until the window passes. The ticket is spent
+   * once; the session it starts is the one the first step would have.
+   */
+  twoStepVerify: publicProcedure
+    .input(z.object({ ticket: z.string().min(20).max(2000), code: z.string().trim().min(1).max(40) }))
+    .mutation(async ({ ctx, input }) => {
+      assertConfigured();
+      const ticket = await verifyTwoStepTicket(input.ticket);
+      if (!ticket) throw twoStepExpired;
+      const address = ctx.req.ip ?? null;
+      const [byAccount, byAddress] = await Promise.all([twoStepMissesFor(ticket.userId), twoStepMissesFrom(address)]);
+      if (byAccount >= MAX_TWO_STEP_MISSES || byAddress >= MAX_FAILURES_PER_ADDRESS) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "auth.tooManyAttempts" });
+      }
+      const user = await loadUser(ticket.userId);
+      if (!user) throw twoStepExpired;
+      const passed = await checkSecondStep(user.id, input.code);
+      if (!passed) {
+        await recordTwoStepMiss(user.id, address);
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "auth.twoStepWrongCode" });
+      }
+      if (!(await spendTwoStepTicket(ticket.id))) throw twoStepExpired;
+      await clearTwoStepMisses(user.id);
+      if (user.email) await clearAccountFailures(user.email);
+      await touchLastSignedIn(user.id);
+      await startSession(ctx, user, ticket.remember, { secondStepDone: true });
+      return {
+        ...toPublicUser(user),
+        portal: ticket.portal ? await portalHandover(ctx, user, null, ticket.remember) : null,
+        usedBackupCode: passed === "backup",
+      };
+    }),
+
+  /** Where two-step sign-in stands for the account signed in. */
+  twoStep: protectedProcedure.query(async ({ ctx }) => {
+    const facts = await twoStepFacts(ctx.user.id, netletSide(ctx.user));
+    return { ...facts, ruleOff: twoStepRuleOff() };
+  }),
+
+  /**
+   * Starts setting it up: a new key for the account's authenticator app, as a
+   * link the page draws as a QR code and as text to type. Asks for the
+   * password, or a sign-in in the last quarter of an hour for an account with
+   * none, because whoever sets it up decides who can sign in afterwards.
+   */
+  twoStepBegin: protectedProcedure
+    .input(z.object({ password: z.string().min(1).max(200).optional() }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const current = await loadUser(ctx.user.id);
+      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "auth.noAccount" });
+      await assertRecentProof(ctx, current, input?.password);
+      try {
+        return await beginTwoStep(current.id, current.email ?? current.phone ?? `NetLet ${current.id}`);
+      } catch (error) {
+        throw twoStepRefusal(error);
+      }
+    }),
+
+  /**
+   * Turns it on with the first code the app shows, and answers ten backup
+   * codes, shown once. Every other device is signed out: from now on they
+   * sign in with a code too.
+   */
+  twoStepConfirm: protectedProcedure
+    .input(z.object({ code: z.string().trim().min(1).max(40) }))
+    .mutation(async ({ ctx, input }) => {
+      let codes: string[];
+      try {
+        codes = await confirmTwoStep(ctx.user.id, input.code);
+      } catch (error) {
+        throw twoStepRefusal(error);
+      }
+      await endOtherSessions(ctx.user.id, ctx.user.sessionId ?? null).catch(() => 0);
+      await tellAccountChanged(ctx.user.id, "twoStepOn");
+      return { backupCodes: codes };
+    }),
+
+  /** Ten new backup codes in place of the old ones, after a code from the app. */
+  twoStepNewCodes: protectedProcedure
+    .input(z.object({ code: z.string().trim().min(1).max(40) }))
+    .mutation(async ({ ctx, input }) => {
+      await assertSecondStep(ctx, input.code);
+      try {
+        return { backupCodes: await renewBackupCodes(ctx.user.id) };
+      } catch (error) {
+        throw twoStepRefusal(error);
+      }
+    }),
+
+  /**
+   * Turns it off, after a code (or a backup code): for a new phone, set up
+   * again. An account that must use it is held back until it does.
+   */
+  twoStepOff: protectedProcedure
+    .input(z.object({ code: z.string().trim().min(1).max(40) }))
+    .mutation(async ({ ctx, input }) => {
+      await assertSecondStep(ctx, input.code);
+      await turnOffTwoStep(ctx.user.id);
+      await tellAccountChanged(ctx.user.id, "twoStepOff");
+      return { off: true } as const;
+    }),
+
+  /**
+   * Where the account is signed in: every session NetLet can end, this one
+   * first, by device, place and when it was last used.
+   */
+  sessions: protectedProcedure.query(async ({ ctx }) => {
+    return listSessions(ctx.user.id, ctx.user.sessionId ?? null, netletSide(ctx.user));
+  }),
+
+  /** Ends one of the account's sessions; ending this one signs this device out. */
+  endSession: protectedProcedure
+    .input(z.object({ id: z.string().regex(/^[0-9a-f]{64}$/) }))
+    .mutation(async ({ ctx, input }) => {
+      const ended = await endSession(ctx.user.id, input.id);
+      const here = input.id === ctx.user.sessionId;
+      if (here) ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), maxAge: -1 });
+      return { ended, signedOut: here };
+    }),
+
+  /** Signs the account out everywhere but here. */
+  endOtherSessions: protectedProcedure.mutation(async ({ ctx }) => {
+    if (!(await sessionsReady())) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "sessions.unavailable" });
+    const ended = await endOtherSessions(ctx.user.id, ctx.user.sessionId ?? null);
+    return { ended };
+  }),
+
+  logout: publicProcedure.mutation(async ({ ctx }) => {
+    /* Signing out ends the session for good, not only this cookie: a copy of
+       the cookie taken before is refused too. */
+    if (ctx.user?.sessionId) await endSession(ctx.user.id, ctx.user.sessionId).catch(() => false);
     ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), maxAge: -1 });
     return { success: true } as const;
   }),

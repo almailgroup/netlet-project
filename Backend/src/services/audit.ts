@@ -56,6 +56,8 @@ export const AUDIT_ACTIONS = [
   /* A product handed from one store to another, by an administrator. */
   "product.move",
   "user.setAdmin",
+  /* Two-step sign-in cleared for somebody who lost their phone: who let them back in. */
+  "user.resetTwoStep",
   "user.sendPasswordReset",
   "admin.signIn",
   /* Money assigned between two companies (3.4.2): who pays for a broken box. */
@@ -205,6 +207,7 @@ export type AuditRecord = {
 export const CHAIN_ACTIONS: ReadonlySet<AuditAction> = new Set([
   "vendor.setCommission",
   "user.setAdmin",
+  "user.resetTwoStep",
   "vendor.setStatus",
   /* Admin-only and money, like commission: who authorised the decider matters. */
   "delivery.decideClaim",

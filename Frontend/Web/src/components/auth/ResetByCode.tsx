@@ -10,6 +10,7 @@
  * with the same checklist; saving signs in (`auth.resetWithCode`), and a
  * sign-up whose code never came back is sent to its code step from here too.
  */
+import { useTakeSecondStep } from "@/lib/secondStep";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { CodeBoxes, PasswordChecklist } from "@/components/auth/AuthForm";
@@ -45,9 +46,11 @@ export function ResetByCode({ email, remember = true, onSignedIn, onVerify, auto
   const againInput = useRef<HTMLInputElement>(null);
   const verdict = useMemo(() => checkPassword(password), [password]);
 
+  const takeSecondStep = useTakeSecondStep();
   const finish = trpc.auth.resetWithCode.useMutation({
     onSuccess: answer => (answer.status === "signedIn" ? onSignedIn(answer.user.name) : onVerify(answer.email, password)),
     onError: error => {
+      if (takeSecondStep(error)) return;
       setRefusal(error.message);
       if (error.message === "auth.codeWrong" || error.message === "auth.codeShape") {
         codeInput.current?.focus();

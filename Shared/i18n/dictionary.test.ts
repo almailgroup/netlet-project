@@ -118,6 +118,9 @@ describe("dictionary completeness", () => {
       // The home banner's link is an address on the shop and is shown as one
       // is typed — "/category/electronics".
       "homeBanner.badLink", "homeBanner.linkHint",
+      // Two-step sign-in names the authenticator apps as their own Arabic
+      // store pages do — "Google Authenticator".
+      "twoStep.scanBody",
     ]);
     // Placeholders are Latin by design and are filled with translated values
     // at render time, so they are removed before looking for English.

@@ -18,6 +18,6 @@ export async function createContext(
   // Over a ceiling: refused before anything runs, so not even the session is read.
   const throttled = throttledAs(opts.req);
   if (throttled) return { req: opts.req, res: opts.res, user: null, throttled };
-  const user = await authenticateRequest(opts.req).catch(() => null);
+  const user = await authenticateRequest(opts.req, opts.res).catch(() => null);
   return { req: opts.req, res: opts.res, user };
 }

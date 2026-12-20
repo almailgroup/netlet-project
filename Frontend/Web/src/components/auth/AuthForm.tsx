@@ -68,9 +68,10 @@
 import { trpc } from "@/lib/trpc";
 import { appPath } from "@/lib/basePath";
 import { saysEmailFailure } from "@/lib/transportFailure";
+import { SecondStepContext, useTakeSecondStep } from "@/lib/secondStep";
 import { ResetByCode } from "@/components/auth/ResetByCode";
 import {
-  ArrowLeft, Check, CircleAlert, CircleCheck, Eye, EyeOff, KeyRound, LoaderCircle, LockKeyhole, Mail, MailCheck, Smartphone,
+  ArrowLeft, Check, CircleAlert, CircleCheck, Eye, EyeOff, KeyRound, LoaderCircle, LockKeyhole, Mail, MailCheck, ShieldCheck, Smartphone,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -152,15 +153,7 @@ type AwaitingCode = {
   from: "register" | "signin";
 };
 
-export function AuthForm({
-  mode,
-  onModeChange,
-  onDone,
-  heading: Heading = "h2",
-  titleId,
-  autoFocus = false,
-  portal = null,
-}: {
+type AuthFormProps = {
   mode: AuthMode;
   onModeChange: (mode: AuthMode) => void;
   /** After a sign-in or a registration has landed. */
@@ -177,9 +170,36 @@ export function AuthForm({
    * `admin.netlet.net` is asked to sign in as an administrator.
    */
   portal?: PortalSide | null;
-}) {
+};
+
+/**
+ * The form, and the ticket a sign-in answered with when the account uses
+ * two-step sign-in (`lib/secondStep.ts`): every door inside hands its ticket
+ * here, and the form becomes the code step.
+ */
+export function AuthForm(props: AuthFormProps) {
+  const [ticket, setTicket] = useState<string | null>(null);
+  return (
+    <SecondStepContext.Provider value={setTicket}>
+      <AuthFormBody {...props} ticket={ticket} onTicketDone={() => setTicket(null)} />
+    </SecondStepContext.Provider>
+  );
+}
+
+function AuthFormBody({
+  mode,
+  onModeChange,
+  onDone,
+  heading: Heading = "h2",
+  titleId,
+  autoFocus = false,
+  portal = null,
+  ticket,
+  onTicketDone,
+}: AuthFormProps & { ticket: string | null; onTicketDone: () => void }) {
   const { t, tError, locale } = useTranslation();
   const utils = trpc.useUtils();
+  const takeSecondStep = useTakeSecondStep();
   const ownId = useId();
   const id = (part: string) => `${ownId}-${part}`;
   const headingId = titleId ?? id("title");
@@ -288,6 +308,7 @@ export function AuthForm({
   const login = trpc.auth.login.useMutation({
     onSuccess: user => void settle(user.name, user.portal ? handOn(user.portal) : undefined),
     onError: (error, input) => {
+      if (takeSecondStep(error)) return;
       /* The right password, and a code that never came back: a fresh code, and
          the step that takes it. The one it was first sent may be long expired. */
       if (error.message === "auth.emailNotConfirmed") {
@@ -355,10 +376,13 @@ export function AuthForm({
       if (user.created) clearReferral();
       void settle(user.name, user.portal ? handOn(user.portal) : undefined);
     },
-    onError: (error: { message: string }) => setRefusal({
-      message: error.message,
-      next: (error.message === "auth.appleEmailTaken" || error.message === "auth.googleEmailTaken") && isRegister ? "signin" : undefined,
-    }),
+    onError: (error: { message: string }) => {
+      if (takeSecondStep(error)) return;
+      setRefusal({
+        message: error.message,
+        next: (error.message === "auth.appleEmailTaken" || error.message === "auth.googleEmailTaken") && isRegister ? "signin" : undefined,
+      });
+    },
   };
   const apple = trpc.auth.appleSignIn.useMutation(providerAnswers);
   const google = trpc.auth.googleSignIn.useMutation(providerAnswers);
@@ -427,6 +451,18 @@ export function AuthForm({
   const readCapsLock = (event: React.KeyboardEvent) => {
     if (event.getModifierState) setCapsLock(event.getModifierState("CapsLock"));
   };
+
+  if (ticket) {
+    return (
+      <SecondStep
+        ticket={ticket}
+        Heading={Heading}
+        headingId={headingId}
+        onSignedIn={(user, said) => { onTicketDone(); setPassword(""); void settle(user.name, said ?? (user.portal ? handOn(user.portal) : undefined)); }}
+        onBack={() => { onTicketDone(); go("signin"); }}
+      />
+    );
+  }
 
   if (awaiting) {
     return (
@@ -1066,9 +1102,11 @@ function NewPassword({ arrival, Heading, headingId, onSignedIn, onVerify, onAskA
   const againInput = useRef<HTMLInputElement>(null);
   const verdict = useMemo(() => checkPassword(password), [password]);
 
+  const takeSecondStep = useTakeSecondStep();
   const complete = trpc.auth.completeReset.useMutation({
     onSuccess: answer => (answer.status === "signedIn" ? onSignedIn(answer.user.name) : onVerify(answer.email, password)),
     onError: error => {
+      if (takeSecondStep(error)) return;
       setRefusal(error.message);
       input.current?.focus();
     },
@@ -1231,6 +1269,144 @@ export function ResetSent({ email, Heading, headingId, wait, sending, refusal = 
 }
 
 /** The envelope over a "check your email" page, quiet and the same on both. */
+/**
+ * Two-step sign-in's second step (`services/twoStep.ts`): the code from the
+ * account's authenticator app, sent by itself on the sixth digit, or one of
+ * its backup codes. A wrong code is said under the boxes; five refuse even the
+ * right one for a quarter of an hour; a ticket past its five minutes goes
+ * back to the sign-in.
+ */
+function SecondStep({ ticket, Heading, headingId, onSignedIn, onBack }: {
+  ticket: string;
+  Heading: "h1" | "h2";
+  headingId: string;
+  onSignedIn: (user: { name: string | null; portal: { side: PortalSide; url: string } | null }, said?: string) => void;
+  onBack: () => void;
+}) {
+  const { t, tError } = useTranslation();
+  const ownId = useId();
+  const [backup, setBackup] = useState(false);
+  const [code, setCode] = useState("");
+  const [typed, setTyped] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const lastTried = useRef<string | null>(null);
+
+  const verify = trpc.auth.twoStepVerify.useMutation({
+    onSuccess: user => onSignedIn(user, user.usedBackupCode ? t("twoStep.backupUsed") : undefined),
+    onError: error => {
+      setRefusal(error.message);
+      if (error.message === "auth.twoStepExpired") return;
+      input.current?.focus();
+      input.current?.select();
+    },
+  });
+  useEffect(() => { window.setTimeout(() => input.current?.focus(), 30); }, [backup]);
+
+  const send = (value: string) => {
+    lastTried.current = value;
+    setRefusal(null);
+    verify.mutate({ ticket, code: value });
+  };
+  const change = (raw: string) => {
+    const next = normaliseCode(raw);
+    setCode(next);
+    if (refusal === "auth.twoStepWrongCode") setRefusal(null);
+    if (isCodeShaped(next) && next !== lastTried.current && !verify.isPending) send(next);
+  };
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setSubmitted(true);
+    if (backup) {
+      if (!typed.trim()) { input.current?.focus(); return; }
+      send(typed.trim());
+      return;
+    }
+    if (!isCodeShaped(code)) { input.current?.focus(); return; }
+    send(code);
+  };
+
+  const issue: MessageKey | null = !submitted ? null
+    : backup ? (!typed.trim() ? "twoStep.backupRequired" : null)
+    : !code ? "auth.codeRequired" : !isCodeShaped(code) ? "auth.codeShape" : null;
+  const expired = refusal === "auth.twoStepExpired";
+
+  return (
+    <div>
+      <span className="grid size-12 place-items-center rounded-2xl bg-[#eef2f8] text-[#0a285a]">
+        <ShieldCheck className="size-6" aria-hidden />
+      </span>
+      <Heading id={headingId} className={`mt-5 ${titleClass}`}>{t("twoStep.stepTitle")}</Heading>
+      <p id={`${ownId}-body`} className="mt-2 text-[15px] leading-6 text-[#3d5170]">
+        {t(backup ? "twoStep.backupBody" : "twoStep.stepBody")}
+      </p>
+
+      <form onSubmit={submit} noValidate className="mt-6">
+        {backup ? (
+          <>
+            <label htmlFor={`${ownId}-code`} className={labelClass}>{t("twoStep.backupLabel")}</label>
+            <input
+              id={`${ownId}-code`}
+              ref={input}
+              dir="ltr"
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={20}
+              value={typed}
+              onChange={event => { setTyped(event.target.value); if (refusal === "auth.twoStepWrongCode") setRefusal(null); }}
+              aria-invalid={Boolean(issue) || refusal === "auth.twoStepWrongCode"}
+              aria-describedby={[`${ownId}-body`, issue && `${ownId}-issue`].filter(Boolean).join(" ")}
+              className={`mt-1.5 ${inputClass} font-mono tracking-[0.12em]`}
+            />
+          </>
+        ) : (
+          <>
+            <label htmlFor={`${ownId}-code`} className="sr-only">{t("twoStep.codeLabel")}</label>
+            <CodeBoxes
+              id={`${ownId}-code`}
+              inputRef={input}
+              value={code}
+              onChange={change}
+              invalid={Boolean(issue) || refusal === "auth.twoStepWrongCode"}
+              describedBy={[`${ownId}-body`, issue && `${ownId}-issue`].filter(Boolean).join(" ")}
+            />
+          </>
+        )}
+        {issue ? <Issue id={`${ownId}-issue`}>{t(issue)}</Issue> : null}
+
+        {refusal ? (
+          <div role="alert" className={`mt-4 ${alertClass}`}>
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p>{tError(refusal)}</p>
+          </div>
+        ) : null}
+
+        {expired ? (
+          <button type="button" onClick={onBack} className={`mt-5 ${primaryClass}`}>{t("twoStep.signInAgain")}</button>
+        ) : (
+          <button type="submit" disabled={verify.isPending} className={`mt-5 ${primaryClass}`}>
+            {verify.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
+            {t(verify.isPending ? "auth.verifying" : "twoStep.verify")}
+          </button>
+        )}
+      </form>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[14px]">
+        <button
+          type="button"
+          onClick={() => { setBackup(value => !value); setSubmitted(false); setRefusal(null); setCode(""); setTyped(""); lastTried.current = null; }}
+          className={`min-h-11 ${linkClass}`}
+        >
+          {t(backup ? "twoStep.useApp" : "twoStep.useBackup")}
+        </button>
+        <button type="button" onClick={onBack} className={`min-h-11 ${linkClass}`}>{t("auth.resetBack")}</button>
+      </div>
+    </div>
+  );
+}
+
 export function MailTile() {
   return (
     <span className="grid size-12 place-items-center rounded-2xl bg-[#eef2f8] text-[#0a285a]">

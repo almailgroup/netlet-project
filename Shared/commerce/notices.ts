@@ -61,6 +61,7 @@ export const NOTICE_KINDS = [
   "staff_fraud_review",
   "staff_fraud_referral",
   "staff_device_request",
+  "staff_sign_in_spike",
   "staff_sponsor_request",
   "staff_sponsor_sent",
   "seller_sponsor_payment",
@@ -75,6 +76,9 @@ export const NOTICE_KINDS = [
   "offer_from_store",
   "account_password_changed",
   "account_email_changed",
+  "account_two_step_on",
+  "account_two_step_off",
+  "seller_payout_account_changed",
   "auto_purchase_left_out",
   "auto_purchase_not_placed",
   "auto_purchase_paused",
@@ -178,6 +182,9 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
   /* A device asking for an administrator's rights, told to the owner alone,
      who decides (`Shared/auth/adminDevice.ts`). Never silenced. */
   staff_device_request: { audience: "staff", preference: null, email: true, key: "notice.staffDeviceRequest" },
+  /* Failed sign-ins across the shop past `SIGN_IN_SPIKE_FAILURES` in a
+     quarter of an hour: somebody guessing passwords. At most once an hour. */
+  staff_sign_in_spike: { audience: "staff", preference: null, email: true, key: "notice.staffSignInSpike" },
   /* Sponsored products (`sponsorRequests.ts`): a store asking for a place,
      and saying it sent the money, told to NetLet; NetLet's answers and the
      placement going live told to the store. Never silenced — each is money,
@@ -207,6 +214,12 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
      learns that a password they did not change was changed. */
   account_password_changed: { audience: "shopper", preference: null, email: true, alwaysEmail: true, key: "notice.accountPasswordChanged" },
   account_email_changed: { audience: "shopper", preference: null, email: true, alwaysEmail: true, key: "notice.accountEmailChanged" },
+  account_two_step_on: { audience: "shopper", preference: null, email: true, alwaysEmail: true, key: "notice.accountTwoStepOn" },
+  account_two_step_off: { audience: "shopper", preference: null, email: true, alwaysEmail: true, key: "notice.accountTwoStepOff" },
+  /* A store's payout account (IBAN) changed: every owner is told at once and
+     by email whatever their switches, and payouts wait (`payoutHold.ts`) —
+     the window in which a real owner notices a change they did not make. */
+  seller_payout_account_changed: { audience: "seller", preference: null, email: true, alwaysEmail: true, key: "notice.sellerPayoutAccountChanged" },
   /* An auto purchase (0095) that left something out, placed nothing this
      time, or is waiting for the shopper. Never silenced: each is an order the
      shopper set up and is counting on. A run that placed everything says so

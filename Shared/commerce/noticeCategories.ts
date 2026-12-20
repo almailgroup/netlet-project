@@ -71,6 +71,8 @@ export const NOTICE_CATEGORIES: readonly NoticeCategory[] = [
     always: [
       "account_password_changed",
       "account_email_changed",
+      "account_two_step_on",
+      "account_two_step_off",
       "support_answered",
       "application_more_needed",
       "application_document_declined",

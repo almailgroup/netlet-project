@@ -20,7 +20,7 @@
 -- If the editor shows a syntax error instead, the paste was cut short — this is
 -- one statement, so a partial paste can never report a clean bill.
 --
--- Checks 98 tables, 996 columns, 162 indexes, 222 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
+-- Checks 102 tables, 1020 columns, 164 indexes, 227 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
 
 WITH
 expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
@@ -84,6 +84,7 @@ expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
   ('order_payments', 'amount:n,created_at:nd,id:pnd,method:n,order_id:n,paid_at,provider:n,provider_ref,status:nd', 'order_payments_one_paid_key:uw,order_payments_order_idx', 'order_id>orders:c'),
   ('order_tracking_events', 'created_at:nd,id:pnd,message,occurred_at:nd,order_reference:n,status:n,user_id:n', 'order_tracking_user_id_idx,order_tracking_user_occurred_idx', 'user_id>users:c'),
   ('orders', 'address_line,address_notes,affiliate_id,affiliate_rate,commission_total:nd,contact_name,contact_phone,currency:nd,delivery_address_parts,delivery_breakdown,delivery_pin,delivery_total:nd,delivery_waived:nd,delivery_zone_id,discount_code,discount_value:nd,email,gift_card_code,gift_card_value:nd,grand_total:n,id:pnd,items_total:n,member:nd,payment_collected_at,payment_method,placed_at:nd,points_spent:nd,points_value:nd,reference:n,status:nd,subscription_id,updated_at:nd,user_id', 'orders_placed_idx,orders_reference_unique:u,orders_status_idx,orders_user_id_idx', 'affiliate_id>affiliates:n,subscription_id>subscriptions:n,user_id>users:n'),
+  ('payout_account_changes', 'changed_at:nd,changed_by,id:pnd,new_last4,old_last4,vendor_id:n', 'payout_account_changes_vendor_idx', 'changed_by>users:n,vendor_id>vendors:c'),
   ('payout_files', 'created_at:nd,created_by,id:pnd', '', 'created_by>users:n'),
   ('payout_run_items', 'amount:n,booking_id,charge_id,id:pnd,order_id,order_reference:n,run_id:n,vendor_id', 'payout_run_items_order_idx,payout_run_items_run_booking_unique:u,payout_run_items_run_charge_unique:u,payout_run_items_run_order_unique:u', 'booking_id>ad_bookings:n,charge_id>fulfilment_charges:n,order_id>orders:n,run_id>payout_runs:c,vendor_id>vendors:n'),
   ('payout_runs', 'bank_reference,file_id,iban_used,id:pnd,paid_at,paid_by,prepared_at,prepared_by,status:nd,total:n,vendor_id,vendor_name:n', 'payout_runs_status_idx,payout_runs_vendor_idx', 'file_id>payout_files:n,paid_by>users:n,prepared_by>users:n,vendor_id>vendors:n'),
@@ -103,6 +104,7 @@ expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
   ('review_photos', 'created_at:nd,id:pnd,media_id:n,position:nd,review_id:n', 'review_photos_review_idx', 'media_id>media_files:c,review_id>reviews:c'),
   ('reviews', 'body,created_at:nd,hidden_at,hidden_reason,id:pnd,order_item_id:n,product_id,product_title:n,rating:n,title,updated_at:nd,user_id:n,vendor_id,vendor_replied_at,vendor_reply', 'reviews_order_item_unique:u,reviews_product_idx,reviews_user_idx,reviews_vendor_idx', 'order_item_id>order_items:c,product_id>products:n,user_id>users:c,vendor_id>vendors:n'),
   ('saved_products', 'created_at:nd,id:pnd,product_id:n,user_id:n', 'saved_products_user_id_idx,saved_products_user_product_unique:u', 'user_id>users:c'),
+  ('session_resets', 'at:nd,user_id:pn', '', 'user_id>users:c'),
   ('sponsor_requests', 'booking_id,confirmed_by,created_at:nd,daily_rate:n,ends_on:n,id:pnd,note,paid_at,paid_with,pay_by,payment_reference,product_id,product_title:n,reply,requested_by,reviewed_at,reviewed_by,sent_at,starts_on:n,status:nd,total:n,vendor_id:n', 'sponsor_requests_booking_idx:uw,sponsor_requests_open_idx,sponsor_requests_vendor_idx', 'booking_id>ad_bookings:n,confirmed_by>users:n,product_id>products:n,requested_by>users:n,reviewed_by>users:n,vendor_id>vendors:c'),
   ('staff_grants', 'capability:n,created_at:nd,granted_by,user_id:n', '', 'granted_by>users:n,user_id>users:c'),
   ('stock_movements', 'actor_id,created_at:nd,delta:n,id:pnd,note,reason:n,resulting:n,variant_id:n', 'stock_movements_created_idx,stock_movements_variant_id_idx', 'actor_id>users:n,variant_id>product_variants:c'),
@@ -111,6 +113,8 @@ expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
   ('support_messages', 'answer,author:n,author_id,body,conversation_id:n,created_at:nd,id:pnd', 'support_messages_conversation_idx', 'author_id>users:n,conversation_id>support_conversations:c'),
   ('team_members', 'added_at:nd,added_by,role_id:n,user_id:pn', '', 'added_by>users:n,role_id>team_roles:r,user_id>users:c'),
   ('team_roles', 'areas:nd,created_at:nd,created_by,id:pnd,name,name_ar,slug,updated_at:nd', 'team_roles_slug_unique:u', 'created_by>users:n'),
+  ('two_factor', 'confirmed_at,created_at:nd,last_step,recovery_codes:nd,secret:n,user_id:pn', '', 'user_id>users:c'),
+  ('user_sessions', 'address,created_at:nd,device,ended_at,expires_at:n,id:pn,last_seen_at:nd,remembered:nd,side:nd,user_id:n', 'user_sessions_user_idx', 'user_id>users:c'),
   ('users', 'audit_seen_at,created_at:nd,email,id:pnd,last_signed_in:nd,name,password_hash,phone,role:nd,supabase_uid,updated_at:nd', 'users_email_unique:u,users_phone_unique:uw,users_supabase_uid_unique:uw', ''),
   ('vendor_applications', 'address_line,agreed_at,agreement_version,commission_note,contact_email,contact_phone,created_at:nd,governorate,id:pnd,identity_doc_url,licence_doc_url,licence_expires_at,licence_number,payout_iban,proposed_commission_fixed,proposed_commission_percent,rejection_reason,reviewed_at,reviewed_by,status:nd,store_name:n,store_name_ar,under_platform_licence:nd,updated_at:nd,user_id:n,vendor_id', 'vendor_applications_open_unique:uw,vendor_applications_status_idx', 'reviewed_by>users:n,user_id>users:c,vendor_id>vendors:n'),
   ('vendor_documents', 'byte_size:n,bytes:n,content_type:n,created_at:nd,expires_on,file_name:n,id:pnd,kind:n,netlet_only:nd,sha256:n,title,uploaded_by,vendor_id:n', 'vendor_documents_vendor_idx', 'uploaded_by>users:n,vendor_id>vendors:c'),
@@ -271,7 +275,7 @@ security AS (
   -- Only on Supabase, where the anon role exists: a table the anon key can
   -- read with row-level security off is readable through the Data API.
   SELECT 9 AS sort, 'security' AS area,
-    count(*) || ' of 98 tables' AS object,
+    count(*) || ' of 102 tables' AS object,
     'row-level security is off and the anon role can read them, so the anon key reads them through the Data API if it is on: see docs/SUPABASE-AUTH.md' AS finding
   FROM found_tables t
   JOIN pg_class c ON c.oid = t.rel
@@ -285,7 +289,7 @@ SELECT area, object, finding FROM (
   SELECT * FROM security
   UNION ALL
   SELECT 10, 'result', 'everything',
-    CASE WHEN count(*) = 0 THEN 'complete — 98 tables, 996 columns, 162 indexes, 222 foreign keys, 21 enums, the drops and the seed all match'
+    CASE WHEN count(*) = 0 THEN 'complete — 102 tables, 1020 columns, 164 indexes, 227 foreign keys, 21 enums, the drops and the seed all match'
       ELSE count(*) || ' problem' || CASE WHEN count(*) = 1 THEN '' ELSE 's' END || ' above: run docs/supabase-bootstrap.sql again, in full, then this again' END
   FROM problems
 ) AS report

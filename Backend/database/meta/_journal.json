@@ -687,6 +687,13 @@
       "when": 1796806273528,
       "tag": "0097_couriers_details",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797768577814,
+      "tag": "0098_security_sessions_two_factor",
+      "breakpoints": true
     }
   ]
 }
