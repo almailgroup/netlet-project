@@ -676,6 +676,10 @@ struct ProfileView: View {
                             .padding(.bottom, -16)
                             .id("faceId")
                     }
+                    // Every place the account is signed in, the website's
+                    // "Where you're signed in" (migration 0098).
+                    SignedInDevicesCard()
+                        .id("signedInDevices")
                     DeleteAccountCard()
                 }
                 .padding(.horizontal, 16)

@@ -1,0 +1,60 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "ready": true,
+        "sessions": [
+          {
+            "id": "4fb5ca4c5b7ff80705a63d3859a9d7b3c024ed4e933b0fba377b54707514c004",
+            "side": "app",
+            "device": "NetLet app on iPhone",
+            "address": "192.0.2.41",
+            "createdAt": "2026-12-20T14:25:14.938Z",
+            "lastSeenAt": "2026-12-20T14:25:14.938Z",
+            "current": true
+          },
+          {
+            "id": "33195d12dbe477d0997eaee89cb30dd2102b03e238905c9bc9c5130469055c90",
+            "side": "shop",
+            "device": "Safari on iPhone",
+            "address": "203.0.113.7",
+            "createdAt": "2026-12-20T14:25:14.859Z",
+            "lastSeenAt": "2026-12-20T14:25:14.859Z",
+            "current": false
+          },
+          {
+            "id": "962c522fb6a706714c601277d29d402afe9d34e38c693b82e5e6202149ae9fc8",
+            "side": "shop",
+            "device": "Chrome on Windows",
+            "address": "198.51.100.24",
+            "createdAt": "2026-12-20T14:25:14.761Z",
+            "lastSeenAt": "2026-12-20T14:25:14.761Z",
+            "current": false
+          }
+        ]
+      },
+      "meta": {
+        "values": {
+          "sessions.0.createdAt": [
+            "Date"
+          ],
+          "sessions.0.lastSeenAt": [
+            "Date"
+          ],
+          "sessions.1.createdAt": [
+            "Date"
+          ],
+          "sessions.1.lastSeenAt": [
+            "Date"
+          ],
+          "sessions.2.createdAt": [
+            "Date"
+          ],
+          "sessions.2.lastSeenAt": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

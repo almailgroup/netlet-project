@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -1238,6 +1239,32 @@ class ShopScreensTest {
         compose.onNodeWithTag("photo-choice-add").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("media.uploaded")), timeoutMillis = 20_000)
         compose.waitUntil(20_000) { compose.onAllNodesWithTag("photo-choice").fetchSemanticsNodes().isEmpty() }
+    }
+
+    /**
+     * A sheet opened from a section of the editor stays open however the page
+     * behind it moves. The views card loading late once pushed Photos off the
+     * screen while the maker's sheet was up, and the lazy list let the section
+     * go, the sheet with it. The page is jumped to its end here, as that did.
+     */
+    @Test fun aSheetOpenedFromTheEditorStaysOpenWhenThePageMoves() {
+        val app = model(Language.EN, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/products/10") }
+        fun press(text: String) = compose.onAllNodesWithText(text)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("admin.sectionDetails")), timeoutMillis = 20_000)
+        press(app.t("admin.sectionDetails"))
+        swipeUntilComposed(app.t("admin.images"))
+        press(app.t("admin.images"))
+        swipeUntilComposed(app.t("manufacturer.open"))
+        press(app.t("manufacturer.open"))
+        compose.waitUntilAtLeastOneExists(hasTestTag("maker-images"), timeoutMillis = 20_000)
+        // Back to the top, where the views card above it leaves Photos below the
+        // screen: where the late answer's growth had left it.
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollToKeyAction())[0].performScrollToKey("details")
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        assertEquals("the maker's sheet is still open", 1, compose.onAllNodesWithTag("maker-images").fetchSemanticsNodes().size)
     }
 
     @Test fun portalEditorMakerPhotosEn() = editorMakerPhotos(Language.EN)
@@ -3452,6 +3479,33 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("profilePhoto.add")), timeoutMillis = 20_000)
         org.junit.Assert.assertNull(app.profilePhoto.image)
     }
+
+    /**
+     * "Where you're signed in" on Your profile, from the recorded answers:
+     * this phone first and marked, each device by the server's name, and a
+     * device signed out only behind its question.
+     */
+    private fun signedInDevices(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "profile-details") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("profile.change")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sessions.title")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("sessions.title"))
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sessions.thisDevice")), timeoutMillis = 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("Chrome on Windows", substring = true), timeoutMillis = 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("sessions-sign-out-others"), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/265-signed-in-devices-${language.code}.png")
+        // Chrome on Windows is the last row; "Sign out" alone is that row's press, never "Sign out here".
+        compose.onAllNodesWithText(app.t("sessions.signOut")).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sessions.endTitle")), timeoutMillis = 5_000)
+        compose.onAllNodesWithText(app.t("sessions.signOut")).onLast().performClick()
+        compose.waitUntilAtLeastOneExists(hasText(app.t("sessions.ended")), timeoutMillis = 20_000)
+    }
+
+    @Test fun signedInDevicesEn() = signedInDevices(Language.EN)
+
+    @Test fun signedInDevicesAr() = signedInDevices(Language.AR)
 
     @Test fun profilePhotoEn() = profilePhoto(Language.EN)
 

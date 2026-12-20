@@ -364,6 +364,8 @@ private fun GallerySection(product: EditableProduct, mayEdit: Boolean, saved: ()
         }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::upload) }
+    // A sheet opened here stays up however the page moves: the section is kept while it is.
+    com.netlet.marketplace.ui.components.KeepWhileOpen(makerOpen || intake != null)
     intake?.let { coming ->
         PhotoChoiceSheet(coming, onClose = { intake = null }) { stored, _ ->
             if (rows.size < maxPhotos) rows.add(EditableProduct.Image(url = stored.url))

@@ -647,6 +647,11 @@ final class AppModel {
             faceID.adoptDemoKey(for: session.user?.email ?? "noura@shop.test")
             profileScrollTo = "faceId"
             accountPath = NavigationPath([Route.profile])
+        case "signedInDevices":
+            // "Your profile" scrolled to where the account is signed in.
+            selectedTab = .account
+            profileScrollTo = "signedInDevices"
+            accountPath = NavigationPath([Route.profile])
         case "orders":
             selectedTab = .account
             accountPath = NavigationPath([Route.orders])

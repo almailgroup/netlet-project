@@ -2791,4 +2791,30 @@ final class OnlinePaymentTests: XCTestCase {
         XCTAssertNil(before.heldUntil)
         XCTAssertTrue(before.preparable)
     }
+
+    /// Where the account is signed in (`auth.sessions`, recorded off the local
+    /// server): this phone first and marked, each device named by the
+    /// server, its dates read as dates; ending one and ending the rest
+    /// answer as the server does, and the id sent is the one it listed.
+    func testWhereTheAccountIsSignedInDecodes() async throws {
+        let list = try await client.call(API.signedInSessions)
+        XCTAssertTrue(list.ready)
+        XCTAssertEqual(list.sessions.count, 3)
+        XCTAssertTrue(list.sessions[0].current)
+        XCTAssertEqual(list.sessions.filter(\.current).count, 1)
+        XCTAssertEqual(list.sessions[0].device, "NetLet app on iPhone")
+        XCTAssertTrue(list.sessions.contains { $0.device == "Chrome on Windows" })
+        XCTAssertTrue(SignedInDevicesCard.onPhone("Safari on iPhone"))
+        XCTAssertTrue(SignedInDevicesCard.onPhone("NetLet app on iPhone"))
+        XCTAssertFalse(SignedInDevicesCard.onPhone("Chrome on Windows"))
+        XCTAssertFalse(SignedInDevicesCard.onPhone(nil))
+        let other = try XCTUnwrap(list.sessions.first { !$0.current })
+        let sent = String(decoding: try JSONEncoder().encode(API.SessionInput(id: other.id)), as: UTF8.self)
+        XCTAssertEqual(sent, #"{"id":"\#(other.id)"}"#)
+        let ended = try await client.call(API.endSession, .init(id: other.id))
+        XCTAssertTrue(ended.ended)
+        XCTAssertFalse(ended.signedOut)
+        let rest = try await client.call(API.endOtherSessions)
+        XCTAssertEqual(rest.ended, 1)
+    }
 }

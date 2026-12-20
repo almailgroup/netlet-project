@@ -2281,6 +2281,28 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 364 — Android's photo sheets stay open while the editor moves
+
+Found while checking the Android app: in the product editor, opening "Add
+from the manufacturer's page" and then having the page move under it could
+close the sheet by itself.
+
+- **The maker's sheet and the photo choice now stay open** whatever the page
+  behind them does, for example when the views card above Photos finishes
+  loading and pushes the section down.
+
+### 363 — The apps list where you're signed in
+
+On the owner's word, after the security recommendations ("Do all now"). The
+website listed every device signed in to the account; the apps now do too.
+
+- **"Where you're signed in" is on Your profile in the iPhone and Android
+  apps**: this device first, marked as such, then every other phone or
+  computer with when and where it was last used.
+- **Sign out a device you don't recognise**, after a question, or **"Sign out
+  everywhere else"** in one press. Signing out this device signs the app out.
+- Until migration 0098 is pasted the section is not shown.
+
 ### 362 — The apps confirm a new payout account and show its hold
 
 On the owner's word, after the security recommendations ("Do all now", with a

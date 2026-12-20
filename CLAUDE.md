@@ -989,7 +989,17 @@ its id derived from the old token so a page's twenty requests make one row.
 `auth.endSession`, `auth.endOtherSessions`) lists each device — what it is,
 where it was last used and when — with Sign out on each behind a question.
 **Closed, not broken, until 0098 is pasted**: no table is the old stateless
-cookie, nothing refuses anything, and the section is not drawn.
+cookie, nothing refuses anything, and the section is not drawn. **The apps
+draw the same list on Your profile** (`SignedInDevicesCard` on the iPhone and
+on Android, after the Face ID or fingerprint card): this device first with
+its pill, each other one with Sign out behind a question, and "Sign out
+everywhere else"; ending this device's session signs the app out. A phone's
+icon is chosen from the device's name (`onPhone`). Its answers were recorded
+off a local server (`demo.auth.sessions.json`, `.endSession`,
+`.endOtherSessions`); `testWhereTheAccountIsSignedInDecodes` and
+`SignedInDevicesUITests` hold the iPhone's, Android's `signedInDevices`
+screen tests and `whereTheAccountIsSignedInDecodes` its, and the CI
+photographs it (`85c-signed-in-devices`, `-NetLetOpen signedInDevices`).
 
 **Two-step sign-in is an authenticator app and ten backup codes, required
 of NetLet's people and a store's owners and managers, on the owner's word**
@@ -16460,7 +16470,17 @@ thread, no larger than the tile** (`rememberPreview`, over
 found the three versions and every maker's candidate decoded while the sheet
 was drawn, at their whole size, and a maker's original of 4,000 pixels a side
 is 64 MB decoded. `NoDecodeWhileDrawingTest` fails on a screen that decodes a
-picture inside `remember` (it found both).
+picture inside `remember` (it found both). **A sheet opened from the editor
+stays up however the page behind it moves** (`KeepWhileOpen`, a pin on the
+lazy list's item while the maker's sheet or the photo choice is open): the
+editor is one lazy list, and a section pushed off the screen is let go with
+the sheet drawn inside it. The views card answering late, above Photos,
+pushed the section below the screen and closed the maker's sheet a seller had
+just opened — found by a full test run that failed once, then made to happen
+on demand (`aSheetOpenedFromTheEditorStaysOpenWhenThePageMoves`, which jumps
+the page to its top with the sheet up, and failed before the pin). **A sheet
+or dialog drawn inside a lazy item needs it**; the new-product form draws its
+sheets outside its list and does not.
 
 **The returns desk is the iPhone's** (`PortalReturns.kt`, the iPhone's
 `PortalReturnsView`; `/admin/returns`, `?q=` from the portal's search, which

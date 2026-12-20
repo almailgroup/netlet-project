@@ -64,6 +64,23 @@ class RecordingsDecodeTest {
         assertTrue(parcel.eta?.kind == "band" && parcel.eta?.low == 15 && parcel.eta?.high == 20)
     }
 
+    /** Where the account is signed in, recorded off the local server: this phone first, and ending one and the rest. */
+    @Test fun whereTheAccountIsSignedInDecodes() {
+        val list = decode(AccountApi.sessions)
+        assertTrue(list.ready)
+        assertEquals(3, list.sessions.size)
+        assertTrue(list.sessions[0].current)
+        assertEquals(1, list.sessions.count { it.current })
+        assertEquals("NetLet app on iPhone", list.sessions[0].device)
+        assertTrue(list.sessions.any { it.device == "Chrome on Windows" })
+        assertTrue(com.netlet.marketplace.ui.account.onPhone("Safari on iPhone"))
+        assertTrue(!com.netlet.marketplace.ui.account.onPhone("Chrome on Windows"))
+        assertTrue(!com.netlet.marketplace.ui.account.onPhone(null))
+        val ended = decode(AccountApi.endSession)
+        assertTrue(ended.ended && !ended.signedOut)
+        assertEquals(1, decode(AccountApi.endOtherSessions).ended)
+    }
+
     @Test fun theAccountsRecordingsDecode() {
         assertTrue("guest", decode(AccountApi.me) == null)
         assertTrue("shopper", decode(AccountApi.me, "demo.auth.me.shopper.json")?.email != null)

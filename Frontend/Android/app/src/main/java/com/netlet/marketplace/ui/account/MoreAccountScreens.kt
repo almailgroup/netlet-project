@@ -516,6 +516,8 @@ fun ProfileDetailsScreen(go: Go) {
         PasswordCard(user, security, passwordOpen) { passwordOpen = it }
         // The fingerprint or face beside the password: another way to sign in, and "Set up again" for one added since.
         user.email?.let { BiometricCard(it) }
+        // Every place the account is signed in, the website's "Where you're signed in" (migration 0098).
+        SignedInDevicesCard()
         DeleteAccountCard(user, security, go) { passwordOpen = true }
     }
 }

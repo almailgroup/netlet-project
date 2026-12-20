@@ -386,6 +386,32 @@ enum API {
     struct BiometricRemoved: Decodable, Sendable {
         let removed: Bool
     }
+    /// Where the account is signed in (`auth.sessions`, migration 0098):
+    /// `ready` is false until it is pasted, and the card is not drawn.
+    struct SignedInSessions: Decodable, Sendable {
+        let ready: Bool
+        let sessions: [SignedInSession]
+    }
+    struct SignedInSession: Decodable, Sendable, Identifiable, Equatable {
+        /// The SHA-256 of the session's secret, which `auth.endSession` takes.
+        let id: String
+        let side: String
+        let device: String?
+        let address: String?
+        let createdAt: Date
+        let lastSeenAt: Date
+        let current: Bool
+    }
+    struct SessionInput: Encodable, Sendable {
+        let id: String
+    }
+    struct SessionEnded: Decodable, Sendable {
+        let ended: Bool
+        let signedOut: Bool
+    }
+    struct SessionsEnded: Decodable, Sendable {
+        let ended: Int
+    }
     /// Adding an email to an account made with a phone (`auth.addEmailStart`,
     /// `auth.addEmailVerify`): the address, then the code emailed to it.
     struct AddEmailStart: Encodable, Sendable {
@@ -444,6 +470,9 @@ enum API {
     static let biometricRegister = Procedure<BiometricRegister, BiometricRegistered>(mutation: "auth.biometricRegister")
     static let biometricKeys = Procedure<NoInput, BiometricKeyList>(query: "auth.biometricKeys")
     static let biometricRemove = Procedure<BiometricKeyInput, BiometricRemoved>(mutation: "auth.biometricRemove")
+    static let signedInSessions = Procedure<NoInput, SignedInSessions>(query: "auth.sessions")
+    static let endSession = Procedure<SessionInput, SessionEnded>(mutation: "auth.endSession")
+    static let endOtherSessions = Procedure<NoInput, SessionsEnded>(mutation: "auth.endOtherSessions")
     static let addEmailStart = Procedure<AddEmailStart, AddEmailStarted>(mutation: "auth.addEmailStart")
     static let addEmailVerify = Procedure<AddEmailVerify, User>(mutation: "auth.addEmailVerify")
     static let accountSignInWays = Procedure<NoInput, AccountSignInWays>(query: "auth.myProviders")

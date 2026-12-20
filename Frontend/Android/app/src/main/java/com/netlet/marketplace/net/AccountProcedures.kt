@@ -123,11 +123,34 @@ object AccountApi {
     @Serializable data class BiometricKeyList(val ready: Boolean, val keys: List<BiometricKey> = emptyList())
     @Serializable data class BiometricRemoved(val removed: Boolean)
 
+    /**
+     * Where the account is signed in (`auth.sessions`, `auth.endSession`,
+     * `auth.endOtherSessions`, migration 0098): every session NetLet can end,
+     * this one first. `ready` is false until 0098 is pasted; `id` is the
+     * SHA-256 of the session's secret, which ending one takes.
+     */
+    @Serializable data class SignedInSession(
+        val id: String,
+        val side: String,
+        val device: String? = null,
+        val address: String? = null,
+        val createdAt: String,
+        val lastSeenAt: String,
+        val current: Boolean = false,
+    )
+    @Serializable data class SignedInSessions(val ready: Boolean, val sessions: List<SignedInSession> = emptyList())
+    @Serializable data class SessionInput(val id: String)
+    @Serializable data class SessionEnded(val ended: Boolean, val signedOut: Boolean = false)
+    @Serializable data class SessionsEnded(val ended: Int)
+
     val biometricChallenge = Procedure.mutation("auth.biometricChallenge", BiometricKeyInput.serializer(), BiometricChallenge.serializer())
     val biometricSignIn = Procedure.mutation("auth.biometricSignIn", BiometricSignIn.serializer(), User.serializer())
     val biometricRegister = Procedure.mutation("auth.biometricRegister", BiometricRegister.serializer(), BiometricRegistered.serializer())
     val biometricKeys = Procedure.query("auth.biometricKeys", BiometricKeyList.serializer())
     val biometricRemove = Procedure.mutation("auth.biometricRemove", BiometricKeyInput.serializer(), BiometricRemoved.serializer())
+    val sessions = Procedure.query("auth.sessions", SignedInSessions.serializer())
+    val endSession = Procedure.mutation("auth.endSession", SessionInput.serializer(), SessionEnded.serializer())
+    val endOtherSessions = Procedure.mutation("auth.endOtherSessions", SessionsEnded.serializer())
     val paymentStart = Procedure.mutation("orders.paymentStart", PayStart.serializer(), com.netlet.marketplace.model.StartedPayment.serializer())
     val paymentTest = Procedure.mutation("orders.paymentTest", PayFinish.serializer(), com.netlet.marketplace.model.TestPayment.serializer())
     val signupOptions = Procedure.query("auth.signupOptions", SignupOptions.serializer())
