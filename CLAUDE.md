@@ -18598,6 +18598,10 @@ bootstrapped database, on one broken in each of those ways, and again after the
 bootstrap repairs it — and fails while the committed file is stale. It also
 says when Supabase's `anon` role can read tables that have no row-level
 security, the one thing wrong with a complete schema the schema cannot show.
+**On the live project that is answered by the Data API being off**, which the
+owner confirmed: NetLet calls only Supabase's `/auth/v1` and connects to the
+database directly, so the anon key reaches no table. Row-level security on
+every table is needed before anybody switches the Data API back on.
 
 **`docs/health-check.sql` is the question after that: does the shop work?**
 A database can pass the audit and still show shoppers nothing — no product
