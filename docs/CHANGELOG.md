@@ -2281,6 +2281,20 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 367 — The repository's security settings are on, and main is protected
+
+On the owner's word, set in GitHub's settings rather than in the code.
+
+- **Code security**: the dependency graph, Dependabot alerts, Dependabot
+  security updates (grouped), malware alerts and private vulnerability
+  reporting are on; secret scanning and push protection were already on.
+  Automatic dependency submission stays off, and CodeQL stays on its own
+  workflow rather than GitHub's default setup.
+- **"Protect main"**, a ruleset on the default branch with no bypass list,
+  restricts deleting it and blocks force pushes. It requires no pull request
+  and no passing checks, so direct pushes to `main` still work.
+- **Merged pull requests' branches are deleted by themselves.**
+
 ### 366 — Dependabot opens pull requests for security fixes only
 
 On the owner's word ("Close them").

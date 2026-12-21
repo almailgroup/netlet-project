@@ -18854,10 +18854,19 @@ closed. A dependency with a known advisory still gets its pull request, which
 a version-update limit does not touch, once security updates are on; libraries
 are moved on purpose, with the tests. CodeQL (`.github/workflows/codeql.yml`, `security-extended`) reads the
 TypeScript and the workflows on every push and weekly. Secret scanning and
-push protection are on. Dependabot's alerts and security updates are a
-repository setting this session cannot change (the owner's, under Settings →
-Code security). `docs/SECURITY.md` is how to report a problem, what protects
-the shop and the incident plan, step by step, with the emergency switches.
+push protection are on, and so are, on the owner's word, the dependency
+graph, Dependabot alerts, Dependabot security updates (grouped), malware
+alerts and private vulnerability reporting; automatic dependency submission is
+off (it would add a job to every push, and the lock file already covers the
+website and server), and the one auto-triage rule is GitHub's preset for
+development-only packages. These are repository settings this session cannot
+read or change (the owner's, under Settings → Code security). **A ruleset,
+"Protect main", restricts deleting `main` and blocks force pushes, and nothing
+else**: a rule requiring a pull request or passing checks would refuse the
+direct pushes every change and every app build goes by. Merged pull requests'
+branches are deleted by themselves. `docs/SECURITY.md` is how to report a
+problem, what protects the shop and the incident plan, step by step, with the
+emergency switches.
 
 **An index a later migration drops is never created.** Created-then-dropped
 is the same as never created on any database, and only the first can fail:
