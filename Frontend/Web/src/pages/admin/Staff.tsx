@@ -9,13 +9,20 @@
  * **Roles**: what each role opens, by the panel's areas; the seven ready-made
  * ones and any NetLet makes.
  *
+ * **Two-step sign-in for the team** is a full administrator's switch
+ * (`team.setTwoStep`): required, or optional for members holding a role.
+ * **A member's details** — name, email, a new password — are a full
+ * administrator's to change too (`team.editMember`), never their own or the
+ * owner's, a new email or password asking for the administrator's own
+ * password or code first.
+ *
  * The server answers every row with the buttons it would take from the person
- * reading (`mayChange`, `mayRemove`, `mayMakeFull`, `mayEditRoles`), so a
+ * reading (`mayChange`, `mayRemove`, `mayMakeFull`, `mayEdit`, `mayEditRoles`), so a
  * member whose role opens Team (HR) is drawn only what HR may do: never a
  * full administrator's row, never their own, never what a role opens. Every
  * move asks first — it changes who reaches what.
  */
-import { Check, KeyRound, LoaderCircle, Pencil, Plus, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { Check, KeyRound, LoaderCircle, Pencil, Plus, ShieldCheck, Trash2, UserMinus, UserPlus, UserPen } from "lucide-react";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -35,7 +42,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import { checkPassword } from "@shared/auth/passwordStrength";
 import type { MessageKey } from "@shared/i18n/dictionary";
-import { roleName, roleProblems, TEAM_AREAS, type TeamArea } from "@shared/inventory/team";
+import { roleName, roleProblems, TEAM_AREAS, TEAM_MEMBER_NAME_MAX, type TeamArea } from "@shared/inventory/team";
 import { accountName, accountProblem, contactLine } from "@/components/admin/account";
 
 type Desk = inferRouterOutputs<AppRouter>["team"]["desk"];
@@ -123,9 +130,11 @@ function People({ desk }: { desk: Desk }) {
   const setRole = trpc.team.setRole.useMutation({ onSuccess: done("team.roleChanged"), onError: failed });
   const remove = trpc.team.remove.useMutation({ onSuccess: done("team.removed"), onError: failed });
   const busy = setRole.isPending || remove.isPending;
+  const [editing, setEditing] = useState<number | null>(null);
 
   return (
     <div className="space-y-6">
+      <TeamTwoStep desk={desk} />
       <AddMember desk={desk} />
 
       <section aria-labelledby="team-members">
@@ -142,6 +151,9 @@ function People({ desk }: { desk: Desk }) {
                     {member.owner ? <Pill tone="navy">{t("team.owner")}</Pill> : null}
                     <Pill tone={role ? "neutral" : "navy"}>{roleTitle(role)}</Pill>
                     {member.you ? <span className="text-[12px] font-semibold ink-muted">{t("team.you")}</span> : null}
+                    {desk.twoStep.ready && member.twoStepOn !== null ? (
+                      <Pill tone={member.twoStepOn ? "good" : "warning"}>{t(member.twoStepOn ? "team.twoStepOn" : "team.twoStepOff")}</Pill>
+                    ) : null}
                   </p>
                   {contactLine(member) && member.name ? <p className="mt-0.5 truncate text-[13px] ink-muted"><bdi dir="ltr">{contactLine(member)}</bdi></p> : null}
                   <p className="mt-1.5 text-[13px] leading-5 text-[#3d5376]">
@@ -156,8 +168,19 @@ function People({ desk }: { desk: Desk }) {
                 </div>
                 {member.owner ? (
                   <p className="max-w-[16rem] text-[13px] leading-5 ink-muted">{t("team.ownerNote")}</p>
-                ) : member.mayChange || member.mayRemove ? (
+                ) : member.mayChange || member.mayRemove || member.mayEdit ? (
                   <div className="flex flex-wrap items-center gap-2">
+                    {member.mayEdit ? (
+                      <button
+                        type="button"
+                        aria-expanded={editing === member.userId}
+                        aria-label={`${t("team.editDetails")}: ${name}`}
+                        onClick={() => setEditing(editing === member.userId ? null : member.userId)}
+                        className={smallButtonClass.secondary}
+                      >
+                        <UserPen className="size-4" aria-hidden />{t("team.editDetails")}
+                      </button>
+                    ) : null}
                     {member.mayChange ? (
                       <Select
                         value={member.roleId === null ? FULL : String(member.roleId)}
@@ -181,6 +204,9 @@ function People({ desk }: { desk: Desk }) {
                       </button>
                     ) : null}
                   </div>
+                ) : null}
+                {editing === member.userId && member.mayEdit ? (
+                  <MemberDetails member={member} onDone={() => setEditing(null)} />
                 ) : null}
               </li>
             );
@@ -217,6 +243,185 @@ function People({ desk }: { desk: Desk }) {
         onClose={() => setAsking(null)}
       />
     </div>
+  );
+}
+
+/* ------------------------------------------------- the team's two-step --- */
+
+type Requirement = "required" | "optional";
+
+/**
+ * Whether members holding a role must use two-step sign-in. A full
+ * administrator changes it, behind a question; anybody else reads it.
+ */
+function TeamTwoStep({ desk }: { desk: Desk }) {
+  const { t, tError } = useTranslation();
+  const utils = trpc.useUtils();
+  const [asking, setAsking] = useState<Requirement | null>(null);
+  const save = trpc.team.setTwoStep.useMutation({
+    onSuccess: () => {
+      setAsking(null);
+      toast.success(t("team.twoStepSaved"));
+      void utils.team.desk.invalidate();
+    },
+    onError: error => {
+      setAsking(null);
+      toast.error(tError(error.message));
+    },
+  });
+  const now: Requirement = desk.twoStep.teamRequired ? "required" : "optional";
+
+  return (
+    <Card title={t("team.twoStepTitle")}>
+      {!desk.twoStep.ready ? (
+        <Notice>{t("team.twoStepClosed")}</Notice>
+      ) : (
+        <div className="space-y-3">
+          {desk.twoStep.mayChange ? (
+            <Segmented<Requirement>
+              label={t("team.twoStepTitle")}
+              value={now}
+              onChange={value => { if (value !== now) setAsking(value); }}
+              options={[
+                { value: "required", label: t("team.twoStepRequired") },
+                { value: "optional", label: t("team.twoStepOptional") },
+              ]}
+            />
+          ) : (
+            <p className="flex flex-wrap items-center gap-2">
+              <ShieldCheck className="size-4 text-[#0a285a]" aria-hidden />
+              <Pill tone={now === "required" ? "navy" : "warning"}>{t(now === "required" ? "team.twoStepRequired" : "team.twoStepOptional")}</Pill>
+              <span className="text-[13px] ink-muted">{t("team.twoStepOnlyFull")}</span>
+            </p>
+          )}
+          <p className="text-[14px] leading-6 text-[#3d5376]">{t(now === "required" ? "team.twoStepRequiredNote" : "team.twoStepOptionalNote")}</p>
+          <p className="text-[13px] leading-5 ink-muted">{t("team.twoStepAlways")}</p>
+        </div>
+      )}
+      <ConfirmDialog
+        open={asking !== null}
+        tone="normal"
+        pending={save.isPending}
+        title={t(asking === "optional" ? "team.twoStepOptionalTitle" : "team.twoStepRequiredTitle")}
+        body={t(asking === "optional" ? "team.twoStepOptionalBody" : "team.twoStepRequiredBody")}
+        confirmLabel={t(asking === "optional" ? "team.twoStepOptionalConfirm" : "team.twoStepRequiredConfirm")}
+        onConfirm={() => { if (asking) save.mutate({ required: asking === "required" }); }}
+        onClose={() => setAsking(null)}
+      />
+    </Card>
+  );
+}
+
+/* ------------------------------------------------- a member's details --- */
+
+const EMAIL_SHAPE = /^\S+@\S+\.\S+$/;
+
+/**
+ * A member's name, email and a new password, changed by a full administrator.
+ * Only what changed is sent; a new email or password asks for the
+ * administrator's own password or authenticator code, said under its box.
+ */
+function MemberDetails({ member, onDone }: { member: Member; onDone: () => void }) {
+  const { t, tError } = useTranslation();
+  const utils = trpc.useUtils();
+  const formId = useId();
+  const [name, setName] = useState(member.name ?? "");
+  const [email, setEmail] = useState(member.email ?? "");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [tried, setTried] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const save = trpc.team.editMember.useMutation({
+    onSuccess: answer => {
+      toast.success(t(answer.changed.length ? "team.detailsSaved" : "team.nothingChanged"));
+      void utils.team.desk.invalidate();
+      onDone();
+    },
+    onError: error => {
+      setRefusal(tError(error.message));
+      if (error.message === "payout.confirmWrong" || error.message === "team.confirmNeeded") document.getElementById(`${formId}-confirm`)?.focus();
+    },
+  });
+
+  const nextName = name.trim();
+  const nextEmail = email.trim().toLowerCase();
+  const changesName = nextName !== (member.name ?? "");
+  const changesEmail = nextEmail !== "" && nextEmail !== (member.email ?? "").toLowerCase();
+  const changesPassword = password !== "";
+  const asksConfirm = changesEmail || changesPassword;
+
+  const nameProblem = nextName.length > TEAM_MEMBER_NAME_MAX ? t("team.memberNameTooLong") : null;
+  const emailProblem = email.trim() !== "" && !EMAIL_SHAPE.test(email.trim()) ? t("team.emailShape") : null;
+  const passwordProblem = changesPassword && !checkPassword(password).acceptable ? t("team.passwordNeeded") : null;
+  const confirmProblem = asksConfirm && confirm.trim() === "" ? t("team.confirmNeeded") : null;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setTried(true);
+    setRefusal(null);
+    const first = nameProblem ? "name" : emailProblem ? "email" : passwordProblem ? "password" : confirmProblem ? "confirm" : null;
+    if (first) {
+      document.getElementById(`${formId}-${first}`)?.focus();
+      return;
+    }
+    if (!changesName && !changesEmail && !changesPassword) {
+      toast.success(t("team.nothingChanged"));
+      onDone();
+      return;
+    }
+    save.mutate({
+      userId: member.userId,
+      ...(changesName ? { name: nextName || null } : {}),
+      ...(changesEmail ? { email: nextEmail } : {}),
+      ...(changesPassword ? { password } : {}),
+      ...(asksConfirm ? { confirm } : {}),
+    });
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label={t("team.editDetailsTitle", { name: isolate(accountName(member)) })}
+      className="w-full basis-full space-y-4 rounded-xl border border-[#e3e8f0] bg-[#f7f9fc] p-4"
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("team.name")} error={tried ? nameProblem : null}>
+          <input id={`${formId}-name`} dir="auto" autoComplete="off" value={name} maxLength={TEAM_MEMBER_NAME_MAX + 20} onChange={event => setName(event.target.value)} className={fieldClass} />
+        </Field>
+        <Field label={t("team.email")} error={tried ? emailProblem : null}>
+          <input
+            id={`${formId}-email`}
+            type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            dir="ltr"
+            autoComplete="off"
+            maxLength={320}
+            value={email}
+            onChange={event => setEmail(event.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        <Field label={t("team.newPassword")} optional hint={t("team.newPasswordHint")} error={tried ? passwordProblem : null}>
+          <PasswordBox id={`${formId}-password`} value={password} onChange={setPassword} />
+        </Field>
+        {asksConfirm ? (
+          <Field label={t("payout.confirmLabel")} hint={t("team.confirmHint")} error={tried ? confirmProblem : null}>
+            <PasswordBox id={`${formId}-confirm`} value={confirm} onChange={setConfirm} />
+          </Field>
+        ) : null}
+      </div>
+      {refusal ? <Notice tone="danger">{refusal}</Notice> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={save.isPending} className={buttonClass.primary}>
+          {save.isPending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}
+          {save.isPending ? t("team.saving") : t("team.saveDetails")}
+        </button>
+        <button type="button" onClick={onDone} className={buttonClass.secondary}>{t("team.cancel")}</button>
+      </div>
+    </form>
   );
 }
 

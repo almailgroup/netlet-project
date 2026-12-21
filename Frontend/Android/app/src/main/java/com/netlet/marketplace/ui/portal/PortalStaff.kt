@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,6 +38,7 @@ import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.AccountTyped
+import com.netlet.marketplace.model.MemberChange
 import com.netlet.marketplace.model.TeamDesk
 import com.netlet.marketplace.model.TeamMember
 import com.netlet.marketplace.model.TeamRole
@@ -64,6 +66,14 @@ import kotlinx.coroutines.launch
  * ones and any NetLet made, each saying what it opens; only a full
  * administrator changes what a role opens or makes one.
  *
+ * **Two-step sign-in for the team** is a full administrator's switch
+ * (`team.setTwoStep`): required, or optional for members holding a role. **A
+ * member's details** — name, email, a new password — are a full
+ * administrator's to change too (`team.editMember`), never their own or the
+ * owner's; a new email or password asks for the administrator's own password
+ * or authenticator code first. Both are drawn on the page, never in a dialog,
+ * whose text boxes never let the screen tests settle.
+ *
  * Nothing here decides: every row carries what the server says this person
  * may do to it, and the server asks each question again when it is pressed.
  */
@@ -81,6 +91,10 @@ fun PortalStaff(go: Go) {
     var changing by remember { mutableStateOf<Pair<TeamMember, Int?>?>(null) }
     var removing by remember { mutableStateOf<TeamMember?>(null) }
     var deleting by remember { mutableStateOf<TeamRole?>(null) }
+    // The team's two-step asked about: true for required, false for optional.
+    var askingTwoStep by remember { mutableStateOf<Boolean?>(null) }
+    // The member whose details are open under their card.
+    var editingMember by remember { mutableStateOf<Int?>(null) }
 
     suspend fun load() {
         try {
@@ -123,10 +137,22 @@ fun PortalStaff(go: Go) {
                     }
                 }
                 if (!roles) {
+                    item(key = "two-step") { TeamTwoStepCard(shown, busy) { askingTwoStep = it } }
                     item(key = "add") { AddToTeam(shown) { scope.launch { load() } } }
                     item(key = "members-heading") { Heading(app.t("team.membersTitle")) }
-                    items(shown.members, key = { "m${it.userId}" }) { member ->
-                        MemberCard(member, shown, busy, change = { roleId -> changing = member to roleId }) { removing = member }
+                    shown.members.forEach { member ->
+                        item(key = "m${member.userId}") {
+                            MemberCard(
+                                member, shown, busy, editing = editingMember == member.userId,
+                                change = { roleId -> changing = member to roleId },
+                                edit = { editingMember = if (editingMember == member.userId) null else member.userId },
+                            ) { removing = member }
+                        }
+                        if (editingMember == member.userId && member.mayEdit) {
+                            item(key = "edit-${member.userId}") {
+                                MemberDetailsForm(member) { saved -> editingMember = null; if (saved) scope.launch { load() } }
+                            }
+                        }
                     }
                 } else {
                     val current = editing
@@ -167,6 +193,17 @@ fun PortalStaff(go: Go) {
             act("team.removed") { app.client.call(TeamApi.remove, TeamApi.Member(member.userId)) }
         }
     }
+    askingTwoStep?.let { required ->
+        AskFirst(
+            app.t(if (required) "team.twoStepRequiredTitle" else "team.twoStepOptionalTitle"),
+            app.t(if (required) "team.twoStepRequiredBody" else "team.twoStepOptionalBody"),
+            app.t(if (required) "team.twoStepRequiredConfirm" else "team.twoStepOptionalConfirm"), danger = false,
+            onDismiss = { askingTwoStep = null },
+        ) {
+            askingTwoStep = null
+            act("team.twoStepSaved") { app.client.call(TeamApi.setTwoStep, TeamApi.TwoStep(required)) }
+        }
+    }
     deleting?.let { role ->
         AskFirst(app.t("team.deleteRoleTitle", "name" to isolate(roleName(app, role))), app.t("team.deleteRoleBody"), app.t("team.deleteRoleConfirm"), danger = true, onDismiss = { deleting = null }) {
             deleting = null
@@ -203,7 +240,7 @@ private fun opens(app: AppModel, areas: List<String>?): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MemberCard(member: TeamMember, desk: TeamDesk, busy: Boolean, change: (Int?) -> Unit, remove: () -> Unit) {
+private fun MemberCard(member: TeamMember, desk: TeamDesk, busy: Boolean, editing: Boolean, change: (Int?) -> Unit, edit: () -> Unit, remove: () -> Unit) {
     val app = LocalApp.current
     val role = member.roleId?.let { id -> desk.roles.firstOrNull { it.id == id } }
     val ring = if (member.you) Modifier.border(2.dp, Brand.navy, RoundedCornerShape(16.dp)) else Modifier
@@ -214,6 +251,10 @@ private fun MemberCard(member: TeamMember, desk: TeamDesk, busy: Boolean, change
             StatusPill(role?.let { roleName(app, it) } ?: app.t("team.fullAdmin"), if (role == null) "navy" else "neutral")
             if (member.owner) StatusPill(app.t("team.owner"), "good")
             if (member.you) StatusPill(app.t("team.you"), "neutral")
+            val twoStepOn = member.twoStepOn
+            if (desk.twoStep?.ready == true && twoStepOn != null) {
+                StatusPill(app.t(if (twoStepOn) "team.twoStepOn" else "team.twoStepOff"), if (twoStepOn) "good" else "warning")
+            }
         }
         if (!member.name.isNullOrBlank()) memberContact(member)?.let { Text(it, style = inter(13.sp, 400, Brand.body), maxLines = 1) }
         Text(opens(app, role?.areas), style = inter(13.sp, 400, Brand.body))
@@ -227,14 +268,115 @@ private fun MemberCard(member: TeamMember, desk: TeamDesk, busy: Boolean, change
         Text(dates.joinToString(" · "), style = inter(12.sp, 400, Brand.muted))
         if (member.owner) {
             Text(app.t("team.ownerNote"), style = inter(13.sp, 400, Brand.muted))
-        } else if (member.mayChange || member.mayRemove) {
+        } else {
             if (member.mayChange) {
                 val options = desk.roles.map { it.id as Int? to roleName(app, it) } + if (member.mayMakeFull) listOf<Pair<Int?, String>>(null to app.t("team.fullAdmin")) else emptyList()
                 MenuChoice(role?.let { roleName(app, it) } ?: app.t("team.fullAdmin"), app.t("team.changeRoleLabel", "name" to isolate(memberName(member))), options) { chosen ->
                     if (!busy && chosen != member.roleId) change(chosen)
                 }
             }
-            if (member.mayRemove) DangerButton(app.t("team.removeButton"), enabled = !busy, onClick = remove)
+            if (member.mayRemove || member.mayEdit) {
+                // Side by side where they fit, the second under the first where not.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (member.mayRemove) DangerButton(app.t("team.removeButton"), enabled = !busy, onClick = remove)
+                    if (member.mayEdit) {
+                        val said = "${app.t("team.editDetails")}: ${isolate(memberName(member))}"
+                        OutlineButton(
+                            app.t("team.editDetails"),
+                            Modifier.semantics { contentDescription = said },
+                            enabled = !busy, onClick = edit,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Whether members holding a role must use two-step sign-in: a full
+ * administrator changes it behind a question, anybody else reads it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TeamTwoStepCard(desk: TeamDesk, busy: Boolean, ask: (Boolean) -> Unit) {
+    val app = LocalApp.current
+    val twoStep = desk.twoStep
+    Column(PortalCard.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(app.t("team.twoStepTitle"), style = inter(17.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })
+        if (twoStep == null || !twoStep.ready) {
+            StoreNotice(app.t("team.twoStepClosed"))
+            return@Column
+        }
+        if (twoStep.mayChange) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(app.t("team.twoStepRequired"), twoStep.teamRequired) { if (!busy && !twoStep.teamRequired) ask(true) }
+                Chip(app.t("team.twoStepOptional"), !twoStep.teamRequired) { if (!busy && twoStep.teamRequired) ask(false) }
+            }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                StatusPill(app.t(if (twoStep.teamRequired) "team.twoStepRequired" else "team.twoStepOptional"), if (twoStep.teamRequired) "navy" else "warning")
+                Text(app.t("team.twoStepOnlyFull"), style = inter(13.sp, 400, Brand.muted))
+            }
+        }
+        Text(app.t(if (twoStep.teamRequired) "team.twoStepRequiredNote" else "team.twoStepOptionalNote"), style = inter(14.sp, 400, Brand.body))
+        Text(app.t("team.twoStepAlways"), style = inter(13.sp, 400, Brand.muted))
+    }
+}
+
+/**
+ * A member's name, email and a new password, changed by a full
+ * administrator. Only what changed is sent; a new email or password asks for
+ * the administrator's own password or code, each problem said under its box
+ * with the press.
+ */
+@Composable
+private fun MemberDetailsForm(member: TeamMember, done: (Boolean) -> Unit) {
+    val app = LocalApp.current
+    val scope = rememberCoroutineScope()
+    var name by remember(member.userId) { mutableStateOf(member.name.orEmpty()) }
+    var email by remember(member.userId) { mutableStateOf(member.email.orEmpty()) }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var problems by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var refusal by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val change = MemberChange.of(member, name, email, password)
+    Column(PortalCard.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(app.t("team.editDetailsTitle", "name" to isolate(memberName(member))), style = inter(17.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })
+        LabeledField(app.t("team.name"), name, { name = it; problems = problems - "name" }, problem = problems["name"]?.let { app.t(it) })
+        LabeledField(app.t("team.email"), email, { email = it; problems = problems - "email" }, keyboard = KeyboardType.Email, ltr = true, problem = problems["email"]?.let { app.t(it) })
+        LabeledField("${app.t("team.newPassword")} (${app.t("admin.optional")})", password, { password = it; problems = problems - "password" }, secret = true, problem = problems["password"]?.let { app.t(it) })
+        Text(app.t("team.newPasswordHint"), style = inter(13.sp, 400, Brand.muted))
+        if (change.asksConfirm) {
+            LabeledField(app.t("payout.confirmLabel"), confirm, { confirm = it; problems = problems - "confirm" }, secret = true, problem = problems["confirm"]?.let { app.t(it) })
+            Text(app.t("team.confirmHint"), style = inter(13.sp, 400, Brand.muted))
+        }
+        refusal?.let { StoreNotice(it, warning = true) }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NavyButton(app.t(if (saving) "team.saving" else "team.saveDetails"), enabled = !saving) {
+                refusal = null
+                problems = TeamRules.detailsProblems(
+                    change, email, confirm, app.reference.portal.memberNameMax,
+                    emailShaped = AccountTyped::isEmail, passwordAcceptable = { app.passwords.check(it).acceptable },
+                )
+                if (problems.isNotEmpty()) return@NavyButton
+                if (!change.any) { app.toast(app.t("team.nothingChanged")); done(false); return@NavyButton }
+                saving = true
+                scope.launch {
+                    try {
+                        val answer = app.client.call(TeamApi.editMember, TeamApi.editing(member.userId, change, confirm))
+                        app.toast(app.t(if (answer.changed.isEmpty()) "team.nothingChanged" else "team.detailsSaved"))
+                        done(true)
+                    } catch (error: Throwable) {
+                        if (error is CancellationException) throw error
+                        val key = error.asApiError().sayKey
+                        if (key == "payout.confirmWrong" || key == "team.confirmNeeded") problems = mapOf("confirm" to key)
+                        else refusal = saveRefusal(app, error)
+                    } finally { saving = false }
+                }
+            }
+            OutlineButton(app.t("team.cancel")) { done(false) }
         }
     }
 }

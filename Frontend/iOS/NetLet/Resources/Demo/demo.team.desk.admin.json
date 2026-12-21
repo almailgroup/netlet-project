@@ -116,7 +116,9 @@
             "lastSignedIn": "2026-11-17T15:05:00.000Z",
             "mayChange": true,
             "mayRemove": true,
-            "mayMakeFull": false
+            "mayMakeFull": false,
+            "mayEdit": true,
+            "twoStepOn": true
           },
           {
             "userId": 5,
@@ -130,7 +132,9 @@
             "lastSignedIn": "2026-11-12T13:30:00.000Z",
             "mayChange": true,
             "mayRemove": true,
-            "mayMakeFull": true
+            "mayMakeFull": true,
+            "mayEdit": true,
+            "twoStepOn": false
           },
           {
             "userId": 1,
@@ -144,7 +148,9 @@
             "lastSignedIn": "2026-11-18T07:40:00.000Z",
             "mayChange": false,
             "mayRemove": false,
-            "mayMakeFull": false
+            "mayMakeFull": false,
+            "mayEdit": false,
+            "twoStepOn": true
           },
           {
             "userId": 3,
@@ -158,7 +164,9 @@
             "lastSignedIn": "2026-11-18T06:55:00.000Z",
             "mayChange": true,
             "mayRemove": true,
-            "mayMakeFull": true
+            "mayMakeFull": true,
+            "mayEdit": true,
+            "twoStepOn": false
           },
           {
             "userId": 4,
@@ -172,11 +180,18 @@
             "lastSignedIn": "2026-11-16T10:20:00.000Z",
             "mayChange": true,
             "mayRemove": true,
-            "mayMakeFull": true
+            "mayMakeFull": true,
+            "mayEdit": true,
+            "twoStepOn": true
           }
         ],
         "mayEditRoles": true,
-        "mayMakeFull": true
+        "mayMakeFull": true,
+        "twoStep": {
+          "ready": true,
+          "teamRequired": true,
+          "mayChange": true
+        }
       }
     }
   }

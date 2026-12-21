@@ -11,6 +11,7 @@ import {
   roleProblems,
   storedNames,
   TEAM_AREAS,
+  teamDetailsRefusal,
   teamMoveRefusal,
   type TeamArea,
 } from "./team.js";
@@ -161,5 +162,17 @@ describe("who may move whom on the team", () => {
 
   it("refuses anybody else", () => {
     expect(teamMoveRefusal({ full: false, hr: false, targetIsSelf: false, targetIsOwner: false }, { kind: "add", to: "role" })).toBe("team.notAllowed");
+  });
+});
+
+describe("changing a member's details", () => {
+  it("is a full administrator's, for anybody but the owner and themselves", () => {
+    expect(teamDetailsRefusal({ full: true, targetIsSelf: false, targetIsOwner: false })).toBeNull();
+    expect(teamDetailsRefusal({ full: true, targetIsSelf: false, targetIsOwner: true })).toBe("team.detailsOwner");
+    expect(teamDetailsRefusal({ full: true, targetIsSelf: true, targetIsOwner: false })).toBe("team.detailsSelf");
+  });
+
+  it("is never HR's", () => {
+    expect(teamDetailsRefusal({ full: false, targetIsSelf: false, targetIsOwner: false })).toBe("team.detailsFullOnly");
   });
 });

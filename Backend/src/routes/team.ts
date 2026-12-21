@@ -8,17 +8,20 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "../../../Shared/auth/passwordStrength.js";
-import { ROLE_NAME_MAX, TEAM_AREAS } from "../../../Shared/inventory/team.js";
+import { ROLE_NAME_MAX, TEAM_AREAS, TEAM_MEMBER_NAME_MAX } from "../../../Shared/inventory/team.js";
 import { accountFields, accountTypedIn, rowId } from "../core/schemas.js";
 import { protectedProcedure, router } from "../core/trpc.js";
 import { resolveActor } from "../services/inventory.js";
+import { confirmIdentity } from "../services/reconfirm.js";
 import {
   addToTeam,
   createTeamMember,
   createTeamRole,
   deleteTeamRole,
+  editTeamMember,
   removeFromTeam,
   setTeamRole,
+  setTeamTwoStep,
   TeamRefused,
   teamDesk,
   updateTeamRole,
@@ -31,10 +34,13 @@ async function guard<T>(run: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof TeamRefused) {
       const code =
-        error.reason === "team.unavailable" ? "PRECONDITION_FAILED"
+        error.reason === "team.unavailable" || error.reason === "twoStep.unavailable" ? "PRECONDITION_FAILED"
         : error.reason === "team.noSuchAccount" || error.reason === "team.noSuchRole" || error.reason === "team.notOn" ? "NOT_FOUND"
-        : error.reason === "team.notAllowed" || error.reason === "team.fullOnly" || error.reason === "team.rolesFullOnly" ? "FORBIDDEN"
-        : error.reason === "team.alreadyOn" || error.reason === "team.roleHeld" || error.reason === "team.emailTaken" ? "CONFLICT"
+        : error.reason === "team.notAllowed" || error.reason === "team.fullOnly" || error.reason === "team.rolesFullOnly"
+          || error.reason === "team.twoStepFullOnly" || error.reason === "team.detailsFullOnly"
+          || error.reason === "team.detailsOwner" || error.reason === "team.detailsSelf" ? "FORBIDDEN"
+        : error.reason === "team.alreadyOn" || error.reason === "team.roleHeld" || error.reason === "team.emailTaken"
+          || error.reason === "team.emailReserved" ? "CONFLICT"
         : "BAD_REQUEST";
       throw new TRPCError({ code, message: error.reason });
     }
@@ -96,6 +102,46 @@ export const teamRouter = router({
       const actor = await resolveActor(ctx.user);
       await guard(() => removeFromTeam(actor, input.userId));
       return { ok: true } as const;
+    }),
+
+  /** Two-step sign-in required or optional for the team: a full administrator's alone. */
+  setTwoStep: protectedProcedure
+    .input(z.object({ required: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = await resolveActor(ctx.user);
+      await guard(() => setTeamTwoStep(actor, input.required));
+      return { ok: true } as const;
+    }),
+
+  /**
+   * A member's name, email or password, changed by a full administrator. Only
+   * what is sent changes; a new email or password asks the administrator's own
+   * password or authenticator code (`confirm`) first.
+   */
+  editMember: protectedProcedure
+    .input(z.object({
+      userId: rowId,
+      name: z.string().trim().max(TEAM_MEMBER_NAME_MAX).nullish(),
+      email: z.string().trim().email().max(320).optional(),
+      /* The floor a shopper's own password is held to, as for a new member. */
+      password: z.string().min(MIN_PASSWORD_LENGTH).max(200).refine(value => checkPassword(value).acceptable, "auth.passwordTooWeak").optional(),
+      confirm: z.string().max(200).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = await resolveActor(ctx.user);
+      const { userId, confirm, ...details } = input;
+      const confirmed = async () => {
+        try {
+          await confirmIdentity(ctx.user, confirm, ctx.req.ip ?? null);
+        } catch (error) {
+          /* The payout account's words name a store; here it is a colleague's account. */
+          if (error instanceof TRPCError && error.message === "payout.confirmNeeded") {
+            throw new TRPCError({ code: "FORBIDDEN", message: "team.confirmNeeded" });
+          }
+          throw error;
+        }
+      };
+      return guard(() => editTeamMember(actor, userId, details, confirmed));
     }),
 
   roles: router({

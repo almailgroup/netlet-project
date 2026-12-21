@@ -2281,6 +2281,38 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 369 — A full administrator edits a team member's name, email and password
+
+On the owner's word ("I should also be able to update a team member's
+details as a super admin, Like the name, email and password"), on the
+website, the iPhone and Android.
+
+- **"Edit details" on a member's row** opens the name, the email and a new
+  password under it. Only what changed is sent; each problem is said under
+  its box with Save.
+- **A new email or password asks for the administrator's own password or
+  authenticator code**, as the payout account does.
+- **Only a full administrator, never on the owner's account or their own.**
+  HR still manages roles but not details.
+- **A new password signs the member out on every device**, and the member is
+  emailed about a new email or password. The change is on the audit trail,
+  without the password.
+
+### 368 — Two-step sign-in can be optional for NetLet's team
+
+On the owner's word ("an option to either enable or disable 2fa as mandatory
+or optional for team members"), on the website, the iPhone and Android.
+
+- **"Two-step sign-in for the team"** leads the NetLet team page: Required or
+  Optional, a full administrator's to change behind a question, on the audit
+  trail.
+- **Optional covers members with a role and employees with a grant.** Full
+  administrators, the owner, and a store's owners and managers must still use
+  it.
+- **Each member's row says whether they set it up.** No migration: the
+  choice is kept with the platform's other settings, and Required until
+  somebody chooses.
+
 ### 367 — The repository's security settings are on, and main is protected
 
 On the owner's word, set in GitHub's settings rather than in the code.

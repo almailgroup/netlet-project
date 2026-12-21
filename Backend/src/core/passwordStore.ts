@@ -453,13 +453,16 @@ export async function setPassword(user: User, password: string): Promise<void> {
  * write fails: sign-in goes to the store, so a mirror that disagrees is the
  * lie. Throws `EmailTakenError` when the store already has that address.
  */
-export async function setEmail(user: User, email: string): Promise<void> {
+export async function setEmail(user: User, email: string, options: { confirmed?: boolean } = {}): Promise<void> {
   /* Nothing outside the mirror to move for a local account: the digest is the
      mirror. */
   if (storeFor(user) !== "supabase") return;
 
   try {
-    await updateSupabaseUser(user.supabaseUid!, { email });
+    /* `confirmed`: an address a full administrator set for a member of the
+       team, which Supabase would otherwise hold unconfirmed and refuse at
+       sign-in. */
+    await updateSupabaseUser(user.supabaseUid!, { email, ...(options.confirmed ? { emailConfirmed: true } : {}) });
   } catch (error) {
     if (isSupabaseEmailTaken(error)) throw new EmailTakenError();
     throw error;

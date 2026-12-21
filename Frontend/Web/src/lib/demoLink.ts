@@ -979,6 +979,8 @@ function resolve(path: string, rawInput: unknown): unknown {
     case "team.create":
     case "team.setRole":
     case "team.remove":
+    case "team.setTwoStep":
+    case "team.editMember":
     case "team.roles.create":
     case "team.roles.update":
     case "team.roles.delete":

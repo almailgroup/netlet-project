@@ -49,12 +49,28 @@ export function showRecoveryCode(code: string): string {
 
 /**
  * Whether an account must use two-step sign-in: NetLet's administrators and
- * team, and a store's owners and managers, who set prices and control
- * payouts. A store's staff, a driver and a shopper may turn it on, and are
- * not made to.
+ * team, an employee with a grant, and a store's owners and managers, who set
+ * prices and control payouts. A store's staff, a driver and a shopper may turn
+ * it on, and are not made to.
+ *
+ * **A full administrator may make it optional for the team** (`teamOptional`,
+ * on the owner's word): a member holding a role (`seated`) and an employee
+ * with a grant are then not made to. A full administrator and the shop's
+ * owner always are, and so is a store's owner or manager — the switch is the
+ * team's, and a store's money is not NetLet's people to decide for.
  */
-export function twoStepRequired(input: { admin: boolean; storeRanks: readonly string[] }): boolean {
-  return input.admin || input.storeRanks.some(rank => rank === "owner" || rank === "manager");
+export function twoStepRequired(input: {
+  admin: boolean;
+  storeRanks: readonly string[];
+  seated?: boolean;
+  granted?: boolean;
+  owner?: boolean;
+  teamOptional?: boolean;
+}): boolean {
+  const teamOptional = Boolean(input.teamOptional);
+  if (input.admin) return !input.seated || Boolean(input.owner) || !teamOptional;
+  if (input.storeRanks.some(rank => rank === "owner" || rank === "manager")) return true;
+  return Boolean(input.granted) && !teamOptional;
 }
 
 /** The address an authenticator app reads from the QR code. */

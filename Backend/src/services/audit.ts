@@ -174,6 +174,10 @@ export const AUDIT_ACTIONS = [
   "team.role.create",
   "team.role.update",
   "team.role.delete",
+  /* Two-step sign-in made required or optional for the team, and a member's
+     name, email or password changed by a full administrator. */
+  "team.setTwoStep",
+  "team.editMember",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -231,6 +235,8 @@ export const CHAIN_ACTIONS: ReadonlySet<AuditAction> = new Set([
   "team.role.create",
   "team.role.update",
   "team.role.delete",
+  "team.setTwoStep",
+  "team.editMember",
   /* A warning counts towards suspension, so who was allowed to issue it matters. */
   "vendor.warn",
   "vendor.withdrawWarning",

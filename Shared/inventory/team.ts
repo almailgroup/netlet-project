@@ -191,6 +191,25 @@ export type TeamRefusal =
   | "team.notYourself"
   | "team.ownerStays";
 
+/** Why a team member's name, email or password may not be changed from the desk. */
+export type TeamDetailsRefusal = "team.detailsFullOnly" | "team.detailsOwner" | "team.detailsSelf";
+
+/**
+ * Changing a team member's name, email or password (on the owner's word: "as
+ * a super admin"): a full administrator's alone, never HR's. Never the
+ * owner's account, whose details are the owner's own, and never the person's
+ * own, which "Your profile" changes behind their current password.
+ */
+export function teamDetailsRefusal(who: { full: boolean; targetIsSelf: boolean; targetIsOwner: boolean }): TeamDetailsRefusal | null {
+  if (!who.full) return "team.detailsFullOnly";
+  if (who.targetIsOwner) return "team.detailsOwner";
+  if (who.targetIsSelf) return "team.detailsSelf";
+  return null;
+}
+
+/** The longest name the desk writes, as the account's own display name allows. */
+export const TEAM_MEMBER_NAME_MAX = 120;
+
 export function teamMoveRefusal(
   who: { full: boolean; hr: boolean; targetIsSelf: boolean; targetIsOwner: boolean },
   move: TeamMove,

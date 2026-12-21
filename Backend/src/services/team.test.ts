@@ -15,7 +15,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { auditLog, notifications, teamMembers, teamRoles, users, vendors, type User } from "../../database/schema.js";
+import { auditLog, notifications, platformSettings, sessionResets, teamMembers, teamRoles, users, vendors, type User } from "../../database/schema.js";
 import { can, type Actor } from "../../../Shared/inventory/permissions.js";
 import type { TrpcContext } from "../core/context.js";
 
@@ -27,6 +27,7 @@ let team: typeof import("./team.js");
 let seats: typeof import("./teamSeats.js");
 let inventory: typeof import("./inventory.js");
 let notices: typeof import("./notifications.js");
+let twoStep: typeof import("./twoStep.js");
 
 const people = {} as Record<"boss" | "second" | "hr" | "finance" | "catalogue" | "shopper" | "other", User>;
 let acme = 0;
@@ -61,6 +62,7 @@ beforeAll(async () => {
   seats = await import("./teamSeats.js");
   inventory = await import("./inventory.js");
   notices = await import("./notifications.js");
+  twoStep = await import("./twoStep.js");
 });
 
 beforeEach(async () => {
@@ -68,10 +70,13 @@ beforeEach(async () => {
   await db.delete(teamRoles);
   await db.delete(auditLog);
   await db.delete(notifications);
+  await db.delete(platformSettings);
+  await db.delete(sessionResets);
   await db.delete(vendors);
   await db.delete(users);
   team.forgetReadyRoles();
   seats.forgetTeamReadiness();
+  twoStep.forgetGate();
   const make = async (key: keyof typeof people, role: "admin" | "user") => {
     const [row] = await db.insert(users).values({ email: `${key}@team.test`, name: key, role, openId: `team-${key}` }).returning();
     people[key] = row;
@@ -241,6 +246,101 @@ describe("who may move whom", () => {
     expect(finance.kind === "admin" && finance.team).toBeUndefined();
     await inventory.setUserAdmin(await actorOf(people.boss), people.hr.id, false);
     expect((await db.select().from(teamMembers).where(eq(teamMembers.userId, people.hr.id)))).toHaveLength(0);
+  });
+});
+
+describe("two-step sign-in for the team", () => {
+  it("is required to start with, and only a full administrator makes it optional", async () => {
+    const desk = await team.teamDesk(await actorOf(people.boss));
+    expect(desk.twoStep).toEqual({ ready: true, teamRequired: true, mayChange: true });
+    expect((await team.teamDesk(await actorOf(people.hr))).twoStep.mayChange).toBe(false);
+    await expect((await callAs(people.hr)).team.setTwoStep({ required: false })).rejects.toThrow("team.twoStepFullOnly");
+
+    expect(await twoStep.twoStepGate(people.finance.id, true)).toBe("admin");
+    await (await callAs(people.boss)).team.setTwoStep({ required: false });
+    expect((await team.teamDesk(await actorOf(people.boss))).twoStep.teamRequired).toBe(false);
+    const [trail] = await db.select().from(auditLog).where(eq(auditLog.action, "team.setTwoStep"));
+    expect(trail).toMatchObject({ before: { twoStep: "required" }, after: { twoStep: "optional" } });
+  });
+
+  it("holds a full administrator either way, and a member only while it is required", async () => {
+    await (await callAs(people.boss)).team.setTwoStep({ required: false });
+    expect(await twoStep.twoStepGate(people.finance.id, true)).toBeNull();
+    expect(await twoStep.twoStepGate(people.second.id, true)).toBe("admin");
+    expect((await twoStep.twoStepFacts(people.finance.id, true)).required).toBe(false);
+    expect((await twoStep.twoStepFacts(people.second.id, true)).required).toBe(true);
+
+    await (await callAs(people.boss)).team.setTwoStep({ required: true });
+    expect(await twoStep.twoStepGate(people.finance.id, true)).toBe("admin");
+    expect((await twoStep.twoStepFacts(people.finance.id, true)).required).toBe(true);
+  });
+
+  it("keeps a store's owner held whatever the team's switch says", async () => {
+    await db.execute(sql`insert into vendor_members (vendor_id, user_id, role) values (${acme}, ${people.shopper.id}, 'owner')`);
+    await (await callAs(people.boss)).team.setTwoStep({ required: false });
+    expect(await twoStep.twoStepGate(people.shopper.id, false)).toBe("vendor");
+  });
+});
+
+describe("a member's details", () => {
+  const withPassword = async (user: User, password: string) => {
+    const { hashPassword } = await import("../core/password.js");
+    await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, user.id));
+  };
+
+  it("are changed by a full administrator, never by HR, never their own", async () => {
+    const boss = await callAs(people.boss);
+    expect(await boss.team.editMember({ userId: people.finance.id, name: "Ahmad Finance" })).toEqual({ changed: ["name"] });
+    expect((await fresh(people.finance)).name).toBe("Ahmad Finance");
+    const desk = await team.teamDesk(await actorOf(people.boss));
+    expect(desk.members.find(row => row.userId === people.finance.id)?.mayEdit).toBe(true);
+    expect(desk.members.find(row => row.userId === people.boss.id)?.mayEdit).toBe(false);
+
+    await expect((await callAs(people.hr)).team.editMember({ userId: people.finance.id, name: "X" })).rejects.toThrow("team.detailsFullOnly");
+    await expect(boss.team.editMember({ userId: people.boss.id, name: "Me" })).rejects.toThrow("team.detailsSelf");
+    await expect(boss.team.editMember({ userId: people.shopper.id, name: "Me" })).rejects.toThrow("team.notOn");
+  });
+
+  it("never touches the owner's account", async () => {
+    const { ENV } = await import("../core/env.js");
+    const before = ENV.ownerEmail;
+    ENV.ownerEmail = people.second.email!;
+    try {
+      await expect((await callAs(people.boss)).team.editMember({ userId: people.second.id, name: "X" })).rejects.toThrow("team.detailsOwner");
+      await expect((await callAs(people.boss)).team.editMember({ userId: people.finance.id, email: people.second.email!, confirm: "x" })).rejects.toThrow("team.emailReserved");
+    } finally {
+      ENV.ownerEmail = before;
+    }
+  });
+
+  it("asks the administrator's own password before a new email or password", async () => {
+    await withPassword(people.boss, "the boss's own password");
+    const boss = await callAs(people.boss);
+    await expect(boss.team.editMember({ userId: people.finance.id, email: "ahmad@team.test" })).rejects.toThrow("team.confirmNeeded");
+    await expect(boss.team.editMember({ userId: people.finance.id, email: "ahmad@team.test", confirm: "wrong one" })).rejects.toThrow("payout.confirmWrong");
+    expect((await fresh(people.finance)).email).toBe("finance@team.test");
+
+    expect(await boss.team.editMember({ userId: people.finance.id, email: "Ahmad@Team.test", confirm: "the boss's own password" })).toEqual({ changed: ["email"] });
+    expect((await fresh(people.finance)).email).toBe("ahmad@team.test");
+    await expect(boss.team.editMember({ userId: people.finance.id, email: people.hr.email!, confirm: "the boss's own password" })).rejects.toThrow("team.emailTaken");
+    const told = await db.select().from(notifications).where(eq(notifications.userId, people.finance.id));
+    expect(told.map(row => row.kind)).toContain("account_email_changed");
+  });
+
+  it("sets a new password to the shop's floor and signs the member out everywhere", async () => {
+    await withPassword(people.boss, "the boss's own password");
+    const boss = await callAs(people.boss);
+    await expect(boss.team.editMember({ userId: people.finance.id, password: "password1", confirm: "the boss's own password" })).rejects.toThrow();
+    const before = (await fresh(people.finance)).passwordHash;
+    expect(await boss.team.editMember({ userId: people.finance.id, password: "a sturdy new passphrase", confirm: "the boss's own password" })).toEqual({ changed: ["password"] });
+    const { verifyPassword } = await import("../core/password.js");
+    const after = (await fresh(people.finance)).passwordHash;
+    expect(after).not.toBe(before);
+    expect(await verifyPassword("a sturdy new passphrase", after!)).toBe(true);
+    expect(await db.select().from(sessionResets).where(eq(sessionResets.userId, people.finance.id))).toHaveLength(1);
+    const [trail] = await db.select().from(auditLog).where(eq(auditLog.action, "team.editMember"));
+    expect(trail.after).toEqual({ password: "changed" });
+    expect(JSON.stringify(trail)).not.toContain("sturdy");
   });
 });
 

@@ -10,6 +10,23 @@ describe("who must use it", () => {
     expect(twoStepRequired({ admin: false, storeRanks: ["staff"] })).toBe(false);
     expect(twoStepRequired({ admin: false, storeRanks: [] })).toBe(false);
   });
+
+  it("is an employee with a grant too, while the team's switch says required", () => {
+    expect(twoStepRequired({ admin: false, storeRanks: [], granted: true })).toBe(true);
+    expect(twoStepRequired({ admin: false, storeRanks: [], granted: true, teamOptional: true })).toBe(false);
+  });
+
+  it("is optional for a member holding a role once a full administrator says so", () => {
+    expect(twoStepRequired({ admin: true, storeRanks: [], seated: true })).toBe(true);
+    expect(twoStepRequired({ admin: true, storeRanks: [], seated: true, teamOptional: true })).toBe(false);
+  });
+
+  it("stays required for a full administrator, the owner and a store's owner or manager", () => {
+    expect(twoStepRequired({ admin: true, storeRanks: [], seated: false, teamOptional: true })).toBe(true);
+    expect(twoStepRequired({ admin: true, storeRanks: [], seated: true, owner: true, teamOptional: true })).toBe(true);
+    expect(twoStepRequired({ admin: false, storeRanks: ["manager"], granted: true, teamOptional: true })).toBe(true);
+    expect(twoStepRequired({ admin: false, storeRanks: ["owner"], teamOptional: true })).toBe(true);
+  });
 });
 
 describe("a typed code", () => {

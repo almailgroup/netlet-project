@@ -1283,6 +1283,16 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(text), timeoutMillis = 5_000)
     }
 
+    /** Swipe up until something a matcher finds is composed: a member's button named by its words, say. */
+    private fun swipeUntilFound(matcher: androidx.compose.ui.test.SemanticsMatcher) {
+        repeat(25) {
+            if (compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.3f) }
+            compose.waitForIdle()
+        }
+    }
+
     private fun swipeUntilComposed(text: String) {
         repeat(25) {
             if (compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) return
@@ -2473,9 +2483,9 @@ class ShopScreensTest {
     private fun staff(language: Language) {
         val app = model(language, variant = "admin")
         compose.setContent { NetLetApp(app, "portal?path=/admin/staff") }
-        compose.waitUntilAtLeastOneExists(hasText("Ahmad Al-Rashid", substring = true), timeoutMillis = 20_000)
-        // A full administrator's line is its own sentence, never "Opens: Opens everything".
-        compose.onAllNodesWithText(app.t("team.fullAdminNote"))[0].assertExists()
+        // The team's two-step switch leads the page, a full administrator's to change.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.twoStepTitle")), timeoutMillis = 20_000)
+        compose.onAllNodesWithText(app.t("team.twoStepOptional"))[0].assertExists()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/shots/104-portal-staff-${language.code}.png")
         compose.onAllNodesWithText(app.t("team.addButton"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
@@ -2972,6 +2982,40 @@ class ShopScreensTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("guides.stepN", "n" to "2"), substring = true).fetchSemanticsNodes().isEmpty() }
     }
 
+    /**
+     * A full administrator changes a member's details where the member is
+     * drawn: a new email asks for the administrator's own password or code
+     * before anything is sent, said under its box.
+     */
+    private fun staffDetails(language: Language) {
+        val app = model(language, variant = "admin")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/staff") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.twoStepTitle")), timeoutMillis = 20_000)
+        // A full administrator's line is its own sentence, never "Opens: Opens everything".
+        swipeUntilComposed(app.t("team.fullAdminNote"))
+        compose.onAllNodesWithText(app.t("team.fullAdminNote"))[0].assertExists()
+        // A member's details: a new email asks for the administrator's own
+        // password before anything is sent.
+        val editSara = hasContentDescription(app.t("team.editDetails"), substring = true) and hasContentDescription("Sara", substring = true)
+        swipeUntilFound(editSara)
+        compose.onAllNodes(editSara)[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        swipeUntilFound(hasContentDescription(app.t("team.email")))
+        compose.onAllNodes(hasContentDescription(app.t("team.email")))[0].performTextReplacement("sara.new@netlet.net")
+        swipeUntilFound(hasContentDescription(app.t("payout.confirmLabel"), substring = true))
+        swipeUntilComposed(app.t("team.saveDetails"))
+        compose.onAllNodesWithText(app.t("team.saveDetails"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.confirmNeeded")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/104b-portal-staff-details-${language.code}.png")
+        compose.onAllNodesWithText(app.t("team.cancel"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(app.t("team.confirmNeeded")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun portalStaffDetailsEn() = staffDetails(Language.EN)
+
+    @Test fun portalStaffDetailsAr() = staffDetails(Language.AR)
+
     @Test fun portalStaffEn() = staff(Language.EN)
 
     @Test fun portalStaffAr() = staff(Language.AR)
@@ -2984,6 +3028,12 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("team.tabRoles"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("team.rolesFullOnlyNote")), timeoutMillis = 20_000)
         assertTrue(compose.onAllNodesWithText(app.t("team.newRole")).fetchSemanticsNodes().isEmpty())
+        // HR changes neither the team's two-step rule nor anybody's details.
+        compose.onAllNodesWithText(app.t("team.tabPeople"), substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("team.twoStepOnlyFull")), timeoutMillis = 20_000)
+        swipeUntilFound(hasText("Yousef", substring = true))
+        compose.onAllNodes(hasText("Yousef", substring = true))[0].assertExists()
+        assertTrue(compose.onAllNodes(hasContentDescription(app.t("team.editDetails"), substring = true)).fetchSemanticsNodes().isEmpty())
     }
 
     /**

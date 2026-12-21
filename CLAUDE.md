@@ -1013,7 +1013,9 @@ from `JWT_SECRET`, so a copy of the database alone is no copy of anybody's
 authenticator; backup codes are kept as SHA-256 hashes and struck off as each
 is used. **Required** (`twoStepRequired`) of an administrator, a member of
 NetLet's team, an employee with a grant, and a store's owner or manager —
-whoever controls prices and payouts; optional for everyone else. **Until a
+whoever controls prices and payouts; optional for everyone else. **NetLet's
+team can be made optional, on the owner's word** (see "Two-step for the
+team is a full administrator's switch" under NetLet's team). **Until a
 required account sets it up, it is a shopper**: `twoStepGate` (cached 30
 seconds, forgotten on every change) marks the request and `resolveActor`
 answers `{ kind: "customer", twoStepNeeded }`, so every capability is refused
@@ -10242,6 +10244,62 @@ Catalogue the commission-proposal card, which is a store's own ask of NetLet
 (`proposes`: a store's people only, on both platforms). The sweep is clean for
 all six.
 `adminMenu.test.ts` and `testThePortalOffersWhatThePersonMayUse` hold it.
+
+**Two-step for the team is a full administrator's switch, on the owner's
+word** ("an option to either enable or disable 2fa as mandatory or optional
+for team members"). The NetLet team page leads with "Two-step sign-in for the
+team", Required or Optional (`TeamTwoStep` in `Staff.tsx`, the iPhone's
+`TeamTwoStepCard`, Android's `TeamTwoStepCard`), changed behind a question by a
+full administrator alone (`team.setTwoStep`, refused to anybody else as
+`team.twoStepFullOnly`), read by anybody else as a pill with
+`team.twoStepOnlyFull`, and on the trail as `team.setTwoStep`. **Optional
+reaches only members holding a role and employees with a one-capability
+grant**: a full administrator, the owner (`OWNER_EMAIL`) and a store's owners
+and managers must use it whatever the switch says (`twoStepRequired`'s
+`teamOptional`, which the owner and an administrator with no seat ignore).
+Kept in `platform_settings` as `twoStep:team` = `optional`; no row is
+Required, so nothing changes until somebody chooses (no migration;
+`teamTwoStepOptional`, `setTeamTwoStepOptional`, which forgets the gate's
+30-second cache). Every member's row says whether they set it up (`twoStepOn`,
+"Two-step on" or "Two-step not set up"), and the desk answers `twoStep`
+(`ready`, `teamRequired`, `mayChange`); before 0098 is pasted it is closed
+(`team.twoStepClosed`). `TWO_STEP=off` in Vercel still lifts it for everybody.
+
+**A full administrator changes a member's name, email and password where the
+member is drawn, on the owner's word** ("I should also be able to update a
+team member's details as a super admin"). "Edit details" on a member's row
+opens a form under it (`MemberDetails` in `Staff.tsx`, the iPhone's
+`MemberDetailsSheet`, Android's `MemberDetailsForm`, on the page, never a
+dialog): the name (`TEAM_MEMBER_NAME_MAX`, 120; empty takes the name away),
+the email (a full address, the email rule's shape), and a new password held to
+the shop's floor, each problem said under its box with Save, the first
+focused; only what changed is sent (`team.editMember`, `MemberChange` on
+Android), and nothing changed says so. **A new email or password asks for the
+administrator's own password or authenticator code** (`confirmIdentity`, the
+payout account's door; `team.confirmNeeded`, `payout.confirmWrong`, said under
+that box, a guess counted as a sign-in's). **Who may be edited is
+`teamDetailsRefusal`** (`Shared/inventory/team.ts`): a full administrator only
+(`team.detailsFullOnly` — never HR, whose role opens the team), never the
+owner (`team.detailsOwner`) and never their own row (`team.detailsSelf`;
+"Your profile" is theirs), and only somebody on NetLet's side; every row says
+it (`mayEdit`), so the button is drawn exactly where the API accepts. A new
+email is set confirmed in Supabase and on the row together (`setEmail` with
+`confirmed`, `updateUserEmail`, put back if Supabase refuses), refused when
+another account has it or it is the owner's (`team.emailTaken`,
+`team.emailReserved`); a new name writes the display name and clears the
+name's parts. **A new password signs the member out everywhere**
+(`endOtherSessions`), and the member is told by email of a new email or
+password (`tellAccountChanged`, never silenced). On the trail as
+`team.editMember`, naming which fields changed and never the password.
+`team.test.ts` holds both against a real Postgres (HR refused, the owner and
+oneself refused, a confirm needed and wrong, the sessions ended, the email
+taken), `twoStep.test.ts` the rule, and on the apps `NetworkingTests`'
+`testAMembersDetailsSendOnlyWhatChanged`, Android's `TeamRulesTest` and the
+screen tests `portalStaffDetailsEn`/`Ar`. Walked on a production build against
+a local Postgres at 320, 390 and 1440 in both languages: the switch's question
+and the form axe clean, Save with a new password and no confirm said under the
+box with focus on it, a wrong confirm refused, a right one changing the
+password; no sideways scroll.
 
 ## Managing products
 

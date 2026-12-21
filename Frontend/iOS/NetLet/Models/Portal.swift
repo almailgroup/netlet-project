@@ -106,6 +106,8 @@ struct PortalRules: Decodable, Sendable {
         let readyOrder: [String]
         let nameMax: Int
         let maxRoles: Int
+        /// The longest name a full administrator gives a team member (`TEAM_MEMBER_NAME_MAX`).
+        let memberNameMax: Int?
 
         /// `areasAllow`: may a member holding these areas do this?
         func allows(_ areas: [String], _ capability: String) -> Bool {

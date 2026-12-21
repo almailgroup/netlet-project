@@ -12,9 +12,17 @@ import SwiftUI
 /// changes what a role opens or makes a new one, and HR (anybody whose role
 /// opens Team) manages the members alone.
 ///
+/// **Two-step sign-in for the team** is a full administrator's switch
+/// (`team.setTwoStep`): required, or optional for members holding a role —
+/// a full administrator, the owner and a store's owners and managers stay
+/// required whatever it says. **A member's details** — name, email, a new
+/// password — are a full administrator's to change too (`team.editMember`),
+/// never their own or the owner's; a new email or password asks for the
+/// administrator's own password or authenticator code first.
+///
 /// Nothing here decides: every row carries what the server says this person
-/// may do to it (`mayChange`, `mayRemove`, `mayMakeFull`), and the server asks
-/// each question again when it is pressed.
+/// may do to it (`mayChange`, `mayRemove`, `mayMakeFull`, `mayEdit`), and the
+/// server asks each question again when it is pressed.
 struct PortalStaffView: View {
     private enum Tab: Hashable { case people, roles }
 
@@ -24,6 +32,7 @@ struct PortalStaffView: View {
     @State private var busy = false
     @State private var editing: RoleDraft?
     @State private var changing: (member: TeamMemberRow, roleId: Int?)?
+    @State private var detailsOf: TeamMemberRow?
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -56,6 +65,13 @@ struct PortalStaffView: View {
             }
             .languageDirection()
         }
+        .sheet(item: $detailsOf) { member in
+            MemberDetailsSheet(member: member) { saved in
+                detailsOf = nil
+                if saved { Task { await load() } }
+            }
+            .languageDirection()
+        }
         .alert(changeTitle, isPresented: Binding(get: { changing != nil }, set: { if !$0 { changing = nil } })) {
             Button(changing?.roleId == nil ? l.t("team.makeFullConfirm") : l.t("team.changeRoleConfirm")) {
                 if let changing { Task { await setRole(changing.member, changing.roleId) } }
@@ -70,6 +86,7 @@ struct PortalStaffView: View {
 
     @ViewBuilder
     private func people(_ desk: TeamDesk) -> some View {
+        TeamTwoStepCard(desk: desk) { await load() }
         AddToTeamCard(desk: desk) { await load() }
         PortalSectionHeading(title: l.t("team.membersTitle"))
         ForEach(desk.members) { member in memberCard(member, desk) }
@@ -84,6 +101,9 @@ struct PortalStaffView: View {
                     StatusPill(label: role?.shownName(l) ?? l.t("team.fullAdmin"), tone: .portal(role == nil ? "navy" : "neutral"))
                     if member.owner { StatusPill(label: l.t("team.owner"), tone: .portal("good")) }
                     if member.you { StatusPill(label: l.t("team.you"), tone: .portal("neutral")) }
+                    if desk.twoStep?.ready == true, let on = member.twoStepOn {
+                        StatusPill(label: l.t(on ? "team.twoStepOn" : "team.twoStepOff"), tone: .portal(on ? "good" : "warning"))
+                    }
                 }
                 if let contact = member.contact, contact != member.shownName {
                     Text(latin(contact)).font(.inter(13)).foregroundStyle(Brand.body).lineLimit(1).truncationMode(.middle)
@@ -97,7 +117,8 @@ struct PortalStaffView: View {
             if member.owner {
                 Text(l.t("team.ownerNote")).font(.inter(13)).foregroundStyle(Brand.muted)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if member.mayChange || member.mayRemove {
+            } else {
+                if member.mayChange || member.mayRemove {
                 HStack(spacing: 8) {
                     if member.mayChange {
                         Menu {
@@ -122,6 +143,13 @@ struct PortalStaffView: View {
                     }
                 }
                 .disabled(busy)
+                }
+                if member.editable {
+                    Button { detailsOf = member } label: { Label(l.t("team.editDetails"), systemImage: "person.text.rectangle") }
+                        .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
+                        .accessibilityLabel(Text(verbatim: "\(l.t("team.editDetails")): \(isolated(member.shownName))"))
+                        .disabled(busy)
+                }
             }
         }
     }
@@ -240,6 +268,168 @@ struct PortalStaffView: View {
     }
 
     private func isolated(_ text: String) -> String { "\u{2068}\(text)\u{2069}" }
+}
+
+/// Whether members holding a role must use two-step sign-in: a full
+/// administrator changes it behind a question, anybody else reads it.
+private struct TeamTwoStepCard: View {
+    let desk: TeamDesk
+    let reload: () async -> Void
+    /// The requirement asked about: true for required, false for optional.
+    @State private var asking: Bool?
+    @State private var saving = false
+    @Environment(AppModel.self) private var app
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        PortalCard {
+            Text(l.t("team.twoStepTitle")).font(.inter(17, .bold)).foregroundStyle(Brand.navy).accessibilityAddTraits(.isHeader)
+            if let twoStep = desk.twoStep, twoStep.ready {
+                if twoStep.mayChange {
+                    PortalSegmented(label: l.t("team.twoStepTitle"), value: Binding(get: { twoStep.teamRequired }, set: { chosen in
+                        if chosen != twoStep.teamRequired { asking = chosen }
+                    }), options: [(true, l.t("team.twoStepRequired")), (false, l.t("team.twoStepOptional"))])
+                    .disabled(saving)
+                } else {
+                    FlowLayout(spacing: 6) {
+                        StatusPill(label: l.t(twoStep.teamRequired ? "team.twoStepRequired" : "team.twoStepOptional"),
+                                   tone: .portal(twoStep.teamRequired ? "navy" : "warning"))
+                        Text(l.t("team.twoStepOnlyFull")).font(.inter(13)).foregroundStyle(Brand.muted)
+                    }
+                }
+                Text(l.t(twoStep.teamRequired ? "team.twoStepRequiredNote" : "team.twoStepOptionalNote"))
+                    .font(.inter(14)).foregroundStyle(Brand.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(l.t("team.twoStepAlways")).font(.inter(13)).foregroundStyle(Brand.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                PortalNotice(text: l.t("team.twoStepClosed"))
+            }
+        }
+        .alert(l.t(asking == false ? "team.twoStepOptionalTitle" : "team.twoStepRequiredTitle"),
+               isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
+            Button(l.t(asking == false ? "team.twoStepOptionalConfirm" : "team.twoStepRequiredConfirm")) {
+                if let asking { Task { await save(asking) } }
+            }
+            Button(l.t("common.cancel"), role: .cancel) { asking = nil }
+        } message: {
+            Text(l.t(asking == false ? "team.twoStepOptionalBody" : "team.twoStepRequiredBody"))
+        }
+    }
+
+    private func save(_ required: Bool) async {
+        asking = nil
+        saving = true
+        defer { saving = false }
+        let saved = await app.attempt(done: "team.twoStepSaved", fallback: "admin.saveFailed") {
+            _ = try await app.services.api.call(API.teamSetTwoStep, .init(required: required))
+        }
+        if saved { await reload() }
+    }
+}
+
+/// A member's name, email and a new password, changed by a full
+/// administrator. Only what changed is sent; a new email or password asks for
+/// the administrator's own password or authenticator code, said under its box.
+private struct MemberDetailsSheet: View {
+    let member: TeamMemberRow
+    let done: (Bool) -> Void
+    @State private var name = ""
+    @State private var email = ""
+    @State private var password = ""
+    @State private var confirm = ""
+    @State private var problems: [String: String] = [:]
+    @State private var refusal: String?
+    @State private var saving = false
+    @Environment(AppModel.self) private var app
+    @Environment(LanguageSettings.self) private var l
+
+    private var nextName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var nextEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    private var changesName: Bool { nextName != (member.name ?? "") }
+    private var changesEmail: Bool { !nextEmail.isEmpty && nextEmail != (member.email ?? "").lowercased() }
+    private var changesPassword: Bool { !password.isEmpty }
+    private var asksConfirm: Bool { changesEmail || changesPassword }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    LabeledField(label: l.t("team.name"), text: $name, problem: problems["name"].map { l.t($0) }, content: .name)
+                    LabeledField(label: l.t("team.email"), text: $email, problem: problems["email"].map { l.t($0) },
+                                 keyboard: .emailAddress, leftToRight: true)
+                    LabeledField(label: "\(l.t("team.newPassword")) (\(l.t("admin.optional")))", text: $password,
+                                 hint: l.t("team.newPasswordHint"), problem: problems["password"].map { l.t($0) },
+                                 content: .newPassword, secure: true, leftToRight: true)
+                    if asksConfirm {
+                        LabeledField(label: l.t("payout.confirmLabel"), text: $confirm, hint: l.t("team.confirmHint"),
+                                     problem: problems["confirm"].map { l.t($0) }, content: .password, secure: true, leftToRight: true)
+                    }
+                    if let refusal {
+                        PortalNotice(text: l.t(refusal), tone: .danger)
+                    }
+                    Button { Task { await save() } } label: {
+                        Text(l.t(saving ? "team.saving" : "team.saveDetails")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(saving)
+                }
+                .padding(16)
+            }
+            .navigationTitle(l.t("team.editDetailsTitle", ["name": "\u{2068}\(member.shownName)\u{2069}"]))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    BarButton(l.t("team.cancel")) { done(false) }
+                }
+            }
+        }
+        .onAppear {
+            name = member.name ?? ""
+            email = member.email ?? ""
+        }
+    }
+
+    private func save() async {
+        var found: [String: String] = [:]
+        let most = PortalRules.shared.team?.memberNameMax ?? 120
+        if nextName.utf16.count > most { found["name"] = "team.memberNameTooLong" }
+        let typed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty, Validation.emailProblem(typed) != nil { found["email"] = "team.emailShape" }
+        if changesPassword && !Validation.checkPassword(password).acceptable { found["password"] = "team.passwordNeeded" }
+        if asksConfirm && confirm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { found["confirm"] = "team.confirmNeeded" }
+        problems = found
+        refusal = nil
+        guard found.isEmpty else { Haptics.refused(); return }
+        guard changesName || changesEmail || changesPassword else {
+            app.toast(l.t("team.nothingChanged"))
+            done(false)
+            return
+        }
+        saving = true
+        defer { saving = false }
+        do {
+            let answer = try await app.services.api.call(API.teamEditMember, .init(
+                userId: member.userId,
+                name: changesName ? OrNull(nextName.isEmpty ? nil : nextName) : nil,
+                email: changesEmail ? nextEmail : nil,
+                password: changesPassword ? password : nil,
+                confirm: asksConfirm ? confirm : nil))
+            Haptics.succeeded()
+            app.toast(l.t(answer.changed.isEmpty ? "team.nothingChanged" : "team.detailsSaved"))
+            done(true)
+        } catch {
+            let failure = APIError.from(error)
+            guard failure != .cancelled else { return }
+            Haptics.refused()
+            let key = failure.messageKey(knownKey: Phrasebook.shared.has)
+            if key == "payout.confirmWrong" || key == "team.confirmNeeded" {
+                problems = ["confirm": key]
+            } else {
+                refusal = key == "error.serverProblem" ? "admin.saveFailed" : key
+            }
+        }
+    }
 }
 
 /// Somebody put on the team: by the email of an account they have, or with a

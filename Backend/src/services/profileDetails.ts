@@ -73,6 +73,24 @@ export async function saveNameParts(userId: number, firstName: string, lastName:
   }
 }
 
+/**
+ * Forgets the name's parts, for a display name set by somebody else (a full
+ * administrator on the team desk): "Your profile" then offers the new name
+ * split at its first space, as it does for an account with no parts yet,
+ * rather than showing parts that no longer match it.
+ */
+export async function clearNameParts(userId: number): Promise<void> {
+  try {
+    await (await db())
+      .update(customerProfiles)
+      .set({ firstName: null, lastName: null, updatedAt: sql`now()` })
+      .where(eq(customerProfiles.userId, userId));
+  } catch (error) {
+    if (isMissingTable(error)) return;
+    throw error;
+  }
+}
+
 export type DetailsPatch = {
   phone?: string | null;
   gender?: Gender | null;

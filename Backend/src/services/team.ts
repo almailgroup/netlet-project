@@ -25,8 +25,8 @@
  * administrator keeps the full rights they had.
  */
 import { accountTyped } from "./accountLookup.js";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { teamMembers, teamRoles, users } from "../../database/schema.js";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { teamMembers, teamRoles, twoFactor, users } from "../../database/schema.js";
 import { assertCan, can, fullAdmin, type Actor } from "../../../Shared/inventory/permissions.js";
 import {
   cleanAreas,
@@ -36,8 +36,10 @@ import {
   READY_ROLES,
   roleProblems,
   storedNames,
+  teamDetailsRefusal,
   teamMoveRefusal,
   type ReadyRole,
+  type TeamDetailsRefusal,
   type RoleProblem,
   type TeamArea,
   type TeamMove,
@@ -45,7 +47,13 @@ import {
 } from "../../../Shared/inventory/team.js";
 import { isOwnerEmail } from "../core/owner.js";
 import { createAccount, EmailTakenError } from "../core/accounts.js";
+import { revertEmail, setDisplayName, setEmail, setPassword } from "../core/passwordStore.js";
 import { recordAudit } from "./audit.js";
+import { tellAccountChanged } from "./notifications.js";
+import { updateUserEmail } from "./profile.js";
+import { clearNameParts } from "./profileDetails.js";
+import { endOtherSessions } from "./sessions.js";
+import { setTeamTwoStepOptional, teamTwoStepOptional, twoStepReady } from "./twoStep.js";
 import { auditActor } from "./inventory.js";
 import { teamReady } from "./teamSeats.js";
 import { getDb } from "./db.js";
@@ -55,7 +63,11 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type TeamDeskRefusal =
   | TeamRefusal
+  | TeamDetailsRefusal
   | RoleProblem
+  | "team.twoStepFullOnly"
+  | "team.emailReserved"
+  | "twoStep.unavailable"
   | "team.unavailable"
   | "team.noSuchAccount"
   | "team.noSuchRole"
@@ -172,6 +184,10 @@ export type TeamMemberView = {
   mayRemove: boolean;
   /** Whether the role may be changed to full administrator from here. */
   mayMakeFull: boolean;
+  /** Whether a full administrator may change this person's name, email and password here. */
+  mayEdit: boolean;
+  /** Whether two-step sign-in is on for the account; null before 0098 is pasted. */
+  twoStepOn: boolean | null;
 };
 
 export type TeamDesk = {
@@ -182,15 +198,29 @@ export type TeamDesk = {
   mayEditRoles: boolean;
   /** Giving somebody the full administrator's rights: a full administrator's alone. */
   mayMakeFull: boolean;
+  /**
+   * Two-step sign-in for the team: whether a member holding a role (and an
+   * employee with a grant) must use it, and whether this person may change
+   * that. `ready` is false before 0098 is pasted, when nobody is held.
+   */
+  twoStep: { ready: boolean; teamRequired: boolean; mayChange: boolean };
 };
 
 export async function teamDesk(actor: Actor): Promise<TeamDesk> {
   assertCan(actor, "team.manage");
   const powers = powersOf(actor);
   const db = await getDb();
-  const shut: TeamDesk = { ready: false, roles: [], members: [], mayEditRoles: powers.full, mayMakeFull: powers.full };
+  const shut: TeamDesk = {
+    ready: false,
+    roles: [],
+    members: [],
+    mayEditRoles: powers.full,
+    mayMakeFull: powers.full,
+    twoStep: { ready: false, teamRequired: true, mayChange: false },
+  };
   if (!db || !(await teamReady(db))) return shut;
   await ensureReadyRoles(db);
+  const [stepReady, teamOptional] = await Promise.all([twoStepReady(db), teamTwoStepOptional(db)]);
 
   const [roles, counts, admins, seats] = await Promise.all([
     db.select().from(teamRoles).orderBy(sql`${teamRoles.slug} is null`, asc(teamRoles.id)),
@@ -202,6 +232,14 @@ export async function teamDesk(actor: Actor): Promise<TeamDesk> {
       .orderBy(asc(users.name), asc(users.id)),
     db.select({ userId: teamMembers.userId, roleId: teamMembers.roleId, addedAt: teamMembers.addedAt, addedBy: teamMembers.addedBy }).from(teamMembers),
   ]);
+  const enrolled = stepReady && admins.length
+    ? new Set(
+        (await db
+          .select({ userId: twoFactor.userId })
+          .from(twoFactor)
+          .where(and(inArray(twoFactor.userId, admins.map(row => row.id)), isNotNull(twoFactor.confirmedAt)))).map(row => row.userId),
+      )
+    : null;
   const held = new Map(counts.map(row => [row.roleId, row.n]));
   const seatOf = new Map(seats.map(row => [row.userId, row]));
   const adders = [...new Set(seats.map(row => row.addedBy).filter((id): id is number => id !== null))];
@@ -229,6 +267,8 @@ export async function teamDesk(actor: Actor): Promise<TeamDesk> {
       mayChange: may({ kind: "change", from, to: "role" }),
       mayRemove: may({ kind: "remove", from }),
       mayMakeFull: from === "role" && may({ kind: "change", from, to: "full" }),
+      mayEdit: teamDetailsRefusal({ full: powers.full, targetIsSelf: target.id === actor.userId, targetIsOwner: isOwnerEmail(target.email) }) === null,
+      twoStepOn: enrolled ? enrolled.has(admin.id) : null,
     };
   });
 
@@ -246,6 +286,7 @@ export async function teamDesk(actor: Actor): Promise<TeamDesk> {
     members,
     mayEditRoles: powers.full,
     mayMakeFull: powers.full,
+    twoStep: { ready: stepReady, teamRequired: !teamOptional, mayChange: powers.full && stepReady },
   };
 }
 
@@ -381,6 +422,115 @@ export async function removeFromTeam(actor: Actor, userId: number): Promise<void
     before: { role: "admin", teamRole: roleLabel(before) },
     after: { role: "user" },
   });
+}
+
+/* ------------------------------------------------- the team's two-step --- */
+
+/**
+ * Two-step sign-in made required or optional for the team (on the owner's
+ * word): a full administrator's alone. Optional lets a member holding a role,
+ * and an employee with a grant, work without it; a full administrator, the
+ * owner and a store's owners and managers are held to it either way
+ * (`Shared/auth/twoStep.ts`). Required again holds every member who has not
+ * set it up, from their next request.
+ */
+export async function setTeamTwoStep(actor: Actor, required: boolean): Promise<void> {
+  assertCan(actor, "team.manage");
+  if (!fullAdmin(actor)) throw new TeamRefused("team.twoStepFullOnly");
+  const db = await open();
+  if (!(await twoStepReady(db))) throw new TeamRefused("twoStep.unavailable");
+  const wasOptional = await teamTwoStepOptional(db);
+  if (wasOptional === !required) return;
+  await setTeamTwoStepOptional(!required, actor.userId);
+  await recordAudit(await auditActor(actor), {
+    action: "team.setTwoStep",
+    subjectType: "setting",
+    subjectLabel: "twoStep:team",
+    before: { twoStep: wasOptional ? "optional" : "required" },
+    after: { twoStep: required ? "required" : "optional" },
+  });
+}
+
+/* ------------------------------------------------- a member's details --- */
+
+export type MemberDetails = { name?: string | null; email?: string; password?: string };
+
+/**
+ * A member's name, email or password changed by a full administrator (on the
+ * owner's word: "as a super admin"). Never the owner's account and never the
+ * person's own (`teamDetailsRefusal`). A new email or password first asks the
+ * administrator to say it is them (`confirm`: their own password or
+ * authenticator code), as a payout account does — a session left open is not
+ * a way to take a colleague's account over. The address moves in the store
+ * that holds the password first, then the mirror, as "Your profile" does; a
+ * new password signs the member out everywhere; the member is told of either
+ * by email, never silenced.
+ */
+export async function editTeamMember(
+  actor: Actor,
+  userId: number,
+  input: MemberDetails,
+  confirm: () => Promise<void>,
+): Promise<{ changed: ("name" | "email" | "password")[] }> {
+  assertCan(actor, "team.manage");
+  const db = await open();
+  const [target] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (!target || target.role !== "admin") throw new TeamRefused("team.notOn");
+  const refusal = teamDetailsRefusal({ full: fullAdmin(actor), targetIsSelf: target.id === actor.userId, targetIsOwner: isOwnerEmail(target.email) });
+  if (refusal) throw new TeamRefused(refusal);
+
+  const name = input.name === undefined ? undefined : input.name?.trim() || null;
+  const email = input.email === undefined ? undefined : input.email.trim().toLowerCase();
+  const changesName = name !== undefined && name !== (target.name ?? null);
+  const changesEmail = email !== undefined && email !== "" && email !== (target.email ?? "");
+  const changesPassword = Boolean(input.password);
+  if (!changesName && !changesEmail && !changesPassword) return { changed: [] };
+  /* The owner's address makes whoever holds it the owner (`OWNER_EMAIL`). */
+  if (changesEmail && isOwnerEmail(email)) throw new TeamRefused("team.emailReserved");
+  if (changesEmail || changesPassword) await confirm();
+
+  const changed: ("name" | "email" | "password")[] = [];
+  if (changesEmail) {
+    const next = email!;
+    const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, next)).limit(1);
+    if (taken && taken.id !== userId) throw new TeamRefused("team.emailTaken");
+    try {
+      await setEmail(target, next, { confirmed: true });
+    } catch (error) {
+      if (error instanceof EmailTakenError) throw new TeamRefused("team.emailTaken");
+      throw error;
+    }
+    const updated = await updateUserEmail(userId, next);
+    if (!updated) {
+      if (target.email) await revertEmail(target, target.email);
+      throw new TeamRefused("team.emailTaken");
+    }
+    changed.push("email");
+  }
+  if (changesName) {
+    await db.update(users).set({ name }).where(eq(users.id, userId));
+    await clearNameParts(userId);
+    await setDisplayName(target, name ?? null);
+    changed.push("name");
+  }
+  if (changesPassword) {
+    await setPassword(target, input.password!);
+    /* Every device signed in with the old password is signed out. */
+    await endOtherSessions(userId, null).catch(() => 0);
+    changed.push("password");
+  }
+
+  await recordAudit(await auditActor(actor), {
+    action: "team.editMember",
+    subjectType: "user",
+    subjectId: userId,
+    subjectLabel: changesEmail ? email! : target.email,
+    before: { ...(changesName ? { name: target.name } : {}), ...(changesEmail ? { email: target.email } : {}) },
+    after: { ...(changesName ? { name } : {}), ...(changesEmail ? { email } : {}), ...(changesPassword ? { password: "changed" } : {}) },
+  });
+  if (changesEmail) await tellAccountChanged(userId, "email", { email: email! });
+  if (changesPassword) await tellAccountChanged(userId, "password");
+  return { changed };
 }
 
 /* ---------------------------------------------------------- the roles --- */

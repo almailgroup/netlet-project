@@ -445,7 +445,8 @@
       "marketing"
     ],
     "nameMax": 40,
-    "maxRoles": 40
+    "maxRoles": 40,
+    "memberNameMax": 120
   },
   "bulk": {
     "actions": [

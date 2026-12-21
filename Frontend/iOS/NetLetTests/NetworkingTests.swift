@@ -1673,27 +1673,46 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertFalse(me.mayChange, "nobody changes their own place on the team")
         XCTAssertTrue(desk.members.contains { $0.roleId == nil && !$0.owner && $0.mayRemove }, "the owner may take another full administrator off")
         for role in desk.roles { XCTAssertTrue(role.areas.allSatisfy { PortalRules.shared.team?.areas.contains($0) == true }) }
+        XCTAssertEqual(desk.twoStep, TeamTwoStep(ready: true, teamRequired: true, mayChange: true), "a full administrator changes the team's two-step")
+        XCTAssertFalse(me.editable, "nobody changes their own details on the team page")
+        XCTAssertTrue(desk.members.filter { !$0.you && !$0.owner }.allSatisfy(\.editable), "a full administrator edits every other member")
+        XCTAssertTrue(desk.members.allSatisfy { $0.twoStepOn != nil }, "each member says whether two-step is on")
 
         let hrClient = TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "hr"))
         let hrDesk = try await hrClient.call(API.teamDesk)
         XCTAssertFalse(hrDesk.mayEditRoles)
         XCTAssertFalse(hrDesk.mayMakeFull)
         XCTAssertTrue(hrDesk.members.filter { $0.roleId == nil }.allSatisfy { !$0.mayChange && !$0.mayRemove }, "HR never moves a full administrator")
+        XCTAssertEqual(hrDesk.twoStep?.mayChange, false, "HR reads the team's two-step and never changes it")
+        XCTAssertFalse(hrDesk.members.contains(where: \.editable), "only a full administrator changes a member's details")
         let who = try await hrClient.call(API.portalIdentity, .init())
         XCTAssertEqual(who.team?.slug, "hr")
         XCTAssertTrue(who.can("team.manage"))
         XCTAssertFalse(who.can("finance.view"))
         XCTAssertEqual(PortalRules.shared.menu(for: who).flatMap(\.links).map(\.href).filter { $0 != "/admin" }, ["/admin/staff"])
-        var keys: [String] = ["team.title", "team.fullAdmin", "team.addTitle", "team.changeRoleTitle", "team.removeTitle", "team.saveRole"]
+        var keys: [String] = ["team.title", "team.fullAdmin", "team.addTitle", "team.changeRoleTitle", "team.removeTitle", "team.saveRole",
+                              "team.twoStepTitle", "team.twoStepOptionalBody", "team.editDetails", "team.saveDetails", "team.confirmNeeded"]
         for area in PortalRules.shared.team?.areas ?? [] { keys += ["team.area.\(area)", "team.area.\(area)Note"] }
         for slug in PortalRules.shared.team?.readyOrder ?? [] { keys.append("team.role.\(slug)") }
         for key in keys { XCTAssertTrue(Phrasebook.shared.has(key), key) }
+    }
+
+    /// A member's details are sent only where they changed: an email left as
+    /// it was is not sent, and a name emptied is sent as null.
+    func testAMembersDetailsSendOnlyWhatChanged() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let nameOnly = try encoder.encode(API.TeamEditMember(userId: 7, name: OrNull("Sara"), email: nil, password: nil, confirm: nil))
+        XCTAssertEqual(String(decoding: nameOnly, as: UTF8.self), #"{"name":"Sara","userId":7}"#)
+        let cleared = try encoder.encode(API.TeamEditMember(userId: 7, name: OrNull<String>(nil), email: "sara@netlet.net", password: nil, confirm: "secret"))
+        XCTAssertEqual(String(decoding: cleared, as: UTF8.self), #"{"confirm":"secret","email":"sara@netlet.net","name":null,"userId":7}"#)
     }
 
     /// Sponsored products (migration 0089), as a real server answered a store
     /// with a request in every state and NetLet reading the same five: each
     /// side is sent only the buttons it may press, the transfer's details and
     /// a running placement's results, and every state has words here.
+
     func testSponsoredRequestsDecode() async throws {
         let mine = try await client.call(API.sponsorList, .init(view: "all", page: 1))
         XCTAssertTrue(mine.ready)

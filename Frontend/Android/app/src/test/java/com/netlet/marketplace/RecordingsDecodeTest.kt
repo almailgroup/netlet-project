@@ -769,8 +769,15 @@ class RecordingsDecodeTest {
         assertEquals("Night shift", full.roles.last().name)
         assertTrue(full.roles.last().deletable)
         assertTrue(full.members.single { it.owner }.you)
+        // The two-step switch and who may be edited: never the owner or yourself.
+        assertEquals(com.netlet.marketplace.model.TeamTwoStep(ready = true, teamRequired = true, mayChange = true), full.twoStep)
+        assertFalse(full.members.single { it.you }.mayEdit)
+        assertTrue(full.members.filterNot { it.you }.all { it.mayEdit })
+        assertTrue(full.members.all { it.twoStepOn != null })
         val hr = decode(com.netlet.marketplace.net.TeamApi.desk, "demo.team.desk.hr.json")
         assertFalse(hr.mayEditRoles)
+        assertEquals(false, hr.twoStep?.mayChange)
+        assertTrue(hr.members.none { it.mayEdit })
     }
 
     /** The owner's Devices page: each device by its state, the sign-ins, and the count waiting. */

@@ -78,6 +78,8 @@ class PortalRules(
     /** NetLet's team's areas in the menu's order, and the longest a role's name may be (`TEAM_AREAS`, `ROLE_NAME_MAX`). */
     val teamAreas: List<String> = emptyList(),
     val roleNameMax: Int = 40,
+    /** The longest name a full administrator gives a team member (`TEAM_MEMBER_NAME_MAX`). */
+    val memberNameMax: Int = 120,
     /** Where a line may move from each state (`nextStates`). */
     val fulfilment: Map<String, List<String>> = emptyMap(),
     /** How many requests the returns desk reads at once (`RETURN_DESK_PAGE`). */
@@ -199,6 +201,7 @@ class PortalRules(
                 areaCapabilities = (team?.get("capabilities") as? JsonObject)?.mapValues { strings(it.value).toSet() }.orEmpty(),
                 teamAreas = strings(team?.get("areas")),
                 roleNameMax = (team?.get("nameMax") as? JsonPrimitive)?.intOrNull ?: 40,
+                memberNameMax = (team?.get("memberNameMax") as? JsonPrimitive)?.intOrNull ?: 120,
                 fulfilment = (root["fulfilment"] as? JsonObject)?.mapValues { strings(it.value) }.orEmpty(),
                 returnDeskPage = (root["returnDeskPage"] as? JsonPrimitive)?.intOrNull ?: 100,
                 settlementCod = ((root["settlement"] as? JsonObject)?.get("cod") as? JsonPrimitive)?.intOrNull ?: 14,
