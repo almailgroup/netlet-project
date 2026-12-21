@@ -18844,9 +18844,15 @@ hand-editing, which is how it ended up two migrations behind.
 pinned by commit, the tag it was in a comment beside it (`# v4.4.0`), since a
 moved tag is code nobody reviewed running with the repository's secrets; every
 workflow reads the repository only unless a job asks for more (iOS's
-`checks: write`). Dependabot (`.github/dependabot.yml`) opens a weekly pull
-request for npm, Gradle and the actions, minor and patch updates grouped;
-CodeQL (`.github/workflows/codeql.yml`, `security-extended`) reads the
+`checks: write`). Dependabot (`.github/dependabot.yml`) opens **no pull
+request for a newer version, on the owner's word** (`open-pull-requests-limit:
+0` on npm, Gradle and the actions): its first week's eleven were mostly not
+security fixes, several were major jumps that would have broken the apps
+(TypeScript 7, vitest 5, the Android Gradle plugin 9.5, OkHttp 5), each was a
+branch beside `main` and each took a Mac for an iPhone build, so they were
+closed. A dependency with a known advisory still gets its pull request, which
+a version-update limit does not touch, once security updates are on; libraries
+are moved on purpose, with the tests. CodeQL (`.github/workflows/codeql.yml`, `security-extended`) reads the
 TypeScript and the workflows on every push and weekly. Secret scanning and
 push protection are on. Dependabot's alerts and security updates are a
 repository setting this session cannot change (the owner's, under Settings →

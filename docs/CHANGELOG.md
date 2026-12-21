@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 366 — Dependabot opens pull requests for security fixes only
+
+On the owner's word ("Close them").
+
+- **Its eleven version-update pull requests are closed** (#8 to #18), and
+  their branches with them. Most were newer versions rather than security
+  fixes, several were major jumps that would have broken the apps, and each
+  started its own iPhone build on GitHub's Macs.
+- **It opens no more for a newer version** (`open-pull-requests-limit: 0`
+  in `.github/dependabot.yml`). A library with a known security problem
+  still gets its pull request once "Dependabot security updates" is on in
+  the repository's settings, which only the owner can switch on.
+
 ### 365 — The iPhone's button names are plain text in Arabic too
 
 Found by the iPhone's test of "Where you're signed in", which failed on the

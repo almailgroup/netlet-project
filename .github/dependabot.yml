@@ -1,8 +1,12 @@
-# Dependabot opens a pull request when a dependency has a newer version, and
-# straight away when one has a known security advisory. Grouped so a week's
-# small updates arrive as one pull request per ecosystem rather than dozens;
-# a major version comes on its own, since it may need code changed. Nothing
-# merges itself: each pull request runs CI and waits for a person.
+# Dependabot opens no pull request for a newer version, on the owner's word:
+# its weekly ones were mostly not security fixes, several were major jumps
+# that would break the apps, each was a branch beside main and each took a
+# Mac for an iPhone build. `open-pull-requests-limit: 0` stops version
+# updates and leaves security updates alone: with "Dependabot security
+# updates" on in the repository's settings, a dependency with a known
+# advisory still gets its pull request (they have a limit of their own).
+# The rest of each entry is what such a pull request is shaped by.
+# Libraries are moved on purpose, with the tests, never by this file.
 version: 2
 updates:
   # The website, the server and the shared code (pnpm-lock.yaml at the root).
@@ -11,7 +15,7 @@ updates:
     schedule:
       interval: weekly
       day: sunday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     # wouter carries NetLet's own patch (Frontend/Web/patches), which pnpm
     # applies to one exact version: an update cannot carry it, and the first
     # Dependabot run failed on it. A person moves it and the patch together.
@@ -27,7 +31,7 @@ updates:
     schedule:
       interval: weekly
       day: sunday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -39,7 +43,7 @@ updates:
     schedule:
       interval: weekly
       day: sunday
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     groups:
       actions:
         patterns: ["*"]
