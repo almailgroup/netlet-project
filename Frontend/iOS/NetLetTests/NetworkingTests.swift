@@ -769,6 +769,13 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(desk.devices.filter(\.current).count, 1, "exactly one row is the install the page is read on")
         XCTAssertNotNil(desk.devices.first { $0.status == "approved" }?.decidedAt)
         XCTAssertEqual(Set(desk.signIns.map(\.outcome)), ["waiting", "authorised", "refused"])
+        XCTAssertNil(desk.signInsClearedAt, "a list nobody cleared says so")
+        // Clearing hides the sign-ins from the list alone; the desk then says when.
+        let hidden = try await client.call(API.clearDeviceSignIns)
+        XCTAssertEqual(hidden.hidden, 4)
+        let cleared = try await TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "cleared")).call(API.deviceDesk)
+        XCTAssertTrue(cleared.signIns.isEmpty)
+        XCTAssertNotNil(cleared.signInsClearedAt)
 
         let newDevice = TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "newdevice"))
         let held = try await newDevice.call(API.deviceAccess)

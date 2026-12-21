@@ -431,6 +431,43 @@ describe("taking a device off is the owner's choice of two", () => {
     expect(noted.at(-1)?.after).toMatchObject({ removed: expect.arrayContaining([expect.stringContaining(first.admin.email!)]) });
     expect(await desk.devices.removeOthers()).toEqual({ removed: 0 });
   });
+
+  it("clears the recent sign-ins from the list and leaves every one on the trail", async () => {
+    const device = await ownersDevice();
+    const desk = await callerFrom(device, owner);
+    const other = await asking();
+    await other.signIn();
+    const signIns = async () => (await db.select({ id: auditLog.id }).from(auditLog).where(eq(auditLog.action, "admin.signIn"))).length;
+    const before = await desk.devices.desk();
+    expect(before.signIns.length).toBeGreaterThan(0);
+    expect(before.signInsClearedAt).toBeNull();
+    const onTrail = await signIns();
+    // Only the owner, on an authorised device, clears the list.
+    await expect((await callerFrom(other.laptop, other.admin)).devices.clearSignIns()).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    const answer = await desk.devices.clearSignIns();
+    expect(answer.hidden).toBe(onTrail);
+    const after = await desk.devices.desk();
+    expect(after.signIns).toEqual([]);
+    expect(after.signInsClearedAt).toBeInstanceOf(Date);
+    // The trail keeps every sign-in, and says the list was cleared.
+    expect(await signIns()).toBe(onTrail);
+    const noted = await db.select().from(auditLog).where(eq(auditLog.action, "device.clearSignIns"));
+    expect(noted).toHaveLength(1);
+    expect(noted[0]).toMatchObject({ actorEmail: owner.email, after: { hidden: onTrail } });
+    // Nothing new to hide is nothing written.
+    expect(await desk.devices.clearSignIns()).toEqual({ hidden: 0 });
+    expect(await db.select().from(auditLog).where(eq(auditLog.action, "device.clearSignIns"))).toHaveLength(1);
+
+    // A sign-in after the clearing shows, and the next clearing hides just it.
+    await other.signIn();
+    const next = await desk.devices.desk();
+    expect(next.signIns).toHaveLength(1);
+    expect(next.signIns[0].account).toBe(other.admin.email);
+    expect(await desk.devices.clearSignIns()).toEqual({ hidden: 1 });
+    expect((await desk.devices.desk()).signIns).toEqual([]);
+    expect(await signIns()).toBe(onTrail + 1);
+  });
 });
 
 describe("a granted employee", () => {

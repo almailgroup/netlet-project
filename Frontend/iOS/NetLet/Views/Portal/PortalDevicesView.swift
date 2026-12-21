@@ -260,6 +260,7 @@ struct PortalDevicesView: View {
     @State private var declining: AdminDeviceRow?
     @State private var authorising: AdminDeviceRow?
     @State private var clearing = false
+    @State private var clearingSignIns = false
     @State private var renaming: AdminDeviceRow?
     @State private var name = ""
     @Environment(AppModel.self) private var app
@@ -307,6 +308,12 @@ struct PortalDevicesView: View {
             Button(l.t("common.cancel"), role: .cancel) { clearing = false }
         } message: {
             Text(l.t("devices.removeOthersBody"))
+        }
+        .alert(l.t("devices.clearSignInsTitle"), isPresented: $clearingSignIns) {
+            Button(l.t("devices.clearSignIns")) { Task { await clearSignIns() } }
+            Button(l.t("common.cancel"), role: .cancel) { clearingSignIns = false }
+        } message: {
+            Text(l.t("devices.clearSignInsBody"))
         }
         .alert(l.t("devices.renameTitle"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { row in
             TextField(l.t("devices.nameLabel"), text: $name)
@@ -414,8 +421,14 @@ struct PortalDevicesView: View {
         }
 
         PortalSectionHeading(title: l.t("devices.signInsHeading"), note: l.t("devices.signInsNote"))
+        if !desk.signIns.isEmpty {
+            Button { clearingSignIns = true } label: { Label(l.t("devices.clearSignIns"), systemImage: "eraser") }
+                .buttonStyle(PortalSmallButtonStyle(kind: .secondary))
+                .disabled(busy)
+                .accessibilityIdentifier("devices-clear-sign-ins")
+        }
         if desk.signIns.isEmpty {
-            PortalEmpty(text: l.t("devices.noSignIns"))
+            PortalEmpty(text: l.t(desk.signInsClearedAt == nil ? "devices.noSignIns" : "devices.noSignInsSince"))
         } else {
             PortalCard {
                 ForEach(desk.signIns) { entry in
@@ -434,6 +447,18 @@ struct PortalDevicesView: View {
                     if entry.id != desk.signIns.last?.id { Divider() }
                 }
             }
+        }
+        if let cleared = desk.signInsClearedAt {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(l.t("devices.signInsClearedOn", ["date": OrderWording.dateTime(cleared, language: l.current)]))
+                    .font(.inter(13)).foregroundStyle(Brand.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NavigationLink(value: Route.portal("/admin/audit")) {
+                    Text(l.t("devices.signInsInTrail")).font(.inter(13, .semibold)).foregroundStyle(Brand.navy).underline()
+                }
+                .buttonStyle(.tap)
+            }
+            .accessibilityIdentifier("devices-sign-ins-cleared")
         }
     }
 
@@ -564,6 +589,22 @@ struct PortalDevicesView: View {
         do {
             let answer = try await app.services.api.call(API.removeOtherDevices)
             app.toast(l.t(answer.removed > 0 ? "devices.removedOthersToast" : "devices.noOthersToast"))
+        } catch {
+            let refusal = APIError.from(error).messageKey(knownKey: Phrasebook.shared.has)
+            Haptics.refused()
+            app.toast(l.t(refusal == "error.serverProblem" ? "admin.saveFailed" : refusal))
+        }
+        await load()
+    }
+
+    /// Hides the sign-ins shown so far from this list. The audit trail keeps them.
+    private func clearSignIns() async {
+        busy = true
+        defer { busy = false }
+        clearingSignIns = false
+        do {
+            let answer = try await app.services.api.call(API.clearDeviceSignIns)
+            app.toast(l.t(answer.hidden > 0 ? "devices.signInsClearedToast" : "devices.signInsNothingToClear"))
         } catch {
             let refusal = APIError.from(error).messageKey(knownKey: Phrasebook.shared.has)
             Haptics.refused()

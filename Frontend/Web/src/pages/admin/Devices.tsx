@@ -21,9 +21,10 @@
  * "Remove all other devices" is the one press for a password that may have
  * leaked.
  */
-import { Ban, Check, LoaderCircle, Monitor, Pencil, ShieldOff, Smartphone, Undo2, X } from "lucide-react";
+import { Ban, Check, Eraser, LoaderCircle, Monitor, Pencil, ShieldOff, Smartphone, Undo2, X } from "lucide-react";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useId, useState } from "react";
+import { Link } from "wouter";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -152,7 +153,7 @@ function DeskBody({ desk }: { desk: Desk }) {
         )}
       </section>
 
-      <SignIns entries={desk.signIns} />
+      <SignIns entries={desk.signIns} clearedAt={desk.signInsClearedAt} />
     </div>
   );
 }
@@ -428,40 +429,87 @@ function BlockedCard({ device }: { device: Device }) {
   );
 }
 
-function SignIns({ entries }: { entries: Desk["signIns"] }) {
-  const { t } = useTranslation();
+/**
+ * The recent sign-ins, with Clear list: it hides them from this list alone,
+ * asked first, and the audit trail keeps every one.
+ */
+function SignIns({ entries, clearedAt }: { entries: Desk["signIns"]; clearedAt: Desk["signInsClearedAt"] }) {
+  const { t, tError } = useTranslation();
+  const utils = trpc.useUtils();
   const when = useDateTimeFormat();
+  const [asking, setAsking] = useState(false);
+  const clear = trpc.devices.clearSignIns.useMutation({
+    onSuccess: answer => {
+      toast.success(t(answer.hidden ? "devices.signInsClearedToast" : "devices.signInsNothingToClear"));
+      void utils.devices.desk.invalidate();
+    },
+    onError: error => toast.error(tError(error.message)),
+    onSettled: () => setAsking(false),
+  });
+  const clearedLine = clearedAt ? (
+    <p className="mt-3 text-[13px] leading-5 ink-muted">
+      {t("devices.signInsClearedOn", { date: when(clearedAt) })}{" "}
+      <Link href="/admin/audit" className="font-semibold text-[#0a285a] underline underline-offset-2">{t("devices.signInsInTrail")}</Link>
+    </p>
+  ) : null;
   return (
     <section>
-      <SectionHeading description={t("devices.signInsNote")}><span id="devices-signins">{t("devices.signInsHeading")}</span></SectionHeading>
+      <SectionHeading
+        description={t("devices.signInsNote")}
+        actions={entries.length ? (
+          <button type="button" onClick={() => setAsking(true)} className={smallButtonClass.secondary}>
+            <Eraser className="size-4" aria-hidden />{t("devices.clearSignIns")}
+          </button>
+        ) : undefined}
+      >
+        <span id="devices-signins">{t("devices.signInsHeading")}</span>
+      </SectionHeading>
       {entries.length ? (
-        <div className={tableClass.wrap} role="region" aria-labelledby="devices-signins" tabIndex={0}>
-          <table className={tableClass.table}>
-            <thead className={tableClass.head}>
-              <tr>
-                <th className={tableClass.th}>{t("devices.colWhen")}</th>
-                <th className={tableClass.th}>{t("devices.colAccount")}</th>
-                <th className={tableClass.th}>{t("devices.colDevice")}</th>
-                <th className={tableClass.th}>{t("devices.colAddress")}</th>
-                <th className={tableClass.th}>{t("devices.colOutcome")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map(entry => (
-                <tr key={entry.id} className={tableClass.row}>
-                  <td className={`${tableClass.td} whitespace-nowrap`}>{when(entry.at)}</td>
-                  <td className={tableClass.td}><bdi dir="ltr">{entry.account ?? "—"}</bdi></td>
-                  <td className={tableClass.td}><bdi>{entry.device ?? "—"}</bdi></td>
-                  <td className={tableClass.td}><bdi dir="ltr">{entry.address ?? "—"}</bdi></td>
-                  <td className={tableClass.td}><Pill tone={OUTCOME[entry.outcome].tone}>{t(OUTCOME[entry.outcome].label)}</Pill></td>
+        <>
+          <div className={tableClass.wrap} role="region" aria-labelledby="devices-signins" tabIndex={0}>
+            <table className={tableClass.table}>
+              <thead className={tableClass.head}>
+                <tr>
+                  <th className={tableClass.th}>{t("devices.colWhen")}</th>
+                  <th className={tableClass.th}>{t("devices.colAccount")}</th>
+                  <th className={tableClass.th}>{t("devices.colDevice")}</th>
+                  <th className={tableClass.th}>{t("devices.colAddress")}</th>
+                  <th className={tableClass.th}>{t("devices.colOutcome")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {entries.map(entry => (
+                  <tr key={entry.id} className={tableClass.row}>
+                    <td className={`${tableClass.td} whitespace-nowrap`}>{when(entry.at)}</td>
+                    <td className={tableClass.td}><bdi dir="ltr">{entry.account ?? "—"}</bdi></td>
+                    <td className={tableClass.td}><bdi>{entry.device ?? "—"}</bdi></td>
+                    <td className={tableClass.td}><bdi dir="ltr">{entry.address ?? "—"}</bdi></td>
+                    <td className={tableClass.td}><Pill tone={OUTCOME[entry.outcome].tone}>{t(OUTCOME[entry.outcome].label)}</Pill></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {clearedLine}
+        </>
+      ) : clearedAt ? (
+        <EmptyState title={t("devices.noSignInsSince")}>
+          {t("devices.signInsClearedOn", { date: when(clearedAt) })}{" "}
+          <Link href="/admin/audit" className="font-semibold text-[#0a285a] underline underline-offset-2">{t("devices.signInsInTrail")}</Link>
+        </EmptyState>
       ) : (
         <EmptyState title={t("devices.noSignIns")} />
       )}
+      <ConfirmDialog
+        open={asking}
+        icon={<Eraser className="size-5" />}
+        title={t("devices.clearSignInsTitle")}
+        body={t("devices.clearSignInsBody")}
+        confirmLabel={t("devices.clearSignIns")}
+        pending={clear.isPending}
+        onClose={() => setAsking(false)}
+        onConfirm={() => clear.mutate()}
+      />
     </section>
   );
 }

@@ -63,6 +63,7 @@ const NOT_IN_DEMO = new Set([
   "devices.decide",
   "devices.removeOthers",
   "devices.rename",
+  "devices.clearSignIns",
   // Two-step sign-in and the session list answer "not open" in the demo
   // (`auth.twoStep`, `auth.sessions`), so nothing draws a press for these: a
   // guest has no account to set two-step up on and no sessions to end.

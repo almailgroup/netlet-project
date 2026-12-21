@@ -6,6 +6,7 @@ import com.netlet.marketplace.model.DeviceCodeSent
 import com.netlet.marketplace.model.DeviceDecided
 import com.netlet.marketplace.model.DeviceDesk
 import com.netlet.marketplace.model.DevicesRemoved
+import com.netlet.marketplace.model.SignInsCleared
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonElement
@@ -21,6 +22,8 @@ object DeviceApi {
     val decide = Procedure.mutation("devices.decide", Decision.serializer(), DeviceDecided.serializer())
     val rename = Procedure.mutation("devices.rename", Rename.serializer(), JsonElement.serializer())
     val removeOthers = Procedure.mutation("devices.removeOthers", DevicesRemoved.serializer())
+    /** The recent sign-ins hidden from the Devices page; the audit trail keeps them. */
+    val clearSignIns = Procedure.mutation("devices.clearSignIns", SignInsCleared.serializer())
 
     /* The gate an administrator meets on an install the owner has not authorised. */
     @Serializable data class Code(val code: String)

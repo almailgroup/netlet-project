@@ -146,6 +146,8 @@ export const AUDIT_ACTIONS = [
   "device.decline",
   "device.unblock",
   "device.removeOthers",
+  /* The recent sign-ins hidden from the Devices page (the trail keeps them). */
+  "device.clearSignIns",
   /* A subcategory's picture kept or taken off the shop's Categories page. */
   "subcategory.setPicture",
   "homeBanner.set",

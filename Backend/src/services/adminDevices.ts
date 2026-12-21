@@ -19,8 +19,8 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { parse as parseCookies } from "cookie";
-import { and, asc, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
-import { adminDevices, auditLog, staffGrants, users, type AdminDevice } from "../../database/schema.js";
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, max, ne, or, sql } from "drizzle-orm";
+import { adminDevices, auditLog, platformSettings, staffGrants, users, type AdminDevice } from "../../database/schema.js";
 import {
   BLOCKED_DEVICES_SHOWN,
   DEVICE_COOKIE,
@@ -351,7 +351,49 @@ export type DeviceDesk = {
   signIns: SignInEntry[];
   /** How many devices are blocked in all, where the list shows only the newest. */
   blockedTotal: number;
+  /** When the owner last cleared the sign-ins from this list, or null. */
+  signInsClearedAt: Date | null;
 };
+
+/**
+ * Clearing the recent sign-ins hides them from the Devices page and nothing
+ * else, on the owner's word ("hide from the list"): the audit trail keeps
+ * every `admin.signIn`, so somebody who got into an administrator's account
+ * cannot erase their own sign-ins. Kept in `platform_settings` as the id of
+ * the newest sign-in hidden — the trail's ids only grow, so every sign-in
+ * after it shows — with `updated_at` as when. No migration.
+ */
+export const SIGN_INS_CLEARED_KEY = "devices:signInsClearedThrough";
+
+type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+
+async function signInsCleared(db: Db): Promise<{ through: number; at: Date } | null> {
+  const [row] = await db.select({ value: platformSettings.value, at: platformSettings.updatedAt }).from(platformSettings).where(eq(platformSettings.key, SIGN_INS_CLEARED_KEY)).limit(1);
+  const through = Number(row?.value);
+  return row && Number.isSafeInteger(through) && through > 0 ? { through, at: row.at } : null;
+}
+
+/**
+ * Hides every sign-in on the list so far. Answers how many it hid (0 when the
+ * list was already empty, which writes nothing) and the newest one's id.
+ */
+export async function clearSignIns(by: number): Promise<{ hidden: number; through: number | null }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not configured");
+  const before = await signInsCleared(db);
+  const [newest] = await db.select({ id: max(auditLog.id) }).from(auditLog).where(eq(auditLog.action, "admin.signIn"));
+  const through = newest?.id ?? null;
+  if (!through || (before && through <= before.through)) return { hidden: 0, through: before?.through ?? null };
+  const [shown] = await db
+    .select({ n: count() })
+    .from(auditLog)
+    .where(and(eq(auditLog.action, "admin.signIn"), lte(auditLog.id, through), ...(before ? [gt(auditLog.id, before.through)] : [])));
+  await db
+    .insert(platformSettings)
+    .values({ key: SIGN_INS_CLEARED_KEY, value: String(through), updatedBy: by })
+    .onConflictDoUpdate({ target: platformSettings.key, set: { value: String(through), updatedBy: by, updatedAt: new Date() } });
+  return { hidden: Number(shown?.n ?? 0), through };
+}
 
 const millis = (value: Date | null): number => (value ? value.getTime() : 0);
 
@@ -365,7 +407,7 @@ const millis = (value: Date | null): number => (value ? value.getTime() : 0);
  */
 export async function deviceDesk(currentToken: string | null, ownerId?: number): Promise<DeviceDesk> {
   const db = await getDb();
-  if (!db) return { ready: false, devices: [], signIns: [], blockedTotal: 0 };
+  if (!db) return { ready: false, devices: [], signIns: [], blockedTotal: 0, signInsClearedAt: null };
   try {
     const approver = sql<string | null>`(select approver.email from users as approver where approver.id = ${outer(adminDevices.approvedBy)})`;
     const rows = await db
@@ -417,10 +459,11 @@ export async function deviceDesk(currentToken: string | null, ownerId?: number):
       current: isCurrent(device),
       warnings: warningsFor(device),
     }));
+    const cleared = await signInsCleared(db);
     const audit = await db
       .select({ id: auditLog.id, at: auditLog.createdAt, account: auditLog.actorEmail, after: auditLog.after })
       .from(auditLog)
-      .where(eq(auditLog.action, "admin.signIn"))
+      .where(and(eq(auditLog.action, "admin.signIn"), ...(cleared ? [gt(auditLog.id, cleared.through)] : [])))
       .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
       .limit(DEVICE_HISTORY);
     const signIns = audit.map(entry => {
@@ -429,9 +472,9 @@ export async function deviceDesk(currentToken: string | null, ownerId?: number):
         after.deviceAccess === "trusted" ? "authorised" : after.deviceAccess === "pending" || after.deviceAccess === "none" ? "waiting" : after.deviceAccess ? "refused" : "unknown";
       return { id: entry.id, at: entry.at, account: entry.account, address: after.address ?? null, device: after.device ?? null, outcome };
     });
-    return { ready: true, devices, signIns, blockedTotal: everyBlocked.length };
+    return { ready: true, devices, signIns, blockedTotal: everyBlocked.length, signInsClearedAt: cleared?.at ?? null };
   } catch (error) {
-    if (isMissingTable(error)) return { ready: false, devices: [], signIns: [], blockedTotal: 0 };
+    if (isMissingTable(error)) return { ready: false, devices: [], signIns: [], blockedTotal: 0, signInsClearedAt: null };
     throw error;
   }
 }

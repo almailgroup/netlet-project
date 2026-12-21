@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 370 — Clear the recent sign-ins from the Devices page
+
+On the owner's word ("add an option to clear these audits as well", and of
+the two ways offered, "hide from the list"), on the website, the iPhone and
+Android.
+
+- **"Clear list" beside "Recent sign-ins to NetLet Admin"** asks first, then
+  hides every sign-in shown so far. New sign-ins show as they happen.
+- **The audit trail keeps every sign-in.** Only the Devices page's list
+  starts fresh, so somebody who got into an administrator's account cannot
+  erase their own sign-ins. The clearing itself is on the trail.
+- **The page says when it was cleared**, with a way to the audit trail.
+- No database change: the shop's settings keep the newest sign-in hidden.
+- `devices.test.ts` clears the list against a real Postgres: only the owner
+  may, the trail keeps its rows, nothing new writes nothing, and a later
+  sign-in shows. The apps decode the cleared desk, and Android's screen test
+  presses Clear list behind its question.
+
 ### 369 — A full administrator edits a team member's name, email and password
 
 On the owner's word ("I should also be able to update a team member's

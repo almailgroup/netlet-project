@@ -117,7 +117,8 @@
             "outcome": "refused"
           }
         ],
-        "blockedTotal": 1
+        "blockedTotal": 1,
+        "signInsClearedAt": null
       },
       "meta": {
         "values": {

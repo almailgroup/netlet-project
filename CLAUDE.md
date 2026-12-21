@@ -9628,6 +9628,21 @@ one every hour, and the owner asked for devices.
   languages: every dialog axe clean with focus on Cancel, the block choice
   off for the owner's own device, each press landing as designed, no sideways
   scroll.
+- **The recent sign-ins can be cleared from the list, and only from the
+  list, on the owner's word** ("add an option to clear these", then "hide
+  from the list"). "Clear list" beside "Recent sign-ins to NetLet Admin"
+  asks first and hides every sign-in shown so far from the Devices page
+  (`devices.clearSignIns`, on the trail as `device.clearSignIns`); **the
+  audit trail keeps every `admin.signIn`**, because deleting them would let
+  somebody who got into an administrator's account erase their own
+  sign-ins. Kept in `platform_settings` as the id of the newest sign-in
+  hidden (`devices:signInsClearedThrough`, `SIGN_INS_CLEARED_KEY`) — the
+  trail's ids only grow, so every sign-in after it shows — with
+  `updated_at` as when, which the desk answers (`signInsClearedAt`) and the
+  page says ("Cleared on …", with a way to the audit trail); no migration.
+  Nothing new to hide writes nothing and is not audited. The iPhone's
+  (`PortalDevicesView`) and Android's (`PortalDevices.kt`) pages are the
+  same; `devices.test.ts` holds it against a real Postgres.
 - **It fails closed, and has one way off.** No secret, a secret NetLet does
   not hold, any state but `approved`, the table missing (before 0079 is
   pasted, when the gate says so) and a read that failed are all "not

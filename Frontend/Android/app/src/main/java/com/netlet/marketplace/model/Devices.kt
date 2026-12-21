@@ -73,6 +73,8 @@ data class DeviceDesk(
     val signIns: List<AdminSignIn> = emptyList(),
     /** How many are blocked in all, where the list shows only the newest. */
     val blockedTotal: Int? = null,
+    /** When the owner last cleared the sign-ins from this list (the audit trail keeps them), or null. */
+    val signInsClearedAt: String? = null,
 ) {
     val waiting: List<AdminDevice> get() = devices.filter { it.status == "pending" }
     val authorised: List<AdminDevice> get() = devices.filter { it.status == "approved" }
@@ -83,6 +85,9 @@ data class DeviceDesk(
 }
 
 @Serializable data class DevicesRemoved(val removed: Int)
+
+/** `devices.clearSignIns`: how many sign-ins left the list. */
+@Serializable data class SignInsCleared(val hidden: Int)
 @Serializable data class DeviceDecided(val id: Int, val status: String)
 
 /** The Devices page's small rules, the iPhone's on its own cases. */

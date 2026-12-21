@@ -72,10 +72,18 @@ struct DeviceDesk: Decodable, Sendable {
     let signIns: [AdminSignIn]
     /// How many devices are blocked in all, where the list shows only the newest.
     var blockedTotal: Int?
+    /// When the owner last cleared the sign-ins from this list (the audit
+    /// trail keeps them), or nil.
+    var signInsClearedAt: Date? = nil
 }
 
 struct DevicesRemoved: Decodable, Sendable {
     let removed: Int
+}
+
+/// `devices.clearSignIns`: how many sign-ins left the list.
+struct SignInsCleared: Decodable, Sendable {
+    let hidden: Int
 }
 
 struct DeviceAccessReply: Decodable, Sendable {
@@ -118,4 +126,5 @@ extension API {
     static let decideDevice = Procedure<DeviceDecision, DeviceDecided>(mutation: "devices.decide")
     static let renameDevice = Procedure<DeviceRename, Acknowledged>(mutation: "devices.rename")
     static let removeOtherDevices = Procedure<NoInput, DevicesRemoved>(mutation: "devices.removeOthers")
+    static let clearDeviceSignIns = Procedure<NoInput, SignInsCleared>(mutation: "devices.clearSignIns")
 }

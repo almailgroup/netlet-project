@@ -790,7 +790,13 @@ class RecordingsDecodeTest {
         assertTrue(desk.othersToRemove)
         assertEquals(1, desk.blocked.size)
         assertEquals(4, desk.signIns.size)
+        assertEquals(null, desk.signInsClearedAt)
         decode(com.netlet.marketplace.net.DeviceApi.waiting)
+        // Clearing hides the sign-ins from the list alone; the desk then says when.
+        assertEquals(4, decode(com.netlet.marketplace.net.DeviceApi.clearSignIns).hidden)
+        val cleared = decode(com.netlet.marketplace.net.DeviceApi.desk, "demo.devices.desk.cleared.json")
+        assertTrue(cleared.signIns.isEmpty())
+        assertEquals("2026-12-20T09:14:03.000Z", cleared.signInsClearedAt)
     }
 
     /** The dispatch board: each side's parcels, the check at the door, and the ratings. */

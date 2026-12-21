@@ -81,6 +81,7 @@ fun PortalDevices(go: Go) {
     var removing by remember { mutableStateOf<AdminDevice?>(null) }
     var authorising by remember { mutableStateOf<AdminDevice?>(null) }
     var clearing by remember { mutableStateOf(false) }
+    var clearingSignIns by remember { mutableStateOf(false) }
 
     suspend fun load() {
         try {
@@ -121,6 +122,23 @@ fun PortalDevices(go: Go) {
             try {
                 val answer = app.client.call(DeviceApi.removeOthers)
                 app.toast(app.t(if (answer.removed > 0) "devices.removedOthersToast" else "devices.noOthersToast"))
+            } catch (error: Throwable) {
+                if (error is CancellationException) throw error
+                app.toast(saveRefusal(app, error))
+            } finally { busy = false }
+            load()
+        }
+    }
+
+    /** Hides the sign-ins shown so far from this list; the audit trail keeps every one. */
+    fun clearSignIns() {
+        if (busy) return
+        busy = true
+        clearingSignIns = false
+        scope.launch {
+            try {
+                val answer = app.client.call(DeviceApi.clearSignIns)
+                app.toast(app.t(if (answer.hidden > 0) "devices.signInsClearedToast" else "devices.signInsNothingToClear"))
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
                 app.toast(saveRefusal(app, error))
@@ -195,7 +213,12 @@ fun PortalDevices(go: Go) {
                 }
 
                 item(key = "signins-heading") { Heading(app.t("devices.signInsHeading"), app.t("devices.signInsNote")) }
-                if (shown.signIns.isEmpty()) item(key = "signins-none") { Plain(app.t("devices.noSignIns")) }
+                if (shown.signIns.isNotEmpty()) item(key = "signins-clear") {
+                    OutlineButton(app.t("devices.clearSignIns"), enabled = !busy) { clearingSignIns = true }
+                }
+                if (shown.signIns.isEmpty()) item(key = "signins-none") {
+                    Plain(app.t(if (shown.signInsClearedAt == null) "devices.noSignIns" else "devices.noSignInsSince"))
+                }
                 else item(key = "signins") {
                     Column(PortalCard.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         shown.signIns.forEachIndexed { index, entry ->
@@ -210,6 +233,14 @@ fun PortalDevices(go: Go) {
                                     style = inter(12.sp, 400, Brand.muted),
                                 )
                             }
+                        }
+                    }
+                }
+                shown.signInsClearedAt?.let { cleared ->
+                    item(key = "signins-cleared") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(app.t("devices.signInsClearedOn", "date" to shopDateTime(cleared, app.language)), style = inter(13.sp, 400, Brand.muted))
+                            OutlineButton(app.t("devices.signInsInTrail")) { go.portal("/admin/audit") }
                         }
                     }
                 }
@@ -239,6 +270,9 @@ fun PortalDevices(go: Go) {
             app.t("devices.authoriseBody", "device" to "⁨${row.label(app.t("devices.unnamed"))}⁩"),
             app.t("devices.allowAgain"), danger = false, onDismiss = { authorising = null },
         ) { decide(row, "approve", "devices.approvedToast") }
+    }
+    if (clearingSignIns) {
+        AskFirst(app.t("devices.clearSignInsTitle"), app.t("devices.clearSignInsBody"), app.t("devices.clearSignIns"), danger = false, onDismiss = { clearingSignIns = false }) { clearSignIns() }
     }
     if (clearing) {
         AskFirst(app.t("devices.removeOthersTitle"), app.t("devices.removeOthersBody"), app.t("devices.removeOthers"), danger = true, onDismiss = { clearing = false }) { removeOthers() }

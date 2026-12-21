@@ -30,6 +30,7 @@ import {
   accessFor,
   adminSide,
   approveOwnDevice,
+  clearSignIns,
   decideDevice,
   deviceById,
   deviceDesk,
@@ -238,6 +239,22 @@ export const devicesRouter = router({
       );
     }
     return { removed: gone.length };
+  }),
+
+  /**
+   * The recent sign-ins hidden from this list — never from the audit trail,
+   * which keeps every one. New sign-ins show as they happen.
+   */
+  clearSignIns: protectedProcedure.mutation(async ({ ctx }) => {
+    await deskActor(ctx);
+    const answer = await clearSignIns(ctx.user.id);
+    if (answer.hidden) {
+      await recordAudit(
+        { id: ctx.user.id, email: ctx.user.email, role: "admin" },
+        { action: "device.clearSignIns", subjectType: "device", subjectId: null, subjectLabel: String(answer.hidden), after: { hidden: answer.hidden, through: answer.through } },
+      );
+    }
+    return { hidden: answer.hidden };
   }),
 
   /** The owner's own name for a device. */

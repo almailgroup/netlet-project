@@ -3067,6 +3067,14 @@ class ShopScreensTest {
         compose.onAllNodes(hasContentDescription(app.t("devices.nameLabel"), substring = true))[0].performTextReplacement("  ")
         compose.onAllNodesWithText(app.t("devices.save"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("devices.nameEmpty")), timeoutMillis = 20_000)
+        // Clear list asks first, says the audit trail keeps every sign-in, and hides them.
+        swipeUntilComposed(app.t("devices.clearSignIns"))
+        compose.onAllNodesWithText(app.t("devices.clearSignIns"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("devices.clearSignInsBody")), timeoutMillis = 20_000)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/103c-portal-devices-clear-${language.code}.png")
+        compose.onNode(hasText(app.t("devices.clearSignIns")) and androidx.compose.ui.test.hasAnyAncestor(isDialog()))
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { app.toastText == app.t("devices.signInsClearedToast") }
     }
 
     @Test fun portalDevicesEn() = devices(Language.EN)
@@ -4533,7 +4541,7 @@ class ShopScreensTest {
         // The cross asks first, and Remove takes the card off.
         compose.onNodeWithContentDescription(app.t("cart.removeCode", "code" to "GIFT5KWD")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("remove.giftTitle")), timeoutMillis = 5_000)
-        compose.onAllNodes(hasText(app.t("remove.confirm")) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog()))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.onAllNodes(hasText(app.t("remove.confirm")) and androidx.compose.ui.test.hasAnyAncestor(isDialog()))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals("", app.savings.giftCard)
         assertEquals(afterCode, app.savings.bill(cart).payable)
@@ -4566,7 +4574,7 @@ class ShopScreensTest {
         // Removing asks first.
         compose.onNodeWithContentDescription(remove).performSemanticsAction(click)
         compose.waitUntilAtLeastOneExists(hasText(app.t("remove.codeTitle")), timeoutMillis = 5_000)
-        compose.onAllNodes(hasText(app.t("remove.confirm")) and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog()))[0].performSemanticsAction(click)
+        compose.onAllNodes(hasText(app.t("remove.confirm")) and androidx.compose.ui.test.hasAnyAncestor(isDialog()))[0].performSemanticsAction(click)
         compose.waitUntil(10_000) { app.cart.cart?.items?.none { it.code != null } == true }
         assertEquals(0, compose.onAllNodesWithText(app.t("checkout.lineCodeRow") + " ⁦RICE10⁩").fetchSemanticsNodes().size)
         // Apply on the line opens its box.
