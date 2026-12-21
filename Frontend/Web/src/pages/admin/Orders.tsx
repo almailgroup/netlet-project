@@ -37,7 +37,8 @@ import { FULFILMENT_STATES, nextStates, type FulfilmentState } from "@shared/com
 import { mayMoveLine } from "@shared/commerce/netletFulfilment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
-import { Banknote, CalendarDays, ChevronDown, Download, Mail, PackageCheck, Phone, Printer, ShieldAlert, Warehouse, X } from "lucide-react";
+import { Banknote, CalendarDays, ChevronDown, Download, Mail, Package, PackageCheck, Phone, Printer, ShieldAlert, Warehouse, X } from "lucide-react";
+import { Thumb } from "@/components/product/Thumb";
 import { PackingSlip, slipLines, usePrintSlip } from "@/components/admin/PackingSlip";
 import { deskCsv, deskCsvName } from "@/lib/deskCsv";
 import { sendOnce } from "@/lib/pressGate";
@@ -239,15 +240,20 @@ function Orders({ actor }: { actor: Actor }) {
       <div className="mb-4 flex flex-col gap-3">
         {/* What it finds is a line under the box: as the placeholder it was
             cut on a phone, NetLet's even at 390. */}
-        <SearchBox
-          value={typed}
-          maxLength={MAX_DESK_SEARCH}
-          onChange={setTyped}
-          onEnter={() => write({ q: typed })}
-          label={t("admin.deskSearch")}
-          hint={t(actor.kind === "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint")}
-        />
-        <DeskDates from={from} to={to} onChange={(nextFrom, nextTo) => write({ from: nextFrom, to: nextTo })} />
+        {/* On a wide screen the days sit on the search's line: under it they
+            were a second row of boxes before the first order. */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
+          <SearchBox
+            className="lg:flex-1"
+            value={typed}
+            maxLength={MAX_DESK_SEARCH}
+            onChange={setTyped}
+            onEnter={() => write({ q: typed })}
+            label={t("admin.deskSearch")}
+            hint={t(actor.kind === "admin" ? "admin.deskSearchHintNetlet" : "admin.deskSearchHint")}
+          />
+          <DeskDates from={from} to={to} onChange={(nextFrom, nextTo) => write({ from: nextFrom, to: nextTo })} />
+        </div>
         <Segmented
           label={t("admin.deskStages")}
           value={view}
@@ -365,6 +371,10 @@ type Row = {
   toPack: number;
   /** Optional: a demo build's rows carry none, and read as nothing struck. */
   placedTotal?: string;
+  /** What is in it for the reader: its first items, how many more, who it goes to. */
+  preview?: { title: string; quantity: number; photoUrl: string | null }[];
+  moreItems?: number;
+  deliverTo?: string | null;
 };
 
 const SIGNAL_LABEL: Record<string, MessageKey> = {
@@ -409,6 +419,10 @@ function OrderRow({ row, risk, open, onToggle, choice }: {
   const money = useMoney();
   const formatDate = useDateFormat();
   const shown = deskTotal(row.orderTotal, row.placedTotal ?? row.orderTotal);
+  const preview = row.preview ?? [];
+  /* Lines the row does not name, and lines besides the one pictured. */
+  const more = row.moreItems ?? 0;
+  const others = Math.max(0, preview.length - 1) + more;
 
   return (
     <div className={`overflow-hidden rounded-2xl border bg-white ${open ? "border-[#0a285a]/30" : "border-[#e1e7ef]"}`}>
@@ -436,12 +450,42 @@ function OrderRow({ row, risk, open, onToggle, choice }: {
         aria-expanded={open}
         className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 py-3.5 text-start transition hover:bg-[#0a285a]/[.06] sm:pe-5 ${choice ? "pe-4 ps-1" : "px-4 sm:px-5"}`}
       >
+        {/* What is in it, first: whoever packs knows an order by its goods,
+            not by its number. The first item's photo — today's, for the eye —
+            with how many more lines there are on its corner. */}
+        {preview.length > 0 ? (
+          <span aria-hidden className="relative shrink-0">
+            <span className="block size-12 overflow-hidden rounded-xl border border-[#e3e8f0] bg-white">
+              <Thumb src={preview[0].photoUrl} alt="" className="size-full object-contain" icon={<Package className="size-5" aria-hidden />} />
+            </span>
+            {others > 0 ? (
+              <span className="absolute -end-1.5 -bottom-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#0a285a] px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white">
+                <bdi dir="ltr">+{others}</bdi>
+              </span>
+            ) : null}
+          </span>
+        ) : null}
         {/* A reference is one unbreakable word; the pills and the total wrap
             under it on a phone rather than squeezing it a letter to a line. */}
         <div className="min-w-[12rem] flex-1">
           <p className="text-[15px] font-bold whitespace-nowrap text-[#0a285a]"><bdi dir="ltr">{row.reference}</bdi></p>
+          {/* Its items as the order froze their names, each in its own
+              direction; one line, cut where the row ends. */}
+          {preview.length > 0 ? (
+            <p data-testid="desk-items" className="mt-0.5 truncate text-[13px] font-medium text-[#33415c]">
+              {preview.map((item, index) => (
+                <span key={index}>
+                  {index > 0 ? " · " : null}
+                  <bdi>{item.title}</bdi>
+                  {item.quantity > 1 ? <> <bdi dir="ltr">×{item.quantity}</bdi></> : null}
+                </span>
+              ))}
+              {more > 0 ? <> · {t("admin.deskMoreItems", { count: more })}</> : null}
+            </p>
+          ) : null}
           <p className="mt-0.5 text-[13px] ink-muted">
             {formatDate(row.placedAt)}
+            {row.deliverTo ? <> · {t("admin.deskGoesTo", { name: isolate(row.deliverTo) })}</> : null}
             {row.vendorCount > 1 ? <> · {t("admin.orderSellers", { count: row.vendorCount })}</> : null}
           </p>
         </div>
@@ -868,15 +912,17 @@ function DeskDates({ from, to, onChange }: { from: string; to: string; onChange:
   const { t } = useTranslation();
   const today = kuwaitDay(new Date());
   return (
-    <fieldset className="flex flex-wrap items-end gap-3">
-      <legend className="mb-1.5 text-[13px] font-semibold text-[#0a285a]">{t("admin.deskDates")}</legend>
-      <label className="grid gap-1 text-[13px] ink-muted">
+    /* From `lg` one line beside the search: the group's name is read, not
+       drawn (the two labels say it), and each label sits before its box. */
+    <fieldset className="relative flex flex-wrap items-end gap-3 lg:shrink-0 lg:flex-nowrap lg:items-center">
+      <legend className="mb-1.5 text-[13px] font-semibold text-[#0a285a] lg:sr-only">{t("admin.deskDates")}</legend>
+      <label className="grid gap-1 text-[13px] ink-muted lg:flex lg:shrink-0 lg:items-center lg:gap-2 lg:whitespace-nowrap">
         {t("admin.deskFrom")}
-        <input type="date" value={from} max={to || today} onChange={event => onChange(event.target.value, to)} className={`${fieldClass} max-w-44`} />
+        <input type="date" value={from} max={to || today} onChange={event => onChange(event.target.value, to)} className={`${fieldClass} max-w-44 lg:min-w-40`} />
       </label>
-      <label className="grid gap-1 text-[13px] ink-muted">
+      <label className="grid gap-1 text-[13px] ink-muted lg:flex lg:shrink-0 lg:items-center lg:gap-2 lg:whitespace-nowrap">
         {t("admin.deskTo")}
-        <input type="date" value={to} min={from || undefined} max={today} onChange={event => onChange(from, event.target.value)} className={`${fieldClass} max-w-44`} />
+        <input type="date" value={to} min={from || undefined} max={today} onChange={event => onChange(from, event.target.value)} className={`${fieldClass} max-w-44 lg:min-w-40`} />
       </label>
       {from || to ? (
         <button type="button" onClick={() => onChange("", "")} className={buttonClass.secondary}>{t("admin.deskAnyDate")}</button>

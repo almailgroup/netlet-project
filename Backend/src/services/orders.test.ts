@@ -764,6 +764,57 @@ describe("reading orders back", () => {
     expect(asAcme.vendorCount).toBe(2);
   });
 
+  /*
+   * A desk row was a reference, a date and a figure, which says nothing about
+   * the order to whoever packs it. It names what is in it now — and for a
+   * store only its own goods, or a shared basket would tell it what a rival
+   * sold, the leak the figure above is about.
+   */
+  it("says what is in each order, a store only its own goods", async () => {
+    await twoVendorOrder();
+
+    const [asAcme] = (await ordersModule.listOrdersFor(acmeActor())).rows;
+    const [asOther] = (await ordersModule.listOrdersFor(otherActor())).rows;
+    const [asAdmin] = (await ordersModule.listOrdersFor(adminActor())).rows;
+
+    expect(asAcme.preview?.map(item => [item.title, item.quantity])).toEqual([["Harbour Desk Lamp", 2]]);
+    expect(asAcme.units).toBe(2);
+    expect(asAcme.moreItems).toBe(0);
+    expect(JSON.stringify(asAcme)).not.toContain("Copper Kettle");
+
+    expect(asOther.preview?.map(item => item.title)).toEqual(["Copper Kettle"]);
+    expect(JSON.stringify(asOther)).not.toContain("Harbour Desk Lamp");
+
+    /* NetLet reads both stores' goods, in whichever order the lines were written. */
+    expect(asAdmin.preview?.map(item => item.title).sort()).toEqual(["Copper Kettle", "Harbour Desk Lamp"]);
+    expect(asAdmin.units).toBe(3);
+
+    /* The name it goes to, and never the shopper's phone or email. */
+    expect(asAcme.deliverTo).toBe("A Shopper");
+    expect(JSON.stringify(asAcme)).not.toContain("50000000");
+    expect(JSON.stringify(asAcme).toLowerCase()).not.toContain("shopper@example.test");
+  });
+
+  it("leads a part-cancelled order with what is still to pack", () => {
+    const line = (id: number, fulfilment: string, quantity = 1) => ({ id, fulfilment, quantity });
+
+    const some = ordersModule.deskPreview([line(1, "cancelled", 4), line(2, "pending"), line(3, "preparing", 2)]);
+    expect(some.shown.map(each => each.id)).toEqual([2, 3, 1]);
+    expect(some.units).toBe(3);
+    expect(some.more).toBe(0);
+
+    /* Past the preview, the rest is counted rather than dropped. */
+    const many = ordersModule.deskPreview([5, 4, 3, 2, 1].map(id => line(id, "pending")));
+    expect(many.shown.map(each => each.id)).toEqual([1, 2, 3]);
+    expect(many.more).toBe(2);
+    expect(many.units).toBe(5);
+
+    /* An order cancelled whole still says what it held. */
+    const none = ordersModule.deskPreview([line(1, "cancelled", 2), line(2, "returned")]);
+    expect(none.shown).toHaveLength(2);
+    expect(none.units).toBe(3);
+  });
+
   it("shows a vendor only orders that contain their own goods", async () => {
     await twoVendorOrder();
     // Acme only.

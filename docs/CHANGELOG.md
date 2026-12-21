@@ -2281,6 +2281,38 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 371 — The admin panel says what is waiting, has a notifications bell, and its orders name what is in them
+
+On the owner's word ("work on UI enhancements for the admin panel"), on the
+website's admin and vendor portals. The delivery portal and the apps' portals
+are unchanged.
+
+- **The menu counts what waits.** Each page's link shows how much is waiting
+  on it (orders to pack, parcels to hand over, returns, applications, help
+  requests…), the same figures the overview lists, read from one place. They
+  come down by themselves after something is done, with no reload. Stock
+  levels stay on the overview and are not badged.
+- **The menu's groups fold.** Press a group's name to fold it; the choice is
+  kept on the device, a folded group still shows the sum of what waits
+  inside, and opening a page inside one unfolds it. The narrow rail shows a
+  dot and says the count in the link's tooltip.
+- **A notifications bell in the bar.** The portal had no inbox, and an
+  administrator cannot sign in on the shop from a browser, so notices to
+  NetLet's people and to a store went unread on the web. The bell counts the
+  unread and opens the newest, each leading to its page. On a phone "Back to
+  the store" moved into the menu to make room.
+- **Orders say what is in them.** Each row shows the first item's photo, the
+  items' names and quantities and who it goes to. A store sees only its own
+  goods there, never another seller's, and never the shopper's phone or
+  email. On a wide screen the dates share the search's line.
+- Found by the walk and fixed before anything shipped: a notice about the
+  page already open left the panel up.
+- Tests: the badge rule, the menu's rendering (a badge in the link's name, a
+  folded group's sum, the rail), the notices panel's close and refusal, and
+  the desk rows against a real Postgres (a store's own goods only). Walked in
+  a browser at 320, 390 and 1440 in English and Arabic as NetLet and as a
+  store's owner: axe clean, no sideways scroll.
+
 ### 370 — Clear the recent sign-ins from the Devices page
 
 On the owner's word ("add an option to clear these audits as well", and of

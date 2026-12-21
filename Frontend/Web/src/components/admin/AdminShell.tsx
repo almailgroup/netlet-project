@@ -35,7 +35,11 @@ import { roleName } from "@shared/inventory/team";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { menuFor } from "@/content/adminMenu";
 import { ArrowLeft, LogOut, BadgeCheck, Eye, BookOpen, Boxes, Building2, CalendarHeart, ClipboardCheck, ClipboardList, Coins, FileText, FolderLock, GalleryHorizontal, Gauge, Images, Handshake, Landmark, LayoutGrid, LifeBuoy, Megaphone, Menu, MonitorSmartphone, PackageSearch, Percent, Receipt, Repeat, Rocket, RotateCcw, ScanEye, ScrollText, ShieldAlert, ShieldCheck, Sparkles, Store, Ticket, ToggleRight, Truck, Upload, UserCog, Users, Wallet, Warehouse } from "lucide-react";
-import { isActiveHref, MenuDrawer, Sidebar, useJumpShortcut, useRail, type FrameGroup } from "@/components/admin/frame";
+import { isActiveHref, MenuDrawer, Sidebar, useFoldedGroups, useJumpShortcut, useRail, type FrameGroup } from "@/components/admin/frame";
+import { badgesFor } from "@/components/admin/menuBadges";
+import { useWaiting } from "@/components/admin/waiting";
+import { PortalNotices } from "@/components/admin/PortalNotices";
+import { useQueryClient } from "@tanstack/react-query";
 import { PortalSearch, PortalSearchButton } from "@/components/admin/PortalSearch";
 import { CopilotPanel } from "@/components/admin/CopilotPanel";
 import { usePageEntrance } from "@/hooks/usePageEntrance";
@@ -177,6 +181,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
      here, above every early return, so the frame's hooks never change in
      number between renders. */
   const [folded, setFolded] = useRail();
+  const [shutGroups, setShutGroup] = useFoldedGroups();
   const [jumpOpen, setJumpOpen] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const copilotButton = useRef<HTMLButtonElement>(null);
@@ -243,6 +248,36 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (meOutOfDate) void me.refetch();
   }, [meOutOfDate]);
+
+  /* What waits behind each menu link: the overview's own list
+     (`useWaiting`), asked once the page has had its turn and only for
+     somebody the menu is drawn for — not a held-back device, an account
+     still to set up two-step, a shopper, or the delivery portal's own frame. */
+  const menuActor = !held && !meOutOfDate && me.data && PORTAL_SIDE !== "delivery" && !twoStepHeldBack(me.data)
+    && (me.data.kind !== "customer" || Boolean(me.data.grants?.length))
+    ? me.data
+    : null;
+  const waiting = useWaiting(menuActor, { background: true });
+  /* A queue somebody has just cleared should not go on wearing its count:
+     after anything in the portal is saved, the counts are asked again, once
+     the presses have stopped. Reading a notice or asking the co-pilot clears
+     no queue. */
+  const queryClient = useQueryClient();
+  const refreshWaiting = waiting.refresh;
+  useEffect(() => {
+    let timer: number | undefined;
+    const unsubscribe = queryClient.getMutationCache().subscribe(event => {
+      if (event.type !== "updated" || event.action.type !== "success") return;
+      const path = JSON.stringify(event.mutation.options.mutationKey ?? "");
+      if (/"(notifications|ai|auth)"/.test(path) || path.includes("copilot")) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refreshWaiting, 900);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+    };
+  }, [queryClient, refreshWaiting]);
 
   if ((!DEMO_MODE && authLoading) || (!DEMO_MODE && isAuthenticated && (device.isLoading || deviceOutOfDate || meOutOfDate))) {
     return <Frame><p role="status" className="text-[14px] ink-muted">{t("admin.loading")}</p></Frame>;
@@ -329,8 +364,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   /* The menu is `ADMIN_MENU` as `menuFor` cuts it for this person
      (`content/adminMenu.ts`), which the iOS app reads too; this frame adds
      each link's icon. */
-  const groups: FrameGroup[] = menuFor(actor)
-    .map(group => ({ label: group.label, links: group.links.map(link => ({ href: link.href, label: link.label, icon: MENU_ICONS[link.href] })) }));
+  const menu = menuFor(actor);
+  const badges = badgesFor(waiting.tiles, menu.flatMap(group => group.links.map(link => link.href)));
+  const groups: FrameGroup[] = menu
+    .map(group => ({ label: group.label, links: group.links.map(link => ({ href: link.href, label: link.label, icon: MENU_ICONS[link.href], waiting: badges.get(link.href) ?? 0 })) }));
+  const fold = { folded: shutGroups, setFolded: setShutGroup };
 
   /* Somebody whose only way in is a grant has no overview of a store to see:
      the portal's front door takes them to the first page they can use. */
@@ -362,8 +400,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       >
         {t("nav.skipToContent")}
       </a>
-      <Sidebar groups={groups} folded={folded} onFold={setFolded} />
-      <MenuDrawer groups={groups} open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <Sidebar groups={groups} folded={folded} onFold={setFolded} fold={fold} />
+      <MenuDrawer groups={groups} open={menuOpen} onClose={() => setMenuOpen(false)} fold={fold} />
       <PortalSearch actor={actor} groups={groups} open={jumpOpen} onClose={() => setJumpOpen(false)} />
 
       <div className={`portal-column min-w-0 flex-1 ${copilotOpen ? "lg:pe-[400px]" : ""}`}>
@@ -395,10 +433,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   <span className="hidden sm:inline">{t("shell.copilot")}</span>
                 </button>
               ) : null}
+              {/* What NetLet has told this person, where they work. */}
+              <PortalNotices />
               {/* The label hides below `md`; the `aria-label` is the same
                   string, so WCAG 2.5.3 holds when it is visible and there is
-                  still a name when it is not. */}
-              <Link href="/" aria-label={t("admin.backToStore")} title={t("admin.backToStore")} className="grid h-10 shrink-0 place-items-center rounded-xl px-2.5 text-[13px] font-semibold text-[#536b8c] hover:bg-[#0a285a]/[.06] hover:text-[#0a285a] md:flex md:gap-1.5">
+                  still a name when it is not. A phone's bar has no room for
+                  it beside the bell: there it is the menu's last row. */}
+              <Link href="/" aria-label={t("admin.backToStore")} title={t("admin.backToStore")} className="hidden h-10 shrink-0 place-items-center rounded-xl px-2.5 text-[13px] font-semibold text-[#536b8c] hover:bg-[#0a285a]/[.06] hover:text-[#0a285a] sm:grid md:flex md:gap-1.5">
                 <Store className="size-[18px]" aria-hidden />
                 <span className="hidden xl:inline">{t("admin.backToStore")}</span>
               </Link>

@@ -1488,6 +1488,21 @@ export type SellerOrderRow = {
    * say what it was for (`deskTotal`).
    */
   placedTotal: string;
+  /**
+   * What is in it, for whoever is reading: the first `DESK_PREVIEW` of the
+   * lines they may see — a store its own, NetLet every one — what is still
+   * coming first, each as the order froze its name, with today's photo. A
+   * row of a reference and a date said nothing about the order; whoever packs
+   * recognises it by what is in it. Optional, for an app or a recording from
+   * before it.
+   */
+  preview?: { title: string; quantity: number; photoUrl: string | null }[];
+  /** How many of the reader's lines the preview leaves out. */
+  moreItems?: number;
+  /** Units across the reader's lines that are still coming or were kept (every line's, when none was). */
+  units?: number;
+  /** The name it goes to. Never the shopper's phone or email, which a store is not given. */
+  deliverTo?: string | null;
 };
 
 /**
@@ -1629,6 +1644,25 @@ function deskWhere(db: Db, vendorId: number | null, request: { view?: DeskView; 
   return { flags, mine, term, view };
 }
 
+/** How many of an order's lines a desk row names and pictures. */
+export const DESK_PREVIEW = 3;
+
+/**
+ * What a desk row says is in the order, from the lines its reader may see:
+ * what is still coming or was kept first, in the order they were bought, so a
+ * part-cancelled order leads with what somebody still has to pack. Pure.
+ */
+export function deskPreview<Line extends { id: number; fulfilment: string; quantity: number }>(seen: Line[]): { shown: Line[]; more: number; units: number } {
+  const ordered = [...seen].sort((a, b) => Number(isKept(b.fulfilment)) - Number(isKept(a.fulfilment)) || a.id - b.id);
+  const kept = ordered.filter(line => isKept(line.fulfilment));
+  const counted = kept.length > 0 ? kept : ordered;
+  return {
+    shown: ordered.slice(0, DESK_PREVIEW),
+    more: Math.max(0, ordered.length - DESK_PREVIEW),
+    units: counted.reduce((sum, line) => sum + line.quantity, 0),
+  };
+}
+
 export async function listOrdersFor(
   actor: Actor,
   request: DeskRequest = {},
@@ -1656,6 +1690,7 @@ export async function listOrdersFor(
       placedAt: orders.placedAt,
       grandTotal: orders.grandTotal,
       deliveryBreakdown: orders.deliveryBreakdown,
+      contactName: orders.contactName,
     })
     .from(orders)
     .leftJoin(flags, eq(flags.orderId, orders.id))
@@ -1667,19 +1702,38 @@ export async function listOrdersFor(
   if (rows.length === 0) return { rows: [], total, page, pageSize, counts };
 
   const lines = await db
-    .select({ orderId: orderItems.orderId, vendorId: orderItems.vendorId, lineTotal: orderItems.lineTotal, fulfilment: orderItems.fulfilment })
+    .select({
+      id: orderItems.id,
+      orderId: orderItems.orderId,
+      vendorId: orderItems.vendorId,
+      lineTotal: orderItems.lineTotal,
+      fulfilment: orderItems.fulfilment,
+      productId: orderItems.productId,
+      productTitle: orderItems.productTitle,
+      quantity: orderItems.quantity,
+    })
     .from(orderItems)
     .where(inArray(orderItems.orderId, rows.map(row => row.id)));
+  /* The lines the reader may see: a store its own, NetLet every one. */
+  const seenOf = (orderId: number) => {
+    const own = lines.filter(line => line.orderId === orderId);
+    return vendorId === null ? own : own.filter(line => line.vendorId === vendorId);
+  };
+  const previews = new Map(rows.map(row => [row.id, deskPreview(seenOf(row.id))]));
   /* What is still coming, not what was first ordered — the same figure the
      shopper and the driver are shown, so the desk does not quote a cancelled
-     sofa back at whoever is reading it. */
-  const owed = actor.kind === "vendor" ? null : await stillOwedFor(db, rows);
+     sofa back at whoever is reading it. Read beside the previews' photos:
+     neither needs the other, and each is a round trip. */
+  const [owed, photos] = await Promise.all([
+    actor.kind === "vendor" ? null : stillOwedFor(db, rows),
+    firstPhotos(db, [...previews.values()].flatMap(preview => preview.shown.map(line => line.productId))),
+  ]);
 
   return {
     rows: rows.map(row => {
       const own = lines.filter(line => line.orderId === row.id);
-      /* The lines the reader may see: a store its own, NetLet every one. */
-      const seen = vendorId === null ? own : own.filter(line => line.vendorId === vendorId);
+      const seen = seenOf(row.id);
+      const preview = previews.get(row.id)!;
       return {
         id: row.id,
         reference: row.reference,
@@ -1694,6 +1748,14 @@ export async function listOrdersFor(
         stage: deskStage(row, seen),
         toPack: toPackCount(seen),
         placedTotal: actor.kind === "vendor" ? addMoney(...seen.map(line => line.lineTotal)) : row.grandTotal,
+        preview: preview.shown.map(line => ({
+          title: line.productTitle,
+          quantity: line.quantity,
+          photoUrl: line.productId === null ? null : photos.get(line.productId) ?? null,
+        })),
+        moreItems: preview.more,
+        units: preview.units,
+        deliverTo: row.contactName,
       };
     }),
     total,

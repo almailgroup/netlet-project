@@ -9955,6 +9955,20 @@ stage and the search ("Placed between", From and To, "Any date"); the app's
 desk takes two `DayField`s in Kuwait's zone. The overview's tiles count every
 day, as before.
 
+**A desk row says what is in the order** (`SellerOrderRow`'s `preview`,
+`moreItems`, `units` and `deliverTo`, each optional for an app or a recording
+from before; `deskPreview`, pure): it was a reference, a date and a figure,
+which tells whoever packs nothing. The row leads with the first item's photo
+(today's, `firstPhotos`, a "+N" on its corner for the rest), then the first
+`DESK_PREVIEW` (3) items by the names the order froze, each with its quantity
+past one, what is still coming first so a part-cancelled order leads with
+what is left to pack, and "To" the name it goes to after the date. **A store
+is named only its own goods** — the previews are made from the lines the
+reader may see, the figure's rule — and never the shopper's phone or email
+(`orders.test.ts` reads the whole row for a rival's product and for both).
+From `lg` the dates sit on the search's line, their labels on one line. The
+web alone draws it; the apps' desks are as they were.
+
 **The desk downloads as a CSV, with no shopper's details in it**
 (`orders.deskExport`, `exportDeskOrders`; `lib/deskCsv.ts` builds the file).
 "Download CSV" beside the desk's title takes the orders the list shows — its
@@ -10738,6 +10752,47 @@ The bar above the page is white: the search, the co-pilot, back to the
 store, who is signed in and their rank, and Sign out on a portal's address.
 The frame's hooks sit above every early return in `AdminLayout`,
 `hookOrder.test.ts`'s rule.
+
+**The menu says what waits behind each page, and its groups fold — on the
+owner's word** ("work on UI enhancements for the admin panel"; the web's
+admin and vendor portals, which share `AdminLayout`; the delivery portal's
+own frame and the apps' portals are as they were). The menu was thirty links
+that all looked alike, so whether anything needed doing was the overview's to
+say. Each link now carries the count its own desk would show — an orange
+badge with a navy number (4.65:1), "99+" past ninety-nine, and ", 7 waiting"
+in the link's name for a screen reader — and the rail, with no room for a
+number, a dot on the icon and the words in its tooltip. **The counts are the
+overview's own list, one copy** (`useWaiting` in `components/admin/waiting.ts`,
+which `Overview` and the frame both call; `menuBadges.ts` is the rule, pure:
+`badgesFor` sums each queue under the longest menu address its link is or is
+under, never the overview's for a page under it, and leaves out a standing
+figure — stock levels are listed on the overview and not badged, `menu:
+false`). The frame asks late and seldom (`MENU_WAIT_MS` after the page's own
+reads, kept `MENU_FRESH_MS`, two minutes) and reads again 900ms after any
+successful change in the portal, so a parcel packed takes its count down
+without a reload. **A group's heading is a button that folds it**
+(`aria-expanded`, `portal:menuFolded` on the device): folded, it shows the
+sum of what waits inside; going to a page inside a folded group opens it; the
+rail has no headings, so nothing in it is hidden. **The bar has a bell**
+(`PortalNotices`): the portal had no inbox, and an administrator cannot sign
+in on the shop from a browser, so a staff or seller notice (a flagged
+listing, a sponsorship to answer, a device asking) went unread on the web. It
+counts the unread (`notifications.unread`, each minute) and opens a panel
+under itself — a disclosure, not a modal: focus goes to its heading, Escape
+and Close hand it back to the bell, a press or focus elsewhere puts it away —
+of the newest notices a page at a time ("Show older"), each in the page's
+language with its money as money, marked read as its page is shown with
+"New" kept for that opening, a portal link followed in place and the reader's
+own order or account at the shop's address. **A notice followed puts the
+panel away by the press itself**: one about the page already open changes no
+address, and the panel stayed open over it (the store owner's walk). On a
+phone the bar's "Back to the store" is the drawer's last row, which makes the
+room for the bell. `menuBadges.test.ts` and `frame.test.ts` hold the rule,
+the badge in a link's name, a folded group's sum and the rail's tooltip.
+Walked at 320, 390 and 1440 in both languages as NetLet and as a store's
+owner (`.scratch/ui-panel.mjs`, its context made with `bypassCSP`, since the
+page's own policy refuses the injected axe): axe clean with the panel and the
+drawer open, no sideways scroll.
 
 **The search finds the things, not only the pages, on the owner's word**
 ("when you search for anything, it would show it to you and when clicked on,
