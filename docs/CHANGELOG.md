@@ -2281,6 +2281,17 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 373 — The app's icon is the two orange bars on navy again (iPhone, Android)
+
+On the owner's word ("bring back the old icon for the app. The simple 2 orange
+arrows"). It had been NetLet's whole logo on white since entry 341.
+
+- The home-screen icon on both apps is the earlier one, the same files:
+  the iPhone's `AppIcon-1024.png`, and on Android the adaptive icon at every
+  density with its navy background and its themed version.
+- Only the icon changed. Inside the apps, on the launch screen and on the
+  website, the logo is still the new one.
+
 ### 372 — The apps' admin panel gets the same three, and Android's "Draft with AI" for the Arabic name works on the live site
 
 On the owner's word ("do the same UI enhancements for the admin panel in the

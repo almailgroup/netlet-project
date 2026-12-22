@@ -416,7 +416,7 @@ class LightLockWindow: UIWindow {
 }
 
 /// What the lock window draws: the launch screen's white and NetLet's logo,
-/// the app icon's, and while locked the words and the button that asks
+/// and while locked the words and the button that asks
 /// again. In the background it is the logo alone, the app switcher's picture.
 /// It is always light, like the launch screen it follows, whatever the app's
 /// appearance.

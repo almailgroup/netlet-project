@@ -4,7 +4,7 @@ import SwiftUI
 /// The app opening, on the owner's word ("make the opening intro animation
 /// better, don't add glow … a zoom into the logo as it reveals the app
 /// itself"), with the new logo on the owner's later word ("remove the old
-/// logo completely and keep the new logo"): the app icon's white, the logo —
+/// logo completely and keep the new logo"): the launch white, the logo —
 /// the navy name under its orange roof — springing into place, and then the
 /// shop seen *through* the roof as it rushes at the viewer. The roof is a
 /// window onto the app, and it grows until the window is the screen.

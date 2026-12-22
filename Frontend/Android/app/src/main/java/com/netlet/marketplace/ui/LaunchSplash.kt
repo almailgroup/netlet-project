@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 /**
  * The app opening, the iPhone's `LaunchSplash`, with the new logo on the
  * owner's word ("remove the old logo completely and keep the new logo"): the
- * app icon's white, the logo — the navy name under its orange roof — springing
+ * launch white, the logo — the navy name under its orange roof — springing
  * into place, and then the shop seen *through* the roof as it rushes at the
  * viewer. The roof is a window onto the app, and it grows until the window is
  * the screen. One clock, three beats, nothing that glows:

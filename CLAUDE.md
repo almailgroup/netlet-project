@@ -13824,7 +13824,7 @@ nothing on the page saying so since the preview banner was removed.
 **`Frontend/iOS` is a native SwiftUI app, iOS 17 up, and it is a second client
 of the same API, not a second shop.** It replaced the Expo WebView shell, on
 the owner's word, and took its bundle identifier, `com.netlet.marketplace`;
-nothing of the shell was reused but its icon, since replaced (below, "The app's icon is NetLet's logo"). Browsing, search, the product
+nothing of the shell was reused but its icon (below, "The app's icon is the two orange bars on navy"). Browsing, search, the product
 page, the bag, cash-on-delivery checkout, sign-in with the emailed code and
 the reCAPTCHA box, every section of the account, the footer's pages, the shop
 assistant, and the whole of the seller and admin portal are all there.
@@ -15295,25 +15295,25 @@ own sharper copy is decoded (`ImagePipeline.anySize`), and a photo still on
 its way breathes gently rather than sitting flat, so loading reads differently
 from no photo (still under Reduce Motion).
 
-**The app's icon is NetLet's logo, on white, on the owner's word** ("replace
-the logo of the app with this, for both iOS and Android"): the navy name under
-its orange roof, the owner's own file, where it was the roof alone on navy.
-`AppIcon-1024.png` is that file on pure white with no alpha (App Store
-Connect refuses an icon with transparency), cleaned of the JPEG's speckle;
-the system rounds its corners. On Android the adaptive icon's background is
-white (`icon_background`) and its foreground the logo with nothing round it,
-scaled so its farthest corner is 31dp from the middle — inside the 66dp
-circle every launcher's mask keeps — at every density; the themed icon
-(`ic_launcher_monochrome`) is the logo's shape with the roof's two navy dots
-cut out as holes, so a tinted icon still shows them. All of them are made
-from the owner's file by one script (an edge's alpha read from its distance to
-white and its colour un-blended, so the outline between the roof and the
-letters stays a gap).
+**The app's icon is the two orange bars on navy, on the owner's word, and
+that is a reversal** ("bring back the old icon for the app. The simple 2
+orange arrows"): the roof alone, meeting at its apex with a dot near each
+foot, on `#0a285a`. For a week it was the whole logo on white, also on the
+owner's word ("replace the logo of the app with this, for both iOS and
+Android"; dd404c89 has those files). `AppIcon-1024.png` is the old file as it
+was, with no alpha (App Store Connect refuses an icon with transparency); the
+system rounds its corners. On Android the adaptive icon's background is navy
+(`icon_background`), its foreground the roof inside the circle every
+launcher's mask keeps, and the themed icon (`ic_launcher_monochrome`) the
+roof's shape with its two dots as holes. **It is the home screen's icon
+alone**: inside the apps, on the launch screen and across the website the
+logo is the new one (next), and nothing there is read from the icon's file.
 
-**The old logo is gone everywhere, on the owner's word** ("remove the old logo
-completely and keep the new logo"): the website's favicon, Apple touch icon and
-PWA icons (`public/brand/icon-*.png`, made from `AppIcon-1024.png`, with a
-maskable one whose logo keeps inside the safe circle, and the manifest's
+**The old logo is gone everywhere but the app's icon, on the owner's word**
+("remove the old logo completely and keep the new logo", then the icon back,
+above): the website's favicon, Apple touch icon and PWA icons
+(`public/brand/icon-*.png`, made from the logo on white that was the app's
+icon then, with a maskable one whose logo keeps inside the safe circle, and the manifest's
 background white); the launch screen (`LaunchBackground`, white, both
 platforms; Android 12's own with no icon, `splash_blank`); the opening; the
 lock screen; the Groceries back button; the Lock Screen card and the Dynamic
@@ -15322,8 +15322,8 @@ web's logo files copied small as `logo-small.png` and `logo-small-white.png`;
 Android's `widget_logo` and `widget_logo_white`). **Android's notification
 small icon is the whole logo too, on the owner's word** ("use the full
 logo"), where it kept the roof alone for a while: `notification_logo`, a
-white silhouette of the name under the roof made from the themed app icon's
-(`ic_launcher_monochrome`, the roof's two dots cut out as holes), 22dp wide
+white silhouette of the name under the roof (its two dots cut out as holes),
+made from the themed icon of the logo's week as the app's icon, 22dp wide
 in the 24dp square at every density, which Android tints as it draws the
 status bar. It is small there (the letters about 4dp tall), the owner's
 choice over the plain roof; `LiveOrdersTest` holds it.
@@ -15333,7 +15333,7 @@ it — on the owner's word** ("make the opening intro animation better, don't ad
 glow … a zoom into the logo as it reveals the app itself"; `LaunchSplash`). It
 had been a wordmark with a glow, two rings, a light sweep and the home page's
 line, and before that a mark that zoomed past the viewer and faded. **It is the
-new logo's now** (the navy name under its orange roof, on the app icon's white;
+new logo's now** (the navy name under its orange roof, on the launch white;
 it was the old roof alone on navy). The first frame is the launch screen's own
 white, so nothing changes where the system hands over; the logo springs up into
 its place, lands on the chime's first bell with a light tap, draws back a

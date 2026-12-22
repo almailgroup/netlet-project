@@ -28,10 +28,9 @@ the repository's four `ANDROID_KEY…` secrets hold it, so each APK installs
 over the last and Google's sign-in knows the app (`docs/ANDROID-SIGNING.md`);
 without them the runner's own key signs, which changes every run.
 
-Its icon is NetLet's logo on white, as the iPhone's: an adaptive icon (a
-white background, the logo inside the launcher's safe circle) with a themed
-icon of the logo's shape, made from the owner's file at every density
-(`res/mipmap-*`).
+Its icon is the roof's two orange bars on navy, as the iPhone's: an adaptive
+icon (a navy background, the roof inside the launcher's safe circle) with a
+themed icon of the roof's shape, at every density (`res/mipmap-*`).
 
 The tests run Robolectric offline, against the copy of Android's classes
 Gradle fetches into `app/build/robolectric-jars` (`robolectricRuntime` in
