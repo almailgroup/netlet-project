@@ -13667,7 +13667,11 @@ Rollup, PostCSS). Transitive fixes are pins in `pnpm.overrides`. Vitest 4 calls
 a slow synchronous test a timeout, which the dictionary's unused-key test was
 (30s, now 0.4s with one pass over the source). The Android app's 189 release
 libraries were checked against OSV with none known; the iPhone app has no
-packages and the gateway none of its own.
+packages and the gateway none of its own. **`mysql2` is pinned at 3.25 or
+later** (GitHub's first Dependabot alert, a SQL injection under one MySQL
+server mode): NetLet has no MySQL and never loads the package, which is in
+the lock file only as an optional peer of drizzle-orm, and Dependabot's own
+update for it failed, so the pin is an override like the rest.
 
 ### A missing asset is a 404, never the page
 

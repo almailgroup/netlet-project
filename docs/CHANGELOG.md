@@ -2309,6 +2309,10 @@ and Android apps' portals.
   English on a phone and Arabic on a computer, with no errors, no layout
   faults and no accessibility faults; every server address was called as
   every kind of account with ordinary, empty and hostile inputs.
+- **A library security alert closed.** GitHub raised its first alert, for a
+  MySQL library that came along with the database toolkit. NetLet has no
+  MySQL and never loads it, so nothing was exposed; it is pinned to the fixed
+  version and the audit is back to no known problems.
 - Tests: the badge rule and the notices model on both apps, the desk row's
   recording, screen tests of the menu and the bell in both languages. Not yet
   seen on a real phone.
