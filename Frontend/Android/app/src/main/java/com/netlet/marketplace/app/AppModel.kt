@@ -452,6 +452,19 @@ class AppModel(
         return true
     }
 
+    /**
+     * How many notices this account has not read (`notifications.unread`),
+     * for the portal's bell: nought for a guest, and the last count kept when
+     * asking again fails.
+     */
+    var noticesUnread by mutableStateOf(0)
+        private set
+
+    suspend fun refreshNoticesUnread() {
+        noticesUnread = if (session.user == null) 0
+        else answerOrNull { client.call(com.netlet.marketplace.net.MoreAccountApi.unread) } ?: noticesUnread
+    }
+
     /** `can`, by the exported rules, for whoever is signed in. */
     fun sellerCan(capability: String, vendorId: Int? = seller?.ownVendor): Boolean =
         seller?.let { reference.portal.can(it, capability, vendorId) } ?: false

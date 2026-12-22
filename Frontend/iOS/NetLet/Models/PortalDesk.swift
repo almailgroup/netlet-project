@@ -31,6 +31,24 @@ struct DeskOrder: Decodable, Identifiable, Hashable, Sendable {
     /// What the order was placed at for the reader, whatever became of it
     /// since (`placedTotal`). Nil from a server before it.
     let placedTotal: Money?
+    /// The first few things in it the reader may see (`deskPreview`): a
+    /// store its own goods alone, what is still to pack first. Nil from a
+    /// server before it, when the row is the reference and the figure alone.
+    let preview: [Item]?
+    /// How many more items there are than `preview` names.
+    let moreItems: Int?
+    /// How many units the reader's items come to.
+    let units: Int?
+    /// The name it goes to.
+    let deliverTo: String?
+
+    /// One thing in the order, as the order froze its name.
+    struct Item: Decodable, Hashable, Sendable {
+        let title: String
+        let quantity: Int
+        /// Today's first photo of the product; nil when it has none or has gone.
+        let photoUrl: String?
+    }
 }
 
 /// A page of the desk, with how many orders are in each stage under the

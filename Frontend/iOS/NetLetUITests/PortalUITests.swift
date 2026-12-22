@@ -42,6 +42,64 @@ final class PortalUITests: XCTestCase {
                                  "\"Make a new account\" runs past the card's edge: it ends at \(fresh.frame.maxX) of \(screen.width).")
     }
 
+    /// The menu says what waits behind a page, and a group folds. The demo
+    /// store has 17 orders to pack, so the Orders link says so in its name;
+    /// folded, its group's heading carries the count instead.
+    func testTheMenuSaysWhatWaitsAndFolds() {
+        let app = launch(open: "portal:/admin", as: "shopper", language: "en")
+        let orders = app.buttons["portal-menu-/admin/orders"]
+        XCTAssertTrue(orders.waitForExistence(timeout: 25), "No Orders link in the portal's menu (app state \(app.state.rawValue)).")
+        XCTAssertTrue(orders.label.contains("17"), "The Orders link does not say what waits behind it: \"\(orders.label)\".")
+        // A standing level is no badge: the shelf's counts are listed above and never worn here.
+        let stock = app.buttons["portal-menu-/admin/stock"]
+        XCTAssertTrue(stock.exists, "No Stock link in the menu.")
+        XCTAssertFalse(stock.label.contains("waiting"), "The Stock link wears a count: \"\(stock.label)\".")
+
+        let heading = app.buttons["portal-menu-group-admin.navOrders"]
+        XCTAssertTrue(heading.exists, "No heading over the orders group.")
+        heading.tap()
+        if !gone(orders, within: 8) {
+            // A press the simulator lost is pressed once more; the note says so.
+            print("TEST-NOTE portal menu: the first press on the group's heading folded nothing; pressing again.")
+            heading.tap()
+        }
+        XCTAssertTrue(gone(orders, within: 12), "The orders group did not fold.")
+        // The group holds the orders to pack and whatever else waits in it (a warranty claim, say), so its sum is at least theirs.
+        let inside = Int(heading.label.filter(\.isNumber)) ?? 0
+        XCTAssertGreaterThanOrEqual(inside, 17, "Folded, the group does not say what waits inside it: \"\(heading.label)\".")
+        XCTAssertEqual(app.state, .runningForeground, "The app stopped with a group folded.")
+    }
+
+    /// The bell in the portal's bar counts the unread notices and opens them.
+    func testTheBellOpensTheNotices() {
+        bellOpens(language: "en", close: "Close")
+    }
+
+    func testTheBellOpensTheNoticesInArabic() {
+        bellOpens(language: "ar", close: "إغلاق")
+    }
+
+    private func bellOpens(language: String, close: String) {
+        let app = launch(open: "portal:/admin", as: "shopper", language: language)
+        let bell = app.buttons["portal-bell"]
+        XCTAssertTrue(bell.waitForExistence(timeout: 25), "No bell in the portal's bar (app state \(app.state.rawValue)).")
+        let notice = app.descendants(matching: .any).matching(identifier: "portal-notice").firstMatch
+        bell.tap()
+        if !notice.waitForExistence(timeout: 12) {
+            print("TEST-NOTE portal bell \(language): the first press opened nothing; pressing again. Bell: \"\(bell.label)\"")
+            if bell.isHittable { bell.tap() }
+        }
+        XCTAssertTrue(notice.waitForExistence(timeout: 15), "The bell did not open the notices (app state \(app.state.rawValue)).")
+        XCTAssertTrue(app.buttons[close].exists, "The notices have no way to be put away.")
+        XCTAssertEqual(app.state, .runningForeground, "The app stopped with the notices open.")
+    }
+
+    /// Whether an element has left the screen's tree within the time given.
+    private func gone(_ element: XCUIElement, within seconds: TimeInterval) -> Bool {
+        let leaves = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        return XCTWaiter().wait(for: [leaves], timeout: seconds) == .completed
+    }
+
     private func dashboardDraws(as who: String, language: String) {
         let app = launch(open: "portal:/admin", as: who, language: language)
         let trend = app.staticTexts[language == "ar" ? "اتجاه المبيعات" : "Sales trend"]

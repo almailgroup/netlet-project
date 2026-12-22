@@ -534,7 +534,42 @@ data class DeskOrder(
     val toPack: Int? = null,
     /** What it was placed at for the reader, whatever became of it since. */
     val placedTotal: Money? = null,
-)
+    /**
+     * The first few things in it the reader may see (`deskPreview`): a store
+     * its own goods alone, what is still to pack first. Null from a server
+     * before it, when the row is the reference and the figure alone.
+     */
+    val preview: List<Item>? = null,
+    /** How many more items there are than [preview] names. */
+    val moreItems: Int? = null,
+    /** How many units the reader's items come to. */
+    val units: Int? = null,
+    /** The name it goes to. */
+    val deliverTo: String? = null,
+) {
+    /** One thing in the order, as the order froze its name; today's first photo of the product, or none. */
+    @Serializable
+    data class Item(val title: String, val quantity: Int = 1, val photoUrl: String? = null)
+
+    /**
+     * What a desk row names of the order: each item with how many past one,
+     * then how many more there are (`more`, said by the caller's words). A
+     * seller's titles take their own direction, so each is isolated inside
+     * the page's line, and a count reads left to right.
+     */
+    fun itemsLine(more: (Int) -> String, join: (List<String>) -> String): String? {
+        val items = preview?.takeIf { it.isNotEmpty() } ?: return null
+        val parts = items.map { item ->
+            val title = "\u2068${item.title}\u2069"
+            if (item.quantity > 1) "$title \u2066×${item.quantity}\u2069" else title
+        }
+        val rest = moreItems ?: 0
+        return join(if (rest > 0) parts + more(rest) else parts)
+    }
+
+    /** How many items the row's picture does not show: the rest of the preview and those past it. */
+    val morePictured: Int get() = maxOf(0, (preview?.size ?: 0) - 1) + (moreItems ?: 0)
+}
 
 @Serializable
 data class DeskOrdersPage(val rows: List<DeskOrder>, val total: Int, val page: Int, val pageSize: Int, val counts: Map<String, Int>? = null) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -176,6 +178,20 @@ fun ChevronGlyph(size: Dp = 12.dp, tint: Color = Brand.muted, back: Boolean = fa
     val mirrored = (LocalLayoutDirection.current == LayoutDirection.Rtl) != back
     Canvas(Modifier.size(size).scale(if (mirrored) -1f else 1f, 1f)) {
         val path = Path().apply { moveTo(u(9f), u(5f)); lineTo(u(16f), u(12f)); lineTo(u(9f), u(19f)) }
+        drawPath(path, tint, style = line(2.4f))
+    }
+}
+
+/**
+ * A fold's chevron: down while its group is open, turned to point onward
+ * (right on an English page, left on an Arabic one) while it is folded.
+ */
+@Composable
+fun FoldChevron(open: Boolean, size: Dp = 12.dp, tint: Color = Brand.muted) {
+    val onward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 90f else -90f
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 0f else onward, label = "fold")
+    Canvas(Modifier.size(size).graphicsLayer { rotationZ = turn }) {
+        val path = Path().apply { moveTo(u(5f), u(9f)); lineTo(u(12f), u(16f)); lineTo(u(19f), u(9f)) }
         drawPath(path, tint, style = line(2.4f))
     }
 }

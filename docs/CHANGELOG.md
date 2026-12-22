@@ -2281,6 +2281,38 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 372 — The apps' admin panel gets the same three, and Android's "Draft with AI" for the Arabic name works on the live site
+
+On the owner's word ("do the same UI enhancements for the admin panel in the
+apps, and work on fixing any bugs left for all the platforms"), on the iPhone
+and Android apps' portals.
+
+- **The menu counts what waits, and its groups fold.** On the portal's front
+  page each link shows how much is waiting behind it (the same figures as
+  "Waiting on you" above it), a group folds when its name is pressed, the
+  choice is kept on the phone, and a folded group shows the sum inside.
+- **A notifications bell on every portal page**, beside the search, with the
+  unread counted on it. It opens the newest notices; a press on one opens its
+  page; older ones and "Mark all as read" are there too.
+- **Orders say what is in them.** Each row of the orders desk shows the first
+  item's photo, the items' names and quantities, and who it goes to.
+- **Fixed, Android:** "Draft with AI" beside a new product's Arabic name
+  never appeared on the live site. The app asked the server under two
+  addresses the server does not have, and its tests passed because the test
+  recordings carried the same wrong names.
+- **A new check** reads every request the Android app can send and holds it
+  to the server: the address exists, every needed field is always sent, and
+  nothing unknown is sent. It also checks every test recording is named for a
+  real server address. The iPhone app has had the same check for some time.
+- The bug hunt otherwise found nothing new: the website was opened page by
+  page as a guest, a shopper, an admin, a store owner and a driver, in
+  English on a phone and Arabic on a computer, with no errors, no layout
+  faults and no accessibility faults; every server address was called as
+  every kind of account with ordinary, empty and hostile inputs.
+- Tests: the badge rule and the notices model on both apps, the desk row's
+  recording, screen tests of the menu and the bell in both languages. Not yet
+  seen on a real phone.
+
 ### 371 — The admin panel says what is waiting, has a notifications bell, and its orders name what is in them
 
 On the owner's word ("work on UI enhancements for the admin panel"), on the

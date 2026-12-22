@@ -12,7 +12,22 @@
             "vendorCount": 1,
             "orderTotal": "31.000",
             "stage": "toDo",
-            "toPack": 2
+            "toPack": 2,
+            "preview": [
+              {
+                "title": "Linen shirt",
+                "quantity": 1,
+                "photoUrl": null
+              },
+              {
+                "title": "Wireless earbuds",
+                "quantity": 1,
+                "photoUrl": null
+              }
+            ],
+            "moreItems": 0,
+            "units": 2,
+            "deliverTo": "Fahad"
           },
           {
             "id": 42,

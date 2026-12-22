@@ -85,6 +85,7 @@ struct PortalScreen<Content: View>: View {
     @State private var titleGone = false
     @State private var copilotOpen = false
     @State private var jumpOpen = false
+    @State private var noticesOpen = false
 
     var body: some View {
         ScrollView {
@@ -132,6 +133,10 @@ struct PortalScreen<Content: View>: View {
                         Button { copilotOpen = true } label: { Image(systemName: "sparkles") }
                             .accessibilityLabel(l.t("shell.copilot"))
                     }
+                    /* The bell (`PortalNotices` on the web): how many notices
+                       are unread, beside it rather than over it, so nothing a
+                       bar clips is lost. */
+                    PortalBell(unread: app.signals.unreadNotices) { noticesOpen = true }
                 }
             }
         }
@@ -141,6 +146,9 @@ struct PortalScreen<Content: View>: View {
         .sheet(isPresented: $copilotOpen) {
             CopilotSheet().languageDirection()
         }
+        .sheet(isPresented: $noticesOpen) {
+            PortalNoticesSheet().languageDirection()
+        }
         .onAppear {
             if app.copilotOnOpen {
                 app.copilotOnOpen = false
@@ -148,6 +156,25 @@ struct PortalScreen<Content: View>: View {
             }
         }
         .environment(\.layoutDirection, l.layoutDirection)
+    }
+}
+
+/// The portal bar's bell: the mark, and the unread count beside it in the
+/// menu's own badge. Its name says the count ("Notifications, 3 unread").
+struct PortalBell: View {
+    let unread: Int
+    let open: () -> Void
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 3) {
+                Image(systemName: "bell")
+                if unread > 0 { PortalWaitingBadge(count: unread) }
+            }
+        }
+        .accessibilityLabel(Text(verbatim: unread > 0 ? l.list([l.t("notices.title"), l.t("notices.unread", ["count": String(unread)])]) : l.t("notices.title")))
+        .accessibilityIdentifier("portal-bell")
     }
 }
 

@@ -59,37 +59,7 @@ struct NotificationsView: View {
     }
 
     private func row(_ entry: Notice, isNew: Bool) -> some View {
-        let sentence = l.phrasebook.has(entry.messageKey) ? l.t(entry.messageKey, entry.values(l.current)) : ""
-        let face = HStack(alignment: .top, spacing: 12) {
-            Image(systemName: NotificationsView.symbol(entry.kind))
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Brand.navy)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(Brand.tint))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(sentence)
-                    .font(.inter(14, isNew ? .semibold : .regular))
-                    .foregroundStyle(Brand.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(OrderWording.dateTime(entry.createdAt, language: l.current))
-                    .font(.inter(12))
-                    .foregroundStyle(Brand.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if isNew {
-                Text(l.t("notices.new"))
-                    .font(.inter(11, .bold))
-                    .foregroundStyle(Brand.deepNavy)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Brand.orange))
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isNew ? Brand.tint.opacity(0.7) : Brand.surface))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
+        let face = NoticeFace(entry: entry, isNew: isNew)
         return Group {
             if let link = entry.link, let route = Route.from(link: link) {
                 Button { app.open(route) } label: { face.contentShape(Rectangle()) }
@@ -175,6 +145,49 @@ struct NotificationsView: View {
         case "seller_new_order": return "storefront"
         default: return "bell"
         }
+    }
+}
+
+/// One notice as the inbox draws it: its kind's mark, its sentence in the
+/// page's language, when, and "New" while it is. The account's inbox and the
+/// portal's bell (`PortalNoticesSheet`) draw the same face.
+struct NoticeFace: View {
+    let entry: Notice
+    let isNew: Bool
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        let sentence = l.phrasebook.has(entry.messageKey) ? l.t(entry.messageKey, entry.values(l.current)) : ""
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: NotificationsView.symbol(entry.kind))
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Brand.navy)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Brand.tint))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(sentence)
+                    .font(.inter(14, isNew ? .semibold : .regular))
+                    .foregroundStyle(Brand.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(OrderWording.dateTime(entry.createdAt, language: l.current))
+                    .font(.inter(12))
+                    .foregroundStyle(Brand.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isNew {
+                Text(l.t("notices.new"))
+                    .font(.inter(11, .bold))
+                    .foregroundStyle(Brand.deepNavy)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Brand.orange))
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isNew ? Brand.tint.opacity(0.7) : Brand.surface))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
     }
 }
 

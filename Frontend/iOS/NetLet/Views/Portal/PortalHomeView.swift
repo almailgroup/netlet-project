@@ -59,8 +59,9 @@ struct PortalHomeView: View {
 
     @ViewBuilder
     private func content(_ actor: SellerIdentity) -> some View {
+        let tiles = waitingTiles(actor)
         let needs = DashboardNeedsYou(
-            rows: waitingTiles(actor).map { DashboardNeedsYou.Row(label: $0.label, value: $0.value, href: $0.href, urgent: $0.urgent) },
+            rows: tiles.map { DashboardNeedsYou.Row(label: $0.label, value: $0.value, href: $0.href, urgent: $0.urgent) },
             allClear: l.t(actor.kind == "courier" ? "dispatch.noneCourier" : "admin.allClear")
         )
         if mayMoney {
@@ -103,7 +104,9 @@ struct PortalHomeView: View {
                 }
             }
         }
-        PortalMenu(actor: actor)
+        /* The menu says what waits behind each page, from the list above —
+           the web's `useWaiting` feeding both, so the two cannot disagree. */
+        PortalMenu(actor: actor, queues: tiles.map { PortalMenuBadges.Queue(href: $0.href, value: $0.value, menu: $0.menu) })
     }
 
     private struct Tile {
@@ -111,12 +114,14 @@ struct PortalHomeView: View {
         let value: Int
         let href: String
         var urgent = true
+        /// False for a standing level (a shelf sold out): listed here, never a badge in the menu.
+        var menu = true
     }
 
     private func waitingTiles(_ actor: SellerIdentity) -> [Tile] {
         var tiles: [Tile] = []
-        func add(_ label: String, _ value: Int?, _ href: String, urgent: Bool = true) {
-            if let value, value > 0 { tiles.append(Tile(label: label, value: value, href: href, urgent: urgent)) }
+        func add(_ label: String, _ value: Int?, _ href: String, urgent: Bool = true, menu: Bool = true) {
+            if let value, value > 0 { tiles.append(Tile(label: label, value: value, href: href, urgent: urgent, menu: menu)) }
         }
         if actor.kind == "courier" {
             add("dispatch.waiting", waiting["parcels"], "/admin/dispatch")
@@ -138,8 +143,8 @@ struct PortalHomeView: View {
                 add("admin.countVendorsPending", counts.vendorsPending, "/admin/vendors")
                 add("admin.zeroCommissionTile", counts.zeroCommission.count, counts.zeroCommission.count == 1 ? "/admin/vendors/\(counts.zeroCommission[0].id)" : "/admin/vendors")
             }
-            add("admin.countOutOfStock", counts.outOfStock, "/admin/stock")
-            add("admin.countLowStock", counts.lowStock, "/admin/stock")
+            add("admin.countOutOfStock", counts.outOfStock, "/admin/stock", menu: false)
+            add("admin.countLowStock", counts.lowStock, "/admin/stock", menu: false)
         }
         add("admin.offersWaiting", waiting["offers"], "/admin/offers")
         add("admin.sellerChanges", waiting["sellerChanges"], "/admin/audit")
@@ -177,6 +182,9 @@ struct PortalHomeView: View {
             failed = nil
             guard who.inPortal, !who.heldBack else { return }
             let own = who.ownVendor
+            /* The bell's unread count, read beside the page's own counts. */
+            let signals = app.signals
+            Task { await signals.refresh() }
             /// A read started now and awaited below; nil when it is not this person's, or failed.
             func start<T: Sendable>(_ allowed: Bool, _ ask: @escaping @Sendable () async throws -> T) -> Task<T?, Never> {
                 Task {
@@ -277,41 +285,122 @@ struct PortalHomeView: View {
 }
 
 /// The portal's menu, grouped by task, keeping only what this person may use
-/// and what the app draws (`PortalRules.menu(for:)`).
+/// and what the app draws (`PortalRules.menu(for:)`). **Each page says what
+/// waits behind it** — the count its own desk would show, from the front
+/// page's own list (`PortalMenuBadges`) — and **a group folds** on a press of
+/// its name, the choice kept on the phone, a folded group still saying the
+/// sum of what waits inside it: the web's side column (`frame.tsx`).
 struct PortalMenu: View {
     let actor: SellerIdentity
+    var queues: [PortalMenuBadges.Queue] = []
+    @AppStorage(PortalMenu.foldedKey) private var stored = ""
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Where the phone keeps the folded groups, by their label keys.
+    static let foldedKey = "netlet.portalMenuFolded"
 
     var body: some View {
-        ForEach(Array(PortalRules.shared.menu(for: actor).enumerated()), id: \.offset) { _, group in
+        let groups = PortalRules.shared.menu(for: actor).map { group in
+            PortalRules.Group(label: group.label, links: group.links.filter { $0.href != PortalMenuBadges.front })
+        }
+        .filter { !$0.links.isEmpty }
+        let badges = PortalMenuBadges.badges(queues, pages: groups.flatMap(\.links).map(\.href))
+        let folded = PortalMenuBadges.parseFolded(stored)
+        ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+            let shut = group.label.map { folded.contains($0) } ?? false
+            let inside = group.links.reduce(0) { $0 + (badges[$1.href] ?? 0) }
             VStack(alignment: .leading, spacing: 0) {
                 if let label = group.label {
-                    Text(l.t(label)).font(.inter(12, .semibold)).foregroundStyle(Brand.muted).padding(.bottom, 6)
+                    heading(label, shut: shut, inside: inside, folded: folded)
                 }
-                VStack(spacing: 0) {
-                    ForEach(group.links.filter { $0.href != "/admin" }, id: \.href) { link in
-                        Button {
-                            app.open(.portal(link.href))
-                        } label: {
-                            HStack(spacing: 12) {
-                                PortalIconPlate(href: link.href)
-                                Text(l.t(link.label)).font(.inter(15, .semibold)).foregroundStyle(Brand.ink)
-                                Spacer()
-                                Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(Brand.chevron).flipsForRightToLeftLayoutDirection(true)
-                            }
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 54)
-                            .contentShape(Rectangle())
+                if !shut {
+                    VStack(spacing: 0) {
+                        ForEach(group.links, id: \.href) { link in
+                            row(link, waiting: badges[link.href] ?? 0)
+                            if link.href != group.links.last?.href { Divider().padding(.leading, 58) }
                         }
-                        .buttonStyle(PressFillStyle(cornerRadius: 0))
-                        if link.href != group.links.last?.href { Divider().padding(.leading, 58) }
                     }
+                    .portalSurface(cornerRadius: 16)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .transition(.opacity)
                 }
-                .portalSurface(cornerRadius: 16)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         }
+    }
+
+    /// A group's name: a press folds the group away or brings it back.
+    private func heading(_ label: String, shut: Bool, inside: Int, folded: Set<String>) -> some View {
+        Button {
+            var next = folded
+            if shut { next.remove(label) } else { next.insert(label) }
+            if reduceMotion {
+                stored = PortalMenuBadges.serialiseFolded(next)
+            } else {
+                withAnimation(.easeOut(duration: 0.2)) { stored = PortalMenuBadges.serialiseFolded(next) }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(l.t(label)).font(.inter(12, .semibold)).foregroundStyle(Brand.muted)
+                Spacer(minLength: 8)
+                // Folded, the group still says what waits inside it.
+                if shut, inside > 0 { PortalWaitingBadge(count: inside) }
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Brand.muted)
+                    .rotationEffect(.degrees(shut ? -90 : 0))
+                    .flipsForRightToLeftLayoutDirection(true)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.tap)
+        .accessibilityLabel(Text(verbatim: shut && inside > 0 ? l.list([l.t(label), l.t("shell.waitingCount", ["count": String(inside)])]) : l.t(label)))
+        .accessibilityValue(Text(verbatim: l.t(shut ? "ios.portal.menuFolded" : "ios.portal.menuOpen")))
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("portal-menu-group-\(label)")
+    }
+
+    private func row(_ link: PortalRules.Link, waiting: Int) -> some View {
+        Button {
+            app.open(.portal(link.href))
+        } label: {
+            HStack(spacing: 12) {
+                PortalIconPlate(href: link.href)
+                Text(l.t(link.label)).font(.inter(15, .semibold)).foregroundStyle(Brand.ink)
+                Spacer(minLength: 8)
+                if waiting > 0 { PortalWaitingBadge(count: waiting) }
+                Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(Brand.chevron).flipsForRightToLeftLayoutDirection(true)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressFillStyle(cornerRadius: 0))
+        .accessibilityLabel(Text(verbatim: waiting > 0 ? l.list([l.t(link.label), l.t("shell.waitingCount", ["count": String(waiting)])]) : l.t(link.label)))
+        .accessibilityIdentifier("portal-menu-\(link.href)")
+    }
+}
+
+/// How much waits behind a menu page: navy on the brand's orange, the web's
+/// badge, still — a menu of them hopping would be a page that never rests.
+struct PortalWaitingBadge: View {
+    let count: Int
+
+    var body: some View {
+        let text = PortalMenuBadges.text(count)
+        Text(verbatim: text)
+            .font(.inter(11, .heavy))
+            .monospacedDigit()
+            .foregroundStyle(Brand.deepNavy)
+            .lineLimit(1)
+            .padding(.horizontal, text.count > 1 ? 6 : 0)
+            .frame(minWidth: 20, minHeight: 20)
+            .background(Capsule().fill(Brand.orange))
+            .environment(\.layoutDirection, .leftToRight)
+            .accessibilityHidden(true)
     }
 }
 

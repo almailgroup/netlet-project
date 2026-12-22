@@ -15,7 +15,7 @@ import { cleanParts, composeAddressLine, latinDigits, missingParts, partsProblem
 import { and, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { outer } from "./sqlRefs.js";
 import { likeContains, searchWords } from "../../../Shared/likePattern.js";
-import { DESK_VIEWS, MAX_DESK_EXPORT, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskStage, isBehind, isDeskView, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
+import { DESK_PREVIEW, DESK_VIEWS, MAX_DESK_EXPORT, MAX_DESK_MOVE, MAX_DESK_SEARCH, deskPreview, deskStage, isBehind, isDeskView, referenceKey, toPackCount, type DeskMove, type DeskStage, type DeskView } from "../../../Shared/commerce/sellerDesk.js";
 import {
   cartItemAddons,
   cartItems,
@@ -1644,24 +1644,9 @@ function deskWhere(db: Db, vendorId: number | null, request: { view?: DeskView; 
   return { flags, mine, term, view };
 }
 
-/** How many of an order's lines a desk row names and pictures. */
-export const DESK_PREVIEW = 3;
-
-/**
- * What a desk row says is in the order, from the lines its reader may see:
- * what is still coming or was kept first, in the order they were bought, so a
- * part-cancelled order leads with what somebody still has to pack. Pure.
- */
-export function deskPreview<Line extends { id: number; fulfilment: string; quantity: number }>(seen: Line[]): { shown: Line[]; more: number; units: number } {
-  const ordered = [...seen].sort((a, b) => Number(isKept(b.fulfilment)) - Number(isKept(a.fulfilment)) || a.id - b.id);
-  const kept = ordered.filter(line => isKept(line.fulfilment));
-  const counted = kept.length > 0 ? kept : ordered;
-  return {
-    shown: ordered.slice(0, DESK_PREVIEW),
-    more: Math.max(0, ordered.length - DESK_PREVIEW),
-    units: counted.reduce((sum, line) => sum + line.quantity, 0),
-  };
-}
+/* What a desk row names of its order is `deskPreview` (`sellerDesk.ts`), kept
+   with the desk's other rules so the app's demo answers are made by it too. */
+export { DESK_PREVIEW, deskPreview };
 
 export async function listOrdersFor(
   actor: Actor,

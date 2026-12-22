@@ -26,6 +26,7 @@ import superjson from "superjson";
 import { briefFrom, COPILOT_PAGES, reorderFor, type CopilotFacts, type CopilotPage } from "../../../Shared/ai/copilot.js";
 import { buildDashboard, daysOfCover, stockState, type Dashboard, type DashboardLine, type StockHealth } from "../../../Shared/commerce/dashboard.js";
 import { DEPARTMENTS } from "../../../Shared/commerce/departments.js";
+import { deskPreview } from "../../../Shared/commerce/sellerDesk.js";
 import { translate } from "../../../Shared/i18n/dictionary.js";
 import { can, type Actor } from "../../../Shared/inventory/permissions.js";
 import { fromFils, toFils } from "../../../Shared/money.js";
@@ -230,12 +231,41 @@ export function portalRecordings(): Record<string, unknown> {
     "inventory.copilot.ask": { kind: "unavailable" },
     "inventory.variants.setReorderPoint": { variantId: 3, lowStockAt: 6 },
     "inventory.variants.adjustStock": 6,
+    "orders.forSeller": capturedDesk(),
     /* The captured overview, its two stock counts kept in step with the shelf above. */
     "inventory.overview": {
       ...capturedOverview(),
       outOfStock: ACME_LOW.filter(row => row.stock <= 0).length,
       lowStock: ACME_LOW.filter(row => row.lowStockAt !== null && row.stock > 0 && row.stock <= row.lowStockAt).length,
     },
+  };
+}
+
+/**
+ * The captured orders desk, its row for the one order whose lines were
+ * recorded (`orders.forSellerDetail`) saying what is in it — the server's own
+ * `deskPreview` over those lines, and the name it goes to. The other rows are
+ * as captured: their lines were never recorded, and a row with no preview is
+ * drawn as a server from before it sends one, so nothing here is made up.
+ */
+function capturedDesk(): Record<string, unknown> {
+  const read = (name: string) => superjson.deserialize(JSON.parse(readFileSync(path.join(DEMO, `demo.${name}.json`), "utf-8")).result.data) as any;
+  const desk = read("orders.forSeller");
+  const detail = read("orders.forSellerDetail");
+  const preview = deskPreview(detail.lines as { id: number; fulfilment: string; quantity: number; productTitle: string }[]);
+  return {
+    ...desk,
+    rows: desk.rows.map((row: { id: number }) =>
+      row.id === detail.order.id
+        ? {
+            ...row,
+            preview: preview.shown.map(line => ({ title: line.productTitle, quantity: line.quantity, photoUrl: null })),
+            moreItems: preview.more,
+            units: preview.units,
+            deliverTo: detail.order.contactName,
+          }
+        : row,
+    ),
   };
 }
 

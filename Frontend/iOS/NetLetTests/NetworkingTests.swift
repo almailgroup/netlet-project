@@ -1083,6 +1083,15 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(orders.counts?["all"], orders.total)
         XCTAssertEqual(orders.rows.first?.stage, "toDo")
         XCTAssertEqual(orders.rows.first?.toPack, 2)
+        // What is in it (`deskPreview`): the items by the names the order
+        // froze, and the name it goes to. Only the order whose lines were
+        // recorded carries them; a row from before the preview has none.
+        XCTAssertEqual(orders.rows.first?.preview?.map(\.title), ["Linen shirt", "Wireless earbuds"])
+        XCTAssertEqual(orders.rows.first?.preview?.map(\.quantity), [1, 1])
+        XCTAssertEqual(orders.rows.first?.moreItems, 0)
+        XCTAssertEqual(orders.rows.first?.units, 2)
+        XCTAssertEqual(orders.rows.first?.deliverTo, "Fahad")
+        XCTAssertNil(orders.rows.last?.preview)
         let tiles = try await client.call(API.deskCounts)
         XCTAssertEqual(tiles["toDo"], orders.counts?["toDo"])
         XCTAssertEqual(PortalPage("/admin/orders?view=toDo"), .orders(view: "toDo"))

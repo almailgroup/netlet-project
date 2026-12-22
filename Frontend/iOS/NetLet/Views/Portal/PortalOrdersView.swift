@@ -255,10 +255,23 @@ private struct DeskOrderCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: toggle) {
                 HStack(alignment: .top, spacing: 10) {
+                    // What is in it, by its first item's photo (the web's desk row).
+                    if let items = row.preview, !items.isEmpty {
+                        DeskOrderPhoto(reference: items[0].photoUrl, more: max(0, items.count - 1) + (row.moreItems ?? 0))
+                    }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(row.reference).font(.inter(15, .bold)).foregroundStyle(Brand.navy).environment(\.layoutDirection, .leftToRight)
-                        Text([OrderWording.date(row.placedAt, language: l.current), row.vendorCount > 1 ? l.t("admin.orderSellers", ["count": "\(row.vendorCount)"]) : nil].compactMap { $0 }.joined(separator: " · "))
+                        if let items = row.preview, !items.isEmpty {
+                            Text(verbatim: itemsLine(items, more: row.moreItems ?? 0))
+                                .font(.inter(13, .semibold))
+                                .foregroundStyle(Brand.ink)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("desk-items")
+                        }
+                        Text(verbatim: underLine(row))
                             .font(.inter(13)).foregroundStyle(Brand.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                         FlowLayout(spacing: 6) {
                             // What the order wants next, then how it is paid; a
                             // cancelled one, or one whose cash waits, says only that.
@@ -315,6 +328,30 @@ private struct DeskOrderCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
+    /// What the row names of the order: each item with how many past one,
+    /// then how many more there are. A seller's titles take their own
+    /// direction, so each is isolated inside the page's line.
+    private func itemsLine(_ items: [DeskOrder.Item], more: Int) -> String {
+        var parts = items.map { item in
+            let title = "\u{2068}\(item.title)\u{2069}"
+            return item.quantity > 1 ? "\(title) \u{2066}×\(item.quantity)\u{2069}" : title
+        }
+        if more > 0 { parts.append(l.t("admin.deskMoreItems", ["count": latin(String(more))])) }
+        return l.list(parts)
+    }
+
+    /// When it was placed, the name it goes to, and how many stores are in it.
+    private func underLine(_ row: DeskOrder) -> String {
+        let name = row.deliverTo?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return [
+            OrderWording.date(row.placedAt, language: l.current),
+            name.isEmpty ? nil : l.t("admin.deskGoesTo", ["name": "\u{2068}\(name)\u{2069}"]),
+            row.vendorCount > 1 ? l.t("admin.orderSellers", ["count": "\(row.vendorCount)"]) : nil,
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
+    }
+
     /// What the order is worth to the reader (`DeskStages.total`): struck
     /// through, and quieter, once it came to nothing.
     private func totalText(_ row: DeskOrder) -> some View {
@@ -323,6 +360,41 @@ private struct DeskOrderCard: View {
             .font(.inter(15, shown.struck ? .semibold : .bold))
             .strikethrough(shown.struck)
             .foregroundStyle(shown.struck ? Brand.muted : Brand.navy)
+    }
+}
+
+/// A desk row's picture: the first item's photo fitted whole on white, with
+/// how many more items there are on its corner. For the eye alone: the line
+/// beside it names the items.
+private struct DeskOrderPhoto: View {
+    let reference: String?
+    let more: Int
+
+    var body: some View {
+        ZStack {
+            Brand.photoFrame
+            if reference != nil {
+                RemoteImage(reference: reference, contentMode: .fit)
+            } else {
+                Image(systemName: "shippingbox").font(.system(size: 18)).foregroundStyle(Brand.muted)
+            }
+        }
+        .frame(width: 48, height: 48)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Brand.line, lineWidth: 1))
+        .overlay(alignment: .bottomTrailing) {
+            if more > 0 {
+                Text(verbatim: "+\(more > 99 ? 99 : more)")
+                    .font(.inter(10, .heavy))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .frame(minWidth: 18, minHeight: 16)
+                    .background(Capsule().fill(Brand.navyFill))
+                    .offset(x: 4, y: 4)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

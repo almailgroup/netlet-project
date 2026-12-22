@@ -1,6 +1,11 @@
 package com.netlet.marketplace.ui.portal
 
 import com.netlet.marketplace.ui.components.ChevronGlyph
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
@@ -37,9 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +58,7 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.PortalCounts
 import com.netlet.marketplace.model.DashboardRules
 import com.netlet.marketplace.model.PortalDashboard
+import com.netlet.marketplace.model.PortalMenuBadges
 import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.model.SellerIdentity
 import com.netlet.marketplace.net.CommissionDeskApi
@@ -59,6 +69,7 @@ import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.components.FoldChevron
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.theme.Brand
@@ -156,8 +167,10 @@ internal fun PortalFrame(
                     Text(title, style = inter(22.sp, 700, Brand.ink), modifier = Modifier.weight(1f).semantics { heading() })
                     Spacer(Modifier.width(8.dp))
                     CopilotButton(go)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     PortalSearchButton(go)
+                    Spacer(Modifier.width(6.dp))
+                    PortalBellButton(go)
                 }
                 intro?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
             }
@@ -301,7 +314,9 @@ fun PortalHome(go: Go) {
                     actor.twoStepNeeded != null -> item(key = "two-step-held") { TwoStepHeld(actor.twoStepNeeded) }
                     !actor.inPortal -> item { Notice(app.t("admin.noAccess"), app.t("admin.noAccessNote")) }
                     else -> {
-                        val needs: @Composable () -> Unit = { Waiting(waitingTiles(actor, counts, desk, app.reference.portal, waiting), go, allClear = app.t("admin.allClear")) }
+                        // One list feeds the page's tiles and the menu's counts, so the two cannot disagree.
+                        val tiles = waitingTiles(actor, counts, desk, app.reference.portal, waiting)
+                        val needs: @Composable () -> Unit = { Waiting(tiles, go, allClear = app.t("admin.allClear")) }
                         if (mayMoney(actor)) {
                             item(key = "range") {
                                 DashboardRangeChoice(range) { days ->
@@ -347,7 +362,7 @@ fun PortalHome(go: Go) {
                                 }
                             }
                         }
-                        item { PortalMenu(actor, go) }
+                        item(key = "menu") { PortalMenu(actor, go, tiles.map { PortalMenuBadges.Queue(it.href, it.value, it.menu) }) }
                     }
                 }
             }
@@ -358,7 +373,13 @@ fun PortalHome(go: Go) {
 }
 
 /** One thing waiting: what it is, how many, and the page that acts on it. */
-internal data class WaitingTile(val label: String, val value: Int, val href: String)
+internal data class WaitingTile(
+    val label: String,
+    val value: Int,
+    val href: String,
+    /** False for a standing level (a shelf sold out): listed on the page, never a count in the menu. */
+    val menu: Boolean = true,
+)
 
 /**
  * What waits on this person, the iPhone's `waitingTiles` for the counts the
@@ -373,14 +394,14 @@ internal fun waitingTiles(
     waiting: Map<String, Int> = emptyMap(),
 ): List<WaitingTile> {
     val tiles = mutableListOf<WaitingTile>()
-    fun add(label: String, value: Int?, href: String) { if (value != null && value > 0) tiles += WaitingTile(label, value, href) }
+    fun add(label: String, value: Int?, href: String, menu: Boolean = true) { if (value != null && value > 0) tiles += WaitingTile(label, value, href, menu) }
     add("devices.waitingTile", waiting["devices"], "/admin/devices")
     add("admin.deskToDoTile", desk["toDo"], "/admin/orders?view=toDo")
     add("admin.deskToCollectTile", desk["toCollect"], "/admin/orders?view=toCollect")
     if (counts != null) {
         if (rules.can(actor, "product.review")) add("admin.countPendingReview", counts.pendingReview, "/admin/review")
-        add("admin.countOutOfStock", counts.outOfStock, "/admin/stock")
-        add("admin.countLowStock", counts.lowStock, "/admin/stock")
+        add("admin.countOutOfStock", counts.outOfStock, "/admin/stock", menu = false)
+        add("admin.countLowStock", counts.lowStock, "/admin/stock", menu = false)
     }
     add("admin.offersWaiting", waiting["offers"], "/admin/offers")
     add("admin.claimsOpenTile", waiting["claims"], "/admin/claims")
@@ -461,30 +482,98 @@ private fun Notice(title: String, body: String) {
     }
 }
 
-/** The menu this person may use, grouped as the website's side column is (`ADMIN_MENU`), keeping only the pages the app draws. */
+/**
+ * The menu this person may use, grouped as the website's side column is
+ * (`ADMIN_MENU`), keeping only the pages the app draws. **Each page says what
+ * waits behind it** — the count its own desk would show, from the front
+ * page's own list (`PortalMenuBadges`) — and **a group folds** on a press of
+ * its name, the choice kept on the phone, a folded group still saying the sum
+ * of what waits inside it (the website's `frame.tsx`, the iPhone's `PortalMenu`).
+ */
 @Composable
-internal fun PortalMenu(actor: SellerIdentity, go: Go) {
+internal fun PortalMenu(actor: SellerIdentity, go: Go, queues: List<PortalMenuBadges.Queue> = emptyList()) {
     val app = LocalApp.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("netlet", android.content.Context.MODE_PRIVATE) }
+    var stored by remember { mutableStateOf(prefs.getString(PortalMenuBadges.FOLDED_KEY, null).orEmpty()) }
+    val folded = PortalMenuBadges.parseFolded(stored)
+    val groups = app.reference.portal.menu(actor)
+        .map { group -> group.copy(links = group.links.filter { it.href != PortalMenuBadges.FRONT }) }
+        .filter { it.links.isNotEmpty() }
+    val badges = PortalMenuBadges.badgesFor(queues, groups.flatMap { it.links }.map { it.href })
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        app.reference.portal.menu(actor).forEach { group ->
-            val links = group.links.filter { it.href != "/admin" }
-            if (links.isEmpty()) return@forEach
+        groups.forEach { group ->
+            val shut = group.label != null && group.label in folded
+            val inside = group.links.sumOf { badges[it.href] ?: 0 }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                group.label?.let { Text(app.t(it), style = inter(13.sp, 600, Brand.muted)) }
-                Column(PortalCard) {
-                    links.forEachIndexed { index, link ->
-                        if (index > 0) HorizontalDivider(color = Brand.cardLine)
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable { go.portal(link.href) }.semantics { role = Role.Button }
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(app.t(link.label), style = inter(15.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
-                            ChevronGlyph(14.dp, Brand.muted)
+                group.label?.let { label ->
+                    val name = app.t(label)
+                    val spoken = if (shut && inside > 0) app.list(listOf(name, app.t("shell.waitingCount", "count" to inside))) else name
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                val next = if (shut) folded - label else folded + label
+                                stored = PortalMenuBadges.serialiseFolded(next)
+                                prefs.edit().putString(PortalMenuBadges.FOLDED_KEY, stored).apply()
+                            }
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = spoken
+                                stateDescription = app.t(if (shut) "ios.portal.menuFolded" else "ios.portal.menuOpen")
+                            }
+                            .padding(horizontal = 4.dp)
+                            .testTag("portal-menu-group-$label"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(name, style = inter(13.sp, 600, Brand.muted), modifier = Modifier.weight(1f))
+                        // Folded, the group still says what waits inside it.
+                        if (shut) PortalWaitingBadge(inside)
+                        FoldChevron(open = !shut)
+                    }
+                }
+                AnimatedVisibility(visible = !shut, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Column(PortalCard) {
+                        group.links.forEachIndexed { index, link ->
+                            if (index > 0) HorizontalDivider(color = Brand.cardLine)
+                            val waits = badges[link.href] ?: 0
+                            val name = app.t(link.label)
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable { go.portal(link.href) }
+                                    .semantics {
+                                        role = Role.Button
+                                        if (waits > 0) contentDescription = app.list(listOf(name, app.t("shell.waitingCount", "count" to waits)))
+                                    }
+                                    .padding(horizontal = 16.dp)
+                                    .testTag("portal-menu-${link.href}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(name, style = inter(15.sp, 600, Brand.ink), modifier = Modifier.weight(1f))
+                                PortalWaitingBadge(waits)
+                                ChevronGlyph(14.dp, Brand.muted)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * How much waits behind a menu page: navy on the brand's orange, the
+ * website's badge, still. For the eye: the row's own name says the count.
+ */
+@Composable
+internal fun PortalWaitingBadge(count: Int, modifier: Modifier = Modifier) {
+    if (count <= 0) return
+    val text = PortalMenuBadges.text(count)
+    Box(
+        modifier.heightIn(min = 20.dp).widthIn(min = 20.dp).clip(RoundedCornerShape(50)).background(Brand.orange)
+            .padding(horizontal = if (text.length > 1) 6.dp else 0.dp).clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = inter(11.sp, 800, Brand.deepNavy), maxLines = 1)
     }
 }

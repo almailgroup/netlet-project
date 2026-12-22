@@ -22,6 +22,7 @@
  * can say the same words for the same orders.
  */
 import type { FulfilmentState } from "./fulfilment.js";
+import { isKept } from "./collection.js";
 import { toFils } from "../money.js";
 
 export const DESK_STAGES = ["toDo", "onTheWay", "toCollect", "done", "cancelled"] as const;
@@ -110,4 +111,23 @@ export function deskTotal(orderTotal: string, placedTotal: string): { amount: st
   return toFils(orderTotal) === 0n && toFils(placedTotal) > 0n
     ? { amount: placedTotal, struck: true }
     : { amount: orderTotal, struck: false };
+}
+
+/** How many of an order's lines a desk row names and pictures. */
+export const DESK_PREVIEW = 3;
+
+/**
+ * What a desk row says is in the order, from the lines its reader may see:
+ * what is still coming or was kept first, in the order they were bought, so a
+ * part-cancelled order leads with what somebody still has to pack. Pure.
+ */
+export function deskPreview<Line extends { id: number; fulfilment: string; quantity: number }>(seen: Line[]): { shown: Line[]; more: number; units: number } {
+  const ordered = [...seen].sort((a, b) => Number(isKept(b.fulfilment)) - Number(isKept(a.fulfilment)) || a.id - b.id);
+  const kept = ordered.filter(line => isKept(line.fulfilment));
+  const counted = kept.length > 0 ? kept : ordered;
+  return {
+    shown: ordered.slice(0, DESK_PREVIEW),
+    more: Math.max(0, ordered.length - DESK_PREVIEW),
+    units: counted.reduce((sum, line) => sum + line.quantity, 0),
+  };
 }

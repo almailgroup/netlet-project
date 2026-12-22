@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.unit.dp
@@ -743,6 +744,9 @@ class ShopScreensTest {
         val app = model(language, variant = "shopper")
         compose.setContent { NetLetApp(app, "portal?path=/admin/orders?view=toDo") }
         compose.waitUntilAtLeastOneExists(hasText("NL-20261020-8BG3E", substring = true), timeoutMillis = 20_000)
+        // The row says what is in the order and who it goes to, before anybody opens it.
+        compose.onNode(hasTestTag("desk-items") and hasText("Linen shirt", substring = true) and hasText("Wireless earbuds", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNode(hasTestTag("desk-goes-to") and hasText("Fahad", substring = true), useUnmergedTree = true).assertExists()
         compose.onAllNodesWithText("NL-20261020-8BG3E", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.orderLines")), timeoutMillis = 20_000)
         compose.waitForIdle()
@@ -751,6 +755,97 @@ class ShopScreensTest {
         compose.onAllNodesWithText(app.t("admin.moveToPreparing"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("admin.fulfilmentSaved")), timeoutMillis = 20_000)
     }
+
+    /**
+     * The portal's menu says what waits behind each page and its groups fold:
+     * Orders carries the desk's count in its name, Stock (a standing figure)
+     * none; a folded group keeps the sum of what waits inside it, and the
+     * choice is kept on the phone.
+     */
+    private fun portalMenu(language: Language) {
+        val app = model(language, variant = "shopper")
+        ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("netlet", Context.MODE_PRIVATE)
+            .edit().remove(com.netlet.marketplace.model.PortalMenuBadges.FOLDED_KEY).apply()
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("dashboard-figures"), timeoutMillis = 20_000)
+        val group = hasTestTag("portal-menu-group-admin.navOrders")
+        val orders = hasTestTag("portal-menu-/admin/orders")
+        // The menu is the front page's last item, composed whole once it nears the screen.
+        for (attempt in 1..25) {
+            if (compose.onAllNodes(group).fetchSemanticsNodes().isNotEmpty()) break
+            val height = compose.onRoot().fetchSemanticsNode().size.height
+            compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.3f, durationMillis = 200) }
+            compose.waitForIdle()
+        }
+        swipeUntilNearTop(group)
+        compose.waitUntilAtLeastOneExists(orders, timeoutMillis = 20_000)
+        fun said(matcher: androidx.compose.ui.test.SemanticsMatcher) =
+            compose.onAllNodes(matcher)[0].fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+        val waiting = app.t("shell.waitingCount", "count" to 17)
+        assertTrue("Orders says what waits: ${said(orders)}", said(orders).contains(waiting))
+        assertTrue(said(orders).startsWith(app.t("admin.orders")))
+        // A standing figure is not a queue: Stock carries no count.
+        assertEquals("", said(hasTestTag("portal-menu-/admin/stock")))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/267-portal-menu-${language.code}.png")
+
+        // Folded, the group's rows go and its heading says the sum of what waits inside it.
+        val inside = app.reference.portal.menu.first { it.label == "admin.navOrders" }.links.sumOf { link ->
+            compose.onAllNodes(hasTestTag("portal-menu-${link.href}")).fetchSemanticsNodes().firstOrNull()
+                ?.config?.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+                .filter { it.isDigit() }.toIntOrNull() ?: 0
+        }
+        assertTrue("the group holds the orders to pack and more: $inside", inside >= 17)
+        assertFalse(said(group).contains(app.t("shell.waitingCount", "count" to inside)))
+        compose.onNode(group).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodes(orders).fetchSemanticsNodes().isEmpty() }
+        assertTrue("the folded group says what waits inside: ${said(group)}", said(group).contains(app.t("shell.waitingCount", "count" to inside)))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/268-portal-menu-folded-${language.code}.png")
+        val kept = ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("netlet", Context.MODE_PRIVATE)
+            .getString(com.netlet.marketplace.model.PortalMenuBadges.FOLDED_KEY, null)
+        assertEquals("the choice is kept on the phone", setOf("admin.navOrders"), com.netlet.marketplace.model.PortalMenuBadges.parseFolded(kept.orEmpty()))
+
+        // And opens again on a second press.
+        compose.onNode(group).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(orders, timeoutMillis = 20_000)
+        assertEquals("open, the heading is the group's name alone", app.t("admin.navOrders"), said(group))
+    }
+
+    @Test fun portalMenuEn() = portalMenu(Language.EN)
+
+    @Test fun portalMenuAr() = portalMenu(Language.AR)
+
+    /**
+     * The bell in the portal's bar counts the unread notices and opens them:
+     * each in the page's language, the unread ones tagged New, and Close
+     * puts the list away.
+     */
+    private fun portalBell(language: Language) {
+        val app = model(language, variant = "shopper")
+        compose.setContent { NetLetApp(app, "portal?path=/admin/orders") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("portal-bell"), timeoutMillis = 20_000)
+        val unread = app.t("notices.unread", "count" to 2)
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(hasTestTag("portal-bell")).fetchSemanticsNodes().firstOrNull()
+                ?.config?.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty().contains(unread)
+        }
+        compose.onNodeWithTag("portal-bell").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("portal-notices"), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("portal-notice"), timeoutMillis = 20_000)
+        assertEquals(3, compose.onAllNodes(hasTestTag("portal-notice")).fetchSemanticsNodes().size)
+        compose.onAllNodesWithText(app.t("notices.new"))[0].assertExists()
+        compose.onAllNodesWithText(app.t("notice.supportAnswered"), substring = true)[0].assertExists()
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/269-portal-notices-${language.code}.png")
+        compose.onAllNodes(hasContentDescription(app.t("common.close")))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("portal-notices")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("portal-bell").assertExists()
+    }
+
+    @Test fun portalBellEn() = portalBell(Language.EN)
+
+    @Test fun portalBellAr() = portalBell(Language.AR)
 
     /**
      * The products list: each product with its photo, status, price and stock,

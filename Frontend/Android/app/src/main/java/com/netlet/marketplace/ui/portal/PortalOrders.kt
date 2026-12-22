@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -36,12 +37,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LoadState
@@ -61,6 +65,7 @@ import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
+import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.theme.Brand
@@ -284,11 +289,28 @@ private fun DeskOrderCard(row: DeskOrder, risk: com.netlet.marketplace.model.Ord
         Row(
             Modifier.fillMaxWidth().clickable(onClick = toggle).semantics { role = Role.Button; selected = open }.padding(14.dp),
             verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // What is in it, by its first item's photo (the website's desk row); for the eye, the line beside it names the items.
+            row.preview?.firstOrNull()?.let { first -> DeskOrderPhoto(first.photoUrl, row.morePictured) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(latin(row.reference), style = inter(15.sp, 700, Brand.navy))
-                val sellers = if (row.vendorCount > 1) " · " + app.t("admin.orderSellers", "count" to row.vendorCount) else ""
-                Text(shopDate(row.placedAt, app.language) + sellers, style = inter(13.sp, 400, Brand.muted))
+                row.itemsLine(more = { app.t("admin.deskMoreItems", "count" to latin("$it")) }, join = app::list)?.let { line ->
+                    Text(line, style = inter(13.sp, 600, Brand.ink), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("desk-items"))
+                }
+                // When it was placed, the name it goes to, and how many stores are in it: each its own piece, so a date keeps its order.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val under = inter(13.sp, 400, Brand.muted)
+                    Text(shopDate(row.placedAt, app.language), style = under)
+                    row.deliverTo?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+                        Text("·", style = under)
+                        Text(app.t("admin.deskGoesTo", "name" to "\u2068$name\u2069"), style = under, modifier = Modifier.testTag("desk-goes-to"))
+                    }
+                    if (row.vendorCount > 1) {
+                        Text("·", style = under)
+                        Text(app.t("admin.orderSellers", "count" to row.vendorCount), style = under)
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     // What the order wants next, then how it is paid; a cancelled one, or one whose cash waits, says only that.
                     when (row.stage) {
@@ -324,6 +346,25 @@ private fun DeskOrderCard(row: DeskOrder, risk: com.netlet.marketplace.model.Ord
             HorizontalDivider(color = Brand.cardLine)
             Box(Modifier.padding(14.dp)) { DeskOrderDetailView(row.id, row.reference, changed) }
         }
+    }
+}
+
+/**
+ * A desk row's picture: the first item's photo fitted whole on white, with
+ * how many more items there are on its corner; the shop's own stand-in
+ * where the product has no photo.
+ */
+@Composable
+private fun DeskOrderPhoto(url: String?, more: Int) {
+    Box(Modifier.clearAndSetSemantics { }) {
+        val shape = RoundedCornerShape(10.dp)
+        RemotePhoto(url, null, Modifier.size(48.dp).clip(shape).border(1.dp, Brand.cardLine, shape))
+        if (more > 0) Text(
+            latin("+${minOf(more, 99)}"),
+            style = inter(10.sp, 800, Color.White),
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp).clip(RoundedCornerShape(50)).background(Brand.navyFill).padding(horizontal = 5.dp, vertical = 1.dp),
+        )
     }
 }
 

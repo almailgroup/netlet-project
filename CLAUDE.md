@@ -10756,7 +10756,8 @@ The frame's hooks sit above every early return in `AdminLayout`,
 **The menu says what waits behind each page, and its groups fold — on the
 owner's word** ("work on UI enhancements for the admin panel"; the web's
 admin and vendor portals, which share `AdminLayout`; the delivery portal's
-own frame and the apps' portals are as they were). The menu was thirty links
+own frame is as it was, and the apps' portals took the same three after,
+below). The menu was thirty links
 that all looked alike, so whether anything needed doing was the overview's to
 say. Each link now carries the count its own desk would show — an orange
 badge with a navy number (4.65:1), "99+" past ninety-nine, and ", 7 waiting"
@@ -10793,6 +10794,46 @@ Walked at 320, 390 and 1440 in both languages as NetLet and as a store's
 owner (`.scratch/ui-panel.mjs`, its context made with `bypassCSP`, since the
 page's own policy refuses the injected axe): axe clean with the panel and the
 drawer open, no sideways scroll.
+
+**The apps' portals took the same three, on the owner's word** ("do the same
+UI enhancements for the admin panel in the apps"). **The menu on the portal's
+front page counts what waits and its groups fold**: the rule is the web's
+`menuBadges.ts` in each language (`PortalMenuBadges.swift`,
+`PortalMenuBadges.kt`, on its own cases in `PortalMenuBadgesTests` and
+`PortalMenuBadgesTest`: a queue's address is read without its query or
+fragment, one store's page is filed under Vendors, a page is never filed
+under the overview, a standing level and an empty queue are left out, "99+"
+past ninety-nine), fed by the front page's own tiles, so the counts are the
+ones under "Waiting on you" and no second read is made; the two stock tiles
+are `menu: false`. Each link carries the orange badge with its count in its
+name ("Orders, 17 waiting"), a group's heading is a button that folds it
+(`netlet.portalMenuFolded` on the phone, the same key on both, a folded
+group showing the sum inside and saying "Collapsed" or "Expanded",
+`ios.portal.menuFolded`, `ios.portal.menuOpen`). **A bell beside the search
+on every portal page** (the iPhone's `PortalBell` in `PortalScreen`'s bar,
+Android's `PortalBellButton` in `PortalFrame`) counts the unread
+(`AccountSignals.unreadNotices`; Android's `AppModel.noticesUnread`, read for
+whoever is signed in and never written by a cancelled read) and opens the
+notices over the page (`PortalNoticesSheet` on both, over `PortalNoticesModel`):
+newest first, a page marked read as it is shown with "New" kept for that
+opening, "Show older", "Mark all as read", and a press putting the sheet away
+and opening the notice's own page through the app's one link reader. A list
+that could not be read is said as that, never as none, an older page that
+failed is not the list's end, and a refused "Mark all" is said in the sheet
+(Android: a toast would be drawn under its window). The iPhone's row is the
+account inbox's own face (`NoticeFace`, taken out of `NotificationsView`).
+**A desk row says what is in the order** (`DeskOrder.preview`, `moreItems`,
+`units`, `deliverTo`, each optional for a recording from before; the iPhone's
+`DeskOrderPhoto`, `itemsLine` and `underLine`, Android's the same names in
+`PortalOrders.kt`): the first item's photo with "+N", the items by name with
+their quantity, and "To" the name after the date. **`deskPreview` and
+`DESK_PREVIEW` moved to `Shared/commerce/sellerDesk.ts`** so the demo's desk
+is written by the server's own rule (`portalRecordings.ts`'s `capturedDesk`;
+`demo.orders.forSeller.json` regenerated, never by hand). The iPhone's is
+held by `PortalUITests` (the menu's count and fold, the bell in both
+languages) and `NetworkingTests`; Android's by `PortalNoticesModelTest`,
+`RecordingsDecodeTest` and the screen tests in both languages (pictures
+267–269). Neither has been seen on a phone from this sandbox.
 
 **The search finds the things, not only the pages, on the owner's word**
 ("when you search for anything, it would show it to you and when clicked on,
@@ -16023,6 +16064,29 @@ recording the app reads with the app's own models — the iPhone's
 from memory with an `id` the server never sends, which had left search
 answering nothing.
 
+**What Android sends is held to the server too**
+(`Backend/src/routes/androidRequests.test.ts`, in `pnpm test`; the iPhone's
+is `iosRequests.test.ts`). The recordings prove what the app can read and
+nothing about what it asks: a path or an input the server does not take
+passes every demo test and fails on the live site. The test reads every
+`Procedure.query|mutation("…", In.serializer(), …)` in the app and the
+`@Serializable` class it sends (an annotation written with its package
+counts, `@SerialName` is the key) and fails on a procedure the server lacks
+or holds as the other kind, a key the server needs that the client may leave
+out — **Android's client never writes a null nor a value equal to its
+default** (`explicitNulls = false`, `encodeDefaults = false`), so a needed key
+is a non-null property with no default — and a key the server would drop. An
+input built by hand (`buildJsonObject`) is named in its list with its shape.
+**And every recording is named for a procedure the server has**
+(`Frontend/iOS/NetLet/Resources/Demo` and Android's `src/debug/assets`, the
+few plain-route recordings named apart): a recording under a wrong name is
+what let the wrong path pass. Its first run found the two Arabic-draft paths
+and `AIApi.CatalogScope.vendorId`, a nullable the server needs (the one call
+site always had a store). **A renamed asset is not picked up by a warm
+Gradle build**: after `git mv` of two debug assets, Robolectric went on
+listing the old names from `build/intermediates/compressed_assets` and
+`apk_for_local_test` until both were deleted; CI builds clean.
+
 **Phase one is the shop**: the home page (the logo row, the search row, the
 front door's grid of three tiles as the website's, the departments as a
 row, then Mega deals on a navy band, Deals, Trending, Bestsellers ranked and
@@ -16582,8 +16646,12 @@ are never touched. Its rows are drawn under the description to change or
 take out, only the ones the department asks for (`shownSpecs`), and Create
 sends them (`createInput`'s `specs`, a blank one not sent). A refusal is said
 in the seller's words (`messageFor`). **"Draft with AI" beside the Arabic
-name** (`inventory.arabicDraftAvailable`, `draftArabicTitle`) fills it from
-the English name, or toasts that it is unavailable. `CatalogGatewayTest`
+name** (`inventory.products.arabicDraftAvailable`,
+`inventory.products.draftArabicTitle`) fills it from the English name, or
+toasts that it is unavailable. **It asked for both without `products.`**,
+procedures the server does not have, so on the live site the button was never
+drawn while every test passed against recordings named the same wrong way;
+`androidRequests.test.ts` (below) found it. `CatalogGatewayTest`
 holds the call against a stand-in server, `GeneratedListingTest` the fill on
 the iPhone's rule, and the screen tests the card in both languages with a
 stand-in gateway (pictures 252, 253) and its absence with no model. **The demo

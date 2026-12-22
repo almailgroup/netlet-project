@@ -353,6 +353,44 @@ class RecordingsDecodeTest {
     }
 
     /** The returns desk, the iPhone's recording of finished requests and Android's of open ones. */
+    /**
+     * The orders desk's rows say what is in each order: the first items by
+     * the names the order froze, with how many past one, and the name it
+     * goes to. A row from a server before the preview is the reference alone.
+     */
+    @Test fun aDeskRowSaysWhatIsInTheOrder() {
+        val page = decode(com.netlet.marketplace.net.PortalApi.deskOrders)
+        val first = page.rows.first()
+        assertEquals("NL-20261020-8BG3E", first.reference)
+        assertEquals(listOf("Linen shirt", "Wireless earbuds"), first.preview?.map { it.title })
+        assertEquals(listOf(1, 1), first.preview?.map { it.quantity })
+        assertEquals(0, first.moreItems)
+        assertEquals(2, first.units)
+        assertEquals("Fahad", first.deliverTo)
+        assertEquals(1, first.morePictured)
+        val line = first.itemsLine(more = { "+$it more" }, join = { it.joinToString(", ") })
+        assertEquals("\u2068Linen shirt\u2069, \u2068Wireless earbuds\u2069", line)
+
+        val last = page.rows.last()
+        assertNull("a row with no preview draws no items line", last.preview)
+        assertNull(last.itemsLine(more = { "+$it more" }, join = { it.joinToString(", ") }))
+        assertEquals(0, last.morePictured)
+
+        // A count past one is said, left to right, and the rest as "+N more".
+        val many = first.copy(
+            preview = listOf(
+                com.netlet.marketplace.model.DeskOrder.Item("قميص كتان", 3),
+                com.netlet.marketplace.model.DeskOrder.Item("Wireless earbuds", 1),
+            ),
+            moreItems = 4,
+        )
+        assertEquals(
+            "\u2068قميص كتان\u2069 \u2066×3\u2069, \u2068Wireless earbuds\u2069, +4 more",
+            many.itemsLine(more = { "+$it more" }, join = { it.joinToString(", ") }),
+        )
+        assertEquals(5, many.morePictured)
+    }
+
     @Test fun theReturnsDesksRecordingsDecode() {
         val desk = com.netlet.marketplace.net.DeskApi
         assertTrue(decode(desk.returns).all { it.actions.isEmpty() })
