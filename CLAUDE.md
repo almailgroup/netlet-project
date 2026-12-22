@@ -10833,7 +10833,12 @@ is written by the server's own rule (`portalRecordings.ts`'s `capturedDesk`;
 held by `PortalUITests` (the menu's count and fold, the bell in both
 languages) and `NetworkingTests`; Android's by `PortalNoticesModelTest`,
 `RecordingsDecodeTest` and the screen tests in both languages (pictures
-267–269). Neither has been seen on a phone from this sandbox.
+267–269). Neither has been seen on a phone from this sandbox. **A UI test
+waits for a name that fills in later, never reads it the moment the element
+exists**: the menu is drawn before its counts are read, and the first Mac run
+(51028353592) asserted on "Orders" and then printed "Orders, 17 waiting" in
+its own failure, the label being asked afresh for the message. The link is
+waited for by its identifier and its count together (`label CONTAINS`).
 
 **The search finds the things, not only the pages, on the owner's word**
 ("when you search for anything, it would show it to you and when clicked on,

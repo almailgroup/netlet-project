@@ -49,7 +49,12 @@ final class PortalUITests: XCTestCase {
         let app = launch(open: "portal:/admin", as: "shopper", language: "en")
         let orders = app.buttons["portal-menu-/admin/orders"]
         XCTAssertTrue(orders.waitForExistence(timeout: 25), "No Orders link in the portal's menu (app state \(app.state.rawValue)).")
-        XCTAssertTrue(orders.label.contains("17"), "The Orders link does not say what waits behind it: \"\(orders.label)\".")
+        // The counts are read after the menu is drawn, so the link is waited for with its count
+        // rather than read the moment it exists (run 51028353592 read "Orders" and then printed
+        // "Orders, 17 waiting" in its own failure).
+        let counted = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "portal-menu-/admin/orders", "17")).firstMatch
+        XCTAssertTrue(counted.waitForExistence(timeout: 25),
+                      "The Orders link does not say what waits behind it: \"\(orders.label)\" (\(orders.label.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: " "))).")
         // A standing level is no badge: the shelf's counts are listed above and never worn here.
         let stock = app.buttons["portal-menu-/admin/stock"]
         XCTAssertTrue(stock.exists, "No Stock link in the menu.")
