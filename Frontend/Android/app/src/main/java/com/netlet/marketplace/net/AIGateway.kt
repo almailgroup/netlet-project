@@ -28,9 +28,12 @@ object AIApi {
     val available = Procedure.query("ai.available", AIAvailability.serializer())
     val chatSession = Procedure.mutation("ai.chatSession", GatewaySession.serializer())
 
-    /** Which store a catalogue token is for; signed only for somebody who may create a product there. */
+    /**
+     * Which store a catalogue token is for; signed only for somebody who may create a product there.
+     * Never nullable: the client writes no null, so a store left out would be a request the server refuses.
+     */
     @Serializable
-    data class CatalogScope(val vendorId: Int?)
+    data class CatalogScope(val vendorId: Int)
 
     val catalogSession = Procedure.mutation("ai.catalogSession", CatalogScope.serializer(), GatewaySession.serializer())
 }

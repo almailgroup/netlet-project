@@ -269,8 +269,12 @@ object PortalApi {
     /** A new product: its first variant, opening count and gallery in one transaction, so Create is one outcome. */
     val create = Procedure.mutation("inventory.products.create", JsonElement.serializer(), com.netlet.marketplace.model.CreatedListing.serializer())
 
-    /** Whether "Draft with AI" can be offered beside the Arabic name. */
-    val arabicDraftAvailable = Procedure.query("inventory.arabicDraftAvailable", Boolean.serializer())
+    /**
+     * Whether "Draft with AI" can be offered beside the Arabic name. Both of these are the
+     * `products` router's (`inventory.products.…`): asked one level up, the server has no such
+     * procedure, so on the live site the button was never drawn (`androidRequests.test.ts`).
+     */
+    val arabicDraftAvailable = Procedure.query("inventory.products.arabicDraftAvailable", Boolean.serializer())
 
     @kotlinx.serialization.Serializable
     data class ArabicTitleAsk(val vendorId: Int, val title: String)
@@ -279,7 +283,7 @@ object PortalApi {
     @kotlinx.serialization.Serializable
     data class ArabicDraft(val kind: String, val text: String? = null)
 
-    val draftArabicTitle = Procedure.mutation("inventory.draftArabicTitle", ArabicTitleAsk.serializer(), ArabicDraft.serializer())
+    val draftArabicTitle = Procedure.mutation("inventory.products.draftArabicTitle", ArabicTitleAsk.serializer(), ArabicDraft.serializer())
 
     fun createInput(
         vendorId: Int, draft: com.netlet.marketplace.model.ProductDraft, descriptionAr: String, categoryId: Int?, tags: List<String>,
