@@ -2,22 +2,23 @@ import XCTest
 
 /// The rows under a department's or a subcategory's title, on the owner's
 /// word: Sort and Filter at the top, a subcategory's own filters in one
-/// compact line, and always Store, Brand and Price below them — even with
-/// nothing on the shelf yet, which is how the owner found Mobile phones.
+/// compact line, and always Store, Brand and Price below them; a chip opens
+/// its own group, and Filter every one of them down the side with the chosen
+/// one's answers beside it, on the demo's ten phones.
 final class BrowseChipsUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
     func testMobilePhonesShowsItsOwnFiltersAndTheThreeBelow() {
-        check(language: "en", storage: "Storage", store: "Store")
+        check(language: "en", storage: "Storage", store: "Store", eight: "8 GB")
     }
 
     func testMobilePhonesShowsItsOwnFiltersAndTheThreeBelowInArabic() {
-        check(language: "ar", storage: "السعة التخزينية", store: "المتجر")
+        check(language: "ar", storage: "السعة التخزينية", store: "المتجر", eight: "8 جيجابايت")
     }
 
-    private func check(language: String, storage: String, store: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func check(language: String, storage: String, store: String, eight: String, file: StaticString = #filePath, line: UInt = #line) {
         let app = XCUIApplication()
         app.launchArguments = ["-NetLetDemo", "YES", "-netlet.language", language, "-NetLetUITest", "YES",
                                "-NetLetOpen", "subcategory:electronics/phones"]
@@ -62,13 +63,39 @@ final class BrowseChipsUITests: XCTestCase {
         closeSort.tap()
         XCTAssertTrue(storageChip.waitForExistence(timeout: 10), file: file, line: line)
 
-        // A chip opens its own group, saying there is nothing to choose yet.
+        // A chip opens its own group, with every size it comes in.
         storageChip.tap()
         let close = app.buttons.matching(NSPredicate(format: "label == %@", language == "ar" ? "إغلاق التصفية" : "Close filters")).firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10), "The Storage chip opened no sheet.", file: file, line: line)
+        XCTAssertTrue(app.buttons["filter-answer-256"].waitForExistence(timeout: 10), "Storage does not offer 256 GB.", file: file, line: line)
+        // A size nobody here sells is there to be seen and not to be ticked.
+        XCTAssertFalse(app.buttons["filter-answer-64"].isEnabled, "64 GB can be ticked, and would leave nothing.", file: file, line: line)
         close.tap()
+        XCTAssertTrue(price.waitForExistence(timeout: 10), file: file, line: line)
         price.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 10), "The Price chip opened no sheet.", file: file, line: line)
+        close.tap()
+
+        // Filter opens them all: the groups down the side, one press apart.
+        XCTAssertTrue(filter.waitForExistence(timeout: 10), file: file, line: line)
+        filter.tap()
+        let memory = app.buttons["filter-side-spec:ram"]
+        XCTAssertTrue(memory.waitForExistence(timeout: 10), "The Filter sheet does not list Memory down its side.", file: file, line: line)
+        XCTAssertTrue(app.buttons["filter-side-brand"].exists && app.buttons["filter-side-price"].exists, "The Filter sheet does not list Brand and Price.", file: file, line: line)
+        memory.tap()
+        let answer = app.buttons["filter-answer-8"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 10), "Memory does not offer 8 GB beside the list.", file: file, line: line)
+        // Down the start side: the left in English, the right in Arabic.
+        if language == "ar" {
+            XCTAssertGreaterThan(memory.frame.minX, answer.frame.minX, "The list is not at the start of the Arabic page.", file: file, line: line)
+        } else {
+            XCTAssertLessThan(memory.frame.minX, answer.frame.minX, "The list is not at the start of the page.", file: file, line: line)
+        }
+        answer.tap()
+        close.tap()
+        // The chip then says what it is narrowed to, rather than "1".
+        let ram = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "filter-chip-spec:ram", eight)).firstMatch
+        XCTAssertTrue(ram.waitForExistence(timeout: 20), "Memory's chip does not say it is narrowed to \(eight).", file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, file: file, line: line)
     }
 }

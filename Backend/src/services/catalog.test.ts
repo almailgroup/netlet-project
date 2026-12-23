@@ -439,4 +439,36 @@ describe("a subcategory's own shelf", () => {
     /* A subcategory the department does not have narrows to nothing. */
     expect(await catalog.listProducts({ first: 2, collectionHandle: "electronics", subcategory: "skincare" })).toEqual([]);
   });
+
+  it("says what each product answers its filters with, the same in either language, and only on that shelf", async () => {
+    const [electronics] = await db.select().from(categories).where(eq(categories.slug, "electronics"));
+    const [row] = await db.insert(products).values({
+      vendorId: ids.acme, categoryId: electronics.id, handle: "facts-phone", title: "Galaxy phone 12GB RAM 256GB Black", titleAr: "هاتف جالكسي", status: "published",
+      attributes: [{ namespace: "spec", key: "storage", label: "Storage", value: "512 GB" }],
+      updatedAt: new Date("2026-11-05T00:00:00Z"),
+    }).returning();
+    await db.insert(productVariants).values({ productId: row.id, title: "Default", sku: "facts-phone", price: "99.000", stock: 3 });
+    const read = async (options: { subcategory?: string; locale?: "en" | "ar" }) =>
+      (await catalog.listProducts({ first: 20, collectionHandle: "electronics", ...options })).find(product => product.handle === "facts-phone");
+    /* The seller's own storage over the name's; the rest from the name. */
+    const facts = { storage: ["512"], ram: ["12"], colour: ["Black"], os: ["Android"] };
+    expect((await read({ subcategory: "phones" }))?.facts).toMatchObject(facts);
+    /* The Arabic page finds the same products with the same ticks, though the Arabic name says neither. */
+    expect((await read({ subcategory: "phones", locale: "ar" }))?.facts).toEqual((await read({ subcategory: "phones" }))?.facts);
+    /* The department's page has none of those filters, so it is sent none of their answers. */
+    expect((await read({}))?.facts).toBeUndefined();
+  });
+
+  it("counts, lists and names the stores of a product its description files, not its name, alike", async () => {
+    const [electronics] = await db.select().from(categories).where(eq(categories.slug, "electronics"));
+    const [row] = await db.insert(products).values({
+      vendorId: ids.acme, categoryId: electronics.id, handle: "described-phone", title: "Nova X1", status: "published",
+      description: "A smartphone with a bright screen.", updatedAt: new Date("2026-11-06T00:00:00Z"),
+    }).returning();
+    await db.insert(productVariants).values({ productId: row.id, title: "Default", sku: "described-phone", price: "49.000", stock: 3 });
+    const phones = await catalog.listProducts({ first: 50, collectionHandle: "electronics", subcategory: "phones" });
+    expect(phones.map(product => product.handle)).toContain("described-phone");
+    const { publishedSubcategoryCounts } = await import("./inventory.js");
+    expect((await publishedSubcategoryCounts()).electronics.phones).toBe(phones.length);
+  });
 });

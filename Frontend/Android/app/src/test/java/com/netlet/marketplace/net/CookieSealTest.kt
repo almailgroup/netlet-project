@@ -1,6 +1,7 @@
 package com.netlet.marketplace.net
 
 import android.content.Context
+import android.util.Base64
 import androidx.test.core.app.ApplicationProvider
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -49,8 +50,15 @@ class CookieSealTest {
 
     @Test fun aValueTamperedWithOrUnderAnotherKeyWillNotOpen() {
         val sealed = seal.seal(session().toString())
-        val flipped = sealed.dropLast(2) + (if (sealed[sealed.length - 2] == 'A') "B" else "A") + sealed.last()
-        assertNull(seal.open(flipped))
+        // One bit of the nonce, of the words or of the tag, turned in the bytes
+        // and never in the letters: a base64 value's last letter can carry two
+        // spare bits, so an A swapped for a B there was the same bytes spelled
+        // another way, and this test failed once in sixteen runs.
+        val body = Base64.decode(sealed.removePrefix(CookieSeal.PREFIX), Base64.NO_WRAP)
+        for (place in body.indices) {
+            val turned = body.copyOf().also { it[place] = (it[place].toInt() xor 1).toByte() }
+            assertNull("byte $place", seal.open(CookieSeal.PREFIX + Base64.encodeToString(turned, Base64.NO_WRAP)))
+        }
         val other = AesCookieSeal { KeyGenerator.getInstance("AES").apply { init(256) }.generateKey() }
         assertNull(other.open(sealed))
         assertNull(seal.open("v1:not-base64-!!"))

@@ -536,12 +536,14 @@ final class AppModel {
             }
         case "browseSheet":
             // `browseSheet:all/sort`, `browseSheet:electronics/price` — a shelf with
-            // its sort, every filter ("all") or one group's sheet up.
+            // its sort, every filter ("all") or one group's sheet up — and
+            // `browseSheet:electronics/phones/all`, a subcategory's.
             let pieces = (value ?? "").split(separator: "/").map(String.init)
-            guard pieces.count == 2 else { return }
+            guard pieces.count == 2 || pieces.count == 3 else { return }
             selectedTab = .categories
-            browseSheetStart = pieces[1]
-            categoriesPath = NavigationPath([Route.department(slug: pieces[0] == "all" ? nil : pieces[0])])
+            browseSheetStart = pieces[pieces.count - 1]
+            let department: Route = .department(slug: pieces[0] == "all" ? nil : pieces[0])
+            categoriesPath = NavigationPath([pieces.count == 3 ? Route.subcategory(department: pieces[0], sub: pieces[1]) : department])
         case "refurbished":
             // `refurbished`, or `refurbished:electronics` for one department of it.
             selectedTab = .categories

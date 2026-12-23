@@ -11,7 +11,8 @@
  * image host to go down, rate-limit, or need licensing for.
  */
 import type { SizeChart } from "@shared/commerce/sizeGuide";
-import { subcategoryFor } from "@shared/commerce/subcategories";
+import { withOwnFacts } from "@shared/commerce/productFacts";
+import { openingOf, subcategoryFor } from "@shared/commerce/subcategories";
 import { DEPARTMENTS, shopDepartmentName } from "@shared/commerce/departments";
 import { DEFAULT_VARIANT_TITLE } from "@shared/commerce/fromInventory";
 import type { Product } from "@shared/commerce/types";
@@ -482,7 +483,7 @@ function toProduct(seed: Seed, index: number): Product {
     vendorBadges: [],
     tags: seed.tags,
     /* Filed by the server's own rule, from the invented title and tags. */
-    subcategory: subcategoryFor({ department: shopDepartmentName(seed.productType), titles: [seed.title], tags: seed.tags }),
+    subcategory: subcategoryFor({ department: shopDepartmentName(seed.productType), titles: [seed.title], tags: seed.tags, openings: [openingOf(seed.description)] }),
     attributes: [
       ...(seed.refurbished ? [{ namespace: "spec", key: "condition", label: "Condition", value: "refurbished" }] : []),
       {
@@ -533,7 +534,7 @@ function toProduct(seed: Seed, index: number): Product {
   };
 }
 
-export const demoCatalog: Product[] = SEEDS.map(toProduct);
+export const demoCatalog: Product[] = SEEDS.map(toProduct).map(withOwnFacts);
 
 export function demoProductByHandle(handle: string): Product | null {
   return demoCatalog.find(product => product.handle === handle) ?? null;

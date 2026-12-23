@@ -2,19 +2,19 @@
  * Derived product-detail values.
  *
  * The product page shows a few things the normalized `Product` shape does not
- * carry as fields — a saving percentage, a star rating, express eligibility,
- * a specification list. Each is derived here from data the catalog genuinely
- * supplies, rather than added to the type as something no backend populates.
- * Every helper degrades to "absent" so a sparsely configured product renders
- * without holes.
+ * carry as fields — a saving percentage, a star rating, express eligibility.
+ * Each is derived here from data the catalog genuinely supplies, rather than
+ * added to the type as something no backend populates. Every helper degrades to
+ * "absent" so a sparsely configured product renders without holes.
+ *
+ * The specification rows are `specifications.ts`: they need every
+ * subcategory's table of rows, which only the product page draws, and this
+ * file is in the first download of every page.
  */
-import { isConditionRow } from "./condition.js";
-import { DEPARTMENTS } from "./departments.js";
-import { fieldFor, shownOption } from "./attributeSchema.js";
 import type { Money, Product, ProductAttribute } from "./types.js";
 
-/** Attributes that describe the product rather than the review score. */
-const REVIEW_NAMESPACE = "reviews";
+/** The namespace a listing's own review score lives in, which is not a specification. */
+export const REVIEW_NAMESPACE = "reviews";
 
 export type ProductRating = {
   value: number;
@@ -22,20 +22,6 @@ export type ProductRating = {
   /** Null when the store publishes a score but no count. */
   count: number | null;
 };
-
-export type SpecificationRow = { label: string; value: string };
-
-/**
- * What to render under the Specifications tab.
- *
- * Both halves, not one or the other. A store can have a couple of structured
- * metafields AND a spec block written into the description; showing only the
- * metafields would silently drop the longer list, which is the half a shopper
- * actually came to read. `rows` is empty when no metafields are configured and
- * `text` is empty when the description is blank — both empty means nothing to
- * show.
- */
-export type Specifications = { rows: SpecificationRow[]; text: string };
 
 function toAmount(money: Money | null | undefined): number | null {
   if (!money) return null;
@@ -152,42 +138,6 @@ export function starFills(value: number, scaleMax = 5): StarFill[] {
  */
 export function isExpressEligible(product: Pick<Product, "tags">): boolean {
   return product.tags.some((tag) => tag.trim().toLowerCase().replace(/^netlet\s+/, "") === "express");
-}
-
-/** Specification content: structured metafields first, then the description. */
-export function specifications(
-  product: Pick<Product, "attributes" | "description"> & { productType?: string | null; specsFrom?: string | null },
-  options: { arabic?: boolean } = {},
-): Specifications {
-  /* `specsFrom` first: a grocery product names no department (the shop does
-     not show Grocery) and its rows still follow Grocery's schema. */
-  const department = product.specsFrom ?? DEPARTMENTS.find(entry => entry.name === product.productType)?.slug ?? null;
-  return {
-    rows: product.attributes
-      /* The condition is said by its own badge and note, never as a row. */
-      .filter((attribute) => attribute.namespace !== REVIEW_NAMESPACE && !isConditionRow(attribute))
-      .map((attribute) => {
-        /* A row the department's schema knows takes the schema's label in the
-           page's language and the field's own unit: "Memory: 12" was the
-           seller typing the number into a field whose unit is GB. */
-        const field = fieldFor(department, attribute.key);
-        const label = field ? (options.arabic ? field.labelAr : field.label) : attribute.label;
-        /* A chosen answer in the page's language: "Type: الهواتف". */
-        return { label, value: withUnit(shownOption(field, attribute.value, Boolean(options.arabic)), field?.unit ?? null) };
-      }),
-    text: product.description.trim(),
-  };
-}
-
-/**
- * A value with its field's unit after it, unless the seller already wrote one
- * — "12" becomes "12 GB", and "12 GB", "12GB" and "1 TB" stay as they are.
- */
-export function withUnit(value: string, unit: string | null): string {
-  const trimmed = value.trim();
-  if (!unit || !trimmed) return trimmed;
-  /* Only a bare number takes the unit; anything with a letter in it already says what it is. */
-  return /^[\d٠-٩.,\s]+$/.test(trimmed) ? `${trimmed} ${unit}` : trimmed;
 }
 
 export type DescriptionBlock =

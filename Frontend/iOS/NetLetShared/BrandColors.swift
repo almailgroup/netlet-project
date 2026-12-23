@@ -53,6 +53,9 @@ enum Brand {
     /// Quieter words: a navy-grey, and in the dark a plain grey with no blue
     /// in it (#a8aeb8, 7.5:1 on the dark card), the owner's "not blue".
     static let muted = Color(light: 0x536B8C, dark: 0xA8AEB8)
+    /// Words on something that cannot be pressed now, a filter's answer that
+    /// would leave nothing (#7a8699): fainter than `muted`, still readable.
+    static let faint = Color(light: 0x7A8699, dark: 0x838B99)
     static let accentInk = Color(light: 0xA44A2B, dark: 0xFFAA85)
     /// The pale orange an icon in the accent ink sits on (#fdf3ee).
     static let accentWash = Color(light: 0xFDF3EE, dark: 0x3A2219)

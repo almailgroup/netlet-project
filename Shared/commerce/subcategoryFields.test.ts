@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ATTRIBUTE_SCHEMA, fieldFor, fieldsFor, filterFieldsFor, freeFormRows, mergeAttributes, subOfType, type AttributeField } from "./attributeSchema.js";
+import { ATTRIBUTE_SCHEMA, fieldFor, fieldsFor, freeFormRows, mergeAttributes, subOfType, type AttributeField } from "./attributeSchema.js";
 import { DEPARTMENTS } from "./departments.js";
+import { filterFieldsFor } from "./filterFields.js";
 import { SUBCATEGORIES } from "./subcategories.js";
 import { SUBCATEGORY_FIELDS } from "./subcategoryFields.js";
 
@@ -11,6 +12,14 @@ const shape = (field: AttributeField) => ({
 });
 
 describe("each subcategory's own rows", () => {
+  it("are broad enough to compare its products by", () => {
+    /* On the owner's word: "the filters that will be shown should be professional and broad". */
+    for (const [department, subs] of Object.entries(SUBCATEGORY_FIELDS)) {
+      for (const [sub, fields] of Object.entries(subs)) expect(fields.length, `${department}/${sub}`).toBeGreaterThanOrEqual(4);
+    }
+    for (const sub of ["phones", "tablets", "computers", "wearables", "cameras"]) expect(SUBCATEGORY_FIELDS.electronics[sub].length, sub).toBeGreaterThanOrEqual(10);
+  });
+
   it("cover every subcategory of every department, and name none that is not one", () => {
     for (const department of DEPARTMENTS) {
       const subs = SUBCATEGORIES[department.slug] ?? [];
@@ -40,6 +49,9 @@ describe("each subcategory's own rows", () => {
           expect(field.key).toMatch(/^[a-z0-9]{1,40}$/);
           expect(field.labelAr.trim()).not.toBe("");
           if (field.optionsAr) expect(field.optionsAr.length).toBe(field.options?.length);
+          if (field.choicesAr) expect(field.choicesAr.length).toBe(field.choices?.length);
+          /* An answer travels in an address as one of a comma's list. */
+          for (const answer of [...(field.options ?? []), ...(field.choices ?? [])]) expect(answer, `${department}/${sub} ${field.key}`).not.toContain(",");
         }
       }
     }

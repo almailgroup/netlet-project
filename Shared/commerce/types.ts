@@ -196,6 +196,14 @@ export type Product = {
    */
   subcategory?: string | null;
   /**
+   * What the product answers each of its subcategory's filters with, by the
+   * filter's key (`productFacts.ts`): the seller's rows and options, else its
+   * name and the opening of its description. Carried by a subcategory's own
+   * shelf, where the filters are, and by nothing else. For the filters alone,
+   * and never shown as something the seller said.
+   */
+  facts?: Record<string, string[]>;
+  /**
    * The photographs, and only the photographs.
    *
    * Every card, rail, thumbnail and saved-item tile reads this, and each of

@@ -298,7 +298,7 @@ function PageResults({ term, countLine, pictures }: {
   const stores = trpc.commerce.stores.useQuery({ locale, limit: INDEX_LIMIT }, { staleTime: 5 * 60 * 1000 });
   const departments = SHOP_DEPARTMENTS.filter(entry => textsMatch([entry.name, entry.nameAr, t(entry.label)], term));
   const subcategories = SHOP_DEPARTMENTS.flatMap(department => subcategoriesOf(department.slug)
-    .filter(entry => textsMatch([entry.name, entry.nameAr, ...entry.words], term))
+    .filter(entry => textsMatch([entry.name, entry.nameAr, ...entry.words, ...(entry.general ?? [])], term))
     .map(entry => ({ department, entry })));
   /* By either of its names: an Arabic page lists "غادجت هب", and somebody types "gadget". */
   const matchingStores = (stores.data ?? []).filter(store => textsMatch([store.name, store.otherName], term));

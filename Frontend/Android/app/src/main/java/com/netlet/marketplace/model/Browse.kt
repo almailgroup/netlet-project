@@ -6,10 +6,12 @@ import java.util.Locale
 
 /**
  * Sort and filter on a shelf page — the iPhone's `BrowseFilters`, `Facets`,
- * `FilterGroups` and `SpecValues`, rule for rule, over the products the page
- * already holds: the filters are derived from those products rather than
- * declared, a group that cannot narrow anything is not drawn, and a chip
- * never vanishes from under a shopper who has just used it.
+ * `FacetCounts`, `PriceBand` and `FilterGroups`, rule for rule, over the
+ * products the page already holds: the filters are derived from those products
+ * rather than declared, a group that cannot narrow anything is not drawn, and
+ * a chip never vanishes from under a shopper who has just used it. A
+ * subcategory's own filters come from `FilterTable` and match the facts the
+ * server read off each product (`Product.facts`).
  */
 
 /** A product's live saving the shop may advertise, on the read. */
@@ -33,7 +35,7 @@ data class BrowseFilters(
     /** The seller's shipping bands ticked. */
     val speeds: Set<String> = emptySet(),
     val options: Map<String, Set<String>> = emptyMap(),
-    /** A subcategory page's own filters, by the row's key: a row's value and a variant option of the same name are one filter. */
+    /** A subcategory page's own filters, by the filter's key, each value one of `FilterTable`'s answers, matched against `Product.facts`. */
     val specs: Map<String, Set<String>> = emptyMap(),
     /** A price range in dinars, either end open. */
     val minPrice: Double? = null,
@@ -49,7 +51,7 @@ data class BrowseFilters(
             (if (minPrice == null && maxPrice == null) 0 else 1) + (if (minRating == null) 0 else 1) +
             (if (inStock) 1 else 0) + (if (onOffer) 1 else 0) + (if (express) 1 else 0)
 
-    fun admits(product: Product, fields: List<SpecField> = emptyList()): Boolean {
+    fun admits(product: Product): Boolean {
         if (brands.isNotEmpty() && product.brand !in brands) return false
         if (sellers.isNotEmpty() && product.vendor !in sellers) return false
         for ((name, wanted) in options) {
@@ -59,12 +61,11 @@ data class BrowseFilters(
         }
         for ((key, wanted) in specs) {
             if (wanted.isEmpty()) continue
-            // A key the page does not know is read as a bare row, never as everything.
-            val field = fields.firstOrNull { it.key == key } ?: SpecField(key, key, key)
-            if (SpecValues.of(product, field).none { it in wanted }) return false
+            // A key nothing answers narrows to nothing, never to everything.
+            if (product.facts[key].orEmpty().none { it in wanted }) return false
         }
         if (speeds.isNotEmpty() && product.deliverySpeed !in speeds) return false
-        val price = product.priceRange.min.fils / 1000.0
+        val price = product.lowestPrice
         if (minPrice != null && price < minPrice) return false
         if (maxPrice != null && price > maxPrice) return false
         if (minRating != null && product.stars < minRating) return false
@@ -75,86 +76,18 @@ data class BrowseFilters(
     }
 }
 
-/**
- * A product's answer for a specification row — `specValue` and
- * `specValuesOf` in `browse.ts`: digits read as digits, one of the field's own
- * answers in any case or in Arabic as that answer, a number written with the
- * field's unit as the number alone; and a variant option named for the field
- * (its label in either language, its key, or one of its other names) read as
- * the row.
- */
-object SpecValues {
-    private fun foldDigits(text: String): String = buildString {
-        for (char in text) {
-            append(
-                when (char) {
-                    in '٠'..'٩' -> '0' + (char - '٠')
-                    in '۰'..'۹' -> '0' + (char - '۰')
-                    else -> char
-                },
-            )
-        }
-    }
-
-    fun value(field: SpecField, raw: String): String? {
-        var value = foldDigits(raw).split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
-        if (value.isEmpty()) return null
-        val options = field.options.orEmpty()
-        if (options.isNotEmpty()) {
-            options.firstOrNull { it.lowercase() == value.lowercase() }?.let { return it }
-            val arabic = field.optionsAr?.indexOf(value) ?: -1
-            if (arabic in options.indices) return options[arabic]
-        }
-        val unit = field.unit?.lowercase()
-        if (unit != null && value.lowercase().endsWith(unit)) {
-            val number = value.dropLast(unit.length).trim()
-            if (number.lastOrNull()?.isDigit() == true) value = number
-        }
-        return value
-    }
-
-    fun fold(name: String): String = name.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
-
-    fun names(field: SpecField): Set<String> = (listOf(field.key, field.label, field.labelAr) + field.aliases.orEmpty()).map(::fold).toSet()
-
-    fun of(product: Product, field: SpecField): List<String> {
-        val values = mutableListOf<String>()
-        fun add(raw: String) {
-            val read = value(field, raw) ?: return
-            if (read !in values) values += read
-        }
-        for (row in product.attributes) if (row.namespace == SpecRules.SPEC && row.key == field.key) add(row.value)
-        val named = names(field)
-        for (option in product.options) if (fold(option.name) in named) option.values.forEach(::add)
-        return values
-    }
-
-    /** A field's values as a shopper reads them: its own answers' order, the numbers rising, or the most common first. */
-    fun ordered(field: SpecField, values: List<FacetValue>): List<FacetValue> {
-        val options = field.options.orEmpty()
-        val numeric = values.isNotEmpty() && values.all { value -> value.value.toDoubleOrNull() != null && value.value.all { it.isDigit() || it == '.' } }
-        return values.sortedWith { left, right ->
-            val a = options.indexOf(left.value).takeIf { it >= 0 }
-            val b = options.indexOf(right.value).takeIf { it >= 0 }
-            when {
-                a != null || b != null -> (a ?: options.size).compareTo(b ?: options.size)
-                numeric -> left.value.toDouble().compareTo(right.value.toDouble())
-                left.count != right.count -> right.count.compareTo(left.count)
-                else -> left.value.compareTo(right.value, ignoreCase = true)
-            }
-        }
-    }
-}
-
 /** One value a filter can take and how many products carry it. */
 data class FacetValue(val value: String, val count: Int)
 
+/** The price a card says, in dinars. */
+val Product.lowestPrice: Double get() = priceRange.min.fils / 1000.0
+
 /** The filters worth drawing, derived from the products on the page (`facetsFor`). */
-class Facets(products: List<Product>, fields: List<SpecField> = emptyList()) {
+class Facets(products: List<Product>, fields: List<FilterTable.Field> = emptyList()) {
     data class Option(val name: String, val values: List<FacetValue>)
 
-    /** One specification row a subcategory filters by, with what its products say. */
-    data class Spec(val field: SpecField, val values: List<FacetValue>)
+    /** One of a subcategory's own filters, with its answers and how many products have each; `narrows` when ticking something in it would change the page. */
+    data class Spec(val field: FilterTable.Field, val values: List<FacetValue>, val narrows: Boolean)
 
     val total: Int = products.size
     val brands: List<FacetValue> = tally(products.mapNotNull { it.brand })
@@ -165,11 +98,19 @@ class Facets(products: List<Product>, fields: List<SpecField> = emptyList()) {
 
     val options: List<Option>
 
-    /** A subcategory's own filters, every one in its order whether or not anything on the page says it yet. */
-    val specs: List<Spec> = fields.map { field -> Spec(field, SpecValues.ordered(field, tally(products.flatMap { SpecValues.of(it, field) }))) }
+    /**
+     * A subcategory's own filters, every one whether or not anything on the
+     * page says it yet, the ones that can narrow it first and the table's own
+     * order otherwise. Empty outside a subcategory.
+     */
+    val specs: List<Spec> = fields.map { field ->
+        val found = tally(products.flatMap { it.facts[field.key].orEmpty() })
+        Spec(field, answers(field, found), narrows(found))
+    }.let { read -> read.filter { it.narrows } + read.filterNot { it.narrows } }
 
     /** The page's cheapest and dearest, whole dinars, for the price range's hint. */
     val priceBounds: Pair<Int, Int>?
+    val priceBands: List<PriceBand> = PriceBand.of(products)
 
     val ratings: List<FacetValue>
     val inStock: Int = products.count { it.isAvailable }
@@ -177,15 +118,19 @@ class Facets(products: List<Product>, fields: List<SpecField> = emptyList()) {
     val express: Int = products.count { it.isExpress }
 
     init {
-        val prices = products.map { it.priceRange.min.fils / 1000.0 }
+        val prices = products.map { it.lowestPrice }
         priceBounds = if (prices.isEmpty()) null else Math.floor(prices.min()).toInt() to Math.ceil(prices.max()).toInt()
         // An option one of the page's fields reads is that field's filter, not a second chip.
-        val fieldNames = fields.flatMap { SpecValues.names(it) }.toSet()
+        val fieldNames = fields.flatMap { it.names }.toSet()
         val names = mutableListOf<String>()
         for (product in products) {
-            for (option in product.options) if (option.name !in names && SpecValues.fold(option.name) !in fieldNames) names += option.name
+            for (option in product.options) {
+                if (option.name.isNotEmpty() && option.name !in names && FilterTable.fold(option.name) !in fieldNames) names += option.name
+            }
         }
-        options = names.map { name -> Option(name, tally(products.flatMap { product -> product.options.firstOrNull { it.name == name }?.values.orEmpty().toSet() })) }
+        options = names.map { name -> Option(name, tally(products.flatMap { FacetCounts.values(it, FilterGroupKey.Option(name)) })) }
+            .filter { it.values.size > 1 }
+            .sortedWith { a, b -> collator.compare(a.name, b.name) }
         ratings = listOf(4, 3, 2, 1)
             .map { threshold -> FacetValue(threshold.toString(), products.count { it.stars >= threshold }) }
             .filter { it.count in 1 until total }
@@ -203,9 +148,100 @@ class Facets(products: List<Product>, fields: List<SpecField> = emptyList()) {
 
         private val collator: Collator = Collator.getInstance(Locale.ROOT)
 
+        /** How many products have each value, the most common first. */
         private fun tally(values: List<String>): List<FacetValue> =
             values.groupingBy { it }.eachCount().map { (value, count) -> FacetValue(value, count) }
                 .sortedWith(compareByDescending<FacetValue> { it.count }.thenComparator { a, b -> collator.compare(a.value, b.value) })
+
+        private val number = Regex("[0-9]+(\\.[0-9]+)?")
+
+        /**
+         * A filter's answers as its page lists them — `specAnswers`: the ones it
+         * always offers first, in their own order and with nothing where no
+         * product has them, so "512 GB" is there to look for on a day nobody
+         * sells one; then whatever else sellers wrote, numbers rising and words
+         * by how common they are.
+         */
+        fun answers(field: FilterTable.Field, found: List<FacetValue>): List<FacetValue> {
+            val standard = field.answers.map { answer -> FacetValue(answer.value, found.firstOrNull { it.value == answer.value }?.count ?: 0) }
+            val known = field.answers.map { it.value }.toSet()
+            val own = found.filter { it.value !in known }
+            if (own.isEmpty() || !own.all { number.matches(it.value) }) return standard + own
+            return standard + own.sortedBy { it.value.toDouble() }
+        }
+    }
+}
+
+/** A stretch of prices, both ends in it; null for an open end. */
+data class PriceBand(val min: Double?, val max: Double?) {
+    /** How a count is asked for it (`priceBandValue`). */
+    val id: String get() = "${min?.let(SpecRules::rangeText).orEmpty()}-${max?.let(SpecRules::rangeText).orEmpty()}"
+
+    fun holds(price: Double): Boolean = (min == null || price >= min) && (max == null || price <= max)
+
+    companion object {
+        private val LADDER = listOf(1, 2, 3, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000).map { it.toDouble() }
+
+        /** Fewer products than this are a list, not something to cut into bands. */
+        private const val FLOOR = 5
+
+        /**
+         * The price bands a page offers, from its own prices — `priceBandsOf`:
+         * round numbers near a fifth, two, three and four fifths of the way up
+         * the shelf, so each band holds something and none holds nearly
+         * everything. None for a handful of products or a shelf at one price.
+         */
+        fun of(products: List<Product>): List<PriceBand> {
+            val prices = products.map { it.lowestPrice }.sorted()
+            if (prices.size < FLOOR) return emptyList()
+            val cuts = mutableListOf<Double>()
+            for (share in listOf(0.2, 0.4, 0.6, 0.8)) {
+                val price = prices[minOf(prices.size - 1, (share * prices.size).toInt())]
+                // The first of two equally near, as the web's reduce keeps it.
+                val nearest = LADDER.minBy { kotlin.math.abs(it - price) }
+                if (nearest > prices.first() && nearest < prices.last() && nearest !in cuts) cuts += nearest
+            }
+            if (cuts.isEmpty()) return emptyList()
+            val bands = listOf(PriceBand(null, cuts.first())) + cuts.zipWithNext { low, high -> PriceBand(low, high) } + PriceBand(cuts.last(), null)
+            return bands.filter { band -> prices.any(band::holds) }
+        }
+    }
+}
+
+/**
+ * How many products an answer would leave, given everything ticked in the
+ * *other* groups — `facetCounts`, rule for rule: with Samsung ticked, "256 GB
+ * (4)" is four Samsungs, and the brands' own counts are still every brand's.
+ * The offers are asked together, "On offer" with "In stock" ticked being what
+ * is both. `products` is what `Facets` was given.
+ */
+class FacetCounts(private val products: List<Product>, private val filters: BrowseFilters) {
+    /**
+     * One group's counts, by its answers' values — asked once for a group that
+     * is drawn. The offers are `stock`, `offer` and `express`, and a price band
+     * is its `id`.
+     */
+    fun of(key: FilterGroupKey, bands: List<PriceBand> = emptyList()): Map<String, Int> {
+        if (key == FilterGroupKey.Offers) {
+            fun left(asked: BrowseFilters) = products.count(asked::admits)
+            return mapOf("stock" to left(filters.copy(inStock = true)), "offer" to left(filters.copy(onOffer = true)), "express" to left(filters.copy(express = true)))
+        }
+        val shelf = products.filter(FilterGroups.clear(key, filters)::admits)
+        if (key == FilterGroupKey.Price) return bands.associate { band -> band.id to shelf.count { band.holds(it.lowestPrice) } }
+        return shelf.flatMap { values(it, key) }.groupingBy { it }.eachCount()
+    }
+
+    companion object {
+        /** What a product answers for one group. */
+        fun values(product: Product, key: FilterGroupKey): List<String> = when (key) {
+            FilterGroupKey.Brand -> listOfNotNull(product.brand)
+            FilterGroupKey.Seller -> listOfNotNull(product.vendor)
+            FilterGroupKey.Speed -> listOfNotNull(product.deliverySpeed)
+            FilterGroupKey.Rating -> listOf(1, 2, 3, 4).filter { product.stars >= it }.map { it.toString() }
+            FilterGroupKey.Offers, FilterGroupKey.Price -> emptyList()
+            is FilterGroupKey.Spec -> product.facts[key.key].orEmpty()
+            is FilterGroupKey.Option -> product.options.firstOrNull { it.name == key.name }?.values.orEmpty().distinct()
+        }
     }
 }
 
@@ -258,14 +294,33 @@ object FilterGroups {
         if (filters.minRating != null || facets.ratings.isNotEmpty()) groups += Group(FilterGroupKey.Rating, if (filters.minRating == null) 0 else 1)
         if (filters.sellers.isNotEmpty() || facets.narrows(facets.sellers)) groups += Group(FilterGroupKey.Seller, filters.sellers.size)
         if (filters.speeds.isNotEmpty() || facets.narrows(facets.speeds)) groups += Group(FilterGroupKey.Speed, filters.speeds.size)
-        // A subcategory's own filters, every one, so its page shows them all.
-        val keys = facets.specs.map { it.field.key }.toMutableList()
+        // A subcategory's own filters, every one, so its page shows them all;
+        // the ones that can narrow it, and any already ticked, first.
+        val (first, later) = facets.specs.partition { it.narrows || !filters.specs[it.field.key].isNullOrEmpty() }
+        val keys = (first + later).map { it.field.key }.toMutableList()
         for ((key, values) in filters.specs.toSortedMap()) if (values.isNotEmpty() && key !in keys) keys += key
         for (key in keys) groups += Group(FilterGroupKey.Spec(key), filters.specs[key]?.size ?: 0)
-        val names = facets.options.filter { facets.narrows(it.values) || !filters.options[it.name].isNullOrEmpty() }.map { it.name }.toMutableList()
+        val names = facets.options.map { it.name }.toMutableList()
         for ((name, values) in filters.options.toSortedMap()) if (values.isNotEmpty() && name !in names) names += name
         for (name in names) groups += Group(FilterGroupKey.Option(name), filters.options[name]?.size ?: 0)
         return groups
+    }
+
+    /**
+     * Every group in the order the Filter sheet lists them — `panelGroups`: the
+     * brand and the price most narrowing starts with, the subcategory's own
+     * filters that can change this page, then the store, the offers, the stars,
+     * the delivery and the sellers' own options, and last the filters nothing
+     * here answers yet, which are there to be found and not to be scrolled past.
+     */
+    fun panel(groups: List<Group>, facets: Facets): List<Group> {
+        val silent = facets.specs.filterNot { it.narrows }.map { it.field.key }.toSet()
+        fun isQuiet(group: Group) = group.active == 0 && (group.key as? FilterGroupKey.Spec)?.key in silent
+        fun named(key: FilterGroupKey) = groups.filter { it.key == key }
+        return named(FilterGroupKey.Brand) + named(FilterGroupKey.Price) +
+            groups.filter { it.key is FilterGroupKey.Spec && !isQuiet(it) } +
+            named(FilterGroupKey.Seller) + named(FilterGroupKey.Offers) + named(FilterGroupKey.Rating) + named(FilterGroupKey.Speed) +
+            groups.filter { it.key is FilterGroupKey.Option } + groups.filter(::isQuiet)
     }
 
     /** One group's values taken off — its sheet's Clear. */
@@ -307,26 +362,6 @@ object FilterGroups {
             Page.SUBCATEGORY -> rest.filter { it.key is FilterGroupKey.Spec || it.key is FilterGroupKey.Option } to main
             Page.OTHER -> rest to main
         }
-    }
-
-    /** A subcategory's own filters (`filterFields`): its rows, each the department's own field where one has its key. */
-    fun pageFields(rules: EditorRules, department: String?, sub: String?): List<SpecField> {
-        if (department == null || sub == null) return emptyList()
-        val rows = rules.subcategorySchema[department]?.get(sub) ?: return emptyList()
-        return rows.map { row -> fieldFor(rules, department, row.key) ?: row }
-    }
-
-    /**
-     * A department's field by its key — `fieldFor`: its own row, taking a
-     * subcategory's other names (a phone's "Capacity" for its storage) where
-     * it has none, so a filter finds the option however a seller named it.
-     */
-    fun fieldFor(rules: EditorRules, department: String, key: String): SpecField? {
-        val own = rules.attributeSchema[department]?.firstOrNull { it.key == key }
-        val subs = rules.subcategorySchema[department].orEmpty()
-        val sub = subs.keys.sorted().firstNotNullOfOrNull { slug -> subs[slug]?.firstOrNull { it.key == key } }
-        if (own != null && own.aliases == null && sub?.aliases != null) return own.copy(aliases = sub.aliases)
-        return own ?: sub
     }
 
     /** A price box's words read as dinars, Arabic digits and the Arabic decimal mark included; nothing else is a price. */

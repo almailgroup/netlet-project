@@ -198,6 +198,8 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
         val input = request.url.substringAfter("input=", "")
         val body = when {
             input.contains("condition%22%3A%22refurbished") -> read("demo.$procedure.refurbished.json")
+            // The phones' own shelf, ten of them with their facts, so a subcategory's filters have something to narrow.
+            input.contains("subcategory%22%3A%22phones%22") && read("demo.$procedure.phones.json") != null -> read("demo.$procedure.phones.json")
             // The review queue asks the products list for what waits on NetLet.
             input.contains("status%22%3A%22pending_review") && read("demo.$procedure.review.json") != null -> read("demo.$procedure.review.json")
             // A department's paid strip is its own recording (`demo.ads.sponsored.paid-department.json`),

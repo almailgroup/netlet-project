@@ -31,6 +31,8 @@ protocol CatalogServicing: Sendable {
     /// Today's answers to the same calls, kept on the phone (`ShelfMemory`):
     /// drawn at once while the calls are asked again. Nil when there is none.
     func rememberedProducts(first: Int, department: String?, language: Language) -> [Product]?
+    /// A subcategory's own shelf as it was last read, its filters' answers with it.
+    func rememberedSubcategory(first: Int, department: String, sub: String, language: Language) -> [Product]?
     func rememberedBestsellers(language: Language) -> [Product]?
     func rememberedTrending(language: Language) -> [Product]?
     func rememberedDepartmentCounts() -> [String: Int]?
@@ -54,6 +56,7 @@ extension CatalogServicing {
     func storesSelling(department: String, sub: String?, language: Language) async throws -> [StoreCard] { [] }
     func rememberedLiveOccasions(language: Language) -> LiveOccasions? { nil }
     func rememberedProducts(first: Int, department: String?, language: Language) -> [Product]? { nil }
+    func rememberedSubcategory(first: Int, department: String, sub: String, language: Language) -> [Product]? { nil }
     func rememberedBestsellers(language: Language) -> [Product]? { nil }
     func rememberedTrending(language: Language) -> [Product]? { nil }
     func rememberedDepartmentCounts() -> [String: Int]? { nil }
@@ -138,6 +141,10 @@ struct CatalogService: CatalogServicing {
 
     func rememberedProducts(first: Int, department: String?, language: Language) -> [Product]? {
         client.remembered(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue))
+    }
+
+    func rememberedSubcategory(first: Int, department: String, sub: String, language: Language) -> [Product]? {
+        client.remembered(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue, subcategory: sub))
     }
 
     func rememberedBestsellers(language: Language) -> [Product]? {

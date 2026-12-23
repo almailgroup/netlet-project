@@ -58,6 +58,8 @@ object Brand {
     val nearBlack: Color get() = pair(0xFF16181D, 0xFFEDEFF3)
     val body: Color get() = pair(0xFF404553, 0xFFC4CBD7)
     val muted: Color get() = pair(0xFF536B8C, 0xFFA8AEB8)
+    /** An answer that would leave nothing: there to be read, not to be pressed (the iPhone's `faint`). */
+    val faint: Color get() = pair(0xFF7A8699, 0xFF838B99)
     val accentInk: Color get() = pair(0xFFA44A2B, 0xFFFFAA85)
     val success: Color get() = pair(0xFF2F5D33, 0xFF7CCB86)
     val danger: Color get() = pair(0xFF8C2F22, 0xFFFF8E7E)

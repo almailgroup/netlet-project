@@ -39,8 +39,8 @@ import {
   productStars,
   savingsPercent,
   merchantWarranty,
-  specifications,
 } from "@shared/commerce/productDetail";
+import { specifications } from "@shared/commerce/specifications";
 import { useReturnWindow } from "@/hooks/useReturnWindow";
 import { relatedProducts } from "@shared/commerce/related";
 import { descriptionBlocks } from "@shared/commerce/productDetail";

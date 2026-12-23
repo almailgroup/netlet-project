@@ -55,6 +55,22 @@ export type AttributeField = {
    * (`specValuesOf`). The label in either language and the key count already.
    */
   aliases?: string[];
+  /**
+   * The answers its filter always offers, for a row the seller types: a
+   * phone's 128, 256 and 512 GB. The editor still takes anything, and an
+   * answer of the seller's own is offered beside these.
+   */
+  choices?: string[];
+  /** The same in Arabic, in the same order. */
+  choicesAr?: string[];
+  /** Where its filter cuts a number into bands: `[6, 6.5]` is under 6, 6 to 6.4, and 6.5 and over. */
+  ranges?: number[];
+  /** The smallest step between two of its numbers, which is where a band's last number stops. One unless said. */
+  step?: number;
+  /** Its filter offers the shop's colour families, as swatches (`colours.ts`). */
+  colours?: boolean;
+  /** A product has one answer: the first of these its title names, when the seller recorded none. */
+  single?: boolean;
 };
 
 /**
@@ -100,13 +116,13 @@ export const ATTRIBUTE_SCHEMA: Record<string, AttributeField[]> = {
     typeField("style"),
     { key: "brand", label: "Brand", labelAr: "العلامة التجارية" },
     { key: "material", label: "Material", labelAr: "الخامة" },
-    { key: "fit", label: "Fit", labelAr: "القَصّة", options: ["Regular", "Slim", "Relaxed", "Oversized"] },
+    { key: "fit", label: "Fit", labelAr: "القَصّة", options: ["Regular", "Slim", "Relaxed", "Oversized"], optionsAr: ["عادية", "ضيقة", "مريحة", "واسعة"] },
   ],
   grocery: [
     typeField("grocery"),
     { key: "brand", label: "Brand", labelAr: "العلامة التجارية" },
     { key: "origin", label: "Country of origin", labelAr: "بلد المنشأ" },
-    { key: "storage", label: "Storage", labelAr: "طريقة الحفظ", options: ["Ambient", "Chilled", "Frozen"] },
+    { key: "storage", label: "Storage", labelAr: "طريقة الحفظ", options: ["Ambient", "Chilled", "Frozen"], optionsAr: ["في درجة حرارة الغرفة", "مبرّد", "مجمّد"] },
   ],
   "health-and-wellness": [
     typeField("health-and-wellness"),
@@ -196,15 +212,6 @@ export function subOfType(departmentSlug: string | null | undefined, type: strin
   const wanted = type?.trim().toLowerCase();
   if (!wanted) return null;
   return subcategoriesOf(departmentSlug).find(entry => entry.name.toLowerCase() === wanted || entry.nameAr === type?.trim())?.slug ?? null;
-}
-
-/**
- * The filters a subcategory's page offers, in its order: its own rows, each
- * as the department defines it where the department asks it too, so a
- * department's row and a subcategory's are one filter.
- */
-export function filterFieldsFor(departmentSlug: string | null | undefined, subSlug: string | null | undefined): AttributeField[] {
-  return subcategoryFields(departmentSlug, subSlug).map(field => fieldFor(departmentSlug, field.key) ?? field);
 }
 
 /** What the seller recorded for one schema field, or "". */

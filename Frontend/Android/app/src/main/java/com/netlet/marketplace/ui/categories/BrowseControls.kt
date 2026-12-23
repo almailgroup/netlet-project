@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,25 +23,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,25 +51,20 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LocalApp
-import com.netlet.marketplace.core.Money
 import com.netlet.marketplace.model.BrowseFilters
-import com.netlet.marketplace.model.FacetValue
 import com.netlet.marketplace.model.Facets
 import com.netlet.marketplace.model.FilterGroupKey
 import com.netlet.marketplace.model.FilterGroups
+import com.netlet.marketplace.model.FilterTable
 import com.netlet.marketplace.model.ProductSort
-import com.netlet.marketplace.model.SpecField
-import com.netlet.marketplace.model.SpecRules
-import com.netlet.marketplace.ui.components.LabeledField
-import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 
@@ -89,8 +74,8 @@ import com.netlet.marketplace.ui.theme.inter
  * owner's word ("move the sort and filter option to the top, not here at the
  * bottom … across all the pages"); a row of the other filters and Store,
  * Brand and Price under the title, each chip opening its own group; the
- * filters ticked as chips with a cross; and a sheet for the sort and one for
- * the filters.
+ * filters ticked as chips with a cross; and a sheet for the sort. The filters'
+ * own sheet is `FilterSheets`.
  */
 
 /** The browse controls' small pictures, lucide's (the website's icon set) on its 24 grid. */
@@ -184,17 +169,6 @@ fun CountAndSortFilter(count: String, sort: ProductSort, ticked: Int, onSort: ()
     }
 }
 
-/** What a chip says: short where the group's own name is long; a subcategory's own row by its name in the page's language. */
-internal fun chipLabel(app: AppModel, key: FilterGroupKey, fields: List<SpecField>): String = when (key) {
-    is FilterGroupKey.Spec -> fields.firstOrNull { it.key == key.key }?.shown(app.language) ?: key.key
-    is FilterGroupKey.Option -> key.name
-    else -> app.t(key.chipLabelKey()!!)
-}
-
-/** Its full name, over its sheet and its part of every filter's sheet. */
-internal fun groupTitle(app: AppModel, key: FilterGroupKey, fields: List<SpecField>): String =
-    key.titleKey()?.let { app.t(it) } ?: chipLabel(app, key, fields)
-
 private fun glyphOf(key: FilterGroupKey): BrowseGlyph? = when (key) {
     FilterGroupKey.Seller -> BrowseGlyph.Store
     FilterGroupKey.Brand -> BrowseGlyph.Tag
@@ -204,7 +178,7 @@ private fun glyphOf(key: FilterGroupKey): BrowseGlyph? = when (key) {
 
 /** How many are ticked, in a navy disc. */
 @Composable
-private fun TickedCount(count: Int) {
+internal fun TickedCount(count: Int) {
     Box(Modifier.heightIn(min = 20.dp).widthIn(min = 20.dp).clip(RoundedCornerShape(50)).background(Brand.navyFill).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         Text("$count", style = inter(11.sp, 700, Color.White))
     }
@@ -217,8 +191,16 @@ private fun TickedCount(count: Int) {
  * `FilterGroups.rows`.
  */
 @Composable
-fun FilterChipRows(top: List<FilterGroups.Group>, main: List<FilterGroups.Group>, fields: List<SpecField>, topLabel: String, onOpen: (FilterGroupKey) -> Unit) {
+fun FilterChipRows(
+    top: List<FilterGroups.Group>,
+    main: List<FilterGroups.Group>,
+    filters: BrowseFilters,
+    fields: List<FilterTable.Field>,
+    topLabel: String,
+    onOpen: (FilterGroupKey) -> Unit,
+) {
     val app = LocalApp.current
+    val words = FilterWords(app, fields)
     Column(Modifier.padding(bottom = 4.dp)) {
         if (top.isNotEmpty()) {
             LazyRow(
@@ -228,18 +210,22 @@ fun FilterChipRows(top: List<FilterGroups.Group>, main: List<FilterGroups.Group>
             ) {
                 items(top, key = { it.key.id }) { group ->
                     val on = group.active > 0
-                    val name = chipLabel(app, group.key, fields)
+                    // What it is narrowed to: "Storage: 256 GB" for one answer, how many
+                    // for several, its own name alone for a filter that is one tick.
+                    val name = words.chip(group.key)
+                    val ticked = words.oneAnswer(group, filters)
+                    val told = if (ticked.isNullOrEmpty()) name else "$name: $ticked"
                     Row(
                         Modifier.height(34.dp).clip(RoundedCornerShape(50)).background(if (on) Brand.tint else Brand.surface)
                             .border(if (on) 1.5.dp else 1.dp, if (on) Brand.navy else Brand.line, RoundedCornerShape(50))
                             .clickable { onOpen(group.key) }.padding(start = 12.dp, end = 10.dp)
                             .testTag("filter-chip-${group.key.id}")
-                            .clearAndSetSemantics { role = Role.Button; contentDescription = if (on) "$name, ${group.active}" else name },
+                            .clearAndSetSemantics { role = Role.Button; selected = on; contentDescription = if (on && ticked == null) "$name, ${group.active}" else told },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(name, style = inter(13.sp, if (on) 700 else 600, Brand.navy), maxLines = 1)
-                        if (on) TickedCount(group.active)
+                        Text(FilterWords.short(told), style = inter(13.sp, if (on) 700 else 600, Brand.navy), maxLines = 1)
+                        if (on && ticked == null) TickedCount(group.active)
                         BrowseGlyphMark(BrowseGlyph.Chevron, 14.dp, Brand.muted)
                     }
                 }
@@ -252,7 +238,7 @@ fun FilterChipRows(top: List<FilterGroups.Group>, main: List<FilterGroups.Group>
         ) {
             for (group in main) {
                 val on = group.active > 0
-                val name = chipLabel(app, group.key, fields)
+                val name = words.chip(group.key)
                 Row(
                     Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(50)).background(if (on) Brand.tint else Brand.surface)
                         .border(if (on) 1.5.dp else 1.dp, if (on) Brand.navy else Brand.line, RoundedCornerShape(50))
@@ -275,7 +261,8 @@ fun FilterChipRows(top: List<FilterGroups.Group>, main: List<FilterGroups.Group>
 data class TickedChip(val id: String, val label: String, val remove: (BrowseFilters) -> BrowseFilters)
 
 /** What is ticked, each a chip with a cross, and Clear all after them. */
-fun tickedChips(app: AppModel, filters: BrowseFilters, fields: List<SpecField>, dealsPage: Boolean): List<TickedChip> {
+fun tickedChips(app: AppModel, filters: BrowseFilters, fields: List<FilterTable.Field>, dealsPage: Boolean): List<TickedChip> {
+    val words = FilterWords(app, fields)
     val chips = mutableListOf<TickedChip>()
     if (filters.inStock) chips += TickedChip("stock", app.t("browse.inStock")) { it.copy(inStock = false) }
     if (filters.onOffer && !dealsPage) chips += TickedChip("offer", app.t("browse.onOffer")) { it.copy(onOffer = false) }
@@ -283,30 +270,20 @@ fun tickedChips(app: AppModel, filters: BrowseFilters, fields: List<SpecField>, 
     for (brand in filters.brands.sorted()) chips += TickedChip("brand:$brand", brand) { it.copy(brands = it.brands - brand) }
     for (seller in filters.sellers.sorted()) chips += TickedChip("seller:$seller", seller) { it.copy(sellers = it.sellers - seller) }
     for (speed in Facets.SPEED_ORDER) if (speed in filters.speeds) chips += TickedChip("speed:$speed", app.t("speed.$speed")) { it.copy(speeds = it.speeds - speed) }
-    if (filters.minPrice != null || filters.maxPrice != null) chips += TickedChip("price", priceLabel(app, filters)) { it.copy(minPrice = null, maxPrice = null) }
+    if (filters.minPrice != null || filters.maxPrice != null) chips += TickedChip("price", words.band(filters.minPrice, filters.maxPrice)) { it.copy(minPrice = null, maxPrice = null) }
     for ((name, values) in filters.options.toSortedMap()) {
-        for (value in values.sorted()) chips += TickedChip("option:$name:$value", value) { it.copy(options = it.options + (name to (it.options[name].orEmpty() - value))) }
+        for (value in values.sorted()) chips += TickedChip("option:$name:$value", "$name: $value") { it.copy(options = it.options + (name to (it.options[name].orEmpty() - value))) }
     }
     for ((key, values) in filters.specs.toSortedMap()) {
-        val field = fields.firstOrNull { it.key == key }
+        val group = FilterGroupKey.Spec(key)
         for (value in values.sorted()) {
-            val label = field?.let { "${it.shown(app.language)}: ${it.shownOption(value, app.language)}" } ?: value
+            // A filter of one tick is its own name: "Noise cancelling", not "Noise cancelling: Yes".
+            val label = if (words.field(group)?.isTick == true) words.chip(group) else "${words.chip(group)}: ${words.answer(group, value)}"
             chips += TickedChip("spec:$key:$value", label) { it.copy(specs = it.specs + (key to (it.specs[key].orEmpty() - value))) }
         }
     }
     filters.minRating?.let { stars -> chips += TickedChip("rating", app.t("browse.ratingAndUp", "stars" to stars)) { it.copy(minRating = null) } }
     return chips
-}
-
-/** "5 – 20", "From 5" or "Up to 20", the web's chip. */
-private fun priceLabel(app: AppModel, filters: BrowseFilters): String {
-    val low = filters.minPrice?.let(SpecRules::rangeText)
-    val high = filters.maxPrice?.let(SpecRules::rangeText)
-    return when {
-        low != null && high != null -> "⁦$low – $high⁩"
-        low != null -> app.t("browse.priceFrom", "min" to low)
-        else -> app.t("browse.priceUpTo", "max" to (high ?: "0"))
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -322,7 +299,7 @@ fun TickedChipRow(chips: List<TickedChip>, onChange: (TickedChip) -> Unit, onCle
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(chip.label, style = inter(13.sp, 700, Brand.navy), maxLines = 1)
+                Text(chip.label, style = inter(13.sp, 700, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 BrowseGlyphMark(BrowseGlyph.Close, 12.dp, Brand.navy, weight = 2.5f)
             }
         }
@@ -337,7 +314,7 @@ fun TickedChipRow(chips: List<TickedChip>, onChange: (TickedChip) -> Unit, onCle
 
 /** A sheet's head: its name, Clear while something in it is ticked, and Close. */
 @Composable
-private fun SheetHead(title: String, closeLabel: String, clearLabel: String?, onClear: () -> Unit, onClose: () -> Unit) {
+internal fun SheetHead(title: String, closeLabel: String, clearLabel: String?, onClear: () -> Unit, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = inter(17.sp, 800, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         if (clearLabel != null) {
@@ -373,175 +350,6 @@ fun SortSheet(current: ProductSort, onChoose: (ProductSort) -> Unit, onClose: ()
                     if (chosen) BrowseGlyphMark(BrowseGlyph.Check, 18.dp, Brand.navy, weight = 2.5f)
                 }
             }
-        }
-    }
-}
-
-/**
- * Every filter, or one group alone from its chip: ticks, values with how many
- * carry each, the price range and the stars, and "Show N results". Store,
- * Brand and Price are always offered, and a subcategory's own filters always
- * drawn, so their sheets open on something to say.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun FilterSheet(
-    only: FilterGroupKey?,
-    facets: Facets,
-    filters: BrowseFilters,
-    fields: List<SpecField>,
-    dealsPage: Boolean,
-    resultCount: Int,
-    onChange: (BrowseFilters) -> Unit,
-    onClearAll: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val app = LocalApp.current
-    val groups = FilterGroups.of(facets, filters)
-    val shown = if (only == null) groups else groups.filter { it.key == only }.ifEmpty {
-        when (only) {
-            FilterGroupKey.Seller, FilterGroupKey.Brand, FilterGroupKey.Price, is FilterGroupKey.Spec -> listOf(FilterGroups.Group(only, 0))
-            else -> emptyList()
-        }
-    }
-    val ticked = shown.sumOf { it.active }
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Brand.ground) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-            SheetHead(
-                only?.let { groupTitle(app, it, fields) } ?: app.t("browse.filters"),
-                app.t("browse.closeFilters"),
-                if (ticked > 0) app.t(if (only == null) "browse.clearAll" else "browse.clearGroup") else null,
-                onClear = { if (only == null) onClearAll() else onChange(FilterGroups.clear(only, filters)) },
-                onClose = onClose,
-            )
-            HorizontalDivider(color = Brand.line)
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
-                for (group in shown) {
-                    if (only == null) {
-                        Text(groupTitle(app, group.key, fields), style = inter(15.sp, 800, Brand.navy), modifier = Modifier.padding(top = 18.dp, bottom = 4.dp).semantics { heading() })
-                    } else {
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    GroupContent(group.key, facets, filters, fields, dealsPage, onChange)
-                }
-            }
-            HorizontalDivider(color = Brand.line)
-            Box(Modifier.padding(16.dp)) {
-                NavyButton(app.t("browse.showResults", "count" to resultCount), Modifier.fillMaxWidth(), onClick = onClose)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GroupContent(key: FilterGroupKey, facets: Facets, filters: BrowseFilters, fields: List<SpecField>, dealsPage: Boolean, onChange: (BrowseFilters) -> Unit) {
-    val app = LocalApp.current
-    when (key) {
-        FilterGroupKey.Offers -> {
-            if (facets.narrows(facets.inStock) || filters.inStock) Tick(app.t("browse.inStock"), facets.inStock, filters.inStock) { onChange(filters.copy(inStock = it)) }
-            if (!dealsPage && (facets.narrows(facets.onOffer) || filters.onOffer)) Tick(app.t("browse.onOffer"), facets.onOffer, filters.onOffer) { onChange(filters.copy(onOffer = it)) }
-            if (facets.narrows(facets.express) || filters.express) Tick(app.t("browse.expressOnly"), facets.express, filters.express) { onChange(filters.copy(express = it)) }
-        }
-        FilterGroupKey.Brand -> {
-            Values(facets.brands, filters.brands, { it }) { onChange(filters.copy(brands = it)) }
-            if (facets.brands.isEmpty()) Nothing(app.t("browse.nothingToChoose"))
-        }
-        FilterGroupKey.Seller -> {
-            Values(facets.sellers, filters.sellers, { it }) { onChange(filters.copy(sellers = it)) }
-            if (facets.sellers.isEmpty()) Nothing(app.t("browse.nothingToChoose"))
-        }
-        FilterGroupKey.Speed -> Values(facets.speeds, filters.speeds, { app.t("speed.$it") }) { onChange(filters.copy(speeds = it)) }
-        is FilterGroupKey.Spec -> {
-            val spec = facets.specs.firstOrNull { it.field.key == key.key }
-            val selected = filters.specs[key.key].orEmpty()
-            val known = spec?.values.orEmpty()
-            if (known.isEmpty() && selected.isEmpty()) {
-                val name = spec?.field?.shown(app.language) ?: key.key
-                Nothing(app.t("browse.specNone", "name" to if (app.language == com.netlet.marketplace.core.Language.AR) name else name.lowercase()))
-            } else {
-                val values = known.ifEmpty { selected.sorted().map { FacetValue(it, 0) } }
-                Values(values, selected, { value -> spec?.field?.shownOption(value, app.language) ?: value }) {
-                    onChange(filters.copy(specs = if (it.isEmpty()) filters.specs - key.key else filters.specs + (key.key to it)))
-                }
-            }
-        }
-        is FilterGroupKey.Option -> {
-            val known = facets.options.firstOrNull { it.name == key.name }?.values.orEmpty()
-            val selected = filters.options[key.name].orEmpty()
-            Values(known.ifEmpty { selected.sorted().map { FacetValue(it, 0) } }, selected, { it }) {
-                onChange(filters.copy(options = if (it.isEmpty()) filters.options - key.name else filters.options + (key.name to it)))
-            }
-        }
-        FilterGroupKey.Price -> PriceRange(filters, facets.priceBounds, onChange)
-        FilterGroupKey.Rating -> {
-            for (rating in facets.ratings) {
-                val stars = rating.value.toIntOrNull() ?: 0
-                val chosen = filters.minRating == stars
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(chosen, role = Role.RadioButton) {
-                        onChange(filters.copy(minRating = if (chosen) null else stars))
-                    },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = chosen, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Brand.navy, unselectedColor = Brand.muted))
-                    Text(app.t("browse.ratingAndUp", "stars" to stars), style = inter(15.sp, 500, Brand.ink), modifier = Modifier.padding(start = 10.dp).weight(1f))
-                    Text("${rating.count}", style = inter(13.sp, 500, Brand.muted))
-                }
-            }
-        }
-    }
-}
-
-/** A tick that turns one filter on or off, with how many products carry it. */
-@Composable
-private fun Tick(label: String, count: Int, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Checkbox, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = on, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Brand.navyFill, uncheckedColor = Brand.muted, checkmarkColor = Color.White))
-        Text(label, style = inter(15.sp, 500, Brand.ink), modifier = Modifier.padding(start = 10.dp).weight(1f))
-        if (count > 0) Text("$count", style = inter(13.sp, 500, Brand.muted))
-    }
-}
-
-/** A group's values, each a tick, with how many carry it. */
-@Composable
-private fun Values(values: List<FacetValue>, selected: Set<String>, shown: (String) -> String, onChange: (Set<String>) -> Unit) {
-    for (value in values) {
-        val on = value.value in selected
-        Tick(shown(value.value), value.count, on) { onChange(if (it) selected + value.value else selected - value.value) }
-    }
-}
-
-/** A line saying a group has nothing to choose from yet. */
-@Composable
-private fun Nothing(text: String) {
-    Text(text, style = inter(14.sp, 400, Brand.muted), modifier = Modifier.padding(vertical = 10.dp))
-}
-
-/** The price range in dinars, either end open: the page's cheapest and dearest as a hint, two boxes and Apply. */
-@Composable
-private fun PriceRange(filters: BrowseFilters, bounds: Pair<Int, Int>?, onChange: (BrowseFilters) -> Unit) {
-    val app = LocalApp.current
-    var low by remember { mutableStateOf(filters.minPrice?.let(SpecRules::rangeText).orEmpty()) }
-    var high by remember { mutableStateOf(filters.maxPrice?.let(SpecRules::rangeText).orEmpty()) }
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (bounds != null) {
-            Text(
-                app.t("browse.priceRange", "min" to app.money(Money(bounds.first * 1000L)), "max" to app.money(Money(bounds.second * 1000L))),
-                style = inter(13.sp, 400, Brand.muted),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            LabeledField(app.t("browse.priceMin"), low, { low = it }, Modifier.weight(1f), keyboard = KeyboardType.Decimal, ltr = true)
-            LabeledField(app.t("browse.priceMax"), high, { high = it }, Modifier.weight(1f), keyboard = KeyboardType.Decimal, ltr = true)
-        }
-        NavyButton(app.t("browse.priceApply"), Modifier.fillMaxWidth()) {
-            var min = FilterGroups.typedPrice(low)
-            var max = FilterGroups.typedPrice(high)
-            if (min != null && max != null && min > max) { val swap = min; min = max; max = swap }
-            onChange(filters.copy(minPrice = min, maxPrice = max))
         }
     }
 }

@@ -4931,6 +4931,75 @@ class ShopScreensTest {
 
     @Test fun searchSortAndFilterAr() = sortAndFilterAtTheTop(Language.AR, "search?q=watch", "search")
 
+    /**
+     * Mobile phones, narrowed by what a phone is: its own filters in one line
+     * over Store, Brand and Price; a size nobody here sells drawn and not to be
+     * ticked; and Filter opening every group down the side with the chosen
+     * one's answers beside it, on the demo's ten phones. The chip then says
+     * what it is narrowed to. The iPhone's `BrowseChipsUITests`.
+     */
+    private fun phonesFilters(language: Language) {
+        val app = model(language)
+        fun click(matcher: androidx.compose.ui.test.SemanticsMatcher) =
+            compose.onNode(matcher).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        fun close() {
+            click(hasContentDescription(app.t("browse.closeFilters")))
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(app.t("browse.closeFilters")).fetchSemanticsNodes().isEmpty() }
+        }
+        compose.setContent { NetLetApp(app, "department/electronics?sub=phones") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("browse.shopByStore")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-chip-spec:storage"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("filter-chip-spec:ram").assertExists()
+        for (main in listOf("seller", "brand", "price")) compose.onNodeWithTag("filter-chip-$main").assertExists()
+        // Its own filters and none of its siblings: the other subcategories are the department's row.
+        compose.onNode(hasTestTag("sub-chip-tablets"), useUnmergedTree = true).assertDoesNotExist()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/270-phones-page-${language.code}.png")
+
+        // A chip opens its own group, every size there and the ones nobody here sells not to be ticked.
+        click(hasTestTag("filter-chip-spec:storage"))
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-answer-256"), timeoutMillis = 5_000)
+        compose.onNodeWithTag("filter-answer-256").assertIsEnabled()
+        compose.onNodeWithTag("filter-answer-64").assertIsNotEnabled()
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/271-phones-storage-${language.code}.png")
+        close()
+
+        click(hasContentDescription(app.t("browse.filters")))
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-side-spec:ram"), timeoutMillis = 5_000)
+        for (group in listOf("brand", "price")) compose.onNodeWithTag("filter-side-$group").assertExists()
+        click(hasTestTag("filter-side-spec:ram"))
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-answer-8"), timeoutMillis = 5_000)
+        // Down the start side: the left in English, the right in Arabic.
+        val list = compose.onNodeWithTag("filter-side-spec:ram").fetchSemanticsNode().boundsInRoot
+        val answer = compose.onNodeWithTag("filter-answer-8").fetchSemanticsNode().boundsInRoot
+        assertTrue("the list of filters is not at the page's start", if (language == Language.AR) list.left > answer.left else list.left < answer.left)
+        click(hasTestTag("filter-answer-8"))
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.isOn() and hasTestTag("filter-answer-8")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/272-phones-memory-${language.code}.png")
+        click(hasTestTag("filter-side-spec:colour"))
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-answer-Black"), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/273-phones-colour-${language.code}.png")
+        click(hasTestTag("filter-side-price"))
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-answer--75"), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/274-phones-price-${language.code}.png")
+        close()
+
+        // The chip says what it is narrowed to, rather than "1", and the page is what it said it would leave.
+        val memory = app.reference.filters.page("electronics", "phones").first { it.key == "ram" }
+        val told = "${memory.shown(language)}: ${app.reference.filters.label(memory, "8", language)}"
+        compose.waitUntilAtLeastOneExists(hasTestTag("filter-chip-spec:ram") and hasContentDescription(told), timeoutMillis = 5_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/275-phones-narrowed-${language.code}.png")
+    }
+
+    @Test fun phonesFiltersEn() = phonesFilters(Language.EN)
+
+    @Test fun phonesFiltersAr() = phonesFilters(Language.AR)
+
     @Test fun searchInADepartment() {
         val app = model(Language.EN)
         compose.setContent { NetLetApp(app, "search?q=watch&dept=electronics") }

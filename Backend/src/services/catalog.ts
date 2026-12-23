@@ -63,7 +63,8 @@ import { memberPriceFor, waiveDelivery } from "../../../Shared/commerce/membersh
 import { discountAllowed } from "../../../Shared/inventory/discountLicence.js";
 import { isDeliverySpeed, speedForLine, type DeliverySpeed } from "../../../Shared/commerce/deliverySpeed.js";
 import { recentReviewsForStore, type StoreReview } from "./reviews.js";
-import { findSubcategory, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
+import { departmentSlugOf, findSubcategory, openingOf, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
+import { factsFor } from "../../../Shared/commerce/productFacts.js";
 import { hiddenFromShop } from "../../../Shared/commerce/departments.js";
 import { valueOf } from "../../../Shared/commerce/attributeSchema.js";
 import { featureOn } from "./features.js";
@@ -492,8 +493,28 @@ function shape(
       titles: [row.title, row.titleAr],
       tags: row.tags,
       type: valueOf(row.attributes ?? [], "type"),
+      openings: [openingOf(row.description), openingOf(row.descriptionAr)],
     }),
   };
+}
+
+/**
+ * A product with what its subcategory's filters may say of it
+ * (`productFacts.ts`), for a subcategory's own shelf. Read from both
+ * languages' names and descriptions, whichever the shopper reads, so a filter
+ * finds the same products on either page.
+ */
+function withFacts(product: Product, row: CatalogRow): Product {
+  const facts = factsFor({
+    department: departmentSlugOf(product.productType),
+    subcategory: product.subcategory,
+    titles: [row.title, row.titleAr],
+    tags: row.tags,
+    openings: [openingOf(row.description), openingOf(row.descriptionAr)],
+    attributes: row.attributes ?? [],
+    options: product.options,
+  });
+  return facts ? { ...product, facts } : product;
 }
 
 /**
@@ -533,7 +554,7 @@ export async function listProducts(
     if (!ids.length) return [];
     const rows = await publishedCatalog({ ids, limit: ids.length, condition });
     const { vendorById, categoryById, scoreById } = await contextFor(db, rows);
-    return rows.map(row => shape(row, vendorById, categoryById, options.locale ?? "en", scoreById));
+    return rows.map(row => withFacts(shape(row, vendorById, categoryById, options.locale ?? "en", scoreById), row));
   }
 
   const rows = await publishedCatalog({ limit: options.first, categoryId: department?.id, condition });
@@ -570,6 +591,7 @@ export async function listGroceries(locale: LocalePick = "en"): Promise<{ produc
       titles: [row.title, row.titleAr],
       tags: row.tags,
       type: valueOf(row.attributes ?? [], "type"),
+      openings: [openingOf(row.description), openingOf(row.descriptionAr)],
     });
     if (aisle) aisles[product.id] = aisle;
     return product;

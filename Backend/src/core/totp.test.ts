@@ -67,11 +67,28 @@ describe("the key at rest", () => {
   });
 
   it("does not open when anything in it changed", () => {
-    const sealed = totp.sealSecret(totp.newSecret());
-    const [version, iv, tag, body] = sealed.split(".");
-    const flipped = body.slice(0, -2) + (body.endsWith("A") ? "B" : "A") + body.slice(-1);
-    expect(totp.openSecret([version, iv, tag, flipped].join("."))).toBeNull();
+    const [version, ...parts] = totp.sealSecret(totp.newSecret()).split(".");
+    // One bit of each byte in turn, in the bytes and never in the letters: a
+    // letter swapped for an A was sometimes an A already, and a base64 value's
+    // last letter can carry bits that are not the value's.
+    parts.forEach((part, index) => {
+      const bytes = Buffer.from(part, "base64url");
+      for (let place = 0; place < bytes.length; place += 1) {
+        const turned = Buffer.from(bytes);
+        turned[place] ^= 1;
+        const changed = parts.map((kept, at) => (at === index ? turned.toString("base64url") : kept));
+        expect(totp.openSecret([version, ...changed].join(".")), `part ${index}, byte ${place}`).toBeNull();
+      }
+    });
     expect(totp.openSecret("plain-text")).toBeNull();
+  });
+
+  it("does not open on a part of its tag", () => {
+    const [version, iv, tag, body] = totp.sealSecret(totp.newSecret()).split(".");
+    for (const length of [4, 8, 12, 15]) {
+      const short = Buffer.from(tag, "base64url").subarray(0, length).toString("base64url");
+      expect(totp.openSecret([version, iv, short, body].join(".")), `${length} bytes`).toBeNull();
+    }
   });
 });
 

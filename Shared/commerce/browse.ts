@@ -18,10 +18,8 @@ import { isOccasionProduct, occasionFromSlug } from "./occasions.js";
 import type { Product } from "./types.js";
 import { withPlacement } from "./placement.js";
 import { DELIVERY_SPEEDS, type DeliverySpeed } from "./deliverySpeed.js";
+import type { FilterField } from "./filterFields.js";
 import { brandOf, cleanSearchTerm } from "./search.js";
-import { SPEC_NAMESPACE, fieldFor, type AttributeField } from "./attributeSchema.js";
-import { departmentSlugOf } from "./subcategories.js";
-import { latinDigits } from "./typedQuantity.js";
 
 /* The search itself lives in `search.ts`; re-exported for the callers that
    have always taken it from here. */
@@ -43,10 +41,9 @@ export type BrowseFilters = {
   /** Selected values per product option, e.g. { Colour: ["Charcoal"] }. */
   options: Record<string, string[]>;
   /**
-   * Selected values per specification row a subcategory's page filters by,
-   * by the row's key — `{ storage: ["128", "256"] }` (`subcategoryFields.ts`).
-   * A row's value and a variant's option of the same name are one filter
-   * (`specValuesOf`).
+   * Selected answers per filter of a subcategory's own, by the row's key —
+   * `{ storage: ["128", "256"] }` (`subcategoryFields.ts`), each a value of
+   * `filterFields.ts`' answers and matched against `Product.facts`.
    */
   specs: Record<string, string[]>;
   minPrice: number | null;
@@ -202,88 +199,78 @@ function optionPairs(product: Product): [string, string][] {
   );
 }
 
-/* ---------------------------------------------------- specification rows --- */
+/* --------------------------------------------- a subcategory's own rows --- */
 
-/** The department whose rows a product's own follow, shown or not. */
-function departmentOfProduct(product: Product): string | null {
-  return product.specsFrom ?? departmentSlugOf(product.productType);
-}
+/*
+ * What a product says for a subcategory's filters is worked out on the server
+ * and comes with it (`Product.facts`, `productFacts.ts`): the seller's rows,
+ * the variants' options and the name, read once by one rule. This file is in
+ * the first download of every page and the rule's words are not, so nothing
+ * here reads a specification itself.
+ */
 
 /** A name compared as a seller might have spelled it: case and spaces aside. */
 function foldName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/**
- * A recorded answer as a filter groups it: spaces tidied and Arabic-Indic
- * digits read as digits; one of the field's own answers, typed in any case or
- * in Arabic, as that answer; and a number given with the field's unit written
- * after it ("128GB", "128 gb") as the number alone, which is how the editor
- * records it — so a row's "128" and a variant's "128 GB" are one value. Null
- * for nothing.
- */
-export function specValue(field: AttributeField, raw: string): string | null {
-  let value = latinDigits(raw).replace(/\s+/g, " ").trim();
-  if (!value) return null;
-  if (field.options?.length) {
-    const lower = value.toLowerCase();
-    const english = field.options.findIndex(option => option.toLowerCase() === lower);
-    if (english >= 0) return field.options[english];
-    const arabic = field.optionsAr?.findIndex(option => option === value) ?? -1;
-    if (arabic >= 0) return field.options[arabic] ?? value;
-  }
-  if (field.unit) {
-    const unit = field.unit.toLowerCase();
-    if (value.toLowerCase().endsWith(unit)) {
-      const number = value.slice(0, value.length - unit.length).trim();
-      if (/\d$/.test(number)) value = number;
-    }
-  }
-  return value;
-}
-
-/**
- * What a product says for a field: its specification row, and any variant
- * option named for the field (its label in either language, its key, or one
- * of its other names) — so a phone that keeps its storage as variants is
- * found by the Storage filter as one that keeps it as a row.
- */
-export function specValuesOf(product: Product, field: AttributeField): string[] {
-  const values = new Set<string>();
-  for (const row of product.attributes) {
-    if (row.namespace !== SPEC_NAMESPACE || row.key !== field.key) continue;
-    const value = specValue(field, row.value);
-    if (value) values.add(value);
-  }
-  const names = new Set([field.key, field.label, field.labelAr, ...(field.aliases ?? [])].map(foldName));
-  for (const option of product.options) {
-    if (!names.has(foldName(option.name))) continue;
-    for (const raw of option.values) {
-      const value = specValue(field, raw);
-      if (value) values.add(value);
-    }
-  }
-  return Array.from(values);
-}
-
 /** Whether a variant option is one of these fields, and so drawn as it. */
-function optionIsField(name: string, fields: AttributeField[]): boolean {
+function optionIsField(name: string, fields: FilterField[]): boolean {
   const folded = foldName(name);
   return fields.some(field => [field.key, field.label, field.labelAr, ...(field.aliases ?? [])].some(other => foldName(other) === folded));
 }
 
-/** A field's values in the order a shopper reads them: its own answers', or the numbers' rising, or the most common first. */
-function orderSpecValues(field: AttributeField, values: FacetValue[]): FacetValue[] {
-  const options = field.options ?? [];
-  const numeric = values.length > 0 && values.every(entry => /^\d+(\.\d+)?$/.test(entry.value));
-  return values.slice().sort((left, right) => {
-    const a = options.indexOf(left.value);
-    const b = options.indexOf(right.value);
-    if (a >= 0 || b >= 0) return (a < 0 ? options.length : a) - (b < 0 ? options.length : b);
-    if (numeric) return Number(left.value) - Number(right.value);
-    return right.count - left.count || left.value.localeCompare(right.value);
-  });
+/**
+ * A filter's answers as its page lists them: the ones it always offers first,
+ * in their own order and with nothing where no product has them, so "512 GB"
+ * is there to look for on a day nobody sells one; then whatever else sellers
+ * wrote, numbers rising and words by how common they are.
+ */
+function specAnswers(field: FilterField, found: FacetValue[]): FacetValue[] {
+  const counts = new Map(found.map(entry => [entry.value, entry.count]));
+  const standard = field.answers.map(answer => ({ value: answer.value, count: counts.get(answer.value) ?? 0 }));
+  const own = found.filter(entry => !field.answers.some(answer => answer.value === entry.value));
+  const numeric = own.length > 0 && own.every(entry => /^\d+(\.\d+)?$/.test(entry.value));
+  return [...standard, ...(numeric ? own.sort((left, right) => Number(left.value) - Number(right.value)) : own)];
 }
+
+/* ---------------------------------------------------------- price bands --- */
+
+/** A stretch of prices, both ends in it; null for an open end. */
+export type PriceBand = { min: number | null; max: number | null };
+
+const PRICE_LADDER = [1, 2, 3, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000];
+/** Fewer products than this are a list, not something to cut into bands. */
+const PRICE_BAND_FLOOR = 5;
+
+const inBand = (price: number, band: PriceBand) =>
+  (band.min === null || price >= band.min) && (band.max === null || price <= band.max);
+
+/**
+ * The price bands a page offers, from its own prices: round numbers near a
+ * fifth, two, three and four fifths of the way up the shelf, so each band
+ * holds something and none holds nearly everything. Laptops are cut at
+ * hundreds and phone cases at one and three dinars, without a table saying
+ * so. None for a handful of products or a shelf at one price.
+ */
+export function priceBandsOf(products: Product[]): PriceBand[] {
+  const prices = products.map(priceOf).filter(price => Number.isFinite(price)).sort((left, right) => left - right);
+  if (prices.length < PRICE_BAND_FLOOR) return [];
+  const cuts: number[] = [];
+  for (const share of [0.2, 0.4, 0.6, 0.8]) {
+    const price = prices[Math.min(prices.length - 1, Math.floor(share * prices.length))];
+    const nearest = PRICE_LADDER.reduce((best, step) => (Math.abs(step - price) < Math.abs(best - price) ? step : best), PRICE_LADDER[0]);
+    if (nearest > prices[0] && nearest < prices[prices.length - 1] && !cuts.includes(nearest)) cuts.push(nearest);
+  }
+  if (!cuts.length) return [];
+  const bands: PriceBand[] = [{ min: null, max: cuts[0] }];
+  for (let index = 0; index < cuts.length - 1; index += 1) bands.push({ min: cuts[index], max: cuts[index + 1] });
+  bands.push({ min: cuts[cuts.length - 1], max: null });
+  return bands.filter(band => prices.some(price => inBand(price, band)));
+}
+
+/** A band as `facetCounts` is asked about it. */
+export const priceBandValue = (band: PriceBand): string => `${band.min ?? ""}-${band.max ?? ""}`;
 
 /* --------------------------------------------------------------- facets --- */
 
@@ -297,8 +284,13 @@ export function facetNarrows(values: FacetValue[], total: number): boolean {
 
 export type FacetValue = { value: string; count: number };
 export type OptionFacet = { name: string; values: FacetValue[] };
-/** One specification row a subcategory filters by, with what its products say. */
-export type SpecFacet = { field: AttributeField; values: FacetValue[] };
+/** One filter of a subcategory's own, with its answers and how many products have each. */
+export type SpecFacet = {
+  field: FilterField;
+  values: FacetValue[];
+  /** Ticking something in it would change the page. */
+  narrows: boolean;
+};
 
 export type Facets = {
   /** How many products the facets were counted over, so a page can tell whether one value narrows anything. */
@@ -309,13 +301,15 @@ export type Facets = {
   speeds: FacetValue[];
   options: OptionFacet[];
   /**
-   * The subcategory's own filters, every one of them in its order whether or
-   * not anything on the page says it yet — on the owner's word, "it should
-   * show all the filters for mobile phones". Empty outside a subcategory.
+   * The subcategory's own filters, every one of them whether or not anything
+   * on the page says it yet — on the owner's word, "it should show all the
+   * filters for mobile phones" — the ones that can narrow this page first and
+   * the table's own order otherwise. Empty outside a subcategory.
    */
   specs: SpecFacet[];
   /** Absent when nothing is priced, so the page can hide the control. */
   priceBounds: { min: number; max: number } | null;
+  priceBands: PriceBand[];
   ratings: FacetValue[];
   inStock: number;
   onOffer: number;
@@ -330,6 +324,9 @@ function tally(values: string[]): FacetValue[] {
     .sort((left, right) => right.count - left.count || left.value.localeCompare(right.value));
 }
 
+/** The filters that can change this page before the ones nothing here answers yet; each half keeps its order. */
+const usableFirst = (specs: SpecFacet[]): SpecFacet[] => [...specs.filter(spec => spec.narrows), ...specs.filter(spec => !spec.narrows)];
+
 /**
  * What can be filtered, given these products.
  *
@@ -340,7 +337,7 @@ function tally(values: string[]): FacetValue[] {
  * A facet with only one value is dropped: offering "Brand: Sony (12)" on a page
  * where every product is a Sony is a control that cannot change anything.
  */
-export function facetsFor(products: Product[], fields: AttributeField[] = []): Facets {
+export function facetsFor(products: Product[], fields: FilterField[] = []): Facets {
   const optionValues = new Map<string, string[]>();
   for (const product of products) {
     for (const [name, value] of optionPairs(product)) {
@@ -367,11 +364,12 @@ export function facetsFor(products: Product[], fields: AttributeField[] = []): F
       .map(([name, values]) => ({ name, values: tally(values) }))
       .filter((facet) => facet.values.length > 1)
       .sort((left, right) => left.name.localeCompare(right.name)),
-    specs: fields.map((field) => ({
-      field,
-      values: orderSpecValues(field, tally(products.flatMap((product) => specValuesOf(product, field)))),
+    specs: usableFirst(fields.map((field) => {
+      const found = tally(products.flatMap((product) => product.facts?.[field.key] ?? []));
+      return { field, values: specAnswers(field, found), narrows: facetNarrows(found, products.length) };
     })),
     priceBounds: prices.length ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) } : null,
+    priceBands: priceBandsOf(products),
     // Cumulative — "4 and up" includes the fives — and dropped when the
     // threshold matches everything on the page. A row that cannot remove a
     // single product is a control that looks like it does something.
@@ -418,9 +416,8 @@ export function applyFilters(products: Product[], filters: BrowseFilters): Produ
 
     for (const [key, wanted] of Object.entries(filters.specs ?? {})) {
       if (!wanted.length) continue;
-      /* A key the product's department does not know is read as a bare row, never as everything. */
-      const field = fieldFor(departmentOfProduct(product), key) ?? { key, label: key, labelAr: key };
-      if (!specValuesOf(product, field).some((value) => wanted.includes(value))) return false;
+      /* A key nothing answers narrows to nothing, never to everything. */
+      if (!product.facts?.[key]?.some((value) => wanted.includes(value))) return false;
     }
 
     const price = priceOf(product);
@@ -496,6 +493,66 @@ export function activeFilterCount(filters: BrowseFilters): number {
   );
 }
 
+/* --------------------------------------------------------------- counts --- */
+
+/** What a product answers for one group, as the group's values. */
+function valuesIn(product: Product, key: FilterGroupKey): string[] {
+  const one = (value: string | null | undefined) => (value ? [value] : []);
+  switch (key) {
+    case "brand": return one(brandOf(product));
+    case "seller": return one(product.vendor);
+    case "speed": return one(product.deliverySpeed);
+    case "category": return one(product.productType);
+    case "rating": return [1, 2, 3, 4].filter(stars => ratingOf(product) >= stars).map(String);
+    case "offers": case "price": return [];
+    default:
+      if (key.startsWith("spec:")) return product.facts?.[key.slice("spec:".length)] ?? [];
+      return optionPairs(product).filter(([name]) => name === key.slice("option:".length)).map(([, value]) => value);
+  }
+}
+
+export type FacetCounts = (key: FilterGroupKey, value: string) => number;
+
+/**
+ * How many products an answer would leave, given everything ticked in the
+ * *other* groups — what the number beside it means to somebody reading it.
+ * With Samsung ticked, "256 GB (4)" is four Samsungs; and the brands' own
+ * counts are still every brand's, since another tick there adds to the first.
+ * Counted over the whole page it said 31 beside an answer that led to
+ * nothing. The offers are the exception, being asked together: "On offer"
+ * with "In stock" ticked is what is both.
+ *
+ * `products` is what `facetsFor` was given. Each group is worked out the first
+ * time it is asked about.
+ */
+export function facetCounts(products: Product[], filters: BrowseFilters): FacetCounts {
+  const groups = new Map<FilterGroupKey, Map<string, number>>();
+  const shelves = new Map<FilterGroupKey, Product[]>();
+  const shelf = (key: FilterGroupKey) => {
+    const known = shelves.get(key);
+    if (known) return known;
+    const left = applyFilters(products, clearFilterGroup(filters, key));
+    shelves.set(key, left);
+    return left;
+  };
+  return (key, value) => {
+    if (key === "offers") {
+      const asked = value === "stock" ? { inStock: true } : value === "offer" ? { onOffer: true } : { express: true };
+      return applyFilters(products, { ...filters, ...asked }).length;
+    }
+    if (key === "price") {
+      const [min, max] = value.split("-").map(end => (end === "" ? null : Number(end)));
+      return shelf(key).filter(product => inBand(priceOf(product), { min, max })).length;
+    }
+    let counted = groups.get(key);
+    if (!counted) {
+      counted = new Map(tally(shelf(key).flatMap(product => valuesIn(product, key))).map(entry => [entry.value, entry.count]));
+      groups.set(key, counted);
+    }
+    return counted.get(value) ?? 0;
+  };
+}
+
 /* --------------------------------------------------------------- groups --- */
 
 /** A group of filters: what one chip in the phone's row names and its sheet draws. */
@@ -536,8 +593,10 @@ export function filterGroups(facets: Facets, filters: BrowseFilters): FilterGrou
   if (filters.speeds.length || facetNarrows(facets.speeds, facets.total)) {
     groups.push({ key: "speed", active: filters.speeds.length });
   }
-  /* A subcategory's own filters, every one, so its page shows them all. */
-  const specKeys = facets.specs.map(spec => spec.field.key);
+  /* A subcategory's own filters, every one, so its page shows them all; the
+     ones that can narrow it, and any already ticked, first. */
+  const first = facets.specs.filter(spec => spec.narrows || filters.specs?.[spec.field.key]?.length);
+  const specKeys = [...first, ...facets.specs.filter(spec => !first.includes(spec))].map(spec => spec.field.key);
   for (const key of Object.keys(filters.specs ?? {})) {
     if (filters.specs[key]?.length && !specKeys.includes(key)) specKeys.push(key);
   }
@@ -552,6 +611,45 @@ export function filterGroups(facets: Facets, filters: BrowseFilters): FilterGrou
     groups.push({ key: `option:${name}`, active: filters.options[name]?.length ?? 0 });
   }
   return groups;
+}
+
+/**
+ * Every group in the order a filter panel lists them — the wide screen's rail
+ * and the phone's Filter sheet: the department on a page that spans them, the
+ * brand and the price most narrowing starts with, the subcategory's own
+ * filters that can change this page, then the store, the offers, the stars,
+ * the delivery and the sellers' own options, and last the filters nothing
+ * here answers yet, which are there to be found and not to be scrolled past.
+ */
+export function panelGroups(groups: FilterGroup[], facets: Facets): FilterGroup[] {
+  const quiet = new Set(facets.specs.filter(spec => !spec.narrows).map(spec => `spec:${spec.field.key}`));
+  const isQuiet = (group: FilterGroup) => !group.active && quiet.has(group.key);
+  const named = (key: FilterGroupKey) => groups.filter(group => group.key === key);
+  return [
+    ...named("category"), ...named("brand"), ...named("price"),
+    ...groups.filter(group => group.key.startsWith("spec:") && !isQuiet(group)),
+    ...named("seller"), ...named("offers"), ...named("rating"), ...named("speed"),
+    ...groups.filter(group => group.key.startsWith("option:")),
+    ...groups.filter(isQuiet),
+  ];
+}
+
+/** The fewest answers a list opens on. */
+const LEAST_ANSWERS = 4;
+
+/**
+ * The answers a long list opens on: the ones something here has and any
+ * already ticked, up to `limit` — in the list's own order, so "Show all" adds
+ * answers between them rather than moving any. A page with next to nothing to
+ * say for a filter still opens on a few of its answers, so the list is seen
+ * for what it is; otherwise the ones nobody here has wait behind "Show all".
+ */
+export function answersShown(values: FacetValue[], ticked: readonly string[], limit: number): FacetValue[] {
+  if (values.length <= limit) return values;
+  const shown = new Set(ticked);
+  for (const entry of values) if (entry.count > 0 && shown.size < limit) shown.add(entry.value);
+  for (const entry of values) if (shown.size < Math.min(limit, LEAST_ANSWERS)) shown.add(entry.value);
+  return values.filter(entry => shown.has(entry.value));
 }
 
 /** The filters with one group's values taken off — its sheet's Clear. */

@@ -37,6 +37,12 @@ data class Product(
     val sizeChart: SizeChart? = null,
     /** Installation, extended warranty plans and any other extra the seller prices, named in the reader's language. */
     val addons: List<ProductAddon> = emptyList(),
+    /**
+     * What this product answers for its subcategory's filters, by the filter's
+     * key, read off its rows, options and titles by the server (`factsOf`).
+     * Carried only by a subcategory's own shelf.
+     */
+    val facts: Map<String, List<String>> = emptyMap(),
 ) {
     @Serializable
     data class ReviewScore(val average: Double, val count: Int)

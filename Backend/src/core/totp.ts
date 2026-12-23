@@ -105,7 +105,8 @@ export function openSecret(sealed: string): string | null {
   const [version, iv, tag, body] = sealed.split(".");
   if (version !== "v1" || !iv || !tag || !body) return null;
   try {
-    const decipher = createDecipheriv("aes-256-gcm", keyOf(), Buffer.from(iv, "base64url"));
+    // The whole tag or nothing: left to itself Node opens on one cut to four bytes.
+    const decipher = createDecipheriv("aes-256-gcm", keyOf(), Buffer.from(iv, "base64url"), { authTagLength: 16 });
     decipher.setAuthTag(Buffer.from(tag, "base64url"));
     return Buffer.concat([decipher.update(Buffer.from(body, "base64url")), decipher.final()]).toString("utf8");
   } catch {

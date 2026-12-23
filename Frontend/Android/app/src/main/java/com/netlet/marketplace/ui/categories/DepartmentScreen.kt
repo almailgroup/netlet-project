@@ -1,7 +1,6 @@
 package com.netlet.marketplace.ui.categories
 
 import com.netlet.marketplace.ui.components.arrives
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +60,6 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.PageSearchMissed
 import com.netlet.marketplace.ui.components.PageSearchRow
-import com.netlet.marketplace.ui.components.ProductCard
 import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
@@ -113,7 +111,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
     var sort by remember(slug, sub, dealsOnly, refurbished, brand) { mutableStateOf(if (dealsOnly) ProductSort.DISCOUNT else ProductSort.RELEVANCE) }
     var sheet by remember { mutableStateOf<BrowseSheet?>(null) }
     val fields = remember(slug, sub, refurbished) {
-        if (refurbished || sub == null) emptyList() else FilterGroups.pageFields(app.reference.editor, department?.slug, sub)
+        if (refurbished || sub == null) emptyList() else app.reference.filters.page(department?.slug, sub)
     }
     val base: List<Product> = (state as? LoadState.Loaded)?.data?.let { products ->
         when {
@@ -125,7 +123,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
     }.orEmpty()
     val facets = remember(base, fields) { Facets(base, fields) }
     val shownState: LoadState<List<Product>> = (state as? LoadState.Loaded)?.let {
-        val narrowed = base.filter { filters.admits(it, fields) }
+        val narrowed = base.filter { filters.admits(it) }
         // The page's own order: the Deals page's deepest saving first, everything else newest first.
         val ordered = if (sort == ProductSort.RELEVANCE) (if (dealsOnly) narrowed else narrowed.asReversed()) else sort.apply(narrowed)
         LoadState.Loaded(if (pageWords.isEmpty()) ordered else ordered.filter { app.reference.search.score(app.reference.search.doc(it), pageWords) > 0 })
@@ -241,29 +239,28 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 }
             }
         }
-        if (!refurbished && brand == null && department != null && department.subcategories.isNotEmpty()) {
+        // A department's own page alone: a subcategory's is about that
+        // subcategory, with its own filters and none of its siblings, as on the
+        // website and the iPhone. Back returns to the department.
+        if (page == FilterGroups.Page.DEPARTMENT && department != null) {
             item(span = { GridItemSpan(2) }) {
                 // Each chip led by its picture, on the owner's word ("icons
                 // shown in the subcategories at the top"); All, the department's own.
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
-                    item {
-                        SubChip(app.t("categories.allSub"), sub == null, "all", art = app.reference.departmentArt(department.slug)) {
-                            if (sub != null) go.department(department.slug)
-                        }
-                    }
+                    item { SubChip(app.t("categories.allSub"), true, "all", art = app.reference.departmentArt(department.slug)) {} }
                     items(department.subcategories, key = { it.slug }) { item ->
                         SubChip(
-                            item.name(language), item.slug == sub, item.slug,
+                            item.name(language), false, item.slug,
                             art = app.reference.subcategoryArt(department.slug, item.slug),
                             kept = keptPictures["${department.slug}/${item.slug}"],
-                        ) { if (item.slug != sub) go.department(department.slug, item.slug) }
+                        ) { go.department(department.slug, item.slug) }
                     }
                 }
             }
         }
         item(span = { GridItemSpan(2) }, key = "filter-chips") {
             FilterChipRows(
-                topChips, mainChips, fields,
+                topChips, mainChips, filters, fields,
                 topLabel = if (page == FilterGroups.Page.SUBCATEGORY) app.t("browse.subFilters", "name" to title) else app.t("browse.moreFilters"),
             ) { sheet = BrowseSheet.Filters(it) }
         }
@@ -326,7 +323,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
     when (val open = sheet) {
         BrowseSheet.Sort -> SortSheet(sort, onChoose = { sort = it; sheet = null }, onClose = { sheet = null })
         is BrowseSheet.Filters -> FilterSheet(
-            only = open.only, facets = facets, filters = filters, fields = fields, dealsPage = dealsOnly,
+            only = open.only, facets = facets, products = base, filters = filters, fields = fields, dealsPage = dealsOnly,
             resultCount = shownState.value?.size ?: 0,
             onChange = { filters = it }, onClearAll = { filters = BrowseFilters() }, onClose = { sheet = null },
         )

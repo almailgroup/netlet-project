@@ -242,6 +242,9 @@ private struct BrowsePage: View {
         }
     }
 
+    /// What this page's filters and their answers are called.
+    private var words: FilterWords { FilterWords(l: l, fields: model.pageFields) }
+
     private var filtersLabel: String {
         let count = model.shownFilters.activeCount
         return count > 0 ? l.t("browse.filtersWithCount", ["count": "\(count)"]) : l.t("browse.filters")
@@ -263,12 +266,13 @@ private struct BrowsePage: View {
         let page: FilterGroups.Page = !model.pageFields.isEmpty ? .subcategory
             : (model.query == nil && model.filters.sub == nil && !(model.department?.subs ?? []).isEmpty && !model.isRefurbished) ? .department : .other
         let rows = FilterGroups.rows(groups, model.shownFilters, page: page)
+        let words = self.words
         VStack(alignment: .leading, spacing: 0) {
             if !rows.top.isEmpty {
                 StartingRow(first: rows.top.first?.id, ids: rows.top.map(\.id)) {
                     GlassGroup {
                         HStack(spacing: 8) {
-                            ForEach(rows.top) { group in topChip(group).id(group.id) }
+                            ForEach(rows.top) { group in topChip(group, words).id(group.id) }
                         }
                     }
                     .padding(.horizontal, 16)
@@ -281,7 +285,7 @@ private struct BrowsePage: View {
             }
             GlassGroup {
                 HStack(spacing: 8) {
-                    ForEach(rows.main) { group in mainChip(group) }
+                    ForEach(rows.main) { group in mainChip(group, words) }
                 }
             }
             .padding(.vertical, 2)
@@ -291,17 +295,22 @@ private struct BrowsePage: View {
         .padding(.top, 9)
     }
 
-    /// A chip of the row above: compact, its name, how many are ticked and a
-    /// chevron, opening its own group.
-    private func topChip(_ group: FilterGroups.Group) -> some View {
+    /// A chip of the row above: compact, what it is narrowed to — "Storage:
+    /// 256 GB" for one answer, how many for several, its own name alone for a
+    /// filter that is one tick — and a chevron, opening its own group.
+    private func topChip(_ group: FilterGroups.Group, _ words: FilterWords) -> some View {
         let on = group.active > 0
-        let name = group.key.chipLabel(l, fields: model.pageFields)
+        let name = words.chip(group.key)
+        let ticked = words.oneAnswer(group, model.shownFilters)
+        var told: String = name
+        if let ticked, !ticked.isEmpty { told = "\(name): \(ticked)" }
+        let spoken: String = on && ticked == nil ? "\(name), \(group.active)" : told
         return Button {
             sheet = .filters(group.key)
         } label: {
             HStack(spacing: 6) {
-                Text(name).lineLimit(1)
-                if on { countDot(group.active) }
+                Text(FilterWords.short(told)).lineLimit(1)
+                if on, ticked == nil { countDot(group.active) }
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Brand.muted)
@@ -319,15 +328,16 @@ private struct BrowsePage: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SpringPressStyle(cornerRadius: 17))
-        .accessibilityLabel(on ? "\(name), \(group.active)" : name)
+        .accessibilityLabel(Text(verbatim: spoken))
+        .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("filter-chip-\(group.key.id)")
     }
 
     /// Store, Brand or Price: a third of the row each, its picture where the
     /// row has room for it.
-    private func mainChip(_ group: FilterGroups.Group) -> some View {
+    private func mainChip(_ group: FilterGroups.Group, _ words: FilterWords) -> some View {
         let on = group.active > 0
-        let name = group.key.chipLabel(l, fields: model.pageFields)
+        let name = words.chip(group.key)
         return Button {
             sheet = .filters(group.key)
         } label: {
@@ -346,7 +356,7 @@ private struct BrowsePage: View {
         }
         .buttonStyle(SpringPressStyle(cornerRadius: 18))
         .frame(maxWidth: .infinity)
-        .accessibilityLabel(on ? "\(name), \(group.active)" : name)
+        .accessibilityLabel(Text(verbatim: on ? "\(name), \(group.active)" : name))
         .accessibilityIdentifier("filter-chip-\(group.key.id)")
     }
 
@@ -372,7 +382,7 @@ private struct BrowsePage: View {
     }
 
     private func countDot(_ count: Int) -> some View {
-        Text("\(count)")
+        Text(verbatim: "\(count)")
             .font(.inter(11, .bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 5)
@@ -453,6 +463,7 @@ private struct BrowsePage: View {
 
     private var activeChips: [Chip] {
         let filters = model.shownFilters
+        let words = self.words
         var chips: [Chip] = []
         if filters.inStock { chips.append(Chip(id: "stock", label: l.t("browse.inStock")) { $0.inStock = false }) }
         if filters.onOffer { chips.append(Chip(id: "offer", label: l.t("browse.onOffer")) { $0.onOffer = false }) }
@@ -467,20 +478,21 @@ private struct BrowsePage: View {
             chips.append(Chip(id: "speed:" + speed, label: l.t("speed.\(speed)")) { $0.speeds.remove(speed) })
         }
         if filters.minPrice != nil || filters.maxPrice != nil {
-            chips.append(Chip(id: "price", label: priceLabel(filters)) {
+            chips.append(Chip(id: "price", label: words.band(filters.minPrice, filters.maxPrice)) {
                 $0.minPrice = nil
                 $0.maxPrice = nil
             })
         }
         for (name, values) in filters.options.sorted(by: { $0.key < $1.key }) {
             for value in values.sorted() {
-                chips.append(Chip(id: "option:\(name):\(value)", label: value) { $0.options[name]?.remove(value) })
+                chips.append(Chip(id: "option:\(name):\(value)", label: "\(name): \(value)") { $0.options[name]?.remove(value) })
             }
         }
         for (key, values) in filters.specs.sorted(by: { $0.key < $1.key }) {
-            let field = model.pageFields.first { $0.key == key }
+            let group = FilterGroupKey.spec(key)
             for value in values.sorted() {
-                let label = field.map { "\($0.shown(l.current)): \(SpecShown.value($0, value, l.current))" } ?? value
+                // A filter of one tick is its own name: "Noise cancelling", not "Noise cancelling: Yes".
+                let label = words.field(group)?.isTick == true ? words.chip(group) : "\(words.chip(group)): \(words.answer(group, value))"
                 chips.append(Chip(id: "spec:\(key):\(value)", label: label) { $0.specs[key]?.remove(value) })
             }
         }
@@ -488,15 +500,6 @@ private struct BrowsePage: View {
             chips.append(Chip(id: "rating", label: l.t("browse.ratingAndUp", ["stars": "\(stars)"])) { $0.minRating = nil })
         }
         return chips
-    }
-
-    /// "5 – 20", "From 5" or "Up to 20", the web's chip.
-    private func priceLabel(_ filters: BrowseFilters) -> String {
-        let low = filters.minPrice.map(UnitWording.number)
-        let high = filters.maxPrice.map(UnitWording.number)
-        if let low, let high { return "\(low) – \(high)" }
-        if let low { return l.t("browse.priceFrom", ["min": low]) }
-        return l.t("browse.priceUpTo", ["max": high ?? "0"])
     }
 
     /// The refurbished section's departments, each opening that department of
@@ -744,33 +747,6 @@ private struct BrowsePage: View {
 }
 
 extension FilterGroupKey {
-    /// What its chip says — short where the group's own name is long; a
-    /// subcategory's own row by its name in the page's language.
-    @MainActor
-    func chipLabel(_ l: LanguageSettings, fields: [ListingRules.Field] = []) -> String {
-        switch self {
-        case .offers: return l.t("browse.chipOffers")
-        case .brand: return l.t("browse.chipBrand")
-        case .price: return l.t("browse.price")
-        case .rating: return l.t("browse.chipRating")
-        case .seller: return l.t("browse.seller")
-        case .speed: return l.t("browse.deliverySpeed")
-        case .spec(let key): return fields.first { $0.key == key }?.shown(l.current) ?? key
-        case .option(let name): return name
-        }
-    }
-
-    /// Its full name, over its sheet and its part of every filter's sheet.
-    @MainActor
-    func title(_ l: LanguageSettings, fields: [ListingRules.Field] = []) -> String {
-        switch self {
-        case .offers: return l.t("browse.offers")
-        case .rating: return l.t("browse.rating")
-        case .brand: return l.t("browse.brand")
-        default: return chipLabel(l, fields: fields)
-        }
-    }
-
     /// Its picture on the chip, after the owner's reference.
     var symbol: String {
         switch self {
@@ -782,38 +758,6 @@ extension FilterGroupKey {
         case .speed: return "box.truck"
         case .spec, .option: return "slider.horizontal.3"
         }
-    }
-}
-
-/// A row's value as a page prints it — one of its answers in the page's
-/// language, and its unit after a number (the web's `specShown`).
-enum SpecShown {
-    @MainActor
-    static func value(_ field: ListingRules.Field, _ value: String, _ language: Language) -> String {
-        let shown = field.shownOption(value, language)
-        guard let unit = field.unit, value.last?.isNumber == true else { return shown }
-        return "\(shown) \(unit)"
-    }
-}
-
-/// The close button a browse sheet carries at its top end.
-private struct SheetClose: View {
-    let label: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        Button {
-            dismiss()
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(Brand.navy)
-                .frame(width: 36, height: 36)
-                .liquidGlass(.frost, in: Circle())
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.tap)
-        .accessibilityLabel(label)
     }
 }
 
@@ -872,276 +816,3 @@ private struct SortSheet: View {
         .background(Brand.ground.ignoresSafeArea())
     }
 }
-
-/// The phone's filters: every group that can narrow this shelf, or — opened
-/// from a chip — that one group alone, under its own name; a Clear for what
-/// it shows, and a button saying how many results are left.
-private struct FilterSheet: View {
-    @Bindable var model: BrowseModel
-    /// One group alone, from its chip; nil for every filter.
-    var only: FilterGroupKey?
-    @Environment(\.dismiss) private var dismiss
-    @Environment(LanguageSettings.self) private var l
-
-    var body: some View {
-        let facets = model.facets
-        let groups = FilterGroups.of(facets, model.shownFilters)
-        let shown = Self.shown(groups, only: only)
-        let ticked = shown.reduce(0) { $0 + $1.active }
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Text(only?.title(l, fields: model.pageFields) ?? l.t("browse.filters"))
-                    .font(.inter(17, .heavy))
-                    .foregroundStyle(Brand.navy)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                if ticked > 0 {
-                    Button(l.t(only == nil ? "browse.clearAll" : "browse.clearGroup")) {
-                        if let only {
-                            // On the Deals page "On offer" is the page, not the group's to clear.
-                            let deals = model.isDealsPage
-                            FilterGroups.clear(only, in: &model.filters)
-                            if deals { model.filters.onOffer = true }
-                        } else {
-                            model.clearFilters()
-                        }
-                    }
-                    .font(.inter(14, .bold))
-                    .foregroundStyle(Brand.accentInk)
-                    .frame(minHeight: 44)
-                }
-                SheetClose(label: l.t("browse.closeFilters"))
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 8)
-            Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if only != nil {
-                        ForEach(shown) { group in
-                            content(group.key, facets: facets)
-                                .padding(.top, 12)
-                        }
-                    } else {
-                        ForEach(shown) { group in
-                            section(group.key.title(l, fields: model.pageFields)) { content(group.key, facets: facets) }
-                        }
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 16)
-            }
-            Divider()
-            Button(l.t("browse.showResults", ["count": "\(model.shown.count)"])) { dismiss() }
-                .buttonStyle(AccentButtonStyle())
-                .padding(16)
-        }
-        .background(Brand.ground.ignoresSafeArea())
-    }
-
-    /// One group's controls, by its key.
-    @ViewBuilder
-    private func content(_ key: FilterGroupKey, facets: Facets) -> some View {
-        switch key {
-        case .offers:
-            if facets.narrows(facets.inStock) || model.filters.inStock {
-                tick(l.t("browse.inStock"), count: facets.inStock, on: $model.filters.inStock)
-            }
-            if !model.isDealsPage, facets.narrows(facets.onOffer) || model.filters.onOffer {
-                tick(l.t("browse.onOffer"), count: facets.onOffer, on: $model.filters.onOffer)
-            }
-            if facets.narrows(facets.express) || model.filters.express {
-                tick(l.t("browse.expressOnly"), count: facets.express, on: $model.filters.express)
-            }
-        case .brand:
-            values(facets.brands, selected: $model.filters.brands)
-            if facets.brands.isEmpty { nothing(l.t("browse.nothingToChoose")) }
-        case .seller:
-            values(facets.sellers, selected: $model.filters.sellers)
-            if facets.sellers.isEmpty { nothing(l.t("browse.nothingToChoose")) }
-        case .spec(let key):
-            let spec = facets.specs.first { $0.field.key == key }
-            let selected = model.filters.specs[key] ?? []
-            let known = spec?.values ?? []
-            if known.isEmpty && selected.isEmpty {
-                let name = spec?.field.shown(l.current) ?? key
-                nothing(l.t("browse.specNone", ["name": l.current == .ar ? name : name.lowercased()]))
-            } else {
-                values(known.isEmpty ? selected.sorted().map { FacetValue(value: $0, count: 0) } : known, selected: specBinding(key)) { value in
-                    spec.map { SpecShown.value($0.field, value, l.current) } ?? value
-                }
-            }
-        case .speed:
-            values(facets.speeds, selected: $model.filters.speeds) { l.t("speed.\($0)") }
-        case .price:
-            PriceRangeFields(filters: $model.filters, bounds: facets.priceBounds)
-        case .rating:
-            ForEach(facets.ratings) { rating in
-                let stars = Int(rating.value) ?? 0
-                tick(l.t("browse.ratingAndUp", ["stars": rating.value]), count: rating.count, on: Binding(
-                    get: { model.filters.minRating == stars },
-                    set: { model.filters.minRating = $0 ? stars : nil }
-                ))
-            }
-        case .option(let name):
-            let known = facets.options.first { $0.name == name }?.values ?? []
-            let selected = model.filters.options[name] ?? []
-            values(known.isEmpty ? selected.sorted().map { FacetValue(value: $0, count: 0) } : known, selected: optionBinding(name))
-        }
-    }
-
-    /// The groups the sheet draws: every one, or the one its chip opened.
-    /// Store, Brand and Price are always offered, and a subcategory's own
-    /// filters always drawn, so their sheets open on something to say.
-    private static func shown(_ groups: [FilterGroups.Group], only: FilterGroupKey?) -> [FilterGroups.Group] {
-        guard let key = only else { return groups }
-        let found = groups.filter { $0.key == key }
-        if !found.isEmpty { return found }
-        switch key {
-        case .seller, .brand, .price, .spec: return [FilterGroups.Group(key: key, active: 0)]
-        default: return []
-        }
-    }
-
-    private func specBinding(_ key: String) -> Binding<Set<String>> {
-        Binding(
-            get: { model.filters.specs[key] ?? [] },
-            set: { model.filters.specs[key] = $0.isEmpty ? nil : $0 }
-        )
-    }
-
-    /// A line saying a group has nothing to choose from yet.
-    private func nothing(_ text: String) -> some View {
-        Text(text)
-            .font(.inter(14))
-            .foregroundStyle(Brand.muted)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 8)
-    }
-
-    private func optionBinding(_ name: String) -> Binding<Set<String>> {
-        Binding(
-            get: { model.filters.options[name] ?? [] },
-            set: { model.filters.options[name] = $0.isEmpty ? nil : $0 }
-        )
-    }
-
-    private func values(_ values: [FacetValue], selected: Binding<Set<String>>, label: @escaping (String) -> String = { $0 }) -> some View {
-        ForEach(values) { value in
-            tick(label(value.value), count: value.count, on: Binding(
-                get: { selected.wrappedValue.contains(value.value) },
-                set: { on in
-                    if on { selected.wrappedValue.insert(value.value) } else { selected.wrappedValue.remove(value.value) }
-                }
-            ))
-        }
-    }
-
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.inter(15, .heavy))
-                .foregroundStyle(Brand.navy)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.top, 20)
-                .padding(.bottom, 6)
-            content()
-        }
-        .padding(.bottom, 12)
-        .overlay(alignment: .bottom) { Rectangle().fill(Brand.cardLine).frame(height: 1) }
-    }
-
-    private func tick(_ label: String, count: Int, on: Binding<Bool>) -> some View {
-        Button {
-            on.wrappedValue.toggle()
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: on.wrappedValue ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 20))
-                    .foregroundStyle(on.wrappedValue ? Brand.navy : Brand.muted)
-                Text(label)
-                    .font(.inter(15))
-                    .foregroundStyle(Brand.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text("\(count)")
-                    .font(.inter(13))
-                    .foregroundStyle(Brand.muted)
-                    .monospacedDigit()
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.tap)
-        .accessibilityAddTraits(on.wrappedValue ? [.isSelected] : [])
-    }
-}
-
-/// The price range, the web's: the page's cheapest and dearest as a hint,
-/// a lowest and a highest typed, and Apply — a range filtered as it is typed
-/// would narrow the grid to nothing at the first digit. Ends given the wrong
-/// way round are swapped rather than refused.
-private struct PriceRangeFields: View {
-    @Binding var filters: BrowseFilters
-    /// The page's cheapest and dearest, for the hint; nil when only a range
-    /// already chosen keeps the group on screen.
-    let bounds: (min: Int, max: Int)?
-    @State private var low = ""
-    @State private var high = ""
-    @Environment(LanguageSettings.self) private var l
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let bounds {
-                Text(l.t("browse.priceRange", ["min": Money(fils: bounds.min * 1000).formatted(l.current), "max": Money(fils: bounds.max * 1000).formatted(l.current)]))
-                    .font(.inter(13))
-                    .foregroundStyle(Brand.muted)
-            }
-            HStack(spacing: 8) {
-                field(l.t("browse.priceMin"), text: $low)
-                Text("–").foregroundStyle(Brand.muted).accessibilityHidden(true)
-                field(l.t("browse.priceMax"), text: $high)
-                Button(l.t("browse.priceApply")) { apply() }
-                    .font(.inter(14, .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.navyFill))
-                    .buttonStyle(.tap)
-            }
-        }
-        .padding(.top, 4)
-        .onAppear {
-            low = filters.minPrice.map(UnitWording.number) ?? ""
-            high = filters.maxPrice.map(UnitWording.number) ?? ""
-        }
-    }
-
-    private func field(_ label: String, text: Binding<String>) -> some View {
-        TextField(label, text: text)
-            .keyboardType(.decimalPad)
-            .font(.inter(16))
-            .foregroundStyle(Brand.navy)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.surface))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
-            .accessibilityLabel(label)
-    }
-
-    private func apply() {
-        func read(_ text: String) -> Double? {
-            let value = Double(PhoneNumber.foldDigits(text).trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "٫", with: "."))
-            guard let value, value.isFinite, value >= 0 else { return nil }
-            return value
-        }
-        var min = read(low)
-        var max = read(high)
-        if let lower = min, let upper = max, lower > upper { (min, max) = (upper, lower) }
-        filters.minPrice = min
-        filters.maxPrice = max
-        Haptics.tap()
-    }
-}
-

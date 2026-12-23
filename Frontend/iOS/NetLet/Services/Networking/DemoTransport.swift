@@ -51,7 +51,11 @@ struct DemoTransport: HTTPTransport {
         if input.contains(#""condition":"refurbished""#) {
             data = bundle.resource("demo.\(procedure).refurbished", "json")
         } else {
-            let specific = variant.map { bundle.resource("demo.\(procedure).\($0)", "json") } ?? Data()
+            // Mobile phones are ten phones of their own, with what the server
+            // reads in their names, so the page's filters have something to
+            // count; every other subcategory keeps the shop's own recording.
+            let phones = input.contains(#""subcategory":"phones""#) ? bundle.resource("demo.\(procedure).phones", "json") : Data()
+            let specific = phones.isEmpty ? variant.map { bundle.resource("demo.\(procedure).\($0)", "json") } ?? Data() : phones
             data = specific.isEmpty ? bundle.resource("demo.\(procedure)", "json") : specific
         }
         let status = data.isEmpty ? 404 : 200

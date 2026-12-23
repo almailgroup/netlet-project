@@ -71,7 +71,7 @@ import { modelReviewAvailable, modelScreen } from "./productReview.js";
 import { takeHourlyAllowance } from "./rateLimit.js";
 import { MAX_LISTING_SCREENS_PER_HOUR, reviewProduct as triageListing } from "../../../Shared/inventory/productReview.js";
 import { kuwaitDay } from "../../../Shared/kuwaitDay.js";
-import { findSubcategory, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
+import { OPENING_LENGTH, findSubcategory, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
 import { hiddenFromShop } from "../../../Shared/commerce/departments.js";
 import { productAddonFields, productAddonsBefore0083, warrantyLengthsReady, withoutLength } from "./warrantyLengths.js";
 import { teamReady, teamSeatOf } from "./teamSeats.js";
@@ -487,6 +487,7 @@ export async function publishedSubcategoryCounts(): Promise<Record<string, Recor
       titleAr: products.titleAr,
       tags: products.tags,
       attributes: products.attributes,
+      ...descriptionOpenings,
     })
     .from(products)
     .innerJoin(vendors, eq(products.vendorId, vendors.id))
@@ -504,6 +505,7 @@ export async function publishedSubcategoryCounts(): Promise<Record<string, Recor
       titles: [row.title, row.titleAr],
       tags: row.tags ?? [],
       type: (row.attributes ?? []).find(attribute => attribute.namespace === "spec" && attribute.key === "type")?.value ?? null,
+      openings: [row.opening, row.openingAr],
     });
     if (!sub) continue;
     const department = (counts[row.slug] ??= {});
@@ -511,6 +513,16 @@ export async function publishedSubcategoryCounts(): Promise<Record<string, Recor
   }
   return counts;
 }
+
+/**
+ * The part of a description the filing reads (`openingOf`), cut in the
+ * database: a count over the whole shelf reads every product, and none of
+ * them needs its description whole.
+ */
+export const descriptionOpenings = {
+  opening: sql<string | null>`left(${products.description}, ${sql.raw(String(OPENING_LENGTH))})`,
+  openingAr: sql<string | null>`left(${products.descriptionAr}, ${sql.raw(String(OPENING_LENGTH))})`,
+};
 
 /** How many products the subcategory counts read at most — a ceiling on one read, far above this shop's shelf. */
 const SUBCATEGORY_COUNT_CEILING = 20_000;
@@ -537,7 +549,7 @@ export async function publishedSubcategoryIds(options: {
   const db = await getDb();
   if (!db) return [];
   const rows = await db
-    .select({ id: products.id, title: products.title, titleAr: products.titleAr, tags: products.tags, attributes: products.attributes })
+    .select({ id: products.id, title: products.title, titleAr: products.titleAr, tags: products.tags, attributes: products.attributes, ...descriptionOpenings })
     .from(products)
     .innerJoin(vendors, eq(products.vendorId, vendors.id))
     .where(and(
@@ -555,6 +567,7 @@ export async function publishedSubcategoryIds(options: {
       titles: [row.title, row.titleAr],
       tags: row.tags ?? [],
       type: (row.attributes ?? []).find(attribute => attribute.namespace === "spec" && attribute.key === "type")?.value ?? null,
+      openings: [row.opening, row.openingAr],
     });
     if (sub !== options.subcategory) continue;
     ids.push(row.id);

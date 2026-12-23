@@ -30,6 +30,11 @@ struct Product: Decodable, Identifiable, Hashable, Sendable {
     /// Which of its department's subcategories it is in, by slug — filed by
     /// the server (`subcategoryFor`); absent outside a department.
     let subcategory: String?
+    /// What it answers for its subcategory's filters, by the filter's key,
+    /// each a value of `filters.json`'s answers or the seller's own — worked
+    /// out by the server from its rows, its options and its name, and carried
+    /// only by a subcategory's own shelf (`Product.facts`).
+    var facts: [String: [String]]? = nil
     let images: [ProductImage]
     /// The photographs with any video between them; absent from an older server.
     let media: [ProductMedia]?

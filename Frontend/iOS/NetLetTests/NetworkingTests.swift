@@ -342,37 +342,37 @@ final class FixtureDecodingTests: XCTestCase {
         XCTAssertEqual(filters.activeCount, 2)
     }
 
-    /// A subcategory's own filters and the two rows of chips — `browse.ts`'s
-    /// `filterFieldsFor`, `specValue` and `chipRows`, on its cases: every row
-    /// in its order whether or not a product says it yet, one value for a row
-    /// and a variant written with its unit or in Arabic digits, and Store,
-    /// Brand and Price always under the row above.
+    /// A subcategory's own filters and the two rows of chips — `facetsFor`,
+    /// `filterGroups` and `chipRows` on the ten recorded phones, whose
+    /// answers the shared rule gives: every filter there, the ones that can
+    /// narrow the page first, and Store, Brand and Price always below.
     func testASubcategoryHasItsOwnFiltersAndTheThreeBelow() async throws {
-        let phones = ListingRules.shared.filterFields("electronics", sub: "phones")
-        XCTAssertEqual(phones.map(\.key), ["storage", "ram", "screen", "os", "network", "colour"])
-        XCTAssertTrue(phones.first?.aliases?.contains("Capacity") == true, "the department's storage takes the subcategory's other names")
+        let fields = FilterTable.shared.page("electronics", "phones")
+        let keys = fields.map(\.key)
+        XCTAssertEqual(Array(keys.prefix(5)), ["storage", "ram", "screen", "network", "colour"])
+        XCTAssertGreaterThanOrEqual(keys.count, 12, "a phone is chosen by more than its storage")
+        XCTAssertTrue(FilterTable.shared.page(nil, "phones").isEmpty, "outside a subcategory there are none")
+        // The editor's rows are the same table's, by its own reader.
         XCTAssertEqual(ListingRules.shared.subOfType("electronics", "Mobile phones"), "phones")
         XCTAssertEqual(ListingRules.shared.subOfType("electronics", "الهواتف"), "phones")
         XCTAssertTrue(ListingRules.shared.fields("electronics", sub: "phones").contains { $0.key == "screen" })
         XCTAssertFalse(ListingRules.shared.fields("electronics").contains { $0.key == "screen" })
 
-        let storage = try XCTUnwrap(phones.first { $0.key == "storage" })
-        let network = try XCTUnwrap(phones.first { $0.key == "network" })
-        XCTAssertEqual(SpecValues.value(storage, "128GB"), "128")
-        XCTAssertEqual(SpecValues.value(storage, "256 gb"), "256")
-        XCTAssertEqual(SpecValues.value(storage, "٢٥٦"), "256")
-        XCTAssertEqual(SpecValues.value(network, "5g"), "5G")
-        XCTAssertNil(SpecValues.value(storage, "   "))
-        XCTAssertTrue(SpecValues.names(storage).contains("capacity"))
-        let ordered = SpecValues.ordered(storage, [FacetValue(value: "256", count: 2), FacetValue(value: "128", count: 1)])
-        XCTAssertEqual(ordered.map(\.value), ["128", "256"], "numbers rise")
+        let phones = try await client.call(API.products, .init(first: 100, subcategory: "phones"))
+        XCTAssertEqual(phones.count, 10)
+        let facets = Facets(phones, fields: fields)
+        let narrowing = ["storage", "ram", "screen", "network", "colour", "os", "processor"]
+        XCTAssertEqual(facets.specs.filter(\.narrows).map(\.id), narrowing)
+        XCTAssertEqual(facets.specs.map(\.id), narrowing + keys.filter { !narrowing.contains($0) }, "the quiet ones keep the table's order after them")
+        XCTAssertTrue(facets.options.isEmpty, "a phone's Storage and Colour options are those filters, not chips of their own")
+        let storage = try XCTUnwrap(facets.specs.first { $0.id == "storage" })
+        XCTAssertEqual(storage.values.map { "\($0.value):\($0.count)" }, ["64:0", "128:4", "256:6", "512:4", "1024:1"], "every size is offered, with how many here are each")
 
         // Even with nothing on the shelf, every filter is there.
-        let empty = Facets([], fields: phones)
-        XCTAssertEqual(empty.specs.map(\.field.key), ["storage", "ram", "screen", "os", "network", "colour"])
-        let groups = FilterGroups.of(empty, BrowseFilters())
+        XCTAssertEqual(Facets([], fields: fields).specs.map(\.id), keys)
+        let groups = FilterGroups.of(facets, BrowseFilters())
         let rows = FilterGroups.rows(groups, BrowseFilters(), page: .subcategory)
-        XCTAssertEqual(rows.top.map(\.key.id), ["spec:storage", "spec:ram", "spec:screen", "spec:os", "spec:network", "spec:colour"])
+        XCTAssertEqual(rows.top.map(\.id), facets.specs.map { "spec:" + $0.id })
         XCTAssertEqual(rows.main.map(\.key), [.seller, .brand, .price], "Store, Brand and Price, always")
 
         let products = try await client.call(API.products, .init(first: 24))
@@ -381,14 +381,134 @@ final class FixtureDecodingTests: XCTestCase {
         let alwaysBelow: [FilterGroupKey] = [.seller, .brand, .price]
         XCTAssertFalse(FilterGroups.rows(shelf, BrowseFilters(), page: .other).top.contains { alwaysBelow.contains($0.key) })
 
+        // One ticked stays among the first, so its chip is not carried off by the tick.
         var filters = BrowseFilters()
-        filters.specs["storage"] = ["128", "256"]
-        filters.sellers = ["Acme"]
-        XCTAssertEqual(filters.activeCount, 3)
-        XCTAssertEqual(FilterGroups.rows(FilterGroups.of(empty, filters), filters, page: .subcategory).main.first?.active, 1)
-        FilterGroups.clear(.spec("storage"), in: &filters)
-        XCTAssertNil(filters.specs["storage"])
+        filters.specs["sim"] = ["eSIM"]
+        filters.sellers = ["Acme Home"]
+        let ticked = FilterGroups.of(facets, filters)
+        let sim = try XCTUnwrap(ticked.first { $0.key == .spec("sim") })
+        XCTAssertEqual(sim.active, 1)
+        let specs = ticked.map(\.id).filter { $0.hasPrefix("spec:") }
+        XCTAssertLessThan(try XCTUnwrap(specs.firstIndex(of: "spec:sim")), 8)
+        XCTAssertEqual(FilterGroups.rows(ticked, filters, page: .subcategory).main.first?.active, 1)
+        XCTAssertEqual(filters.activeCount, 2)
+        FilterGroups.clear(.spec("sim"), in: &filters)
+        XCTAssertNil(filters.specs["sim"])
         XCTAssertEqual(FilterGroupKey(id: "spec:storage"), .spec("storage"))
+    }
+
+    /// The number beside an answer is what ticking it would leave with the
+    /// other filters as they are, its own group aside — `facetCounts`, on the
+    /// recorded phones and the shared rule's own answers for them.
+    func testAnAnswerSaysHowManyItWouldLeave() async throws {
+        let phones = try await client.call(API.products, .init(first: 100, subcategory: "phones"))
+        var filters = BrowseFilters()
+        filters.sellers = ["Acme Home"]
+        filters.specs["storage"] = ["256"]
+        let counts = FacetCounts(products: phones, filters: filters)
+        let storage = counts.of(.spec("storage"))
+        XCTAssertEqual(["64", "128", "256", "512", "1024"].map { storage[$0] ?? 0 }, [0, 1, 3, 3, 1])
+        let system = counts.of(.spec("os"))
+        XCTAssertEqual(system, ["iOS": 1, "Android": 2])
+        XCTAssertEqual(counts.of(.seller), ["Acme Home": 3, "Gadget Hub": 2, "NetLet": 1], "its own group does not narrow it")
+        XCTAssertEqual(phones.filter(filters.admits).count, 3)
+
+        // A filter nothing answers narrows to nothing, never to everything.
+        filters.specs = ["nosuchrow": ["1"]]
+        XCTAssertTrue(phones.filter(filters.admits).isEmpty)
+
+        // The offers are asked together, and a band counts what its two boxes would show.
+        var stocked = BrowseFilters()
+        stocked.inStock = true
+        let offers = FacetCounts(products: phones, filters: stocked).of(.offers)
+        XCTAssertEqual(offers["stock"], phones.filter(\.isAvailable).count)
+        XCTAssertEqual(offers["offer"], phones.filter { $0.isAvailable && $0.isOnOffer }.count)
+        let bands = PriceBand.of(phones)
+        let priced = FacetCounts(products: phones, filters: BrowseFilters()).of(.price, bands: bands)
+        for band in bands {
+            var asked = BrowseFilters()
+            asked.minPrice = band.min
+            asked.maxPrice = band.max
+            XCTAssertEqual(priced[band.id], phones.filter(asked.admits).count, band.id)
+        }
+    }
+
+    /// `priceBandsOf`, on its own cases: cut at round numbers where the
+    /// shelf's prices are, and none for a handful or a shelf at one price.
+    func testThePriceBandsAreCutWhereThePricesAre() async throws {
+        func bands(_ prices: [Double]) throws -> [String] { PriceBand.of(try prices.map(priced)).map(\.id) }
+        XCTAssertEqual(try bands([140, 180, 210, 240, 280, 320, 390, 450, 620, 780]), ["-200", "200-300", "300-500", "500-"])
+        XCTAssertEqual(try bands([1.5, 2, 2.5, 3.9, 4.5, 6, 9.9]), ["-2", "2-5", "5-"])
+        XCTAssertEqual(try bands([5, 10, 20]), [])
+        XCTAssertEqual(try bands([9, 9, 9, 9, 9, 9]), [])
+        let phones = try await client.call(API.products, .init(first: 100, subcategory: "phones"))
+        XCTAssertEqual(PriceBand.of(phones).map(\.id), ["-75", "75-100", "100-200", "200-300", "300-"])
+    }
+
+    private func priced(_ price: Double) throws -> Product {
+        let amount = String(format: "%.3f", price)
+        let json = """
+        {"id":"p\(amount)","handle":"p\(amount)","title":"p","description":"","vendorBadges":[],"tags":[],"attributes":[],"images":[],"options":[],"variants":[],
+         "priceRange":{"min":{"amount":"\(amount)","currencyCode":"KWD"},"max":{"amount":"\(amount)","currencyCode":"KWD"}}}
+        """
+        return try JSONDecoder().decode(Product.self, from: Data(json.utf8))
+    }
+
+    /// The Filter sheet's list — `panelGroups`: the brand and the price, then
+    /// what this page answers, then the store and the rest, and last the
+    /// filters nothing here answers. Nothing is left out or said twice.
+    func testTheFilterSheetListsWhatNarrowsFirst() async throws {
+        let phones = try await client.call(API.products, .init(first: 100, subcategory: "phones"))
+        let facets = Facets(phones, fields: FilterTable.shared.page("electronics", "phones"))
+        let groups = FilterGroups.of(facets, BrowseFilters())
+        XCTAssertEqual(FilterGroups.panel(groups, facets).map(\.id), [
+            "brand", "price", "spec:storage", "spec:ram", "spec:screen", "spec:network", "spec:colour", "spec:os", "spec:processor",
+            "seller", "speed", "spec:batterycapacity", "spec:maincamera", "spec:refreshrate", "spec:sim", "spec:waterresistant",
+        ])
+        XCTAssertEqual(FilterGroups.panel(groups, facets).map(\.id).sorted(), groups.map(\.id).sorted())
+        // A ticked filter is never among the quiet ones.
+        var ticked = BrowseFilters()
+        ticked.specs["waterresistant"] = ["Yes"]
+        let order = FilterGroups.panel(FilterGroups.of(facets, ticked), facets).map(\.id)
+        XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: "spec:waterresistant")), try XCTUnwrap(order.firstIndex(of: "seller")))
+    }
+
+    /// An answer in words — `answerLabel`: the table's own in both
+    /// languages, a size said in its larger unit, a seller's own number with
+    /// the row's unit, and a filter that is one tick.
+    func testAFiltersAnswersAreSaidInWords() throws {
+        let table = FilterTable.shared
+        let fields = table.page("electronics", "phones")
+        let storage = try XCTUnwrap(fields.first { $0.key == "storage" })
+        XCTAssertEqual(table.label(storage, "256", .en), "256 GB")
+        XCTAssertEqual(table.label(storage, "256", .ar), "256 جيجابايت")
+        XCTAssertEqual(table.label(storage, "1024", .en), "1 TB")
+        XCTAssertEqual(table.label(storage, "1024", .ar), "1 تيرابايت")
+        XCTAssertEqual(table.label(storage, "48", .en), "48 GB", "a seller's own size takes the row's unit")
+        XCTAssertEqual(storage.look, .tiles)
+        XCTAssertTrue(storage.names.contains("capacity"), "an option called Capacity is the storage")
+        let colour = try XCTUnwrap(fields.first { $0.key == "colour" })
+        XCTAssertEqual(colour.look, .swatches)
+        XCTAssertGreaterThan(colour.answers.count, 12)
+        for answer in colour.answers {
+            let swatch = try XCTUnwrap(answer.swatch, answer.value)
+            XCTAssertTrue(["clear", "multi"].contains(swatch) || WebAssets.colour(swatch) != nil, "\(answer.value) has no dot")
+        }
+        XCTAssertTrue(try XCTUnwrap(fields.first { $0.key == "waterresistant" }).isTick)
+        XCTAssertFalse(storage.isTick)
+        XCTAssertEqual(FilterTable.said(5000), "5,000")
+        XCTAssertEqual(FilterTable.said(6.5), "6.5")
+
+        // Every subcategory's page has filters, each answer said in both languages.
+        for (department, pages) in table.pages {
+            for (sub, places) in pages {
+                XCTAssertFalse(places.isEmpty, "\(department)/\(sub)")
+                for field in table.page(department, sub) {
+                    XCTAssertFalse(field.answers.isEmpty && field.label.isEmpty, "\(department)/\(sub) \(field.key)")
+                    XCTAssertTrue(field.answers.allSatisfy { !$0.label.isEmpty && !$0.labelAr.isEmpty }, "\(department)/\(sub) \(field.key)")
+                }
+            }
+        }
     }
 
     /// The pieces the PDF audit added: fraud watch, the placement calendar,

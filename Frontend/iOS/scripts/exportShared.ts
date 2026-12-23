@@ -25,6 +25,7 @@
  *     pnpm ios:resources            # write the files
  *     pnpm ios:resources --check    # fail when they are stale
  */
+import { filterTable } from "../../../Shared/commerce/filterFields.js";
 import { HOME_BANNER_ASPECT, HOME_BANNER_DEFAULT_LINK, HOME_BANNER_LINK_MAX, HOME_BANNER_MAX_WIDTH, HOME_BANNER_MIN_WIDTH, HOME_BANNER_NAME_MAX, MAX_HOME_BANNERS } from "../../../Shared/commerce/homeBanner.js";
 import { PORTAL_SEARCH_KINDS, PORTAL_SEARCH_MAX, PORTAL_SEARCH_MIN, PORTAL_SEARCH_NEEDS } from "../../../Shared/inventory/portalSearch.js";
 import { RETURN_DESK_PAGE } from "../../../Shared/commerce/returnRequests.js";
@@ -221,6 +222,12 @@ const inKeyOrder = (table: Record<string, string>) =>
   Object.fromEntries(Object.entries(table).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 
 /** Each file the app reads, by name, with the text it should hold. */
+/** The filter table, one filter to a line: a changed answer is one changed line, and the file stays small enough to read at launch. */
+function filtersJson(): string {
+  const { fields, pages, unitsAr, larger } = filterTable();
+  return `{\n"fields": [\n${fields.map(field => JSON.stringify(field)).join(",\n")}\n],\n"pages": ${JSON.stringify(pages)},\n"unitsAr": ${JSON.stringify(unitsAr)},\n"larger": ${JSON.stringify(larger)}\n}\n`;
+}
+
 export function buildResources(): Record<string, string> {
   return {
     "dictionary.json": json({ en: inKeyOrder(en), ar: inKeyOrder(ar) }),
@@ -233,9 +240,11 @@ export function buildResources(): Record<string, string> {
          it — each saying whether the shop shows it (`shop`). */
       DEPARTMENTS.map(({ slug, name, nameAr, position, label, icon, tint, art, subcategoryArt, shop }) => ({
         slug, name, nameAr, position, label, icon, tint, art, subcategoryArt, shop,
-        subcategories: subcategoriesOf(slug).map(entry => ({ slug: entry.slug, name: entry.name, nameAr: entry.nameAr, icon: entry.icon, words: entry.words })),
+        subcategories: subcategoriesOf(slug).map(entry => ({ slug: entry.slug, name: entry.name, nameAr: entry.nameAr, icon: entry.icon, words: [...entry.words, ...(entry.general ?? [])] })),
       })),
     ),
+    /* What each subcategory's page filters by, with every answer worded and in order (`Shared/commerce/filterFields.ts`). */
+    "filters.json": filtersJson(),
     /* The seasons and the occasions, with the words a store tags a product with and their windows (`Shared/commerce/occasions.ts`). */
     "occasions.json": json(OCCASIONS.map(({ slug, label, tags, window }) => ({ slug, label, tags, window: { calendar: window.calendar, from: window.from, to: window.to } }))),
     "kuwait.json": json({

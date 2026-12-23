@@ -89,9 +89,11 @@ describe("a department's and a subcategory's stores", () => {
   });
 
   it("narrows to the subcategory the page shows", async () => {
-    /* The two phones and the stand are phones; the charger and the cover are accessories. */
-    expect((await selling.storesSelling({ department: "Electronics", sub: "phones" })).map(store => [store.slug, store.matching])).toEqual([["phones", 2], ["gadgets", 1]]);
-    expect((await selling.storesSelling({ department: "Electronics", sub: "accessories" })).map(store => [store.slug, store.matching])).toEqual([["phones", 1], ["gadgets", 1]]);
+    /* The charger, the cover and the stand are accessories: a "Phone stand" is
+       not a phone, whatever its name holds, so the store selling it and no
+       phone is not said to sell phones. */
+    expect((await selling.storesSelling({ department: "Electronics", sub: "phones" })).map(store => [store.slug, store.matching])).toEqual([["phones", 2]]);
+    expect((await selling.storesSelling({ department: "Electronics", sub: "accessories" })).map(store => [store.slug, store.matching])).toEqual([["gadgets", 2], ["phones", 1]]);
     expect(await selling.storesSelling({ department: "Electronics", sub: "cameras" })).toEqual([]);
   });
 

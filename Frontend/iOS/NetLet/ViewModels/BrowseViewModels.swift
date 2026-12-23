@@ -68,8 +68,8 @@ struct BrowseFilters: Equatable {
     /// The seller's shipping bands ticked (`speeds`).
     var speeds: Set<String> = []
     var options: [String: Set<String>] = [:]
-    /// A subcategory page's own filters, by the row's key (`specs`): a row's
-    /// value and a variant option of the same name are one filter.
+    /// A subcategory page's own filters, by the filter's key (`specs`), each
+    /// value one of `FilterTable`'s answers, matched against `Product.facts`.
     var specs: [String: Set<String>] = [:]
     /// A price range in dinars, either end open.
     var minPrice: Double?
@@ -104,11 +104,8 @@ struct BrowseFilters: Equatable {
             if !values.contains(where: { wanted.contains($0) }) { return false }
         }
         for (key, wanted) in specs where !wanted.isEmpty {
-            // A key the product's department does not know is read as a bare row, never as everything.
-            let department = product.specsFrom ?? ReferenceData.shared.department(named: product.productType)?.slug
-            let field = ListingRules.shared.field(department, key: key)
-                ?? ListingRules.Field(key: key, label: key, labelAr: key, unit: nil, options: nil, optionsAr: nil)
-            if !SpecValues.of(product, field).contains(where: { wanted.contains($0) }) { return false }
+            // A key nothing answers narrows to nothing, never to everything.
+            if !(product.facts?[key] ?? []).contains(where: { wanted.contains($0) }) { return false }
         }
         if !speeds.isEmpty {
             guard let speed = product.deliverySpeed, speeds.contains(speed) else { return false }
@@ -129,60 +126,6 @@ struct BrowseFilters: Equatable {
     }
 }
 
-/// A product's answer for a specification row — `specValue` and
-/// `specValuesOf` in `browse.ts`, rule for rule: digits read as digits, one of
-/// the field's own answers in any case or in Arabic as that answer, a number
-/// written with the field's unit as the number alone; and a variant option
-/// named for the field (its label in either language, its key, or one of its
-/// other names) read as the row.
-enum SpecValues {
-    nonisolated static func value(_ field: ListingRules.Field, _ raw: String) -> String? {
-        var value = PhoneNumber.foldDigits(raw).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard !value.isEmpty else { return nil }
-        if let options = field.options, !options.isEmpty {
-            if let english = options.firstIndex(where: { $0.lowercased() == value.lowercased() }) { return options[english] }
-            if let arabic = field.optionsAr?.firstIndex(of: value), arabic < options.count { return options[arabic] }
-        }
-        if let unit = field.unit?.lowercased(), value.lowercased().hasSuffix(unit) {
-            let number = String(value.dropLast(unit.count)).trimmingCharacters(in: .whitespaces)
-            if number.last?.isNumber == true { value = number }
-        }
-        return value
-    }
-
-    nonisolated static func fold(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespaces).lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    }
-
-    nonisolated static func names(_ field: ListingRules.Field) -> Set<String> {
-        Set(([field.key, field.label, field.labelAr] + (field.aliases ?? [])).map(fold))
-    }
-
-    nonisolated static func of(_ product: Product, _ field: ListingRules.Field) -> [String] {
-        var values: [String] = []
-        func add(_ raw: String) {
-            if let value = value(field, raw), !values.contains(value) { values.append(value) }
-        }
-        for row in product.attributes where row.namespace == "spec" && row.key == field.key { add(row.value) }
-        let named = names(field)
-        for option in product.options where named.contains(fold(option.name)) { option.values.forEach(add) }
-        return values
-    }
-
-    /// A field's values as a shopper reads them: its own answers' order, the
-    /// numbers rising, or the most common first.
-    nonisolated static func ordered(_ field: ListingRules.Field, _ values: [FacetValue]) -> [FacetValue] {
-        let options = field.options ?? []
-        let numeric = !values.isEmpty && values.allSatisfy { Double($0.value) != nil && $0.value.allSatisfy { $0.isNumber || $0 == "." } }
-        return values.sorted { left, right in
-            let a = options.firstIndex(of: left.value), b = options.firstIndex(of: right.value)
-            if a != nil || b != nil { return (a ?? options.count) < (b ?? options.count) }
-            if numeric { return (Double(left.value) ?? 0) < (Double(right.value) ?? 0) }
-            return left.count != right.count ? left.count > right.count : left.value.localizedCompare(right.value) == .orderedAscending
-        }
-    }
-}
-
 /// One value a filter can take and how many products carry it.
 struct FacetValue: Hashable, Identifiable {
     let value: String
@@ -199,10 +142,13 @@ struct Facets {
         var id: String { name }
     }
 
-    /// One specification row a subcategory filters by, with what its products say.
+    /// One of a subcategory's own filters, with its answers and how many
+    /// products have each.
     struct Spec: Identifiable {
-        let field: ListingRules.Field
+        let field: FilterTable.Field
         let values: [FacetValue]
+        /// Ticking something in it would change the page.
+        let narrows: Bool
         var id: String { field.key }
     }
 
@@ -212,27 +158,23 @@ struct Facets {
     /// The shipping bands on the page, fastest first.
     let speeds: [FacetValue]
     let options: [Option]
-    /// A subcategory's own filters, every one in its order whether or not
-    /// anything on the page says it yet. Empty outside a subcategory.
+    /// A subcategory's own filters, every one whether or not anything on the
+    /// page says it yet, the ones that can narrow it first and the table's
+    /// own order otherwise. Empty outside a subcategory.
     let specs: [Spec]
     /// The page's cheapest and dearest, whole dinars, for the price range's hint.
     let priceBounds: (min: Int, max: Int)?
+    let priceBands: [PriceBand]
     let ratings: [FacetValue]
     let inStock: Int
     let onOffer: Int
     let express: Int
 
-    init(_ products: [Product], fields: [ListingRules.Field] = []) {
-        func tally(_ values: [String]) -> [FacetValue] {
-            var counts: [String: Int] = [:]
-            for value in values { counts[value, default: 0] += 1 }
-            return counts.map { FacetValue(value: $0.key, count: $0.value) }
-                .sorted { $0.count != $1.count ? $0.count > $1.count : $0.value.localizedCompare($1.value) == .orderedAscending }
-        }
+    init(_ products: [Product], fields: [FilterTable.Field] = []) {
         total = products.count
-        brands = tally(products.compactMap(\.brand))
-        sellers = tally(products.compactMap { $0.vendor?.isEmpty == false ? $0.vendor : nil })
-        speeds = tally(products.compactMap(\.deliverySpeed)).sorted {
+        brands = Self.tally(products.compactMap(\.brand))
+        sellers = Self.tally(products.compactMap { $0.vendor?.isEmpty == false ? $0.vendor : nil })
+        speeds = Self.tally(products.compactMap(\.deliverySpeed)).sorted {
             (Self.speedOrder.firstIndex(of: $0.value) ?? .max) < (Self.speedOrder.firstIndex(of: $1.value) ?? .max)
         }
         let prices = products.map { Double($0.priceRange.min.fils) / 1000 }
@@ -241,20 +183,26 @@ struct Facets {
         } else {
             priceBounds = nil
         }
+        priceBands = PriceBand.of(products)
         // An option one of the page's fields reads is that field's filter, not a second chip.
-        let fieldNames = fields.reduce(into: Set<String>()) { $0.formUnion(SpecValues.names($1)) }
+        let fieldNames = fields.reduce(into: Set<String>()) { $0.formUnion($1.names) }
         var names: [String] = []
         for product in products {
-            for option in product.options where !names.contains(option.name) && !fieldNames.contains(SpecValues.fold(option.name)) {
+            for option in product.options where !option.name.isEmpty && !names.contains(option.name) && !fieldNames.contains(FilterTable.Field.fold(option.name)) {
                 names.append(option.name)
             }
         }
         options = names.map { name in
-            Option(name: name, values: tally(products.flatMap { product in Array(Set(product.options.first { $0.name == name }?.values ?? [])) }))
+            Option(name: name, values: Self.tally(products.flatMap { FacetCounts.values($0, .option(name)) }))
         }
-        specs = fields.map { field in
-            Spec(field: field, values: SpecValues.ordered(field, tally(products.flatMap { SpecValues.of($0, field) })))
+        .filter { $0.values.count > 1 }
+        .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+        let all = products.count
+        let read = fields.map { field in
+            let found = Self.tally(products.flatMap { $0.facts?[field.key] ?? [] })
+            return Spec(field: field, values: Self.answers(field, found), narrows: found.count > 1 || (found.count == 1 && found[0].count < all))
         }
+        specs = read.filter(\.narrows) + read.filter { !$0.narrows }
         let count = products.count
         ratings = [4, 3, 2, 1]
             .map { threshold in FacetValue(value: String(threshold), count: products.filter { ($0.rating?.value ?? 0) >= Double(threshold) }.count) }
@@ -262,6 +210,36 @@ struct Facets {
         inStock = products.filter(\.isAvailable).count
         onOffer = products.filter(\.isOnOffer).count
         express = products.filter(\.isExpress).count
+    }
+
+    /// How many products have each value, the most common first.
+    static func tally(_ values: [String]) -> [FacetValue] {
+        var counts: [String: Int] = [:]
+        for value in values { counts[value, default: 0] += 1 }
+        return counts.map { FacetValue(value: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.value.localizedCompare($1.value) == .orderedAscending }
+    }
+
+    /// A filter's answers as its page lists them — `specAnswers`: the ones it
+    /// always offers first, in their own order and with nothing where no
+    /// product has them, so "512 GB" is there to look for on a day nobody
+    /// sells one; then whatever else sellers wrote, numbers rising and words
+    /// by how common they are.
+    static func answers(_ field: FilterTable.Field, _ found: [FacetValue]) -> [FacetValue] {
+        let standard = field.answers.map { answer in
+            FacetValue(value: answer.value, count: found.first { $0.value == answer.value }?.count ?? 0)
+        }
+        let known = Set(field.answers.map(\.value))
+        let own = found.filter { !known.contains($0.value) }
+        guard !own.isEmpty, own.allSatisfy({ isNumber($0.value) }) else { return standard + own }
+        return standard + own.sorted { (Double($0.value) ?? 0) < (Double($1.value) ?? 0) }
+    }
+
+    private static func isNumber(_ text: String) -> Bool {
+        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+        return (1...2).contains(parts.count) && parts.allSatisfy { part in
+            !part.isEmpty && part.unicodeScalars.allSatisfy { (48...57).contains($0.value) }
+        }
     }
 
     /// `DELIVERY_SPEEDS`, fastest first.
@@ -274,6 +252,105 @@ struct Facets {
 
     /// A tick that would change something: some carry it and some do not.
     func narrows(_ count: Int) -> Bool { count > 0 && count < total }
+}
+
+/// A stretch of prices, both ends in it; nil for an open end.
+struct PriceBand: Hashable, Identifiable {
+    let min: Double?
+    let max: Double?
+
+    /// How a count is asked for it (`priceBandValue`).
+    var id: String { "\(min.map(UnitWording.number) ?? "")-\(max.map(UnitWording.number) ?? "")" }
+
+    func holds(_ price: Double) -> Bool {
+        if let min, price < min { return false }
+        if let max, price > max { return false }
+        return true
+    }
+
+    private static let ladder: [Double] = [1, 2, 3, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000]
+    /// Fewer products than this are a list, not something to cut into bands.
+    private static let floor = 5
+
+    /// The price bands a page offers, from its own prices — `priceBandsOf`:
+    /// round numbers near a fifth, two, three and four fifths of the way up
+    /// the shelf, so each band holds something and none holds nearly
+    /// everything. None for a handful of products or a shelf at one price.
+    static func of(_ products: [Product]) -> [PriceBand] {
+        let prices = products.map(\.lowestPrice).sorted()
+        guard prices.count >= floor, let lowest = prices.first, let highest = prices.last else { return [] }
+        var cuts: [Double] = []
+        for share in [0.2, 0.4, 0.6, 0.8] {
+            let price = prices[Swift.min(prices.count - 1, Int(share * Double(prices.count)))]
+            // The first of two equally near, as the web's reduce keeps it.
+            var nearest = ladder[0]
+            for step in ladder where abs(step - price) < abs(nearest - price) { nearest = step }
+            if nearest > lowest, nearest < highest, !cuts.contains(nearest) { cuts.append(nearest) }
+        }
+        guard let first = cuts.first, let last = cuts.last else { return [] }
+        var bands = [PriceBand(min: nil, max: first)]
+        for index in cuts.indices.dropLast() { bands.append(PriceBand(min: cuts[index], max: cuts[index + 1])) }
+        bands.append(PriceBand(min: last, max: nil))
+        return bands.filter { band in prices.contains(where: band.holds) }
+    }
+}
+
+extension Product {
+    /// The price a card says, in dinars.
+    var lowestPrice: Double { Double(priceRange.min.fils) / 1000 }
+}
+
+/// How many products an answer would leave, given everything ticked in the
+/// *other* groups — `facetCounts`, rule for rule: with Samsung ticked, "256 GB
+/// (4)" is four Samsungs, and the brands' own counts are still every brand's.
+/// The offers are asked together, "On offer" with "In stock" ticked being
+/// what is both.
+struct FacetCounts {
+    /// What `Facets` was given.
+    let products: [Product]
+    let filters: BrowseFilters
+
+    /// What a product answers for one group.
+    static func values(_ product: Product, _ key: FilterGroupKey) -> [String] {
+        switch key {
+        case .brand: return product.brand.map { [$0] } ?? []
+        case .seller: return product.vendor.map { [$0] } ?? []
+        case .speed: return product.deliverySpeed.map { [$0] } ?? []
+        case .rating:
+            let score: Double = product.rating?.value ?? 0
+            let stars: [Int] = [1, 2, 3, 4]
+            return stars.filter { Double($0) <= score }.map { String($0) }
+        case .offers, .price: return []
+        case .spec(let key): return product.facts?[key] ?? []
+        case .option(let name): return Array(Set(product.options.first { $0.name == name }?.values ?? []))
+        }
+    }
+
+    /// One group's counts, by its answers' values — asked once for a group
+    /// that is drawn. The offers are `stock`, `offer` and `express`, and a
+    /// price band is its `id`.
+    func of(_ key: FilterGroupKey, bands: [PriceBand] = []) -> [String: Int] {
+        if key == .offers {
+            func left(_ ask: (inout BrowseFilters) -> Void) -> Int {
+                var asked = filters
+                ask(&asked)
+                return products.filter(asked.admits).count
+            }
+            return ["stock": left { $0.inStock = true }, "offer": left { $0.onOffer = true }, "express": left { $0.express = true }]
+        }
+        var others = filters
+        FilterGroups.clear(key, in: &others)
+        let shelf = products.filter(others.admits)
+        var counts: [String: Int] = [:]
+        if key == .price {
+            for band in bands { counts[band.id] = shelf.filter { band.holds($0.lowestPrice) }.count }
+            return counts
+        }
+        for product in shelf {
+            for value in Self.values(product, key) { counts[value, default: 0] += 1 }
+        }
+        return counts
+    }
 }
 
 /// A group of filters: what one chip in the phone's row names and its sheet
@@ -350,16 +427,46 @@ enum FilterGroups {
         if !filters.speeds.isEmpty || facets.narrows(facets.speeds) {
             groups.append(Group(key: .speed, active: filters.speeds.count))
         }
-        // A subcategory's own filters, every one, so its page shows them all.
-        var keys = facets.specs.map(\.field.key)
+        // A subcategory's own filters, every one, so its page shows them all;
+        // the ones that can narrow it, and any already ticked, first.
+        let known: [String] = facets.specs.map(\.field.key)
+        let narrowing = Set(facets.specs.filter(\.narrows).map(\.field.key))
+        let first: [String] = known.filter { narrowing.contains($0) || filters.specs[$0]?.isEmpty == false }
+        var keys: [String] = first + known.filter { !first.contains($0) }
         for (key, values) in filters.specs.sorted(by: { $0.key < $1.key }) where !values.isEmpty && !keys.contains(key) { keys.append(key) }
         for key in keys { groups.append(Group(key: .spec(key), active: filters.specs[key]?.count ?? 0)) }
-        var names = facets.options.filter { facets.narrows($0.values) || !(filters.options[$0.name] ?? []).isEmpty }.map(\.name)
+        var names = facets.options.map(\.name)
         for (name, values) in filters.options.sorted(by: { $0.key < $1.key }) where !values.isEmpty && !names.contains(name) {
             names.append(name)
         }
         for name in names { groups.append(Group(key: .option(name), active: filters.options[name]?.count ?? 0)) }
         return groups
+    }
+
+    /// Every group in the order the Filter sheet lists them — `panelGroups`:
+    /// the brand and the price most narrowing starts with, the subcategory's
+    /// own filters that can change this page, then the store, the offers, the
+    /// stars, the delivery and the sellers' own options, and last the filters
+    /// nothing here answers yet, which are there to be found and not to be
+    /// scrolled past.
+    static func panel(_ groups: [Group], _ facets: Facets) -> [Group] {
+        let silent = Set(facets.specs.filter { !$0.narrows }.map(\.field.key))
+        func isQuiet(_ group: Group) -> Bool {
+            guard case .spec(let key) = group.key else { return false }
+            return group.active == 0 && silent.contains(key)
+        }
+        func named(_ key: FilterGroupKey) -> [Group] { groups.filter { $0.key == key } }
+        var ordered = named(.brand) + named(.price)
+        ordered += groups.filter { group in
+            if case .spec = group.key { return !isQuiet(group) }
+            return false
+        }
+        ordered += named(.seller) + named(.offers) + named(.rating) + named(.speed)
+        ordered += groups.filter { group in
+            if case .option = group.key { return true }
+            return false
+        }
+        return ordered + groups.filter(isQuiet)
     }
 
     /// One group's values taken off — its sheet's Clear.
@@ -581,9 +688,14 @@ final class BrowseModel {
         // behind. Not an occasion's page: NetLet may have curated it, taken
         // one of the calendar's over or switched it off, so it waits for the
         // server rather than drawing the calendar's own for a moment.
-        if products.value == nil, case .shelf = source, occasionSlug == nil, !isRefurbished,
-           let kept = catalog.rememberedProducts(first: Self.pageSize, department: department?.slug, language: language) {
-            products = .loaded(kept)
+        if products.value == nil, case .shelf = source, occasionSlug == nil, !isRefurbished {
+            // A subcategory's own shelf where it was read before, which carries its filters' answers.
+            var kept: [Product]?
+            if let sub = filters.sub, let slug = department?.slug {
+                kept = catalog.rememberedSubcategory(first: Self.pageSize, department: slug, sub: sub, language: language)
+            }
+            kept = kept ?? catalog.rememberedProducts(first: Self.pageSize, department: department?.slug, language: language)
+            if let kept { products = .loaded(kept) }
         }
         if products.value == nil { products = .loading }
         do {
@@ -692,19 +804,26 @@ final class BrowseModel {
     /// A subcategory is the page, so its facets are its own products'; on
     /// the Deals page they are what is on offer, so a brand ticked there has
     /// deals to show.
-    var facets: Facets {
+    var facets: Facets { Facets(shelf, fields: pageFields) }
+
+    /// What each answer would leave with the other filters as they are.
+    var counts: FacetCounts { FacetCounts(products: shelf, filters: poolFilters) }
+
+    /// The page's products before the shopper's own filters.
+    private var shelf: [Product] {
         var all = pool
         if isDealsPage { all = all.filter(\.isOnOffer) }
-        guard let sub = filters.sub else { return Facets(all) }
-        return Facets(all.filter { $0.subcategory == sub }, fields: pageFields)
+        guard let sub = filters.sub else { return all }
+        return all.filter { $0.subcategory == sub }
     }
 
     /// A subcategory's own filters, on the owner's word ("in any subcategory,
-    /// it must show filter options specific to that category only"): its rows
-    /// in `subcategoryFields.ts`, every one — none outside a subcategory.
-    var pageFields: [ListingRules.Field] {
-        guard query == nil, let sub = filters.sub else { return [] }
-        return ListingRules.shared.filterFields(department?.slug, sub: sub)
+    /// it must show filter options specific to that category only"): every
+    /// one of `FilterTable`'s for it — none outside a subcategory, nor in the
+    /// refurbished section, whose shelf carries no answers for them.
+    var pageFields: [FilterTable.Field] {
+        guard query == nil, !isRefurbished, let sub = filters.sub else { return [] }
+        return FilterTable.shared.page(department?.slug, sub)
     }
 
     /// How many of the shelf's products each subcategory holds — the chips under the title.

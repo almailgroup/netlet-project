@@ -21,6 +21,7 @@ import { subcategoryFor } from "../../../Shared/commerce/subcategories.js";
 import { shopDepartmentName } from "../../../Shared/commerce/departments.js";
 import { sellingStoreCards, type SellingStore } from "./catalog.js";
 import { getDb } from "./db.js";
+import { descriptionOpenings } from "./inventory.js";
 
 /** How many products the read looks through at most — a ceiling far above this shop's shelf. */
 const SHELF_CEILING = 20_000;
@@ -39,6 +40,7 @@ export async function storesSelling(request: { department: string; sub?: string 
       titleAr: products.titleAr,
       tags: products.tags,
       attributes: products.attributes,
+      ...descriptionOpenings,
       category: categories.name,
     })
     .from(products)
@@ -60,6 +62,7 @@ export async function storesSelling(request: { department: string; sub?: string 
         titles: [row.title, row.titleAr],
         tags: row.tags ?? [],
         type: (row.attributes ?? []).find(attribute => attribute.namespace === "spec" && attribute.key === "type")?.value ?? null,
+        openings: [row.opening, row.openingAr],
       }) === sub)
     : rows;
   return sellingStoreCards(rankStores(inPage), request.locale ?? "en");

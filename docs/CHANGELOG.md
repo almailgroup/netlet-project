@@ -2281,6 +2281,49 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 375 — A key's tag is checked whole, two tests that failed by chance, and a check for missing Swift types
+
+Found while finishing entry 374.
+
+- **An authenticator key at rest opens only on its whole tag.** Node accepts a
+  GCM tag cut to four bytes unless it is told the length, so a row changed in
+  the database had far less to forge. `openSecret` asks for all sixteen.
+- **Two tests tampered in base64 letters and failed by chance.** A value's last
+  letter can carry bits that are not the value's, so an "A" swapped for a "B"
+  was the same bytes: 111 of 2,000 sealed cookies opened on Android's test, and
+  the server's swapped an "A" for an "A" now and then. Both turn one bit of
+  every byte now, and nothing opens. The apps' sealing was right.
+- **`swiftUnknownTypes.test.ts`** fails on a Swift type a file names that
+  nothing it can see declares. The filters' new file had left `SheetClose`, a
+  private view of the old one, behind; only the Mac would have said so.
+
+### 374 — A subcategory's filters are broad, and laid out as what they are (website, iPhone, Android)
+
+On the owner's word ("when you select a sub category, the filters that will be
+shown should be professional and broad").
+
+- **More filters.** Every subcategory has four to twelve of its own: Mobile
+  phones went from six to twelve (storage, memory, screen size, network,
+  colour, operating system, processor, battery, camera, refresh rate, SIM,
+  water resistance).
+- **Each always offers its usual answers**, with how many products ticking one
+  would leave. One that would leave none is faint and cannot be ticked.
+- **Colours are swatches, sizes a grid, the rest a list**, with a box to find
+  an answer in a long list. Price offers bands cut from the page's own prices,
+  over the From and To boxes.
+- **Filter lists every group down the side** with the chosen one's answers
+  beside it. A chip says what it is narrowed to ("Memory: 8 GB").
+- **The answers are read from what a listing says**: the seller's rows, the
+  options, then the product's name in both languages and the opening of its
+  description. A product's page still shows only what its seller recorded.
+  Products also file under the right subcategory more often.
+- Android's subcategory page no longer draws the other subcategories above
+  its filters, as the website and the iPhone did not.
+- Tests: `filterFields.test.ts`, `productFacts.test.ts` (which also keeps the
+  tables out of the first download), `browse.test.ts`, `catalog.test.ts`;
+  `NetworkingTests` and `BrowseChipsUITests` on the iPhone; `BrowseTest` and
+  `phonesFilters` on Android.
+
 ### 373 — The app's icon is the two orange bars on navy again (iPhone, Android)
 
 On the owner's word ("bring back the old icon for the app. The simple 2 orange

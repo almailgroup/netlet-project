@@ -72,7 +72,6 @@ import com.netlet.marketplace.ui.components.CameraGlyph
 import com.netlet.marketplace.ui.components.CrossGlyph
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.MicGlyph
-import com.netlet.marketplace.ui.components.ProductCard
 import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.model.BrowseFilters
 import com.netlet.marketplace.model.Facets
@@ -384,7 +383,7 @@ private fun Results(
                 if (found.isNotEmpty()) {
                     item(span = { GridItemSpan(2) }, key = "filter-chips") {
                         val (top, main) = FilterGroups.rows(FilterGroups.of(facets, filters), filters, FilterGroups.Page.OTHER)
-                        FilterChipRows(top, main, emptyList(), app.t("browse.moreFilters")) { sheet = BrowseSheet.Filters(it) }
+                        FilterChipRows(top, main, filters, emptyList(), app.t("browse.moreFilters")) { sheet = BrowseSheet.Filters(it) }
                     }
                 }
                 if (!answer.stores.isNullOrEmpty()) {
@@ -437,7 +436,7 @@ private fun Results(
     when (val open = sheet) {
         BrowseSheet.Sort -> SortSheet(sort, onChoose = { sort = it; sheet = null }, onClose = { sheet = null })
         is BrowseSheet.Filters -> FilterSheet(
-            only = open.only, facets = facets, filters = filters, fields = emptyList(), dealsPage = false,
+            only = open.only, facets = facets, products = found, filters = filters, fields = emptyList(), dealsPage = false,
             resultCount = shown.size,
             onChange = { filters = it }, onClearAll = { filters = BrowseFilters() }, onClose = { sheet = null },
         )

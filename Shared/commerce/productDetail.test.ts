@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { descriptionBlocks, isExpressEligible, productRating, productStars, savingsPercent, specifications, starFills, withUnit } from "./productDetail.js";
+import { descriptionBlocks, isExpressEligible, productRating, productStars, savingsPercent, starFills } from "./productDetail.js";
+import { specifications, withUnit } from "./specifications.js";
 import type { ProductAttribute } from "./types.js";
 
 const kwd = (amount: string) => ({ amount, currencyCode: "KWD" });

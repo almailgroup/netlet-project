@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeFilterCount,
+  answersShown,
   applyFilters,
   browse,
   categoryFromSlug,
@@ -8,17 +9,21 @@ import {
   categorySlug,
   clearFilterGroup,
   EMPTY_FILTERS,
+  facetCounts,
   facetsFor,
   filterGroups,
   filtersFromSearch,
+  panelGroups,
+  priceBandValue,
+  priceBandsOf,
   productsInCategory,
   searchFromFilters,
   searchTermFrom,
   sortProducts,
-  specValuesOf,
   type BrowseFilters,
 } from "./browse.js";
-import { filterFieldsFor } from "./attributeSchema.js";
+import { filterFieldsFor } from "./filterFields.js";
+import { withOwnFacts } from "./productFacts.js";
 import { MAX_SEARCH_TERM, cleanSearchTerm } from "./search.js";
 import type { Product, ProductVariant } from "./types.js";
 
@@ -440,6 +445,7 @@ describe("a subcategory's own filters", () => {
   const iphone = product({
     id: "iphone",
     productType: "Electronics",
+    subcategory: "phones",
     vendor: "Gadget Hub",
     attributes: [
       { namespace: "spec", key: "os", label: "Operating system", value: "iOS" },
@@ -451,6 +457,7 @@ describe("a subcategory's own filters", () => {
   const galaxy = product({
     id: "galaxy",
     productType: "Electronics",
+    subcategory: "phones",
     vendor: "Acme",
     attributes: [
       { namespace: "spec", key: "storage", label: "Storage", value: "٢٥٦" },
@@ -458,28 +465,59 @@ describe("a subcategory's own filters", () => {
     ],
   });
 
-  it("are the subcategory's own rows, every one, in its order", () => {
-    expect(phones.map(field => field.key)).toEqual(["storage", "ram", "screen", "os", "network", "colour"]);
-    const facets = facetsFor([iphone, galaxy], phones);
-    expect(facets.specs.map(spec => spec.field.key)).toEqual(["storage", "ram", "screen", "os", "network", "colour"]);
-    // Even with nothing on the shelf, the filters are all there.
-    expect(facetsFor([], phones).specs.map(spec => spec.field.key)).toEqual(["storage", "ram", "screen", "os", "network", "colour"]);
+  const keys = phones.map(field => field.key);
+  const shelf = [iphone, galaxy].map(withOwnFacts);
+
+  it("are the subcategory's own rows, every one, those that can narrow this page first", () => {
+    expect(keys.slice(0, 5)).toEqual(["storage", "ram", "screen", "network", "colour"]);
+    expect(keys.length).toBeGreaterThanOrEqual(12);
+    const facets = facetsFor(shelf, phones);
+    // Said here, by a row, an option or the name (an iPhone has Apple's chip); the rest keep the table's order after them.
+    expect(facets.specs.slice(0, 5).map(spec => spec.field.key)).toEqual(["storage", "network", "colour", "os", "processor"]);
+    expect(facets.specs.slice(5).map(spec => spec.field.key)).toEqual(keys.filter(key => !["storage", "network", "colour", "os", "processor"].includes(key)));
+    // Even with nothing on the shelf, the filters are all there, in the table's order.
+    expect(facetsFor([], phones).specs.map(spec => spec.field.key)).toEqual(keys);
     expect(filterGroups(facetsFor([], phones), EMPTY_FILTERS).filter(group => group.key.startsWith("spec:")).map(group => group.key))
-      .toEqual(["spec:storage", "spec:ram", "spec:screen", "spec:os", "spec:network", "spec:colour"]);
+      .toEqual(keys.map(key => `spec:${key}`));
+    // One already ticked stays among the first, so its chip is not carried off by the tick.
+    const ticked = filterGroups(facets, { ...EMPTY_FILTERS, specs: { ram: ["8"] } }).filter(group => group.key.startsWith("spec:"));
+    expect(ticked.findIndex(group => group.key === "spec:ram")).toBeLessThan(6);
+    expect(ticked.find(group => group.key === "spec:ram")?.active).toBe(1);
   });
 
-  it("read a row and a variant option of the same thing as one value, its unit and digits aside", () => {
-    const storage = facetsFor([iphone, galaxy], phones).specs.find(spec => spec.field.key === "storage")!;
-    expect(storage.values).toEqual([{ value: "128", count: 1 }, { value: "256", count: 2 }]);
-    expect(specValuesOf(iphone, phones.find(field => field.key === "network")!)).toEqual(["5G"]);
+  it("always offer the sizes a thing comes in, with how many here are each, then what sellers wrote themselves", () => {
+    const facets = facetsFor(shelf, phones);
+    const storage = facets.specs.find(spec => spec.field.key === "storage")!;
+    expect(storage.values.map(entry => entry.value)).toEqual(storage.field.answers.map(answer => answer.value));
+    expect(storage.values.filter(entry => entry.count)).toEqual([{ value: "128", count: 1 }, { value: "256", count: 2 }]);
+    const odd = withOwnFacts(product({ id: "odd", productType: "Electronics", subcategory: "phones", attributes: [{ namespace: "spec", key: "storage", label: "Storage", value: "48 GB" }] }));
+    const own = facetsFor([...shelf, odd], phones).specs.find(spec => spec.field.key === "storage")!;
+    expect(own.values[own.values.length - 1]).toEqual({ value: "48", count: 1 });
     // The option read as Storage is not drawn as a chip of its own; Colour is the colour filter.
-    expect(facetsFor([iphone, galaxy], phones).options.map(option => option.name)).toEqual([]);
+    expect(facets.options.map(option => option.name)).toEqual([]);
+  });
+
+  it("say how many an answer would leave with the other filters as they are", () => {
+    const filters: BrowseFilters = { ...EMPTY_FILTERS, sellers: ["Acme"], specs: { storage: ["256"] } };
+    const count = facetCounts(shelf, filters);
+    // The other groups narrow it: Acme's phone is 256 GB alone.
+    expect(count("spec:storage", "128")).toBe(0);
+    expect(count("spec:storage", "256")).toBe(1);
+    expect(count("spec:os", "iOS")).toBe(0);
+    expect(count("spec:os", "Android")).toBe(1);
+    // Its own group does not: ticking the other store adds to this one.
+    expect(count("seller", "Gadget Hub")).toBe(1);
+    expect(count("seller", "Acme")).toBe(1);
+    expect(count("spec:nothing", "x")).toBe(0);
   });
 
   it("narrow by what a product says, row or option", () => {
     const filters: BrowseFilters = { ...EMPTY_FILTERS, specs: { storage: ["128"] } };
-    expect(applyFilters([iphone, galaxy], filters).map(p => p.id)).toEqual(["iphone"]);
-    expect(applyFilters([iphone, galaxy], { ...EMPTY_FILTERS, specs: { storage: ["256"], os: ["Android"] } }).map(p => p.id)).toEqual(["galaxy"]);
+    expect(applyFilters(shelf, filters).map(p => p.id)).toEqual(["iphone"]);
+    expect(applyFilters(shelf, { ...EMPTY_FILTERS, specs: { storage: ["256"], os: ["Android"] } }).map(p => p.id)).toEqual(["galaxy"]);
+    // A product with no answers, or a filter nothing answers, narrows to nothing rather than to everything.
+    expect(applyFilters([iphone], filters)).toEqual([]);
+    expect(applyFilters(shelf, { ...EMPTY_FILTERS, specs: { nosuchrow: ["1"] } })).toEqual([]);
     expect(activeFilterCount({ ...EMPTY_FILTERS, specs: { storage: ["128", "256"], os: ["iOS"] } })).toBe(3);
     expect(clearFilterGroup({ ...EMPTY_FILTERS, specs: { storage: ["128"], os: ["iOS"] } }, "spec:storage").specs).toEqual({ os: ["iOS"] });
   });
@@ -512,11 +550,84 @@ describe("the phone's two rows of chips", () => {
     expect(chipRows(groups, EMPTY_FILTERS, "department").top).toEqual([]);
     const phones = filterGroups(facetsFor([], filterFieldsFor("electronics", "phones")), EMPTY_FILTERS);
     expect(chipRows(phones, EMPTY_FILTERS, "subcategory").top.map(group => group.key))
-      .toEqual(["spec:storage", "spec:ram", "spec:screen", "spec:os", "spec:network", "spec:colour"]);
+      .toEqual(filterFieldsFor("electronics", "phones").map(field => `spec:${field.key}`));
     // Elsewhere, the groups that are not the main three.
     const top = chipRows(groups, EMPTY_FILTERS, "other").top.map(group => group.key);
     expect(top).not.toContain("seller");
     expect(top).not.toContain("brand");
     expect(top).not.toContain("price");
+  });
+});
+
+describe("the price bands", () => {
+  const priced = (prices: number[]) => prices.map((price, index) => product({ id: `p${index}`, variants: [variant(String(price))], priceRange: { min: money(String(price)), max: money(String(price)) } }));
+
+  it("are cut at round numbers where this shelf's own prices are", () => {
+    expect(priceBandsOf(priced([140, 180, 210, 240, 280, 320, 390, 450, 620, 780]))).toEqual([
+      { min: null, max: 200 }, { min: 200, max: 300 }, { min: 300, max: 500 }, { min: 500, max: null },
+    ]);
+    expect(priceBandsOf(priced([1.5, 2, 2.5, 3.9, 4.5, 6, 9.9]))).toEqual([
+      { min: null, max: 2 }, { min: 2, max: 5 }, { min: 5, max: null },
+    ]);
+  });
+
+  it("are left out for a handful of products or a shelf at one price", () => {
+    expect(priceBandsOf(priced([5, 10, 20]))).toEqual([]);
+    expect(priceBandsOf(priced([9, 9, 9, 9, 9, 9]))).toEqual([]);
+    expect(priceBandsOf([])).toEqual([]);
+  });
+
+  it("count what the price boxes would show for the same two numbers", () => {
+    const shelf = priced([140, 180, 200, 240, 280, 320, 390, 450, 620, 780]);
+    const count = facetCounts(shelf, EMPTY_FILTERS);
+    for (const band of priceBandsOf(shelf)) {
+      const shown = applyFilters(shelf, { ...EMPTY_FILTERS, minPrice: band.min, maxPrice: band.max }).length;
+      expect(count("price", priceBandValue(band))).toBe(shown);
+      expect(shown).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("the counts beside the offers and the stars", () => {
+  it("are what each would leave: offers asked together, stars from that many up", () => {
+    const count = facetCounts(catalog, { ...EMPTY_FILTERS, inStock: true });
+    const left = (patch: Partial<BrowseFilters>) => applyFilters(catalog, { ...EMPTY_FILTERS, inStock: true, ...patch }).length;
+    expect(count("offers", "offer")).toBe(left({ onOffer: true }));
+    expect(count("offers", "express")).toBe(left({ express: true }));
+    expect(count("rating", "4")).toBe(left({ minRating: 4 }));
+  });
+});
+
+describe("the filter panel", () => {
+  const phones = filterFieldsFor("electronics", "phones");
+  const phone = (id: string, storage: string, brand: string) => withOwnFacts(product({
+    id, title: `Phone ${id}`, productType: "Electronics", subcategory: "phones", vendor: id === "a" ? "Acme" : "Hub",
+    attributes: [{ namespace: "spec", key: "storage", label: "Storage", value: storage }, { namespace: "spec", key: "brand", label: "Brand", value: brand }],
+  }));
+  const shelf = [phone("a", "128", "Samsung"), phone("b", "256", "Nokia")];
+
+  it("lists the brand and the price, then the filters this page answers, and the unanswered ones last", () => {
+    const facets = facetsFor(shelf, phones);
+    const order = panelGroups(filterGroups(facets, EMPTY_FILTERS), facets).map(group => group.key);
+    expect(order.slice(0, 3)).toEqual(["brand", "price", "spec:storage"]);
+    expect(order.indexOf("seller")).toBeLessThan(order.indexOf("spec:ram"));
+    expect(order[order.length - 1]).toBe("spec:waterresistant");
+    // Nothing is left out or said twice.
+    expect(order.slice().sort()).toEqual(filterGroups(facets, EMPTY_FILTERS).map(group => group.key).sort());
+    // A ticked filter is never among the quiet ones.
+    const ticked = { ...EMPTY_FILTERS, specs: { waterresistant: ["Yes"] } };
+    expect(panelGroups(filterGroups(facets, ticked), facets).map(group => group.key).indexOf("spec:waterresistant")).toBeLessThan(5);
+  });
+
+  it("opens a long list on what is here and what is ticked, in the list's own order", () => {
+    const values = ["a", "b", "c", "d", "e", "f"].map(value => ({ value, count: value === "e" || value === "c" ? 1 : 0 }));
+    expect(answersShown(values, [], 3).map(entry => entry.value)).toEqual(["a", "c", "e"]);
+    expect(answersShown(values, ["f"], 3).map(entry => entry.value)).toEqual(["c", "e", "f"]);
+    expect(answersShown(values, [], 6)).toBe(values);
+    // The ones nothing here has wait behind "Show all" once the list opens on a few.
+    const many = ["a", "b", "c", "d", "e", "f", "g", "h"].map(value => ({ value, count: "bdfgh".includes(value) ? 1 : 0 }));
+    expect(answersShown(many, [], 6).map(entry => entry.value)).toEqual(["b", "d", "f", "g", "h"]);
+    // Ticking more than fit keeps every one of them in view.
+    expect(answersShown(values, ["a", "b", "d", "f"], 3).map(entry => entry.value)).toEqual(["a", "b", "d", "f"]);
   });
 });

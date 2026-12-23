@@ -286,6 +286,8 @@ class Reference(
     val searchRules: SearchRules = SearchRules(),
     /** The card networks' own marks (`paymentMarks.json`), the web's `content/paymentMarks.ts`. */
     val paymentMarks: Map<String, PaymentMarkArt> = emptyMap(),
+    /** What each subcategory's page can be filtered by (`filters.json`). */
+    val filters: com.netlet.marketplace.model.FilterTable = com.netlet.marketplace.model.FilterTable(),
 ) {
     /** The shop's one search rule, for what the app searches from what it holds (a store's own shelf). */
     val search: SearchRank by lazy { SearchRank(searchRules, departments.associate { it.name to it.nameAr }) }
@@ -337,6 +339,7 @@ class Reference(
                 }.getOrDefault(com.netlet.marketplace.model.HelpContent()),
                 searchRules = runCatching { json.decodeFromString<SearchRules>(text("search.json")) }.getOrDefault(SearchRules()),
                 paymentMarks = runCatching { json.decodeFromString<Map<String, PaymentMarkArt>>(text("paymentMarks.json")) }.getOrDefault(emptyMap()),
+                filters = runCatching { json.decodeFromString<com.netlet.marketplace.model.FilterTable>(text("filters.json")) }.getOrDefault(com.netlet.marketplace.model.FilterTable()),
             )
         }
     }

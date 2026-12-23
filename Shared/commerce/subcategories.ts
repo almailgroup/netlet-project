@@ -61,19 +61,24 @@ export type Subcategory = {
   nameAr: string;
   /** What its products are called, in either language; a phrase needs all its words. */
   words: string[];
+  /**
+   * Words that say this subcategory only when nothing says another: a "mask"
+   * is skincare's until "keratin" or "hair" makes it hair care's.
+   */
+  general?: string[];
 };
 
 export const SUBCATEGORIES: Record<string, Subcategory[]> = {
   electronics: [
     { slug: "phones", icon: "phone", name: "Mobile phones", nameAr: "الهواتف", words: ["phone", "smartphone", "mobile", "iphone", "galaxy", "pixel", "هاتف", "هواتف", "جوال", "جوالات", "موبايل", "ايفون"] },
     { slug: "tablets", icon: "tablet", name: "Tablets", nameAr: "الأجهزة اللوحية", words: ["tablet", "ipad", "لوحي", "تابلت", "ايباد"] },
-    { slug: "computers", icon: "laptop", name: "Laptops & computers", nameAr: "الحواسيب", words: ["laptop", "notebook", "macbook", "computer", "desktop", "monitor", "keyboard", "mouse", "لابتوب", "حاسوب", "حاسب", "كمبيوتر", "كيبورد", "ماوس"] },
+    { slug: "computers", icon: "laptop", name: "Laptops & computers", nameAr: "الحواسيب", words: ["laptop", "notebook", "macbook", "computer", "desktop", "monitor", "keyboard", "mouse", "لابتوب", "حاسوب", "حاسب", "كمبيوتر", "كيبورد", "ماوس", "pc", "printer", "router", "webcam", "طابعة", "راوتر"] },
     { slug: "audio", icon: "headphones", name: "Audio", nameAr: "الصوتيات", words: ["headphone", "headset", "earphone", "earbud", "airpod", "speaker", "soundbar", "سماعة", "سماعات", "مكبر"] },
     { slug: "wearables", icon: "watch", name: "Wearables", nameAr: "الأجهزة القابلة للارتداء", words: ["smartwatch", "watch", "band", "tracker", "ساعة", "ساعات", "سوار"] },
     { slug: "tv", icon: "tv", name: "TV & video", nameAr: "التلفزيون والفيديو", words: ["tv", "television", "projector", "streaming", "تلفزيون", "تلفاز", "بروجكتر"] },
-    { slug: "cameras", icon: "camera", name: "Cameras", nameAr: "الكاميرات", words: ["camera", "lens", "gopro", "drone", "كاميرا", "كاميرات", "عدسة", "درون"] },
+    { slug: "cameras", icon: "camera", name: "Cameras", nameAr: "الكاميرات", words: ["camera", "lens", "gopro", "drone", "كاميرا", "كاميرات", "عدسة", "درون", "cctv", "surveillance", "nvr", "dvr", "video recorder", "doorbell", "gimbal", "كاميرا مراقبة"] },
     { slug: "gaming", icon: "gamepad", name: "Gaming", nameAr: "الألعاب", words: ["playstation", "ps5", "xbox", "nintendo", "console", "controller", "gaming", "بلايستيشن", "العاب", "يد تحكم"] },
-    { slug: "accessories", icon: "cable", name: "Accessories", nameAr: "الإكسسوارات", words: ["charger", "cable", "case", "cover", "adapter", "powerbank", "power bank", "battery", "screen protector", "شاحن", "كيبل", "كابل", "غطاء", "كفر", "حافظة", "بطارية", "باور بانك"] },
+    { slug: "accessories", icon: "cable", name: "Accessories", nameAr: "الإكسسوارات", words: ["charger", "cable", "case", "cover", "adapter", "powerbank", "power bank", "battery", "screen protector", "شاحن", "كيبل", "كابل", "غطاء", "كفر", "حافظة", "بطارية", "باور بانك", "phone case", "phone cover", "phone holder", "phone stand", "iphone case", "galaxy case", "laptop bag", "adaptor", "usb hub", "network cable", "memory card", "flash drive", "hard drive", "stand", "holder", "smart plug", "smart home", "detector", "siren", "alarm", "cabinet", "كفر جوال", "كفر ايفون", "حامل جوال", "وصلة", "فلاش", "هارد"] },
   ],
   "home-and-kitchen": [
     { slug: "kitchen-appliances", icon: "microwave", name: "Kitchen appliances", nameAr: "أجهزة المطبخ", words: ["blender", "mixer", "fryer", "airfryer", "kettle", "toaster", "microwave", "oven", "coffee", "espresso", "processor", "juicer", "خلاط", "قلاية", "غلاية", "محمصة", "ميكروويف", "فرن", "قهوة", "عصارة"] },
@@ -85,11 +90,11 @@ export const SUBCATEGORIES: Record<string, Subcategory[]> = {
     { slug: "cleaning", icon: "spray", name: "Cleaning & storage", nameAr: "التنظيف والتخزين", words: ["mop", "broom", "cleaner", "detergent", "laundry", "storage", "organiser", "organizer", "basket", "ممسحة", "منظف", "غسيل", "تخزين", "منظم", "سلة"] },
   ],
   beauty: [
-    { slug: "skincare", icon: "drop", name: "Skincare", nameAr: "العناية بالبشرة", words: ["skin", "skincare", "cream", "serum", "moisturiser", "moisturizer", "cleanser", "sunscreen", "toner", "mask", "بشرة", "كريم", "سيروم", "مرطب", "غسول", "واقي", "قناع"] },
-    { slug: "makeup", icon: "brush", name: "Makeup", nameAr: "المكياج", words: ["makeup", "lipstick", "mascara", "foundation", "eyeliner", "blush", "palette", "concealer", "مكياج", "روج", "ماسكارا", "كحل", "بلاشر"] },
-    { slug: "haircare", icon: "scissors", name: "Hair care", nameAr: "العناية بالشعر", words: ["hair", "shampoo", "conditioner", "straightener", "curler", "شعر", "شامبو", "بلسم", "مكواة شعر"] },
-    { slug: "fragrance", icon: "sparkles", name: "Fragrance", nameAr: "العطور", words: ["perfume", "fragrance", "oud", "cologne", "musk", "bakhoor", "incense", "عطر", "عطور", "عود", "دهن", "مسك", "بخور"] },
-    { slug: "personal-care", icon: "bath", name: "Personal care", nameAr: "العناية الشخصية", words: ["razor", "shaver", "trimmer", "toothbrush", "toothpaste", "deodorant", "soap", "lotion", "حلاقة", "ماكينة", "فرشاة", "معجون", "مزيل", "صابون", "لوشن"] },
+    { slug: "skincare", icon: "drop", name: "Skincare", nameAr: "العناية بالبشرة", words: ["skin", "skincare", "moisturiser", "moisturizer", "sunscreen", "بشرة", "واقي", "face cream", "face mask", "face serum", "facial", "eye cream", "eye care", "neck", "lip balm", "hyaluronic", "retinol", "spf", "wrinkle", "whitening", "blackhead", "face oil", "كريم الوجه", "قناع الوجه", "العين"], general: ["cream", "serum", "cleanser", "toner", "tonic", "mask", "كريم", "سيروم", "مرطب", "غسول", "قناع"] },
+    { slug: "makeup", icon: "brush", name: "Makeup", nameAr: "المكياج", words: ["makeup", "lipstick", "mascara", "foundation", "eyeliner", "blush", "palette", "concealer", "مكياج", "روج", "ماسكارا", "كحل", "بلاشر", "make up", "eyeshadow", "shadow", "eyelash", "lash", "eyebrow", "brow", "lip", "liner", "kajal", "primer", "highlighter", "bronzer", "contour", "makeup brush", "face brush", "eye brush", "cc cream", "bb cream", "vanity", "حواجب", "رموش", "ظلال", "برايمر", "هايلايتر", "شفاه", "فرشاة مكياج"] },
+    { slug: "haircare", icon: "scissors", name: "Hair care", nameAr: "العناية بالشعر", words: ["hair", "shampoo", "conditioner", "straightener", "curler", "شعر", "شامبو", "بلسم", "مكواة شعر", "hair dryer", "dryer", "comb", "blow dry", "keratin", "botox", "botolike", "frizz", "curl", "scalp", "dandruff", "lamination", "plex", "blonde", "scrunchie", "hair mask", "hair cream", "hair serum", "hair oil", "كيراتين", "بوتوكس", "صبغة", "مجفف", "سشوار", "مشط", "قشرة"], general: ["brush", "mousse", "فرشاة"] },
+    { slug: "fragrance", icon: "sparkles", name: "Fragrance", nameAr: "العطور", words: ["perfume", "fragrance", "oud", "cologne", "musk", "bakhoor", "incense", "عطر", "عطور", "عود", "دهن", "مسك", "بخور", "eau de parfum", "eau de toilette", "parfum", "body mist", "attar", "بارفان", "معطر"] },
+    { slug: "personal-care", icon: "bath", name: "Personal care", nameAr: "العناية الشخصية", words: ["razor", "shaver", "trimmer", "toothbrush", "toothpaste", "deodorant", "soap", "lotion", "حلاقة", "ماكينة", "مزيل", "صابون", "لوشن", "shaving", "shave", "beard", "aftershave", "hair removal", "hair remover", "epilator", "wax", "depilatory", "scrub", "body wash", "shower", "body oil", "massage oil", "coconut oil", "foot", "callus", "pedicure", "manicure", "nail", "tweezers", "فرشاة اسنان", "معجون اسنان", "شمع", "ازالة الشعر", "مقشر", "اظافر", "ملقط", "قدم"] },
   ],
   style: [
     { slug: "women", icon: "dress", name: "Women's clothing", nameAr: "ملابس نسائية", words: ["women", "woman", "ladies", "dress", "abaya", "skirt", "blouse", "نسائي", "نسائية", "فستان", "عباية", "تنورة", "بلوزة"] },
@@ -197,15 +202,37 @@ export function subcategoryName(subcategory: Subcategory, arabic: boolean): stri
 }
 
 /* Each subcategory's words as search reads them, a phrase as all of its stems. */
-const STEMS: Record<string, string[][][]> = Object.fromEntries(
-  Object.entries(SUBCATEGORIES).map(([department, entries]) => [
-    department,
-    entries.map(entry => entry.words.map(word => searchWords(word)).filter(stems => stems.length > 0)),
-  ]),
+/* Once each: "جوال" and "جوالات" are one stem, and one word said once is one word. */
+const stemsOf = (words: readonly string[] | undefined): string[][] =>
+  Array.from(new Map((words ?? []).map(word => searchWords(word)).filter(stems => stems.length > 0).map(stems => [stems.join(" "), stems])).values());
+const STEMS: Record<string, { own: string[][]; general: string[][] }[]> = Object.fromEntries(
+  Object.entries(SUBCATEGORIES).map(([department, entries]) => [department, entries.map(entry => ({ own: stemsOf(entry.words), general: stemsOf(entry.general) }))]),
 );
 
-const TITLE_WEIGHT = 2;
-const TAG_WEIGHT = 1;
+/* A name says what a thing is; a tag or a description's opening helps to.
+   A phrase counts once for each of its words, so "phone case" outweighs "phone". */
+const TITLE_WEIGHT = 4;
+const TITLE_GENERAL_WEIGHT = 1;
+const ASIDE_WEIGHT = 2;
+
+/** How much of a description is read: its opening line or two, which says what the thing is. */
+export const OPENING_LENGTH = 240;
+
+/**
+ * The opening of a description, as filing and the filters read it. Cut by
+ * characters as Postgres counts them (`left(description, 240)`), so the reads
+ * that ask only for the opening file a product exactly as one that holds the
+ * whole description does.
+ */
+export function openingOf(description: string | null | undefined): string | null {
+  if (!description) return null;
+  return Array.from(description.slice(0, OPENING_LENGTH * 2)).slice(0, OPENING_LENGTH).join("").replace(/\s+/g, " ").trim() || null;
+}
+
+/** "Fragrance free" names what is not in it, so the word before "free", and after "خالي من", is not the thing. */
+function named(text: string | null | undefined): string | null {
+  return text ? text.replace(/[\p{L}]+[\s-]+free(?![\p{L}])/giu, " ").replace(/(?:خالي[ةه]? من|بدون)\s+[\p{L}]+/gu, " ") : null;
+}
 
 export type SubcategoryInput = {
   /** The department's catalogue name (`productType`). */
@@ -213,6 +240,8 @@ export type SubcategoryInput = {
   /** Every title the product has — both languages, so either page agrees. */
   titles: (string | null | undefined)[];
   tags: string[];
+  /** The openings of its descriptions (`openingOf`), which say less than its name and more than nothing. */
+  openings?: (string | null | undefined)[];
   /** The seller's "Type" row, when they set one. */
   type?: string | null;
 };
@@ -220,7 +249,8 @@ export type SubcategoryInput = {
 /**
  * The subcategory a product is in, by its slug, or null: the seller's own
  * "Type" when it names one of the department's (in either language), else the
- * one whose words its titles and tags hold most.
+ * one whose words its name holds most, its tags and its description's opening
+ * counting for less.
  */
 export function subcategoryFor(input: SubcategoryInput): string | null {
   const department = departmentSlugOf(input.department);
@@ -230,22 +260,24 @@ export function subcategoryFor(input: SubcategoryInput): string | null {
 
   const chosen = input.type?.trim().toLowerCase();
   if (chosen) {
-    const named = entries.find(entry => entry.name.toLowerCase() === chosen || entry.nameAr === input.type?.trim() || entry.slug === chosen);
-    if (named) return named.slug;
+    const byType = entries.find(entry => entry.name.toLowerCase() === chosen || entry.nameAr === input.type?.trim() || entry.slug === chosen);
+    if (byType) return byType.slug;
   }
 
-  const titleWords = new Set(input.titles.flatMap(title => searchWords(title)));
-  const tagWords = new Set(input.tags.flatMap(tag => searchWords(tag)));
+  const wordsIn = (texts: readonly (string | null | undefined)[]) => new Set(texts.flatMap(text => searchWords(named(text))));
+  const title = wordsIn(input.titles);
+  const aside = wordsIn([...input.tags, ...(input.openings ?? [])]);
   const holds = (words: Set<string>, phrase: string[]) => phrase.every(stem => words.has(stem));
 
   let best: string | null = null;
   let bestScore = 0;
   STEMS[department].forEach((phrases, index) => {
     let score = 0;
-    for (const phrase of phrases) {
-      if (holds(titleWords, phrase)) score += TITLE_WEIGHT;
-      else if (holds(tagWords, phrase)) score += TAG_WEIGHT;
+    for (const phrase of phrases.own) {
+      if (holds(title, phrase)) score += TITLE_WEIGHT * phrase.length;
+      else if (holds(aside, phrase)) score += ASIDE_WEIGHT * phrase.length;
     }
+    for (const phrase of phrases.general) if (holds(title, phrase)) score += TITLE_GENERAL_WEIGHT;
     if (score > bestScore) {
       bestScore = score;
       best = entries[index].slug;

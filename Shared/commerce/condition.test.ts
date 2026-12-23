@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { freeFormRows, mergeAttributes } from "./attributeSchema.js";
 import { REFURBISHED_JSON, belongsTo, conditionOf, isConditionRow, isRefurbished, withCondition } from "./condition.js";
-import { specifications } from "./productDetail.js";
+import { specifications } from "./specifications.js";
 
 const brand = { namespace: "spec", key: "brand", label: "Brand", value: "Apple" };
 const score = { namespace: "reviews", key: "rating", label: "Rating", value: "4.5" };

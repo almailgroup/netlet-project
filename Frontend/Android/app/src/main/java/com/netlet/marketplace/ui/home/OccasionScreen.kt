@@ -146,7 +146,7 @@ fun OccasionScreen(go: Go, slug: String) {
                 }
                 item(key = "filter-chips") {
                     val (top, main) = FilterGroups.rows(FilterGroups.of(facets, filters), filters, FilterGroups.Page.OTHER)
-                    FilterChipRows(top, main, emptyList(), app.t("browse.moreFilters")) { sheet = BrowseSheet.Filters(it) }
+                    FilterChipRows(top, main, filters, emptyList(), app.t("browse.moreFilters")) { sheet = BrowseSheet.Filters(it) }
                 }
                 val ticked = tickedChips(app, filters, emptyList(), dealsPage = false)
                 if (ticked.isNotEmpty()) {
@@ -168,7 +168,7 @@ fun OccasionScreen(go: Go, slug: String) {
     when (val open = sheet) {
         BrowseSheet.Sort -> SortSheet(sort, onChoose = { sort = it; sheet = null }, onClose = { sheet = null })
         is BrowseSheet.Filters -> FilterSheet(
-            only = open.only, facets = facets, filters = filters, fields = emptyList(), dealsPage = false,
+            only = open.only, facets = facets, products = products, filters = filters, fields = emptyList(), dealsPage = false,
             resultCount = shown.size,
             onChange = { filters = it }, onClearAll = { filters = BrowseFilters() }, onClose = { sheet = null },
         )

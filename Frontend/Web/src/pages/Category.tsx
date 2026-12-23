@@ -21,7 +21,8 @@ import { DEPARTMENT_SHELF, useDepartmentShelf, useRefurbishedSummary } from "@/h
 import { REFURBISHED_PATH, refurbishedPath } from "@/lib/refurbished";
 import { SEARCH_LIMIT } from "@/lib/routeData";
 import { SponsoredShelf } from "@/components/product/SponsoredShelf";
-import { FilterSidebar } from "@/components/browse/FilterSidebar";
+import { FilterOne, FilterPanes, FilterRail } from "@/components/browse/FilterPanel";
+import { isTick, useFilterWords } from "@/components/browse/filterWords";
 import { DealShelves } from "@/components/browse/DealShelves";
 import { dealShelves } from "@shared/commerce/deals";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -45,6 +46,7 @@ import {
   searchTermFrom,
   searchWithTerm,
   EMPTY_FILTERS,
+  facetCounts,
   facetsFor,
   filtersFromSearch,
   productsInCategory,
@@ -54,6 +56,7 @@ import {
   filterGroups,
   type BrowseFilters,
   type BrowseSort,
+  type FilterGroup,
   type FilterGroupKey,
 } from "@shared/commerce/browse";
 import type { Product } from "@shared/commerce/types";
@@ -65,7 +68,7 @@ import { shownSubcategoryPicture } from "@shared/commerce/subcategoryPictures";
 import { SubcategoryIcon } from "@/components/browse/SubcategoryIcon";
 import { DepartmentArt } from "@/components/browse/DepartmentArt";
 import { appPath } from "@/lib/basePath";
-import { filterFieldsFor, shownOption, type AttributeField } from "@shared/commerce/attributeSchema";
+import { filterFieldsFor, type FilterField } from "@shared/commerce/filterFields";
 import { occasionFromSlug, productsForOccasion } from "@shared/commerce/occasions";
 import { curatedProducts, occasionName } from "@shared/commerce/occasionDesk";
 import { OccasionBanner } from "@/components/home/ProductShelf";
@@ -254,17 +257,19 @@ export default function Category() {
    * `subcategoryFields.ts`, every one whether or not a product says it yet.
    */
   const subDepartment = SHOP_DEPARTMENTS.find(entry => entry.slug === slug)?.slug ?? null;
-  const pageFields = useMemo<AttributeField[]>(
-    () => (!onSearchPage && !searching && filters.sub ? filterFieldsFor(subDepartment, filters.sub) : []),
-    [onSearchPage, searching, filters.sub, subDepartment],
+  const pageFields = useMemo<FilterField[]>(
+    () => (!onSearchPage && !searching && !refurbished && filters.sub ? filterFieldsFor(subDepartment, filters.sub) : []),
+    [onSearchPage, searching, refurbished, filters.sub, subDepartment],
   );
-  /* A row's value as a page prints it: one of its answers in the page's language, and its unit after a number. */
-  const specShown = (field: AttributeField, value: string) =>
-    `${shownOption(field, value, locale === "ar")}${field.unit && /\d$/.test(value) ? ` ${field.unit}` : ""}`;
-  const facets = useMemo(
-    () => facetsFor(searching ? matched : dealsPage ? applyFilters(inPage, { ...EMPTY_FILTERS, onOffer: true }) : inPage, pageFields),
-    [searching, matched, inPage, dealsPage, pageFields],
+  /* What the filters are made from and counted over: the page before anything is ticked. */
+  const unfiltered = useMemo(
+    () => (searching ? matched : dealsPage ? applyFilters(inPage, { ...EMPTY_FILTERS, onOffer: true }) : inPage),
+    [searching, matched, inPage, dealsPage],
   );
+  const facets = useMemo(() => facetsFor(unfiltered, pageFields), [unfiltered, pageFields]);
+  /* The occasion has already narrowed the page, so it is not asked of each product again. */
+  const counts = useMemo(() => facetCounts(unfiltered, { ...shownFilters, occasion: null }), [unfiltered, shownFilters]);
+  const words = useFilterWords(facets);
 
   /*
    * The server has already ranked the matches, corrected a misspelling when the
@@ -386,7 +391,6 @@ export default function Category() {
   const subChips = knownDepartment && !searching && !onSearchPage
     ? subcategoriesOf(knownDepartment.slug).filter(entry => (subCounts.get(entry.slug) ?? 0) > 0 || entry.slug === filters.sub)
     : [];
-  const currency = catalog[0]?.priceRange.min.currencyCode ?? "KWD";
   /* The departments of the refurbished section with something in them, in the departments' own order. */
   const refurbishedDepartments = useMemo(() => {
     const counts = refurbishedCounts.data?.departments ?? {};
@@ -458,21 +462,15 @@ export default function Category() {
       label: `${name}: ${value}`,
       clear: () => setFilters({ options: { ...filters.options, [name]: values.filter(entry => entry !== value) } }),
     }))),
-    ...Object.entries(filters.specs).flatMap(([key, values]) => {
-      const field = facets.specs.find(spec => spec.field.key === key)?.field ?? null;
-      return values.map(value => ({
-        key: `spec-${key}-${value}`,
-        label: field ? `${locale === "ar" ? field.labelAr : field.label}: ${specShown(field, value)}` : value,
-        clear: () => setFilters({ specs: { ...filters.specs, [key]: values.filter(entry => entry !== value) } }),
-      }));
-    }),
+    ...Object.entries(filters.specs).flatMap(([key, values]) => values.map(value => ({
+      key: `spec-${key}-${value}`,
+      /* A filter of one tick is its own name: "Noise cancelling", not "Noise cancelling: Yes". */
+      label: isTick(words.fieldOf(`spec:${key}`)) ? words.title(`spec:${key}`) : `${words.title(`spec:${key}`)}: ${words.answer(`spec:${key}`, value)}`,
+      clear: () => setFilters({ specs: { ...filters.specs, [key]: values.filter(entry => entry !== value) } }),
+    }))),
     ...(filters.minPrice !== null || filters.maxPrice !== null ? [{
       key: "price",
-      label: filters.minPrice !== null && filters.maxPrice !== null
-        ? `${filters.minPrice} – ${filters.maxPrice}`
-        : filters.minPrice !== null
-          ? t("browse.priceFrom", { min: filters.minPrice })
-          : t("browse.priceUpTo", { max: filters.maxPrice ?? 0 }),
+      label: words.band({ min: filters.minPrice, max: filters.maxPrice }),
       clear: () => setFilters({ minPrice: null, maxPrice: null }),
     }] : []),
     ...(filters.minRating !== null ? [{
@@ -501,27 +499,6 @@ export default function Category() {
   /* On the Deals page a change never takes "On offer" away: it is the page. */
   const setShownFilters = (patch: Partial<BrowseFilters>) => setFilters(dealsPage ? { ...patch, onOffer: true } : patch);
   const filtersLabel = activeCount ? t("browse.filtersWithCount", { count: activeCount }) : t("browse.filters");
-  const chipLabel = (key: FilterGroupKey) => {
-    switch (key) {
-      case "offers": return t("browse.chipOffers");
-      case "brand": return t("browse.chipBrand");
-      case "price": return t("browse.price");
-      case "category": return t("browse.category");
-      case "rating": return t("browse.chipRating");
-      case "seller": return t("browse.seller");
-      case "speed": return t("browse.deliverySpeed");
-      default: {
-        if (key.startsWith("spec:")) {
-          const field = facets.specs.find(spec => `spec:${spec.field.key}` === key)?.field;
-          return field ? (locale === "ar" ? field.labelAr : field.label) : key.slice("spec:".length);
-        }
-        return key.slice("option:".length);
-      }
-    }
-  };
-  /* A sheet's title is the group's full name where the chip's is short. */
-  const groupTitle = (key: FilterGroupKey) =>
-    key === "offers" ? t("browse.offers") : key === "rating" ? t("browse.rating") : key === "brand" ? t("browse.brand") : chipLabel(key);
   /*
    * The phone's two rows, on the owner's word: on a department's page its
    * subcategories, compact and in one line that scrolls; on a subcategory's
@@ -543,16 +520,18 @@ export default function Category() {
     </Select>
   );
 
-  const sidebar = (only?: FilterGroupKey) => (
-    <FilterSidebar
-      facets={facets}
-      filters={shownFilters}
-      currency={currency}
-      onChange={setShownFilters}
-      onSelectCategory={selectCategory}
-      only={only}
-    />
-  );
+  /*
+   * A chip of the phone's top row says what it is narrowed to: "Storage: 256
+   * GB" for one answer, how many for several, and its own name alone for a
+   * filter that is one tick.
+   */
+  const chipTicked = (group: FilterGroup): string | null => {
+    if (group.active !== 1) return null;
+    if (group.key.startsWith("spec:")) return isTick(words.fieldOf(group.key)) ? "" : words.answer(group.key, shownFilters.specs[group.key.slice("spec:".length)]?.[0] ?? "");
+    if (group.key.startsWith("option:")) return shownFilters.options[group.key.slice("option:".length)]?.[0] ?? null;
+    return null;
+  };
+  const filterProps = { facets, filters: shownFilters, counts, groups, onChange: setShownFilters, onSelectCategory: selectCategory };
 
   return (
     <>
@@ -718,19 +697,20 @@ export default function Category() {
           >
             {rows.top.map(group => {
               const on = group.active > 0;
+              const ticked = chipTicked(group);
               return (
                 <button
                   key={group.key}
                   type="button"
                   aria-haspopup="dialog"
-                  aria-label={on ? `${chipLabel(group.key)}, ${group.active}` : undefined}
+                  aria-label={on ? `${words.chip(group.key)}, ${ticked || group.active}` : undefined}
                   onClick={() => setSheet({ kind: "filters", group: group.key })}
                   className={`filter-chip compact-chip flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border ps-3 pe-2.5 text-[13px] text-[#0a285a] ${
                     on ? "border-[#0a285a] bg-[#eef2f8] font-bold hover:bg-[#0a285a]/[.06]" : "border-[#d5dfeb] bg-white font-semibold hover:bg-[#f0f2f5]"
                   }`}
                 >
-                  <span dir="auto" className="whitespace-nowrap">{chipLabel(group.key)}</span>
-                  {on ? (
+                  <span dir="auto" className="max-w-[13rem] truncate whitespace-nowrap">{ticked ? `${words.chip(group.key)}: ${ticked}` : words.chip(group.key)}</span>
+                  {on && ticked === null ? (
                     <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#0a285a] px-1.5 text-[11px] font-bold text-white">{group.active}</span>
                   ) : null}
                   <ChevronDown className="size-3.5 shrink-0 ink-muted" aria-hidden />
@@ -752,14 +732,14 @@ export default function Category() {
                   key={group.key}
                   type="button"
                   aria-haspopup="dialog"
-                  aria-label={on ? `${chipLabel(group.key)}, ${group.active}` : undefined}
+                  aria-label={on ? `${words.chip(group.key)}, ${group.active}` : undefined}
                   onClick={() => setSheet({ kind: "filters", group: group.key })}
                   className={`filter-chip compact-chip flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-full border px-2.5 text-[13px] text-[#0a285a] ${
                     on ? "border-[#0a285a] bg-[#eef2f8] font-bold hover:bg-[#0a285a]/[.06]" : "border-[#d5dfeb] bg-white font-semibold hover:bg-[#f0f2f5]"
                   }`}
                 >
                   <Icon className="size-3.5 shrink-0 max-[359px]:hidden" aria-hidden />
-                  <span className="truncate">{chipLabel(group.key)}</span>
+                  <span className="truncate">{words.chip(group.key)}</span>
                   {on ? (
                     <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[#0a285a] px-1.5 text-[11px] font-bold text-white">{group.active}</span>
                   ) : (
@@ -779,12 +759,20 @@ export default function Category() {
             209px. */}
         <StoresSellingRow stores={sellingStores} hrefFor={storeHref} pending={searching ? answer.isLoading : asksStores && subStores.isLoading && (isLoading || inPage.length > 0)} />
 
-        <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-7">
+        <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-7">
           {/* Sticky so the filters stay reachable through a long grid, and
               independently scrollable so a long facet list cannot trap the page. */}
           <aside className="hidden lg:block">
             <div className="hide-scrollbar sticky top-[92px] max-h-[calc(100vh-112px)] overflow-y-auto rounded-2xl border border-[#e6e9ef] bg-white px-4 py-1">
-              {sidebar()}
+              {/* Drawn once the products are in, and afresh on another page: which
+                  groups open by themselves is decided as each is first drawn. */}
+              {wide && !isLoading ? (
+                <FilterRail key={`${slug}/${filters.sub ?? ""}/${typed}`} {...filterProps} active={activeCount} onClearAll={clearAll} />
+              ) : (
+                <div aria-hidden className="space-y-4 py-4">
+                  {Array.from({ length: 6 }, (_, index) => <div key={index} className="h-16 animate-pulse rounded-xl bg-[#eef1f6]" />)}
+                </div>
+              )}
             </div>
           </aside>
 
@@ -954,16 +942,16 @@ export default function Category() {
 
       {sheet?.kind === "filters" ? (
         <div className="sheet-scrim fixed inset-0 z-[70] bg-[#061b3b]/35 lg:hidden" onClick={() => setSheet(null)}>
-          <aside
+          <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="filter-sheet-title"
-            className={`sheet-rise absolute inset-x-0 bottom-0 flex flex-col rounded-t-[1.5rem] bg-background ${openGroup ? "max-h-[75vh]" : "max-h-[86vh]"}`}
+            className={`sheet-rise absolute inset-x-0 bottom-0 flex flex-col overflow-hidden rounded-t-[1.5rem] bg-white ${openGroup ? "max-h-[78svh]" : "h-[86svh]"}`}
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-[#e6e9ef] px-5 py-3">
               <h2 id="filter-sheet-title" dir="auto" className="min-w-0 truncate text-[16px] font-extrabold text-[#0a285a]">
-                {openGroup ? groupTitle(openGroup) : t("browse.filters")}
+                {openGroup ? words.title(openGroup) : t("browse.filters")}
               </h2>
               <div className="flex shrink-0 items-center gap-1">
                 {openGroup ? (
@@ -982,7 +970,9 @@ export default function Category() {
                 </button>
               </div>
             </div>
-            <div className="hide-scrollbar flex-1 overflow-y-auto px-5">{sidebar(openGroup ?? undefined)}</div>
+            {openGroup
+              ? <div className="min-h-0 flex-1 overflow-y-auto px-5"><FilterOne {...filterProps} group={openGroup} /></div>
+              : <FilterPanes {...filterProps} />}
             <div className="border-t border-[#e6e9ef] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
@@ -992,7 +982,7 @@ export default function Category() {
                 {t("browse.showResults", { count: results.length })}
               </button>
             </div>
-          </aside>
+          </div>
         </div>
       ) : null}
       <QuickView product={quickProduct} onClose={() => setQuickProduct(null)} />

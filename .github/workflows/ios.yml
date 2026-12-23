@@ -248,7 +248,10 @@ jobs:
             shot 56-address-confirm "$lang" address:confirm shopper
             shot 57-address-edit "$lang" address:edit shopper
             shot 59-categories-open "$lang" categories:grocery ""
-            shot 60-subcategory "$lang" subcategory:grocery/pantry ""
+            # Mobile phones with its own filters, all of them open and the colours alone.
+            shot 60-subcategory "$lang" subcategory:electronics/phones ""
+            shot 126-subcategory-filters "$lang" browseSheet:electronics/phones/all ""
+            shot 127-subcategory-colours "$lang" browseSheet:electronics/phones/spec:colour ""
             shot 65-tutorial "$lang" tutorial ""
             shot 66-tutorial-account "$lang" tutorial:1 ""
             shot 67-tutorial-last "$lang" tutorial:4 ""

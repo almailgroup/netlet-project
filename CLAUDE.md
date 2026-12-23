@@ -1010,8 +1010,9 @@ thirty-second step, one step either side, and **each code works once**
 (`last_step`, in the update's predicate, so two presses of one code cannot
 both pass). The shared key is sealed with AES-256-GCM under a key HKDF derives
 from `JWT_SECRET`, so a copy of the database alone is no copy of anybody's
-authenticator; backup codes are kept as SHA-256 hashes and struck off as each
-is used. **Required** (`twoStepRequired`) of an administrator, a member of
+authenticator, and opened only on its whole tag (`authTagLength`: Node opens
+on one cut to four bytes unless it is told); backup codes are kept as SHA-256
+hashes and struck off as each is used. **Required** (`twoStepRequired`) of an administrator, a member of
 NetLet's team, an employee with a grant, and a store's owner or manager —
 whoever controls prices and payouts; optional for everyone else. **NetLet's
 team can be made optional, on the owner's word** (see "Two-step for the
@@ -11817,7 +11818,7 @@ navy-rimmed on the pale tint with the count in a navy disc. `filterGroups`
 — a group is there when ticking it could change something or when something
 in it is ticked, so a chip never vanishes from under a shopper who has just
 used it — and the sidebar asks the same question, so a chip never names a
-group its sheet does not draw (`FilterSidebar`'s `only`). A navy pill, Sort
+group its sheet does not draw (`FilterPanel`'s `only`). A navy pill, Sort
 and Filter either side of a hairline, with the orange dot on Filter while
 anything is ticked: Sort opens the orders as a sheet, the current one ticked,
 and a press sorts and puts it away; Filter opens every group. **It is at the
@@ -11877,33 +11878,79 @@ screen reader says (`ChipPicture` in `Category.tsx`; the app's `subChip`
 in `DepartmentView.swift`; Android's `SubChip` in `DepartmentScreen.kt`,
 held by `subcategoryChipPictures` in `ShopScreensTest`, picture 260).
 
-**A subcategory's own filters are rows in `subcategoryFields.ts`**, a few
-for every subcategory of every department — a phone's storage, memory,
-screen size, operating system, network and colour; a camera's type,
-megapixels and connection; a fragrance's concentration — each with both
-labels, a unit or its answers in both languages where they are few. Its page
-draws every one in that order, even with nothing on the shelf, which is how
-the owner found Mobile phones. **The product editor offers them once the
-product's Type names the subcategory** (`fieldsFor(department, sub)`,
-`subOfType`, both editors and `openingSpecs`), or the filters would have
-nothing to read. A key means one thing inside a department, a department's
-row and a subcategory's alike (`fieldFor` finds either, so a product page
-labels a phone's screen size without knowing it is a phone;
-`subcategoryFields.test.ts` holds it). **A variant's option counts as the
-row it names** (`specValuesOf`: the option named the field's label in either
-language, its key or one of its `aliases` — "Capacity", "Color"), so a phone
-sold in 128 and 256 GB is found by the Storage filter, and no second chip is
-drawn for the option; a value is read as the editor records it — "128GB",
-"128 gb" and "١٢٨" are 128, "5g" is 5G. The filters live in the address
-(`spec.<key>`, a row's key and nothing else). The app reads the table from
-`portal.json` (`ListingRules.subcategorySchema`, `SpecValues`, on the
-TypeScript's cases in `testASubcategoryHasItsOwnFiltersAndTheThreeBelow`),
-and `BrowseChipsUITests` opens Mobile phones with nothing on its shelf in
-both languages. Walked at 320 and 390 in both languages and 1440: the
-department's one line of subcategories, a press opening Mobile phones as a
-page with its six filters over Store, Brand and Price, Back returning, the
-Store sheet listing its stores, the wide sidebar leading with the
-subcategory's filters, axe clean and no sideways scroll.
+**A subcategory's filters are broad, and each is laid out as what it is, on
+the owner's word** ("when you select a sub category, the filters that will be
+shown should be professional and broad"). Each of the 81 subcategories has
+between four and twelve of its own (`subcategoryFields.ts`): a phone's
+storage, memory, screen size, network, colour, operating system, processor,
+battery, camera, refresh rate, SIM and water resistance, where it had six. A
+row says what its filter always offers — its options, the sizes it comes in
+(`sizes`), or the bands a number is cut into (`ranges`) — and
+`filterFields.ts` turns it into answers with the words both languages show
+(`filterFieldsFor`; `answerLabel` words a seller's own answer): a band says
+exactly what is in it ("100–249 ml", never "100–250" beside "250–500"), a big
+number its big unit (1024 GB is 1 TB), a colour its family with a swatch
+(`colours.ts`: Midnight and كحلي are blue). **An answer is there even on a day
+nobody sells one**, with a nought beside it.
+
+**What a product answers is read on the server** (`productFacts.ts`,
+`withFacts` in `services/catalog.ts`), because most listings record a brand
+and nothing else while the name says the rest ("UNV 8 MP Bullet Network
+Camera"): the seller's own row first, then a variant's option named for it
+(`aliases`: Capacity is Storage, Color is Colour), then the name in both
+languages, the tags and the brand by the words in `factWords.ts`, and last the
+opening of the description (`openingOf`). `Product.facts` carries the
+answers' values on a subcategory's own shelf alone, so the website and both
+apps only compare what the server wrote and a filter finds the same products
+in either language. **The facts are for the filters and nothing else**: a name
+is not a promise, so a product page still lists only the rows its seller
+recorded (`specifications.ts`). A word that could mean two things is left out
+rather than guessed (`ONLY_PHRASES`, `COMES_FIRST`, `NAME_ONLY`): "Galaxy A17"
+read as an Apple chip until its test. The subcategories' own words were
+widened the same way — `general` words count only when nothing else says
+another ("mask" is skincare's until "keratin") and a description's opening
+counts least — so fewer products sit in no subcategory. **None of these tables
+is in the first download** (`productFacts.test.ts` reads `firstDownload` for
+them).
+
+**The number beside an answer is how many products ticking it would leave**
+(`facetCounts`: the other filters as they are, its own group aside), and an
+answer that would leave none is drawn faint and cannot be ticked, unless it
+already is. **Price is bands cut from the page's own prices** (`priceBandsOf`:
+round numbers near each fifth, none for a handful of products or a shelf at
+one price) over the From and To boxes, which hold a pressed band's ends.
+**Filter opens every group down the side with the chosen one's answers beside
+it** (`FilterPanel.tsx`, the iPhone's `FilterSheets.swift`, Android's
+`FilterSheets.kt`), so storage to colour is one press and never a scroll past
+everything between; `panelGroups` is the order — brand and price, what this
+page's products differ in, the store and the rest, and last what nothing here
+answers. Colours are dots, short sizes a grid of tiles, the rest a list with a
+box to find an answer once there are nine. A chip opens its group alone and
+**says what it is narrowed to** ("Memory: 8 GB"; a count for several; its name
+alone for a filter that is one tick, "Water resistant"). A wide screen has the
+same groups in its sidebar. One reader words every chip, sheet and ticked
+filter on each platform (`useFilterWords`, `FilterWords` in both apps).
+
+**The apps read the same table from `filters.json`** (`filterTable`, written
+by `pnpm ios:resources`; `FilterTable` in both), and their `Facets`,
+`FacetCounts`, `PriceBand` and `FilterGroups` are the shared rules on the
+shared rules' answers for ten recorded phones
+(`demo.commerce.products.list.phones.json`, which the demo gives for that
+subcategory): `NetworkingTests`, Android's `BrowseTest`, `BrowseChipsUITests`
+and Android's `phonesFilters` (pictures 270–275; the CI's `126` and `127`).
+The filters live in the address (`spec.<key>`). **The editor offers a
+subcategory's rows once the product's Type names it** (`fieldsFor`,
+`subOfType`), and a key means one thing inside a department (`fieldFor`,
+`subcategoryFields.test.ts`). Android drew a department's subcategory chips
+over a subcategory's own filters too; it draws them on the department's page
+alone now, as the other two do. Walked on a production build at 320, 390 and
+1440 in both languages: every group opened, a size of none not to be ticked,
+the chip saying its answer, axe clean and no sideways scroll. The iPhone's has
+not been seen on a phone from this sandbox. **A recording is made from rows a
+seller could have saved**: the first phones were loaded into the local
+database without their rows' labels, which the server never sends, and
+Android refused to read them.
+
 **A sideways chip row opens on its first chip, in either language**
 (`StartingRow` in `Glass.swift`, both of a browse page's chip rows). The
 first run that reached `BrowseChipsUITests` (iOS run 47863517477) found the
@@ -15728,7 +15775,12 @@ XCTest brings CoreGraphics's `CGRect` and never `UnitPoint`, and the home
 banner's test asked for a `UnitPoint` with XCTest alone, so the Mac refused
 the test target and that push's build never went (iOS run 49359952123);
 `swiftImports.test.ts` holds every file naming one of SwiftUI's own types
-(`UnitPoint`, `LayoutDirection`, `some View`…) to an `import SwiftUI`. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
+(`UnitPoint`, `LayoutDirection`, `some View`…) to an `import SwiftUI`. And **a
+view moved to a file of its own takes nothing private with it**: the filters'
+new file still drew `SheetClose`, a private view of the file it left, which
+only the Mac would have said; `swiftUnknownTypes.test.ts` fails on a type a
+file names that nothing its target can see declares, Apple's own told by
+prefix or by the list in the test. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
 `XCUIElementQuery` is handed `app.buttons.matching(NSPredicate(format: "label == %@", name))`,
 and `.firstMatch` is asked of a query — the Categories glide's first push
 lost its build to the first. And **a modifier never follows an `if`**: a
@@ -18868,15 +18920,10 @@ Price always (`FilterGroups.rows`, `chipRows` on its own cases) — then the
 ticked filters as chips with a cross and Clear all. Sort is a sheet of the
 six orders (`ProductSort`; Recommended keeps the page's own order, Deals
 starting on the biggest saving); Filter is a sheet of every group, a chip
-its own group alone (`FilterSheet`: ticks with how many carry each, the
-price range read as typed, Arabic digits included — `FilterGroups.typedPrice`
-— the stars, in stock, on offer, express, "Show N results"). `Facets`,
-`BrowseFilters.admits` and `SpecValues` are `browse.ts`'s rules on the
-iPhone's cases (`BrowseTest`). **A subcategory's storage takes the
-subcategory's other names**: Android's page filters took the department's
-own storage field without "Capacity", so a phone sold as "Capacity: 128 GB"
-was out of the Storage filter's reach; `FilterGroups.fieldFor` is the
-shared `fieldFor` now (`BrowseTest` failed on the old rule). The screen tests
+its own group alone (`FilterSheet`, see "A subcategory's filters are broad";
+a price typed is read with Arabic digits included, `FilterGroups.typedPrice`).
+`Facets` and `BrowseFilters.admits` are `browse.ts`'s rules on the
+iPhone's cases (`BrowseTest`). The screen tests
 hold the pill above the chips in the top half of the screen and both sheets
 opening, on a department and a search, in both languages (pictures 249–251),
 and the occasion's page has its pill above its chips (picture 122).
@@ -18973,7 +19020,9 @@ Keystore cannot seal and open a probe keeps the cookies as before, which the
 app's private storage and its excluded backups still guard. Robolectric has no
 Keystore, so `CookieSealTest` stands a software key in: nothing readable in the
 file, a tampered value or another key refused, the old plain value rewritten
-sealed, a value that will not open dropped.
+sealed, a value that will not open dropped. **Tampering is a bit of a byte,
+never a base64 letter**: a value's last letter can carry bits that are not the
+value's, and the test that swapped one opened once in sixteen runs.
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

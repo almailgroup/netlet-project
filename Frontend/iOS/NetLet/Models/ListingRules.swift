@@ -36,8 +36,8 @@ struct ListingRules: Decodable, Sendable {
 
     let attributeSchema: [String: [Field]]
     /// Each subcategory's own rows, by department and subcategory slug
-    /// (`subcategoryFields.ts`): what the editor adds once the Type names it,
-    /// and the filters its page offers. Optional, for an older `portal.json`.
+    /// (`subcategoryFields.ts`): what the editor adds once the Type names it.
+    /// What its page filters by is `FilterTable`. Optional, for an older `portal.json`.
     var subcategorySchema: [String: [String: [Field]]]? = nil
     let sellUnits: [String]
     let basePerUnit: [String: Int]
@@ -95,12 +95,6 @@ struct ListingRules: Decodable, Sendable {
             return own
         }
         return own ?? sub
-    }
-
-    /// A subcategory page's own filters, in its order — `filterFieldsFor`.
-    func filterFields(_ departmentSlug: String?, sub: String?) -> [Field] {
-        guard let departmentSlug, let sub, let rows = subcategorySchema?[departmentSlug]?[sub] else { return [] }
-        return rows.map { field(departmentSlug, key: $0.key) ?? $0 }
     }
 
     /// The subcategory a Type answer names, in either language — `subOfType`.

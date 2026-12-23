@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DEPARTMENTS } from "./departments.js";
 import { searchWords } from "./search.js";
-import { findSubcategory, SUBCATEGORIES, SUBCATEGORY_ICONS, subcategoriesOf, subcategoryFor, typeOptions } from "./subcategories.js";
+import { findSubcategory, OPENING_LENGTH, openingOf, SUBCATEGORIES, SUBCATEGORY_ICONS, subcategoriesOf, subcategoryFor, typeOptions } from "./subcategories.js";
 import { ATTRIBUTE_SCHEMA, fieldFor, shownOption } from "./attributeSchema.js";
 
-const file = (department: string, title: string, extra: { tags?: string[]; type?: string; titleAr?: string } = {}) =>
-  subcategoryFor({ department, titles: [title, extra.titleAr ?? null], tags: extra.tags ?? [], type: extra.type ?? null });
+const file = (department: string, title: string, extra: { tags?: string[]; type?: string; titleAr?: string; openings?: string[] } = {}) =>
+  subcategoryFor({ department, titles: [title, extra.titleAr ?? null], tags: extra.tags ?? [], openings: extra.openings, type: extra.type ?? null });
 
 describe("subcategoryFor", () => {
   it("files a product by the words its titles hold", () => {
@@ -39,6 +39,39 @@ describe("subcategoryFor", () => {
     expect(file("Electronics", "Galaxy phone", { type: "Shoes" })).toBe("phones");
   });
 
+  it("counts a phrase for each of its words, so a phone's case is not a phone", () => {
+    expect(file("Electronics", "Phone case")).toBe("accessories");
+    expect(file("Electronics", "Soft case", { titleAr: "كفر ايفون" })).toBe("accessories");
+    expect(file("Beauty", "Lip balm")).toBe("skincare");
+    expect(file("Beauty", "Lip gloss")).toBe("makeup");
+  });
+
+  it("lets a word several kinds of thing share give way to one that says which", () => {
+    /* A "mask" is a face mask until the name or the listing's opening says hair. */
+    expect(file("Beauty", "Purifying mask")).toBe("skincare");
+    expect(file("Beauty", "Keratin mask")).toBe("haircare");
+    expect(file("Beauty", "Smooth mask - 500ml", { openings: ["Tame unruly hair with a smoothing mask."] })).toBe("haircare");
+    expect(file("Beauty", "Brush No. 383")).toBe("haircare");
+    expect(file("Beauty", "Face brush")).toBe("makeup");
+    expect(file("Beauty", "Toothbrush")).toBe("personal-care");
+  });
+
+  it("reads the description's opening for less than the name", () => {
+    expect(file("Electronics", "MotionProtect", { openings: ["A wireless motion detector for indoors."] })).toBe("accessories");
+    /* What a thing works with is said in its description too, and does not outvote its name. */
+    expect(file("Electronics", "Power bank", { openings: ["Charges your phone and your tablet."] })).toBe("accessories");
+    expect(openingOf("  One line.\n\nAnother.  ")).toBe("One line. Another.");
+    expect(openingOf(`${"a".repeat(OPENING_LENGTH)} hair`)).toBe("a".repeat(OPENING_LENGTH));
+    expect(openingOf("   ")).toBeNull();
+  });
+
+  it("never files a thing by what it is free of", () => {
+    expect(file("Beauty", "Body lotion - fragrance free")).toBe("personal-care");
+    expect(file("Beauty", "Raw coconut oil, perfume-free")).toBe("personal-care");
+    expect(file("Grocery", "Sugar free chocolate")).toBe("snacks");
+    expect(file("Beauty", "Lotion", { titleAr: "لوشن خالي من العطور" })).toBe("personal-care");
+  });
+
   it("files nothing outside a department, or with no word it knows", () => {
     expect(file("Musical instruments", "Guitar strap")).toBeNull();
     /* A department NetLet added later files by its own words like the rest. */
@@ -48,8 +81,8 @@ describe("subcategoryFor", () => {
   });
 
   it("settles a tie on the first listed", () => {
-    /* "phone" is phones' and "case" accessories': one title word each. */
-    expect(file("Electronics", "Phone case")).toBe("phones");
+    /* "phone" is phones' and "tablet" tablets': one title word each. */
+    expect(file("Electronics", "Tablet or phone")).toBe("phones");
   });
 });
 
@@ -75,7 +108,7 @@ describe("the subcategory list", () => {
     for (const [department, entries] of Object.entries(SUBCATEGORIES)) {
       const owner = new Map<string, string>();
       for (const entry of entries) {
-        for (const word of entry.words) {
+        for (const word of [...entry.words, ...(entry.general ?? [])]) {
           const key = searchWords(word).join(" ");
           const seen = owner.get(key);
           expect(seen === undefined || seen === entry.slug, `${department}: "${word}" is ${seen}'s and ${entry.slug}'s`).toBe(true);
@@ -88,7 +121,7 @@ describe("the subcategory list", () => {
   it("files every word under its own subcategory, as a title alone", () => {
     for (const department of DEPARTMENTS) {
       for (const entry of subcategoriesOf(department.slug)) {
-        for (const word of entry.words) expect(file(department.name, word), `${department.slug}: ${word}`).toBe(entry.slug);
+        for (const word of [...entry.words, ...(entry.general ?? [])]) expect(file(department.name, word), `${department.slug}: ${word}`).toBe(entry.slug);
       }
     }
   });
