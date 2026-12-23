@@ -15780,7 +15780,12 @@ view moved to a file of its own takes nothing private with it**: the filters'
 new file still drew `SheetClose`, a private view of the file it left, which
 only the Mac would have said; `swiftUnknownTypes.test.ts` fails on a type a
 file names that nothing its target can see declares, Apple's own told by
-prefix or by the list in the test. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
+prefix or by the list in the test. And **a helper is asked for on the type
+that has it, not the one beside it in its file**: the filters' colour dots
+called `WebAssets.colour`, which `DepartmentArt` declared under it, and iOS
+run 51319095886 refused it; the helper is `WebAssets`' now, and
+`swiftMemberNames.test.ts` holds every `Type.member` written on one of the
+app's own types to something that type or an extension of it declares. And **`app.buttons["Baby"]` is an element, not a query**: a UI test helper that takes an
 `XCUIElementQuery` is handed `app.buttons.matching(NSPredicate(format: "label == %@", name))`,
 and `.firstMatch` is asked of a query — the Categories glide's first push
 lost its build to the first. And **a modifier never follows an `if`**: a

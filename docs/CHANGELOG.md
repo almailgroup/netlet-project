@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 376 — The filters' iPhone build: a helper asked for on the wrong type
+
+The Mac refused entry 374's build (iOS run 51319095886): the filter sheet's
+colour dots called `WebAssets.colour(…)`, and `colour` was declared in
+`WebAssets.swift` inside `DepartmentArt`, the view under it.
+
+- **The helper is `WebAssets`' now**, a plain function off the main actor, and
+  the department tiles ask for it there too.
+- **`swiftMemberNames.test.ts`** fails on a `Type.member` written on one of the
+  app's own types that neither the type nor an extension of it declares. On the
+  old code it found this in its three places and nothing else in the app, so a
+  second one would have been seen before the next two-hour build.
+
 ### 375 — A key's tag is checked whole, two tests that failed by chance, and a check for missing Swift types
 
 Found while finishing entry 374.

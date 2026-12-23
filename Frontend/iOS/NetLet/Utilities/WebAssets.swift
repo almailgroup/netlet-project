@@ -91,6 +91,12 @@ enum WebAssets {
         guard let path = Bundle.main.path(forResource: base, ofType: ext) else { return nil }
         return FileManager.default.contents(atPath: path)
     }
+
+    /// A `#rrggbb` the shared files carry — a department's tint, a filter's dot — as a colour, or nil.
+    static func colour(_ hex: String?) -> Color? {
+        guard let hex, hex.count == 7, hex.hasPrefix("#"), let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
+        return Color(red: Double((value >> 16) & 0xff) / 255, green: Double((value >> 8) & 0xff) / 255, blue: Double(value & 0xff) / 255)
+    }
 }
 
 /// A bundled picture, or nothing at all when the file is missing — a gap is
@@ -128,7 +134,7 @@ struct DepartmentArt: View {
             GeometryReader { box in
                 let side = min(box.size.width, box.size.height) * 0.82
                 RoundedRectangle(cornerRadius: side * 0.26, style: .continuous)
-                    .fill(Self.colour(department.tint) ?? Brand.tileField)
+                    .fill(WebAssets.colour(department.tint) ?? Brand.tileField)
                     .frame(width: side, height: side)
                     .overlay {
                         Image(systemName: department.symbol)
@@ -141,11 +147,5 @@ struct DepartmentArt: View {
         } else {
             Color.clear
         }
-    }
-
-    /// A `#rrggbb` tint as a colour, or nil.
-    static func colour(_ hex: String?) -> Color? {
-        guard let hex, hex.count == 7, hex.hasPrefix("#"), let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
-        return Color(red: Double((value >> 16) & 0xff) / 255, green: Double((value >> 8) & 0xff) / 255, blue: Double(value & 0xff) / 255)
     }
 }
