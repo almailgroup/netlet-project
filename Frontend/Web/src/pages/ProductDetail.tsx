@@ -6,7 +6,7 @@ import { useStickyFoot } from "@/hooks/useStickyFoot";
 import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { briefFor } from "@shared/commerce/assistant";
 import { useCart } from "@/contexts/CartContext";
-import { useCatalog, useProductByHandle } from "@/hooks/useCatalog";
+import { useProductByHandle } from "@/hooks/useCatalog";
 import { SizeGuide } from "@/components/product/SizeGuide";
 import { TryOn } from "@/components/product/TryOn";
 import { SubscribePanel } from "@/components/product/SubscribePanel";
@@ -42,7 +42,6 @@ import {
 } from "@shared/commerce/productDetail";
 import { specifications } from "@shared/commerce/specifications";
 import { useReturnWindow } from "@/hooks/useReturnWindow";
-import { relatedProducts } from "@shared/commerce/related";
 import { descriptionBlocks } from "@shared/commerce/productDetail";
 import { EMPTY_FILTERS, categorySlug, searchPath, searchWithTerm } from "@shared/commerce/browse";
 import { categoryMessageKey } from "@/content/homeLayout";
@@ -803,15 +802,17 @@ export default function ProductDetail() {
   }, [product?.id]);
   /* And counted for its store: a view, the channel and where it was opened from — never who. */
   useCountView(product?.id);
-  const { data: catalog = [] } = useCatalog(24);
-  /* A refurbished product's related shelf is the refurbished section's, never the new shop's. */
-  const { data: refurbishedShelf = [] } = useCatalog(24, { refurbished: true, enabled: Boolean(product && isRefurbished(product)) });
   const { addItem, cart, openCart, updateQuantity, removeItem, chooseOnly } = useCart();
   const askRemove = useAskRemoveFromCart();
   const { heartedIds, toggleSaved, deliveryZone } = useCustomer();
   /* A member of the affiliate programme shares this page with their code on it (3.1.14, 3.7). */
   const memberCode = useMemberCode();
   const { direction, t, tError, locale, isArabic: isArabicPage } = useTranslation();
+  /* What stands beside it, chosen by the server over everything on sale: the
+     shop's newest two dozen were what this page chose from, so an older phone
+     in a shop of nine hundred had no other phone beside it. */
+  const relatedShelf = trpc.commerce.products.related.useQuery({ id: product?.id ?? "", locale }, { enabled: Boolean(product?.id), staleTime: 5 * 60_000 });
+  const related = relatedShelf.data ?? [];
   /* "Find similar": the server reads this product's photo and title and
      names the kind of thing, and the page searches its department for it —
      or opens the department alone when no model could read them. */
@@ -919,7 +920,6 @@ export default function ProductDetail() {
     if (next <= 0) void askRemove(product?.title ?? plainLine.productTitle).then(sure => (sure ? removeItem(plainLine.lineId) : undefined)).catch(failed);
     else if (next !== plainLine.quantity) void updateQuantity(plainLine.lineId, next).catch(failed);
   };
-  const related = useMemo(() => product ? relatedProducts(product, isRefurbished(product) ? refurbishedShelf : catalog) : [], [catalog, refurbishedShelf, product]);
   const isSaved = product ? heartedIds.includes(product.id) : false;
   const [quickProduct, setQuickProduct] = useState<Product | null>(null);
   /* Kept mounted once used, so the preview can play its way out (`usePresence`). */

@@ -17,7 +17,7 @@
  */
 import { failedToLoad } from "@/lib/queryState";
 import { toastHeart } from "@/lib/heartToast";
-import { DEPARTMENT_SHELF, useDepartmentShelf, useRefurbishedSummary } from "@/hooks/useCatalog";
+import { DEPARTMENT_SHELF, shelfAddressOf, useBrowseShelf, useRefurbishedSummary } from "@/hooks/useCatalog";
 import { REFURBISHED_PATH, refurbishedPath } from "@/lib/refurbished";
 import { SEARCH_LIMIT } from "@/lib/routeData";
 import { SponsoredShelf } from "@/components/product/SponsoredShelf";
@@ -128,13 +128,24 @@ export default function Category() {
   const { t, locale } = useTranslation();
   const { heartedIds, toggleSaved } = useCustomer();
   const slug = onSearchPage ? "all" : refurbished ? refurbishedParams?.slug ?? "all" : params?.slug ?? "all";
-  /* The department's own shelf from the server (`departmentShelfInput`), never the shop's newest hundred narrowed here. */
-  /* A subcategory's page reads its own shelf (`?sub=`), over the department's whole one. */
-  const addressSub = new URLSearchParams(useSearch()).get("sub");
-  const shelf = useDepartmentShelf(slug, refurbished, addressSub);
+  /*
+   * wouter's `location` is the path only, so the query string is read from the
+   * browser — again whenever the address moves, the page's own search writing
+   * its words into it in place included. Never `useSearch`'s own answer, which
+   * wouter has decoded once: a brand called "Dolce, Co" is written with its
+   * comma escaped twice (`brandPath`), and read decoded it was two brands
+   * nobody sells.
+   */
+  const addressQuery = useSearch();
+  const [queryString, setQueryString] = useState(() => window.location.search);
+  useEffect(() => { setQueryString(window.location.search); }, [location, addressQuery]);
+  /* The page's own shelf from the server, looked for over everything on sale
+     (`browseShelfInputs`): a department's, a subcategory's (`?sub=`), the
+     shop's savings, a season's, and the whole of a brand ticked — never the
+     shop's newest hundred narrowed here. */
+  const { shelf, products: catalog, looking } = useBrowseShelf(shelfAddressOf(slug, refurbished, queryString, onSearchPage));
   /* The departments the section holds, for its chips, counted by the server. */
   const refurbishedCounts = useRefurbishedSummary();
-  const catalog = shelf.data ?? [];
 
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [quickProduct, setQuickProduct] = useState<Product | null>(null);
@@ -153,14 +164,6 @@ export default function Category() {
     navigate(`${refurbished ? refurbishedPath("all") : "/category/all"}${window.location.search}`, { replace: true });
   }, [slug, refurbished, navigate]);
 
-  // wouter's `location` is the path only, so the query string is read from the
-  // browser. Keyed off `location` as well so a navigation that only changes the
-  // query still re-reads it.
-  /* And off the query too: the Deals page's own search writes its words into
-     the address in place, which changes no path. */
-  const addressQuery = useSearch();
-  const [queryString, setQueryString] = useState(() => window.location.search);
-  useEffect(() => { setQueryString(window.location.search); }, [location, addressQuery]);
   /* What the URL searched for; the header field starts from it and Enter writes it back. */
   const term = searchTermFrom(queryString);
 
@@ -217,7 +220,6 @@ export default function Category() {
     { enabled: Boolean(occasionSlug), staleTime: 60_000 },
   );
   const occasionLoading = Boolean(occasionSlug) && occasionPage.isLoading;
-  const isLoading = (searching ? answer.isLoading : shelf.isLoading) || occasionLoading;
   /* Only a read with nothing to show is an error here: a refresh that fails
      behind a grid already drawn leaves the grid (`failedToLoad`). */
   const error = failedToLoad(searching ? answer : shelf) ? (searching ? answer.error : shelf.error) : null;
@@ -293,6 +295,9 @@ export default function Category() {
     if ((dealsPage || refurbished) && typed) return browse(catalog, filters).filter(product => matchesSearch(product, typed));
     return browse(catalog, filters);
   }, [searching, catalog, matched, filters, occasionSlug, inPage, curatedOccasion, dealsPage, refurbished, typed]);
+  /* A brand whose products are all older than the page's hundred is still
+     being looked for: an outline, never "no products match". */
+  const isLoading = (searching ? answer.isLoading : shelf.isLoading || (looking && results.length === 0)) || occasionLoading;
   /*
    * The stores that sell it, over the products, on the owner's word: what a
    * search found (asked with the search), or what a subcategory or a whole
@@ -366,16 +371,17 @@ export default function Category() {
      counts — asked only once a hundred is full, since under it the shelf is
      every product and counts itself. */
   const quotesTotal = Boolean(knownDepartment) && !refurbished && !dealsPage && !searching && !onSearchPage;
-  const shelfFull = quotesTotal && catalog.length >= DEPARTMENT_SHELF;
+  const shelfSize = shelf.data?.length ?? 0;
+  const shelfFull = quotesTotal && shelfSize >= DEPARTMENT_SHELF;
   const subTotals = trpc.commerce.subcategoryCounts.useQuery(undefined, { staleTime: 5 * 60_000, enabled: shelfFull });
   const departmentTotal = !quotesTotal || !knownDepartment ? 0
     : filters.sub ? subTotals.data?.[knownDepartment.slug]?.[filters.sub] ?? 0
     : departmentTotals.data?.[knownDepartment.slug] ?? 0;
-  const shelfCapped = departmentTotal > catalog.length && activeCount === 0 && !occasionSlug ? departmentTotal : 0;
+  const shelfCapped = departmentTotal > shelfSize && activeCount === 0 && !occasionSlug ? departmentTotal : 0;
   /* Everything has no count of its own to quote (a product in no department
      counts toward none), so a full shelf says it is the newest ones. */
   const everythingCapped = !knownDepartment && !refurbished && !dealsPage && !searching && !onSearchPage && activeCount === 0
-    && !filters.sub && !occasionSlug && catalog.length >= DEPARTMENT_SHELF;
+    && !filters.sub && !occasionSlug && shelfSize >= DEPARTMENT_SHELF;
   /* How many of this shelf's products each subcategory holds, and the chips worth a press. */
   const wholeShelfCounts = shelfFull && knownDepartment ? subTotals.data?.[knownDepartment.slug] : undefined;
   const subCounts = useMemo(() => {

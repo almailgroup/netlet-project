@@ -37,7 +37,7 @@ import {
   savedProducts,
 } from "../../database/schema.js";
 import { getDb } from "./db.js";
-import { listProducts } from "./catalog.js";
+import { listProducts, listProductsByIds } from "./catalog.js";
 import { featureOn } from "./features.js";
 import { askModel, modelAvailable, parseObject } from "./gemini.js";
 import {
@@ -51,11 +51,12 @@ import {
   type TasteSignal,
 } from "../../../Shared/commerce/taste.js";
 import type { LocalePick } from "../../../Shared/commerce/fromInventory.js";
-import { isOnOffer } from "../../../Shared/commerce/browse.js";
 import { rowIdText } from "../core/schemas.js";
 
 /** How wide a net the ranking casts before it is cut to the rail's length. */
 const CANDIDATE_LIMIT = 120;
+/** The most products a taste is read from: a ceiling on one read, far above what a shopper has touched lately. */
+const MAX_TAUGHT = 200;
 /** The most of a device's viewing history a request carries (`MAX_VIEWED` on the web too). */
 export const MAX_VIEWED = 24;
 
@@ -211,13 +212,21 @@ export async function recommendFor(
 ): Promise<RecommendationResult> {
   /* Switched off (2.3): an empty rail, which the page already draws as no rail. */
   if (!(await featureOn("recommendations"))) return empty;
-  const shelf = await listProducts({ first: CANDIDATE_LIMIT, locale });
-  if (shelf.length === 0) return empty;
-
-  const signals = await signalsFor(userId, cartId, viewed);
-  const profile = buildTaste(signals, shelf);
-  const catalog = onOffer ? shelf.filter(isOnOffer) : shelf;
+  /*
+   * What is ranked: the shop's newest, or for the deals rail every saving in
+   * the shop, the deepest first — it took the savings among the newest, and a
+   * deal on anything older was never picked for anybody.
+   */
+  const [catalog, signals] = await Promise.all([
+    listProducts({ first: CANDIDATE_LIMIT, locale, ...(onOffer ? { onOffer: true } : {}) }),
+    signalsFor(userId, cartId, viewed),
+  ]);
   if (catalog.length === 0) return empty;
+  /* The taste is read from the very products they touched, however old, not
+     from whichever of those happened to be among the newest: somebody who
+     bought last spring's phone had taught the rail nothing. */
+  const touched = [...new Set(signals.map(signal => signal.productId))].slice(0, MAX_TAUGHT).filter(id => rowIdText.safeParse(id).success).map(Number);
+  const profile = buildTaste(signals, await listProductsByIds(touched, locale));
 
   if (profile.strength < TASTE_FLOOR) {
     /*

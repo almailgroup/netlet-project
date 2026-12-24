@@ -195,9 +195,37 @@ describe("what each shelf shows", () => {
   });
 
   it("says a deals shelf is drawn when either deals shelf is", () => {
-    expect(dealsDrawn(shelvesFor(offers(4)))).toBe(true);
-    expect(dealsDrawn(shelvesFor(small(4)))).toBe(true);
-    expect(dealsDrawn(shelvesFor([...offers(3), ...plain(4)]))).toBe(false);
+    for (const shelf of [offers(4), small(4), [...offers(2), ...small(2)]]) {
+      expect(dealsDrawn(shelf)).toBe(true);
+      const { mega, deals } = shelvesFor(shelf);
+      expect(mega.length + deals.length).toBeGreaterThan(0);
+    }
+    expect(dealsDrawn([...offers(3), ...plain(4)])).toBe(false);
+    const { mega, deals } = shelvesFor([...offers(3), ...plain(4)]);
+    expect([mega, deals]).toEqual([[], []]);
+  });
+
+  /*
+   * A shop of hundreds: the home page holds its newest two dozen, and a store
+   * that had just imported its shelf at ordinary prices pushed every saving
+   * out of them, so the page drew no deals over a shop full of them.
+   */
+  it("draws the shop's savings when none is among its newest", () => {
+    const newest = plain(24);
+    const savings = offers(5);
+    expect(shelvesFor(newest).mega).toEqual([]);
+    const shelves = shelvesFor(newest, [], [], new Date("2026-08-01T09:00:00Z"), undefined, savings);
+    expect(shelves.mega.map(p => p.id)).toEqual(savings.map(p => p.id));
+    // And New arrivals is still what is new.
+    expect(shelves.newest.map(p => p.id)).toEqual(newest.map(p => p.id));
+  });
+
+  it("draws a season from what the stores tagged over the whole shop", () => {
+    const tagged = plain(5).map(p => ({ ...p, id: `r-${p.id}`, tags: ["Halloween"] }));
+    const shelves = shelvesFor(plain(24), [], [], new Date("2026-10-20T09:00:00Z"), { occasions: [], replaced: [], tagged });
+    expect(shelves.occasions.map(entry => entry.occasion.slug)).toEqual(["halloween"]);
+    expect(shelves.occasions[0].products.map(p => p.id)).toEqual(tagged.map(p => p.id));
+    expect(shelves.newest.some(p => p.id.startsWith("r-"))).toBe(false);
   });
 });
 

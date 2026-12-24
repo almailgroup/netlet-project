@@ -15,7 +15,7 @@
  *   schema for why.
  */
 
-import type { CatalogueCondition } from "../../../Shared/commerce/condition.js";
+import { conditionOf, type CatalogueCondition } from "../../../Shared/commerce/condition.js";
 import { skippedLineIds } from "../../../Shared/commerce/cartChoice.js";
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
@@ -25,6 +25,7 @@ import {
   cartItems,
   carts,
   categories,
+  occasions,
   orderItems,
   orders,
   productAddons,
@@ -44,7 +45,7 @@ import {
 import { MAX_LINE_QUANTITY, type Cart, type CartItem, type CartStoreDelivery, type Collection, type Product } from "../../../Shared/commerce/types.js";
 import { maxQuantityFor } from "../../../Shared/commerce/preorder.js";
 import type { Measure } from "../../../Shared/commerce/units.js";
-import { publishedCatalog, publishedProduct, publishedSubcategoryIds } from "./inventory.js";
+import { publishedCatalog, publishedProduct, publishedShelfIds } from "./inventory.js";
 import { getDb } from "./db.js";
 import { addMoney, compareMoney, multiplyMoney, subtractMoney, toFils } from "../../../Shared/money.js";
 import { codeByText, judgeLineCodes } from "./lineCodes.js";
@@ -64,8 +65,12 @@ import { discountAllowed } from "../../../Shared/inventory/discountLicence.js";
 import { isDeliverySpeed, speedForLine, type DeliverySpeed } from "../../../Shared/commerce/deliverySpeed.js";
 import { recentReviewsForStore, type StoreReview } from "./reviews.js";
 import { departmentSlugOf, findSubcategory, openingOf, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
+import { RELATED_SHOWN, relatedProducts } from "../../../Shared/commerce/related.js";
 import { factsFor } from "../../../Shared/commerce/productFacts.js";
 import { hiddenFromShop } from "../../../Shared/commerce/departments.js";
+import { occasionFromSlug, occasionKeys } from "../../../Shared/commerce/occasions.js";
+import { curatedKeys } from "../../../Shared/commerce/occasionDesk.js";
+import { isMissingTable } from "../core/describeError.js";
 import { valueOf } from "../../../Shared/commerce/attributeSchema.js";
 import { featureOn } from "./features.js";
 import { taxForLines } from "./tax.js";
@@ -518,16 +523,60 @@ function withFacts(product: Product, row: CatalogRow): Product {
 }
 
 /**
+ * The words that put a product on some occasions, by their addresses: the
+ * calendar's own (`Shared/commerce/occasions.ts`), and those of one NetLet
+ * made or took over, while it takes what the stores tagged. An address that
+ * names none adds no word, so it narrows to nothing rather than everything.
+ */
+async function occasionWords(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, slugs: readonly string[]): Promise<Set<string>> {
+  let curated: { slug: string; title: string; titleAr: string; status: string; includeTagged: boolean }[] = [];
+  try {
+    curated = await db
+      .select({ slug: occasions.slug, title: occasions.title, titleAr: occasions.titleAr, status: occasions.status, includeTagged: occasions.includeTagged })
+      .from(occasions)
+      .where(and(inArray(occasions.slug, [...slugs]), ne(occasions.status, "draft")));
+  } catch (error) {
+    /* Before 0081 is pasted there is nothing curated, and the calendar stands. */
+    if (!isMissingTable(error)) throw error;
+  }
+  const words = new Set<string>();
+  for (const slug of slugs) {
+    const row = curated.find(entry => entry.slug === slug);
+    const calendar = occasionFromSlug(slug);
+    const keys = row
+      ? row.status === "published" && row.includeTagged ? curatedKeys(row) : null
+      : calendar ? occasionKeys(calendar) : null;
+    for (const word of keys ?? []) words.add(word);
+  }
+  return words;
+}
+
+export type ShelfQuery = {
+  first?: number;
+  collectionHandle?: string;
+  subcategory?: string;
+  locale?: LocalePick;
+  condition?: Exclude<CatalogueCondition, "any">;
+  /** Only what the shop may call a saving today, the deepest first. */
+  onOffer?: boolean;
+  /** Only these brands, as their sellers wrote them. */
+  brands?: string[];
+  /** Only what the stores tagged for these occasions, by their addresses. */
+  occasions?: string[];
+};
+
+/**
  * The shelf.
  *
  * `collectionHandle` narrows to one category, by slug, because that is what
  * the department pages ask for. An unknown slug returns the whole catalog
  * rather than nothing — the same choice `categoryFromSlug` makes on the
  * client, and for the same reason: an empty page reads as a broken site.
+ *
+ * A subcategory, the savings, a brand and a season are each looked for over
+ * the whole shelf (`publishedShelfIds`), and together they narrow together.
  */
-export async function listProducts(
-  options: { first?: number; collectionHandle?: string; subcategory?: string; locale?: LocalePick; condition?: Exclude<CatalogueCondition, "any"> } = {},
-): Promise<Product[]> {
+export async function listProducts(options: ShelfQuery = {}): Promise<Product[]> {
   const db = await getDb();
   if (!db) return [];
 
@@ -544,17 +593,31 @@ export async function listProducts(
   }
 
   const condition = options.condition ?? "new";
-  /* One of the department's subcategories, read over its whole shelf
-     (`publishedSubcategoryIds`); a subcategory it does not have narrows to
+  /* One of the department's subcategories; one it does not have narrows to
      nothing, and one with no department named is not asked. */
-  const subcategory = options.subcategory && department ? options.subcategory : null;
-  if (subcategory && department) {
-    if (!findSubcategory(options.collectionHandle, subcategory)) return [];
-    const ids = await publishedSubcategoryIds({ categoryId: department.id, department: department.name, subcategory, limit: options.first ?? 100, condition });
+  const subcategory = options.subcategory && department ? { department: department.name, slug: options.subcategory } : null;
+  if (subcategory && !findSubcategory(options.collectionHandle, subcategory.slug)) return [];
+  const brands = options.brands?.length ? options.brands : null;
+  if (subcategory || options.onOffer || brands || options.occasions?.length) {
+    const tags = options.occasions?.length ? await occasionWords(db, options.occasions) : null;
+    if (tags && !tags.size) return [];
+    const ids = await publishedShelfIds({
+      categoryId: department?.id,
+      limit: options.first ?? 100,
+      condition,
+      ...(subcategory ? { subcategory } : {}),
+      ...(options.onOffer ? { onOffer: true } : {}),
+      ...(brands ? { brands } : {}),
+      ...(tags ? { tags } : {}),
+    });
     if (!ids.length) return [];
-    const rows = await publishedCatalog({ ids, limit: ids.length, condition });
+    const byId = new Map((await publishedCatalog({ ids, limit: ids.length, condition })).map(row => [row.id, row]));
+    const rows = ids.flatMap(id => byId.get(id) ?? []);
     const { vendorById, categoryById, scoreById } = await contextFor(db, rows);
-    return rows.map(row => withFacts(shape(row, vendorById, categoryById, options.locale ?? "en", scoreById), row));
+    return rows.map(row => {
+      const product = shape(row, vendorById, categoryById, options.locale ?? "en", scoreById);
+      return subcategory ? withFacts(product, row) : product;
+    });
   }
 
   const rows = await publishedCatalog({ limit: options.first, categoryId: department?.id, condition });
@@ -615,6 +678,30 @@ export async function listProductsByIds(ids: number[], locale: LocalePick = "en"
     const row = byId.get(id);
     return row ? [shape(row, vendorById, categoryById, locale, scoreById)] : [];
   });
+}
+
+/** How many of a department's newest a product's related shelf is chosen from. */
+const RELATED_FROM = 60;
+
+/**
+ * What a product's page draws under "You may also like": others of its kind
+ * (`relatedProducts`), from its own shop — the refurbished section's for a
+ * refurbished one. Its subcategory over the whole shelf first, its department
+ * when that holds too few, and the newest for one filed nowhere, which only a
+ * shared tag then relates. The page chose among the shop's newest two dozen,
+ * so once a shop of rings had been imported a phone's page related nothing.
+ */
+export async function relatedTo(productId: number, locale: LocalePick = "en", limit = RELATED_SHOWN): Promise<Product[]> {
+  const [product] = await listProductsByIds([productId], locale);
+  if (!product) return [];
+  const condition = conditionOf(product.attributes);
+  const slug = departmentSlugOf(product.productType);
+  const shelf = (subcategory?: string) => listProducts({ first: RELATED_FROM, locale, condition, ...(slug ? { collectionHandle: slug } : {}), ...(subcategory ? { subcategory } : {}) });
+  const kind = slug && product.subcategory ? await shelf(product.subcategory) : [];
+  const near = relatedProducts(product, kind, limit);
+  if (near.length >= limit) return near;
+  const seen = new Set(kind.map(entry => entry.id));
+  return relatedProducts(product, [...kind, ...(await shelf()).filter(entry => !seen.has(entry.id))], limit);
 }
 
 /** One product by its slug, or null when nothing published answers to it. */

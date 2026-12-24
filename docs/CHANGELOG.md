@@ -2281,6 +2281,32 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 377 — Deals, brands, seasons and related products look at the whole shop, and "newest" is the newest
+
+A bug hunt with the shop filled the way the live one is: a hundred and thirty
+newer products in front of the old ones.
+
+- **Deals, a brand's page, a season's page, the home page's deals and season
+  shelves, the brands list, Picked for you, Bought together and Related saw only
+  the newest 24 to 200 products.** On a shop of nine hundred most savings were on
+  no page. The server looks over everything on sale now
+  (`commerce.products.list`'s `onOffer`, `brands` and `occasions`,
+  `commerce.products.related`, `occasions.live`'s `tagged`), and the website asks
+  with them. The apps follow in the next entry.
+- **"Newest first" and New arrivals opened on the oldest.** The order was turned
+  round on the page; products carry `updatedAt` now and sort by it.
+- **A brand, store or option with a comma in its name led to an empty page.** The
+  comma is escaped inside a value, and the page reads the browser's own address.
+- **An address such as `?opt.constructor=x` crashed the department page.**
+- **A was-price at or under the price was drawn as a saving** for a product saved
+  before the editor refused one. The read drops it.
+- Tests: `wholeShelf.test.ts` (11 of 13 failed on the old reads), `browse.test.ts`,
+  `fromInventory.test.ts`, `departmentShelf.test.ts`, `homeLayout.test.ts`.
+  Walked at 1440 in English, 390 in Arabic and 320 in English: Deals, New
+  arrivals, a department's newest, Brands and a brand called "Dolce, Co", the
+  winter page, an old watch's related products and the home page; axe clean, no
+  sideways scroll.
+
 ### 376 — The filters' iPhone build: a helper asked for on the wrong type
 
 The Mac refused entry 374's build (iOS run 51319095886): the filter sheet's

@@ -3,6 +3,7 @@ import {
   activeFilterCount,
   answersShown,
   applyFilters,
+  brandPath,
   browse,
   categoryFromSlug,
   chipRows,
@@ -629,5 +630,62 @@ describe("the filter panel", () => {
     expect(answersShown(many, [], 6).map(entry => entry.value)).toEqual(["b", "d", "f", "g", "h"]);
     // Ticking more than fit keeps every one of them in view.
     expect(answersShown(values, ["a", "b", "d", "f"], 3).map(entry => entry.value)).toEqual(["a", "b", "d", "f"]);
+  });
+});
+
+describe("the newest first", () => {
+  /** A product last changed on a day of November 2026. */
+  const changed = (id: string, day: number) => product({ id, updatedAt: `2026-11-${String(day).padStart(2, "0")}T09:00:00.000Z` });
+
+  it("puts the product changed last first, whatever order they came in", () => {
+    const shelf = [changed("middle", 12), changed("oldest", 3), changed("latest", 28)];
+    expect(sortProducts(shelf, "newest").map(item => item.id)).toEqual(["latest", "middle", "oldest"]);
+  });
+
+  /* The server already answers newest first; it was turned round, so "Newest
+     first" and New arrivals opened on the oldest thing in the shop. */
+  it("keeps the shop's own order where a product carries no date", () => {
+    const shelf = [product({ id: "first" }), changed("second", 28), product({ id: "third" })];
+    expect(sortProducts(shelf, "newest").map(item => item.id)).toEqual(["first", "second", "third"]);
+  });
+});
+
+describe("a filter's words in the address", () => {
+  const names = ["Marks & Spencer, Kuwait", "100% Cotton Co.", "%2C", "شركة أ، ب"];
+
+  it("come back whole, a comma in a name included", () => {
+    const filters: BrowseFilters = { ...EMPTY_FILTERS, brands: names, sellers: ["Al-Mulla, Sons"], options: { "Colour": ["Black, matte", "White"] }, specs: { colour: ["a,b"] } };
+    const restored = filtersFromSearch(searchFromFilters(filters));
+    expect(restored.brands).toEqual(names);
+    expect(restored.sellers).toEqual(["Al-Mulla, Sons"]);
+    expect(restored.options).toEqual({ Colour: ["Black, matte", "White"] });
+    expect(restored.specs).toEqual({ colour: ["a,b"] });
+  });
+
+  it("reads a link made before a comma was written this way", () => {
+    expect(filtersFromSearch("?brand=Samsung,Apple").brands).toEqual(["Samsung", "Apple"]);
+    expect(filtersFromSearch("?brand=100%25%20Cotton").brands).toEqual(["100% Cotton"]);
+  });
+
+  it("opens a brand's own page by a name with a comma", () => {
+    const path = brandPath("Acme, Inc.");
+    expect(path.startsWith("/category/all?")).toBe(true);
+    expect(filtersFromSearch(path.slice(path.indexOf("?"))).brands).toEqual(["Acme, Inc."]);
+  });
+});
+
+describe("an address naming something every object has", () => {
+  /* `?opt.constructor=x` read the object's own constructor as a list of values
+     and the page fell over. */
+  it.each(["?opt.constructor=x", "?opt.toString=x", "?opt.__proto__=x", "?spec.constructor=x"])("%s narrows to nothing rather than failing", search => {
+    const filters = filtersFromSearch(search);
+    const shelf = [product({ id: "one", facts: { storage: ["128"] } })];
+    expect(applyFilters(shelf, filters)).toEqual([]);
+    const groups = filterGroups(facetsFor(shelf, filterFieldsFor("electronics", "phones")), filters);
+    expect(groups.reduce((total, group) => total + group.active, 0)).toBe(1);
+    expect(activeFilterCount(filters)).toBe(1);
+    const counts = facetCounts(shelf, filters);
+    for (const group of groups) counts(group.key, "x");
+    expect(filtersFromSearch(searchFromFilters(filters))).toEqual(filters);
   });
 });

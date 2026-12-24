@@ -32,9 +32,9 @@
 import { and, asc, desc, gt, gte, isNotNull, ne, notInArray, sql } from "drizzle-orm";
 import { cartItems, orderItems, orders, productVariants, savedProducts, wishlistItems } from "../../database/schema.js";
 import { getDb } from "./db.js";
-import { listProducts, listProductsByIds } from "./catalog.js";
+import { listProductsByIds } from "./catalog.js";
+import { publishedBrandCounts } from "./inventory.js";
 import type { LocalePick } from "../../../Shared/commerce/fromInventory.js";
-import { brandOf } from "../../../Shared/commerce/search.js";
 import type { Product } from "../../../Shared/commerce/types.js";
 
 export const BESTSELLER_WINDOW_DAYS = 90;
@@ -146,13 +146,8 @@ export async function listTrending(locale: LocalePick = "en", now = new Date()):
 
 export type BrandCount = { name: string; count: number };
 
+/** Every brand on sale, the one with the most products first. */
 export async function listBrands(): Promise<BrandCount[]> {
-  const catalogue = await listProducts({ first: 100 });
-  const counts = new Map<string, number>();
-  for (const product of catalogue) {
-    const brand = brandOf(product);
-    if (brand) counts.set(brand, (counts.get(brand) ?? 0) + 1);
-  }
-  return Array.from(counts, ([name, count]) => ({ name, count }))
+  return Array.from(await publishedBrandCounts(), ([name, count]) => ({ name, count }))
     .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name));
 }

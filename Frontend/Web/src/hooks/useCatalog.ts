@@ -10,12 +10,14 @@
  * The department (`productType`) comes back as its canonical name either way:
  * it is the key pages filter and link on, and its label is the dictionary's.
  */
+import { filtersFromSearch, searchTermFrom, type BrowseFilters } from "@shared/commerce/browse";
 import { SHOP_DEPARTMENTS } from "@shared/commerce/departments";
 import { findSubcategory } from "@shared/commerce/subcategories";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { MAX_PRODUCTS_BY_ID, type Product } from "@shared/commerce/types";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import type { LocaleCode } from "@shared/i18n/dictionary";
 
 /*
@@ -28,6 +30,10 @@ import type { LocaleCode } from "@shared/i18n/dictionary";
 export const catalogInput = (first: number, locale: LocaleCode) => ({ first, locale });
 /** The refurbished section's own shelf (`Shared/commerce/condition.ts`): a list of its own, never mixed into the new shop's. */
 export const refurbishedInput = (first: number, locale: LocaleCode) => ({ first, locale, condition: "refurbished" as const });
+/** How many of the shop's savings the home page draws from: Mega deals' dozen and the Deals shelf's two. */
+export const HOME_DEALS = 36;
+/** The shop's savings, the deepest first, over everything on sale. */
+export const dealsInput = (first: number, locale: LocaleCode) => ({ first, locale, onOffer: true as const });
 export const productInput = (handle: string, locale: LocaleCode) => ({ handle, locale });
 
 /** How many a department's page holds: the server's own ceiling. */
@@ -52,6 +58,56 @@ export function departmentShelfInput(slug: string, locale: LocaleCode, refurbish
   return subcategory ? { ...base, collectionHandle: department, subcategory } : { ...base, collectionHandle: department };
 }
 
+/** Where a browse page is, as its address says it. */
+export type ShelfAddress = { slug: string; refurbished: boolean; filters: Pick<BrowseFilters, "sub" | "occasion" | "onOffer" | "brands"> };
+
+/**
+ * What a browse page asks for, from its address alone.
+ *
+ * `page` is the shelf it is about: the department's (`departmentShelfInput`),
+ * and for the Deals page the shop's savings, for a season's page what the
+ * stores tagged for it — each looked for by the server over everything on
+ * sale. Those two, and a brand's page, narrowed the shop's newest hundred in
+ * the browser, so on a shop of nine hundred a saving or a brand's older
+ * products were on no page at all.
+ *
+ * `narrowed` is a second question, for a brand or "On offer" ticked: what the
+ * whole of that shelf holds of them, drawn with what the page already has.
+ * Null when nothing asks it. A page whose shelf came back short of its
+ * hundred holds everything there is, so it is not asked there
+ * (`useBrowseShelf`).
+ */
+export function browseShelfInputs({ slug, refurbished, filters }: ShelfAddress, locale: LocaleCode) {
+  const base = departmentShelfInput(slug, locale, refurbished, filters.sub);
+  const deals = !refurbished && slug === "all" && filters.onOffer;
+  const page = {
+    ...base,
+    ...(deals ? { onOffer: true } : {}),
+    ...(filters.occasion ? { occasions: [filters.occasion] } : {}),
+  };
+  const brands = filters.brands.slice(0, MOST_BRANDS);
+  const narrowed = brands.length || (filters.onOffer && !deals)
+    ? { ...page, ...(filters.onOffer ? { onOffer: true } : {}), ...(brands.length ? { brands } : {}) }
+    : null;
+  return { page, narrowed };
+}
+
+/**
+ * Where a browse page is, read off its address — the page and the first
+ * visit's prefetch both ask with this, so they ask one question. A search is
+ * answered by its own read over the whole shop, so what is ticked over one
+ * asks nothing of the shelf behind it.
+ */
+export function shelfAddressOf(slug: string, refurbished: boolean, search: string, onSearchPage = false): ShelfAddress {
+  const { sub, occasion, onOffer, brands } = filtersFromSearch(search);
+  const onDeals = slug === "all" && onOffer && !onSearchPage;
+  const searching = onSearchPage || (!refurbished && !onDeals && searchTermFrom(search).trim().length > 0);
+  return { slug, refurbished, filters: searching ? { sub, occasion: null, onOffer: false, brands: [] } : { sub, occasion, onOffer, brands } };
+}
+
+/** As many brands as the server takes at once. */
+const MOST_BRANDS = 20;
+
 /*
  * Half a minute before a read is asked again on its own: an answer that
  * landed while the page's code was still coming is the page's answer, and with
@@ -59,17 +115,45 @@ export function departmentShelfInput(slug: string, locale: LocaleCode, refurbish
  */
 const FRESH_MS = 30_000;
 
-/** A department's page's shelf (`departmentShelfInput`). */
-export function useDepartmentShelf(slug: string, refurbished: boolean, sub?: string | null) {
+/** A browse page's shelf (`browseShelfInputs`), and what the whole of it holds of a brand or a saving ticked. */
+export function useBrowseShelf(address: ShelfAddress) {
   const { locale } = useTranslation();
-  const query = trpc.commerce.products.list.useQuery(departmentShelfInput(slug, locale, refurbished, sub), { staleTime: FRESH_MS });
-  return query;
+  const { page, narrowed } = browseShelfInputs(address, locale);
+  const shelf = trpc.commerce.products.list.useQuery(page, { staleTime: FRESH_MS });
+  /* Asked with the page's own read, so a brand's link waits once; and not at
+     all once that read has come back with everything there is. */
+  const whole = shelf.data !== undefined && shelf.data.length < DEPARTMENT_SHELF;
+  const more = trpc.commerce.products.list.useQuery(narrowed ?? page, {
+    enabled: narrowed !== null && !whole,
+    staleTime: FRESH_MS,
+    placeholderData: previous => previous,
+  });
+  const extra = narrowed !== null && !whole ? more.data : undefined;
+  const products = useMemo(() => {
+    const own = shelf.data ?? [];
+    if (!extra?.length) return own;
+    const held = new Set(own.map(product => product.id));
+    return [...own, ...extra.filter(product => !held.has(product.id))];
+  }, [shelf.data, extra]);
+  return {
+    shelf,
+    products,
+    /** The second question is still being answered: "nothing matches" may not be said yet. */
+    looking: narrowed !== null && !whole && (more.isPending || more.isPlaceholderData),
+  };
 }
 
 export function useCatalog(first: number, options: { enabled?: boolean; staleTime?: number; refurbished?: boolean } = {}) {
   const { locale } = useTranslation();
   const { refurbished = false, ...rest } = options;
   const query = trpc.commerce.products.list.useQuery(refurbished ? refurbishedInput(first, locale) : catalogInput(first, locale), { staleTime: FRESH_MS, ...rest });
+  return query;
+}
+
+/** The shop's savings (`dealsInput`). */
+export function useDeals(first: number, options: { enabled?: boolean; staleTime?: number } = {}) {
+  const { locale } = useTranslation();
+  const query = trpc.commerce.products.list.useQuery(dealsInput(first, locale), { staleTime: FRESH_MS, ...options });
   return query;
 }
 

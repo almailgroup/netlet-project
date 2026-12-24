@@ -192,6 +192,9 @@ function ratingOf(product: Product): number {
   return (rating.value / rating.scaleMax) * 5;
 }
 
+/** What the product answers one of its subcategory's filters with; the key may come out of an address. */
+const factsOf = (product: Product, key: string): string[] => (product.facts && Object.hasOwn(product.facts, key) ? product.facts[key] : []) ?? [];
+
 /** Every option value a product offers, as "Option:Value" pairs. */
 function optionPairs(product: Product): [string, string][] {
   return product.options.flatMap((option) =>
@@ -365,7 +368,7 @@ export function facetsFor(products: Product[], fields: FilterField[] = []): Face
       .filter((facet) => facet.values.length > 1)
       .sort((left, right) => left.name.localeCompare(right.name)),
     specs: usableFirst(fields.map((field) => {
-      const found = tally(products.flatMap((product) => product.facts?.[field.key] ?? []));
+      const found = tally(products.flatMap((product) => factsOf(product, field.key)));
       return { field, values: specAnswers(field, found), narrows: facetNarrows(found, products.length) };
     })),
     priceBounds: prices.length ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) } : null,
@@ -417,7 +420,7 @@ export function applyFilters(products: Product[], filters: BrowseFilters): Produ
     for (const [key, wanted] of Object.entries(filters.specs ?? {})) {
       if (!wanted.length) continue;
       /* A key nothing answers narrows to nothing, never to everything. */
-      if (!product.facts?.[key]?.some((value) => wanted.includes(value))) return false;
+      if (!factsOf(product, key).some((value) => wanted.includes(value))) return false;
     }
 
     const price = priceOf(product);
@@ -446,6 +449,11 @@ export function applyFilters(products: Product[], filters: BrowseFilters): Produ
  * than inventing a score from data we do not have. Every other order falls back
  * to price so the result is stable rather than dependent on array order.
  *
+ * "Newest" is the day the product was last changed, which is the order the
+ * server answers in already — so a list whose products carry no date (a demo
+ * catalogue, an answer from before the date was sent) keeps the order it came
+ * in. It was turned round here, and "Newest first" opened on the oldest.
+ *
  * **Discount placement applies to relevance and to nothing else** (3.4.20).
  * A seller who is actually discounting comes first among equals on the default
  * view; the moment a shopper picks an order of their own, their choice wins
@@ -465,8 +473,9 @@ export function sortProducts(products: Product[], sort: BrowseSort): Product[] {
     case "rating":
       return sorted.sort((a, b) => ratingOf(b) - ratingOf(a) || priceOf(a) - priceOf(b));
     case "newest":
-      // Newest first, as the catalog is returned oldest-first by the adapter.
-      return sorted.reverse();
+      return sorted.every(product => product.updatedAt)
+        ? sorted.sort((a, b) => Date.parse(b.updatedAt!) - Date.parse(a.updatedAt!))
+        : sorted;
     default:
       return withPlacement(sorted);
   }
@@ -506,7 +515,7 @@ function valuesIn(product: Product, key: FilterGroupKey): string[] {
     case "rating": return [1, 2, 3, 4].filter(stars => ratingOf(product) >= stars).map(String);
     case "offers": case "price": return [];
     default:
-      if (key.startsWith("spec:")) return product.facts?.[key.slice("spec:".length)] ?? [];
+      if (key.startsWith("spec:")) return factsOf(product, key.slice("spec:".length));
       return optionPairs(product).filter(([name]) => name === key.slice("option:".length)).map(([, value]) => value);
   }
 }
@@ -729,6 +738,18 @@ export function chipRows(groups: FilterGroup[], filters: BrowseFilters, page: "s
 const OPTION_PREFIX = "opt.";
 const SPEC_PREFIX = "spec.";
 
+/*
+ * Several values share one parameter, a comma between them — so a comma inside
+ * a value is written as `%2C`, and a percent sign as `%25` to tell the two
+ * apart. A brand is a name somebody typed: "Acme, Inc." came back as two
+ * brands nobody sells, and the page under it was empty.
+ */
+const joined = (values: readonly string[]) => values.map(value => value.replace(/%/g, "%25").replace(/,/g, "%2C")).join(",");
+const split = (raw: string) => raw.split(",").filter(Boolean).map(value => value.replace(/%2C/gi, ",").replace(/%25/g, "%"));
+
+/** The whole shop narrowed to one brand: where a brand's tile and a suggestion lead. */
+export const brandPath = (brand: string) => `/category/all${searchFromFilters({ ...EMPTY_FILTERS, brands: [brand] })}`;
+
 function positiveNumber(raw: string | null): number | null {
   if (raw === null || raw.trim() === "") return null;
   const value = Number(raw);
@@ -737,21 +758,23 @@ function positiveNumber(raw: string | null): number | null {
 
 export function filtersFromSearch(search: string, category = "all"): BrowseFilters {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const list = (key: string) => params.getAll(key).flatMap((value) => value.split(",")).filter(Boolean);
+  const list = (key: string) => params.getAll(key).flatMap(split);
 
-  const options: Record<string, string[]> = {};
-  const specs: Record<string, string[]> = {};
+  /* No prototype: these are looked up by a name out of the address, and on an
+     ordinary object `?opt.constructor=x` found one it never had. */
+  const options: Record<string, string[]> = Object.create(null);
+  const specs: Record<string, string[]> = Object.create(null);
   for (const [key, value] of Array.from(params.entries())) {
     if (key.startsWith(SPEC_PREFIX)) {
       /* A row's key and nothing else: it is matched against the field's own, never shown. */
       const rowKey = key.slice(SPEC_PREFIX.length);
-      if (/^[a-z0-9]{1,40}$/.test(rowKey)) specs[rowKey] = [...(specs[rowKey] ?? []), ...value.split(",").filter(Boolean)];
+      if (/^[a-z0-9]{1,40}$/.test(rowKey)) specs[rowKey] = [...(specs[rowKey] ?? []), ...split(value)];
       continue;
     }
     if (!key.startsWith(OPTION_PREFIX)) continue;
     const name = key.slice(OPTION_PREFIX.length);
     if (!name) continue;
-    options[name] = [...(options[name] ?? []), ...value.split(",").filter(Boolean)];
+    options[name] = [...(options[name] ?? []), ...split(value)];
   }
 
   const sort = params.get("sort");
@@ -787,14 +810,14 @@ export function searchFromFilters(filters: BrowseFilters): string {
   const params = new URLSearchParams();
   if (filters.sub) params.set("sub", filters.sub);
   if (filters.occasion) params.set("occasion", filters.occasion);
-  if (filters.brands.length) params.set("brand", filters.brands.join(","));
-  if (filters.sellers.length) params.set("seller", filters.sellers.join(","));
+  if (filters.brands.length) params.set("brand", joined(filters.brands));
+  if (filters.sellers.length) params.set("seller", joined(filters.sellers));
   if (filters.speeds.length) params.set("speed", filters.speeds.join(","));
   for (const [name, values] of Object.entries(filters.options)) {
-    if (values.length) params.set(`${OPTION_PREFIX}${name}`, values.join(","));
+    if (values.length) params.set(`${OPTION_PREFIX}${name}`, joined(values));
   }
   for (const [key, values] of Object.entries(filters.specs ?? {})) {
-    if (values.length) params.set(`${SPEC_PREFIX}${key}`, values.join(","));
+    if (values.length) params.set(`${SPEC_PREFIX}${key}`, joined(values));
   }
   if (filters.minPrice !== null) params.set("min", String(filters.minPrice));
   if (filters.maxPrice !== null) params.set("max", String(filters.maxPrice));

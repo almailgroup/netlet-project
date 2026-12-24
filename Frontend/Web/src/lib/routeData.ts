@@ -25,7 +25,7 @@ import { searchTermFrom } from "@shared/commerce/browse";
 import { PORTAL_SIDE } from "@/lib/portalHost";
 import { internalPath } from "@shared/portal";
 import { BASE_PATH } from "@/lib/basePath";
-import { catalogInput, departmentShelfInput, productInput } from "@/hooks/useCatalog";
+import { HOME_DEALS, browseShelfInputs, catalogInput, dealsInput, productInput, shelfAddressOf } from "@/hooks/useCatalog";
 import type { LocaleCode } from "@shared/i18n/dictionary";
 
 /** What the header asks for on every shopping page: the shelf it suggests from. */
@@ -77,23 +77,31 @@ export function prefetchRouteData(
     ask(utils.commerce.products.byHandle.prefetch(productInput(decodeURIComponent(product[1]), locale)));
     return;
   }
+  /* A browse page's shelf, and what the whole of it holds of a brand ticked. */
+  const askShelf = (slug: string, refurbished: boolean, onSearchPage = false) => {
+    const { page, narrowed } = browseShelfInputs(shelfAddressOf(slug, refurbished, location.search, onSearchPage), locale);
+    ask(utils.commerce.products.list.prefetch(page));
+    if (narrowed) ask(utils.commerce.products.list.prefetch(narrowed));
+  };
   const refurbishedPage = /^\/refurbished(?:\/([^/?#]+))?\/?$/.exec(path);
   if (refurbishedPage) {
-    ask(utils.commerce.products.list.prefetch(departmentShelfInput(decodeURIComponent(refurbishedPage[1] ?? "all"), locale, true)));
+    askShelf(decodeURIComponent(refurbishedPage[1] ?? "all"), true);
     ask(utils.commerce.refurbishedSummary.prefetch());
     return;
   }
   const departmentPage = /^\/category\/([^/?#]+)\/?$/.exec(path);
   if (departmentPage || /^\/search\/?$/.test(path)) {
-    ask(utils.commerce.products.list.prefetch(departmentShelfInput(departmentPage ? decodeURIComponent(departmentPage[1]) : "all", locale, false, new URLSearchParams(location.search).get("sub"))));
+    askShelf(departmentPage ? decodeURIComponent(departmentPage[1]) : "all", false, !departmentPage);
     const term = searchTermFrom(location.search).trim();
     /* A department's own search depends on which department the slug names,
        which needs the catalogue; the results page searches them all. */
     if (term && path.startsWith("/search")) ask(utils.search.products.prefetch({ q: term, department: null, locale, limit: SEARCH_LIMIT, stores: true }));
     return;
   }
-  /* The home page's Trending and Bestsellers are the server's own shelves. */
+  /* The home page's Trending and Bestsellers are the server's own shelves, and
+     its deals are every saving in the shop. */
   if (path === "/") {
+    ask(utils.commerce.products.list.prefetch(dealsInput(HOME_DEALS, locale)));
     ask(utils.commerce.trending.prefetch({ locale }));
     ask(utils.commerce.bestsellers.prefetch({ locale }));
     /* The big tile's uploaded pictures, so NetLet's own are not shown first. */

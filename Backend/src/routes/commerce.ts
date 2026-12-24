@@ -31,6 +31,7 @@ import {
   listProducts,
   listProductsByIds,
   listStoreCards,
+  relatedTo,
   removeCartLines,
   setLineCode,
   clearLineCode,
@@ -88,6 +89,12 @@ export const commerceRouter = router({
             locale: localeSchema,
             /* The refurbished section's own shelf; the new shop's when absent. */
             condition: z.enum(["new", "refurbished"]).optional(),
+            /* Each narrows the whole shelf before the hundred is taken — the
+               Deals page, a brand's page, an occasion's — where the page used
+               to narrow the newest hundred it had been given. */
+            onOffer: z.boolean().optional(),
+            brands: z.array(z.string().min(1).max(500)).max(20).optional(),
+            occasions: z.array(z.string().min(1).max(64)).max(10).optional(),
           })
           .optional()
       )
@@ -99,6 +106,10 @@ export const commerceRouter = router({
       .query(async ({ input }) => {
         return getProductByHandle(input.handle, input.locale ?? "en");
       }),
+    /** Others of a product's kind, for its page (`relatedTo`). */
+    related: publicProcedure
+      .input(z.object({ id: rowIdText, locale: localeSchema }))
+      .query(({ input }) => relatedTo(Number(input.id), input.locale ?? "en")),
     /**
      * Named products, in the order named — what a wishlist, a gift list and
      * Saved draw. They held storefront ids and looked them up in the newest

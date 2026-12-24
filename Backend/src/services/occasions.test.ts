@@ -93,7 +93,10 @@ describe("an occasion NetLet made", () => {
     const saved = await desk.saveOccasion(admin(), null, draft({ title: "  White Friday ", productIds: [product.rug, product.lamp] }), at("2026-11-25"));
     expect(saved).toMatchObject({ slug: "white-friday", title: "White Friday", status: "draft", calendar: false, chosen: 2, live: 2, season: { state: "on", daysLeft: 5 } });
     expect(saved.products.map(one => one.title)).toEqual(["rug", "lamp"]);
-    expect(await desk.liveOccasions("en", at("2026-11-25"))).toEqual({ ready: true, occasions: [], replaced: [] });
+    /* Winter is the calendar's then, and what the stores tagged for it still comes. */
+    const live = await desk.liveOccasions("en", at("2026-11-25"));
+    expect(live).toMatchObject({ ready: true, occasions: [], replaced: [] });
+    expect(live.tagged).toHaveLength(2);
     expect(await desk.occasionBySlug("white-friday")).toEqual({ occasion: null, hidden: false, products: [] });
   });
 
@@ -164,7 +167,7 @@ describe("one of the calendar's occasions", () => {
   it("is switched off by hiding it, under the calendar's own names, and comes back", async () => {
     const hidden = await desk.hideCalendarOccasion(admin(), "halloween", at("2026-10-20"));
     expect(hidden).toMatchObject({ slug: "halloween", title: "Halloween", titleAr: "هالوين", status: "hidden", calendar: true });
-    expect(await desk.liveOccasions("en", at("2026-10-20"))).toEqual({ ready: true, occasions: [], replaced: ["halloween"] });
+    expect(await desk.liveOccasions("en", at("2026-10-20"))).toEqual({ ready: true, occasions: [], replaced: ["halloween"], tagged: [] });
     expect(await desk.occasionBySlug("halloween")).toEqual({ occasion: null, hidden: true, products: [] });
     /* A second press is the same answer, not a second row. */
     expect((await desk.hideCalendarOccasion(admin(), "halloween", at("2026-10-20"))).id).toBe(hidden.id);
@@ -270,7 +273,9 @@ describe("before migration 0081 is pasted", () => {
   it("the shop is the calendar's own and the desk says it is not open", async () => {
     await client.exec("ALTER TABLE occasions RENAME TO occasions_away");
     try {
-      expect(await desk.liveOccasions("en")).toEqual({ ready: false, occasions: [], replaced: [] });
+      const live = await desk.liveOccasions("en", at("2026-11-25"));
+      expect(live).toMatchObject({ ready: false, occasions: [], replaced: [] });
+      expect(live.tagged).toHaveLength(2);
       expect(await desk.occasionBySlug("winter")).toEqual({ occasion: null, hidden: false, products: [] });
       expect(await desk.listOccasions(admin())).toEqual({ ready: false, rows: [], calendar: [] });
       await expect(desk.saveOccasion(admin(), null, draft())).rejects.toMatchObject({ reason: "occasions.unavailable" });

@@ -96,6 +96,8 @@ export type InventoryProductRow = {
   descriptionAr: string | null;
   tags: string[];
   attributes: ProductAttribute[] | null;
+  /** When the listing was last changed. Absent for a row read without it. */
+  updatedAt?: Date | string | null;
   variants: InventoryVariantRow[];
   images: InventoryImageRow[];
   /** The seller's size chart (3.1.20). Absent for nearly everything. */
@@ -226,7 +228,9 @@ function toVariant(row: InventoryVariantRow, allowDiscount = true): ProductVaria
     title: row.title,
     sku: row.sku,
     price: money(row.price),
-    compareAtPrice: allowDiscount && row.compareAtPrice ? money(row.compareAtPrice) : null,
+    /* A saving is a was-price above the price (`isOffer`); one at or under it
+       is a price somebody raised, and claims nothing. */
+    compareAtPrice: allowDiscount && row.compareAtPrice && compareMoney(row.compareAtPrice, row.price) > 0 ? money(row.compareAtPrice) : null,
     /* The same permit rule as the strikethrough, and only below the shelf as it stands. */
     memberPrice: allowDiscount && row.memberPrice && compareMoney(row.memberPrice, row.price) < 0 && toFils(row.memberPrice) > 0n ? money(row.memberPrice) : null,
     // There is still no "continue selling when out of stock" flag, because
@@ -310,6 +314,7 @@ export function toStorefrontProduct(
     deliverySpeed: resolveSpeed(context.vendorDeliverySpeed, (row as { deliverySpeed?: string | null }).deliverySpeed),
     deliveryProvider: context.vendorDeliveryProvider?.trim() || null,
     tags: row.tags ?? [],
+    ...(row.updatedAt ? { updatedAt: new Date(row.updatedAt).toISOString() } : {}),
     attributes: row.attributes ?? [],
     /*
      * `media` is the gallery as the vendor arranged it; `images` is the same

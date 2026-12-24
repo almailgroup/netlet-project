@@ -42,7 +42,7 @@ import {
   type OccasionStatus,
   type PublicOccasion,
 } from "../../../Shared/commerce/occasionDesk.js";
-import { OCCASIONS, foldTag, occasionFromSlug, occasionKeys, occasionOn } from "../../../Shared/commerce/occasions.js";
+import { OCCASIONS, foldTag, occasionFromSlug, occasionKeys, occasionOn, occasionsOn } from "../../../Shared/commerce/occasions.js";
 import { mediaIdOf } from "../../../Shared/commerce/media.js";
 import type { LocalePick } from "../../../Shared/commerce/fromInventory.js";
 import type { Product } from "../../../Shared/commerce/types.js";
@@ -50,7 +50,7 @@ import type { MessageKey } from "../../../Shared/i18n/dictionary.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { isMissingTable } from "../core/describeError.js";
 import { recordAudit } from "./audit.js";
-import { listProductsByIds } from "./catalog.js";
+import { listProducts, listProductsByIds } from "./catalog.js";
 import { getDb } from "./db.js";
 import { auditActor } from "./inventory.js";
 
@@ -109,12 +109,33 @@ export type LiveOccasions = {
   occasions: (PublicOccasion & { products: Product[] })[];
   /** Calendar occasions the calendar must not draw by itself: taken over, or switched off. */
   replaced: string[];
+  /**
+   * What the stores tagged for the occasions on today, NetLet's and the
+   * calendar's, looked for over the whole shelf. The home page looked for
+   * them among the products it had fetched, the shop's newest two dozen, so
+   * an occasion tagged on anything older was not drawn.
+   */
+  tagged: Product[];
 };
 
-const NOTHING_LIVE: LiveOccasions = { ready: false, occasions: [], replaced: [] };
+/** How many tagged products the home page is handed: its occasions, each a strip of a dozen, and a strip over for what a shelf above shows. */
+const TAGGED_FOR_HOME = 36;
 
-/** What the home page draws of NetLet's own today. */
+/** What the home page draws of the occasions running today. */
 export async function liveOccasions(locale: LocalePick = "en", now = new Date()): Promise<LiveOccasions> {
+  const curated = await curatedLive(locale, now);
+  const slugs = [
+    ...curated.occasions.filter(occasion => occasion.includeTagged).map(occasion => occasion.slug),
+    ...occasionsOn(now).map(occasion => occasion.slug).filter(slug => !curated.replaced.includes(slug)),
+  ];
+  return { ...curated, tagged: slugs.length ? await listProducts({ first: TAGGED_FOR_HOME, occasions: slugs, locale }) : [] };
+}
+
+type CuratedLive = Omit<LiveOccasions, "tagged">;
+const NOTHING_LIVE: CuratedLive = { ready: false, occasions: [], replaced: [] };
+
+/** NetLet's own occasions running today, with what was chosen for each. */
+async function curatedLive(locale: LocalePick, now: Date): Promise<CuratedLive> {
   const db = await getDb();
   if (!db) return NOTHING_LIVE;
   try {

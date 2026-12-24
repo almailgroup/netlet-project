@@ -29,7 +29,8 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { cartItems, orderItems, orders, productVariants } from "../../database/schema.js";
 import { getDb } from "./db.js";
 import { featureOn } from "./features.js";
-import { listProducts } from "./catalog.js";
+import { listProductsByIds } from "./catalog.js";
+import { rowIdText } from "../core/schemas.js";
 import {
   collapseObservations,
   complementsFor,
@@ -49,6 +50,9 @@ import type { LocalePick } from "../../../Shared/commerce/fromInventory.js";
  * complement for a discontinued phone is not a complement.
  */
 const BASKET_LIMIT = 2000;
+
+/** How many of the products found beside one are read before they are ranked: those in the most baskets. */
+const BESIDE_LIMIT = 100;
 
 type Basket = { id: string; productIds: Set<string> };
 
@@ -162,11 +166,15 @@ export async function boughtTogether(
   }));
 
   /*
-   * `listProducts` reads `publishedCatalog`, so a draft or a suspended
-   * vendor's product is absent from this rail for the same reason it is absent
-   * from the shop — even if half the town bought it last month.
+   * The product and what was found beside it, read by their ids — from the new
+   * shop's shelf, so a draft or a suspended vendor's product is absent from
+   * this rail for the same reason it is absent from the shop, even if half the
+   * town bought it last month. It read the newest two hundred products and
+   * looked there, so a product page older than those never drew the rail.
    */
-  const catalog = await listProducts({ first: 200, locale: options.locale ?? "en" });
+  const beside = pairings.sort((left, right) => right.together - left.together).slice(0, BESIDE_LIMIT).map(pairing => pairing.productId);
+  const ids = [productId, ...beside].filter(id => rowIdText.safeParse(id).success).map(Number);
+  const catalog = await listProductsByIds(ids, options.locale ?? "en", "new");
   const byId = new Map(catalog.map(product => [product.id, product]));
 
   const anchor = byId.get(productId);

@@ -8,6 +8,7 @@
  * without its owner's say is not ours to draw — so each tile carries the
  * initial in the shop's colours.
  */
+import { brandPath } from "@shared/commerce/browse";
 import { useTranslation } from "@/hooks/useTranslation";
 import { Link } from "wouter";
 
@@ -15,7 +16,7 @@ export function BrandTile({ brand }: { brand: { name: string; count: number } })
   const { t } = useTranslation();
   return (
     <Link
-      href={`/category/all?brand=${encodeURIComponent(brand.name)}`}
+      href={brandPath(brand.name)}
       className="flex h-full items-center gap-3 rounded-2xl border border-[#e6e9ef] bg-white p-3 hover:bg-[#f0f2f5]"
     >
       <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eef2f8] text-lg font-extrabold text-[#0a285a]">

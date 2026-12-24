@@ -102,7 +102,12 @@ export const MAX_OCCASIONS = 2;
  * occasions the calendar must not draw by itself — taken over, or switched
  * off.
  */
-export type CuratedShelves = { occasions: (PublicOccasion & { products: Product[] })[]; replaced: string[] };
+export type CuratedShelves = {
+  occasions: (PublicOccasion & { products: Product[] })[];
+  replaced: string[];
+  /** What the stores tagged for today's occasions, over everything on sale — the catalogue here is the newest two dozen. */
+  tagged?: Product[];
+};
 
 /**
  * An occasion whose shopping is on, with what it shows. Either the calendar's
@@ -112,13 +117,26 @@ export type CuratedShelves = { occasions: (PublicOccasion & { products: Product[
 export type OccasionShelf = { slug: string; occasion: Occasion | null; curated: PublicOccasion | null; products: Product[] };
 export type HomeShelves = Record<HomeShelfId, Product[]> & { occasions: OccasionShelf[] };
 
+/** Two lists as one, each product once, the first list's order first. */
+function together(first: Product[], second: Product[]): Product[] {
+  const held = new Set(first.map(product => product.id));
+  return second.length ? [...first, ...second.filter(product => !held.has(product.id))] : first;
+}
+
 /**
  * What each shelf shows, in page order, given the catalog. A strip below its
  * floor comes back empty, and what it did not show is free for the next —
  * so every product the shop has live is on the home page somewhere, and a
  * small shop is one honest grid rather than an empty page.
+ *
+ * `catalog` is the shop's newest, which is what New arrivals is. A saving and
+ * a season's product may be older, so the deals are chosen from `savings` too
+ * (every saving in the shop, `dealsInput`) and the seasons from what the
+ * server found tagged (`curated.tagged`): chosen from the newest two dozen
+ * alone, neither shelf was drawn once a store had imported a few dozen
+ * products at their ordinary price.
  */
-export function shelvesFor(catalog: Product[], bestsellers: Product[] = [], trending: Product[] = [], now = new Date(), curated?: CuratedShelves): HomeShelves {
+export function shelvesFor(catalog: Product[], bestsellers: Product[] = [], trending: Product[] = [], now = new Date(), curated?: CuratedShelves, savings: Product[] = []): HomeShelves {
   const shown = new Set<string>();
   const pick = (candidates: Product[], floor: number, most = MAX_SHELF_PRODUCTS) => {
     const fresh = candidates.filter(product => !shown.has(product.id));
@@ -127,12 +145,13 @@ export function shelvesFor(catalog: Product[], bestsellers: Product[] = [], tren
     for (const product of chosen) shown.add(product.id);
     return chosen;
   };
-  const offers = browse(catalog, { ...EMPTY_FILTERS, onOffer: true, sort: "discount" });
+  const offers = browse(together(catalog, savings), { ...EMPTY_FILTERS, onOffer: true, sort: "discount" });
   const mega = pick(offers.filter(product => savingPercentOf(product) >= MEGA_DEAL_PERCENT), MIN_SHELF_PRODUCTS);
   const deals = pick(offers, MIN_SHELF_PRODUCTS, MAX_TABBED_PRODUCTS);
   /* The seasons and the occasions whose shopping is on today, each from the
      products the stores tagged for it — after the deals, since a saving is
      the stronger reason to show a product, and before Trending. */
+  const seasonal = together(catalog, curated?.tagged ?? []);
   const occasions: OccasionShelf[] = [];
   /* NetLet's own lead (`Shared/commerce/occasionDesk.ts`). What it chose is
      shown whole, in its order — a curator who picked six sees six, whatever a
@@ -141,7 +160,7 @@ export function shelvesFor(catalog: Product[], bestsellers: Product[] = [], tren
   for (const { products: picked, ...occasion } of curated?.occasions ?? []) {
     if (occasions.length >= MAX_OCCASIONS) break;
     const chosen = new Set(picked.map(product => product.id));
-    const fresh = curatedProducts(occasion, picked, catalog).filter(product => chosen.has(product.id) || !shown.has(product.id));
+    const fresh = curatedProducts(occasion, picked, seasonal).filter(product => chosen.has(product.id) || !shown.has(product.id));
     if (fresh.length < MIN_SHELF_PRODUCTS) continue;
     const products = fresh.slice(0, MAX_SHELF_PRODUCTS);
     for (const product of products) shown.add(product.id);
@@ -152,7 +171,7 @@ export function shelvesFor(catalog: Product[], bestsellers: Product[] = [], tren
   for (const occasion of occasionsOn(now)) {
     if (occasions.length >= MAX_OCCASIONS) break;
     if (replaced.has(occasion.slug)) continue;
-    const products = pick(productsForOccasion(catalog, occasion), MIN_SHELF_PRODUCTS);
+    const products = pick(productsForOccasion(seasonal, occasion), MIN_SHELF_PRODUCTS);
     if (products.length) occasions.push({ slug: occasion.slug, occasion, curated: null, products });
   }
   const hot = pick(trending, MIN_SHELF_PRODUCTS, MAX_TABBED_PRODUCTS);
@@ -164,10 +183,11 @@ export function shelvesFor(catalog: Product[], bestsellers: Product[] = [], tren
 /**
  * Whether the home page draws a deals shelf at all — Mega deals or Deals —
  * which is the rule every link to the Deals page keeps, so a link never leads
- * to the half-empty shelf the home page refuses to draw.
+ * to the half-empty shelf the home page refuses to draw. Four savings draw
+ * one or the other, so the header asks the server for four and counts them.
  */
-export function dealsDrawn(shelves: Pick<Record<HomeShelfId, Product[]>, "mega" | "deals">): boolean {
-  return shelves.mega.length > 0 || shelves.deals.length > 0;
+export function dealsDrawn(savings: Product[]): boolean {
+  return browse(savings, { ...EMPTY_FILTERS, onOffer: true }).length >= MIN_SHELF_PRODUCTS;
 }
 
 export type DepartmentTab = { slug: string; label: MessageKey; products: Product[] };

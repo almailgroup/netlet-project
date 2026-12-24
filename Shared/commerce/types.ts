@@ -178,6 +178,12 @@ export type Product = {
   vendorBadges: string[];
   tags: string[];
   /**
+   * When the listing was last changed, which is what "Newest first" and New
+   * arrivals are sorted by. Optional because a demo catalogue and a cart
+   * line's snapshot carry none.
+   */
+  updatedAt?: string;
+  /**
    * Spec rows and the review score, from `products.attributes`. The
    * "reviews"/"rating" namespace is the score; anything else is a spec row.
    */

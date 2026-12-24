@@ -22,7 +22,7 @@ import { conditionWhere, newOnly, refurbishedOnly } from "./productCondition.js"
 import { normaliseIban } from "../../../Shared/inventory/storeProfile.js";
 import { maskIban } from "../../../Shared/commerce/payoutRuns.js";
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { AttentionState } from "../../../Shared/commerce/dashboard.js";
 import { outer } from "./sqlRefs.js";
 import { DEFAULT_PRODUCT_SORT, type ProductSort } from "../../../Shared/inventory/productSort.js";
@@ -73,6 +73,8 @@ import { MAX_LISTING_SCREENS_PER_HOUR, reviewProduct as triageListing } from "..
 import { kuwaitDay } from "../../../Shared/kuwaitDay.js";
 import { OPENING_LENGTH, findSubcategory, subcategoryFor } from "../../../Shared/commerce/subcategories.js";
 import { hiddenFromShop } from "../../../Shared/commerce/departments.js";
+import { brandOf } from "../../../Shared/commerce/search.js";
+import { foldTag } from "../../../Shared/commerce/occasions.js";
 import { productAddonFields, productAddonsBefore0083, warrantyLengthsReady, withoutLength } from "./warrantyLengths.js";
 import { teamReady, teamSeatOf } from "./teamSeats.js";
 
@@ -495,7 +497,7 @@ export async function publishedSubcategoryCounts(): Promise<Record<string, Recor
     .where(and(eq(products.status, "published"), eq(vendors.status, "approved"), newOnly()))
     /* Ends on the id, so a shelf past the ceiling counts the same products on every read. */
     .orderBy(desc(products.id))
-    .limit(SUBCATEGORY_COUNT_CEILING);
+    .limit(SHELF_READ_CEILING);
   const counts: Record<string, Record<string, number>> = {};
   for (const row of rows) {
     /* Grocery's subcategories are not the shop's either. */
@@ -524,56 +526,133 @@ export const descriptionOpenings = {
   openingAr: sql<string | null>`left(${products.descriptionAr}, ${sql.raw(String(OPENING_LENGTH))})`,
 };
 
-/** How many products the subcategory counts read at most — a ceiling on one read, far above this shop's shelf. */
-const SUBCATEGORY_COUNT_CEILING = 20_000;
+/** How many products a read of the whole shelf goes through at most — a ceiling on one read, far above this shop's shelf. */
+const SHELF_READ_CEILING = 20_000;
 
-/**
- * The ids of a department's products filed under one of its subcategories,
- * newest first as `publishedCatalog` orders them, at most `limit` — what a
- * subcategory's page shows.
- *
- * A subcategory is not a column: it is `subcategoryFor` over both titles, the
- * tags and the seller's "Type", the rule the products carry and the counts
- * use. So the department's published shelf is read in its light columns, up
- * to the counts' own ceiling, and narrowed here, rather than its newest
- * hundred narrowed on the page, which left any older product off the page
- * the Categories page counted it on.
- */
-export async function publishedSubcategoryIds(options: {
-  categoryId: number;
-  department: string;
-  subcategory: string;
+/** What a read of the whole shelf is narrowed to (`publishedShelfIds`). */
+export type ShelfNarrowing = {
+  categoryId?: number;
+  /** One of that department's subcategories, named with its department. */
+  subcategory?: { department: string; slug: string };
+  /** What the shop may call a saving today. */
+  onOffer?: boolean;
+  /** Any of these brands, as the seller's Brand row spells them (`brandOf`). */
+  brands?: readonly string[];
+  /** Any of these words among the product's tags, folded (`foldTag`). */
+  tags?: ReadonlySet<string>;
   limit: number;
   condition?: Exclude<CatalogueCondition, "any">;
-}): Promise<number[]> {
+};
+
+/**
+ * The ids of the products a page is about, looked for over the whole
+ * published shelf: newest first as `publishedCatalog` orders them, or the
+ * deepest saving first when it is the savings that were asked for.
+ *
+ * A subcategory, a saving, a brand and a season are none of them a column on
+ * the product. A subcategory is `subcategoryFor` over both titles, the tags
+ * and the seller's "Type"; a saving is a variant's was-price above its price
+ * at a store whose permit is valid now; a brand is a specification row; a
+ * season is a tag spelled any of its ways. So the shelf is read in its light
+ * columns, up to the counts' own ceiling, and narrowed here by the very rules
+ * the pages use. Each page narrowed the shop's newest hundred instead, and on
+ * a shop of nine hundred a saving, a brand or a season's product older than
+ * those was on no page at all.
+ */
+export async function publishedShelfIds(options: ShelfNarrowing): Promise<number[]> {
   const db = await getDb();
   if (!db) return [];
+  /* Each product's deepest saving, as a fraction of what it was. */
+  const savings = db
+    .select({
+      productId: productVariants.productId,
+      depth: sql<number>`max((${productVariants.compareAtPrice} - ${productVariants.price}) / ${productVariants.compareAtPrice})::float8`.as("depth"),
+    })
+    .from(productVariants)
+    .where(sql`${productVariants.compareAtPrice} > ${productVariants.price}`)
+    .groupBy(productVariants.productId)
+    .as("savings");
   const rows = await db
-    .select({ id: products.id, title: products.title, titleAr: products.titleAr, tags: products.tags, attributes: products.attributes, ...descriptionOpenings })
+    .select({
+      id: products.id,
+      title: products.title,
+      titleAr: products.titleAr,
+      tags: products.tags,
+      /* The heavier columns only for the question that reads them. */
+      attributes: options.brands || options.subcategory ? products.attributes : sql<null>`null`,
+      opening: options.subcategory ? descriptionOpenings.opening : sql<null>`null`,
+      openingAr: options.subcategory ? descriptionOpenings.openingAr : sql<null>`null`,
+      licence: vendors.discountLicenceNumber,
+      licenceUntil: vendors.discountLicenceExpiresAt,
+    })
     .from(products)
     .innerJoin(vendors, eq(products.vendorId, vendors.id))
+    .leftJoin(savings, eq(savings.productId, products.id))
     .where(and(
       eq(products.status, "published"),
       eq(vendors.status, "approved"),
       conditionWhere(options.condition ?? "new"),
-      eq(products.categoryId, options.categoryId),
+      options.categoryId ? eq(products.categoryId, options.categoryId) : undefined,
+      options.onOffer ? isNotNull(savings.depth) : undefined,
+      options.tags ? sql`cardinality(${products.tags}) > 0` : undefined,
     ))
-    .orderBy(desc(products.updatedAt), desc(products.id))
-    .limit(SUBCATEGORY_COUNT_CEILING);
+    /* Ends on the id, for `publishedCatalog`'s reason: ties are ordered freely. */
+    .orderBy(...(options.onOffer ? [desc(savings.depth)] : []), desc(products.updatedAt), desc(products.id))
+    .limit(SHELF_READ_CEILING);
+  const permits = new Map<string, boolean>();
+  const permitted = (number: string | null, until: Date | null) => {
+    const key = `${number ?? ""}|${until?.getTime() ?? ""}`;
+    let allowed = permits.get(key);
+    if (allowed === undefined) {
+      allowed = discountAllowed({ number, expiresAt: until }).allowed;
+      permits.set(key, allowed);
+    }
+    return allowed;
+  };
   const ids: number[] = [];
   for (const row of rows) {
-    const sub = subcategoryFor({
-      department: options.department,
-      titles: [row.title, row.titleAr],
-      tags: row.tags ?? [],
-      type: (row.attributes ?? []).find(attribute => attribute.namespace === "spec" && attribute.key === "type")?.value ?? null,
-      openings: [row.opening, row.openingAr],
-    });
-    if (sub !== options.subcategory) continue;
+    if (options.onOffer && !permitted(row.licence, row.licenceUntil)) continue;
+    if (options.brands) {
+      const brand = brandOf({ attributes: row.attributes ?? [] });
+      if (!brand || !options.brands.includes(brand)) continue;
+    }
+    if (options.tags && !(row.tags ?? []).some(tag => options.tags?.has(foldTag(tag)))) continue;
+    if (options.subcategory) {
+      const sub = subcategoryFor({
+        department: options.subcategory.department,
+        titles: [row.title, row.titleAr],
+        tags: row.tags ?? [],
+        type: (row.attributes ?? []).find(attribute => attribute.namespace === "spec" && attribute.key === "type")?.value ?? null,
+        openings: [row.opening, row.openingAr],
+      });
+      if (sub !== options.subcategory.slug) continue;
+    }
     ids.push(row.id);
     if (ids.length >= options.limit) break;
   }
   return ids;
+}
+
+/**
+ * The brands sellers wrote on what is on sale, and how many products carry
+ * each — over the whole shelf, by the rule the Brand filter uses.
+ */
+export async function publishedBrandCounts(): Promise<Map<string, number>> {
+  const db = await getDb();
+  const counts = new Map<string, number>();
+  if (!db) return counts;
+  const rows = await db
+    .select({ attributes: products.attributes })
+    .from(products)
+    .innerJoin(vendors, eq(products.vendorId, vendors.id))
+    .where(and(eq(products.status, "published"), eq(vendors.status, "approved"), newOnly()))
+    .orderBy(desc(products.id))
+    .limit(SHELF_READ_CEILING);
+  for (const row of rows) {
+    const brand = brandOf({ attributes: row.attributes ?? [] });
+    if (brand) counts.set(brand, (counts.get(brand) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** One published product by its slug, for the product page. */

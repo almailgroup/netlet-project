@@ -11264,6 +11264,47 @@ department's chips and its "All" count the whole shelf from
 `departmentShelf.test.ts`, `catalog.test.ts` ("a subcategory's own shelf") and
 the app's `testASubcategoryAsksForItsOwnShelf` failed on the old reads.
 
+**What a page is about is looked for over the whole shop, never among its
+newest hundred.** The Deals page, a brand's page, a season's page, the home
+page's deals and season shelves, the brands list, Picked for you, Bought
+together and Related each read the newest 24 to 200 products and narrowed
+them, so on the live shop's nine hundred a saving, a brand or a phone older
+than that was on no page: one import of a hundred rings at ordinary prices
+emptied Deals. `commerce.products.list` takes `onOffer` (a saving the store's
+permit lets the shop call one, the deepest first), `brands` and `occasions`,
+each asked of every product on sale in its light columns
+(`publishedShelfIds`) before the hundred are read whole;
+`commerce.products.related` answers a product's others of its kind — its
+subcategory first, then its department, then a shared tag, from its own shop
+(`relatedTo`); `occasions.live` carries `tagged`, what stores tagged for
+today's seasons; and the taste rails read what they need by id. On the web one
+function makes the question from the address (`shelfAddressOf`,
+`browseShelfInputs`) for the page and the first visit's prefetch alike: the
+page's own shelf, and, for a brand or "On offer" ticked over a department, a
+second question for what the whole of it holds of them, asked only when the
+first came back full (`useBrowseShelf`). `shelvesFor` takes the savings and the
+tagged apart from the catalogue, so New arrivals is still the newest alone, and
+the header counts four savings of the shop's (`useDeals`) before offering
+Today's deals. `wholeShelf.test.ts` puts a hundred and thirty newer products in
+front of what is looked for (11 of its first 13 failed on the old reads).
+
+**"Newest first" was the oldest first, on all three.** The server's shelf has
+always run newest first (`updatedAt`, then the id), and `sortProducts` turned
+it round on a comment saying the opposite, so New arrivals — the page and the
+home shelf — opened on the shelf's oldest. A product carries `updatedAt` now and
+"newest" sorts by it; a list whose products have none keeps the order it came
+in.
+
+**A name in a filter's address may hold a comma.** Several values share one
+parameter with commas between them, so a brand, a store or an option with one
+of its own came back as two that nobody sells and its page was empty. A comma
+inside a value is `%2C` and a percent sign `%25` (`joined` and `split` in
+`browse.ts`), and every brand link is `brandPath`. The page reads
+`window.location.search`, never wouter's `useSearch` for this: wouter has
+decoded that once, and the escaped comma came apart again (found by pressing
+the tile, with every unit test green). Options and specifications read from an
+address have no prototype, or `?opt.constructor=x` crashed the page.
+
 **Search ranks by where the words are, never by who sells it.**
 `Shared/commerce/search.ts` weighs a word found in the title above the brand row,
 the brand above the department (in both languages), tags, a variant's name and
@@ -12337,7 +12378,9 @@ the buy bar the total, the Arabic line right to left, axe clean.
 **Related means the same department or a shared tag** (`Shared/commerce/related.ts`).
 The same seller counted on its own, so a store's food processor sat on its
 phone's page, and anything scoring nothing was still drawn to fill four places.
-The seller only breaks a tie now, and the rail shows fewer, or none.
+The seller only breaks a tie now, and the rail shows fewer, or none. The same
+subcategory counts for more than the department alone, and the choosing is the
+server's, over everything on sale (`commerce.products.related`; see Browsing).
 
 **An electronics listing publishes only with its warranty stated.**
 `WARRANTY_REQUIRED_DEPARTMENTS` in `Shared/inventory/productDraft.ts` is the rule,

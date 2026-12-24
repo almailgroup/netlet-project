@@ -80,6 +80,23 @@ describe("toStorefrontProduct", () => {
     expect(shaped.variants[0].compareAtPrice).toEqual({ amount: "26.000", currencyCode: CURRENCY });
   });
 
+  /* A seller who raised the price past the old one, or typed the same number
+     twice, is not claiming a saving (`isOffer`): the shop struck through a
+     lower price beside a higher one. */
+  it("claims no saving over a was-price at or under the price", () => {
+    const shaped = toStorefrontProduct(product({ variants: [
+      variant({ id: 1, price: "20.000", compareAtPrice: "20.000" }),
+      variant({ id: 2, price: "20.000", compareAtPrice: "9.500" }),
+      variant({ id: 3, price: "20.000", compareAtPrice: "20.001" }),
+    ] }));
+    expect(shaped.variants.map(v => v.compareAtPrice?.amount ?? null)).toEqual([null, null, "20.001"]);
+  });
+
+  it("says when it was last changed, which is what the newest first is sorted by", () => {
+    expect(toStorefrontProduct(product({ updatedAt: new Date("2026-11-28T09:00:00.000Z") })).updatedAt).toBe("2026-11-28T09:00:00.000Z");
+    expect(toStorefrontProduct(product()).updatedAt).toBeUndefined();
+  });
+
   it("prefers the Arabic title when the locale asks and the vendor supplied one", () => {
     const shaped = toStorefrontProduct(product({ titleAr: "مصباح مكتب" }), {}, "ar");
     expect(shaped.title).toBe("مصباح مكتب");

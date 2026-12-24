@@ -40,4 +40,11 @@ describe("relatedProducts", () => {
     expect(relatedProducts(phone, [phone, processor, caseFor]).map(item => item.id)).toEqual(["case"]);
     expect(relatedProducts(phone, [phone, processor])).toEqual([]);
   });
+
+  it("puts another phone before whatever else the department holds", () => {
+    const phone = { ...product("phone", "Galaxy S26", "Electronics", []), subcategory: "phones" };
+    const speaker = { ...product("a-speaker", "A speaker", "Electronics", []), subcategory: "audio" };
+    const other = { ...product("pixel", "Pixel 11", "Electronics", []), subcategory: "phones" };
+    expect(relatedProducts(phone, [speaker, other]).map(item => item.id)).toEqual(["pixel", "a-speaker"]);
+  });
 });

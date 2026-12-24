@@ -12,7 +12,7 @@
  * `/categories` now, on the owner's word.
  */
 import { toastHeart } from "@/lib/heartToast";
-import { useCatalog } from "@/hooks/useCatalog";
+import { HOME_DEALS, useCatalog, useDeals } from "@/hooks/useCatalog";
 import { HEADER_SHELF } from "@/lib/routeData";
 import { homeRailDefinitions, shelvesFor, type HomeShelfId } from "@/content/homeLayout";
 import { useFeature } from "@/hooks/useFeature";
@@ -59,7 +59,12 @@ export default function Home() {
   const { t, locale } = useTranslation();
   usePageMeta({ ...homeMeta(SITE_URL), title: t("home.pageTitle") });
   const { heartedIds: saved, toggleSaved: togglePersistentSaved } = useCustomer();
-  const { data: catalogNow = NO_PRODUCTS, isLoading: catalogFetching, error: catalogError } = useCatalog(HEADER_SHELF);
+  const { data: catalogNow = NO_PRODUCTS, isLoading: catalogLoadingNow, error: catalogError } = useCatalog(HEADER_SHELF);
+  /* Every saving in the shop, not those among its newest: asked with the
+     catalogue, and the shelves wait for both. One that could not be read
+     leaves the deals to what the newest hold. */
+  const savings = useDeals(HOME_DEALS);
+  const catalogFetching = catalogLoadingNow || savings.isLoading;
   /* The shelves are rebuilt from a deferred copy, so thirty cards arriving at
      once are drawn in pieces rather than in one stretch a tap cannot get
      through; until then the shelves show what they showed. */
@@ -98,8 +103,8 @@ export default function Home() {
   /* The large tile's pictures, uploaded on the portal's Home banner. */
   const frontBanners = trpc.homeBanner.list.useQuery(undefined, { staleTime: 5 * 60 * 1000 }).data;
   const shelves = useMemo(
-    () => shelvesFor(catalog, bestsellers.data ?? [], trending.data ?? [], new Date(), occasions.data),
-    [catalog, bestsellers.data, trending.data, occasions.data],
+    () => shelvesFor(catalog, bestsellers.data ?? [], trending.data ?? [], new Date(), occasions.data, savings.data),
+    [catalog, bestsellers.data, trending.data, occasions.data, savings.data],
   );
   const articlesOn = useFeature("articles");
   const appBannerOn = useFeature("appBanner");

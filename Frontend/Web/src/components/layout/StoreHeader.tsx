@@ -53,14 +53,14 @@
  * past an open dialog.
  */
 import { REFURBISHED_PATH, inRefurbished } from "@/lib/refurbished";
-import { useCatalog, useRefurbishedSummary } from "@/hooks/useCatalog";
+import { useCatalog, useDeals, useRefurbishedSummary } from "@/hooks/useCatalog";
 import { HEADER_SHELF } from "@/lib/routeData";
 import { AccountMenu } from "@/components/layout/AccountMenu";
 import { useDeliveryArea } from "@/components/layout/deliveryArea";
 import { LiveSearch } from "@/components/search/LiveSearch";
 import { PageSearchField, type PageSearchSetup } from "@/components/layout/PageSearch";
 import { CountBadge } from "@/components/ui/CountBadge";
-import { dealsDrawn as drawsDeals, shelvesFor } from "@/content/homeLayout";
+import { MIN_SHELF_PRODUCTS, dealsDrawn as drawsDeals } from "@/content/homeLayout";
 import { useCart } from "@/contexts/CartContext";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -71,7 +71,7 @@ import type { Product } from "@shared/commerce/types";
 import { BadgePercent, Bell, ChevronDown, Heart, MapPin, Recycle, ShoppingBag } from "lucide-react";
 import { useAccountSignals } from "@/hooks/useAccountSignals";
 import { pressHaptic } from "@/lib/haptics";
-import { Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
 import { lazyPage } from "@/lib/lazyPage";
 import { whenIdle } from "@/lib/idle";
 import { Link, useLocation, useSearch } from "wouter";
@@ -127,7 +127,12 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
   useEffect(() => whenIdle(() => void DeliveryZoneDialog.preload()), []);
   /* The home page's own read, so on Home the header asks nothing new. */
   const shelf = useCatalog(HEADER_SHELF, { staleTime: 5 * 60 * 1000 });
-  const dealsDrawn = useMemo(() => drawsDeals(shelvesFor(shelf.data ?? [])), [shelf.data]);
+  /* Whether the search panel offers Today's deals: four savings anywhere in
+     the shop, asked for once the page is idle, since nothing in the first
+     screen waits on it. */
+  const [idle, setIdle] = useState(false);
+  useEffect(() => whenIdle(() => setIdle(true)), []);
+  const dealsDrawn = drawsDeals(useDeals(MIN_SHELF_PRODUCTS, { enabled: idle, staleTime: 5 * 60 * 1000 }).data ?? []);
   const onDeals = location === "/category/all" && new URLSearchParams(query).get("offer") === "1";
   const onRefurbished = inRefurbished(location);
   const refurbishedOnSale = (useRefurbishedSummary().data?.total ?? 0) > 0 || onRefurbished;

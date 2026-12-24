@@ -8,7 +8,7 @@ import { Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState 
 import { lazyPage } from "@/lib/lazyPage";
 import { Link, useLocation } from "wouter";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
-import { EMPTY_FILTERS, productsInCategory, searchPath, searchWithTerm } from "@shared/commerce/browse";
+import { EMPTY_FILTERS, brandPath, productsInCategory, searchPath, searchWithTerm } from "@shared/commerce/browse";
 import { MAX_SEARCH_TERM, brandsMatching, departmentsMatching, highlightParts, rankBySearch } from "@shared/commerce/search";
 import { useQueryClient } from "@tanstack/react-query";
 import { shelvedProducts } from "@/hooks/useCatalog";
@@ -272,7 +272,7 @@ export function LiveSearch({ catalog, value, onChange, onSelectProduct, departme
     else if (entry.kind === "department") goTo(`/category/${entry.department.slug}`);
     /* The store narrowed to the same words, its own search showing them. */
     else if (entry.kind === "store") goTo(`/stores/${encodeURIComponent(entry.store.slug)}?q=${encodeURIComponent(typed)}`);
-    else goTo(`/category/all?brand=${encodeURIComponent(entry.brand)}`);
+    else goTo(brandPath(entry.brand));
   };
 
   /**

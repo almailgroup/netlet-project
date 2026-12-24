@@ -17,7 +17,8 @@ import { RETURN_WINDOW_DAYS } from "@shared/commerce/returns";
 import { resolveIssue, type HelpIssue } from "@shared/commerce/selfService";
 import { REFERENCE_RATES, RATES_AS_OF } from "@shared/commerce/currency";
 import { SHOP_DEPARTMENTS } from "@shared/commerce/departments";
-import { correctionFor, productsInCategory, rankBySearch } from "@shared/commerce/browse";
+import { EMPTY_FILTERS, browse, correctionFor, productsInCategory, rankBySearch } from "@shared/commerce/browse";
+import { relatedProducts } from "@shared/commerce/related";
 import { readStored, writeStored } from "@/lib/browserStore";
 import { MAX_LINE_QUANTITY, type Cart, type CartItem, type Money } from "@shared/commerce/types";
 import { TRPCClientError, type TRPCLink } from "@trpc/client";
@@ -226,7 +227,14 @@ function resolve(path: string, rawInput: unknown): unknown {
         typeof input.first === "number" ? input.first : demoCatalog.length;
       /* Two shops, the server's rule: the refurbished section's shelf, or the new one's. */
       const refurbishedShelf = input.condition === "refurbished";
-      return demoCatalog.filter(product => isRefurbished(product) === refurbishedShelf).slice(0, first);
+      /* And narrowed as the server narrows: the shop's savings, and a brand's. */
+      const brands: string[] = Array.isArray(input.brands) ? input.brands.map(String) : [];
+      const onOffer = input.onOffer === true;
+      return browse(demoCatalog.filter(product => isRefurbished(product) === refurbishedShelf), { ...EMPTY_FILTERS, onOffer, brands, sort: onOffer ? "discount" : "relevance" }).slice(0, first);
+    }
+    case "commerce.products.related": {
+      const beside = demoCatalog.find(product => product.id === String(input.id));
+      return beside ? relatedProducts(beside, demoCatalog.filter(product => isRefurbished(product) === isRefurbished(beside))) : [];
     }
     case "commerce.refurbishedSummary": {
       const departments: Record<string, number> = {};

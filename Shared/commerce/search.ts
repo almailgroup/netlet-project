@@ -196,7 +196,7 @@ export type SearchDoc = {
 };
 
 /** The product's brand as its specification row states it, if it has one. */
-export function brandOf(product: Product): string | null {
+export function brandOf(product: Pick<Product, "attributes">): string | null {
   const row = product.attributes.find(attribute => attribute.key === "brand" && attribute.namespace !== "reviews");
   return row?.value.trim() || null;
 }
