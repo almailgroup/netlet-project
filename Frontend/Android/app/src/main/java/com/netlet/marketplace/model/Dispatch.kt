@@ -46,7 +46,7 @@ data class BoardParcel(
         val pin: Pin? = null,
     ) {
         /** Where it goes, who takes it and how to reach them, in one line. */
-        val line: String get() = listOfNotNull(addressLine, contactName, contactPhone).filter { it.isNotEmpty() }.joinToString(" · ")
+        val line: String get() = com.netlet.marketplace.ui.account.doorLine(contactName, contactPhone, addressLine)
     }
 
     @Serializable data class CollectFrom(val name: String, val addressLine: String)

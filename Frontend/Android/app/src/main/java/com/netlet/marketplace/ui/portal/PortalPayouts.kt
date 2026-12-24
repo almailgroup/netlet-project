@@ -50,6 +50,7 @@ import com.netlet.marketplace.model.PayoutWords
 import com.netlet.marketplace.model.PreparedRun
 import com.netlet.marketplace.model.PreparedRuns
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.account.shopDateTime
@@ -59,6 +60,8 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.shareFile
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.async
@@ -81,25 +84,21 @@ fun PortalPayouts(go: Go) {
     val scope = rememberCoroutineScope()
     val admin = app.seller?.kind == "admin"
     val context = LocalContext.current
-    var batches by remember { mutableStateOf<LoadState<List<PayoutBatch>>>(LoadState.Loading) }
-    var prepared by remember { mutableStateOf<PreparedRuns?>(null) }
-    var files by remember { mutableStateOf<BankFiles?>(null) }
-    var due by remember { mutableStateOf<List<PayoutDue>?>(null) }
-    var history by remember { mutableStateOf<PayoutRunPage?>(null) }
-    var historyPage by remember { mutableStateOf(1) }
-    var preparedPage by remember { mutableStateOf(1) }
-    var filesPage by remember { mutableStateOf(1) }
+    val batchesAnswer = rememberOwn("PortalPayouts.batches") { Answer<List<PayoutBatch>>() }
+    var batches by batchesAnswer
+    var prepared by rememberOwnState<PreparedRuns?>("PortalPayouts.prepared") { null }
+    var files by rememberOwnState<BankFiles?>("PortalPayouts.files") { null }
+    var due by rememberOwnState<List<PayoutDue>?>("PortalPayouts.due") { null }
+    var history by rememberOwnState<PayoutRunPage?>("PortalPayouts.history") { null }
+    var historyPage by rememberOwnState("PortalPayouts.historyPage") { 1 }
+    var preparedPage by rememberOwnState("PortalPayouts.preparedPage") { 1 }
+    var filesPage by rememberOwnState("PortalPayouts.filesPage") { 1 }
     var busy by remember { mutableStateOf(false) }
     var question by remember { mutableStateOf<MoneyQuestion?>(null) }
     suspend fun load() = coroutineScope {
         val dueRows = async { runCatching { app.client.call(DeskApi.payoutsDue, DeskApi.PageOnly()) }.getOrNull() }
         val runs = async { runCatching { app.client.call(DeskApi.payoutHistory, DeskApi.PageOnly(historyPage)) }.getOrNull() }
-        batches = try {
-            LoadState.Loaded(app.client.call(DeskApi.payoutBatches))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (batches is LoadState.Loaded) batches else LoadState.Failed(failure.asApiError())
-        }
+        batchesAnswer.ask(listOf(historyPage, preparedPage, filesPage, app.language, admin)) { app.client.call(DeskApi.payoutBatches) }
         if (admin) {
             prepared = runCatching { app.client.call(DeskApi.preparedPayouts, DeskApi.PageOnly(preparedPage)) }.getOrNull() ?: prepared
             files = runCatching { app.client.call(DeskApi.payoutFiles, DeskApi.PageOnly(filesPage)) }.getOrNull() ?: files

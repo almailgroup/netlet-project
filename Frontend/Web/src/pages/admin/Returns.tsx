@@ -33,6 +33,7 @@ import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import type { Actor } from "@shared/inventory/permissions";
 import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
+import { doorLine } from "@shared/commerce/orderReceipt";
 import { RETURN_DESK_PAGE } from "@shared/commerce/returnRequests";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -245,7 +246,7 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
         {row.status === "approved" ? (
           <p className="mt-3 text-[13px] leading-5 text-[#3d5376]">
             <span className="font-semibold text-[#0a285a]">{t("admin.returnsCollectFrom")}</span>{" "}
-            <bdi>{[row.contactName, row.contactPhone, where].filter(Boolean).join(" · ")}</bdi>
+            {doorLine({ name: row.contactName, phone: row.contactPhone, address: where }, "contact")}
           </p>
         ) : null}
         {row.status === "refunded" ? (

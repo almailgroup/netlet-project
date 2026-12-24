@@ -47,6 +47,7 @@ import com.netlet.marketplace.model.GuideText
 import com.netlet.marketplace.model.ShopGuide
 import com.netlet.marketplace.model.ShopGuideCard
 import com.netlet.marketplace.net.ShopGuidesApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
@@ -55,6 +56,7 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberKept
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -68,12 +70,10 @@ import kotlinx.coroutines.launch
 fun GuidesScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<List<ShopGuideCard>>>(LoadState.Loading) }
+    val stateAnswer = rememberKept("GuidesScreen.state") { Answer<List<ShopGuideCard>>() }
+    var state by stateAnswer
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(ShopGuidesApi.published)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(ShopGuidesApi.published) }
     }
     LaunchedEffect(Unit) { load() }
     Column(
@@ -177,12 +177,10 @@ private fun GuideCardView(card: ShopGuideCard, onOpen: () -> Unit) {
 fun GuideScreen(go: Go, slug: String) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember(slug) { mutableStateOf<LoadState<ShopGuide?>>(LoadState.Loading) }
+    val stateAnswer = rememberKept("GuideScreen.state", slug) { Answer<ShopGuide?>() }
+    var state by stateAnswer
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(ShopGuidesApi.bySlug, ShopGuidesApi.Slug(slug))) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(ShopGuidesApi.bySlug, ShopGuidesApi.Slug(slug)) }
     }
     LaunchedEffect(slug) { load() }
     Column(

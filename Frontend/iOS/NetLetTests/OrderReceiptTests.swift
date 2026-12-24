@@ -203,6 +203,11 @@ final class OrderReceiptTests: XCTestCase {
         XCTAssertEqual(ReceiptRules.contact(name: nil, phone: "99887766"), "\u{2066}+965 9988 7766\u{2069}")
         XCTAssertEqual(ReceiptRules.contact(name: "نورة", phone: "+447700900123"), "\u{2068}نورة\u{2069} · \u{2066}+447700900123\u{2069}")
         XCTAssertEqual(ReceiptRules.contact(name: "  ", phone: ""), "")
+        // A desk's door: every piece kept to itself, the address first or the person.
+        let place = "القطعة 2، شارع 5"
+        XCTAssertEqual(ReceiptRules.door(name: "Fahad", phone: "+96555512345", address: place), "\u{2068}\(place)\u{2069} · \u{2068}Fahad\u{2069} · \u{2066}+965 5551 2345\u{2069}")
+        XCTAssertEqual(ReceiptRules.door(name: "Fahad", phone: "+96555512345", address: place, contactFirst: true), "\u{2068}Fahad\u{2069} · \u{2066}+965 5551 2345\u{2069} · \u{2068}\(place)\u{2069}")
+        XCTAssertEqual(ReceiptRules.door(name: nil, phone: " ", address: "Block 2"), "\u{2068}Block 2\u{2069}")
         XCTAssertEqual(ReceiptRules.fileName("NL-20261012-3NJA9"), "NetLet-receipt-NL-20261012-3NJA9.pdf")
         XCTAssertEqual(ReceiptRules.fileName("NL/../x"), "NetLet-receipt-NLx.pdf")
     }

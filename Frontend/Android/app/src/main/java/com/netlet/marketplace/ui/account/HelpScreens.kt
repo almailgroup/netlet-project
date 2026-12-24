@@ -50,6 +50,7 @@ import com.netlet.marketplace.model.SupportConversation
 import com.netlet.marketplace.model.SupportThread
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.SupportApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
@@ -59,6 +60,8 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -111,19 +114,17 @@ fun HelpScreen(go: Go) {
     val app = LocalApp.current
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    var conversations by remember { mutableStateOf<LoadState<List<SupportConversation>>>(LoadState.Loading) }
-    var orders by remember { mutableStateOf<OrderPage?>(null) }
-    var contact by remember { mutableStateOf<ShopContact?>(null) }
-    var topic by remember { mutableStateOf("order") }
-    var orderReference by remember { mutableStateOf<String?>(null) }
-    var body by remember { mutableStateOf("") }
+    val conversationsAnswer = rememberOwn("HelpScreen.conversations") { Answer<List<SupportConversation>>() }
+    var conversations by conversationsAnswer
+    var orders by rememberOwnState<OrderPage?>("HelpScreen.orders") { null }
+    var contact by rememberOwnState<ShopContact?>("HelpScreen.contact") { null }
+    var topic by rememberOwnState("HelpScreen.topic") { "order" }
+    var orderReference by rememberOwnState<String?>("HelpScreen.orderReference") { null }
+    var body by rememberOwnState("HelpScreen.body") { "" }
     var tried by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     suspend fun load() {
-        conversations = try { LoadState.Loaded(app.client.call(SupportApi.mine)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        conversationsAnswer.ask { app.client.call(SupportApi.mine) }
     }
     LaunchedEffect(Unit) {
         load()
@@ -180,7 +181,7 @@ fun HelpScreen(go: Go) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(topicWords(app, conversation.topic), style = inter(15.sp, 600, Brand.ink))
                             Text(supportStatusWords(app, conversation.status), style = inter(13.sp, 500, if (conversation.status == "resolved") Brand.success else Brand.navy))
-                            Text(listOfNotNull(conversation.orderReference, shopDate(conversation.lastMessageAt, app.language)).joinToString(" · "), style = inter(12.sp, 400, Brand.muted))
+                            Text(listOfNotNull(conversation.orderReference?.let { "⁦$it⁩" }, shopDate(conversation.lastMessageAt, app.language)).joinToString(" · "), style = inter(12.sp, 400, Brand.muted))
                         }
                         if (conversation.unread) Text(
                             app.t("support.newReply"),
@@ -226,6 +227,18 @@ fun displayNumber(raw: String): String {
     return if (typed.startsWith("+")) "\u2066$typed\u2069" else typed
 }
 
+/**
+ * A door and who is at it in one line, as the returns and dispatch desks
+ * write it — `doorLine` in `Shared/commerce/orderReceipt.ts`: each piece kept
+ * to itself and the number read out, or an Arabic desk read "96555512345+".
+ */
+fun doorLine(name: String?, phone: String?, address: String?, contactFirst: Boolean = false): String {
+    fun own(text: String?) = text?.trim()?.takeIf { it.isNotEmpty() }?.let { "\u2068$it\u2069" }
+    val number = phone?.takeIf { it.isNotBlank() }?.let { typed -> displayNumber(typed).let { if (it.startsWith("\u2066")) it else "\u2066$it\u2069" } }
+    val contact = listOfNotNull(own(name), number)
+    return (if (contactFirst) contact + listOfNotNull(own(address)) else listOfNotNull(own(address)) + contact).joinToString(" · ")
+}
+
 @Composable
 private fun Pill(label: String, chosen: Boolean, onClick: () -> Unit) {
     Text(
@@ -242,15 +255,13 @@ private fun Pill(label: String, chosen: Boolean, onClick: () -> Unit) {
 fun SupportThreadScreen(go: Go, id: Int) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<SupportThread>>(LoadState.Loading) }
-    var body by remember { mutableStateOf("") }
+    val stateAnswer = rememberOwn("SupportThreadScreen.state") { Answer<SupportThread>() }
+    var state by stateAnswer
+    var body by rememberOwnState("SupportThreadScreen.body") { "" }
     var tried by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(SupportApi.thread, SupportApi.RowId(id))) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(id) { app.client.call(SupportApi.thread, SupportApi.RowId(id)) }
     }
     LaunchedEffect(id) { load() }
     val problem = if (tried) SupportApi.messageProblem(body)?.let { app.t(it) } else null
@@ -264,7 +275,7 @@ fun SupportThreadScreen(go: Go, id: Int) {
             is LoadState.Loaded -> {
                 val thread = current.data
                 Text(
-                    listOfNotNull(topicWords(app, thread.topic), thread.orderReference, supportStatusWords(app, thread.status)).joinToString(" · "),
+                    listOfNotNull(topicWords(app, thread.topic), thread.orderReference?.let { "⁦$it⁩" }, supportStatusWords(app, thread.status)).joinToString(" · "),
                     style = inter(14.sp, 500, Brand.body),
                 )
                 for (message in thread.messages) SupportBubble(app, message)

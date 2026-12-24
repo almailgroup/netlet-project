@@ -98,7 +98,9 @@ final class HomeWidgetTests: XCTestCase {
 
     /// A press on a widget opens the app where the website's own address would.
     func testAPressOnAWidgetOpensTheRightPage() {
-        let open: (URL) -> Route? = { url in Route.from(link: url.path + (url.query.map { "?\($0)" } ?? "")) }
+        let open: (URL) -> Route? = { url in
+            Route.from(link: url.path(percentEncoded: true) + (url.query(percentEncoded: true).map { "?\($0)" } ?? ""))
+        }
         XCTAssertEqual(open(WidgetLink.product("medjool-dates")), .product(handle: "medjool-dates"))
         XCTAssertEqual(open(WidgetLink.deals), .tab(.deals))
         XCTAssertEqual(open(WidgetLink.orders), .orders)

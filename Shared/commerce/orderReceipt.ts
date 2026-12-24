@@ -126,6 +126,20 @@ export function receiptContact(name: string | null | undefined, phone: string | 
 }
 
 /**
+ * A door and who is at it, in one line, as the returns and dispatch desks
+ * write it. Each piece is isolated and the number read out, for
+ * `receiptContact`'s reason: joined raw, an Arabic desk read "96555512345+".
+ */
+export function doorLine(
+  door: { name?: string | null; phone?: string | null; address?: string | null },
+  first: "address" | "contact" = "address",
+): string {
+  const address = door.address?.trim() ? `\u2068${door.address.trim()}\u2069` : "";
+  const contact = receiptContact(door.name, door.phone);
+  return (first === "address" ? [address, contact] : [contact, address]).filter(Boolean).join(" · ");
+}
+
+/**
  * The sum, in the till's own order (`settle`): the goods, delivery and tax,
  * then the order's code, the points and the gift card, then the total. A
  * reduction that took nothing is not printed; delivery is, as free.

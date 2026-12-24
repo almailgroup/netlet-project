@@ -37,6 +37,7 @@ import com.netlet.marketplace.app.LocalApp
 import com.netlet.marketplace.model.PriceRequest
 import com.netlet.marketplace.net.OffersApi
 import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.Skeleton
@@ -44,6 +45,7 @@ import com.netlet.marketplace.ui.product.priceRequestNote
 import com.netlet.marketplace.ui.product.priceRequestState
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -58,12 +60,10 @@ import kotlinx.coroutines.launch
 fun PriceRequestsScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<List<PriceRequest>>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("PriceRequestsScreen.state") { Answer<List<PriceRequest>>() }
+    var state by stateAnswer
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(OffersApi.list)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(OffersApi.list) }
     }
     LaunchedEffect(Unit) { load() }
     LazyColumn(

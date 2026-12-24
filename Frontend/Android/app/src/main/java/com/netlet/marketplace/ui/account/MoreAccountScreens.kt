@@ -1,5 +1,9 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.app.PortalNoticesModel
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.platform.testTag
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.arrives
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,6 +76,8 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.ProductCard
 import com.netlet.marketplace.ui.components.ProductPair
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -108,13 +114,6 @@ internal fun PageTop(title: String, go: Go, note: String? = null) {
 internal val Card: Modifier
     get() = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(18.dp)).padding(16.dp)
 
-private suspend fun <T> read(call: suspend () -> T): LoadState<T> = try {
-    LoadState.Loaded(call())
-} catch (failure: Throwable) {
-    if (failure is kotlinx.coroutines.CancellationException) throw failure
-    LoadState.Failed(failure.asApiError())
-}
-
 /**
  * Saved items: the hearts, read back by id (`commerce.products.byIds`), so a
  * product older than the newest page is still found (the web's rule). A list
@@ -124,18 +123,21 @@ private suspend fun <T> read(call: suspend () -> T): LoadState<T> = try {
 fun SavedScreen(go: Go, startOnWishlists: Boolean = false) {
     val app = LocalApp.current
     val ids = app.saved.ids
-    var state by remember { mutableStateOf<LoadState<SavedRead>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("SavedScreen.state") { Answer<SavedRead>() }
+    val state by stateAnswer
     var wishlistsTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startOnWishlists) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
         val asked = ids
-        state = if (asked.isEmpty()) LoadState.Loaded(SavedRead(asked, emptyList()))
-        else read { SavedRead(asked, app.client.call(MoreAccountApi.productsByIds, MoreAccountApi.Ids(asked.toList(), app.language.code))) }
+        stateAnswer.ask {
+            if (asked.isEmpty()) SavedRead(asked, emptyList())
+            else SavedRead(asked, app.client.call(MoreAccountApi.productsByIds, MoreAccountApi.Ids(asked.toList(), app.language.code)))
+        }
     }
     LaunchedEffect(ids, app.language) { load() }
     // Picked for you, under the hearts it learns from and only once it has learnt something:
     // asked as the page appears, never as a heart is pressed, so nothing moves under the finger.
-    var forMe by remember { mutableStateOf<com.netlet.marketplace.model.Recommendations?>(null) }
+    var forMe by rememberOwnState<com.netlet.marketplace.model.Recommendations?>("SavedScreen.forMe") { null }
     LaunchedEffect(app.language) {
         if (!app.isOn("recommendations")) return@LaunchedEffect
         forMe = com.netlet.marketplace.ui.home.quietly(null) {
@@ -371,40 +373,68 @@ private fun openNotice(go: Go, link: String?, hidden: (String) -> Boolean) {
 @Composable
 fun NoticesScreen(go: Go) {
     val app = LocalApp.current
-    var state by remember { mutableStateOf<LoadState<NoticePage>>(LoadState.Loading) }
+    // Kept with the page, so a notice followed and Back lands on the same list, its older pages and its New tags with it.
+    val model = rememberOwn("NoticesScreen.model") { PortalNoticesModel(app.client) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
-        state = read { app.client.call(MoreAccountApi.notices, MoreAccountApi.Page(1)) }
-        val unread = state.value?.entries?.filter { !it.read }?.map { it.id }.orEmpty()
-        // A background write: nobody is told if it fails, and the tags stay either way.
-        if (unread.isNotEmpty()) runCatching { app.client.call(MoreAccountApi.markRead, MoreAccountApi.MarkRead(ids = unread)) }
+        model.load()
+        // A page shown is a page read: the bell on the account counts what is left.
+        app.refreshNoticesUnread()
     }
     LaunchedEffect(Unit) { load() }
     LazyColumn(
-        Modifier.fillMaxSize().background(Brand.ground),
+        Modifier.fillMaxSize().background(Brand.ground).testTag("notices"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item { PageTop(app.t("notices.title"), go) }
-        when (val current = state) {
-            is LoadState.Loaded -> {
-                if (current.data.entries.isEmpty()) item { Text(app.t("notices.empty"), style = inter(15.sp, 400, Brand.body), modifier = Card) }
-                items(current.data.entries, key = { it.id }) { notice ->
+        val failed = model.failed
+        when {
+            model.entries.isNotEmpty() -> {
+                if (model.unread > 0) item(key = "unread") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(app.t("notices.unread", "count" to model.unread), style = inter(13.sp, 600, Brand.body), modifier = Modifier.weight(1f))
+                        Text(
+                            app.t("notices.markAll"),
+                            style = inter(13.sp, 700, Brand.navy),
+                            modifier = Modifier.clip(RoundedCornerShape(50)).clickable {
+                                scope.launch {
+                                    // A refusal is said: a press that changed nothing must not read as done.
+                                    model.markAll()?.let { app.toast(app.t(it)) }
+                                    app.refreshNoticesUnread()
+                                }
+                            }.semantics { role = Role.Button }.padding(horizontal = 12.dp, vertical = 12.dp).testTag("notices-mark-all"),
+                        )
+                    }
+                }
+                items(model.entries, key = { it.id }) { notice ->
+                    val fresh = model.isNew(notice)
                     Column(
-                        Card.clickable(enabled = notice.link != null) { openNotice(go, notice.link, app.reference::hiddenFromShop) },
+                        Card.clickable(enabled = notice.link != null) { openNotice(go, notice.link, app.reference::hiddenFromShop) }.testTag("notice"),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (!notice.read) Text(
+                        if (fresh) Text(
                             app.t("notices.new"),
                             style = inter(12.sp, 700, Brand.navy),
                             modifier = Modifier.background(Brand.tint, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
                         )
-                        Text(app.said(notice.messageKey, notice.params(app.language)), style = inter(15.sp, if (notice.read) 400 else 600, Brand.ink))
+                        Text(app.said(notice.messageKey, notice.params(app.language)), style = inter(15.sp, if (fresh) 600 else 400, Brand.ink))
                         Text(shopDate(notice.createdAt, app.language), style = inter(13.sp, 400, Brand.muted))
                     }
                 }
+                if (model.moreFailed) item(key = "more-failed") { Text(app.t("account.sectionFailed"), style = inter(13.sp, 400, Brand.body)) }
+                if (model.hasMore) item(key = "older") {
+                    Text(
+                        app.t(if (model.moreFailed) "home.refreshCatalog" else "shell.noticesOlder"),
+                        style = inter(14.sp, 600, Brand.navy),
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(50))
+                            .clickable(enabled = !model.loadingMore) { scope.launch { model.more() } }
+                            .semantics { role = Role.Button }.padding(horizontal = 16.dp, vertical = 12.dp).testTag("notices-older"),
+                    )
+                }
             }
-            is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { load() } } }
+            failed != null -> item(key = "failed") { LoadFailed(failed) { scope.launch { load() } } }
+            model.loaded -> item(key = "none") { Text(app.t("notices.empty"), style = inter(15.sp, 400, Brand.body), modifier = Card) }
             else -> items(3) { Skeleton(Modifier.fillMaxWidth().height(90.dp)) }
         }
     }
@@ -425,7 +455,8 @@ fun ProfileDetailsScreen(go: Go) {
         Box(Modifier.fillMaxSize().background(Brand.ground).statusBarsPadding().padding(16.dp)) { Skeleton(Modifier.fillMaxWidth().height(220.dp)) }
         return
     }
-    var details by remember { mutableStateOf<LoadState<ProfileDetails>>(LoadState.Loading) }
+    val detailsAnswer = rememberOwn("ProfileDetailsScreen.details") { Answer<ProfileDetails>() }
+    var details by detailsAnswer
     var first by remember { mutableStateOf("") }
     var last by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -437,7 +468,7 @@ fun ProfileDetailsScreen(go: Go) {
     var passwordOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
-        details = read { app.client.call(MoreAccountApi.details) }
+        detailsAnswer.ask { app.client.call(MoreAccountApi.details) }
         details.value?.let { got ->
             // An account with no parts yet is offered its name split at the first space, never saved for it.
             val parts = user.name?.trim()?.split(' ', limit = 2).orEmpty()

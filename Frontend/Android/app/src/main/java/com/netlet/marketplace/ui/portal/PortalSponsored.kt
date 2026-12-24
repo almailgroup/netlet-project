@@ -55,6 +55,7 @@ import com.netlet.marketplace.model.SponsorRow
 import com.netlet.marketplace.model.SponsorRules
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.net.SponsorApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.countText
 import com.netlet.marketplace.ui.account.shopDay
@@ -66,6 +67,8 @@ import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.product.Stepper
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -87,18 +90,14 @@ fun PortalSponsored(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val store = app.seller?.kind == "vendor"
-    var chosenView by remember { mutableStateOf<String?>(null) }
+    var chosenView by rememberOwnState<String?>("PortalSponsored.chosenView") { null }
     val view = chosenView ?: if (store) "all" else "todo"
-    var page by remember { mutableStateOf(1) }
-    var list by remember { mutableStateOf<LoadState<SponsorList>>(LoadState.Loading) }
+    var page by rememberOwnState("PortalSponsored.page") { 1 }
+    val listAnswer = rememberOwn("PortalSponsored.list") { Answer<SponsorList>() }
+    var list by listAnswer
 
     suspend fun load() {
-        list = try {
-            LoadState.Loaded(app.client.call(SponsorApi.list, SponsorApi.Page(view, page)))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (list is LoadState.Loaded) list else LoadState.Failed(failure.asApiError())
-        }
+        listAnswer.ask(listOf(view, page, store)) { app.client.call(SponsorApi.list, SponsorApi.Page(view, page)) }
     }
     LaunchedEffect(view, page, store) { load() }
     val reload: () -> Unit = { scope.launch { load() } }

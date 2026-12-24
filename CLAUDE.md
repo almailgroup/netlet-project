@@ -11287,6 +11287,16 @@ tagged apart from the catalogue, so New arrivals is still the newest alone, and
 the header counts four savings of the shop's (`useDeals`) before offering
 Today's deals. `wholeShelf.test.ts` puts a hundred and thirty newer products in
 front of what is looked for (11 of its first 13 failed on the old reads).
+**A second question that failed is said**: the page's own hundred stays drawn,
+and the count, which would have been of that hundred alone, gives way to "could
+not be loaded" with Try again (`useBrowseShelf`'s `unread`). **The apps ask the
+same questions** (`ShelfAsk` on each, over the web's `browseShelfInputs`;
+Android's `BrowseShelf`): the Deals page, a brand, a season and the home page's
+deals over the whole shop, a filter over a full department asking for the rest
+of what it holds, the deals widget the deepest savings of everything on sale
+rather than of the newest sixty, and Related products from
+`commerce.products.related` on the product page, which Android had not drawn at
+all. `WholeShopShelfTests` and `WholeShopShelfTest` hold them.
 
 **"Newest first" was the oldest first, on all three.** The server's shelf has
 always run newest first (`updatedAt`, then the id), and `sortProducts` turned
@@ -12892,7 +12902,11 @@ past the permission check and reached the foreign key — adding somebody to a
 store, setting a member's rank (whose account is checked too, `NO_SUCH_ACCOUNT`),
 creating a product and importing a spreadsheet each answered a 500 there. The
 night of 29 November's sweep found them (about 11,700 calls, these the only
-500s). **The admin's pass of such a sweep changes who is an administrator**:
+500s). **Nor does a write that found nothing answer success**: approving, rating
+or badging a store that does not exist, and taking somebody out of a store they
+are not in, each changed nothing, said it had worked and left a row on the trail;
+the first three are "not found" now and the last leaves no trail
+(`inventory.test.ts`). **The admin's pass of such a sweep changes who is an administrator**:
 `inventory.people.setAdmin` made every seeded account one, so a store's staff
 then reached an admin-only door; the sweep now leaves the role-changing
 procedures out, and its database is restored before anything else is walked.
@@ -17734,7 +17748,10 @@ nowhere. **A `netlet://` link opens its page**: the manifest's intent filter
 was there and nothing read it; `MainActivity` hands the link to
 `AppModel.pendingLink` as it launches (not when a closed app is restored) and
 from `onNewIntent`, and `NetLetApp` opens it once drawn. The notices inbox
-uses the same reader (it knew four kinds of link).
+uses the same reader (it knew four kinds of link). **A space in a website address
+is a `+`**, a search carries its department (`/category/<slug>?q=`) and a brand
+with a comma in it comes back whole; the reader kept the `+`, searched the whole
+shop and cut the brand in two (`AppLinkTest`).
 
 **The seasons and occasions are on Android's home page too**
 (`model/Occasions.kt`, `app/Shelves.kt`, `ui/home/OccasionScreen.kt`; the
@@ -18088,8 +18105,9 @@ switch's thumb and the date picker are NetLet's in both, and the status and
 navigation bars' icons are set from the choice (`SystemBarStyle`), since the
 phone's own setting would leave dark icons on a dark page. The choice is
 applied before the first frame (`MainActivity`), and a change of the phone's
-setting starts the activity again, which reads it afresh. The widgets draw
-their own faces and are unchanged. `DarkModeTest` holds every word on its
+setting is told to the activity (`onConfigurationChanged`), which redraws in it
+without starting again (below, "Turning the phone keeps the page"). The widgets
+draw their own faces and are unchanged. `DarkModeTest` holds every word on its
 ground at 4.5:1 in both schemes, the choice kept and following the phone,
 Material's scheme, and draws the main screens dark in both languages
 (pictures `dark-*`, the Appearance choice pressed back to Light at the end).
@@ -19071,6 +19089,60 @@ file, a tampered value or another key refused, the old plain value rewritten
 sealed, a value that will not open dropped. **Tampering is a bit of a byte,
 never a base64 letter**: a value's last letter can carry bits that are not the
 value's, and the test that swapped one opened once in sixteen runs.
+
+**A page on Android is as it was when Back brings it back** (`ui/Kept.kt`).
+Navigation takes a page off the screen the moment another covers it, and
+everything it held in a plain `remember` went with it: a department narrowed to
+one store and sorted by price came back whole at its top, an orders desk
+searched for one shopper came back unsearched, and every page asked the server
+again and drew its outline first. The page's own entry in the history outlives
+that, so what has to be there on Back is kept on it (`PageKeep`, a view model on
+the entry): `rememberKept` and `rememberKeptState` for the shop's pages, keyed
+by a name of their own and what the value is about, and **`rememberOwn` for a
+page that is somebody's own** — an order, the address book, a portal desk —
+which keeps it for the account that opened the page and nobody else, and for a
+guest not at all. A page a link or a notification opened is drawn before the app
+knows who is signed in, and is theirs once it does. `KeptPagesTest` reads the
+source: an account, cart, checkout or portal page keeps its values with
+`rememberOwn` (three public pages named in it), and no page keeps two values
+under one name, which would hand one the other's.
+
+**And a read that failed never empties a page already drawn** (`Answer`): a
+refresh that fails leaves what is there, the rule the website and the iPhone
+keep; only a page with nothing to show, or one whose answer was to another
+question, says what could not be loaded; and of two reads in flight the later
+one's answer is the one drawn. **A desk is asked for its words once**
+(`pausedWords`): each waited 300ms and then read itself whatever the words were,
+so it asked twice as it opened, and coming back to page three of a search put it
+on page one. A list read again from its top keeps the older pages under it
+(`withFirstPage`).
+
+**What is typed in a long form stays when it is scrolled away**
+(`keepUsed`, `ui/components/KeepWhileOpen.kt`). A lazy list lets an item go once
+it is well off the screen, and the item's boxes went with it: a new product's
+name, or a store's phone number half typed, was gone on scrolling back up. An
+item somebody has touched is pinned until the page is left; every portal page
+has it (`PortalFrame`), and so do Auto purchase and the wishlists.
+
+**Turning the phone keeps the page**: `MainActivity` handles a turn, a resize,
+a font size and dark mode itself (`configChanges`), where the system started the
+activity again and an open sheet, a half-typed form and an answer on its way
+went with it. `TurningThePhoneTest` reads the manifest.
+
+**The notices inbox is the portal bell's own model** (`PortalNoticesModel`), so
+it has Show older and Mark all as read, which only the bell had; reading it
+again keeps the older pages already shown.
+
+**A name beside a date is isolated** (U+2068). A line takes its first
+word's direction, so a review by "Noura A." on the Arabic page ran left to right
+and drew "3 أكتوبر 2026" as "3 2026 أكتوبر"; with the name isolated the line's
+first word is the month, and it runs the page's way.
+`LatinBeforeDateTest` reads the screens for a date joined to a value that is not.
+**A door on a desk is one shared line, on all three** (`doorLine` in
+`Shared/commerce/orderReceipt.ts`, `ReceiptRules.door`, Android's `doorLine`):
+the returns and dispatch desks joined the address, the name and the raw number,
+so an Arabic desk read "96555512345+"; each piece is isolated and the number
+read out.
 
 **The tests run Robolectric offline**: Gradle fetches Android's classes
 (`android-all-instrumented`, 191 MB, `robolectricRuntime` in

@@ -59,8 +59,11 @@ import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.model.ProductVariant
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.ApiError
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.rememberKept
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.components.LoadFailed
@@ -85,15 +88,11 @@ import kotlinx.coroutines.launch
 fun ProductScreen(go: Go, handle: String, source: String = "other") {
     val app = LocalApp.current
     val language = app.language
-    var state by remember(handle, language) { mutableStateOf<LoadState<Product?>>(LoadState.Loading) }
+    val stateAnswer = rememberKept("ProductScreen.state", handle, language) { Answer<Product?>() }
+    var state by stateAnswer
     val scope = rememberCoroutineScope()
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(Api.product, Api.ProductHandle(handle, language.code)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(Api.product, Api.ProductHandle(handle, language.code)) }
     }
     LaunchedEffect(handle, language) { load() }
     // An opening is remembered by the product's id once it has been found (the web's product page).
@@ -125,8 +124,8 @@ private fun ProductBody(go: Go, product: Product) {
     val app = LocalApp.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    var variant by remember(product.id) { mutableStateOf(product.variants.firstOrNull { it.availableForSale } ?: product.variants.firstOrNull()) }
-    var quantity by remember(product.id) { mutableIntStateOf(1) }
+    var variant by rememberKeptState("ProductBody.variant", product.id) { product.variants.firstOrNull { it.availableForSale } ?: product.variants.firstOrNull() }
+    var quantity by rememberKeptState("ProductBody.quantity", product.id) { 1 }
     var failed by remember { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf(false) }
     var buying by remember { mutableStateOf(false) }
@@ -134,7 +133,7 @@ private fun ProductBody(go: Go, product: Product) {
     var added by remember { mutableStateOf(false) }
     LaunchedEffect(added) { if (added) { kotlinx.coroutines.delay(ADDED_MS); added = false } }
     // The extras ticked for this purchase: none until the shopper picks one.
-    var extras by remember(product.id) { mutableStateOf(emptySet<String>()) }
+    var extras by rememberKeptState("ProductBody.extras", product.id) { emptySet<String>() }
     val chosen = variant
     // The stepper is the bag's plain line only while no extra is ticked: a line with extras is a line of its own.
     val line = chosen?.takeIf { extras.isEmpty() }?.let { app.cart.cart?.plainLine(it.id) }
@@ -312,6 +311,7 @@ private fun ProductBody(go: Go, product: Product) {
             BoughtTogetherShelf(product) { go.product(it.handle) }
             Spacer(Modifier.height(8.dp))
             ProductReviews(product)
+            RelatedShelf(product) { go.product(it.handle) }
         }
     }
 }

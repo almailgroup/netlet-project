@@ -44,8 +44,10 @@ enum class Appearance(val key: String, val titleKey: String) {
         fun from(stored: String?) = entries.firstOrNull { it.key == stored } ?: fallback
 
         /** Whether the phone itself is set to dark. */
-        fun phoneIsDark(context: Context) =
-            (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        fun phoneIsDark(context: Context) = phoneIsDark(context.resources.configuration)
+
+        fun phoneIsDark(configuration: android.content.res.Configuration) =
+            (configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 }
 

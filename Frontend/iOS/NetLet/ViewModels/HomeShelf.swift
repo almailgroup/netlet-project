@@ -29,6 +29,10 @@ final class HomeShelf {
     /// — the calendar's Halloween shown for a moment over one NetLet switched
     /// off would be a band that flashes.
     private(set) var curated: LiveOccasions?
+    /// The shop's savings, the deepest first, looked for over everything on
+    /// sale: chosen from the newest two dozen alone, the deals were not drawn
+    /// once a store had imported a few dozen products at their ordinary price.
+    private(set) var savings: [Product] = []
     /// The pictures NetLet's administrator uploaded for the front door's big
     /// tile (`homeBanner.list`), in the order they play; none shows NetLet's own.
     private(set) var frontBanners: [FrontBanner] = []
@@ -61,6 +65,9 @@ final class HomeShelf {
     nonisolated static let tabbed = 24
     /// A saving this deep is a mega deal (`MEGA_DEAL_PERCENT`).
     nonisolated static let megaPercent = 30
+    /// How many of the shop's savings the page draws from: Mega deals' dozen
+    /// and the Deals shelf's two (`HOME_DEALS`).
+    nonisolated static let savingsRead = 36
     /// A department is a tab only with this many on the shelf (`MIN_TAB_PRODUCTS`).
     nonisolated static let minTab = 2
     /// The most occasions drawn on one day (`MAX_OCCASIONS`).
@@ -115,7 +122,7 @@ final class HomeShelf {
     }
 
     var shelves: Shelves {
-        Self.shelves(catalogue.value ?? [], bestsellers: bestsellers, trending: trending, curated: curated, occasionsDrawn: curated != nil)
+        Self.shelves(catalogue.value ?? [], bestsellers: bestsellers, trending: trending, curated: curated, occasionsDrawn: curated != nil, savings: savings)
     }
 
     /// Whether the home page draws a deals shelf — Mega deals or Deals — the
@@ -136,8 +143,9 @@ final class HomeShelf {
             brands = catalog.rememberedBrands() ?? brands
             counts = catalog.rememberedDepartmentCounts() ?? counts
             curated = catalog.rememberedLiveOccasions(language: language) ?? curated
+            savings = catalog.rememberedShelf(.deals, first: Self.savingsRead, language: language) ?? []
             frontBanners = catalog.rememberedFrontBanners() ?? frontBanners
-            warm(kept + bestsellers + trending)
+            warm(kept + savings + bestsellers + trending)
         }
         if catalogue.value == nil { catalogue = .loading }
         async let counted = try? catalog.departmentCounts()
@@ -147,12 +155,16 @@ final class HomeShelf {
         async let brandRows = try? catalog.brands()
         async let channels = try? catalog.contact()
         async let occasions = try? catalog.liveOccasions(language: language)
+        async let offers = try? catalog.shelf(.deals, first: Self.savingsRead, language: language)
         async let used = try? catalog.refurbished(first: Self.tabbed, department: nil, language: language)
         async let usedSummary = try? catalog.refurbishedSummary()
         async let uploaded = try? catalog.frontBanners()
         do {
             let products = try await catalog.products(first: Self.size, department: nil, language: language)
-            warm(products)
+            // Asked in the same moment and answered with it, so the deals
+            // are drawn with the shelves under them rather than over them.
+            savings = await offers ?? savings
+            warm(products + savings)
             catalogue = .loaded(products)
             loadedFor = language
             showingEarlier = false
@@ -175,11 +187,21 @@ final class HomeShelf {
         frontBanners = await uploaded ?? frontBanners
         let answered = await occasions
         curated = answered ?? curated ?? LiveOccasions.empty
-        warm(curated?.occasions.flatMap(\.products) ?? [])
+        warm((curated?.occasions.flatMap(\.products) ?? []) + (curated?.tagged ?? []))
     }
 
-    /// `shelvesFor`, pure.
-    nonisolated static func shelves(_ catalogue: [Product], bestsellers: [Product], trending: [Product] = [], now: Date = Date(), occasions calendar: [Occasion] = ReferenceData.shared.occasions, curated: LiveOccasions? = nil, occasionsDrawn: Bool = true) -> Shelves {
+    /// Two lists as one, each product once, the first list's order first.
+    nonisolated static func together(_ first: [Product], _ second: [Product]) -> [Product] {
+        guard !second.isEmpty else { return first }
+        let held = Set(first.map(\.id))
+        return first + second.filter { !held.contains($0.id) }
+    }
+
+    /// `shelvesFor`, pure. `catalogue` is the shop's newest, which is what New
+    /// arrivals is; a saving and a season's product may be older, so the
+    /// deals are chosen from `savings` too and the seasons from what the
+    /// server found tagged (`curated.tagged`).
+    nonisolated static func shelves(_ catalogue: [Product], bestsellers: [Product], trending: [Product] = [], now: Date = Date(), occasions calendar: [Occasion] = ReferenceData.shared.occasions, curated: LiveOccasions? = nil, occasionsDrawn: Bool = true, savings: [Product] = []) -> Shelves {
         var shown = Set<String>()
         func pick(_ candidates: [Product], floor: Int, most: Int = Self.most) -> [Product] {
             let fresh = candidates.filter { !shown.contains($0.id) }
@@ -188,18 +210,19 @@ final class HomeShelf {
             for product in chosen { shown.insert(product.id) }
             return chosen
         }
-        let offers = byDiscount(catalogue.filter(\.isOnOffer))
+        let offers = byDiscount(together(catalogue, savings).filter(\.isOnOffer))
         let mega = pick(offers.filter { $0.bestSaving >= megaPercent }, floor: Self.floor)
         let deals = pick(offers, floor: Self.floor, most: tabbed)
         // The seasons and the occasions whose shopping is on today, each from
         // the products the stores tagged for it — after the deals, before Trending.
+        let seasonal = together(catalogue, curated?.tagged ?? [])
         var occasions: [OccasionShelf] = []
         // NetLet's own lead. What it chose is shown whole, in its order — a
         // curator who picked six sees six, whatever a shelf above holds — and
         // what the stores tagged follows, less what a shelf above shows.
         for entry in (occasionsDrawn ? curated?.occasions : nil) ?? [] where occasions.count < mostOccasions {
             let chosen = Set(entry.products.map(\.id))
-            let fresh = entry.occasion.products(chosen: entry.products, catalogue: catalogue, calendar: calendar)
+            let fresh = entry.occasion.products(chosen: entry.products, catalogue: seasonal, calendar: calendar)
                 .filter { chosen.contains($0.id) || !shown.contains($0.id) }
             guard fresh.count >= Self.floor else { continue }
             let products = Array(fresh.prefix(Self.most))
@@ -209,13 +232,14 @@ final class HomeShelf {
         // Then the calendar's, but for one NetLet took over or switched off.
         let replaced = Set((curated?.replaced ?? []) + occasions.map(\.slug))
         for occasion in (occasionsDrawn ? calendar : []) where occasion.isOn(now) && occasions.count < mostOccasions && !replaced.contains(occasion.slug) {
-            let chosen = pick(catalogue.filter { occasion.matches($0) }, floor: Self.floor)
+            let chosen = pick(seasonal.filter { occasion.matches($0) }, floor: Self.floor)
             if !chosen.isEmpty { occasions.append(OccasionShelf(slug: occasion.slug, occasion: occasion, curated: nil, products: chosen)) }
         }
         let hot = pick(trending, floor: Self.floor, most: tabbed)
         let sold = pick(bestsellers, floor: Self.floor, most: tabbed)
-        // The catalogue arrives oldest first, so the newest is its end.
-        let newest = pick(Array(catalogue.reversed()), floor: 1, most: tabbed)
+        // The catalogue arrives newest first. It was read from its other end
+        // here, so New arrivals opened on the oldest of it.
+        let newest = pick(catalogue, floor: 1, most: tabbed)
         return Shelves(mega: mega, deals: deals, occasions: occasions, trending: hot, bestsellers: sold, newest: newest)
     }
 

@@ -4,6 +4,7 @@ import com.netlet.marketplace.model.FrontBanner
 import com.netlet.marketplace.model.AppLink
 import com.netlet.marketplace.BuildConfig
 import coil3.compose.AsyncImage
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.components.arrives
 import com.netlet.marketplace.ui.components.tilePress
 import android.provider.Settings
@@ -431,7 +432,7 @@ private fun OccasionBand(shelf: Shelves.OccasionShelf, go: Go) {
 private fun TabbedShelf(title: String, products: List<Product>, go: Go, ranked: Boolean = false, note: String? = null, onViewAll: (() -> Unit)? = null) {
     val app = LocalApp.current
     val tabs = remember(products) { Shelves.departmentTabs(products, app.reference.shopDepartments) }
-    var chosen by remember(products) { mutableStateOf<String?>(null) }
+    var chosen by rememberKeptState<String?>("TabbedShelf.chosen", title) { null }
     val shown = tabs.firstOrNull { it.slug == chosen }?.products ?: products
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ShelfTitle(title, onViewAll)

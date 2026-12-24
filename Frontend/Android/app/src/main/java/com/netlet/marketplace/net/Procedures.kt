@@ -19,7 +19,15 @@ object Api {
         val locale: String? = null,
         val condition: String? = null,
         val subcategory: String? = null,
+        /** The shop's savings, the deepest first; some brands; what the stores tagged for some occasions — each looked for over everything on sale (`ShelfAsk`). */
+        val onOffer: Boolean? = null,
+        val brands: List<String>? = null,
+        val occasions: List<String>? = null,
     )
+
+    /** Others of a product's kind, for the foot of its page. */
+    @Serializable
+    data class RelatedTo(val id: String, val locale: String)
 
     @Serializable
     data class LocaleOnly(val locale: String)
@@ -84,6 +92,7 @@ object Api {
     private val products = ListSerializer(Product.serializer())
 
     val productList = Procedure.query("commerce.products.list", ProductList.serializer(), products)
+    val related = Procedure.query("commerce.products.related", RelatedTo.serializer(), products)
     val bestsellers = Procedure.query("commerce.bestsellers", LocaleOnly.serializer(), products)
     val trending = Procedure.query("commerce.trending", LocaleOnly.serializer(), products)
     @Serializable data class OccasionSlug(val slug: String, val locale: String)

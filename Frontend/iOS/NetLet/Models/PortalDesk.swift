@@ -424,7 +424,7 @@ struct ReturnCase: Decodable, Identifiable, Hashable, Sendable {
 
     /// Where to collect it from: a line sent elsewhere is collected from there.
     var collectFrom: String {
-        [contactName, contactPhone, destination?.addressLine ?? addressLine].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        ReceiptRules.door(name: contactName, phone: contactPhone, address: destination?.addressLine ?? addressLine, contactFirst: true)
     }
 }
 

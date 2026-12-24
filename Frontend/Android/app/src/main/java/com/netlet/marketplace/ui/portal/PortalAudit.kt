@@ -40,9 +40,12 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.Answer
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -58,42 +61,35 @@ import kotlinx.coroutines.launch
 fun PortalAudit(go: Go, vendorId: Int?) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var sellersOnly by remember { mutableStateOf(false) }
-    var area by remember { mutableStateOf<String?>(null) }
-    var store by remember { mutableStateOf(vendorId) }
-    var search by remember { mutableStateOf("") }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<List<AuditEntry>>>(LoadState.Loading) }
-    var paging by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
-    var unseen by remember { mutableStateOf<Int?>(null) }
-    var stores by remember { mutableStateOf<List<StoreListRow>>(emptyList()) }
+    var sellersOnly by rememberOwnState("PortalAudit.sellersOnly") { false }
+    var area by rememberOwnState<String?>("PortalAudit.area") { null }
+    var store by rememberOwnState("PortalAudit.store") { vendorId }
+    var search by rememberOwnState("PortalAudit.search") { "" }
+    var page by rememberOwnState("PortalAudit.page") { 1 }
+    val stateAnswer = rememberOwn("PortalAudit.state") { Answer<List<AuditEntry>>() }
+    val state by stateAnswer
+    var paging by rememberOwnState<Triple<Int, Int, Int>?>("PortalAudit.paging") { null }
+    var unseen by rememberOwnState<Int?>("PortalAudit.unseen") { null }
+    var stores by rememberOwnState<List<StoreListRow>>("PortalAudit.stores") { emptyList() }
     var marking by remember { mutableStateOf(false) }
     val seesStores = app.sellerCan("stores.view", null)
     val narrowed = area != null || store != null || search.isNotBlank()
 
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        state = try {
+        stateAnswer.ask(listOf(words, sellersOnly, area, store, page)) {
             val changes = app.client.call(AuditApi.sellerChanges, AuditApi.Limit(100))
             unseen = changes.unseen
             if (sellersOnly) {
-                LoadState.Loaded(changes.rows)
+                changes.rows
             } else {
-                val answer = app.client.call(AuditApi.page, AuditApi.Query(area, store, search.trim().ifEmpty { null }, page))
+                val answer = app.client.call(AuditApi.page, AuditApi.Query(area, store, words.ifEmpty { null }, page))
                 paging = Triple(answer.page, answer.pageSize, answer.total)
-                LoadState.Loaded(answer.rows)
+                answer.rows
             }
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
         }
     }
-    LaunchedEffect(sellersOnly, area, store, page, app.language) { load() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts again at the first page.
-        if (state !is LoadState.Loaded) return@LaunchedEffect
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
+    LaunchedEffect(sellersOnly, area, store, page, app.language, words) { load() }
     LaunchedEffect(seesStores) {
         if (seesStores && stores.isEmpty()) stores = try {
             app.client.call(PortalApi.storeList, PortalApi.StoreQuery(pageSize = 200)).rows

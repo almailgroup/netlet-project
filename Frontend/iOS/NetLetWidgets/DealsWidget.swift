@@ -139,7 +139,9 @@ enum DealsLoader {
     }
 
     private static func catalogue(language: String) async -> [DealPicker.Listed]? {
-        let input = #"{"json":{"first":\#(reading),"locale":"\#(language == "ar" ? "ar" : "en")"}}"#
+        // The shop's savings, looked for over everything on sale: the newest
+        // few alone held none once a store had imported a shelf at full price.
+        let input = #"{"json":{"first":\#(reading),"locale":"\#(language == "ar" ? "ar" : "en")","onOffer":true}}"#
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         guard let encoded = input.addingPercentEncoding(withAllowedCharacters: allowed),

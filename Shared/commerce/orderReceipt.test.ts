@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { journeyStage, journeyStep, maskedCardCode, receiptContact, receiptFileName, receiptMethod, receiptPayment, receiptRows, type ReceiptOrder } from "./orderReceipt.js";
+import { doorLine, journeyStage, journeyStep, maskedCardCode, receiptContact, receiptFileName, receiptMethod, receiptPayment, receiptRows, type ReceiptOrder } from "./orderReceipt.js";
 
 const plain: ReceiptOrder = {
   status: "pending_payment",
@@ -118,5 +118,13 @@ describe("the receipt's words and name", () => {
     expect(receiptContact(null, "99887766")).toBe("\u2066+965 9988 7766\u2069");
     expect(receiptContact("نورة", "+447700900123")).toBe("\u2068نورة\u2069 · \u2066+447700900123\u2069");
     expect(receiptContact("  ", "")).toBe("");
+  });
+
+  it("writes a door and who is at it with each piece kept to itself", () => {
+    const door = { name: "Fahad", phone: "+96555512345", address: "القطعة 2، شارع 5" };
+    expect(doorLine(door)).toBe("\u2068القطعة 2، شارع 5\u2069 · \u2068Fahad\u2069 · \u2066+965 5551 2345\u2069");
+    expect(doorLine(door, "contact")).toBe("\u2068Fahad\u2069 · \u2066+965 5551 2345\u2069 · \u2068القطعة 2، شارع 5\u2069");
+    expect(doorLine({ name: null, phone: " ", address: "Block 2" })).toBe("\u2068Block 2\u2069");
+    expect(doorLine({})).toBe("");
   });
 });

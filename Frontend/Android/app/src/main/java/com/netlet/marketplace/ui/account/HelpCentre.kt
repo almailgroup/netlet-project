@@ -28,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,8 @@ import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.net.SelfHelpApi
 import com.netlet.marketplace.net.SupportApi
 import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.ui.rememberOwnState
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
@@ -175,21 +178,28 @@ private fun HelpAnswerRow(entry: HelpEntry, days: Int?, go: Go) {
  * person is one press away under every answer, handed the issue, the item and
  * what was done. Signed out, a press asks to sign in.
  */
+/** Kept with the page where `kept`, and otherwise as long as what draws it. */
+@Composable
+private fun <T> placeState(kept: Boolean, name: String, initial: () -> T): MutableState<T> =
+    if (kept) rememberOwnState(name) { initial() } else remember { mutableStateOf(initial()) }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun IssueCentre(go: Go, presetReference: String? = null, presetLine: Int? = null) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val signedIn = app.session.user != null
-    var issue by remember { mutableStateOf<String?>(null) }
-    var orders by remember { mutableStateOf<List<OrderSummary>?>(null) }
+    // The help page keeps where somebody had got to while they look at an order; a sheet over an order starts afresh.
+    val kept = presetReference == null
+    var issue by placeState<String?>(kept, "IssueCentre.issue") { null }
+    var orders by placeState<List<OrderSummary>?>(kept, "IssueCentre.orders") { null }
     var ordersFailed by remember { mutableStateOf(false) }
-    var reference by remember { mutableStateOf(presetReference) }
-    var lineId by remember { mutableStateOf(presetLine) }
-    var answer by remember { mutableStateOf<SelfHelpAnswer?>(null) }
+    var reference by placeState(kept, "IssueCentre.reference") { presetReference }
+    var lineId by placeState(kept, "IssueCentre.lineId") { presetLine }
+    var answer by placeState<SelfHelpAnswer?>(kept, "IssueCentre.answer") { null }
     var answerFailed by remember { mutableStateOf<ApiError?>(null) }
     var loading by remember { mutableStateOf(false) }
-    val done = remember { mutableStateListOf<HelpIssues.Done>() }
+    val done = if (kept) rememberOwn("IssueCentre.done") { mutableStateListOf<HelpIssues.Done>() } else remember { mutableStateListOf<HelpIssues.Done>() }
     val help = app.reference.rules.afterSales.help
     // Opened from an order, its issues are the order's (never the account's); from one item, that item's and a late parcel.
     val issues = when {

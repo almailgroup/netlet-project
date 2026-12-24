@@ -95,7 +95,13 @@ data class LiveOccasionEntry(
 
 /** NetLet's occasions running today and the calendar's it took over or switched off; not ready while the server has no occasions table. */
 @Serializable
-data class LiveOccasions(val ready: Boolean = false, val occasions: List<LiveOccasionEntry> = emptyList(), val replaced: List<String> = emptyList()) {
+data class LiveOccasions(
+    val ready: Boolean = false,
+    val occasions: List<LiveOccasionEntry> = emptyList(),
+    val replaced: List<String> = emptyList(),
+    /** What the stores tagged for the occasions whose shopping is on, looked for over everything on sale. */
+    val tagged: List<Product> = emptyList(),
+) {
     companion object { val EMPTY = LiveOccasions() }
 }
 

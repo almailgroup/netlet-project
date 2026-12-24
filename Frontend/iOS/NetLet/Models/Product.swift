@@ -35,6 +35,10 @@ struct Product: Decodable, Identifiable, Hashable, Sendable {
     /// out by the server from its rows, its options and its name, and carried
     /// only by a subcategory's own shelf (`Product.facts`).
     var facts: [String: [String]]? = nil
+    /// When its listing last changed, as the server writes it (ISO 8601 in
+    /// UTC, so the later moment is the later text): what "Newest first" goes
+    /// by. Absent from an older server and the recordings.
+    var updatedAt: String? = nil
     let images: [ProductImage]
     /// The photographs with any video between them; absent from an older server.
     let media: [ProductMedia]?

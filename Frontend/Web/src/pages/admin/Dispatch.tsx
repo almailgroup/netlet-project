@@ -30,6 +30,7 @@ import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
 import { sendOnce } from "@/lib/pressGate";
 import { can, type Actor } from "@shared/inventory/permissions";
+import { doorLine } from "@shared/commerce/orderReceipt";
 import { courierMoves, type Parcel } from "@shared/commerce/parcels";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import { ORDER_CEILING_NOTE } from "@/lib/dispatchCeiling";
@@ -167,14 +168,12 @@ function Dispatch({ actor }: { actor: Actor }) {
                           {/* Where it actually goes. The parcel's own frozen copy when
                               it has one, and the order's address otherwise — never a
                               guess at which. */}
-                          <p className="mt-1.5 text-[14px] leading-6 text-[#3d5376]" dir="auto">
-                            {parcel.destination
-                              ? [parcel.destination.addressLine, parcel.destination.contactName, parcel.destination.contactPhone]
-                                  .filter(Boolean)
-                                  .join(" · ")
-                              : [parcel.orderAddress.addressLine, parcel.orderAddress.contactName, parcel.orderAddress.contactPhone]
-                                  .filter(Boolean)
-                                  .join(" · ")}
+                          <p className="mt-1.5 text-[14px] leading-6 text-[#3d5376]">
+                            {doorLine(
+                              parcel.destination
+                                ? { address: parcel.destination.addressLine, name: parcel.destination.contactName, phone: parcel.destination.contactPhone }
+                                : { address: parcel.orderAddress.addressLine, name: parcel.orderAddress.contactName, phone: parcel.orderAddress.contactPhone },
+                            )}
                           </p>
                           {/* The pin goes with the same door the line above names:
                               the parcel's own when it has one, the order's otherwise. */}

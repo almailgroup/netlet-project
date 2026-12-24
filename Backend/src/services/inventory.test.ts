@@ -11,7 +11,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { cartItemAddons, cartItems, carts, categories, followedProducts, productAddons, productImages, products, productVariants, stockMovements, users, vendorMembers, vendors } from "../../database/schema.js";
+import { auditLog, cartItemAddons, cartItems, carts, categories, followedProducts, productAddons, productImages, products, productVariants, stockMovements, users, vendorMembers, vendors } from "../../database/schema.js";
 import type { Actor } from "../../../Shared/inventory/permissions.js";
 import type { ProductSort } from "../../../Shared/inventory/productSort.js";
 
@@ -807,6 +807,16 @@ describe("who reaches the admin panel", () => {
     })).rejects.toThrow("NOT_FOUND");
     const left = await db.select().from(vendorMembers).where(eq(vendorMembers.vendorId, missing));
     expect(left).toEqual([]);
+  });
+
+  it("refuses to approve, rate or badge a store that does not exist, and puts nothing on the trail", async () => {
+    const missing = 999_999;
+    await expect(inv.setVendorStatus(adminActor(), missing, "approved")).rejects.toThrow("NOT_FOUND");
+    await expect(inv.setVendorCommission(adminActor(), missing, "5.00", null)).rejects.toThrow("NOT_FOUND");
+    await expect(inv.setVendorBadges(adminActor(), missing, ["verified"])).rejects.toThrow("NOT_FOUND");
+    await inv.removeMemberAsAdmin(adminActor(), missing, ids.staff);
+    const trail = await db.select().from(auditLog).where(eq(auditLog.vendorId, missing));
+    expect(trail).toEqual([]);
   });
 
   it("answers an account that does not exist with no such account", async () => {

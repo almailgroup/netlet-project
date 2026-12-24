@@ -46,9 +46,12 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.Answer
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -64,16 +67,17 @@ fun PortalReview(go: Go) {
     val scope = rememberCoroutineScope()
     val arabic = app.language.isRightToLeft
     val admin = app.seller?.kind == "admin"
-    var page by remember { mutableStateOf(1) }
-    var search by remember { mutableStateOf("") }
-    var store by remember { mutableStateOf<Int?>(null) }
-    var stores by remember { mutableStateOf<List<StoreListRow>>(emptyList()) }
-    var state by remember { mutableStateOf<LoadState<SellerProductPage>>(LoadState.Loading) }
-    var flags by remember { mutableStateOf<Map<Int, List<ReviewFlag>>>(emptyMap()) }
-    var modelOn by remember { mutableStateOf(false) }
+    var page by rememberOwnState("PortalReview.page") { 1 }
+    var search by rememberOwnState("PortalReview.search") { "" }
+    var store by rememberOwnState<Int?>("PortalReview.store") { null }
+    var stores by rememberOwnState<List<StoreListRow>>("PortalReview.stores") { emptyList() }
+    val stateAnswer = rememberOwn("PortalReview.state") { Answer<SellerProductPage>() }
+    val state by stateAnswer
+    var flags by rememberOwnState<Map<Int, List<ReviewFlag>>>("PortalReview.flags") { emptyMap() }
+    var modelOn by rememberOwnState("PortalReview.modelOn") { false }
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        val words = search.trim()
-        state = try {
+        stateAnswer.ask(listOf(words, store, page)) {
             val answer = app.client.call(PortalApi.products, PortalApi.ProductList(vendorId = store, page = page, query = words.ifEmpty { null }, status = "pending_review"))
             val ids = answer.rows.map { it.id }
             if (ids.isNotEmpty()) {
@@ -81,22 +85,14 @@ fun PortalReview(go: Go) {
                     flags = found.associate { it.productId to it.flags }
                 }
             }
-            modelOn = runCatching { app.client.call(ListingReviewApi.modelAvailable).available }.getOrDefault(false)
-            LoadState.Loaded(answer)
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
+            modelOn = runCatching { app.client.call(ListingReviewApi.modelAvailable).available }.getOrDefault(modelOn)
+            answer
         }
     }
     LaunchedEffect(admin) {
         if (admin && stores.isEmpty()) stores = runCatching { app.client.call(PortalApi.storeList, PortalApi.StoreQuery(pageSize = 200)).rows }.getOrDefault(emptyList())
     }
-    LaunchedEffect(page, store, app.language) { load() }
-    LaunchedEffect(search) {
-        // The first load is at once (above); a search waits for typing to pause, and starts again at the first page.
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
+    LaunchedEffect(page, store, app.language, words) { load() }
     val narrowed = search.isNotBlank() || store != null
     PortalFrame(go, app.t("admin.review"), app.t("admin.reviewIntro")) {
         item(key = "filters") {

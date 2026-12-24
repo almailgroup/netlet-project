@@ -42,7 +42,7 @@ class DispatchWordsTest {
 
     @Test fun anAddressIsOneLineOfWhatItHas() {
         val address = BoardParcel.Address(contactName = "Noura", contactPhone = "+96550001122", addressLine = "Salmiya, Block 5")
-        assertEquals("Salmiya, Block 5 · Noura · +96550001122", address.line)
+        assertEquals("\u2068Salmiya, Block 5\u2069 · \u2068Noura\u2069 · \u2066+965 5000 1122\u2069", address.line)
         assertEquals("", BoardParcel.Address().line)
     }
 }

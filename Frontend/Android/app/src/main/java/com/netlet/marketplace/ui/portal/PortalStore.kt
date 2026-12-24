@@ -60,6 +60,9 @@ import com.netlet.marketplace.model.StoreRules
 import com.netlet.marketplace.model.StoreWarnings
 import com.netlet.marketplace.model.UploadPlan
 import com.netlet.marketplace.net.StoreApi
+import com.netlet.marketplace.ui.rememberOwnState
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.account.shopDay
@@ -138,12 +141,14 @@ private data class StoreDraft(
 fun PortalStore(go: Go, vendorId: Int) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember(vendorId) { mutableStateOf<LoadState<StoreDetail?>>(LoadState.Loading) }
-    var draft by remember(vendorId) { mutableStateOf(StoreDraft()) }
+    val stateAnswer = rememberOwn("PortalStore.state", vendorId) { Answer<StoreDetail?>() }
+    val state by stateAnswer
+    // Kept with the page: a look at the store's products, and what was typed is still in the boxes.
+    var draft by rememberOwnState("PortalStore.draft", vendorId) { StoreDraft() }
     var saving by remember(vendorId) { mutableStateOf<String?>(null) }
     var tried by remember(vendorId) { mutableStateOf(setOf<String>()) }
-    var companies by remember(vendorId) { mutableStateOf<List<DeliveryCompany>>(emptyList()) }
-    var warnings by remember(vendorId) { mutableStateOf<StoreWarnings?>(null) }
+    var companies by rememberOwnState<List<DeliveryCompany>>("PortalStore.companies", vendorId) { emptyList() }
+    var warnings by rememberOwnState<StoreWarnings?>("PortalStore.warnings", vendorId) { null }
     var choosingDay by remember(vendorId) { mutableStateOf(false) }
     // What the saver types to say it is them when the payout account moves, and the server's refusal of it.
     var ibanConfirm by remember(vendorId) { mutableStateOf("") }
@@ -151,15 +156,10 @@ fun PortalStore(go: Go, vendorId: Int) {
     fun may(capability: String) = app.sellerCan(capability, vendorId)
 
     suspend fun load() {
-        try {
-            val answer = app.client.call(StoreApi.get, StoreApi.StoreId(vendorId))
-            if (state !is LoadState.Loaded && answer != null) draft = StoreDraft.of(answer)
-            state = LoadState.Loaded(answer)
-            if (!may("vendor.approve")) warnings = runCatching { app.client.call(StoreApi.warnings, StoreApi.WarningScope(vendorId)) }.getOrNull() ?: warnings
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (state !is LoadState.Loaded) state = LoadState.Failed(failure.asApiError())
+        stateAnswer.ask {
+            app.client.call(StoreApi.get, StoreApi.StoreId(vendorId)).also { if (state !is LoadState.Loaded && it != null) draft = StoreDraft.of(it) }
         }
+        if (state is LoadState.Loaded && !may("vendor.approve")) warnings = runCatching { app.client.call(StoreApi.warnings, StoreApi.WarningScope(vendorId)) }.getOrNull() ?: warnings
     }
     // Who is asking can arrive after the page opens: what each section reads is asked again once it is known.
     LaunchedEffect(vendorId, app.seller) {

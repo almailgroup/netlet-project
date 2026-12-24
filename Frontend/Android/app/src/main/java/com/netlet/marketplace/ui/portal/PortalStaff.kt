@@ -53,6 +53,7 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -82,9 +83,9 @@ import kotlinx.coroutines.launch
 fun PortalStaff(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var desk by remember { mutableStateOf<TeamDesk?>(null) }
+    var desk by rememberOwnState<TeamDesk?>("PortalStaff.desk") { null }
     var failure by remember { mutableStateOf<Throwable?>(null) }
-    var roles by remember { mutableStateOf(false) }
+    var roles by rememberOwnState("PortalStaff.roles") { false }
     var busy by remember { mutableStateOf(false) }
     // A role being written: a new one (`TeamRole` with id 0) or one NetLet has.
     var editing by remember { mutableStateOf<TeamRole?>(null) }

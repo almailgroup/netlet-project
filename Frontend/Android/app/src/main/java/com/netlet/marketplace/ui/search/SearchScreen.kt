@@ -1,5 +1,8 @@
 package com.netlet.marketplace.ui.search
 
+import com.netlet.marketplace.ui.rememberKeptState
+import com.netlet.marketplace.ui.rememberKept
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.arrives
 import android.content.Context
 import androidx.compose.foundation.background
@@ -108,7 +111,8 @@ fun SearchScreen(go: Go, start: String?, department: String? = null) {
     // The department a search arrived narrowed to ("Find similar" from a
     // product page); a search the shopper starts here is the whole shop's.
     var scope by rememberSaveable { mutableStateOf(department) }
-    var results by remember(submitted, scope, app.language) { mutableStateOf<LoadState<SearchResult>>(LoadState.Idle) }
+    val resultsAnswer = rememberKept("SearchScreen.results", submitted, scope, app.language) { Answer<SearchResult>() }
+    val results by resultsAnswer
     var recent by remember { mutableStateOf(RecentSearches.read(context)) }
     val focus = remember { FocusRequester() }
     val coroutines = rememberCoroutineScope()
@@ -130,14 +134,8 @@ fun SearchScreen(go: Go, start: String?, department: String? = null) {
         recent = RecentSearches.add(context, clean)
     }
 
-    suspend fun loadResults(term: String) {
-        results = LoadState.Loading
-        results = try {
-            LoadState.Loaded(app.client.call(Api.search, Api.Search(q = term, department = scope, locale = app.language.code, limit = 60, stores = true)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+    suspend fun loadResults(term: String) = resultsAnswer.ask {
+        app.client.call(Api.search, Api.Search(q = term, department = scope, locale = app.language.code, limit = 60, stores = true))
     }
 
     LaunchedEffect(Unit) { if (start == null) focus.requestFocus() }
@@ -342,8 +340,8 @@ private fun Results(
 ) {
     val app = LocalApp.current
     // Sort and filter, at the top of the results (`BrowseControls`), over what the search found.
-    var filters by remember(term, department) { mutableStateOf(BrowseFilters()) }
-    var sort by remember(term, department) { mutableStateOf(ProductSort.RELEVANCE) }
+    var filters by rememberKeptState("Results.filters", term, department) { BrowseFilters() }
+    var sort by rememberKeptState("Results.sort", term, department) { ProductSort.RELEVANCE }
     var sheet by remember { mutableStateOf<BrowseSheet?>(null) }
     val found = (state as? LoadState.Loaded)?.data?.products.orEmpty()
     val facets = remember(found) { Facets(found) }

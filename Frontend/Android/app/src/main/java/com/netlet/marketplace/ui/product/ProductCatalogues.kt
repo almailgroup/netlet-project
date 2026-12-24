@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.product
 
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
@@ -94,9 +95,9 @@ fun ProductCatalogues(product: Product) {
     val app = LocalApp.current
     val screen = LocalConfiguration.current.screenHeightDp
     val density = LocalDensity.current
-    var near by remember(product.id) { mutableStateOf(false) }
-    var cards by remember(product.id) { mutableStateOf<List<CatalogueCard>>(emptyList()) }
-    var chosenId by remember(product.id) { mutableStateOf<Int?>(null) }
+    var near by rememberKeptState("ProductCatalogues.near", product.id) { false }
+    var cards by rememberKeptState<List<CatalogueCard>>("ProductCatalogues.cards", product.id) { emptyList() }
+    var chosenId by rememberKeptState<Int?>("ProductCatalogues.chosenId", product.id) { null }
 
     LaunchedEffect(product.id, near) {
         if (!near) return@LaunchedEffect
@@ -104,7 +105,7 @@ fun ProductCatalogues(product: Product) {
             app.client.call(CatalogueApi.forProduct, CatalogueApi.ForProduct(product.id))
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            emptyList()
+            cards
         }
     }
 

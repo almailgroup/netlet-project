@@ -84,13 +84,29 @@ enum Route: Hashable {
     /// `/categories`, which the app draws as tabs rather than pushes.
     case tab(AppModel.Tab)
 
+    /// The names one filter's parameter holds, a comma between them — so a
+    /// comma inside a name is written `%2C` and a percent sign `%25` (`split`
+    /// in `browse.ts`): "Acme, Inc." is one brand and not two.
+    static func names(in parameter: String?) -> [String] {
+        (parameter ?? "").split(separator: ",").map {
+            $0.replacingOccurrences(of: "%2C", with: ",", options: .caseInsensitive)
+                .replacingOccurrences(of: "%25", with: "%")
+                .trimmingCharacters(in: .whitespaces)
+        }
+        .filter { !$0.isEmpty }
+    }
+
     /// The screen a link on the site names — a notice's link, an answer's,
     /// the footer's — or nil for one the app has no screen for. Nothing
     /// opens a browser: a link the app cannot draw goes nowhere.
     static func from(link: String) -> Route? {
         guard let components = URLComponents(string: link) else { return nil }
         let segments = components.path.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
-        let query = Dictionary((components.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
+        // The website writes a space as "+", which a URL's own reader leaves
+        // as it is: a brand of two words was one word nobody sells.
+        var spaced = components
+        spaced.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%20")
+        let query = Dictionary((spaced.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
         switch (segments.first, segments.count) {
         case (nil, 0): return .tab(.home)
         case ("cart"?, 1): return .tab(.cart)
@@ -103,8 +119,12 @@ enum Route: Hashable {
             if let words = query["q"], !words.isEmpty { return .search(query: words, department: slug) }
             // The whole shop narrowed to what is on offer is the Deals page.
             if slug == nil, query["offer"] == "1", query["occasion"] == nil { return .tab(.deals) }
-            if let slug, let sub = query["sub"], !sub.isEmpty { return .subcategory(department: slug, sub: sub) }
+            let sub = query["sub"].flatMap { $0.isEmpty ? nil : $0 }
+            if let slug, query["offer"] == "1" { return .dealsIn(department: slug, sub: sub) }
+            if let slug, let sub { return .subcategory(department: slug, sub: sub) }
             if slug == nil, let occasion = query["occasion"], !occasion.isEmpty { return .occasion(slug: occasion) }
+            if slug == nil, let brand = names(in: query["brand"]).first { return .brand(name: brand) }
+            if slug == nil, query["sort"] == "newest" { return .newest }
             return .department(slug: slug)
         case ("refurbished"?, 1): return .refurbished()
         case ("refurbished"?, 2): return .refurbished(department: segments[1])
@@ -974,7 +994,8 @@ final class AppModel {
     /// opened as the site's own link would be.
     func openLink(_ url: URL) {
         guard url.scheme == OrderActivityLink.scheme else { return }
-        let link = url.path + (url.query.map { "?\($0)" } ?? "")
+        // As it was written: a query decoded here would lose the "&" and the "%" inside its own values.
+        let link = url.path(percentEncoded: true) + (url.query(percentEncoded: true).map { "?\($0)" } ?? "")
         guard let route = Route.from(link: link) else { return }
         open(route)
     }

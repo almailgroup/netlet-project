@@ -172,6 +172,8 @@ private struct BrowsePage: View {
             .presentationDragIndicator(.visible)
         }
         .task(id: l.current) { await model.load(language: l.current) }
+        // A brand or "On offer" ticked over a full page: the rest of its shelf's.
+        .task(id: model.narrowing(l.current)) { await model.loadNarrowed(language: l.current) }
         .task(id: "\(l.current.rawValue)|\(model.filters.sub ?? "")") { await model.loadStores(language: l.current) }
         .task(id: model.department?.slug) {
             guard model.department != nil, keptPictures.isEmpty,
@@ -700,7 +702,11 @@ private struct BrowsePage: View {
             if case .shelf(let slug?, .all) = model.source, model.query == nil {
                 SponsoredShelf(slot: "department", departmentSlug: slug)
             }
-            if shown.isEmpty {
+            if shown.isEmpty, model.looking {
+                GridSkeleton()
+            } else if shown.isEmpty, let failure = model.narrowFailure {
+                ErrorStateView(error: failure) { await model.loadNarrowed(language: l.current) }
+            } else if shown.isEmpty {
                 empty
             } else if model.isDealsPage, SearchRank.queryWords(model.pageTerm).isEmpty {
                 // Searched, the deals that answer are one grid, as on the web.

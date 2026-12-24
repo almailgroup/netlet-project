@@ -109,7 +109,7 @@ class AppModel(
     var appearance by mutableStateOf(com.netlet.marketplace.ui.theme.Appearance.from(prefs.getString(com.netlet.marketplace.ui.theme.Appearance.KEY, null)))
         private set
 
-    /** Whether the phone is set to dark: told by the activity as it starts (a change of the phone's setting starts it again). */
+    /** Whether the phone is set to dark: told by the activity as it starts and whenever the phone's setting changes. */
     var phoneIsDark = false
         set(value) { field = value; applyAppearance() }
 

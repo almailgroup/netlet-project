@@ -37,6 +37,7 @@ import com.netlet.marketplace.model.CommissionStorePage
 import com.netlet.marketplace.model.CommissionWords
 import com.netlet.marketplace.model.UploadPlan
 import com.netlet.marketplace.net.CommissionDeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -45,9 +46,11 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -63,22 +66,19 @@ import kotlinx.coroutines.launch
 fun PortalCommission(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var waiting by remember { mutableStateOf(true) }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<CommissionProposalPage>>(LoadState.Loading) }
-    var search by remember { mutableStateOf("") }
-    var storePage by remember { mutableStateOf(1) }
-    var stores by remember { mutableStateOf<CommissionStorePage?>(null) }
+    var waiting by rememberOwnState("PortalCommission.waiting") { true }
+    var page by rememberOwnState("PortalCommission.page") { 1 }
+    val stateAnswer = rememberOwn("PortalCommission.state") { Answer<CommissionProposalPage>() }
+    var state by stateAnswer
+    var search by rememberOwnState("PortalCommission.search") { "" }
+    var storePage by rememberOwnState("PortalCommission.storePage") { 1 }
+    var stores by rememberOwnState<CommissionStorePage?>("PortalCommission.stores") { null }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(CommissionDeskApi.proposals, CommissionDeskApi.ProposalQuery(if (waiting) "pending" else null, page)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(waiting, page, app.language)) { app.client.call(CommissionDeskApi.proposals, CommissionDeskApi.ProposalQuery(if (waiting) "pending" else null, page)) }
     }
+    val words by pausedWords(search) { storePage = 1 }
     suspend fun loadStores() {
-        val term = search.trim()
+        val term = words
         try {
             stores = app.client.call(CommissionDeskApi.stores, CommissionDeskApi.StoreQuery(term.ifEmpty { null }, storePage))
         } catch (failure: Throwable) {
@@ -86,12 +86,7 @@ fun PortalCommission(go: Go) {
         }
     }
     LaunchedEffect(waiting, page, app.language) { load() }
-    LaunchedEffect(storePage) { loadStores() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts again at the first page.
-        if (stores != null) delay(300)
-        if (storePage != 1) storePage = 1 else loadStores()
-    }
+    LaunchedEffect(storePage, words) { loadStores() }
     PortalFrame(go, app.t("commission.deskTitle"), app.t("commission.deskNote")) {
         item(key = "views") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

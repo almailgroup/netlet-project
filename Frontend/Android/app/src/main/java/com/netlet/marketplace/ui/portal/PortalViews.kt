@@ -55,12 +55,15 @@ import com.netlet.marketplace.model.ViewsReport
 import com.netlet.marketplace.model.ViewsWords
 import com.netlet.marketplace.net.DeskApi
 import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -102,18 +105,14 @@ fun PortalViews(go: Go) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("netlet", Context.MODE_PRIVATE) }
-    var range by remember { mutableStateOf(prefs.getInt(VIEWS_RANGE_KEY, 30).takeIf { it in VIEWS_RANGES } ?: 30) }
-    var store by remember { mutableStateOf<Int?>(null) }
-    var stores by remember { mutableStateOf<List<StoreListRow>>(emptyList()) }
-    var state by remember { mutableStateOf<LoadState<ViewsReport>>(LoadState.Loading) }
+    var range by rememberOwnState("PortalViews.range") { prefs.getInt(VIEWS_RANGE_KEY, 30).takeIf { it in VIEWS_RANGES } ?: 30 }
+    var store by rememberOwnState<Int?>("PortalViews.store") { null }
+    var stores by rememberOwnState<List<StoreListRow>>("PortalViews.stores") { emptyList() }
+    val stateAnswer = rememberOwn("PortalViews.state") { Answer<ViewsReport>() }
+    var state by stateAnswer
     val admin = app.seller?.kind == "admin"
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.productViews, DeskApi.ViewsQuery(range, vendorId = store)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(range, store)) { app.client.call(DeskApi.productViews, DeskApi.ViewsQuery(range, vendorId = store)) }
     }
     LaunchedEffect(range, store) { load() }
     // Who is asking can arrive after the page opens: NetLet's choice of store once it is known.

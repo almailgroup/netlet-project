@@ -45,10 +45,14 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.app.LoadState
+import com.netlet.marketplace.ui.Answer
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -64,22 +68,20 @@ fun PortalMembership(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val rules = app.reference.portal
-    var report by remember { mutableStateOf<MembershipReport?>(null) }
+    var report by rememberOwnState<MembershipReport?>("PortalMembership.report") { null }
     var failure by remember { mutableStateOf<Throwable?>(null) }
-    var terms by remember { mutableStateOf<MembershipTerms?>(null) }
-    var grants by remember { mutableStateOf<MembershipPage?>(null) }
-    var currentOnly by remember { mutableStateOf(true) }
-    var page by remember { mutableStateOf(1) }
-    var search by remember { mutableStateOf("") }
+    var terms by rememberOwnState<MembershipTerms?>("PortalMembership.terms") { null }
+    val grantsAnswer = rememberOwn("PortalMembership.grants") { Answer<MembershipPage>() }
+    val grants = grantsAnswer.value.value
+    var currentOnly by rememberOwnState("PortalMembership.currentOnly") { true }
+    var page by rememberOwnState("PortalMembership.page") { 1 }
+    var search by rememberOwnState("PortalMembership.search") { "" }
     var ending by remember { mutableStateOf<MembershipGrant?>(null) }
     var busy by remember { mutableStateOf(false) }
 
+    val words by pausedWords(search) { page = 1 }
     suspend fun loadGrants() {
-        try {
-            grants = app.client.call(MembershipDeskApi.list, MembershipDeskApi.Query(currentOnly, search.trim().ifEmpty { null }, page))
-        } catch (error: Throwable) {
-            if (error is CancellationException) throw error
-        }
+        grantsAnswer.ask(listOf(words, currentOnly, page)) { app.client.call(MembershipDeskApi.list, MembershipDeskApi.Query(currentOnly, words.ifEmpty { null }, page)) }
     }
     suspend fun load() {
         try {
@@ -94,16 +96,9 @@ fun PortalMembership(go: Go) {
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
         }
-        loadGrants()
     }
     LaunchedEffect(app.language) { load() }
-    LaunchedEffect(currentOnly, page) { if (grants != null) loadGrants() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts at the first page.
-        if (grants == null) return@LaunchedEffect
-        delay(300)
-        if (page != 1) page = 1 else loadGrants()
-    }
+    LaunchedEffect(currentOnly, page, words) { loadGrants() }
 
     fun act(done: (suspend () -> String?), work: suspend () -> Unit) {
         busy = true
@@ -112,6 +107,7 @@ fun PortalMembership(go: Go) {
                 work()
                 done()?.let { app.toast(it) }
                 load()
+                loadGrants()
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
                 app.toast(app.t(error.asApiError().sayKey))
@@ -179,6 +175,7 @@ fun PortalMembership(go: Go) {
                 item(key = "pager") { Pager(list.page, list.pageSize, list.total) { page = it } }
             }
         }
+        (grantsAnswer.value as? LoadState.Failed)?.let { item(key = "grantsFailed") { LoadFailed(it.error) { scope.launch { loadGrants() } } } }
     }
 
     ending?.let { row ->

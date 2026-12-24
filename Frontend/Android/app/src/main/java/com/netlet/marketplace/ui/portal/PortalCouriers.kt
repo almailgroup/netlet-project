@@ -77,6 +77,7 @@ import com.netlet.marketplace.ui.components.SecureWhileShown
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.product.kuwaitToday
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -99,7 +100,7 @@ fun PortalCouriers(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    var list by remember { mutableStateOf<CourierDetailsList?>(null) }
+    var list by rememberOwnState<CourierDetailsList?>("PortalCouriers.list") { null }
     var failure by remember { mutableStateOf<Throwable?>(null) }
     var busy by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }

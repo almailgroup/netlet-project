@@ -61,6 +61,7 @@ import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.model.ProductVariant
 import com.netlet.marketplace.net.GiftApi
 import com.netlet.marketplace.net.MoreAccountApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
@@ -70,6 +71,7 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -97,12 +99,10 @@ fun GiftLookupScreen(go: Go) {
 fun GiftListScreen(go: Go, token: String) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember(token) { mutableStateOf<LoadState<GiftList?>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("GiftListScreen.state", token) { Answer<GiftList?>() }
+    var state by stateAnswer
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(GiftApi.byToken, GiftApi.Token(token))) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(app.session.user?.id) { app.client.call(GiftApi.byToken, GiftApi.Token(token)) }
     }
     LaunchedEffect(token, app.session.user?.id) { load() }
     GiftPage(go, app.t("gift.heading"), null) {

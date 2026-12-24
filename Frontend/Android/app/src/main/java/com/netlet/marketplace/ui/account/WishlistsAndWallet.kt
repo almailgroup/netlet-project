@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -66,6 +67,7 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -136,9 +138,10 @@ fun reasonKey(reason: String): String = REASON_LABEL[reason] ?: "rewards.reasonA
 @Composable
 fun WalletScreen(go: Go) {
     val app = LocalApp.current
-    var state by remember { mutableStateOf<LoadState<Rewards>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("WalletScreen.state") { Answer<Rewards>() }
+    var state by stateAnswer
     val scope = rememberCoroutineScope()
-    suspend fun load() { state = read { app.client.call(WishApi.rewards) } }
+    suspend fun load() { stateAnswer.ask { app.client.call(WishApi.rewards) } }
     LaunchedEffect(Unit) { load() }
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState())
@@ -257,12 +260,13 @@ fun PointsWallet(points: Rewards, reload: suspend () -> Unit) {
 @Composable
 fun PreferencesScreen(go: Go) {
     val app = LocalApp.current
-    var switches by remember { mutableStateOf<LoadState<List<NoticePreference>>>(LoadState.Loading) }
+    val switchesAnswer = rememberOwn("PreferencesScreen.switches") { Answer<List<NoticePreference>>() }
+    var switches by switchesAnswer
     var channels by remember { mutableStateOf<NoticeChannels?>(null) }
     var email by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
-        switches = read { app.client.call(WishApi.noticeSwitches) }
+        switchesAnswer.ask { app.client.call(WishApi.noticeSwitches) }
         channels = runCatching { app.client.call(WishApi.channels) }.getOrNull()
         if (channels?.email == true) email = runCatching { app.client.call(WishApi.email) }.getOrNull()
     }

@@ -59,6 +59,7 @@ import com.netlet.marketplace.model.DeskStages
 import com.netlet.marketplace.model.Pin
 import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -68,9 +69,11 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** A reference, a SKU or a code: Latin, read left to right inside an Arabic line. */
@@ -89,18 +92,19 @@ internal fun latin(text: String) = "⁦$text⁩"
 fun PortalOrders(go: Go, start: PortalPage.Orders) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var view by remember { mutableStateOf(start.view ?: "all") }
-    var search by remember { mutableStateOf(start.query.orEmpty()) }
-    var page by remember { mutableStateOf(1) }
-    var open by remember { mutableStateOf(start.open) }
-    var state by remember { mutableStateOf<LoadState<DeskOrdersPage>>(LoadState.Loading) }
-    var selecting by remember { mutableStateOf(false) }
-    var chosen by remember { mutableStateOf(setOf<Int>()) }
+    var view by rememberOwnState("PortalOrders.view") { start.view ?: "all" }
+    var search by rememberOwnState("PortalOrders.search") { start.query.orEmpty() }
+    var page by rememberOwnState("PortalOrders.page") { 1 }
+    var open by rememberOwnState("PortalOrders.open") { start.open }
+    val stateAnswer = rememberOwn("PortalOrders.state") { Answer<DeskOrdersPage>() }
+    var state by stateAnswer
+    var selecting by rememberOwnState("PortalOrders.selecting") { false }
+    var chosen by rememberOwnState("PortalOrders.chosen") { setOf<Int>() }
     var moving by remember { mutableStateOf<String?>(null) }
     var refused by remember { mutableStateOf<List<DeskMoveResult.Refusal>>(emptyList()) }
     val mayMove = app.sellerCan("orders.manage")
     // Each order's risk, asked only by somebody who reads fraud watch: its signals name other accounts.
-    var risk by remember { mutableStateOf<Map<Int, com.netlet.marketplace.model.OrderRisk>>(emptyMap()) }
+    var risk by rememberOwnState<Map<Int, com.netlet.marketplace.model.OrderRisk>>("PortalOrders.risk") { emptyMap() }
     val readsRisk = app.sellerCan("fraud.view", null)
     LaunchedEffect(readsRisk) {
         // A high-risk order is a notice to the administrators as it is placed, and this desk is where it is looked at.
@@ -110,14 +114,10 @@ fun PortalOrders(go: Go, start: PortalPage.Orders) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
         }
     }
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        val term = search.trim().take(80)
-        state = try {
-            LoadState.Loaded(app.client.call(PortalApi.deskOrders, PortalApi.DeskPage(page = page, view = view.takeIf { it != "all" }, q = term.ifEmpty { null })))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        val term = words.take(80)
+        stateAnswer.ask(listOf(words, view, page, app.language)) { app.client.call(PortalApi.deskOrders, PortalApi.DeskPage(page = page, view = view.takeIf { it != "all" }, q = term.ifEmpty { null })) }
         val ids = (state as? LoadState.Loaded)?.data?.rows?.map { it.id }.orEmpty()
         if (readsRisk && ids.isNotEmpty()) try {
             risk = app.client.call(com.netlet.marketplace.net.FraudApi.orderRisk, com.netlet.marketplace.net.FraudApi.OrderIds(ids)).associateBy { it.orderId }
@@ -127,11 +127,7 @@ fun PortalOrders(go: Go, start: PortalPage.Orders) {
     }
     // The search waits for typing to pause; the stage and the page ask at once. Who is
     // asking can arrive after the page opens, so the page is read again once it is known.
-    LaunchedEffect(view, page, app.language, readsRisk) { load() }
-    LaunchedEffect(search) {
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
+    LaunchedEffect(view, page, app.language, readsRisk, words) { load() }
     PortalFrame(go, app.t("admin.orders"), app.t("admin.ordersNote")) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -375,15 +371,13 @@ private fun DeskOrderDetailView(orderId: Int, reference: String, changed: () -> 
     val app = LocalApp.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var state by remember(orderId) { mutableStateOf<LoadState<DeskOrderDetail?>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("DeskOrderDetailView.state", orderId) { Answer<DeskOrderDetail?>() }
+    var state by stateAnswer
     var busy by remember { mutableStateOf<Int?>(null) }
     var cancelling by remember { mutableStateOf<DeskOrderDetail.Line?>(null) }
     var collecting by remember { mutableStateOf(false) }
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(PortalApi.deskOrder, PortalApi.OrderId(orderId))) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(app.language) { app.client.call(PortalApi.deskOrder, PortalApi.OrderId(orderId)) }
     }
     LaunchedEffect(orderId, app.language) { load() }
     fun move(line: DeskOrderDetail.Line, next: String) {

@@ -2630,24 +2630,29 @@ export async function removeMemberAsAdmin(actor: Actor, vendorId: number, userId
   assertCan(actor, "stores.manage");
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");
-  const [was] = await db
-    .select()
-    .from(vendorMembers)
-    .where(and(eq(vendorMembers.vendorId, vendorId), eq(vendorMembers.userId, userId)))
-    .limit(1);
-  await db.transaction(async tx => {
+  const was = await db.transaction(async tx => {
     await assertKeepsAnOwner(tx, vendorId, userId);
-    await tx.delete(vendorMembers).where(and(eq(vendorMembers.vendorId, vendorId), eq(vendorMembers.userId, userId)));
+    const [removed] = await tx
+      .delete(vendorMembers)
+      .where(and(eq(vendorMembers.vendorId, vendorId), eq(vendorMembers.userId, userId)))
+      .returning({ role: vendorMembers.role });
+    return removed ?? null;
   });
 
-  await recordAudit(await auditActor(actor), {
-    action: "vendor.removeMember",
-    subjectType: "user",
-    subjectId: userId,
-    vendorId,
-    before: was ? { role: was.role } : null,
-    after: null,
-  });
+  /* Only a person who was there was taken out: a second press, or a store that
+     does not exist, used to leave a row on the trail for something that never
+     happened. */
+  if (was) {
+    await recordAudit(await auditActor(actor), {
+      action: "vendor.removeMember",
+      subjectType: "user",
+      subjectId: userId,
+      subjectLabel: await emailOf(db, userId),
+      vendorId,
+      before: { role: was.role },
+      after: null,
+    });
+  }
 
   return { userId, vendorId };
 }
@@ -2723,15 +2728,16 @@ export async function setVendorBadges(actor: Actor, vendorId: number, requested:
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");
   const [was] = await db.select().from(vendors).where(eq(vendors.id, vendorId)).limit(1);
+  if (!was) throw new Error("NOT_FOUND");
   await db.update(vendors).set({ badges }).where(eq(vendors.id, vendorId));
 
   await recordAudit(await auditActor(actor), {
     action: "vendor.setStatus",
     subjectType: "vendor",
     subjectId: vendorId,
-    subjectLabel: was?.name ?? null,
+    subjectLabel: was.name,
     vendorId,
-    before: was ? { badges: was.badges } : null,
+    before: { badges: was.badges },
     after: { badges },
   });
 }
@@ -2861,15 +2867,16 @@ export async function setVendorCommission(actor: Actor, vendorId: number, percen
   if (!db) throw new Error("Database is not configured");
   // Read before writing: the audit row's value is the pair, not the result.
   const [was] = await db.select().from(vendors).where(eq(vendors.id, vendorId)).limit(1);
+  if (!was) throw new Error("NOT_FOUND");
   await db.update(vendors).set({ commissionPercent: percent, commissionFixed: fixed ?? null }).where(eq(vendors.id, vendorId));
 
   await recordAudit(await auditActor(actor), {
     action: "vendor.setCommission",
     subjectType: "vendor",
     subjectId: vendorId,
-    subjectLabel: was?.name ?? null,
+    subjectLabel: was.name,
     vendorId,
-    before: was ? { commissionPercent: was.commissionPercent, commissionFixed: was.commissionFixed } : null,
+    before: { commissionPercent: was.commissionPercent, commissionFixed: was.commissionFixed },
     after: { commissionPercent: percent, commissionFixed: fixed ?? null },
   });
 }
@@ -2883,19 +2890,20 @@ async function setVendorStatusNow(actor: Actor, vendorId: number, status: "pendi
   const db = await getDb();
   if (!db) throw new Error("Database is not configured");
   const [was] = await db.select().from(vendors).where(eq(vendors.id, vendorId)).limit(1);
+  if (!was) throw new Error("NOT_FOUND");
   /* Reinstating a suspended store restarts its count of warnings (3.3.18):
      the ones that suspended it have been answered, and the next one must not
      suspend it again on their account. */
-  const reinstated = was?.status === "suspended" && status === "approved";
+  const reinstated = was.status === "suspended" && status === "approved";
   await db.update(vendors).set({ status, ...(reinstated ? { warningsSince: new Date() } : {}) }).where(eq(vendors.id, vendorId));
 
   await recordAudit(await auditActor(actor), {
     action: "vendor.setStatus",
     subjectType: "vendor",
     subjectId: vendorId,
-    subjectLabel: was?.name ?? null,
+    subjectLabel: was.name,
     vendorId,
-    before: was ? { status: was.status } : null,
+    before: { status: was.status },
     after: { status, ...(reinstated ? { warningsRestarted: true } : {}) },
   });
 }

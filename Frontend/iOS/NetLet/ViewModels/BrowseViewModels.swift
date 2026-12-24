@@ -41,8 +41,15 @@ enum ProductSort: String, CaseIterable, Identifiable {
         case .relevance:
             return products
         case .newest:
-            // Newest first: the catalogue arrives oldest first.
-            return Array(products.reversed())
+            // By the day each last changed, which is the order the server
+            // answers in already — so a list with no dates keeps the order it
+            // came in. It was turned round here, and "Newest first" opened on
+            // the oldest.
+            guard products.allSatisfy({ $0.updatedAt != nil }) else { return products }
+            sorted = indexed.sorted {
+                let (left, right) = ($0.element.updatedAt ?? "", $1.element.updatedAt ?? "")
+                return left != right ? left > right : $0.offset < $1.offset
+            }
         case .priceLow:
             sorted = indexed.sorted { price($0.element) != price($1.element) ? price($0.element) < price($1.element) : $0.offset < $1.offset }
         case .priceHigh:
@@ -629,6 +636,14 @@ final class BrowseModel {
     /// A calendar occasion NetLet switched off: its page shows nothing.
     private(set) var occasionHidden = false
     private var chosen: [Product] = []
+    /// What the whole of the page's shelf holds of a brand ticked, or of what
+    /// is on offer, beyond the hundred the page itself reads (`loadNarrowed`).
+    private var extra: [Product] = []
+    private var extraFor: Narrowing?
+    /// That is still being asked: "nothing matches" may not be said yet.
+    private(set) var looking = false
+    /// Or could not be asked, which is not "nothing matches" either.
+    private(set) var narrowFailure: APIError?
     /// The catalogue's own spelling, when a search found nothing as typed.
     private(set) var correctedTo: String?
     /// The stores that sell what the page shows, the one selling the most
@@ -644,6 +659,8 @@ final class BrowseModel {
     private let catalog: CatalogServicing
     /// The most a shelf asks for — the server's own ceiling.
     static let pageSize = 100
+    /// As many brands as the server takes at once.
+    static let mostBrands = 20
     static let searchLimit = 60
 
     init(source: Source, catalog: CatalogServicing, sub: String? = nil, occasion: String? = nil) {
@@ -683,45 +700,108 @@ final class BrowseModel {
         return nil
     }
 
+    /// The shelf the page is about, as the server is asked for it: a
+    /// department or one of its subcategories, the refurbished section, the
+    /// shop's savings on the Deals page, or what the stores tagged for an
+    /// occasion on its page.
+    private var pageAsk: ShelfAsk {
+        let slug = department?.slug
+        if isRefurbished { return ShelfAsk(department: slug, refurbished: true) }
+        return ShelfAsk(department: slug, sub: slug == nil ? nil : filters.sub, onOffer: isDealsPage, occasion: occasionSlug)
+    }
+
+    /// The second question, for a brand or "On offer" ticked over a page that
+    /// is not about them: what the whole of its shelf holds of them. Nil when
+    /// nothing asks it — a search is answered over the whole shop already.
+    var narrowedAsk: ShelfAsk? {
+        guard case .shelf = source else { return nil }
+        var ask = pageAsk
+        let brands = Array(filters.brands.sorted().prefix(Self.mostBrands))
+        guard !brands.isEmpty || (filters.onOffer && !ask.onOffer) else { return nil }
+        ask.brands = brands
+        ask.onOffer = filters.onOffer
+        return ask
+    }
+
+    /// A page that came back short of its hundred holds everything there is.
+    private var holdsAll: Bool { products.value.map { $0.count < Self.pageSize } ?? false }
+
+    /// What `loadNarrowed` is asked again for: another question, another
+    /// language, or the page having come back with everything there is.
+    struct Narrowing: Hashable {
+        let ask: ShelfAsk?
+        let language: Language
+        let holdsAll: Bool
+    }
+
+    func narrowing(_ language: Language) -> Narrowing {
+        Narrowing(ask: narrowedAsk, language: language, holdsAll: holdsAll)
+    }
+
+    /// Asks the second question, beside the page's own read rather than after
+    /// it, so a brand's page waits once; and not at all once that read has
+    /// come back with everything there is.
+    func loadNarrowed(language: Language) async {
+        let asked = narrowing(language)
+        narrowFailure = nil
+        guard let ask = asked.ask, !asked.holdsAll, asked != extraFor else { looking = false; return }
+        looking = true
+        do {
+            let found = try await catalog.shelf(ask, first: Self.pageSize, language: language)
+            // The shopper ticked something else meanwhile: that question's
+            // own answer is the one to wait for.
+            guard !Task.isCancelled, narrowedAsk == ask else { return }
+            extra = found
+            extraFor = asked
+        } catch {
+            guard !Task.isCancelled, narrowedAsk == ask else { return }
+            narrowFailure = APIError.from(error)
+        }
+        looking = false
+    }
+
     func load(language: Language) async {
         // A department opened earlier today draws at once and is asked again
         // behind. Not an occasion's page: NetLet may have curated it, taken
         // one of the calendar's over or switched it off, so it waits for the
         // server rather than drawing the calendar's own for a moment.
         if products.value == nil, case .shelf = source, occasionSlug == nil, !isRefurbished {
-            // A subcategory's own shelf where it was read before, which carries its filters' answers.
-            var kept: [Product]?
-            if let sub = filters.sub, let slug = department?.slug {
-                kept = catalog.rememberedSubcategory(first: Self.pageSize, department: slug, sub: sub, language: language)
+            let ask = pageAsk
+            // A subcategory's own shelf where it was read before, which
+            // carries its filters' answers; else its department's. Never the
+            // shop's newest for the Deals page, which would draw a few of its
+            // savings as though they were all of them.
+            var kept = catalog.rememberedShelf(ask, first: Self.pageSize, language: language)
+            if kept == nil, !ask.onOffer {
+                kept = catalog.rememberedProducts(first: Self.pageSize, department: ask.department, language: language)
             }
-            kept = kept ?? catalog.rememberedProducts(first: Self.pageSize, department: department?.slug, language: language)
             if let kept { products = .loaded(kept) }
         }
         if products.value == nil { products = .loading }
         do {
             switch source {
             case .shelf:
+                let ask = pageAsk
                 if isRefurbished {
                     // Its own shelf, and its departments counted, from the server.
                     async let counted = try? catalog.refurbishedSummary()
-                    let shelf = try await catalog.refurbished(first: Self.pageSize, department: department?.slug, language: language)
+                    let shelf = try await catalog.shelf(ask, first: Self.pageSize, language: language)
                     refurbishedSummary = await counted ?? refurbishedSummary
                     products = .loaded(shelf)
                 } else if let occasionSlug {
                     // With no answer the calendar's own rule decides, as it did before there was a desk.
                     async let asked = try? catalog.occasionPage(slug: occasionSlug, language: language)
-                    let all = try await catalog.products(first: Self.pageSize, department: department?.slug, language: language)
+                    let all = try await catalog.shelf(ask, first: Self.pageSize, language: language)
                     let page = await asked
                     curatedOccasion = page?.occasion
                     occasionHidden = page?.hidden ?? false
                     chosen = page?.products ?? []
                     products = .loaded(all)
-                } else if let sub = filters.sub, let slug = department?.slug {
-                    // A subcategory's page: its own shelf over the department's whole one.
-                    products = .loaded(try await catalog.subcategoryProducts(first: Self.pageSize, department: slug, sub: sub, language: language))
                 } else {
-                    // The server narrows by the category's slug, which is the department's.
-                    products = .loaded(try await catalog.products(first: Self.pageSize, department: department?.slug, language: language))
+                    // The server narrows by the category's slug, which is the
+                    // department's, and looks over everything on sale for a
+                    // subcategory's products and for the shop's savings.
+                    products = .loaded(try await catalog.shelf(ask, first: Self.pageSize, language: language))
                 }
             case .search(let words, let scope):
                 let found = try await catalog.search(words, department: scope, limit: Self.searchLimit, language: language)
@@ -741,11 +821,20 @@ final class BrowseModel {
     /// the stores tagged; an address naming no occasion, or one switched off,
     /// is nothing, never everything.
     private var pool: [Product] {
-        let all = products.value ?? []
+        let all = held
         guard let slug = occasionSlug else { return all }
         if let curatedOccasion { return curatedOccasion.products(chosen: chosen, catalogue: all) }
         guard !occasionHidden, let occasion = ReferenceData.shared.occasion(slug: slug) else { return [] }
         return all.filter { occasion.matches($0) }
+    }
+
+    /// The page's own products, then what the second question found beyond
+    /// them, each once.
+    private var held: [Product] {
+        let own = products.value ?? []
+        guard narrowedAsk != nil, !holdsAll, !extra.isEmpty else { return own }
+        let here = Set(own.map(\.id))
+        return own + extra.filter { !here.contains($0.id) }
     }
 
     /// The filters once the occasion has narrowed the page by itself.

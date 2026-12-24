@@ -32,9 +32,11 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.StoreMember
 import com.netlet.marketplace.model.TeamWords
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -52,16 +54,12 @@ fun PortalTeam(go: Go) {
     val scope = rememberCoroutineScope()
     val actor = app.seller
     val vendorId = actor?.ownVendor
-    var state by remember { mutableStateOf<LoadState<List<StoreMember>>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("PortalTeam.state") { Answer<List<StoreMember>>() }
+    var state by stateAnswer
     var removing by remember { mutableStateOf<StoreMember?>(null) }
     suspend fun load() {
         val store = vendorId ?: return
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.storeMembers, DeskApi.StoreId(store)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(vendorId, app.language)) { app.client.call(DeskApi.storeMembers, DeskApi.StoreId(store)) }
     }
     // Who is asking can arrive after the page opens: the team is read once the store is known.
     LaunchedEffect(vendorId, app.language) { load() }

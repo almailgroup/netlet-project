@@ -21,7 +21,8 @@ class AppLinkTest {
         assertEquals(AppLink.Department("electronics"), parse("/category/electronics"))
         assertEquals(AppLink.Department("electronics", "mobile-phones"), parse("/category/electronics?sub=mobile-phones"))
         assertEquals(AppLink.Department(null), parse("/category/all"))
-        assertEquals(AppLink.Search("lamp"), parse("/category/electronics?q=lamp"))
+        assertEquals("a search of one department stays in it", AppLink.Search("lamp", "electronics"), parse("/category/electronics?q=lamp"))
+        assertEquals(AppLink.Search("smart watch"), parse("/category/all?q=smart+watch"))
         assertEquals(AppLink.Search("brass lamp"), parse("/search?q=brass%20lamp"))
         assertEquals(AppLink.Guides, parse("/guides"))
         assertEquals(AppLink.Guide("how-to-return-an-item"), parse("/guides/how-to-return-an-item"))
@@ -74,7 +75,25 @@ class AppLinkTest {
         assertEquals(AppLink.Order("NL-20261019-GNVRV"), parse("netlet:///account/orders?order=NL-20261019-GNVRV"))
         assertEquals(AppLink.Guide("how-to-return-an-item"), parse("https://netlet.net/guides/how-to-return-an-item#top"))
         assertEquals(AppLink.Product("café"), parse("/products/caf%C3%A9"))
-        assertEquals(AppLink.Search("a+b"), parse("/search?q=a+b"))
+        // The website writes a space in the query as a plus, and a plus sign as %2B; in the path a plus is itself.
+        assertEquals(AppLink.Search("a b"), parse("/search?q=a+b"))
+        assertEquals(AppLink.Search("a+b"), parse("/search?q=a%2Bb"))
+        assertEquals(AppLink.Product("a+b"), parse("/products/a+b"))
+    }
+
+    /** `browse.ts` writes a comma inside a name as `%2C`, and the address escapes that once more. */
+    @Test fun aBrandsNameMayHoldACommaOrAPercentSign() {
+        assertEquals(AppLink.Brand("Dolce, Co"), parse("/category/all?brand=Dolce%252C+Co"))
+        assertEquals(AppLink.Brand("100%"), parse("/category/all?brand=100%2525"))
+        assertEquals(AppLink.Brand("Acme Home"), parse("/category/all?brand=Acme+Home"))
+        assertEquals(listOf("Dolce, Co", "Nura"), AppLink.names("Dolce%2C Co,Nura, ,"))
+        assertEquals(emptyList<String>(), AppLink.names(null))
+    }
+
+    @Test fun aShelfsOwnNarrowingComesWithIt() {
+        assertEquals(AppLink.Department(null, newest = true), parse("/category/all?sort=newest"))
+        assertEquals(AppLink.Department("electronics", onOffer = true), parse("/category/electronics?offer=1"))
+        assertEquals(AppLink.Department("electronics", "phones", onOffer = true), parse("/category/electronics?sub=phones&offer=1"))
     }
 
     @Test fun thePortalKeepsItsAddressAndQuery() {

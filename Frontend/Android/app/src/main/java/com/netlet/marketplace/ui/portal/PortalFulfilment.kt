@@ -52,6 +52,7 @@ import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -80,16 +81,16 @@ fun PortalFulfilment(go: Go) {
     val maxLines = app.reference.portal.inboundMaxLines
     val maxUnits = app.reference.portal.inboundMaxUnits
 
-    var open by remember { mutableStateOf<Boolean?>(null) }
-    var centres by remember { mutableStateOf<List<FulfilmentCentre>?>(null) }
-    var picks by remember { mutableStateOf<PickList?>(null) }
-    var shipmentStatus by remember { mutableStateOf<String?>(null) }
-    var shipmentPage by remember { mutableStateOf(1) }
-    var shipments by remember { mutableStateOf<FulfilmentPage<InboundShipment>?>(null) }
-    var heldPage by remember { mutableStateOf(1) }
-    var held by remember { mutableStateOf<FulfilmentPage<HeldVariant>?>(null) }
-    var chargePage by remember { mutableStateOf(1) }
-    var charges by remember { mutableStateOf<FulfilmentPage<PackingCharge>?>(null) }
+    var open by rememberOwnState<Boolean?>("PortalFulfilment.open") { null }
+    var centres by rememberOwnState<List<FulfilmentCentre>?>("PortalFulfilment.centres") { null }
+    var picks by rememberOwnState<PickList?>("PortalFulfilment.picks") { null }
+    var shipmentStatus by rememberOwnState<String?>("PortalFulfilment.shipmentStatus") { null }
+    var shipmentPage by rememberOwnState("PortalFulfilment.shipmentPage") { 1 }
+    var shipments by rememberOwnState<FulfilmentPage<InboundShipment>?>("PortalFulfilment.shipments") { null }
+    var heldPage by rememberOwnState("PortalFulfilment.heldPage") { 1 }
+    var held by rememberOwnState<FulfilmentPage<HeldVariant>?>("PortalFulfilment.held") { null }
+    var chargePage by rememberOwnState("PortalFulfilment.chargePage") { 1 }
+    var charges by rememberOwnState<FulfilmentPage<PackingCharge>?>("PortalFulfilment.charges") { null }
     var busy by remember { mutableStateOf(false) }
     var ask by remember { mutableStateOf<Ask?>(null) }
 

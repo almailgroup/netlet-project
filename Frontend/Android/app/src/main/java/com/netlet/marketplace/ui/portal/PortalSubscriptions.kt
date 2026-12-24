@@ -28,12 +28,14 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.AutoPurchaseOverview
 import com.netlet.marketplace.model.SubscriptionOverview
 import com.netlet.marketplace.net.StandingDeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDateTime
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -50,23 +52,15 @@ import java.time.OffsetDateTime
 fun PortalSubscriptions(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<SubscriptionOverview>>(LoadState.Loading) }
-    var auto by remember { mutableStateOf<LoadState<AutoPurchaseOverview>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("PortalSubscriptions.state") { Answer<SubscriptionOverview>() }
+    var state by stateAnswer
+    val autoAnswer = rememberOwn("PortalSubscriptions.auto") { Answer<AutoPurchaseOverview>() }
+    var auto by autoAnswer
     var running by remember { mutableStateOf(false) }
 
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(StandingDeskApi.subscriptions))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
-        auto = try {
-            LoadState.Loaded(app.client.call(StandingDeskApi.autoPurchases))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (auto is LoadState.Loaded) auto else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(StandingDeskApi.subscriptions) }
+        autoAnswer.ask { app.client.call(StandingDeskApi.autoPurchases) }
     }
     LaunchedEffect(Unit) { load() }
 

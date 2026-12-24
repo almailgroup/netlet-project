@@ -541,6 +541,21 @@ class ShopScreensTest {
 
     @Test fun noticesAr() = shoot("16-notices", Language.AR, "notices", "notices.new", variant = "shopper")
 
+    /** The foot of a product's page: others of its kind, the server's own choice over the whole shop. */
+    private fun relatedProducts(language: Language) {
+        val app = model(language)
+        compose.setContent { NetLetApp(app, "product/wireless-earbuds") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("product.relatedTitle")), timeoutMillis = 20_000)
+        swipeUntilNearTop(app.t("product.relatedTitle"))
+        compose.waitForIdle()
+        for (id in listOf("342", "341", "348", "346")) compose.onNodeWithTag("card-$id").assertExists()
+        compose.onRoot().captureRoboImage("build/shots/276-related-products-${language.code}.png")
+    }
+
+    @Test fun relatedProductsEn() = relatedProducts(Language.EN)
+
+    @Test fun relatedProductsAr() = relatedProducts(Language.AR)
+
     @Test fun profileEn() = shoot("17-profile", Language.EN, "profile-details", "profile.phoneTitle", variant = "shopper")
 
     @Test fun profileAr() = shoot("17-profile", Language.AR, "profile-details", "profile.phoneTitle", variant = "shopper")
@@ -4273,10 +4288,11 @@ class ShopScreensTest {
         compose.onRoot().captureRoboImage("build/shots/136-brands-${language.code}.png")
         compose.onAllNodesWithContentDescription("Acme", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         // The brand's own page: its products, none of another brand's ("9 products" is also the list's own count line).
-        compose.waitUntilAtLeastOneExists(hasText("Cushion set"), timeoutMillis = 20_000)
+        // The newest leads: the page drew its shelf the wrong way round, and opened on the oldest, a cushion set.
+        compose.waitUntilAtLeastOneExists(hasText("Notebook set"), timeoutMillis = 20_000)
         compose.waitForIdle()
         compose.onAllNodesWithText(app.t("browse.countMany", "count" to 9))[0].assertExists()
-        assertTrue("only Acme's", compose.onAllNodesWithText("Coffee maker").fetchSemanticsNodes().isEmpty())
+        assertTrue("only Acme's", compose.onAllNodesWithText("Cat food 2kg").fetchSemanticsNodes().isEmpty())
         compose.onRoot().captureRoboImage("build/shots/137-brand-${language.code}.png")
     }
 

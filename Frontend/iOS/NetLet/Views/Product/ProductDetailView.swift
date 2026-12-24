@@ -79,9 +79,11 @@ private struct ProductPage: View {
     /// Add to cart has just worked: the button says so for a moment.
     @State private var added = false
     @State private var addedReset: Task<Void, Never>?
-    /// A refurbished product's own shop, which its related products come from —
-    /// the new shop's catalogue holds none of them.
-    @State private var refurbishedShelf: [Product] = []
+    /// Others of its kind, chosen by the server over everything on sale in its
+    /// own shop — a refurbished product's are refurbished too. Scored here
+    /// against the home page's newest two dozen, a phone's page related
+    /// nothing once a shop of rings had been imported.
+    @State private var relatedProducts: [Product] = []
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -122,9 +124,8 @@ private struct ProductPage: View {
                 .environment(\.layoutDirection, l.layoutDirection)
                 .buttonStyle(HapticDefaultStyle())
         }
-        .task(id: product.isRefurbished ? "\(product.id)|\(l.current.rawValue)" : "") {
-            guard product.isRefurbished else { return }
-            refurbishedShelf = (try? await app.services.catalog.refurbished(first: 24, department: nil, language: l.current)) ?? []
+        .task(id: "\(product.id)|\(l.current.rawValue)") {
+            relatedProducts = (try? await app.services.catalog.related(id: product.id, language: l.current)) ?? relatedProducts
         }
         .task(id: app.session.isSignedIn) {
             guard app.session.isSignedIn else {
@@ -770,24 +771,6 @@ private struct ProductPage: View {
             }
             .padding(.top, 56)
         }
-    }
-
-    /// The same department or a shared tag (`Shared/commerce/related.ts`); the
-    /// seller only breaks a tie, and nothing scoring nothing fills a place.
-    private var relatedProducts: [Product] {
-        let tags = Set(product.tags.map { $0.lowercased() })
-        /* A refurbished product's are refurbished too: the two shops never mix. */
-        let pool = product.isRefurbished ? refurbishedShelf : (app.shelf.catalogue.value ?? [])
-        let scored: [(product: Product, score: Int, offset: Int)] = pool.enumerated().compactMap { offset, other in
-            guard other.id != product.id else { return nil }
-            var score = 0
-            if let type = product.productType, !type.isEmpty, other.productType == type { score += 3 }
-            score += Set(other.tags.map { $0.lowercased() }).intersection(tags).count * 2
-            guard score > 0 else { return nil }
-            if other.vendor == product.vendor { score += 1 }
-            return (other, score, offset)
-        }
-        return scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.offset < $1.offset }.prefix(4).map { $0.product }
     }
 
     private func add(openCheckout: Bool) async {

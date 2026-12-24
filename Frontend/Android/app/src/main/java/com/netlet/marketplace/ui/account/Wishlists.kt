@@ -63,10 +63,12 @@ import com.netlet.marketplace.model.WishlistDetail
 import com.netlet.marketplace.model.WishlistSummary
 import com.netlet.marketplace.net.MoreAccountApi
 import com.netlet.marketplace.net.WishApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.Tab
+import com.netlet.marketplace.ui.components.keepUsed
 import com.netlet.marketplace.ui.components.BinGlyph
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import com.netlet.marketplace.ui.components.GiftGlyph
@@ -81,6 +83,8 @@ import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.TickGlyph
 import com.netlet.marketplace.ui.components.shareProduct
 import com.netlet.marketplace.ui.portal.AskFirst
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -217,7 +221,7 @@ fun WishlistsTab(go: Go) {
         return
     }
     val model = remember { WishlistsModel(app) }
-    var openKind by remember { mutableStateOf<String?>(null) }
+    var openKind by rememberOwnState<String?>("WishlistsTab.openKind") { null }
     val scope = rememberCoroutineScope()
     LaunchedEffect(app.saved.wished) { model.load() }
     val creates = app.isOn("wishlists")
@@ -640,7 +644,8 @@ private const val LIST_TITLE_MAX = 120
 fun WishlistScreen(go: Go, id: Int) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var detail by remember { mutableStateOf<LoadState<WishlistDetail>>(LoadState.Loading) }
+    val detailAnswer = rememberOwn("WishlistScreen.detail") { Answer<WishlistDetail>() }
+    var detail by detailAnswer
     val products = remember { mutableStateMapOf<String, Product>() }
     var productsRead by remember { mutableStateOf(false) }
     var productsUnread by remember { mutableStateOf(false) }
@@ -658,12 +663,7 @@ fun WishlistScreen(go: Go, id: Int) {
         }
     }
     suspend fun load() {
-        detail = try {
-            LoadState.Loaded(app.client.call(WishApi.get, WishApi.ListId(id)))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (detail is LoadState.Loaded) detail else LoadState.Failed(failure.asApiError())
-        }
+        detailAnswer.ask { app.client.call(WishApi.get, WishApi.ListId(id)) }
         readProducts()
     }
     fun attempt(done: String? = null, change: suspend () -> Unit) {
@@ -684,7 +684,7 @@ fun WishlistScreen(go: Go, id: Int) {
         Modifier.fillMaxSize().background(Brand.ground),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    ) { keepUsed {
         when (val current = detail) {
             is LoadState.Loaded -> {
                 val list = current.data
@@ -750,7 +750,7 @@ fun WishlistScreen(go: Go, id: Int) {
                 items(3) { Skeleton(Modifier.fillMaxWidth().height(110.dp)) }
             }
         }
-    }
+    } }
     removing?.let { entry ->
         val name = products[entry.productId]?.title ?: entry.productId
         AskFirst(

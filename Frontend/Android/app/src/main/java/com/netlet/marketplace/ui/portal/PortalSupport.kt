@@ -37,6 +37,7 @@ import com.netlet.marketplace.model.StaffInboxRow
 import com.netlet.marketplace.model.StaffSupportThread
 import com.netlet.marketplace.net.HelpDeskApi
 import com.netlet.marketplace.net.SupportApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.MessageBox
 import com.netlet.marketplace.ui.account.SupportBubble
@@ -49,9 +50,11 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -64,31 +67,22 @@ import kotlinx.coroutines.launch
 fun PortalSupport(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var filter by remember { mutableStateOf("open") }
-    var page by remember { mutableStateOf(1) }
-    var search by remember { mutableStateOf("") }
-    var state by remember { mutableStateOf<LoadState<StaffInboxPage>>(LoadState.Loading) }
+    var filter by rememberOwnState("PortalSupport.filter") { "open" }
+    var page by rememberOwnState("PortalSupport.page") { 1 }
+    var search by rememberOwnState("PortalSupport.search") { "" }
+    val stateAnswer = rememberOwn("PortalSupport.state") { Answer<StaffInboxPage>() }
+    var state by stateAnswer
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        val term = search.trim().take(160)
-        state = try {
-            LoadState.Loaded(
+        val term = words.take(160)
+        stateAnswer.ask(listOf(words, filter, page, app.language)) {
                 app.client.call(
                     HelpDeskApi.inbox,
                     HelpDeskApi.InboxQuery(status = filter.takeIf { it != "all" }, page = page, query = term.ifEmpty { null }),
-                ),
-            )
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
+                )
         }
     }
-    LaunchedEffect(filter, page, app.language) { load() }
-    LaunchedEffect(search) {
-        // The first load is the filter's; a search waits for typing to pause and starts at the first page.
-        if (state !is LoadState.Loaded) return@LaunchedEffect
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
+    LaunchedEffect(filter, page, app.language, words) { load() }
     PortalFrame(go, app.t("support.inboxTitle"), app.t("support.inboxNote")) {
         item(key = "filters") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -157,19 +151,15 @@ private fun InboxRow(row: StaffInboxRow, open: () -> Unit) {
 fun PortalSupportThread(go: Go, id: Int) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember(id) { mutableStateOf<LoadState<StaffSupportThread>>(LoadState.Loading) }
-    var reply by remember(id) { mutableStateOf("") }
-    var drafted by remember(id) { mutableStateOf(false) }
+    val stateAnswer = rememberOwn("PortalSupportThread.state", id) { Answer<StaffSupportThread>() }
+    var state by stateAnswer
+    var reply by rememberOwnState("PortalSupportThread.reply", id) { "" }
+    var drafted by rememberOwnState("PortalSupportThread.drafted", id) { false }
     var canDraft by remember { mutableStateOf(false) }
     var tried by remember(id) { mutableStateOf(false) }
     var busy by remember(id) { mutableStateOf(false) }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(HelpDeskApi.thread, HelpDeskApi.RowId(id)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(HelpDeskApi.thread, HelpDeskApi.RowId(id)) }
     }
     LaunchedEffect(id) {
         load()

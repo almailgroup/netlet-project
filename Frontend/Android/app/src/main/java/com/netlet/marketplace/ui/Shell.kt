@@ -91,7 +91,11 @@ enum class Tab(val route: String, val icon: String, val label: String) {
 /** How a screen moves on: the shop's own places, said once for every screen. */
 class Go(private val nav: NavHostController) {
     fun product(handle: String) = nav.navigate("product/${enc(handle)}")
-    fun department(slug: String, sub: String? = null) = nav.navigate("department/${enc(slug)}" + (sub?.let { "?sub=${enc(it)}" } ?: ""))
+    /** A department or one of its subcategories; [view] opens it narrowed to what is on offer (`offer`) or newest first (`newest`). */
+    fun department(slug: String, sub: String? = null, view: String? = null) = nav.navigate(
+        "department/${enc(slug)}" + listOfNotNull(sub?.let { "sub=${enc(it)}" }, view?.let { "view=$it" })
+            .let { if (it.isEmpty()) "" else "?" + it.joinToString("&") },
+    )
     fun search(term: String? = null, department: String? = null) =
         nav.navigate("search" + (term?.let { "?q=${enc(it)}" + (department?.let { slug -> "&dept=${enc(slug)}" } ?: "") } ?: ""))
     /** A season's or an occasion's page (`/category/all?occasion=`). */
@@ -165,8 +169,9 @@ class Go(private val nav: NavHostController) {
         when (link) {
             is com.netlet.marketplace.model.AppLink.Tab -> tab(Tab.entries.firstOrNull { it.route == link.name } ?: Tab.HOME)
             is com.netlet.marketplace.model.AppLink.Product -> product(link.handle)
-            is com.netlet.marketplace.model.AppLink.Department -> department(link.slug ?: "all", link.sub)
-            is com.netlet.marketplace.model.AppLink.Search -> search(link.query.ifEmpty { null })
+            is com.netlet.marketplace.model.AppLink.Department ->
+                department(link.slug ?: "all", link.sub, if (link.onOffer) "offer" else if (link.newest) "newest" else null)
+            is com.netlet.marketplace.model.AppLink.Search -> search(link.query.ifEmpty { null }, link.department)
             com.netlet.marketplace.model.AppLink.Orders -> orders()
             is com.netlet.marketplace.model.AppLink.Order -> order(link.reference)
             com.netlet.marketplace.model.AppLink.Returns -> returns()
@@ -364,11 +369,15 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                     ProductScreen(go, entry.arguments?.getString("handle").orEmpty(), source)
                 }
                 composable(
-                    "department/{slug}?sub={sub}",
-                    listOf(navArgument("slug") { type = NavType.StringType }, navArgument("sub") { type = NavType.StringType; nullable = true }),
+                    "department/{slug}?sub={sub}&view={view}",
+                    listOf(
+                        navArgument("slug") { type = NavType.StringType },
+                        navArgument("sub") { type = NavType.StringType; nullable = true },
+                        navArgument("view") { type = NavType.StringType; nullable = true },
+                    ),
                 ) { entry ->
                     val slug = entry.arguments?.getString("slug")
-                    DepartmentScreen(go, slug = slug?.takeUnless { it == "all" }, sub = entry.arguments?.getString("sub"))
+                    DepartmentScreen(go, slug = slug?.takeUnless { it == "all" }, sub = entry.arguments?.getString("sub"), view = entry.arguments?.getString("view"))
                 }
                 composable("stores") { com.netlet.marketplace.ui.store.StoresScreen(go) }
                 composable("store/{slug}", listOf(navArgument("slug") { type = NavType.StringType })) { entry ->

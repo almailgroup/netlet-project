@@ -1,5 +1,8 @@
 package com.netlet.marketplace.ui.portal
 
+import com.netlet.marketplace.ui.rememberOwnState
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -71,6 +74,7 @@ import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.components.FoldChevron
 import com.netlet.marketplace.ui.components.LoadFailed
+import com.netlet.marketplace.ui.components.keepUsed
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
@@ -175,7 +179,8 @@ internal fun PortalFrame(
                 intro?.let { Text(it, style = inter(14.sp, 400, Brand.body)) }
             }
         }
-        content()
+        // What is typed on a desk and not yet saved is there after a scroll away and back.
+        keepUsed(content)
     }
 }
 
@@ -203,39 +208,37 @@ internal fun StatusPill(label: String, tone: String) {
 fun PortalHome(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var who by remember { mutableStateOf<LoadState<SellerIdentity>>(LoadState.Loading) }
-    var counts by remember { mutableStateOf<PortalCounts?>(null) }
-    var desk by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
-    var waiting by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    val whoAnswer = rememberOwn("PortalHome.who") { Answer<SellerIdentity>() }
+    val who by whoAnswer
+    var counts by rememberOwnState<PortalCounts?>("PortalHome.counts") { null }
+    var desk by rememberOwnState<Map<String, Int>>("PortalHome.desk") { emptyMap() }
+    var waiting by rememberOwnState<Map<String, Int>>("PortalHome.waiting") { emptyMap() }
     /** The store's own warnings (3.3.18), read with the rest of the front page; drawn only when it has any. */
-    var warnings by remember { mutableStateOf<com.netlet.marketplace.model.StoreWarnings?>(null) }
+    var warnings by rememberOwnState<com.netlet.marketplace.model.StoreWarnings?>("PortalHome.warnings") { null }
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("netlet", android.content.Context.MODE_PRIVATE) }
     /** The dashboard's period, kept on the phone under the iPhone's key. */
     var range by remember { mutableStateOf(prefs.getInt(DashboardRules.RANGE_KEY, 30).takeIf { it in DashboardRules.ranges } ?: 30) }
-    var board by remember { mutableStateOf<PortalDashboard?>(null) }
-    var boardFailed by remember { mutableStateOf<com.netlet.marketplace.net.ApiError?>(null) }
+    val board = rememberOwn("PortalHome.board") { Answer<PortalDashboard>() }
     /** The shelf's four states for a rank that reads the shelf and not the money. */
-    var shelf by remember { mutableStateOf<com.netlet.marketplace.model.ShelfHealth?>(null) }
+    var shelf by rememberOwnState<com.netlet.marketplace.model.ShelfHealth?>("PortalHome.shelf") { null }
     /** For a rank that reads the money the front page is the dashboard. */
     fun mayMoney(actor: SellerIdentity) = actor.kind != "courier" && app.reference.portal.can(actor, "payouts.view", actor.ownVendor)
-    /** The dashboard alone, for a new period; the last one stays drawn while it is read. Its failure is said with Try again. */
-    suspend fun loadBoard(period: Int) {
-        try {
-            board = app.client.call(PortalApi.dashboard, PortalApi.DashboardRange(period))
-            boardFailed = null
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (board == null) boardFailed = failure.asApiError()
-        }
-    }
+    /**
+     * The dashboard alone, for a new period; the last one stays drawn while it
+     * is read. A period that could not be read says so with Try again: the
+     * old one's figures stood under the new one's choice.
+     */
+    suspend fun loadBoard(period: Int) = board.ask(period) { app.client.call(PortalApi.dashboard, PortalApi.DashboardRange(period)) }
     suspend fun load() {
-        try {
-            var actor = app.client.call(PortalApi.me)
+        whoAnswer.ask {
+            val actor = app.client.call(PortalApi.me)
             // An administrator here for the first time: carry the install's secret and ask again with it.
-            if (app.carryDeviceSecret(actor)) actor = app.client.call(PortalApi.me)
-            who = LoadState.Loaded(actor)
-            if (!actor.inPortal || actor.heldBack) return
+            if (app.carryDeviceSecret(actor)) app.client.call(PortalApi.me) else actor
+        }
+        val actor = (who as? LoadState.Loaded)?.data ?: return
+        if (!actor.inPortal || actor.heldBack) return
+        try {
             coroutineScope {
                 val own = actor.ownVendor
                 val dashboard = async { if (mayMoney(actor)) loadBoard(range) }
@@ -248,25 +251,25 @@ fun PortalHome(go: Go) {
                     if (app.reference.portal.can(actor, "product.view", own)) runCatching { app.client.call(PortalApi.overview) }.getOrNull() else null
                 }
                 val stages = async {
-                    if (app.reference.portal.can(actor, "orders.view", own)) runCatching { app.client.call(PortalApi.deskCounts) }.getOrDefault(emptyMap()) else emptyMap()
+                    if (app.reference.portal.can(actor, "orders.view", own)) runCatching { app.client.call(PortalApi.deskCounts) }.getOrDefault(desk) else emptyMap()
                 }
-                // A count this person may not read is never asked; one that fails is simply not drawn.
-                suspend fun <T> quietly(capability: String, read: suspend () -> T): T? =
+                // A count this person may not read is never asked; one that fails stays what it was, or is simply not drawn.
+                suspend fun quietly(name: String, capability: String, read: suspend () -> Int): Int? =
                     if (!app.reference.portal.can(actor, capability, own)) null
                     else try { read() } catch (failure: Throwable) {
                         if (failure is kotlinx.coroutines.CancellationException) throw failure
-                        null
+                        waiting[name]
                     }
-                val returns = async { quietly("returns.handle") { app.client.call(DeskApi.returnsWaiting) } }
-                val asks = async { quietly("offer.answer") { app.client.call(DeskApi.asksWaiting) } }
-                val warranty = async { quietly("returns.handle") { app.client.call(DeskApi.warrantyWaiting) } }
-                val claims = async { quietly("delivery.view") { app.client.call(DeskApi.claimsOpen) } }
-                val proposals = async { quietly("vendor.setCommission") { app.client.call(CommissionDeskApi.waiting) } }
-                val support = async { quietly("support.answer") { app.client.call(HelpDeskApi.waiting) } }
-                val applications = async { quietly("stores.manage") { app.client.call(ApplicationsApi.waiting) } }
-                val devices = async { quietly("platform.devices") { app.client.call(com.netlet.marketplace.net.DeviceApi.waiting) } }
+                val returns = async { quietly("returns", "returns.handle") { app.client.call(DeskApi.returnsWaiting) } }
+                val asks = async { quietly("offers", "offer.answer") { app.client.call(DeskApi.asksWaiting) } }
+                val warranty = async { quietly("warranty", "returns.handle") { app.client.call(DeskApi.warrantyWaiting) } }
+                val claims = async { quietly("claims", "delivery.view") { app.client.call(DeskApi.claimsOpen) } }
+                val proposals = async { quietly("proposals", "vendor.setCommission") { app.client.call(CommissionDeskApi.waiting) } }
+                val support = async { quietly("support", "support.answer") { app.client.call(HelpDeskApi.waiting) } }
+                val applications = async { quietly("applications", "stores.manage") { app.client.call(ApplicationsApi.waiting) } }
+                val devices = async { quietly("devices", "platform.devices") { app.client.call(com.netlet.marketplace.net.DeviceApi.waiting) } }
                 // Catalogues a store put under a product, waiting on NetLet before they show.
-                val catalogues = async { quietly("product.review") { app.client.call(com.netlet.marketplace.net.CatalogueApi.waitingCount) } }
+                val catalogues = async { quietly("catalogues", "product.review") { app.client.call(com.netlet.marketplace.net.CatalogueApi.waitingCount) } }
                 val standing = async {
                     if (actor.kind != "vendor") null
                     else try { app.client.call(com.netlet.marketplace.net.StoreApi.warnings, com.netlet.marketplace.net.StoreApi.WarningScope(null)) } catch (failure: Throwable) {
@@ -275,9 +278,9 @@ fun PortalHome(go: Go) {
                     }
                 }
                 val bundles = async {
-                    if (actor.kind == "vendor") quietly("product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
+                    if (actor.kind == "vendor") quietly("bundlesAsked", "product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
                 }
-                counts = overview.await()
+                counts = overview.await() ?: counts
                 dashboard.await()
                 shelf = shelfHealth.await() ?: shelf
                 warnings = standing.await() ?: warnings
@@ -290,8 +293,8 @@ fun PortalHome(go: Go) {
                 ).mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
             }
         } catch (failure: Throwable) {
+            // Each count above keeps its own failure; whatever else went wrong leaves the page as it was.
             if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (who !is LoadState.Loaded) who = LoadState.Failed(failure.asApiError())
         }
     }
     LaunchedEffect(app.session.user?.id) { load() }
@@ -325,8 +328,8 @@ fun PortalHome(go: Go) {
                                     scope.launch { loadBoard(days) }
                                 }
                             }
-                            val shown = board
-                            val failedBoard = boardFailed
+                            val shown = board.value.value
+                            val failedBoard = (board.value as? LoadState.Failed)?.error
                             when {
                                 shown != null -> {
                                     if (shown.truncated) item(key = "truncated") {

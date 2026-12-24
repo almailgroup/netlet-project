@@ -42,6 +42,7 @@ import com.netlet.marketplace.model.ProductReviewsPage
 import com.netlet.marketplace.model.distributionPercent
 import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.net.ReviewApi
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.account.Card
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LoadFailed
@@ -66,10 +67,10 @@ import com.netlet.marketplace.ui.theme.inter
 fun ProductReviews(product: Product) {
     val app = LocalApp.current
     val rules = app.reference.rules.account
-    var page by remember(product.id) { mutableStateOf<ProductReviewsPage?>(null) }
+    var page by rememberKeptState<ProductReviewsPage?>("ProductReviews.page", product.id) { null }
     var failed by remember(product.id) { mutableStateOf<ApiError?>(null) }
-    var sort by remember(product.id) { mutableStateOf("newest") }
-    var shown by remember(product.id) { mutableIntStateOf(rules.reviewPage) }
+    var sort by rememberKeptState("ProductReviews.sort", product.id) { "newest" }
+    var shown by rememberKeptState("ProductReviews.shown", product.id) { rules.reviewPage }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(product.id, sort, shown, attempt) {
         try {
@@ -201,7 +202,8 @@ private fun ReviewCard(review: ProductReviewsPage.Item) {
                 }
             }
         }
-        Text("$author · ${shopDate(review.createdAt, app.language)}", style = inter(12.sp, 400, Brand.muted))
+        // The name kept to itself, or a Latin one turns the Arabic line round and scrambles its date.
+        Text("⁨$author⁩ · ${shopDate(review.createdAt, app.language)}", style = inter(12.sp, 400, Brand.muted))
         review.vendorReply?.takeIf { it.isNotBlank() }?.let { reply ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Brand.tabPill).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(app.t("review.vendorReply"), style = inter(12.sp, 700, Brand.navy))

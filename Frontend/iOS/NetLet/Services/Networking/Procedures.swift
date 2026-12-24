@@ -14,6 +14,17 @@ enum API {
         var condition: String?
         /// One of the department's subcategories, read over its whole shelf.
         var subcategory: String?
+        /// The shop's savings alone, the deepest first; absent is everything.
+        var onOffer: Bool?
+        /// Only these brands, by the Brand row the maker's name is written in.
+        var brands: [String]?
+        /// Only what the stores tagged for these occasions, by their addresses.
+        var occasions: [String]?
+    }
+
+    struct RelatedTo: Encodable, Sendable {
+        let id: String
+        let locale: String
     }
 
     struct ProductHandle: Encodable, Sendable {
@@ -70,6 +81,9 @@ enum API {
     }
 
     static let products = Procedure<ProductList, [Product]>(query: "commerce.products.list")
+    /// Others of a product's kind, for its page: its subcategory first, then
+    /// its department, then a shared tag, from its own shop.
+    static let relatedProducts = Procedure<RelatedTo, [Product]>(query: "commerce.products.related")
     /// NetLet Groceries' shelf: the grocery products and each one's aisle.
     static let groceries = Procedure<LocaleOnly, GroceryShelf>(query: "commerce.groceries")
     /// The home page's Bestsellers: units sold over the last ninety days.

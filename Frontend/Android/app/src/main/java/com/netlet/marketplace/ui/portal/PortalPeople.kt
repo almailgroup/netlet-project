@@ -51,6 +51,7 @@ import com.netlet.marketplace.model.StoreListRow
 import com.netlet.marketplace.model.TeamWords
 import com.netlet.marketplace.net.PeopleApi
 import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -58,9 +59,11 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What a press on the People desk asks before it is done. */
@@ -84,22 +87,19 @@ private sealed interface Asking {
 fun PortalPeople(go: Go, initialQuery: String?) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var search by remember { mutableStateOf(initialQuery.orEmpty()) }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<PeoplePage>>(LoadState.Loading) }
-    var stores by remember { mutableStateOf<List<StoreListRow>>(emptyList()) }
+    var search by rememberOwnState("PortalPeople.search") { initialQuery.orEmpty() }
+    var page by rememberOwnState("PortalPeople.page") { 1 }
+    val stateAnswer = rememberOwn("PortalPeople.state") { Answer<PeoplePage>() }
+    var state by stateAnswer
+    var stores by rememberOwnState<List<StoreListRow>>("PortalPeople.stores") { emptyList() }
     var asking by remember { mutableStateOf<Asking?>(null) }
     var busy by remember { mutableStateOf(false) }
     // A full administrator alone makes or revokes one, and grants (`platform.manageUsers`).
     val full = app.sellerCan("platform.manageUsers", null)
 
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(PeopleApi.list, PeopleApi.Query(search.trim().ifEmpty { null }, page)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(words, page, app.language)) { app.client.call(PeopleApi.list, PeopleApi.Query(words.ifEmpty { null }, page)) }
         if (stores.isEmpty()) stores = try {
             app.client.call(PortalApi.storeList, PortalApi.StoreQuery(pageSize = 200)).rows
         } catch (failure: Throwable) {
@@ -107,14 +107,7 @@ fun PortalPeople(go: Go, initialQuery: String?) {
             emptyList()
         }
     }
-    LaunchedEffect(page, app.language) { load() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts again at the first page.
-        if (state !is LoadState.Loaded) return@LaunchedEffect
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
-
+    LaunchedEffect(page, app.language, words) { load() }
     fun act(done: String = "admin.saved", work: suspend () -> Unit) {
         busy = true
         asking = null

@@ -70,6 +70,7 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -87,8 +88,8 @@ import kotlinx.coroutines.withContext
 fun PortalGuides(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var page by remember { mutableStateOf(1) }
-    var list by remember { mutableStateOf<AdminGuidePage?>(null) }
+    var page by rememberOwnState("PortalGuides.page") { 1 }
+    var list by rememberOwnState<AdminGuidePage?>("PortalGuides.list") { null }
     var failure by remember { mutableStateOf<Throwable?>(null) }
 
     suspend fun load() {

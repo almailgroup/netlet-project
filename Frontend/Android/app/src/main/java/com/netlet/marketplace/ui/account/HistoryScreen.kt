@@ -40,6 +40,8 @@ import com.netlet.marketplace.app.ViewedModel
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.net.MoreAccountApi
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.components.ChoiceCircle
@@ -48,6 +50,7 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -77,19 +80,15 @@ fun HistoryScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val wanted = app.viewed.ids
-    var state by remember { mutableStateOf<LoadState<List<Product>>>(LoadState.Loading) }
-    var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val stateAnswer = rememberOwn("HistoryScreen.state") { Answer<List<Product>>() }
+    val state by stateAnswer
+    var chosen by rememberOwnState<Set<String>>("HistoryScreen.chosen") { emptySet() }
     var asking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Product?>(null) }
-    suspend fun load() {
+    suspend fun load() = stateAnswer.ask {
         val asked = app.viewed.ids
-        if (asked.isEmpty()) { state = LoadState.Loaded(emptyList()); return }
-        state = try {
-            LoadState.Loaded(historyInOrder(asked, app.client.call(MoreAccountApi.productsByIds, MoreAccountApi.Ids(asked, app.language.code))))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) return else LoadState.Failed(failure.asApiError())
-        }
+        if (asked.isEmpty()) emptyList()
+        else historyInOrder(asked, app.client.call(MoreAccountApi.productsByIds, MoreAccountApi.Ids(asked, app.language.code)))
     }
     LaunchedEffect(app.language) { load() }
     Column(

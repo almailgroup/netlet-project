@@ -41,6 +41,7 @@ import com.netlet.marketplace.model.StandingOrder
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.net.SubscriptionsApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.LocalGo
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.account.shopDay
@@ -79,17 +80,16 @@ fun SubscribePanel(product: Product, variant: ProductVariant, quantity: Int) {
     var interval by remember { mutableIntStateOf(if (2 in intervals) 2 else intervals.firstOrNull() ?: 1) }
     var daysAhead by remember { mutableIntStateOf(1) }
     var picking by remember { mutableStateOf(false) }
-    var book by remember { mutableStateOf<LoadState<List<SavedAddress>>>(LoadState.Loading) }
+    // Not kept past a visit to another page: it is the account's, and the way to add an address is another page.
+    val bookAnswer = remember { Answer<List<SavedAddress>>() }
+    var book by bookAnswer
     var addressId by remember { mutableStateOf<Int?>(null) }
     var working by remember { mutableStateOf(false) }
     var refusal by remember { mutableStateOf<String?>(null) }
 
     suspend fun readBook() {
         book = LoadState.Loading
-        book = try { LoadState.Loaded(app.client.call(AccountApi.addresses)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        bookAnswer.ask { app.client.call(AccountApi.addresses) }
     }
     LaunchedEffect(open) { if (open && book !is LoadState.Loaded) readBook() }
 

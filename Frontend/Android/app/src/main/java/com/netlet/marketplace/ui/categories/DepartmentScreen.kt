@@ -44,17 +44,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
-import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.app.BrowseShelf
 import com.netlet.marketplace.model.BrowseFilters
 import com.netlet.marketplace.model.Facets
 import com.netlet.marketplace.model.FilterGroupKey
 import com.netlet.marketplace.model.FilterGroups
 import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.model.ProductSort
+import com.netlet.marketplace.model.ShelfAsk
+import com.netlet.marketplace.model.ShelfCount
 import com.netlet.marketplace.model.isOnOffer
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.SearchRow
+import com.netlet.marketplace.ui.rememberKept
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -68,66 +72,66 @@ import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
 
 /**
- * A department's products, a subcategory's, the whole shop, or Deals — the
- * department page's newest hundred from the server, in a grid of two. A
- * department leads with its subcategories as chips; the Deals page is
- * everything on offer, deepest saving first.
+ * A department's products, a subcategory's, the whole shop, a brand's, the
+ * refurbished section or Deals — each the newest hundred of what the page is
+ * about, looked for by the server over everything on sale (`ShelfAsk`), in a
+ * grid of two. A department leads with its subcategories as chips; the Deals
+ * page is everything on offer, deepest saving first. [view] is how a link
+ * opens it: narrowed to what is on offer, or newest first.
  */
 @Composable
-fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = false, refurbished: Boolean = false, brand: String? = null) {
+fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = false, refurbished: Boolean = false, brand: String? = null, view: String? = null) {
     val app = LocalApp.current
     val language = app.language
     val department = app.reference.department(slug)
     val subcategory = department?.subcategories?.firstOrNull { it.slug == sub }
-    var state by remember(slug, sub, language, refurbished, brand) { mutableStateOf<LoadState<List<Product>>>(LoadState.Loading) }
     val scope = rememberCoroutineScope()
-    suspend fun load() {
-        state = try {
-            val products = app.client.call(
-                Api.productList,
-                Api.ProductList(
-                    first = 100,
-                    collectionHandle = slug,
-                    locale = language.code,
-                    subcategory = sub.takeUnless { refurbished },
-                    // The refurbished section is a shop of its own: its own shelf, never the new one narrowed.
-                    condition = if (refurbished) "refurbished" else null,
-                ),
-            )
-            LoadState.Loaded(products)
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
-    }
-    LaunchedEffect(slug, sub, language, refurbished, brand) { load() }
     // The Deals page and the refurbished section each search themselves, narrowing what they hold.
     val searchesItself = dealsOnly || refurbished
     var pageTerm by rememberSaveable(slug, dealsOnly, refurbished) { mutableStateOf("") }
     val pageWords = if (searchesItself) app.reference.search.queryWords(pageTerm) else emptyList()
     // Sort and filter, at the top of the page (`BrowseControls`): the filters
     // are read off the products the page holds; a subcategory has its own rows.
-    var filters by remember(slug, sub, dealsOnly, refurbished, brand) { mutableStateOf(BrowseFilters()) }
-    var sort by remember(slug, sub, dealsOnly, refurbished, brand) { mutableStateOf(if (dealsOnly) ProductSort.DISCOUNT else ProductSort.RELEVANCE) }
+    var filters by rememberKeptState("filters", slug, sub, dealsOnly, refurbished, brand) { BrowseFilters(onOffer = view == "offer") }
+    var sort by rememberKeptState("sort", slug, sub, dealsOnly, refurbished, brand) {
+        when {
+            dealsOnly -> ProductSort.DISCOUNT
+            view == "newest" -> ProductSort.NEWEST
+            else -> ProductSort.RELEVANCE
+        }
+    }
+    // The page's own shelf, and what the whole of it holds of a brand or "On offer" ticked over a full one.
+    val shelf = rememberKept("shelf", slug, sub, dealsOnly, refurbished, brand, language) {
+        BrowseShelf(
+            app.client,
+            ShelfAsk(slug, sub.takeUnless { refurbished }, refurbished, onOffer = dealsOnly, brands = listOfNotNull(brand)),
+            language,
+        )
+    }
+    LaunchedEffect(shelf) { shelf.load() }
+    LaunchedEffect(shelf, shelf.narrowing(filters)) { shelf.loadNarrowed(filters) }
     var sheet by remember { mutableStateOf<BrowseSheet?>(null) }
     val fields = remember(slug, sub, refurbished) {
         if (refurbished || sub == null) emptyList() else app.reference.filters.page(department?.slug, sub)
     }
-    val base: List<Product> = (state as? LoadState.Loaded)?.data?.let { products ->
+    val base: List<Product> = shelf.held(filters).let { products ->
         when {
             dealsOnly -> products.filter { it.isOnOffer }
-            // Everything of one brand on the shelf: the Brand row a seller wrote, the rule the brands are counted by.
+            // Everything of one brand: the Brand row a seller wrote, the rule the brands are counted by.
             brand != null -> products.filter { it.brand == brand }
             else -> products
         }
-    }.orEmpty()
+    }
     val facets = remember(base, fields) { Facets(base, fields) }
-    val shownState: LoadState<List<Product>> = (state as? LoadState.Loaded)?.let {
-        val narrowed = base.filter { filters.admits(it) }
-        // The page's own order: the Deals page's deepest saving first, everything else newest first.
-        val ordered = if (sort == ProductSort.RELEVANCE) (if (dealsOnly) narrowed else narrowed.asReversed()) else sort.apply(narrowed)
-        LoadState.Loaded(if (pageWords.isEmpty()) ordered else ordered.filter { app.reference.search.score(app.reference.search.doc(it), pageWords) > 0 })
-    } ?: state
+    val shownState: LoadState<List<Product>> = when (val read = shelf.page) {
+        is LoadState.Loaded -> {
+            // The page's own order is the server's: the deepest saving first on
+            // the Deals page, the newest first everywhere else.
+            val ordered = sort.apply(base.filter { filters.admits(it) })
+            LoadState.Loaded(if (pageWords.isEmpty()) ordered else ordered.filter { app.reference.search.score(app.reference.search.doc(it), pageWords) > 0 })
+        }
+        else -> read
+    }
     val groups = FilterGroups.of(facets, filters)
     val page = when {
         fields.isNotEmpty() -> FilterGroups.Page.SUBCATEGORY
@@ -210,7 +214,18 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                         )
                         products.isEmpty() -> app.t("browse.countNone")
                         products.size == 1 -> app.t("browse.countOne")
-                        else -> app.t("browse.countMany", "count" to products.size)
+                        // A full shelf says which hundred it is, the website's rule.
+                        else -> when (
+                            val line = ShelfCount.line(
+                                products.size,
+                                whole = !searchesItself && brand == null && sub == null && filters.activeCount == 0,
+                                department?.slug, app.home.counts,
+                            )
+                        ) {
+                            is ShelfCount.NewestOf -> app.t("browse.countNewestOf", "count" to line.shown, "total" to line.total)
+                            is ShelfCount.Newest -> app.t("browse.countNewest", "count" to line.shown)
+                            is ShelfCount.Plain -> app.t("browse.countMany", "count" to line.shown)
+                        }
                     },
                     sort = sort,
                     ticked = filters.activeCount,
@@ -280,7 +295,13 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 if (sponsored.isNotEmpty()) item(span = { GridItemSpan(2) }, key = "sponsored") {
                     com.netlet.marketplace.ui.home.DepartmentSponsoredStrip(sponsored, go)
                 }
-                if (current.data.isEmpty() && filters.activeCount > 0 && base.isNotEmpty()) {
+                val unread = shelf.narrowFailure
+                if (current.data.isEmpty() && shelf.looking) {
+                    // The rest of the shelf is still being looked through: "nothing matches" may not be said yet.
+                    items(4) { Skeleton(Modifier.fillMaxWidth().height(270.dp)) }
+                } else if (current.data.isEmpty() && unread != null) {
+                    item(span = { GridItemSpan(2) }) { LoadFailed(unread) { scope.launch { shelf.loadNarrowed(filters) } } }
+                } else if (current.data.isEmpty() && filters.activeCount > 0 && base.isNotEmpty()) {
                     // The filters leave nothing: say so, and offer to take them off.
                     item(span = { GridItemSpan(2) }) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -316,7 +337,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                     items(current.data.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair, modifier = arrives()) { go.product(it.handle) } }
                 }
             }
-            is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(current.error) { scope.launch { load() } } }
+            is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(current.error) { scope.launch { shelf.load() } } }
             else -> items(4) { Skeleton(Modifier.fillMaxWidth().height(270.dp)) }
         }
     }

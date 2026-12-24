@@ -54,6 +54,7 @@ import com.netlet.marketplace.model.StoreRules
 import com.netlet.marketplace.model.TeamWords
 import com.netlet.marketplace.model.UploadPlan
 import com.netlet.marketplace.net.StoresApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
@@ -61,10 +62,12 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** A store's logo, or its initials on the portal's pale navy (`StoreAvatar`). */
@@ -92,27 +95,17 @@ internal fun StoreAvatar(name: String, logoUrl: String?, size: Dp = 44.dp) {
 fun PortalStores(go: Go, start: PortalPage.Stores) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var filter by remember { mutableStateOf("all") }
-    var search by remember { mutableStateOf(start.query.orEmpty()) }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<StoreListPage>>(LoadState.Loading) }
+    var filter by rememberOwnState("PortalStores.filter") { "all" }
+    var search by rememberOwnState("PortalStores.search") { start.query.orEmpty() }
+    var page by rememberOwnState("PortalStores.page") { 1 }
+    val stateAnswer = rememberOwn("PortalStores.state") { Answer<StoreListPage>() }
+    var state by stateAnswer
 
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(StoresApi.list, StoresApi.DeskQuery(page, search.trim().ifEmpty { null }, filter.takeIf { it != "all" })))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(words, filter, page, app.language)) { app.client.call(StoresApi.list, StoresApi.DeskQuery(page, words.ifEmpty { null }, filter.takeIf { it != "all" })) }
     }
-    LaunchedEffect(filter, page, app.language) { load() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts again at the first page.
-        if (state !is LoadState.Loaded) return@LaunchedEffect
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
-
+    LaunchedEffect(filter, page, app.language, words) { load() }
     PortalFrame(go, app.t("admin.vendors"), app.t("admin.vendorsIntro")) {
         if (app.sellerCan("stores.manage", null)) item(key = "open") {
             NavyButton(app.t("admin.openStoreButton"), Modifier.fillMaxWidth()) { go.portal("/admin/vendors/new") }

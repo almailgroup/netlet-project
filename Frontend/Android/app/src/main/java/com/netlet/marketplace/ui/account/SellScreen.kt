@@ -56,6 +56,9 @@ import com.netlet.marketplace.model.ApplicationRules
 import com.netlet.marketplace.model.FileSize
 import com.netlet.marketplace.model.StoreApplication
 import com.netlet.marketplace.net.ApplicationsApi
+import com.netlet.marketplace.ui.rememberOwnState
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.BackChevron
@@ -116,9 +119,12 @@ private fun Application(go: Go) {
     val scope = rememberCoroutineScope()
     val rules = app.reference.selling
     val standard = ApplicationDesk.trimmedRate(rules.defaultCommission)
-    var state by remember { mutableStateOf<LoadState<StoreApplication?>>(LoadState.Loading) }
-    var form by remember { mutableStateOf(ApplicationForm()) }
-    var documents by remember { mutableStateOf<List<ApplicationDocument>>(emptyList()) }
+    val stateAnswer = rememberOwn("SellScreen.state") { Answer<StoreApplication?>() }
+    val state by stateAnswer
+    // What is typed is kept while the agreement is read: the page's own link to it emptied every box.
+    var form by rememberOwnState("SellScreen.form") { ApplicationForm() }
+    var filled by rememberOwnState("SellScreen.filled") { false }
+    var documents by rememberOwnState<List<ApplicationDocument>>("SellScreen.documents") { emptyList() }
     /** The papers already sent could not be read: never every paper offering "Upload" as though nothing had been sent. */
     var documentsUnread by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -135,20 +141,16 @@ private fun Application(go: Go) {
         }
     }
 
-    suspend fun load() {
-        try {
-            val row = app.client.call(ApplicationsApi.mine)
-            state = LoadState.Loaded(row)
-            if (row != null) {
-                form = ApplicationForm.of(row, rules.agreementVersion)
-                readDocuments()
-            } else {
-                documents = emptyList(); documentsUnread = false
+    /** `refill` after a save, when what NetLet holds is what the boxes say; on coming back, what was typed stands. */
+    suspend fun load(refill: Boolean = false) {
+        stateAnswer.ask {
+            app.client.call(ApplicationsApi.mine).also { row ->
+                if (row != null && (refill || !filled)) form = ApplicationForm.of(row, rules.agreementVersion)
+                filled = true
             }
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (state !is LoadState.Loaded) state = LoadState.Failed(failure.asApiError())
         }
+        val answered = state as? LoadState.Loaded ?: return
+        if (answered.data != null) readDocuments() else { documents = emptyList(); documentsUnread = false }
     }
     LaunchedEffect(app.session.user?.id) { load() }
 
@@ -175,7 +177,7 @@ private fun Application(go: Go) {
                 app.client.call(ApplicationsApi.save, ApplicationsApi.input(form, rules.agreementVersion))
                 if (submit) app.client.call(ApplicationsApi.submit)
                 app.toast(app.t(if (submit) "sell.submitted" else "sell.saved"))
-                load()
+                load(refill = true)
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 app.toast(app.t(failure.asApiError().sayKey))

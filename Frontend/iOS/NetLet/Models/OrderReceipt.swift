@@ -90,9 +90,6 @@ enum ReceiptRules {
         var giftCardValue: Money
     }
 
-    /// A gift card's code is a bearer value — whoever reads it can spend what
-    /// is left — and a receipt is a file that gets forwarded: only its last
-    /// four characters are printed.
     /// `receiptContact`: the name and the number, each isolated, the number
     /// written as it is read out ("+965 5551 2345").
     static func contact(name: String?, phone: String?) -> String {
@@ -105,6 +102,18 @@ enum ReceiptRules {
         return parts.joined(separator: " · ")
     }
 
+    /// A door and who is at it in one line — `doorLine`: each piece isolated
+    /// and the number read out, or an Arabic desk read "96555512345+".
+    static func door(name: String?, phone: String?, address: String?, contactFirst: Bool = false) -> String {
+        let place = address?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let shown = place.isEmpty ? "" : "\u{2068}\(place)\u{2069}"
+        let who = contact(name: name, phone: phone)
+        return (contactFirst ? [who, shown] : [shown, who]).filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// A gift card's code is a bearer value — whoever reads it can spend what
+    /// is left — and a receipt is a file that gets forwarded: only its last
+    /// four characters are printed.
     static func maskedCardCode(_ code: String) -> String {
         let clean = code.trimmingCharacters(in: .whitespacesAndNewlines)
         return clean.count <= 4 ? clean : "•••• " + String(clean.suffix(4))

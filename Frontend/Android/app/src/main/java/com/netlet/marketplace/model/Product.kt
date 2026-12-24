@@ -43,6 +43,8 @@ data class Product(
      * Carried only by a subcategory's own shelf.
      */
     val facts: Map<String, List<String>> = emptyMap(),
+    /** When its listing last changed, as the server writes it (ISO 8601 in UTC, so the later moment is the later text): what "Newest first" goes by. */
+    val updatedAt: String? = null,
 ) {
     @Serializable
     data class ReviewScore(val average: Double, val count: Int)

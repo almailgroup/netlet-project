@@ -42,6 +42,7 @@ import com.netlet.marketplace.model.PriceAsk
 import com.netlet.marketplace.model.PriceAskPage
 import com.netlet.marketplace.model.PriceRequest
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -51,9 +52,11 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -68,7 +71,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PortalOffers(go: Go, startInCarts: Boolean) {
     val app = LocalApp.current
-    var inCarts by remember { mutableStateOf(startInCarts) }
+    var inCarts by rememberOwnState("PortalOffers.inCarts") { startInCarts }
     PortalFrame(
         go,
         app.t("admin.offersTitle"),
@@ -95,28 +98,20 @@ private fun RequestsInbox() {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val vendorId = app.seller?.ownVendor
-    var openOnly by remember { mutableStateOf(true) }
-    var search by remember { mutableStateOf("") }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<PriceAskPage>>(LoadState.Loading) }
-    var takes by remember { mutableStateOf<Boolean?>(null) }
+    var openOnly by rememberOwnState("RequestsInbox.openOnly") { true }
+    var search by rememberOwnState("RequestsInbox.search") { "" }
+    var page by rememberOwnState("RequestsInbox.page") { 1 }
+    val words by pausedWords(search) { page = 1 }
+    val stateAnswer = rememberOwn("RequestsInbox.state") { Answer<PriceAskPage>() }
+    var state by stateAnswer
+    var takes by rememberOwnState<Boolean?>("RequestsInbox.takes") { null }
     suspend fun load() {
-        val term = search.trim()
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.askInbox, DeskApi.AskInbox(page = page, open = openOnly, query = term.ifEmpty { null })))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        val term = words
+        stateAnswer.ask(listOf(words, openOnly, page, app.language)) { app.client.call(DeskApi.askInbox, DeskApi.AskInbox(page = page, open = openOnly, query = term.ifEmpty { null })) }
     }
-    LaunchedEffect(openOnly, page, app.language) { load() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts again at the first page.
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
+    LaunchedEffect(openOnly, page, app.language, words) { load() }
     LaunchedEffect(vendorId) {
-        if (vendorId != null) takes = runCatching { app.client.call(DeskApi.storeTakesAsks, DeskApi.VendorScope(vendorId)) }.getOrNull()
+        if (vendorId != null) takes = runCatching { app.client.call(DeskApi.storeTakesAsks, DeskApi.VendorScope(vendorId)) }.getOrNull() ?: takes
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val current = takes
@@ -246,14 +241,10 @@ private fun CartInterestList(onRequests: () -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<CartInterestPage>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("CartInterestList.state") { Answer<CartInterestPage>() }
+    var state by stateAnswer
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.cartInterest, DeskApi.CartPage(page)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(page, app.language)) { app.client.call(DeskApi.cartInterest, DeskApi.CartPage(page)) }
     }
     LaunchedEffect(page, app.language) { load() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

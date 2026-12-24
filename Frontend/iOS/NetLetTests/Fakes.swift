@@ -1,4 +1,5 @@
 import Foundation
+import XCTest
 @testable import NetLet
 
 /// A transport that answers from a closure and remembers what it was sent.
@@ -385,9 +386,16 @@ final class FakeCatalogService: CatalogServicing, @unchecked Sendable {
         shelvesAsked.append(department ?? "")
         return []
     }
-    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product] {
-        shelvesAsked.append("\(department)/\(sub)")
-        return []
+    /// Each shelf as the server is asked for it, what a test says it holds —
+    /// one not set holds nothing — and the ones that cannot be read.
+    var asks: [ShelfAsk] = []
+    var answers: [ShelfAsk: [Product]] = [:]
+    var failing: Set<ShelfAsk> = []
+    func shelf(_ ask: ShelfAsk, first: Int, language: Language) async throws -> [Product] {
+        asks.append(ask)
+        shelvesAsked.append([ask.department, ask.sub].compactMap { $0 }.joined(separator: "/"))
+        if failing.contains(ask) { throw APIError.offline }
+        return answers[ask] ?? []
     }
     func product(handle: String, language: Language) async throws -> Product? { nil }
     func departmentCounts() async throws -> [String: Int] { [:] }
@@ -410,6 +418,34 @@ final class FakeCatalogService: CatalogServicing, @unchecked Sendable {
         if let delay = delays[query] { try await Task.sleep(for: delay) }
         return SearchResult(products: [], total: query.count, correctedTo: nil)
     }
+}
+
+/// A product made for a test from a recorded one, with only what the test
+/// asks about changed: its brand, its tags, what it cost before, the day it
+/// last changed.
+func madeProduct(_ id: String, department: String? = "Electronics", brand: String? = nil, tags: [String] = [],
+                 was: String? = nil, updatedAt: String? = nil) throws -> Product {
+    let root = try XCTUnwrap(try JSONSerialization.jsonObject(with: Bundle.main.resource("demo.commerce.products.related", "json")) as? [String: Any])
+    let result = try XCTUnwrap(root["result"] as? [String: Any])
+    let answer = try XCTUnwrap((result["data"] as? [String: Any])?["json"] as? [[String: Any]])
+    var made = try XCTUnwrap(answer.last)
+    made["id"] = id
+    made["handle"] = "product-\(id)"
+    made["productType"] = NSNull()
+    if let department { made["productType"] = department }
+    made["subcategory"] = NSNull()
+    made["tags"] = tags
+    var attributes: [[String: String]] = []
+    if let brand { attributes.append(["namespace": "spec", "key": "brand", "label": "Brand", "value": brand]) }
+    made["attributes"] = attributes
+    if let updatedAt { made["updatedAt"] = updatedAt }
+    var variants = try XCTUnwrap(made["variants"] as? [[String: Any]])
+    for index in variants.indices {
+        guard let was else { continue }
+        variants[index]["compareAtPrice"] = ["amount": was, "currencyCode": "KWD"]
+    }
+    made["variants"] = variants
+    return try TRPCClient.makeDecoder().decode(Product.self, from: JSONSerialization.data(withJSONObject: made))
 }
 
 /// A suite of its own per test, so stored ids never leak between tests.

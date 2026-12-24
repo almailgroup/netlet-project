@@ -36,6 +36,7 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.WarrantyDeskClaim
 import com.netlet.marketplace.model.WarrantyWords
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -45,9 +46,11 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -65,25 +68,17 @@ fun PortalWarranty(go: Go, start: String?) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     // A search the portal's own search pointed at is found among every claim.
-    var waitingOnly by remember { mutableStateOf(start == null) }
-    var search by remember { mutableStateOf(start.orEmpty()) }
-    var state by remember { mutableStateOf<LoadState<List<WarrantyDeskClaim>>>(LoadState.Loading) }
+    var waitingOnly by rememberOwnState("PortalWarranty.waitingOnly") { start == null }
+    var search by rememberOwnState("PortalWarranty.search") { start.orEmpty() }
+    val stateAnswer = rememberOwn("PortalWarranty.state") { Answer<List<WarrantyDeskClaim>>() }
+    var state by stateAnswer
     val admin = app.seller?.kind == "admin"
+    val words by pausedWords(search)
     suspend fun load() {
-        val term = search.trim().take(160)
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.warrantyDesk, DeskApi.WarrantyDesk(waiting = waitingOnly, query = term.ifEmpty { null })))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        val term = words.take(160)
+        stateAnswer.ask(listOf(words, waitingOnly, app.language)) { app.client.call(DeskApi.warrantyDesk, DeskApi.WarrantyDesk(waiting = waitingOnly, query = term.ifEmpty { null })) }
     }
-    LaunchedEffect(waitingOnly, app.language) { load() }
-    LaunchedEffect(search) {
-        // The first load is at once (above); a search waits for typing to pause.
-        delay(300)
-        load()
-    }
+    LaunchedEffect(waitingOnly, app.language, words) { load() }
     PortalFrame(go, app.t("warranty.deskTitle"), app.t("warranty.deskNote")) {
         item(key = "filters") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

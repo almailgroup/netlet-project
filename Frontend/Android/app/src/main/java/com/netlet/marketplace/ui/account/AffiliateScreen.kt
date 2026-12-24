@@ -52,6 +52,9 @@ import com.netlet.marketplace.model.Rewards
 import com.netlet.marketplace.net.AffiliateApi
 import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.net.WishApi
+import com.netlet.marketplace.ui.rememberOwnState
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
@@ -79,14 +82,9 @@ import kotlinx.coroutines.launch
 fun AffiliateScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<AffiliateDashboard?>>(LoadState.Loading) }
-    suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(AffiliateApi.mine)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) return
-            LoadState.Failed(failure.asApiError())
-        }
-    }
+    val stateAnswer = rememberOwn("AffiliateScreen.state") { Answer<AffiliateDashboard?>() }
+    val state by stateAnswer
+    suspend fun load() = stateAnswer.ask { app.client.call(AffiliateApi.mine) }
     LaunchedEffect(Unit) { load() }
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState())
@@ -125,8 +123,8 @@ fun AffiliateScreen(go: Go) {
 private fun MemberPage(view: AffiliateDashboard, go: Go) {
     val app = LocalApp.current
     val days = app.reference.rules.account.productLinkDays
-    var rewards by remember { mutableStateOf<Rewards?>(null) }
-    suspend fun loadRewards() { rewards = runCatching { app.client.call(WishApi.rewards) }.getOrNull() }
+    var rewards by rememberOwnState<Rewards?>("MemberPage.rewards") { null }
+    suspend fun loadRewards() { rewards = runCatching { app.client.call(WishApi.rewards) }.getOrNull() ?: rewards }
     LaunchedEffect(Unit) { loadRewards() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -276,17 +274,11 @@ private fun ProductsPayingExtra(code: String) {
     val app = LocalApp.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var page by remember { mutableIntStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<AffiliateProductPage>>(LoadState.Loading) }
-    suspend fun load() {
-        state = try {
-            // Null is somebody the server no longer counts as a member, which has nothing to list.
-            LoadState.Loaded(app.client.call(AffiliateApi.products, AffiliateApi.PageOnly(page)) ?: AffiliateProductPage())
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
-    }
+    var page by rememberOwnState("ProductsPayingExtra.page") { 1 }
+    val stateAnswer = rememberOwn("ProductsPayingExtra.state") { Answer<AffiliateProductPage>() }
+    val state by stateAnswer
+    // Null is somebody the server no longer counts as a member, which has nothing to list.
+    suspend fun load() = stateAnswer.ask(page) { app.client.call(AffiliateApi.products, AffiliateApi.PageOnly(page)) ?: AffiliateProductPage() }
     LaunchedEffect(page) { load() }
     Column(Card, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(app.t("affiliate.productsTitle"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })

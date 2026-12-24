@@ -360,7 +360,7 @@ struct BoardParcel: Decodable, Identifiable, Hashable, Sendable {
         let addressLine: String?
         let pin: Pin?
 
-        var line: String { [addressLine, contactName, contactPhone].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") }
+        var line: String { ReceiptRules.door(name: contactName, phone: contactPhone, address: addressLine) }
     }
 
     struct CollectFrom: Decodable, Hashable, Sendable {

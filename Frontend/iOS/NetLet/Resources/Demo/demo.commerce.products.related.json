@@ -1,0 +1,846 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": "342",
+          "handle": "flt-318",
+          "title": "Apple iPhone 16 6.1\" 5G",
+          "description": "",
+          "descriptionHtml": "",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "Gadget Hub",
+          "vendorSlug": "gadget-hub",
+          "vendorBadges": [],
+          "deliverySpeed": "next_day",
+          "deliveryProvider": null,
+          "tags": [],
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Apple",
+              "namespace": "spec"
+            },
+            {
+              "key": "type",
+              "label": "Type",
+              "value": "Mobile phones",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Apple iPhone 16 6.1\" 5G",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Apple iPhone 16 6.1\" 5G"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "245.000",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "279.000",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [
+            {
+              "name": "Colour",
+              "values": [
+                "Black",
+                "Pink",
+                "White"
+              ]
+            },
+            {
+              "name": "Storage",
+              "values": [
+                "128 GB",
+                "256 GB"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "576",
+              "title": "Black / 128 GB",
+              "sku": null,
+              "price": {
+                "amount": "245.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Black"
+                },
+                {
+                  "name": "Storage",
+                  "value": "128 GB"
+                }
+              ]
+            },
+            {
+              "id": "577",
+              "title": "Black / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "279.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": false,
+              "preorder": null,
+              "maxQuantity": 0,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Black"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            },
+            {
+              "id": "578",
+              "title": "Pink / 128 GB",
+              "sku": null,
+              "price": {
+                "amount": "245.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Pink"
+                },
+                {
+                  "name": "Storage",
+                  "value": "128 GB"
+                }
+              ]
+            },
+            {
+              "id": "579",
+              "title": "Pink / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "279.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": false,
+              "preorder": null,
+              "maxQuantity": 0,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Pink"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            },
+            {
+              "id": "580",
+              "title": "White / 128 GB",
+              "sku": null,
+              "price": {
+                "amount": "245.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "White"
+                },
+                {
+                  "name": "Storage",
+                  "value": "128 GB"
+                }
+              ]
+            },
+            {
+              "id": "581",
+              "title": "White / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "279.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": false,
+              "preorder": null,
+              "maxQuantity": 0,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "White"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "phones"
+        },
+        {
+          "id": "341",
+          "handle": "flt-317",
+          "title": "Apple iPhone 17 Pro 6.3\" 12GB RAM 5G",
+          "description": "",
+          "descriptionHtml": "",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "Acme Home",
+          "vendorSlug": "acme",
+          "vendorBadges": [],
+          "deliverySpeed": "next_day",
+          "deliveryProvider": null,
+          "tags": [],
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Apple",
+              "namespace": "spec"
+            },
+            {
+              "key": "type",
+              "label": "Type",
+              "value": "Mobile phones",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Apple iPhone 17 Pro 6.3\" 12GB RAM 5G",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Apple iPhone 17 Pro 6.3\" 12GB RAM 5G"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "399.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "529.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [
+            {
+              "name": "Colour",
+              "values": [
+                "Deep Blue",
+                "Silver",
+                "Orange"
+              ]
+            },
+            {
+              "name": "Storage",
+              "values": [
+                "256 GB",
+                "512 GB",
+                "1 TB"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "567",
+              "title": "Deep Blue / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "399.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Deep Blue"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            },
+            {
+              "id": "568",
+              "title": "Deep Blue / 512 GB",
+              "sku": null,
+              "price": {
+                "amount": "459.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": false,
+              "preorder": null,
+              "maxQuantity": 0,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Deep Blue"
+                },
+                {
+                  "name": "Storage",
+                  "value": "512 GB"
+                }
+              ]
+            },
+            {
+              "id": "569",
+              "title": "Deep Blue / 1 TB",
+              "sku": null,
+              "price": {
+                "amount": "529.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Deep Blue"
+                },
+                {
+                  "name": "Storage",
+                  "value": "1 TB"
+                }
+              ]
+            },
+            {
+              "id": "570",
+              "title": "Silver / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "399.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Silver"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            },
+            {
+              "id": "571",
+              "title": "Silver / 512 GB",
+              "sku": null,
+              "price": {
+                "amount": "459.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": false,
+              "preorder": null,
+              "maxQuantity": 0,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Silver"
+                },
+                {
+                  "name": "Storage",
+                  "value": "512 GB"
+                }
+              ]
+            },
+            {
+              "id": "572",
+              "title": "Silver / 1 TB",
+              "sku": null,
+              "price": {
+                "amount": "529.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Silver"
+                },
+                {
+                  "name": "Storage",
+                  "value": "1 TB"
+                }
+              ]
+            },
+            {
+              "id": "573",
+              "title": "Orange / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "399.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Orange"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            },
+            {
+              "id": "574",
+              "title": "Orange / 512 GB",
+              "sku": null,
+              "price": {
+                "amount": "459.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": false,
+              "preorder": null,
+              "maxQuantity": 0,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Orange"
+                },
+                {
+                  "name": "Storage",
+                  "value": "512 GB"
+                }
+              ]
+            },
+            {
+              "id": "575",
+              "title": "Orange / 1 TB",
+              "sku": null,
+              "price": {
+                "amount": "529.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Orange"
+                },
+                {
+                  "name": "Storage",
+                  "value": "1 TB"
+                }
+              ]
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "phones"
+        },
+        {
+          "id": "348",
+          "handle": "flt-324",
+          "title": "Google Pixel 10 12GB RAM 5G",
+          "description": "",
+          "descriptionHtml": "",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Google",
+              "namespace": "spec"
+            },
+            {
+              "key": "type",
+              "label": "Type",
+              "value": "Mobile phones",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Google Pixel 10 12GB RAM 5G",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Google Pixel 10 12GB RAM 5G"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "229.000",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "229.000",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [
+            {
+              "name": "Colour",
+              "values": [
+                "Purple"
+              ]
+            },
+            {
+              "name": "Storage",
+              "values": [
+                "128 GB"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "598",
+              "title": "Purple / 128 GB",
+              "sku": null,
+              "price": {
+                "amount": "229.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Purple"
+                },
+                {
+                  "name": "Storage",
+                  "value": "128 GB"
+                }
+              ]
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "phones"
+        },
+        {
+          "id": "346",
+          "handle": "flt-322",
+          "title": "Honor X9d 5G 12GB RAM",
+          "description": "",
+          "descriptionHtml": "",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "Gadget Hub",
+          "vendorSlug": "gadget-hub",
+          "vendorBadges": [],
+          "deliverySpeed": "next_day",
+          "deliveryProvider": null,
+          "tags": [],
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Honor",
+              "namespace": "spec"
+            },
+            {
+              "key": "type",
+              "label": "Type",
+              "value": "Mobile phones",
+              "namespace": "spec"
+            },
+            {
+              "key": "battery",
+              "label": "Battery",
+              "value": "8300",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Honor X9d 5G 12GB RAM",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-phones.webp",
+              "altText": "Honor X9d 5G 12GB RAM"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "99.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "99.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [
+            {
+              "name": "Colour",
+              "values": [
+                "Red",
+                "Gold"
+              ]
+            },
+            {
+              "name": "Storage",
+              "values": [
+                "256 GB"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "id": "592",
+              "title": "Red / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "99.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Red"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            },
+            {
+              "id": "593",
+              "title": "Gold / 256 GB",
+              "sku": null,
+              "price": {
+                "amount": "99.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 8,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": [
+                {
+                  "name": "Colour",
+                  "value": "Gold"
+                },
+                {
+                  "name": "Storage",
+                  "value": "256 GB"
+                }
+              ]
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "phones"
+        }
+      ]
+    }
+  }
+}

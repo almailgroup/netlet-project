@@ -37,11 +37,14 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.InvoiceListRow
 import com.netlet.marketplace.model.InvoicePage
 import com.netlet.marketplace.net.InvoiceApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -57,17 +60,13 @@ import kotlinx.coroutines.launch
 fun PortalInvoices(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var typed by remember { mutableStateOf("") }
-    var query by remember { mutableStateOf("") }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<InvoicePage>>(LoadState.Loading) }
+    var typed by rememberOwnState("PortalInvoices.typed") { "" }
+    var query by rememberOwnState("PortalInvoices.query") { "" }
+    var page by rememberOwnState("PortalInvoices.page") { 1 }
+    val stateAnswer = rememberOwn("PortalInvoices.state") { Answer<InvoicePage>() }
+    var state by stateAnswer
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(InvoiceApi.list, InvoiceApi.Query(page, query.ifEmpty { null })))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(page, query)) { app.client.call(InvoiceApi.list, InvoiceApi.Query(page, query.ifEmpty { null })) }
     }
     LaunchedEffect(page, query) { load() }
     fun search() {

@@ -51,6 +51,7 @@ import com.netlet.marketplace.model.FileSize
 import com.netlet.marketplace.model.StoreDocument
 import com.netlet.marketplace.model.StoreDocumentList
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.account.shopDay
@@ -60,6 +61,7 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.openFile
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +106,8 @@ fun StoreDocumentsCard(vendorId: Int, netletView: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val rules = app.reference.selling
-    var state by remember { mutableStateOf<LoadState<StoreDocumentList>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("StoreDocumentsCard.state") { Answer<StoreDocumentList>() }
+    var state by stateAnswer
     var removing by remember { mutableStateOf<StoreDocument?>(null) }
     var opening by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -118,12 +121,7 @@ fun StoreDocumentsCard(vendorId: Int, netletView: Boolean) {
     var tried by remember { mutableStateOf(false) }
     var fileProblem by remember { mutableStateOf<String?>(null) }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.storeDocuments, DeskApi.StoreDocumentScope(vendorId)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(vendorId) { app.client.call(DeskApi.storeDocuments, DeskApi.StoreDocumentScope(vendorId)) }
     }
     LaunchedEffect(vendorId) { load() }
     // The shared rule, asked before a file is kept for sending: its size and its type.

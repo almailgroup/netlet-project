@@ -40,6 +40,18 @@ class MainActivity : FragmentActivity() {
         if (!isChangingConfigurations) (application as NetLetApplication).model.let { it.lock.left(); it.appLeft() }
     }
 
+    /**
+     * The phone turned, a keyboard attached, dark mode coming on at sunset, a
+     * larger text size: the page is drawn again at its new shape and nothing
+     * more. Each of these used to start the activity afresh, and everything
+     * typed and not yet sent went with it — an address half filled in, an
+     * open sheet, the code being entered (the manifest's `configChanges`).
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        (application as NetLetApplication).model.phoneIsDark = com.netlet.marketplace.ui.theme.Appearance.phoneIsDark(newConfig)
+    }
+
     /** A link opened while the app is already running. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

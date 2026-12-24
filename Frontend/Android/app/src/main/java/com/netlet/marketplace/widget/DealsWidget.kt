@@ -215,7 +215,7 @@ object DealsLoader {
     }
 
     fun catalogueUrl(language: Language): String {
-        val input = """{"json":{"first":$READING,"locale":"${if (language == Language.AR) "ar" else "en"}"}}"""
+        val input = """{"json":{"first":$READING,"locale":"${if (language == Language.AR) "ar" else "en"}","onOffer":true}}"""
         return BuildConfig.API_BASE_URL.trimEnd('/') + "/api/trpc/commerce.products.list?input=" + URLEncoder.encode(input, "UTF-8").replace("+", "%20")
     }
 

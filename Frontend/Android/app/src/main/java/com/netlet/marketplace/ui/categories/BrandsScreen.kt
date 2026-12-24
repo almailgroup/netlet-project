@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.categories
 
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.tilePress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,6 +46,7 @@ import com.netlet.marketplace.model.BrandCount
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.rememberKept
 import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.Skeleton
@@ -61,12 +63,10 @@ import kotlinx.coroutines.launch
 fun BrandsScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<List<BrandCount>>>(LoadState.Loading) }
+    val stateAnswer = rememberKept("BrandsScreen.state") { Answer<List<BrandCount>>() }
+    var state by stateAnswer
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(Api.brands)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(Api.brands) }
     }
     LaunchedEffect(Unit) { load() }
     Column(

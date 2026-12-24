@@ -143,7 +143,7 @@ export default function Category() {
      (`browseShelfInputs`): a department's, a subcategory's (`?sub=`), the
      shop's savings, a season's, and the whole of a brand ticked — never the
      shop's newest hundred narrowed here. */
-  const { shelf, products: catalog, looking } = useBrowseShelf(shelfAddressOf(slug, refurbished, queryString, onSearchPage));
+  const { shelf, products: catalog, looking, unread } = useBrowseShelf(shelfAddressOf(slug, refurbished, queryString, onSearchPage));
   /* The departments the section holds, for its chips, counted by the server. */
   const refurbishedCounts = useRefurbishedSummary();
 
@@ -220,10 +220,6 @@ export default function Category() {
     { enabled: Boolean(occasionSlug), staleTime: 60_000 },
   );
   const occasionLoading = Boolean(occasionSlug) && occasionPage.isLoading;
-  /* Only a read with nothing to show is an error here: a refresh that fails
-     behind a grid already drawn leaves the grid (`failedToLoad`). */
-  const error = failedToLoad(searching ? answer : shelf) ? (searching ? answer.error : shelf.error) : null;
-  const refetch = searching ? answer.refetch : shelf.refetch;
 
   // Facets describe what is in the department, before the sidebar narrows it —
   // otherwise ticking "Sony" would remove every other brand from the list you
@@ -298,6 +294,13 @@ export default function Category() {
   /* A brand whose products are all older than the page's hundred is still
      being looked for: an outline, never "no products match". */
   const isLoading = (searching ? answer.isLoading : shelf.isLoading || (looking && results.length === 0)) || occasionLoading;
+  /* Only a read with nothing to show is an error here: a refresh that fails
+     behind a grid already drawn leaves the grid (`failedToLoad`). A brand that
+     could not be looked for past the page's hundred is one too — "no products
+     match" would be a claim about the shop nobody had asked. */
+  const asked = searching ? answer : !failedToLoad(shelf) && !results.length && unread ? unread : shelf;
+  const error = failedToLoad(asked) ? asked.error : null;
+  const refetch = asked.refetch;
   /*
    * The stores that sell it, over the products, on the owner's word: what a
    * search found (asked with the search), or what a subcategory or a whole

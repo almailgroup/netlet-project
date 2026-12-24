@@ -56,6 +56,7 @@ import com.netlet.marketplace.model.PendingApplication
 import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.model.UploadPlan
 import com.netlet.marketplace.net.ApplicationsApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.account.shopDay
@@ -66,11 +67,13 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.openFile
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -88,27 +91,17 @@ import kotlinx.coroutines.withContext
 fun PortalApplications(go: Go, start: PortalPage.Applications) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var view by remember { mutableStateOf(start.view) }
-    var search by remember { mutableStateOf(start.query.orEmpty()) }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<ApplicationPage>>(LoadState.Loading) }
+    var view by rememberOwnState("PortalApplications.view") { start.view }
+    var search by rememberOwnState("PortalApplications.search") { start.query.orEmpty() }
+    var page by rememberOwnState("PortalApplications.page") { 1 }
+    val stateAnswer = rememberOwn("PortalApplications.state") { Answer<ApplicationPage>() }
+    var state by stateAnswer
 
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(ApplicationsApi.list, ApplicationsApi.Query(view, search.trim().ifEmpty { null }, page)))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(words, view, page, app.language)) { app.client.call(ApplicationsApi.list, ApplicationsApi.Query(view, words.ifEmpty { null }, page)) }
     }
-    LaunchedEffect(view, page, app.language) { load() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts again at the first page.
-        if (state !is LoadState.Loaded) return@LaunchedEffect
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
-
+    LaunchedEffect(view, page, app.language, words) { load() }
     PortalFrame(go, app.t("admin.applications"), app.t("admin.applicationsNote")) {
         item(key = "search") {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -353,7 +346,8 @@ private fun DocumentReview(applicationId: Int, changed: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val rules = app.reference.selling
-    var state by remember(applicationId) { mutableStateOf<LoadState<List<ApplicationDocument>>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("DocumentReview.state", applicationId) { Answer<List<ApplicationDocument>>() }
+    var state by stateAnswer
     var rejecting by remember(applicationId) { mutableStateOf<Int?>(null) }
     var note by remember(applicationId) { mutableStateOf("") }
     var noteUnsaid by remember(applicationId) { mutableStateOf(false) }
@@ -362,12 +356,7 @@ private fun DocumentReview(applicationId: Int, changed: () -> Unit) {
     var attaching by remember(applicationId) { mutableStateOf(false) }
 
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(ApplicationsApi.documents, ApplicationsApi.ApplicationId(applicationId)))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(ApplicationsApi.documents, ApplicationsApi.ApplicationId(applicationId)) }
     }
     LaunchedEffect(applicationId) { load() }
 

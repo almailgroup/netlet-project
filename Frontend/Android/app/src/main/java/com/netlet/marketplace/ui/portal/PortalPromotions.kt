@@ -53,6 +53,7 @@ import com.netlet.marketplace.model.StoreListRow
 import com.netlet.marketplace.model.Vouchers
 import com.netlet.marketplace.net.DeskApi
 import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.account.shopDay
@@ -61,6 +62,9 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.delay
@@ -81,30 +85,23 @@ fun PortalPromotions(go: Go, start: String?) {
     val scope = rememberCoroutineScope()
     val netlet = app.sellerCan("promotion.netlet", null)
     val ownStore = app.seller?.ownVendor
-    var search by remember { mutableStateOf(start.orEmpty()) }
-    var state by remember { mutableStateOf<LoadState<Vouchers>>(LoadState.Loading) }
-    var stores by remember { mutableStateOf<List<StoreListRow>>(emptyList()) }
+    var search by rememberOwnState("PortalPromotions.search") { start.orEmpty() }
+    val stateAnswer = rememberOwn("PortalPromotions.state") { Answer<Vouchers>() }
+    var state by stateAnswer
+    var stores by rememberOwnState<List<StoreListRow>>("PortalPromotions.stores") { emptyList() }
     // The code being written, or the one being edited.
-    var editing by remember { mutableStateOf<String?>(null) }
-    var form by remember(netlet) { mutableStateOf(CodeForm(scope = if (netlet) "order" else "store")) }
+    var editing by rememberOwnState<String?>("PortalPromotions.editing") { null }
+    var form by rememberOwnState("PortalPromotions.form", netlet) { CodeForm(scope = if (netlet) "order" else "store") }
     var codeTried by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    val words by pausedWords(search)
     suspend fun load() {
-        val term = search.trim()
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.vouchers, DeskApi.VoucherQuery(term.ifEmpty { null })))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        val term = words
+        stateAnswer.ask(listOf(words, app.language)) { app.client.call(DeskApi.vouchers, DeskApi.VoucherQuery(term.ifEmpty { null })) }
         if (netlet && stores.isEmpty()) stores = runCatching { app.client.call(PortalApi.storeList, PortalApi.StoreQuery()).rows }.getOrDefault(emptyList())
     }
     // Who is asking can arrive after the page opens; NetLet's stores are read once it is known.
-    LaunchedEffect(app.language, netlet) { load() }
-    LaunchedEffect(search) {
-        delay(300)
-        load()
-    }
+    LaunchedEffect(app.language, netlet, words) { load() }
     fun clearCode() {
         editing = null
         codeTried = false

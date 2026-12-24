@@ -49,6 +49,7 @@ import com.netlet.marketplace.model.SellerProduct
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.DeskApi
 import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
@@ -58,6 +59,8 @@ import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.TwoWaySwitch
 import com.netlet.marketplace.ui.product.Stepper
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.delay
@@ -89,15 +92,11 @@ fun PortalBundles(go: Go) {
     val scope = rememberCoroutineScope()
     val actor = app.seller
     val ownVendor = if (actor?.kind == "vendor") actor.ownVendor else null
-    var state by remember { mutableStateOf<LoadState<List<BundleRow>>>(LoadState.Loading) }
-    var asked by remember { mutableStateOf<List<BundleRow>>(emptyList()) }
+    val stateAnswer = rememberOwn("PortalBundles.state") { Answer<List<BundleRow>>() }
+    var state by stateAnswer
+    var asked by rememberOwnState<List<BundleRow>>("PortalBundles.asked") { emptyList() }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.bundles))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(DeskApi.bundles) }
         // What other stores asked of this one: a store's alone, and never in the way of its own list.
         if (ownVendor != null) asked = runCatching { app.client.call(DeskApi.bundlesAsked) }.getOrDefault(asked)
     }

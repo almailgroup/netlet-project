@@ -38,6 +38,7 @@ import com.netlet.marketplace.model.PendingCashOut
 import com.netlet.marketplace.model.WeeklyPayouts
 import com.netlet.marketplace.net.DeskApi
 import com.netlet.marketplace.net.FinanceApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.displayNumber
 import com.netlet.marketplace.ui.account.shopDate
@@ -47,6 +48,8 @@ import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -64,10 +67,11 @@ import kotlinx.coroutines.launch
 fun PortalFinance(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<FinanceReport>>(LoadState.Loading) }
-    var weekly by remember { mutableStateOf<WeeklyPayouts?>(null) }
-    var due by remember { mutableStateOf<List<PayoutDue>?>(null) }
-    var cashOuts by remember { mutableStateOf<List<PendingCashOut>?>(null) }
+    val stateAnswer = rememberOwn("PortalFinance.state") { Answer<FinanceReport>() }
+    var state by stateAnswer
+    var weekly by rememberOwnState<WeeklyPayouts?>("PortalFinance.weekly") { null }
+    var due by rememberOwnState<List<PayoutDue>?>("PortalFinance.due") { null }
+    var cashOuts by rememberOwnState<List<PendingCashOut>?>("PortalFinance.cashOuts") { null }
     var settling by remember { mutableStateOf<PendingCashOut?>(null) }
     var busy by remember { mutableStateOf(false) }
     suspend fun <T> quietly(read: suspend () -> T): T? = try { read() } catch (failure: Throwable) {
@@ -75,12 +79,7 @@ fun PortalFinance(go: Go) {
         null
     }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(FinanceApi.report))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(FinanceApi.report) }
         if (state !is LoadState.Loaded) return
         weekly = quietly { app.client.call(FinanceApi.weekly) } ?: weekly
         due = quietly { app.client.call(DeskApi.payoutsDue, DeskApi.PageOnly()) } ?: due ?: emptyList()

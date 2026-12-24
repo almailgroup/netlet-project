@@ -58,6 +58,9 @@ import com.netlet.marketplace.model.OptionPair
 import com.netlet.marketplace.model.PortalCategory
 import com.netlet.marketplace.model.StockMove
 import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.rememberOwnState
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDay
 import com.netlet.marketplace.ui.components.CalmField
@@ -87,23 +90,23 @@ import java.time.LocalDate
 fun PortalProductEditor(go: Go, productId: Int) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<EditableProduct?>>(LoadState.Loading) }
-    var categories by remember { mutableStateOf<List<PortalCategory>>(emptyList()) }
-    var open by remember { mutableStateOf(setOf("details")) }
+    val stateAnswer = rememberOwn("PortalProductEditor.state", productId) { Answer<EditableProduct?>() }
+    val state by stateAnswer
+    var categories by rememberOwnState<List<PortalCategory>>("PortalProductEditor.categories") { emptyList() }
+    var open by rememberOwnState("PortalProductEditor.open", productId) { setOf("details") }
     var busy by remember { mutableStateOf(false) }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(PortalApi.editable, PortalApi.RowIdInput(productId)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            val error = failure.asApiError()
-            // Another store's product reads as not found, as the web's editor says.
-            if (error is com.netlet.marketplace.net.ApiError.Server && (error.status == 403 || error.status == 404)) LoadState.Loaded(null)
-            else if (state is LoadState.Loaded) state else LoadState.Failed(error)
+        stateAnswer.ask {
+            try {
+                app.client.call(PortalApi.editable, PortalApi.RowIdInput(productId))
+            } catch (error: com.netlet.marketplace.net.ApiError.Server) {
+                // Another store's product reads as not found, as the web's editor says.
+                if (error.status == 403 || error.status == 404) null else throw error
+            }
         }
     }
     LaunchedEffect(productId) {
-        categories = runCatching { app.client.call(PortalApi.categories) }.getOrDefault(emptyList())
+        categories = runCatching { app.client.call(PortalApi.categories) }.getOrDefault(categories)
         load()
     }
     val product = (state as? LoadState.Loaded)?.data

@@ -1,12 +1,42 @@
 import Foundation
 
+/// What a shelf is about — the web's `browseShelfInputs`: a department, one of
+/// its subcategories, the refurbished section, the shop's savings, some brands
+/// or an occasion. The server looks for it over everything on sale; narrowed
+/// on the phone from the shop's newest hundred, a saving, a brand or a phone
+/// older than that was on no page at all.
+struct ShelfAsk: Hashable, Sendable {
+    /// The department's slug; nil for the whole shop.
+    var department: String?
+    /// One of its subcategories.
+    var sub: String?
+    var refurbished = false
+    var onOffer = false
+    var brands: [String] = []
+    /// An occasion's address: what the stores tagged for it.
+    var occasion: String?
+
+    /// The shop's savings, the deepest first.
+    static let deals = ShelfAsk(onOffer: true)
+
+    /// As the server is asked, saying nothing about what is not narrowed, so
+    /// a plain department's address is the one it always had (`ShelfMemory`).
+    func input(first: Int, language: Language) -> API.ProductList {
+        API.ProductList(
+            first: first, collectionHandle: department, locale: language.rawValue,
+            condition: refurbished ? "refurbished" : nil, subcategory: sub,
+            onOffer: onOffer ? true : nil, brands: brands.isEmpty ? nil : brands, occasions: occasion.map { [$0] }
+        )
+    }
+}
+
 /// The shop's shelves: products, one product, what each department holds, and search.
 protocol CatalogServicing: Sendable {
     func products(first: Int, department: String?, language: Language) async throws -> [Product]
-    /// A subcategory's own shelf, over its department's whole one — never
-    /// the department's newest narrowed on the phone, which left an older
-    /// product off the page the Categories page counted it on.
-    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product]
+    /// A shelf looked for over everything on sale (`ShelfAsk`).
+    func shelf(_ ask: ShelfAsk, first: Int, language: Language) async throws -> [Product]
+    /// Others of a product's kind, for the foot of its page.
+    func related(id: String, language: Language) async throws -> [Product]
     /// The refurbished section's shelf (`condition: "refurbished"`), apart from the new shop.
     func refurbished(first: Int, department: String?, language: Language) async throws -> [Product]
     /// How many refurbished products there are, and in each department.
@@ -31,8 +61,8 @@ protocol CatalogServicing: Sendable {
     /// Today's answers to the same calls, kept on the phone (`ShelfMemory`):
     /// drawn at once while the calls are asked again. Nil when there is none.
     func rememberedProducts(first: Int, department: String?, language: Language) -> [Product]?
-    /// A subcategory's own shelf as it was last read, its filters' answers with it.
-    func rememberedSubcategory(first: Int, department: String, sub: String, language: Language) -> [Product]?
+    /// A shelf as it was last asked for, a subcategory's filters' answers with it.
+    func rememberedShelf(_ ask: ShelfAsk, first: Int, language: Language) -> [Product]?
     func rememberedBestsellers(language: Language) -> [Product]?
     func rememberedTrending(language: Language) -> [Product]?
     func rememberedDepartmentCounts() -> [String: Int]?
@@ -46,9 +76,10 @@ protocol CatalogServicing: Sendable {
 
 /// A stand-in remembers nothing, has curated no occasion and sells nothing refurbished.
 extension CatalogServicing {
-    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product] {
-        try await products(first: first, department: department, language: language)
+    func shelf(_ ask: ShelfAsk, first: Int, language: Language) async throws -> [Product] {
+        try await products(first: first, department: ask.department, language: language)
     }
+    func related(id: String, language: Language) async throws -> [Product] { [] }
     func refurbished(first: Int, department: String?, language: Language) async throws -> [Product] { [] }
     func refurbishedSummary() async throws -> RefurbishedSummary { .none }
     func liveOccasions(language: Language) async throws -> LiveOccasions { .empty }
@@ -56,7 +87,7 @@ extension CatalogServicing {
     func storesSelling(department: String, sub: String?, language: Language) async throws -> [StoreCard] { [] }
     func rememberedLiveOccasions(language: Language) -> LiveOccasions? { nil }
     func rememberedProducts(first: Int, department: String?, language: Language) -> [Product]? { nil }
-    func rememberedSubcategory(first: Int, department: String, sub: String, language: Language) -> [Product]? { nil }
+    func rememberedShelf(_ ask: ShelfAsk, first: Int, language: Language) -> [Product]? { nil }
     func rememberedBestsellers(language: Language) -> [Product]? { nil }
     func rememberedTrending(language: Language) -> [Product]? { nil }
     func rememberedDepartmentCounts() -> [String: Int]? { nil }
@@ -77,8 +108,12 @@ struct CatalogService: CatalogServicing {
         try await client.call(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue, condition: "refurbished"))
     }
 
-    func subcategoryProducts(first: Int, department: String, sub: String, language: Language) async throws -> [Product] {
-        try await client.call(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue, subcategory: sub))
+    func shelf(_ ask: ShelfAsk, first: Int, language: Language) async throws -> [Product] {
+        try await client.call(API.products, ask.input(first: first, language: language))
+    }
+
+    func related(id: String, language: Language) async throws -> [Product] {
+        try await client.call(API.relatedProducts, .init(id: id, locale: language.rawValue))
     }
 
     func refurbishedSummary() async throws -> RefurbishedSummary {
@@ -143,8 +178,8 @@ struct CatalogService: CatalogServicing {
         client.remembered(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue))
     }
 
-    func rememberedSubcategory(first: Int, department: String, sub: String, language: Language) -> [Product]? {
-        client.remembered(API.products, .init(first: first, collectionHandle: department, locale: language.rawValue, subcategory: sub))
+    func rememberedShelf(_ ask: ShelfAsk, first: Int, language: Language) -> [Product]? {
+        client.remembered(API.products, ask.input(first: first, language: language))
     }
 
     func rememberedBestsellers(language: Language) -> [Product]? {

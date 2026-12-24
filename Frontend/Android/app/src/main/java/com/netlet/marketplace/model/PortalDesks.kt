@@ -45,7 +45,7 @@ data class ReturnCase(
 
     /** Where to collect it from: a line sent elsewhere is collected from there. */
     val collectFrom: String
-        get() = listOfNotNull(contactName, contactPhone, destination?.addressLine ?: addressLine).filter { it.isNotBlank() }.joinToString(" · ")
+        get() = com.netlet.marketplace.ui.account.doorLine(contactName, contactPhone, destination?.addressLine ?: addressLine, contactFirst = true)
 }
 
 /** What receiving a return came to (`returns.receive`): a refund, or an exchange sent out as a new order. */

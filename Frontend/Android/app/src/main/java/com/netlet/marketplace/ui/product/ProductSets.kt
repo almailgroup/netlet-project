@@ -39,6 +39,7 @@ import com.netlet.marketplace.model.ProductBundle
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.ProductCard
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -58,14 +59,15 @@ fun BundlesPanel(variantId: String) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val language = app.language
-    var sets by remember(variantId) { mutableStateOf<List<ProductBundle>>(emptyList()) }
+    // Kept with the page, as the other two shelves here are: gone on Back, the page under them was shorter and lost its place.
+    var sets by rememberKeptState<List<ProductBundle>>("BundlesPanel.sets", variantId) { emptyList() }
     var adding by remember(variantId) { mutableStateOf<Int?>(null) }
     // The set just added, said under its button (and to TalkBack) as it lands.
     var added by remember(variantId) { mutableStateOf<Int?>(null) }
     LaunchedEffect(variantId) {
         sets = runCatching { app.client.call(Api.bundles, Api.VariantText(variantId)) }.getOrElse {
             if (it is kotlinx.coroutines.CancellationException) throw it
-            emptyList()
+            sets
         }
     }
     if (sets.isEmpty()) return
@@ -133,13 +135,13 @@ fun BundlesPanel(variantId: String) {
 @Composable
 fun BoughtTogetherShelf(product: Product, onOpen: (Product) -> Unit) {
     val app = LocalApp.current
-    var items by remember(product.id) { mutableStateOf<List<Complement>>(emptyList()) }
+    var items by rememberKeptState<List<Complement>>("BoughtTogetherShelf.items", product.id) { emptyList() }
     val on = app.isOn("boughtTogether")
     LaunchedEffect(product.id, app.language, on) {
         if (!on) { items = emptyList(); return@LaunchedEffect }
         items = runCatching { app.client.call(Api.boughtTogether, Api.TogetherInput(product.id, 4, app.language.code)) }.getOrElse {
             if (it is kotlinx.coroutines.CancellationException) throw it
-            emptyList()
+            items
         }
     }
     if (items.isEmpty()) return
@@ -158,6 +160,28 @@ fun BoughtTogetherShelf(product: Product, onOpen: (Product) -> Unit) {
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+/**
+ * Others of the same kind at the foot of the page (`commerce.products.related`,
+ * the web's and the iPhone's "Related products"), chosen by the server over
+ * everything on sale. Nothing is drawn with none, nor when they could not be read.
+ */
+@Composable
+fun RelatedShelf(product: Product, onOpen: (Product) -> Unit) {
+    val app = LocalApp.current
+    var items by rememberKeptState<List<Product>>("RelatedShelf.items", product.id) { emptyList() }
+    LaunchedEffect(product.id, app.language) {
+        items = runCatching { app.client.call(Api.related, Api.RelatedTo(product.id, app.language.code)) }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            items
+        }
+    }
+    if (items.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(app.t("product.relatedTitle"), style = inter(18.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() })
+        for (pair in items.chunked(2)) com.netlet.marketplace.ui.components.ProductPair(pair, onOpen = onOpen)
     }
 }
 

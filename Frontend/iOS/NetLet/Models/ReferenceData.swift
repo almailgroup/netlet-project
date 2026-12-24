@@ -245,6 +245,10 @@ struct LiveOccasions: Decodable, Equatable, Sendable {
     var ready: Bool
     var occasions: [Entry]
     var replaced: [String]
+    /// What the stores tagged for today's occasions, over everything on sale:
+    /// the home page's own catalogue is the newest two dozen, so a season
+    /// tagged on anything older was not drawn. Absent from an older server.
+    var tagged: [Product]? = nil
 
     /// Nothing curated: the home page is the calendar's own. Not `none`, which an optional would take for its own.
     static let empty = LiveOccasions(ready: false, occasions: [], replaced: [])

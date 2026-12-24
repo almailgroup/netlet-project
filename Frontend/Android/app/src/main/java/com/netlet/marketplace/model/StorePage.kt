@@ -70,8 +70,12 @@ enum class ProductSort(val labelKey: String) {
         val indexed = products.withIndex()
         return when (this) {
             RELEVANCE -> products
-            // Newest first: the catalogue arrives oldest first.
-            NEWEST -> products.asReversed()
+            // By the day each last changed, which is the order the server
+            // answers in already, so a list with no dates keeps the order it
+            // came in. It was turned round here, and "Newest first" opened on
+            // the oldest.
+            NEWEST -> if (products.any { it.updatedAt == null }) products
+                else indexed.sortedWith(compareByDescending<IndexedValue<Product>> { it.value.updatedAt }.thenBy { it.index }).map { it.value }
             PRICE_LOW -> indexed.sortedWith(compareBy<IndexedValue<Product>> { price(it.value) }.thenBy { it.index }).map { it.value }
             PRICE_HIGH -> indexed.sortedWith(compareByDescending<IndexedValue<Product>> { price(it.value) }.thenBy { it.index }).map { it.value }
             DISCOUNT -> com.netlet.marketplace.app.Shelves.byDiscount(products)

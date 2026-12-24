@@ -12,9 +12,10 @@ sealed class AppLink {
     /** A tab's own first screen — the web's `/`, `/account`, `/cart`, `/categories` and the Deals page. */
     data class Tab(val name: String) : AppLink()
     data class Product(val handle: String) : AppLink()
-    /** A department, or the whole shop with none; and one of its subcategories. */
-    data class Department(val slug: String?, val sub: String? = null) : AppLink()
-    data class Search(val query: String) : AppLink()
+    /** A department, or the whole shop with none; one of its subcategories; narrowed to what is on offer, or newest first. */
+    data class Department(val slug: String?, val sub: String? = null, val onOffer: Boolean = false, val newest: Boolean = false) : AppLink()
+    /** A search, of one department where the link names it. */
+    data class Search(val query: String, val department: String? = null) : AppLink()
     /** A season's or an occasion's page: the whole shop narrowed to it (`/category/all?occasion=`). */
     data class Occasion(val slug: String) : AppLink()
     data object Orders : AppLink()
@@ -83,7 +84,7 @@ sealed class AppLink {
             if (!path.startsWith("/")) return null
             val segments = path.split('/').filter { it.isNotEmpty() }.map { decode(it) }
             val query = rawQuery.split('&').filter { it.isNotEmpty() }.associate { pair ->
-                decode(pair.substringBefore('=')) to decode(pair.substringAfter('=', ""))
+                word(pair.substringBefore('=')) to word(pair.substringAfter('=', ""))
             }
             val first = segments.firstOrNull()
             val count = segments.size
@@ -96,12 +97,12 @@ sealed class AppLink {
                     val slug = segments[1].takeUnless { it == "all" || hidden(it) }
                     val words = query["q"].orEmpty()
                     when {
-                        words.isNotEmpty() -> Search(words)
-                        slug == null && !query["brand"].isNullOrBlank() -> Brand(query.getValue("brand").trim())
+                        words.isNotEmpty() -> Search(words, slug)
                         slug == null && query["offer"] == "1" && query["occasion"] == null -> Tab("deals")
-                        slug != null && !query["sub"].isNullOrEmpty() -> Department(slug, query["sub"])
-                        slug == null && !query["occasion"].isNullOrEmpty() -> Occasion(query.getValue("occasion"))
-                        else -> Department(slug)
+                        slug != null -> Department(slug, query["sub"]?.ifEmpty { null }, onOffer = query["offer"] == "1", newest = query["sort"] == "newest")
+                        !query["occasion"].isNullOrEmpty() -> Occasion(query.getValue("occasion"))
+                        names(query["brand"]).isNotEmpty() -> Brand(names(query["brand"]).first())
+                        else -> Department(null, newest = query["sort"] == "newest")
                     }
                 }
                 first == "search" -> Search(query["q"].orEmpty())
@@ -155,6 +156,19 @@ sealed class AppLink {
             else -> null
         }
 
+        /**
+         * The names one filter's parameter holds, a comma between them — so a
+         * comma inside a name is written `%2C` and a percent sign `%25`
+         * (`split` in `browse.ts`): "Acme, Inc." is one brand and not two.
+         */
+        fun names(parameter: String?): List<String> = parameter.orEmpty().split(',')
+            .map { it.replace("%2C", ",", ignoreCase = true).replace("%25", "%").trim() }
+            .filter { it.isNotEmpty() }
+
+        /** A word of the query: the website writes a space there as "+", and a plus sign as `%2B`. */
+        private fun word(text: String): String = runCatching { URLDecoder.decode(text, "UTF-8") }.getOrDefault(text)
+
+        /** A part of the path, where a plus is itself. */
         private fun decode(text: String): String = runCatching { URLDecoder.decode(text.replace("+", "%2B"), "UTF-8") }.getOrDefault(text)
     }
 }

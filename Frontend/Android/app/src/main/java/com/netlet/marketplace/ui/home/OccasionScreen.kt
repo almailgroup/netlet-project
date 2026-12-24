@@ -34,12 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
-import com.netlet.marketplace.app.asApiError
+import com.netlet.marketplace.app.BrowseShelf
 import com.netlet.marketplace.model.BrowseFilters
 import com.netlet.marketplace.model.Facets
 import com.netlet.marketplace.model.FilterGroups
 import com.netlet.marketplace.model.OccasionPage
 import com.netlet.marketplace.model.ProductSort
+import com.netlet.marketplace.model.ShelfAsk
 import com.netlet.marketplace.ui.categories.BrowseSheet
 import com.netlet.marketplace.ui.categories.CountAndSortFilter
 import com.netlet.marketplace.ui.categories.FilterChipRows
@@ -51,6 +52,8 @@ import com.netlet.marketplace.model.Product
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.rememberKept
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -74,8 +77,10 @@ import kotlinx.coroutines.launch
 fun OccasionScreen(go: Go, slug: String) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var shelf by remember(slug, app.language) { mutableStateOf<LoadState<List<Product>>>(LoadState.Loading) }
-    var page by remember(slug, app.language) { mutableStateOf<OccasionPage?>(null) }
+    // What the stores tagged for it, looked for by the server over everything on sale.
+    val tagged = rememberKept("shelf", slug, app.language) { BrowseShelf(app.client, ShelfAsk(occasion = slug), app.language) }
+    val shelf = tagged.page
+    var page by rememberKeptState<OccasionPage?>("page", slug, app.language) { null }
     suspend fun load() = coroutineScope {
         // With no answer about NetLet's own, the calendar's own rule decides, as it did before there was a desk.
         val asked = async {
@@ -84,11 +89,8 @@ fun OccasionScreen(go: Go, slug: String) {
                 null
             }
         }
-        shelf = try { LoadState.Loaded(app.client.call(Api.productList, Api.ProductList(first = 100, locale = app.language.code))) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
-        page = asked.await() ?: OccasionPage()
+        tagged.load()
+        page = asked.await() ?: page ?: OccasionPage()
     }
     LaunchedEffect(slug, app.language) { load() }
     val calendar = app.reference.occasions.firstOrNull { it.slug == slug }
@@ -100,8 +102,8 @@ fun OccasionScreen(go: Go, slug: String) {
         else -> shelf.value.orEmpty().filter { calendar.matches(it.tags) }
     }
     // Sort and filter at the top, as every browse page has them; Recommended keeps the occasion's own order.
-    var filters by remember(slug) { mutableStateOf(BrowseFilters()) }
-    var sort by remember(slug) { mutableStateOf(ProductSort.RELEVANCE) }
+    var filters by rememberKeptState("filters", slug) { BrowseFilters() }
+    var sort by rememberKeptState("sort", slug) { ProductSort.RELEVANCE }
     var sheet by remember { mutableStateOf<BrowseSheet?>(null) }
     val facets = remember(products) { Facets(products) }
     val shown = sort.apply(products.filter { filters.admits(it) })

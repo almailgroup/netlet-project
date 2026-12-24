@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.arrives
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -70,6 +71,7 @@ import com.netlet.marketplace.model.OrderFilterRules
 import com.netlet.marketplace.model.OrderFilters
 import com.netlet.marketplace.model.OrderSummary
 import com.netlet.marketplace.model.ShopperReturn
+import com.netlet.marketplace.model.withFirstPage
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.AfterSalesApi
 import com.netlet.marketplace.ui.BackChevron
@@ -82,6 +84,8 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.product.kuwaitToday
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.delay
@@ -106,21 +110,24 @@ fun OrdersScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val rules = app.reference.rules.orders
-    var filters by remember { mutableStateOf(OrderFilters()) }
+    var filters by rememberOwnState("OrdersScreen.filters") { OrderFilters() }
     /** The status or list chosen: a view of the orders, or "returns". */
-    var tab by remember { mutableStateOf("all") }
-    var typed by remember { mutableStateOf("") }
-    var orders by remember(app.language) { mutableStateOf<LoadState<List<OrderSummary>>>(LoadState.Loading) }
-    var total by remember { mutableIntStateOf(0) }
-    var page by remember { mutableIntStateOf(1) }
-    var atCeiling by remember { mutableStateOf(false) }
-    var facets by remember { mutableStateOf<OrderFacets?>(null) }
-    var moreFailed by remember { mutableStateOf(false) }
+    var tab by rememberOwnState("OrdersScreen.tab") { "all" }
+    var typed by rememberOwnState("OrdersScreen.typed") { "" }
+    var orders by rememberOwnState<LoadState<List<OrderSummary>>>("OrdersScreen.orders", app.language) { LoadState.Loading }
+    /** What the orders drawn answer: a refresh that fails keeps them, and a filter that could not be asked says so. */
+    var ordersFor by rememberOwnState<OrderFilters?>("OrdersScreen.ordersFor", app.language) { null }
+    var total by rememberOwnState("OrdersScreen.total") { 0 }
+    var page by rememberOwnState("OrdersScreen.page") { 1 }
+    var atCeiling by rememberOwnState("OrdersScreen.atCeiling") { false }
+    var facets by rememberOwnState<OrderFacets?>("OrdersScreen.facets") { null }
+    var moreFailed by rememberOwnState("OrdersScreen.moreFailed") { false }
     var loadingMore by remember { mutableStateOf(false) }
-    var returns by remember(app.language) { mutableStateOf<LoadState<List<ShopperReturn>>>(LoadState.Loading) }
+    val returnsAnswer = rememberOwn("OrdersScreen.returns", app.language) { Answer<List<ShopperReturn>>() }
+    var returns by returnsAnswer
     var filtering by remember { mutableStateOf(false) }
     // Which answer is the latest: a filter changed mid-flight leaves the old answer unread.
-    var asked by remember { mutableIntStateOf(0) }
+    var asked by rememberOwnState("OrdersScreen.asked") { 0 }
     val onReturns = OrderFilterRules.isList(tab)
 
     suspend fun load() {
@@ -128,15 +135,19 @@ fun OrdersScreen(go: Go) {
         try {
             val first = app.client.call(AccountApi.orders, OrderFilterRules.input(filters, 1, PAGE_SIZE))
             if (mine != asked) return
-            page = 1
+            // Back on the page, or after an act: the older pages already read stay under the first.
+            val held = orders.value.orEmpty().takeIf { ordersFor == filters }.orEmpty()
+            val rows = withFirstPage(held, first.rows) { it.id }
+            if (rows.size == first.rows.size) page = 1
             moreFailed = false
             total = first.total
             atCeiling = first.atCeiling == true
             first.facets?.let { facets = it }
-            orders = LoadState.Loaded(first.rows)
+            orders = LoadState.Loaded(rows)
+            ordersFor = filters
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (mine == asked && orders !is LoadState.Loaded) orders = LoadState.Failed(failure.asApiError())
+            if (mine == asked && (orders !is LoadState.Loaded || ordersFor != filters)) orders = LoadState.Failed(failure.asApiError())
         }
     }
 
@@ -163,10 +174,7 @@ fun OrdersScreen(go: Go) {
     }
 
     suspend fun loadReturns() {
-        returns = try { LoadState.Loaded(app.client.call(AfterSalesApi.myReturns)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        returnsAnswer.ask { app.client.call(AfterSalesApi.myReturns) }
     }
 
     LaunchedEffect(filters, app.language) { load() }

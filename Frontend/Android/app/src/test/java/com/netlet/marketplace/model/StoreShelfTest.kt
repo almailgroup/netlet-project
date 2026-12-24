@@ -57,7 +57,8 @@ class StoreShelfTest {
         assertEquals(low.sorted(), low)
         val high = StoreShelf.narrowed(products, "", "", ProductSort.PRICE_HIGH, search).map { it.priceRange.min.fils }
         assertEquals(high.sortedDescending(), high)
-        assertEquals(products.asReversed(), StoreShelf.narrowed(products, "", "", ProductSort.NEWEST, search))
+        // The server's shelf runs newest first, and this one's rows carry no dates: it is in that order already.
+        assertEquals(products.map { it.id }, StoreShelf.narrowed(products.map { it.copy(updatedAt = null) }, "", "", ProductSort.NEWEST, search).map { it.id })
         val ranked = StoreShelf.narrowed(products, "", "set", ProductSort.PRICE_LOW, search)
         assertEquals(ranked.map { it.priceRange.min.fils }.sorted(), ranked.map { it.priceRange.min.fils })
     }

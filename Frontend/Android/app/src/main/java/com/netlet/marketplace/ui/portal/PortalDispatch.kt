@@ -53,6 +53,7 @@ import com.netlet.marketplace.model.DispatchWords
 import com.netlet.marketplace.model.HandoverAnswer
 import com.netlet.marketplace.net.DispatchApi
 import com.netlet.marketplace.net.StoreApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -62,6 +63,8 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.StarRow
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -84,10 +87,11 @@ fun PortalDispatch(go: Go, scanFirst: Boolean = false) {
     val courier = app.seller?.kind == "courier"
     val mayAssign = app.sellerCan("delivery.assign", null)
     val mayMove = app.sellerCan("delivery.move", null)
-    var tab by remember { mutableStateOf("waiting") }
-    var board by remember { mutableStateOf<LoadState<DispatchBoard>>(LoadState.Loading) }
-    var companies by remember { mutableStateOf<List<DeliveryCompany>>(emptyList()) }
-    var scores by remember { mutableStateOf<DeliveryScores?>(null) }
+    var tab by rememberOwnState("PortalDispatch.tab") { "waiting" }
+    val boardAnswer = rememberOwn("PortalDispatch.board") { Answer<DispatchBoard>() }
+    var board by boardAnswer
+    var companies by rememberOwnState<List<DeliveryCompany>>("PortalDispatch.companies") { emptyList() }
+    var scores by rememberOwnState<DeliveryScores?>("PortalDispatch.scores") { null }
     var busy by remember { mutableStateOf<String?>(null) }
     // The check at the door, opened on one order (0086), or on none from its own address.
     var scanning by remember { mutableStateOf<Int?>(if (scanFirst) 0 else null) }
@@ -105,12 +109,7 @@ fun PortalDispatch(go: Go, scanFirst: Boolean = false) {
                 if (failure is CancellationException) throw failure
             }
         }
-        board = try {
-            LoadState.Loaded(app.client.call(DispatchApi.board, DispatchApi.BoardState(tab)))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (board is LoadState.Loaded) board else LoadState.Failed(failure.asApiError())
-        }
+        boardAnswer.ask(listOf(tab, mayAssign)) { app.client.call(DispatchApi.board, DispatchApi.BoardState(tab)) }
     }
     LaunchedEffect(tab, mayAssign) { load() }
     LaunchedEffect(tab) {
@@ -251,7 +250,7 @@ private fun ParcelCard(
                 StatusPill(if (parcel.items == 1) app.t("dispatch.itemsOne") else app.t("dispatch.items", "count" to parcel.items.toString()), "neutral")
             }
         }
-        if (address.line.isNotEmpty()) Text("⁨${address.line}⁩", style = inter(13.sp, 400, Brand.ink))
+        if (address.line.isNotEmpty()) Text(address.line, style = inter(13.sp, 400, Brand.ink))
         address.pin?.let { pin ->
             Text(
                 app.t("pin.openInMaps"), style = inter(13.sp, 600, Brand.navy),

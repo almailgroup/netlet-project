@@ -58,6 +58,7 @@ import com.netlet.marketplace.model.OrderLine
 import com.netlet.marketplace.model.OrderSteps
 import com.netlet.marketplace.model.ShopperReturn
 import com.netlet.marketplace.net.AfterSalesApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
@@ -67,6 +68,7 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -332,13 +334,11 @@ private fun Choice(label: String, chosen: Boolean, onChoose: () -> Unit) {
 @Composable
 fun ReturnsScreen(go: Go) {
     val app = LocalApp.current
-    var state by remember { mutableStateOf<LoadState<List<ShopperReturn>>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("ReturnsScreen.state") { Answer<List<ShopperReturn>>() }
+    var state by stateAnswer
     val scope = rememberCoroutineScope()
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(AfterSalesApi.myReturns)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(AfterSalesApi.myReturns) }
     }
     LaunchedEffect(Unit) { load() }
     LazyColumn(

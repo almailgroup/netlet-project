@@ -32,9 +32,16 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
     /** NetLet's own occasions running today; null until the server has answered or failed to (`occasions.live`). */
     var curated by mutableStateOf<com.netlet.marketplace.model.LiveOccasions?>(null)
         private set
+    /**
+     * The shop's savings, the deepest first, looked for over everything on
+     * sale: chosen from the newest two dozen alone, the deals were not drawn
+     * once a store had imported a few dozen products at their ordinary price.
+     */
+    var savings by mutableStateOf<List<Product>>(emptyList())
+        private set
     private var loadedFor: Language? = null
 
-    val shelves: Shelves.Home get() = Shelves.home(catalogue.value.orEmpty(), bestsellers, trending, calendar = calendar, curated = curated)
+    val shelves: Shelves.Home get() = Shelves.home(catalogue.value.orEmpty(), bestsellers, trending, calendar = calendar, curated = curated, savings = savings)
 
     suspend fun load(language: Language, force: Boolean = false) = coroutineScope {
         if (!force && loadedFor == language && catalogue.value != null) return@coroutineScope
@@ -42,6 +49,7 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
         val sold = async { runCatching { client.call(Api.bestsellers, Api.LocaleOnly(language.code)) }.getOrNull() }
         val hot = async { runCatching { client.call(Api.trending, Api.LocaleOnly(language.code)) }.getOrNull() }
         val counted = async { runCatching { client.call(Api.departmentCounts) }.getOrNull() }
+        val offers = async { quietly { client.call(Api.productList, com.netlet.marketplace.model.ShelfAsk.DEALS.input(Shelves.SAVINGS_READ, language)) } }
         val used = async { quietly { client.call(Api.productList, Api.ProductList(first = 24, locale = language.code, condition = "refurbished")) } }
         val usedSummary = async { quietly { client.call(Api.refurbishedSummary) } }
         val brandRows = async { quietly { client.call(Api.brands) } }
@@ -53,6 +61,8 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
         }
         try {
             val products = client.call(Api.productList, Api.ProductList(first = 24, locale = language.code))
+            // Asked in the same moment and waited for, so the deals are drawn with the shelves under them rather than pushing them down.
+            savings = offers.await() ?: savings
             catalogue = LoadState.Loaded(products)
             loadedFor = language
         } catch (failure: Throwable) {

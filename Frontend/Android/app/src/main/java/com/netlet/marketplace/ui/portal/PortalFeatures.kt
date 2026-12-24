@@ -39,6 +39,9 @@ import com.netlet.marketplace.model.FeatureWords
 import com.netlet.marketplace.model.InvoiceWording
 import com.netlet.marketplace.model.PlatformSetting
 import com.netlet.marketplace.net.FeatureApi
+import com.netlet.marketplace.ui.rememberOwnState
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -61,20 +64,16 @@ import kotlinx.coroutines.launch
 fun PortalFeatures(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<List<FeatureSwitch>>>(LoadState.Loading) }
-    var settings by remember { mutableStateOf<List<PlatformSetting>>(emptyList()) }
+    val stateAnswer = rememberOwn("PortalFeatures.state") { Answer<List<FeatureSwitch>>() }
+    val state by stateAnswer
+    var settings by rememberOwnState<List<PlatformSetting>>("PortalFeatures.settings") { emptyList() }
     var busy by remember { mutableStateOf(false) }
     var turningOff by remember { mutableStateOf<String?>(null) }
     var turningTaxOn by remember { mutableStateOf(false) }
 
     suspend fun load() {
-        state = try {
-            // Only switches this app can name: a stored switch for a feature the shop no longer has is not drawn.
-            LoadState.Loaded(app.client.call(FeatureApi.list).filter { app.isWord(FeatureWords.name(it.key)) })
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        // Only switches this app can name: a stored switch for a feature the shop no longer has is not drawn.
+        stateAnswer.ask { app.client.call(FeatureApi.list).filter { app.isWord(FeatureWords.name(it.key)) } }
         settings = try {
             app.client.call(FeatureApi.settings)
         } catch (failure: Throwable) {

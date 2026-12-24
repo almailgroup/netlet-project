@@ -1,5 +1,7 @@
 package com.netlet.marketplace.ui.store
 
+import com.netlet.marketplace.ui.rememberKept
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.arrives
 import com.netlet.marketplace.ui.components.tilePress
 import androidx.compose.foundation.background
@@ -72,6 +74,7 @@ import com.netlet.marketplace.model.StoreShelf
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.shopFootRoom
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -97,15 +100,9 @@ import java.util.Locale
 fun StoresScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember(app.language) { mutableStateOf<LoadState<List<StoreCard>>>(LoadState.Loading) }
-    suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(Api.stores, Api.StoreList(app.language.code)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state.value == null) LoadState.Failed(failure.asApiError()) else state
-        }
-    }
+    val stateAnswer = rememberKept("StoresScreen.state", app.language) { Answer<List<StoreCard>>() }
+    val state by stateAnswer
+    suspend fun load() = stateAnswer.ask { app.client.call(Api.stores, Api.StoreList(app.language.code)) }
     LaunchedEffect(app.language) { load() }
     Column(
         Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState())
@@ -151,18 +148,12 @@ fun StoresScreen(go: Go) {
 fun StoreScreen(go: Go, slug: String) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember(slug, app.language) { mutableStateOf<LoadState<StorePage?>>(LoadState.Loading) }
-    var department by remember(slug) { mutableStateOf("") }
-    var sort by remember(slug) { mutableStateOf(ProductSort.RELEVANCE) }
-    var term by remember(slug) { mutableStateOf("") }
-    suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(Api.store, Api.StoreSlug(slug, app.language.code)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state.value == null) LoadState.Failed(failure.asApiError()) else state
-        }
-    }
+    val stateAnswer = rememberKept("StoreScreen.state", slug, app.language) { Answer<StorePage?>() }
+    val state by stateAnswer
+    var department by rememberKeptState("StoreScreen.department", slug) { "" }
+    var sort by rememberKeptState("StoreScreen.sort", slug) { ProductSort.RELEVANCE }
+    var term by rememberKeptState("StoreScreen.term", slug) { "" }
+    suspend fun load() = stateAnswer.ask { app.client.call(Api.store, Api.StoreSlug(slug, app.language.code)) }
     LaunchedEffect(slug, app.language) { load() }
     LazyVerticalGrid(
         GridCells.Fixed(2),
@@ -393,7 +384,7 @@ private fun Reviews(reviews: List<StorePage.Review>, rating: StoreCard.Rating?) 
                 review.body?.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = inter(14.sp, 400, Brand.ink, lineHeight = 20.sp), maxLines = 4, overflow = TextOverflow.Ellipsis)
                 }
-                Text("${review.author} · ${review.productTitle}", style = inter(12.5.sp, 400, Brand.muted), modifier = Modifier.padding(top = 4.dp))
+                Text("⁨${review.author}⁩ · ⁨${review.productTitle}⁩", style = inter(12.5.sp, 400, Brand.muted), modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

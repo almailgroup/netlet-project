@@ -52,6 +52,7 @@ import com.netlet.marketplace.model.ViewsWords
 import com.netlet.marketplace.model.WaitingCatalogue
 import com.netlet.marketplace.net.CatalogueApi
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -61,6 +62,7 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.product.CatalogueActions
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.Dispatchers
@@ -164,7 +166,8 @@ internal fun CatalogueEditorSection(productId: Int) {
     val scope = rememberCoroutineScope()
     val rules = app.reference.selling.catalogues
     val standIn = LocalCataloguePick.current
-    var state by remember(productId) { mutableStateOf<LoadState<CatalogueEditor>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("CatalogueEditorSection.state", productId) { Answer<CatalogueEditor>() }
+    var state by stateAnswer
     var removing by remember { mutableStateOf<CatalogueRow?>(null) }
     var busy by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -175,12 +178,7 @@ internal fun CatalogueEditorSection(productId: Int) {
     var stage by remember { mutableStateOf<String?>(null) }
 
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(CatalogueApi.editor, CatalogueApi.EditorRef(productId)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(CatalogueApi.editor, CatalogueApi.EditorRef(productId)) }
     }
     LaunchedEffect(productId) { load() }
 

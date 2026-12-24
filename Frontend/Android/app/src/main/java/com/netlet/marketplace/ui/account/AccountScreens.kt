@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.tilePress
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import androidx.compose.foundation.background
@@ -54,6 +55,8 @@ import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.ridesTabBar
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
@@ -465,24 +468,22 @@ fun progressWords(app: com.netlet.marketplace.app.AppModel, progress: OrderProgr
 @Composable
 fun OrderScreen(go: Go, reference: String) {
     val app = LocalApp.current
-    var state by remember(reference, app.language) { mutableStateOf<LoadState<OrderDetail?>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("OrderScreen.state", reference, app.language) { Answer<OrderDetail?>() }
+    var state by stateAnswer
     var returning by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var reviewing by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var claiming by remember { mutableStateOf<com.netlet.marketplace.model.OrderLine?>(null) }
     var paying by remember { mutableStateOf(false) }
     var tracking by remember { mutableStateOf<com.netlet.marketplace.model.OrderSteps.Parcel?>(null) }
     // Edit order: the circles are out only while editing, and the bar offers what the chosen items allow.
-    var editing by remember(reference) { mutableStateOf(false) }
-    var chosen by remember(reference) { mutableStateOf(setOf<Int>()) }
+    var editing by rememberOwnState("OrderScreen.editing", reference) { false }
+    var chosen by rememberOwnState("OrderScreen.chosen", reference) { setOf<Int>() }
     var editSheet by remember { mutableStateOf<EditSheet?>(null) }
     var askingCancel by remember { mutableStateOf(false) }
     var rebuying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(AccountApi.order, AccountApi.Reference(reference))) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(AccountApi.order, AccountApi.Reference(reference)) }
     }
     LaunchedEffect(reference, app.language) { load() }
     val shownDetail = (state as? LoadState.Loaded)?.data

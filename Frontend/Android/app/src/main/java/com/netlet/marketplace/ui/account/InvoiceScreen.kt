@@ -1,5 +1,7 @@
 package com.netlet.marketplace.ui.account
 
+import com.netlet.marketplace.ui.rememberKept
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -71,6 +73,7 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.shareBytes
 import com.netlet.marketplace.ui.components.shareFile
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -93,15 +96,11 @@ fun InvoiceScreen(go: Go, number: String) {
     val app = LocalApp.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var state by remember(number) { mutableStateOf<LoadState<InvoiceRecord>>(LoadState.Loading) }
+    val stateAnswer = rememberOwn("InvoiceScreen.state", number) { Answer<InvoiceRecord>() }
+    var state by stateAnswer
     val signedIn = app.session.user != null
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(InvoiceApi.get, InvoiceApi.Number(number)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask { app.client.call(InvoiceApi.get, InvoiceApi.Number(number)) }
     }
     LaunchedEffect(number, signedIn) { if (signedIn) load() }
     Column(
@@ -442,13 +441,12 @@ fun OrderDocumentsList(documents: List<OrderDocument>, open: (String) -> Unit) {
 @Composable
 fun InvoiceVerifyScreen(go: Go, number: String, code: String) {
     val app = LocalApp.current
-    var state by remember(number, code) { mutableStateOf<LoadState<VerifiedDocument?>>(LoadState.Loading) }
+    val stateAnswer = rememberKept("InvoiceVerifyScreen.state", number, code) { Answer<VerifiedDocument?>() }
+    val state by stateAnswer
     LaunchedEffect(number, code) {
-        state = if (!InvoiceWording.isNumber(number) || code.isEmpty() || code.length > 16) LoadState.Loaded(null) else try {
-            LoadState.Loaded(app.client.call(InvoiceApi.verify, InvoiceApi.Verify(number, code)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
+        stateAnswer.ask {
+            if (!InvoiceWording.isNumber(number) || code.isEmpty() || code.length > 16) null
+            else app.client.call(InvoiceApi.verify, InvoiceApi.Verify(number, code))
         }
     }
     Column(

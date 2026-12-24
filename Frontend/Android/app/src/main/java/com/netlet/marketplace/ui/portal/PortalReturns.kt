@@ -42,6 +42,7 @@ import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.model.ReturnCase
 import com.netlet.marketplace.model.ReturnWords
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -50,9 +51,11 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** How long a seller's or NetLet's reason may be (`returns.decide`'s `reason`, at most 400). */
@@ -71,26 +74,18 @@ fun PortalReturns(go: Go, start: String?) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     // A search the portal's own search pointed at is found among every request, a finished one included.
-    var openOnly by remember { mutableStateOf(start == null) }
-    var search by remember { mutableStateOf(start.orEmpty()) }
-    var state by remember { mutableStateOf<LoadState<List<ReturnCase>>>(LoadState.Loading) }
-    var readOn by remember { mutableStateOf(false) }
+    var openOnly by rememberOwnState("PortalReturns.openOnly") { start == null }
+    var search by rememberOwnState("PortalReturns.search") { start.orEmpty() }
+    val stateAnswer = rememberOwn("PortalReturns.state") { Answer<List<ReturnCase>>() }
+    var state by stateAnswer
+    var readOn by rememberOwnState("PortalReturns.readOn") { false }
     val admin = app.seller?.kind == "admin"
+    val words by pausedWords(search)
     suspend fun load() {
-        val term = search.trim().take(160)
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.returns, DeskApi.ReturnFilter(open = openOnly, query = term.ifEmpty { null })))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        val term = words.take(160)
+        stateAnswer.ask(listOf(words, openOnly, app.language)) { app.client.call(DeskApi.returns, DeskApi.ReturnFilter(open = openOnly, query = term.ifEmpty { null })) }
     }
-    LaunchedEffect(openOnly, app.language) { load() }
-    LaunchedEffect(search) {
-        // The first load is at once (above); a search waits for typing to pause.
-        delay(300)
-        load()
-    }
+    LaunchedEffect(openOnly, app.language, words) { load() }
     LaunchedEffect(Unit) { readOn = runCatching { app.client.call(DeskApi.returnReadAvailable) }.getOrDefault(false) }
     PortalFrame(go, app.t("admin.returns"), app.t("admin.returnsNote")) {
         item {

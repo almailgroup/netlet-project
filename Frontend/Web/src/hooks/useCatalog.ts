@@ -14,6 +14,7 @@ import { filtersFromSearch, searchTermFrom, type BrowseFilters } from "@shared/c
 import { SHOP_DEPARTMENTS } from "@shared/commerce/departments";
 import { findSubcategory } from "@shared/commerce/subcategories";
 import { useTranslation } from "@/hooks/useTranslation";
+import { failedToLoad } from "@/lib/queryState";
 import { trpc } from "@/lib/trpc";
 import { MAX_PRODUCTS_BY_ID, type Product } from "@shared/commerce/types";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -140,6 +141,8 @@ export function useBrowseShelf(address: ShelfAddress) {
     products,
     /** The second question is still being answered: "nothing matches" may not be said yet. */
     looking: narrowed !== null && !whole && (more.isPending || more.isPlaceholderData),
+    /** Or could not be asked, which is not "nothing matches" either. */
+    unread: narrowed !== null && !whole && failedToLoad(more) ? more : null,
   };
 }
 

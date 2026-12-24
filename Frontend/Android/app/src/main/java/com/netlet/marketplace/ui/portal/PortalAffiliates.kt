@@ -29,6 +29,7 @@ import com.netlet.marketplace.model.AffiliatePage
 import com.netlet.marketplace.model.AffiliateRow
 import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.net.AffiliateDeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.countText
 import com.netlet.marketplace.ui.account.shopDate
@@ -38,10 +39,12 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -57,29 +60,19 @@ import kotlinx.coroutines.launch
 fun PortalAffiliates(go: Go, start: PortalPage.Affiliates) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var view by remember { mutableStateOf(start.view) }
-    var search by remember { mutableStateOf(start.query.orEmpty()) }
-    var page by remember { mutableStateOf(1) }
-    var state by remember { mutableStateOf<LoadState<AffiliatePage>>(LoadState.Loading) }
+    var view by rememberOwnState("PortalAffiliates.view") { start.view }
+    var search by rememberOwnState("PortalAffiliates.search") { start.query.orEmpty() }
+    var page by rememberOwnState("PortalAffiliates.page") { 1 }
+    val stateAnswer = rememberOwn("PortalAffiliates.state") { Answer<AffiliatePage>() }
+    var state by stateAnswer
     var busy by remember { mutableStateOf<Int?>(null) }
     val ceiling = AffiliateDeskWords.ceiling(app.reference.portal.maxAffiliatePercent)
 
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        state = try {
-            LoadState.Loaded(app.client.call(AffiliateDeskApi.list, AffiliateDeskApi.Query(page, view.ifEmpty { null }, search.trim().ifEmpty { null })))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(words, view, page, app.language)) { app.client.call(AffiliateDeskApi.list, AffiliateDeskApi.Query(page, view.ifEmpty { null }, words.ifEmpty { null })) }
     }
-    LaunchedEffect(view, page, app.language) { load() }
-    LaunchedEffect(search) {
-        // A search waits for typing to pause, and starts again at the first page.
-        if (state !is LoadState.Loaded) return@LaunchedEffect
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
-
+    LaunchedEffect(view, page, app.language, words) { load() }
     fun update(row: AffiliateRow, status: String) {
         busy = row.id
         scope.launch {

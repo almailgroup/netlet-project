@@ -1,5 +1,6 @@
 package com.netlet.marketplace.ui.portal
 
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -74,6 +75,8 @@ import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
 import com.netlet.marketplace.ui.product.Stepper
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -100,9 +103,10 @@ fun PortalPlacements(go: Go) {
     val rules = app.reference.portal.ads
     val admin = app.seller?.kind == "admin"
     val reviews = app.sellerCan("product.review", null)
-    var page by remember { mutableStateOf(1) }
-    var bookings by remember { mutableStateOf<LoadState<FulfilmentPage<AdBooking>>>(LoadState.Loading) }
-    var waiting by remember { mutableStateOf<List<AdBooking>>(emptyList()) }
+    var page by rememberOwnState("PortalPlacements.page") { 1 }
+    val bookingsAnswer = rememberOwn("PortalPlacements.bookings") { Answer<FulfilmentPage<AdBooking>>() }
+    var bookings by bookingsAnswer
+    var waiting by rememberOwnState<List<AdBooking>>("PortalPlacements.waiting") { emptyList() }
     var cancelling by remember { mutableStateOf<AdBooking?>(null) }
 
     suspend fun load() {
@@ -113,12 +117,7 @@ fun PortalPlacements(go: Go) {
                 if (failure is CancellationException) throw failure
             }
         }
-        bookings = try {
-            LoadState.Loaded(app.client.call(PlacementsApi.list, PlacementsApi.BookingPage(page)))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            if (bookings is LoadState.Loaded) bookings else LoadState.Failed(failure.asApiError())
-        }
+        bookingsAnswer.ask(listOf(page, reviews)) { app.client.call(PlacementsApi.list, PlacementsApi.BookingPage(page)) }
     }
     // Who is asking can arrive after the page opens: what waits for NetLet is read once it is known.
     LaunchedEffect(page, reviews) { load() }
@@ -384,17 +383,13 @@ private fun BookingForm(booked: () -> Unit) {
 internal fun PlacementCalendarCard(productId: Int, slot: String, startsOn: String, days: Int, pick: (String, Int) -> Unit) {
     val app = LocalApp.current
     val rules = app.reference.portal.ads
-    var calendar by remember(productId, slot) { mutableStateOf<LoadState<PlacementCalendar>>(LoadState.Loading) }
+    val calendarAnswer = rememberOwn("PlacementCalendarCard.calendar", productId, slot) { Answer<PlacementCalendar>() }
+    var calendar by calendarAnswer
     var anchor by remember(productId, slot) { mutableStateOf<String?>(null) }
     // The calendar opens on the month the run starts in, and the arrows move it from there.
     var monthIndex by remember(productId, slot) { mutableStateOf<Int?>(null) }
     LaunchedEffect(productId, slot) {
-        calendar = try {
-            LoadState.Loaded(app.client.call(PlacementsApi.calendar, PlacementsApi.CalendarAsk(productId, slot)))
-        } catch (failure: Throwable) {
-            if (failure is CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        calendarAnswer.ask { app.client.call(PlacementsApi.calendar, PlacementsApi.CalendarAsk(productId, slot)) }
     }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(12.dp)).padding(12.dp),

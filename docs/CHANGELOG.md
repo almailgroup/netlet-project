@@ -2281,6 +2281,61 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 378 — The apps look at the whole shop too, Android keeps your place, and Arabic desks read right
+
+The other half of the bug hunt in entry 377: the iPhone and Android apps, and
+what reading them turned up on the website and the server.
+
+**Both apps**
+
+- **Deals, a brand, a season, the home page's deals and season shelves and the
+  deals widget saw only the newest 24 to 200 products**, as the website had. They
+  ask the server the same questions now (`ShelfAsk` on each).
+- **"Newest" was the oldest.** The order is `updatedAt`, as on the website.
+- **Related products come from the server's rule** (`commerce.products.related`),
+  over everything on sale. Android's product page had no related products at all.
+
+**Android**
+
+- **Back lost your place.** A page covered by another forgot its filters, its
+  sort, its search, its page and its scroll, and was read again from nothing.
+  Pages keep them now (`rememberKept`, and `rememberOwn` for a page that is
+  somebody's own, which never shows one account's page to the next).
+- **Turning the phone, or a change of font size, started the app's screen again**
+  and lost an open sheet and a half-typed form (`configChanges`).
+- **What was typed in a long form was lost by scrolling away from it**: a new
+  product, a store's details, Auto purchase, the wishlists (`keepUsed`).
+- **A refresh that failed emptied a page already drawn.** It stays (`Answer`), and
+  an answer to older words is never drawn over newer ones.
+- **Desks asked the server twice as they opened** (`pausedWords`).
+- **The notices inbox had no Show older and no Mark all as read.**
+- **Links**: a `+` in an address is a space, a department's search stays in its
+  department, and a brand with a comma opens its own page.
+- **Arabic dates were drawn in the wrong order beside a Latin name** on reviews,
+  help, Frequently bought and live tracking. The name is isolated.
+
+**All three**
+
+- **An Arabic returns or delivery desk read a phone number with its "+" at the
+  far end** ("96555512345+"), joined to the address. The door is one shared line
+  (`doorLine`) with each piece isolated and the number written as it is read out.
+
+**Website and server**
+
+- **A brand or "On offer" ticked over a full department asks a second question,
+  and its failure was silent**: the count then spoke for the newest hundred. It
+  says it could not be loaded, with Try again.
+- **Approving, rating or badging a store that does not exist answered success**
+  and wrote it on the audit trail; so did taking somebody out of a store they were
+  not in. The first three are "not found", the last leaves no trail.
+
+Tests: `WholeShopShelfTests` and
+`WholeShopShelfTest`, `BackKeepsThePageTest`, `KeptPagesTest`,
+`FormsKeepWhatIsTypedTest`, `TurningThePhoneTest`, `AnswerTest`, `FirstPageTest`,
+`LatinBeforeDateTest`, `PortalNoticesModelTest`, `AppLinkTest`,
+`useBrowseShelf.test.ts`, `orderReceipt.test.ts` with its Swift and Kotlin twins,
+and `inventory.test.ts`.
+
 ### 377 — Deals, brands, seasons and related products look at the whole shop, and "newest" is the newest
 
 A bug hunt with the shop filled the way the live one is: a hundred and thirty

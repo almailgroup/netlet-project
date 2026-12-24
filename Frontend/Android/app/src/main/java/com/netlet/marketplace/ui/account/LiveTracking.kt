@@ -107,7 +107,7 @@ private fun ParcelOnTheRoad(parcel: TrackedParcel) {
             VanMark()
             Text(TrackingWords.heading(parcel, t), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() })
         }
-        val where = (listOf(parcel.sellers.joinToString(" · ")) + listOfNotNull(parcel.doorLabel)).filter { it.isNotBlank() }
+        val where = (parcel.sellers + listOfNotNull(parcel.doorLabel)).filter { it.isNotBlank() }.map { "⁨$it⁩" }
         if (where.isNotEmpty()) Text(where.joinToString(" · "), style = inter(13.sp, 400, Brand.muted))
         val driver = parcel.driver
         if (driver != null) {

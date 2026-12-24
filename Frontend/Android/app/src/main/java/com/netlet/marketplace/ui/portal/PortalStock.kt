@@ -59,6 +59,10 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.Answer
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.delay
@@ -86,34 +90,28 @@ private fun shelfTone(state: ShelfState): Pair<Color, Color> = when (state) {
 fun PortalStock(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var page by remember { mutableStateOf(1) }
-    var shelfState by remember { mutableStateOf<ShelfState?>(null) }
-    var query by remember { mutableStateOf("") }
-    var low by remember { mutableStateOf<LoadState<LowStockPage>>(LoadState.Loading) }
-    var health by remember { mutableStateOf<ShelfHealth?>(null) }
-    var moves by remember { mutableStateOf<List<StockMove>?>(null) }
-    var heard by remember { mutableStateOf<String?>(null) }
+    var page by rememberOwnState("PortalStock.page") { 1 }
+    var shelfState by rememberOwnState<ShelfState?>("PortalStock.shelfState") { null }
+    var query by rememberOwnState("PortalStock.query") { "" }
+    val lowAnswer = rememberOwn("PortalStock.low") { Answer<LowStockPage>() }
+    val low by lowAnswer
+    var health by rememberOwnState<ShelfHealth?>("PortalStock.health") { null }
+    var moves by rememberOwnState<List<StockMove>?>("PortalStock.moves") { null }
+    var heard by rememberOwnState<String?>("PortalStock.heard") { null }
     val mayMove = app.sellerCan("stock.adjust")
+    val words by pausedWords(query) { page = 1 }
     suspend fun load() {
         health = runCatching { app.client.call(PortalApi.stockHealth) }.getOrNull() ?: health
         moves = runCatching { app.client.call(PortalApi.stockHistory, PortalApi.Limit(30)) }.getOrNull() ?: moves ?: emptyList()
-        low = try {
-            val term = query.trim()
-            LoadState.Loaded(app.client.call(PortalApi.lowStock, PortalApi.LowStockQuery(page = page, state = shelfState?.key, query = term.ifEmpty { null }))).also {
+        lowAnswer.ask(listOf(words, page, shelfState)) {
+            app.client.call(PortalApi.lowStock, PortalApi.LowStockQuery(page = page, state = shelfState?.key, query = words.ifEmpty { null })).also {
                 heard = LocalTime.now(ZoneOffset.ofHours(3)).format(DateTimeFormatter.ofPattern("HH:mm"))
             }
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (low is LoadState.Loaded) low else LoadState.Failed(failure.asApiError())
         }
     }
-    LaunchedEffect(page, shelfState, app.language) { load() }
-    LaunchedEffect(query) {
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
-    // Kept current while the page is open.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(page, shelfState, app.language, words) {
+        load()
+        // Kept current while the page is open.
         while (true) {
             delay(30_000)
             load()

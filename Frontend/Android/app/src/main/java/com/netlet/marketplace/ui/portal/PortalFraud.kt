@@ -53,6 +53,7 @@ import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.components.StarRow
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -73,11 +74,11 @@ private const val MAX_HIDE_REASON = 200
 fun PortalFraud(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var view by remember { mutableStateOf<String?>(null) }
-    var onlyFlagged by remember { mutableStateOf(true) }
-    var waiting by remember { mutableStateOf<WaitingReviews?>(null) }
-    var reviews by remember { mutableStateOf<List<ReviewWatchRow>?>(null) }
-    var referrals by remember { mutableStateOf<List<ReferralWatchRow>?>(null) }
+    var view by rememberOwnState<String?>("PortalFraud.view") { null }
+    var onlyFlagged by rememberOwnState("PortalFraud.onlyFlagged") { true }
+    var waiting by rememberOwnState<WaitingReviews?>("PortalFraud.waiting") { null }
+    var reviews by rememberOwnState<List<ReviewWatchRow>?>("PortalFraud.reviews") { null }
+    var referrals by rememberOwnState<List<ReferralWatchRow>?>("PortalFraud.referrals") { null }
     var failure by remember { mutableStateOf<Throwable?>(null) }
 
     suspend fun load() {

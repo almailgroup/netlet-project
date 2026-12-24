@@ -47,6 +47,8 @@ import com.netlet.marketplace.model.FrequentRules
 import com.netlet.marketplace.model.FrequentSuggestion
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.net.FrequentApi
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.Tab
@@ -58,6 +60,7 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.product.Stepper
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.Job
@@ -79,20 +82,18 @@ import kotlinx.coroutines.launch
 fun FrequentScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<FrequentList>>(LoadState.Loading) }
-    var suggestions by remember { mutableStateOf<List<FrequentSuggestion>>(emptyList()) }
-    var left by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    val stateAnswer = rememberOwn("FrequentScreen.state") { Answer<FrequentList>() }
+    val state by stateAnswer
+    var suggestions by rememberOwnState<List<FrequentSuggestion>>("FrequentScreen.suggestions") { emptyList() }
+    var left by rememberOwnState<Set<Int>>("FrequentScreen.left") { emptySet() }
     var status by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     var removingChosen by remember { mutableStateOf(false) }
     val ceiling = app.reference.rules.maxLineQuantity
     suspend fun load() {
         val locale = Api.LocaleOnly(app.language.code)
-        state = try { LoadState.Loaded(app.client.call(FrequentApi.list, locale)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) return else LoadState.Failed(failure.asApiError())
-        }
-        suggestions = runCatching { app.client.call(FrequentApi.suggestions, locale) }.getOrDefault(emptyList())
+        stateAnswer.ask { app.client.call(FrequentApi.list, locale) }
+        suggestions = runCatching { app.client.call(FrequentApi.suggestions, locale) }.getOrDefault(suggestions)
     }
     fun addable(item: FrequentEntry, usual: Int = item.quantity): Int {
         if (FrequentRules.state(item.product, item.variantId) != FrequentRules.State.READY) return 0
@@ -228,7 +229,7 @@ private fun FrequentRow(
                 Text(title, style = inter(15.sp, 700, if (item.product == null) Brand.muted else Brand.navy), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 variant?.let { v ->
                     val price = app.price(v.price)
-                    Text(if (v.title.isBlank() || v.title == "Default") price else "${v.title} · $price", style = inter(13.sp, 400, Brand.muted))
+                    Text(if (v.title.isBlank() || v.title == "Default") price else "⁨${v.title}⁩ · $price", style = inter(13.sp, 400, Brand.muted))
                 }
                 when {
                     state == FrequentRules.State.SOLD_OUT -> Text(app.t("product.soldOut"), style = inter(13.sp, 600, Brand.danger))
@@ -316,7 +317,7 @@ private fun FrequentSuggestions(entries: List<FrequentSuggestion>, onChanged: ()
                 val variant = entry.product.variants.firstOrNull { it.id == entry.variantId }
                 val line = buildList {
                     variant?.let { v ->
-                        if (v.title.isNotBlank() && v.title != "Default") add(v.title)
+                        if (v.title.isNotBlank() && v.title != "Default") add("⁨${v.title}⁩")
                         add(app.price(v.price))
                     }
                     add(app.t("frequent.boughtTimes", "count" to entry.timesBought))

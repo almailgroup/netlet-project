@@ -55,9 +55,11 @@ import com.netlet.marketplace.model.SavedAddress
 import com.netlet.marketplace.net.AccountApi
 import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.net.AutoPurchaseApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.BackChevron
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
+import com.netlet.marketplace.ui.components.keepUsed
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
@@ -70,6 +72,7 @@ import com.netlet.marketplace.ui.product.KuwaitDayPicker
 import com.netlet.marketplace.ui.product.Stepper
 import com.netlet.marketplace.ui.product.kuwaitToday
 import com.netlet.marketplace.ui.product.planTitle
+import com.netlet.marketplace.ui.rememberOwn
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -88,21 +91,15 @@ import java.time.LocalDate
 fun AutoPurchasesScreen(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf<LoadState<AutoPlans>>(LoadState.Loading) }
-    suspend fun load() {
-        state = try { LoadState.Loaded(app.client.call(AutoPurchaseApi.mine)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            // A refresh that fails keeps the plans drawn; only a first read that fails is said.
-            if (state is LoadState.Loaded) return
-            LoadState.Failed(failure.asApiError())
-        }
-    }
+    val stateAnswer = rememberOwn("AutoPurchasesScreen.state") { Answer<AutoPlans>() }
+    val state by stateAnswer
+    suspend fun load() = stateAnswer.ask { app.client.call(AutoPurchaseApi.mine) }
     LaunchedEffect(Unit) { load() }
     LazyColumn(
         Modifier.fillMaxSize().background(Brand.ground),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TAB_BAR_ROOM),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    ) { keepUsed {
         item {
             Column(Modifier.statusBarsPadding().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -127,7 +124,7 @@ fun AutoPurchasesScreen(go: Go) {
             is LoadState.Failed -> item { LoadFailed(current.error) { scope.launch { load() } } }
             else -> items(2) { Skeleton(Modifier.fillMaxWidth().height(180.dp)) }
         }
-    }
+    } }
 }
 
 private enum class Editing { SCHEDULE, ADDRESS }
@@ -399,13 +396,11 @@ private fun RescheduleForm(plan: AutoPlan, working: Boolean, onCancel: () -> Uni
 private fun AddressChoice(current: Int?, working: Boolean, onCancel: () -> Unit, save: (Int) -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var book by remember { mutableStateOf<LoadState<List<SavedAddress>>>(LoadState.Loading) }
+    val bookAnswer = rememberOwn("AddressChoice.book") { Answer<List<SavedAddress>>() }
+    var book by bookAnswer
     suspend fun read() {
         book = LoadState.Loading
-        book = try { LoadState.Loaded(app.client.call(AccountApi.addresses)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        bookAnswer.ask { app.client.call(AccountApi.addresses) }
     }
     LaunchedEffect(Unit) { read() }
     Column(

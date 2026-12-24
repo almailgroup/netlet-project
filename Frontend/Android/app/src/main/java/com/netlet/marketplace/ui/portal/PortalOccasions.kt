@@ -72,6 +72,7 @@ import com.netlet.marketplace.ui.components.NavyButton
 import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.CancellationException
@@ -92,7 +93,7 @@ import kotlinx.coroutines.withContext
 fun PortalOccasions(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var desk by remember { mutableStateOf<OccasionDesk?>(null) }
+    var desk by rememberOwnState<OccasionDesk?>("PortalOccasions.desk") { null }
     var failure by remember { mutableStateOf<Throwable?>(null) }
     var hiding by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }

@@ -135,6 +135,22 @@ class PortalNoticesModelTest {
         assertEquals(listOf(1, 2, 3, 4), model.entries.map { it.id })
     }
 
+    /** A notice followed and Back: the older pages already drawn stay under the first, read again. */
+    @Test fun readAgainItKeepsItsOlderPages() = runBlocking {
+        val inbox = Inbox(count = 5, unread = 2)
+        val model = PortalNoticesModel(client(inbox))
+        model.load()
+        model.more()
+        assertEquals(listOf(1, 2, 3, 4), model.entries.map { it.id })
+        model.load()
+        assertEquals(listOf(1, 2, 3, 4), model.entries.map { it.id })
+        assertEquals("and their New tags", setOf(1, 2), model.fresh)
+        assertTrue(model.hasMore)
+        model.more()
+        assertEquals(listOf(1, 2, 3, 4, 5), model.entries.map { it.id })
+        assertFalse(model.hasMore)
+    }
+
     @Test fun markAllSaysARefusalAndClearsTheTagsOnceItTook() = runBlocking {
         val inbox = Inbox(count = 4, unread = 4)
         val model = PortalNoticesModel(client(inbox))

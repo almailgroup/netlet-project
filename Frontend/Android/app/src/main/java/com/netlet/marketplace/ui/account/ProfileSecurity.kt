@@ -34,6 +34,7 @@ import com.netlet.marketplace.model.DeletionCheck
 import com.netlet.marketplace.model.SignInWays
 import com.netlet.marketplace.model.User
 import com.netlet.marketplace.net.SecurityApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.Tab
 import com.netlet.marketplace.ui.components.LabeledField
@@ -238,7 +239,8 @@ fun DeleteAccountCard(user: User, security: SecurityState, go: Go, onSetPassword
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
-    var check by remember { mutableStateOf<LoadState<DeletionCheck>>(LoadState.Loading) }
+    val checkAnswer = remember { Answer<DeletionCheck>() }
+    val check by checkAnswer
     var asking by remember { mutableStateOf(false) }
     /** A phone account's code is on its way: its box is on the card. */
     var codeSent by remember { mutableStateOf(false) }
@@ -246,12 +248,7 @@ fun DeleteAccountCard(user: User, security: SecurityState, go: Go, onSetPassword
     var phoneCode by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
-    suspend fun load() {
-        check = try { LoadState.Loaded(app.client.call(SecurityApi.deletionCheck)) } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (check is LoadState.Loaded) return else LoadState.Failed(failure.asApiError())
-        }
-    }
+    suspend fun load() = checkAnswer.ask { app.client.call(SecurityApi.deletionCheck) }
     LaunchedEffect(open) { if (open) load() }
     val ways = (security.ways as? LoadState.Loaded)?.data
     val phoneAccount = ways != null && ways.noPassword && !ways.apple && ways.google != true && user.phone != null

@@ -51,6 +51,7 @@ import com.netlet.marketplace.model.PortalPage
 import com.netlet.marketplace.model.SellerProduct
 import com.netlet.marketplace.model.SellerProductPage
 import com.netlet.marketplace.net.PortalApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.LabeledField
 import com.netlet.marketplace.ui.components.LoadFailed
@@ -59,9 +60,11 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.pausedWords
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The statuses the list narrows by, in the web's order. */
@@ -84,43 +87,36 @@ fun PortalProducts(go: Go, start: PortalPage.Products) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val arabic = app.language.isRightToLeft
-    var search by remember { mutableStateOf(start.query.orEmpty()) }
-    var status by remember { mutableStateOf("all") }
-    var department by remember { mutableStateOf<Int?>(null) }
-    var stock by remember { mutableStateOf<String?>(null) }
-    var sort by remember { mutableStateOf<String?>(null) }
-    var page by remember { mutableStateOf(1) }
-    var categories by remember { mutableStateOf<List<PortalCategory>>(emptyList()) }
-    var state by remember { mutableStateOf<LoadState<SellerProductPage>>(LoadState.Loading) }
-    var selecting by remember { mutableStateOf(false) }
-    var chosen by remember { mutableStateOf(setOf<Int>()) }
+    var search by rememberOwnState("PortalProducts.search") { start.query.orEmpty() }
+    var status by rememberOwnState("PortalProducts.status") { "all" }
+    var department by rememberOwnState<Int?>("PortalProducts.department") { null }
+    var stock by rememberOwnState<String?>("PortalProducts.stock") { null }
+    var sort by rememberOwnState<String?>("PortalProducts.sort") { null }
+    var page by rememberOwnState("PortalProducts.page") { 1 }
+    var categories by rememberOwnState<List<PortalCategory>>("PortalProducts.categories") { emptyList() }
+    val stateAnswer = rememberOwn("PortalProducts.state") { Answer<SellerProductPage>() }
+    var state by stateAnswer
+    var selecting by rememberOwnState("PortalProducts.selecting") { false }
+    var chosen by rememberOwnState("PortalProducts.chosen") { setOf<Int>() }
     var asking by remember { mutableStateOf<String?>(null) }
     var refused by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     val own = app.seller?.ownVendor
     val mayBulk = app.sellerCan("product.edit")
+    val words by pausedWords(search) { page = 1 }
     suspend fun load() {
-        val term = search.trim()
-        state = try {
-            LoadState.Loaded(
+        val term = words
+        stateAnswer.ask(listOf(words, status, department, stock, sort, page, app.language)) {
                 app.client.call(
                     PortalApi.products,
                     PortalApi.ProductList(
                         vendorId = start.vendorId ?: own, page = page, pageSize = 30, query = term.ifEmpty { null },
                         status = status.takeIf { it != "all" }, categoryId = department, stock = stock, sort = sort,
                     ),
-                ),
-            )
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            if (state is LoadState.Loaded) state else LoadState.Failed(failure.asApiError())
+                )
         }
     }
-    LaunchedEffect(Unit) { categories = runCatching { app.client.call(PortalApi.categories) }.getOrDefault(emptyList()) }
-    LaunchedEffect(status, department, stock, sort, page, app.language) { load() }
-    LaunchedEffect(search) {
-        delay(300)
-        if (page != 1) page = 1 else load()
-    }
+    LaunchedEffect(Unit) { categories = runCatching { app.client.call(PortalApi.categories) }.getOrDefault(categories) }
+    LaunchedEffect(status, department, stock, sort, page, app.language, words) { load() }
     PortalFrame(go, app.t("admin.products"), null) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

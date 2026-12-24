@@ -41,6 +41,7 @@ import com.netlet.marketplace.model.ClaimLedgerRow
 import com.netlet.marketplace.model.ClaimWords
 import com.netlet.marketplace.model.DamageClaim
 import com.netlet.marketplace.net.DeskApi
+import com.netlet.marketplace.ui.Answer
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.account.shopDate
 import com.netlet.marketplace.ui.components.LabeledField
@@ -50,6 +51,8 @@ import com.netlet.marketplace.ui.components.OutlineButton
 import com.netlet.marketplace.ui.components.RemotePhoto
 import com.netlet.marketplace.ui.components.Skeleton
 import com.netlet.marketplace.ui.home.Chip
+import com.netlet.marketplace.ui.rememberOwn
+import com.netlet.marketplace.ui.rememberOwnState
 import com.netlet.marketplace.ui.theme.Brand
 import com.netlet.marketplace.ui.theme.inter
 import kotlinx.coroutines.launch
@@ -66,20 +69,16 @@ import kotlinx.coroutines.launch
 fun PortalClaims(go: Go) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableStateOf("open") }
-    var state by remember { mutableStateOf<LoadState<List<DamageClaim>>>(LoadState.Loading) }
-    var ledger by remember { mutableStateOf<List<ClaimLedgerRow>>(emptyList()) }
+    var tab by rememberOwnState("PortalClaims.tab") { "open" }
+    val stateAnswer = rememberOwn("PortalClaims.state") { Answer<List<DamageClaim>>() }
+    var state by stateAnswer
+    var ledger by rememberOwnState<List<ClaimLedgerRow>>("PortalClaims.ledger") { emptyList() }
     val seller = app.seller
     suspend fun load() {
         if (app.sellerCan("delivery.view")) {
             ledger = runCatching { app.client.call(DeskApi.claimLedger) }.getOrDefault(ledger)
         }
-        state = try {
-            LoadState.Loaded(app.client.call(DeskApi.damageClaims, DeskApi.ClaimFilter(tab)))
-        } catch (failure: Throwable) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            LoadState.Failed(failure.asApiError())
-        }
+        stateAnswer.ask(listOf(tab, app.language, seller)) { app.client.call(DeskApi.damageClaims, DeskApi.ClaimFilter(tab)) }
     }
     // Who is asking can arrive after the page opens; the ledger is theirs to read only once known.
     LaunchedEffect(tab, app.language, seller) { load() }

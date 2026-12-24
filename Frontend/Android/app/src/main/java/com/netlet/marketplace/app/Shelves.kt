@@ -17,6 +17,9 @@ object Shelves {
     const val MEGA_PERCENT = 30
     const val MIN_TAB = 2
 
+    /** How many of the shop's savings the page draws from: Mega deals' dozen and the Deals shelf's two (`HOME_DEALS`). */
+    const val SAVINGS_READ = 36
+
     /** The most occasions drawn on one day (`MAX_OCCASIONS`). */
     const val MOST_OCCASIONS = 2
 
@@ -46,6 +49,10 @@ object Shelves {
      * [curated] is NetLet's own occasions running today, null until the
      * server has answered or failed to — and until then no occasion is drawn,
      * so a calendar occasion NetLet took over never shows for a moment first.
+     *
+     * [catalogue] is the shop's newest, which is what New arrivals is; a
+     * saving and a season's product may be older, so the deals are chosen
+     * from [savings] too and the seasons from what the server found tagged.
      */
     fun home(
         catalogue: List<Product>,
@@ -54,6 +61,7 @@ object Shelves {
         now: java.time.Instant = java.time.Instant.now(),
         calendar: List<com.netlet.marketplace.model.CalendarOccasion> = emptyList(),
         curated: com.netlet.marketplace.model.LiveOccasions? = null,
+        savings: List<Product> = emptyList(),
     ): Home {
         val shown = mutableSetOf<String>()
         fun pick(candidates: List<Product>, floor: Int, most: Int = MOST): List<Product> {
@@ -61,15 +69,16 @@ object Shelves {
             if (fresh.size < floor) return emptyList()
             return fresh.take(most).also { chosen -> chosen.forEach { shown += it.id } }
         }
-        val offers = byDiscount(catalogue.filter { isOnOffer(it) })
+        val offers = byDiscount(together(catalogue, savings).filter { isOnOffer(it) })
         val mega = pick(offers.filter { bestSaving(it) >= MEGA_PERCENT }, FLOOR)
         val deals = pick(offers, FLOOR, TABBED)
         // NetLet's own lead: what it chose is shown whole and in its order, what the stores tagged follows less what a shelf above shows.
         val occasions = mutableListOf<OccasionShelf>()
+        val seasonal = together(catalogue, curated?.tagged.orEmpty())
         for (entry in curated?.occasions.orEmpty()) {
             if (occasions.size >= MOST_OCCASIONS) break
             val chosen = entry.products.map { it.id }.toSet()
-            val fresh = entry.occasion.products(entry.products, catalogue, calendar).filter { it.id in chosen || it.id !in shown }
+            val fresh = entry.occasion.products(entry.products, seasonal, calendar).filter { it.id in chosen || it.id !in shown }
             if (fresh.size < FLOOR) continue
             val products = fresh.take(MOST).also { picked -> picked.forEach { shown += it.id } }
             occasions += OccasionShelf(entry.slug, null, entry.occasion, products)
@@ -80,15 +89,23 @@ object Shelves {
             for (occasion in calendar) {
                 if (occasions.size >= MOST_OCCASIONS) break
                 if (occasion.slug in replaced || !occasion.isOn(now)) continue
-                val chosen = pick(catalogue.filter { occasion.matches(it.tags) }, FLOOR)
+                val chosen = pick(seasonal.filter { occasion.matches(it.tags) }, FLOOR)
                 if (chosen.isNotEmpty()) occasions += OccasionShelf(occasion.slug, occasion, null, chosen)
             }
         }
         val hot = pick(trending, FLOOR, TABBED)
         val sold = pick(bestsellers, FLOOR, TABBED)
-        // The catalogue arrives oldest first, so the newest is its end.
-        val newest = pick(catalogue.reversed(), 1, TABBED)
+        // The catalogue arrives newest first. It was read from its other end
+        // here, so New arrivals opened on the oldest of it.
+        val newest = pick(catalogue, 1, TABBED)
         return Home(mega, deals, occasions, hot, sold, newest)
+    }
+
+    /** Two lists as one, each product once, the first list's order first. */
+    fun together(first: List<Product>, second: List<Product>): List<Product> {
+        if (second.isEmpty()) return first
+        val held = first.mapTo(HashSet()) { it.id }
+        return first + second.filterNot { it.id in held }
     }
 
     /** A saving the shop may advertise on any variant: the server already dropped a lapsed permit's. */
