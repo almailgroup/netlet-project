@@ -35,9 +35,30 @@ final class AddPaymentMethodUITests: XCTestCase {
         app.launch()
         let open = app.buttons["add-payment-open"]
         XCTAssertTrue(open.waitForExistence(timeout: 20), "The saved cards have no Add.", file: file, line: line)
-        open.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["add-payment-preview"].waitForExistence(timeout: 10), "Add opened no preview.", file: file, line: line)
+        pressAdd(open, in: app, file: file, line: line)
         return app
+    }
+
+    /// Presses Add and waits for the preview. iOS run 51657930968 failed here
+    /// once, the first UI test of a Mac that took 48 seconds to bring the app
+    /// to rest: the screen recording showed the Payment methods page drawn and
+    /// still and the button never dimming under the press, while the same
+    /// button passed in the class's two other tests. So the app notes the
+    /// press (`SavedCardsCard`, under `-NetLetUITest`), the Categories tiles'
+    /// rule: a press it never saw is pressed once more and noted; one it saw
+    /// that opened nothing fails with what it saw.
+    private func pressAdd(_ open: XCUIElement, in app: XCUIApplication, file: StaticString, line: UInt) {
+        let preview = app.descendants(matching: .any)["add-payment-preview"]
+        open.tap()
+        if preview.waitForExistence(timeout: 10) { return }
+        let seen = app.noted
+        guard !seen.contains("add payment pressed") else {
+            XCTFail("Add opened no preview though the app took the press. Trace: \(seen)", file: file, line: line)
+            return
+        }
+        print("TEST-NOTE add payment the app never saw the press on Add; pressing again. Trace: \(seen)")
+        open.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 15), "Add opened no preview, pressed twice. Trace: \(app.noted)", file: file, line: line)
     }
 
     private func check(language: String, add: String, typed: String, written: String, brand: String,

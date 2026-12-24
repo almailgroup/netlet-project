@@ -53,7 +53,10 @@ struct SavedCardsCard: View {
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(light: 0xFBFCFE, dark: 0x1A263D)))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.line, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             .accessibilityElement(children: .combine)
-            Button { adding = true } label: {
+            Button {
+                ScrollTrace.note("add payment pressed")
+                adding = true
+            } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "plus").font(.system(size: 15, weight: .bold))
                     Text(l.t("payments.addCard"))

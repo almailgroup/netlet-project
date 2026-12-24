@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 379 — The iPhone's Add a payment method test says what the app saw
+
+The iPhone build of entry 378 compiled and passed every test but one, so it
+never reached TestFlight: "Add opened no preview" in Arabic, the first screen
+test on a Mac that took 48 seconds to bring the app to rest. Its recording
+showed the page drawn and still and the button never dimming under the press;
+the same button opened the preview in the class's other two tests.
+
+- The app notes the press on Add under a UI test (`ScrollTrace`, "add payment
+  pressed"), as it does for the Categories tiles. The test presses once more
+  only when the app never saw the first press, saying so in the run's log, and
+  fails with what the app saw when a press it took opened nothing.
+
 ### 378 — The apps look at the whole shop too, Android keeps your place, and Arabic desks read right
 
 The other half of the bug hunt in entry 377: the iPhone and Android apps, and

@@ -14975,7 +14975,10 @@ presses once more, with a `TEST-NOTE`, only when the app never saw the press,
 and fails with the trace when it saw one and opened nothing. The same run's
 `KeyboardUITests` waited six seconds for the keyboard to go on a Mac that took
 five over one read of the screen; it waits twenty now, and its second press
-is made only while Done is still there.
+is made only while Done is still there. **So does Add a payment method**
+(`add payment pressed`, `SavedCardsCard`): run 51657930968 lost its TestFlight
+build to that one press, the first UI test of a Mac that took 48 seconds to
+bring the app to rest, the page drawn and still and the button never dimming.
 **`NetLetUITests` is the proof, and the first UI test target the app has**:
 it opens the home page in both languages, all products, Categories, a product
 and the account from the recordings and moves each the ways a thumb does —
