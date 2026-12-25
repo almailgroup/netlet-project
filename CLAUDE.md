@@ -2215,7 +2215,8 @@ that is not one of NetLet's own `/media` uploads or a link that is not a page
 on the shop, so a hand edit never puts on the front page what the portal
 would refuse. At most `MAX_HOME_BANNERS` (6); one holds still, several change
 every three seconds with the story's fade; a press opens the picture's own
-page (`bannerHref`, a path on the shop and never another site — the
+page (`bannerHref`, a path on the shop and never another site — a pasted
+`https://netlet.net/…` is read as its page on all three, `cleanBannerLink` — the
 off-platform sale at its biggest audience), else Categories. With none, the
 tile is NetLet's story as before, without its pill. **What a picture is, is
 said to a screen reader alone** — its name in the page's language, else the

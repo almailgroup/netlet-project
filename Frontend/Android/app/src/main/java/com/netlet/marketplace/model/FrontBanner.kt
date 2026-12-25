@@ -39,9 +39,27 @@ data class FrontBannerRules(
     val linkMax: Int = 180,
     val nameMax: Int = 120,
     val defaultLink: String = "/categories",
+    /** The shop's own address, as somebody copies it from the browser. */
+    val host: String = "netlet.net",
 ) {
-    /** A link as typed: empty is none (`cleanBannerLink`). */
-    fun cleanLink(typed: String): String? = typed.trim().ifEmpty { null }
+    /**
+     * A link as typed or pasted: empty is none, and a page's whole address on
+     * NetLet is read as its page; anything else is left for [linkProblem] to
+     * judge (`cleanBannerLink`).
+     */
+    fun cleanLink(typed: String): String? {
+        val value = typed.trim()
+        if (value.isEmpty()) return null
+        val address = value.replaceFirst(Regex("^https?://", RegexOption.IGNORE_CASE), "").replaceFirst(Regex("^www\\.", RegexOption.IGNORE_CASE), "")
+        if (!address.startsWith(host, ignoreCase = true)) return value
+        val page = address.drop(host.length)
+        return when {
+            page.isEmpty() -> "/"
+            page.startsWith("/") -> page
+            page.startsWith("?") || page.startsWith("#") -> "/$page"
+            else -> value
+        }
+    }
 
     /** A name as typed: spaces folded, empty is none (`cleanBannerName`). */
     fun cleanName(typed: String): String? = typed.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { null }

@@ -5,14 +5,14 @@
  */
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { HOME_BANNER_LINK_MAX, HOME_BANNER_NAME_MAX, MAX_HOME_BANNERS, cleanBannerLink, cleanBannerName } from "../../../Shared/commerce/homeBanner.js";
+import { HOME_BANNER_LINK_TYPED_MAX, HOME_BANNER_NAME_MAX, MAX_HOME_BANNERS, cleanBannerLink, cleanBannerName } from "../../../Shared/commerce/homeBanner.js";
 import { HomeBannerRefused, homeBanners, setHomeBanners } from "../services/homeBanner.js";
 import { resolveActor } from "../services/inventory.js";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 
 const banner = z.object({
   picture: z.string().min(1).max(200),
-  link: z.string().max(HOME_BANNER_LINK_MAX + 40).nullable(),
+  link: z.string().max(HOME_BANNER_LINK_TYPED_MAX).nullable(),
   nameEn: z.string().max(HOME_BANNER_NAME_MAX + 40).nullable(),
   nameAr: z.string().max(HOME_BANNER_NAME_MAX + 40).nullable(),
 });

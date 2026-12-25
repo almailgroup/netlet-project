@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 380 — The home banner's link takes a pasted netlet.net address
+
+The owner asked for the home page's banner to be the administrator's, with a
+picture and a link a tap opens. The desk for that (NetLet Admin, Home banner)
+was there and empty on the live shop, and its link box refused what somebody
+would paste into it: a page's whole address, "https://netlet.net/stores".
+
+- A netlet.net address, with or without "https://" or "www.", is read as its
+  page (`cleanBannerLink`), on the website, the iPhone and Android. Another
+  site's address is still refused, one that only starts like NetLet's included.
+- The words under the box say to open the page, copy its address and paste it.
+- Tests: the shared rule's cases on all three, each failing on the old code.
+
 ### 379 — The iPhone's Add a payment method test says what the app saw
 
 The iPhone build of entry 378 compiled and passed every test but one, so it

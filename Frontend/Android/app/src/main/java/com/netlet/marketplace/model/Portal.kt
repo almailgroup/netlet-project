@@ -237,6 +237,7 @@ class PortalRules(
                         max = int("max", 6), aspect = (banner["aspect"] as? JsonPrimitive)?.doubleOrNull ?: 1.6,
                         maxWidth = int("maxWidth", 1600), minWidth = int("minWidth", 960), linkMax = int("linkMax", 180),
                         nameMax = int("nameMax", 120), defaultLink = (banner["defaultLink"] as? JsonPrimitive)?.content ?: "/categories",
+                        host = (banner["host"] as? JsonPrimitive)?.content ?: "netlet.net",
                     )
                 } ?: FrontBannerRules(),
                 claimPage = (root["claimPage"] as? JsonPrimitive)?.intOrNull ?: 100,

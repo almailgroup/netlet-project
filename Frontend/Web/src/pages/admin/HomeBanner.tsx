@@ -26,7 +26,7 @@ import { appPath } from "@/lib/basePath";
 import { prepareHomeBanner } from "@/lib/prepareBanner";
 import { trpc } from "@/lib/trpc";
 import {
-  HOME_BANNER_LINK_MAX,
+  HOME_BANNER_LINK_TYPED_MAX,
   HOME_BANNER_NAME_MAX,
   MAX_HOME_BANNERS,
   cleanBannerLink,
@@ -212,7 +212,7 @@ function Editor({ initial }: { initial: HomeBanner[] }) {
                       id={`banner-${row.key}-link`}
                       className={fieldClass}
                       value={row.link}
-                      maxLength={HOME_BANNER_LINK_MAX}
+                      maxLength={HOME_BANNER_LINK_TYPED_MAX}
                       dir="ltr"
                       inputMode="url"
                       placeholder="/categories"

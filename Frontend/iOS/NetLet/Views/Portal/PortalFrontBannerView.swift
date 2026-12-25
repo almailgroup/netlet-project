@@ -156,7 +156,7 @@ struct PortalFrontBannerView: View {
             }
             LabeledField(label: l.t("homeBanner.link"), text: binding(row.id, \.link), placeholder: rules.defaultLink,
                          hint: l.t("homeBanner.linkHint"), problem: tried ? linkProblem(row).map { l.t($0) } : nil,
-                         keyboard: .URL, leftToRight: true, limit: rules.linkMax)
+                         keyboard: .URL, leftToRight: true, limit: rules.linkTypedMax)
             LabeledField(label: l.t("homeBanner.nameEn"), text: binding(row.id, \.nameEn), hint: l.t("homeBanner.nameHint"),
                          problem: tried ? rules.nameProblem(rules.cleanName(row.nameEn)).map { l.t($0) } : nil,
                          leftToRight: true, limit: rules.nameMax)

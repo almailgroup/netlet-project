@@ -37,6 +37,18 @@ describe("the home page's banner", () => {
     expect(cleanBannerName("")).toBeNull();
   });
 
+  it("reads a page's whole address on NetLet as its page", () => {
+    expect(cleanBannerLink("https://netlet.net/category/electronics")).toBe("/category/electronics");
+    expect(cleanBannerLink(" http://www.netlet.net/category/all?offer=1 ")).toBe("/category/all?offer=1");
+    expect(cleanBannerLink("NetLet.net/stores/acme")).toBe("/stores/acme");
+    expect(cleanBannerLink("https://netlet.net")).toBe("/");
+    expect(cleanBannerLink("https://netlet.net?x=1")).toBe("/?x=1");
+    for (const other of [
+      "https://netlet.net.example/x", "https://netlet.net@example.com/x", "https://netlet.net:80/x", "https://admin.netlet.net/orders",
+      "https://example.com/netlet.net/x", "https://netlet.net//example.com", "https://netlet.net/\\example.com",
+    ]) expect(bannerLinkProblem(cleanBannerLink(other)), other).toBe("homeBanner.badLink");
+  });
+
   it("says what is wrong with each picture, and with the list", () => {
     const { list, each } = homeBannerProblems([banner(), banner({ picture: "https://x.test/a.png", link: "x", nameEn: "a".repeat(121) })]);
     expect(list).toBeNull();

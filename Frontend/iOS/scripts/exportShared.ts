@@ -26,7 +26,7 @@
  *     pnpm ios:resources --check    # fail when they are stale
  */
 import { filterTable } from "../../../Shared/commerce/filterFields.js";
-import { HOME_BANNER_ASPECT, HOME_BANNER_DEFAULT_LINK, HOME_BANNER_LINK_MAX, HOME_BANNER_MAX_WIDTH, HOME_BANNER_MIN_WIDTH, HOME_BANNER_NAME_MAX, MAX_HOME_BANNERS } from "../../../Shared/commerce/homeBanner.js";
+import { HOME_BANNER_ASPECT, HOME_BANNER_DEFAULT_LINK, HOME_BANNER_HOST, HOME_BANNER_LINK_MAX, HOME_BANNER_LINK_TYPED_MAX, HOME_BANNER_MAX_WIDTH, HOME_BANNER_MIN_WIDTH, HOME_BANNER_NAME_MAX, MAX_HOME_BANNERS } from "../../../Shared/commerce/homeBanner.js";
 import { PORTAL_SEARCH_KINDS, PORTAL_SEARCH_MAX, PORTAL_SEARCH_MIN, PORTAL_SEARCH_NEEDS } from "../../../Shared/inventory/portalSearch.js";
 import { RETURN_DESK_PAGE } from "../../../Shared/commerce/returnRequests.js";
 import { AUDIT_AREAS } from "../../../Shared/inventory/auditAreas.js";
@@ -470,6 +470,7 @@ export function buildResources(): Record<string, string> {
       homeBanner: {
         max: MAX_HOME_BANNERS, aspect: HOME_BANNER_ASPECT, maxWidth: HOME_BANNER_MAX_WIDTH, minWidth: HOME_BANNER_MIN_WIDTH,
         linkMax: HOME_BANNER_LINK_MAX, nameMax: HOME_BANNER_NAME_MAX, defaultLink: HOME_BANNER_DEFAULT_LINK,
+        host: HOME_BANNER_HOST, linkTypedMax: HOME_BANNER_LINK_TYPED_MAX,
       },
       /* Sponsored products (`sponsorRequests.ts`): the words' lengths, the
          highest day rate and how long a store is given to pay. */

@@ -35,6 +35,18 @@ class FrontBannerTest {
         assertEquals("homeBanner.nameTooLong", rules.nameProblem("a".repeat(121)))
     }
 
+    @Test fun aPagesWholeAddressOnNetLetIsReadAsItsPage() {
+        assertEquals("/category/electronics", rules.cleanLink("https://netlet.net/category/electronics"))
+        assertEquals("/category/all?offer=1", rules.cleanLink(" http://www.netlet.net/category/all?offer=1 "))
+        assertEquals("/stores/acme", rules.cleanLink("NetLet.net/stores/acme"))
+        assertEquals("/", rules.cleanLink("https://netlet.net"))
+        assertEquals("/?x=1", rules.cleanLink("https://netlet.net?x=1"))
+        for (other in listOf("https://netlet.net.example/x", "https://netlet.net@example.com/x", "https://netlet.net:80/x",
+                      "https://admin.netlet.net/orders", "https://example.com/netlet.net/x", "https://netlet.net//example.com", "https://netlet.net/\\example.com")) {
+            assertEquals(other, "homeBanner.badLink", rules.linkProblem(rules.cleanLink(other)))
+        }
+    }
+
     @Test fun aBannerIsNamedInTheLanguageReadElseTheOther() {
         val both = FrontBanner("/media/a.webp", "/deals", "Deals", "عروض")
         assertEquals("Deals", both.name(Language.EN))

@@ -49,6 +49,9 @@ struct FrontBannerRules: Decodable, Sendable {
     let linkMax: Int
     let nameMax: Int
     let defaultLink: String
+    /// The shop's own address, and how long the box lets a pasted one be.
+    let host: String
+    let linkTypedMax: Int
 
     private struct Portal: Decodable { let homeBanner: FrontBannerRules }
 
@@ -57,12 +60,26 @@ struct FrontBannerRules: Decodable, Sendable {
         return (try? JSONDecoder().decode(Portal.self, from: data))?.homeBanner ?? .fallback
     }()
 
-    static let fallback = FrontBannerRules(max: 6, aspect: 1.6, maxWidth: 1600, minWidth: 960, linkMax: 180, nameMax: 120, defaultLink: "/categories")
+    static let fallback = FrontBannerRules(max: 6, aspect: 1.6, maxWidth: 1600, minWidth: 960, linkMax: 180, nameMax: 120, defaultLink: "/categories",
+                                           host: "netlet.net", linkTypedMax: 220)
 
-    /// A link as typed: empty is none (`cleanBannerLink`).
+    /// A link as typed or pasted: empty is none, and a page's whole address on
+    /// NetLet is read as its page; anything else is left for `linkProblem` to
+    /// judge (`cleanBannerLink`).
     func cleanLink(_ typed: String) -> String? {
         let value = typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        return value.isEmpty ? nil : value
+        if value.isEmpty { return nil }
+        var address = value
+        for start in ["https://", "http://"] where address.lowercased().hasPrefix(start) {
+            address = String(address.dropFirst(start.count))
+            break
+        }
+        if address.lowercased().hasPrefix("www.") { address = String(address.dropFirst(4)) }
+        guard address.lowercased().hasPrefix(host) else { return value }
+        let page = String(address.dropFirst(host.count))
+        if page.isEmpty { return "/" }
+        if page.hasPrefix("/") { return page }
+        return page.hasPrefix("?") || page.hasPrefix("#") ? "/" + page : value
     }
 
     /// A name as typed: spaces folded, empty is none (`cleanBannerName`).

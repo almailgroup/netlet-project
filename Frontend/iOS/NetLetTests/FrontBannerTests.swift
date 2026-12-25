@@ -43,4 +43,17 @@ final class FrontBannerTests: XCTestCase {
         XCTAssertEqual(rules.nameProblem(String(repeating: "a", count: 121)), "homeBanner.nameTooLong")
         XCTAssertNil(rules.nameProblem(String(repeating: "a", count: 120)))
     }
+
+    func testAPagesWholeAddressOnNetLetIsReadAsItsPage() {
+        let rules = FrontBannerRules.shared
+        XCTAssertEqual(rules.cleanLink("https://netlet.net/category/electronics"), "/category/electronics")
+        XCTAssertEqual(rules.cleanLink(" http://www.netlet.net/category/all?offer=1 "), "/category/all?offer=1")
+        XCTAssertEqual(rules.cleanLink("NetLet.net/stores/acme"), "/stores/acme")
+        XCTAssertEqual(rules.cleanLink("https://netlet.net"), "/")
+        XCTAssertEqual(rules.cleanLink("https://netlet.net?x=1"), "/?x=1")
+        for other in ["https://netlet.net.example/x", "https://netlet.net@example.com/x", "https://netlet.net:80/x",
+                      "https://admin.netlet.net/orders", "https://example.com/netlet.net/x", "https://netlet.net//example.com", "https://netlet.net/\\example.com"] {
+            XCTAssertEqual(rules.linkProblem(rules.cleanLink(other)), "homeBanner.badLink", other)
+        }
+    }
 }

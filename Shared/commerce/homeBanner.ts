@@ -52,10 +52,28 @@ export type HomeBannerProblem =
   | "homeBanner.badLink"
   | "homeBanner.nameTooLong";
 
-/** A link as typed: empty is none, else a page on the shop. */
+/** The shop's own address, as somebody copies it from the browser's bar. */
+export const HOME_BANNER_HOST = "netlet.net";
+/** How long the box lets a link be: the page, and the address in front of it. */
+export const HOME_BANNER_LINK_TYPED_MAX = HOME_BANNER_LINK_MAX + 40;
+
+/**
+ * A link as typed or pasted: empty is none, and a page's whole address on
+ * NetLet ("https://netlet.net/stores", with or without the "https://" or a
+ * "www.") is read as its page ("/stores"), since that is what somebody has to
+ * hand. Anything else is left as it is for `bannerLinkProblem` to judge, so
+ * another site's address is still refused, one that only starts like NetLet's
+ * included ("netlet.net.example").
+ */
 export function cleanBannerLink(typed: string | null | undefined): string | null {
   const value = (typed ?? "").trim();
-  return value === "" ? null : value;
+  if (value === "") return null;
+  const address = value.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
+  if (!address.toLowerCase().startsWith(HOME_BANNER_HOST)) return value;
+  const page = address.slice(HOME_BANNER_HOST.length);
+  if (page === "") return "/";
+  if (page.startsWith("/")) return page;
+  return page.startsWith("?") || page.startsWith("#") ? `/${page}` : value;
 }
 
 /**
