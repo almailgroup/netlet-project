@@ -359,7 +359,6 @@ struct OrderReceiptButton: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
             make()
         } label: {
             Group {
@@ -377,7 +376,7 @@ struct OrderReceiptButton: View {
             .overlay(Circle().strokeBorder(Brand.line, lineWidth: 1))
             .contentShape(Circle())
         }
-        .buttonStyle(SpringPressStyle(cornerRadius: 24))
+        .buttonStyle(SpringPressStyle(cornerRadius: 24, feel: .tap))
         .disabled(model.making)
         .accessibilityLabel(l.t(model.making ? "receipt.making" : "receipt.download"))
         .accessibilityIdentifier("order-receipt-pdf")

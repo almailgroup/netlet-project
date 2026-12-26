@@ -287,7 +287,7 @@ private struct SizeGuideSheet: View {
             if let value = Double(values[measure] ?? ""), value > 0 { numbers[measure] = value }
         }
         answer = SizeAnswer.recommend(chart, measurements: numbers)
-        Haptics.action()
+        Haptics.play(.land)
         let kept = remember ? values : [:]
         UserDefaults.standard.set(try? JSONEncoder().encode(kept), forKey: Self.storeKey)
     }
@@ -378,7 +378,7 @@ struct PriceRequestPanel: View {
                         }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(standing ? nil : expanded ? .sidebarClosed : .sidebarOpened)
                     if standing || expanded { content(standing: standing) }
                 }
                 .padding(14)
@@ -416,7 +416,7 @@ struct PriceRequestPanel: View {
                         guard !withdrawing else { return }
                         withdrawing = true
                         defer { withdrawing = false }
-                        if await app.attempt({ _ = try await app.services.api.call(API.withdrawPriceRequest, .init(offerId: held.id)) }) { app.accountHome.markStale(); await load() }
+                        if await app.attempt(feel: .off, { _ = try await app.services.api.call(API.withdrawPriceRequest, .init(offerId: held.id)) }) { app.accountHome.markStale(); await load() }
                     }
                 }
                 .buttonStyle(SecondaryButtonStyle())
@@ -488,7 +488,7 @@ struct PriceRequestPanel: View {
         defer { sending = false }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let days = "\(ReferenceData.shared.rules.accountRules.askWindowDays)"
-        let worked = await app.attempt {
+        let worked = await app.attempt(feel: .send) {
             _ = try await app.services.api.call(API.askForPrice, .init(
                 variantId: numericId,
                 askedPrice: price.trimmingCharacters(in: .whitespaces),
@@ -556,7 +556,7 @@ struct FollowButton: View {
         working = true
         defer { working = false }
         let next = !active
-        let worked = await app.attempt(fallback: "follow.failed") {
+        let worked = await app.attempt(feel: next ? .on : .off, fallback: "follow.failed") {
             _ = try await app.services.api.call(API.setFollow, .init(productId: product.id, priceDrop: next, backInStock: nil))
         }
         if worked {
@@ -683,7 +683,7 @@ struct SubscribePanel: View {
         day.locale = Locale(identifier: "en_US_POSIX")
         day.timeZone = TimeZone(identifier: "Asia/Kuwait")
         var started: StartedSubscription?
-        if await app.attempt({
+        if await app.attempt(feel: .replyEnded, {
             started = try await app.services.api.call(API.subscribe, .init(variantId: id, quantity: count, intervalWeeks: interval, addressId: address, firstRunOn: day.string(from: firstRun), expectPrice: unit.amount))
         }), let started {
             app.toast(l.t("subscribe.done", ["date": OrderWording.day(started.nextRunOn, language: l.current)]))
@@ -761,7 +761,7 @@ struct BundlesPanel: View {
         defer { adding = nil }
         let lines = bundle.members.map { API.CartLine(variantId: "\($0.variantId)", quantity: $0.quantity, bundleId: bundle.id) }
         if await app.cart.add(lines: lines) {
-            Haptics.succeeded()
+            Haptics.play(.attach)
             announce(l.t("bundle.added", ["name": inLanguage(bundle.name, bundle.nameAr, l.current)]))
             app.toast(l.t("bundle.added", ["name": inLanguage(bundle.name, bundle.nameAr, l.current)]))
         } else {
@@ -820,7 +820,7 @@ struct ReviewsSection: View {
                             Menu {
                                 ForEach(Self.sorts, id: \.self) { option in
                                     Button {
-                                        Haptics.tap()
+                                        Haptics.chose(true)
                                         sort = option
                                         shown = ReferenceData.shared.rules.accountRules.reviewPage
                                     } label: {
@@ -1005,6 +1005,7 @@ struct ReviewPhotoViewer: View {
             }
             .tabViewStyle(.page(indexDisplayMode: photos.photos.count > 1 ? .always : .never))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .turnsFelt(index)
             .background(Brand.surface)
             .navigationTitle(l.t("review.photoOf", ["index": "\(index + 1)", "count": "\(photos.photos.count)", "author": photos.author]))
             .navigationBarTitleDisplayMode(.inline)
@@ -1156,11 +1157,11 @@ struct FrequentProductButton: View {
         if let entry {
             // Taking it off the list asks first, on the owner's word.
             guard await RemovalQuestion.ask(l, title: l.t("frequent.removeTitle", ["title": "\u{2068}\(product.title)\u{2069}"]), message: l.t("frequent.removeBody"), confirm: l.t("frequent.removeConfirm")) else { return }
-            if await app.attempt(done: "frequent.removed", {
+            if await app.attempt(done: "frequent.removed", feel: nil, {
                 _ = try await app.services.api.call(API.frequentRemove, .init(id: entry.id))
             }) { await load() }
         } else {
-            if await app.attempt(done: "frequent.addedToList", {
+            if await app.attempt(done: "frequent.addedToList", feel: .pin, {
                 _ = try await app.services.api.call(API.frequentAdd, .init(productId: productId, variantId: variantId, quantity: max(1, quantity)))
             }) { await load() }
         }

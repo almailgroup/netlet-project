@@ -53,7 +53,7 @@ struct NoticeCategoriesList: View {
                 if let preference = category.preference {
                     Toggle(isOn: Binding(
                         get: { model.enabled(preference) },
-                        set: { on in Task { await app.attempt { try await model.set(preference, enabled: on) } } }
+                        set: { on in Task { await app.attempt(feel: nil) { try await model.set(preference, enabled: on) } } }
                     )) {
                         PreferenceLabel(symbol: Self.symbol(category.id), title: l.t(category.title), subtitle: l.t(category.body))
                     }
@@ -133,7 +133,7 @@ struct StorageCard: View {
             Button {
                 Task {
                     await model.clear()
-                    Haptics.succeeded()
+                    Haptics.play(.delete)
                     app.toast(l.t("storage.cleared"))
                 }
             } label: {
@@ -290,6 +290,7 @@ struct BrowsingHistoryView: View {
         // Every one chosen is clearing the history, and says so.
         .alert(l.t(allState == .all ? "history.clearAsk" : "history.deleteAsk"), isPresented: $asking) {
             Button(allState == .all ? l.t("history.clearAll") : l.t("history.deleteChosen", ["count": "\(picked.count)"]), role: .destructive) {
+                Haptics.play(.delete)
                 if allState == .all {
                     app.viewed.clear()
                     products = []
@@ -346,7 +347,6 @@ struct BrowsingHistoryView: View {
                     app.viewed.forget(product.id)
                     products.removeAll { $0.id == product.id }
                     chosen.remove(product.id)
-                    Haptics.action()
                     UIAccessibility.post(notification: .announcement, argument: l.t("history.removed"))
                 }
             } label: {
@@ -409,7 +409,6 @@ struct SellerEntryCard: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
             app.open(seller ? .portal("/admin") : .sell)
         } label: {
             HStack(spacing: 14) {
@@ -477,27 +476,54 @@ struct LiveTrackingCard: View {
         }
         .preferenceRow()
         .onChange(of: on) { _, now in
-            Haptics.tap()
             Task { await app.liveTracking.setSwitchedOn(now, signedIn: app.session.isSignedIn) }
         }
     }
 }
 
-/// Haptic feedback on or off for the whole app, on the owner's word — the
-/// switch `Haptics.impact` asks before every tap, kept on this phone. Turned
-/// back on, it taps once, so the shopper feels what they turned on.
+/// How strongly the whole app is felt, on the owner's word: Off, Soft or
+/// Strong, three choices in one track as Appearance's are. Every pattern asks
+/// it as it is played (`Haptics.play`), and a choice is felt at the strength it
+/// chose, which is how somebody tells Soft from Strong.
 struct HapticsCard: View {
     @Environment(LanguageSettings.self) private var l
-    @AppStorage(Haptics.enabledKey) private var on = true
+    /// Empty until somebody chooses, so a phone that had the old switch off
+    /// opens on Off.
+    @AppStorage(HapticStrength.key) private var stored = ""
+
+    private var chosen: HapticStrength { HapticStrength(rawValue: stored) ?? HapticStrength.read() }
 
     var body: some View {
-        Toggle(isOn: $on) {
-            PreferenceLabel(symbol: "iphone.radiowaves.left.and.right", title: l.t("haptics.title"), subtitle: l.t("haptics.switch"))
+        VStack(alignment: .leading, spacing: 10) {
+            PreferenceLabel(symbol: "iphone.radiowaves.left.and.right", title: l.t("haptics.title"), subtitle: l.t("ios.haptics.note"))
+            HStack(spacing: 4) {
+                ForEach(HapticStrength.allCases) { option in
+                    let on = chosen == option
+                    Button {
+                        stored = option.rawValue
+                        // Off leaves the engine asleep, so choosing another wakes it.
+                        Haptics.wake()
+                        Haptics.succeeded()
+                    } label: {
+                        Text(l.t(option.titleKey))
+                            .font(.inter(13, .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .foregroundStyle(on ? Color.white : Brand.navy)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                            .padding(.horizontal, 4)
+                            .background(Capsule().fill(on ? Brand.navyFill : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.tap).pressFeels(nil)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("haptics-\(option.rawValue)")
+                }
+            }
+            .padding(3)
+            .background(Capsule().fill(Brand.well))
+            .padding(.leading, 42)
         }
         .preferenceRow()
-        .accessibilityIdentifier("haptics-switch")
-        .onChange(of: on) { _, now in
-            if now { Haptics.tap() }
-        }
     }
 }

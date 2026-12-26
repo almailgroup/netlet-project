@@ -81,6 +81,7 @@ struct AppTutorial: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .turnsFelt(page)
             dots
                 .padding(.bottom, 20)
             buttons

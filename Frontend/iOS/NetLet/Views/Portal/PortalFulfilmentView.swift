@@ -155,7 +155,7 @@ private struct AnnounceSection: View {
         defer { sending = false }
         var shipment: Announced?
         let input = API.Announce(centreId: chosen, lines: parsed.map { .init(variantId: $0.variantId, quantity: $0.quantity) }, note: .text(note))
-        guard await app.attempt(fallback: "admin.saveFailed", { shipment = try await app.services.api.call(API.announceShipment, input) }) else { return }
+        guard await app.attempt(feel: .send, fallback: "admin.saveFailed", { shipment = try await app.services.api.call(API.announceShipment, input) }) else { return }
         app.toast(l.t("fulfilment.announced", ["reference": shipment?.reference ?? ""]))
         lines = []
         note = ""
@@ -282,7 +282,7 @@ private struct ShipmentsSection: View {
                         /* "Cancel" beside "Cancel this shipment" would read as the act itself. */
                         guard await RemovalQuestion.ask(title: l.t("remove.shipmentTitle"), message: l.t("remove.shipmentBody"),
                                                         confirm: l.t("fulfilment.cancelShipment"), cancel: l.t("admin.keepLine")) else { return }
-                        if await app.attempt(fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.cancelShipment, .init(id: shipment.id)) }) { await load() }
+                        if await app.attempt(feel: nil, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.cancelShipment, .init(id: shipment.id)) }) { await load() }
                     }
                 }
                 .buttonStyle(PortalSmallButtonStyle(kind: .danger))
@@ -400,7 +400,7 @@ private struct HeldSection: View {
             Button(l.t("fulfilment.sendBack"), role: .destructive) {
                 if let row = sending {
                     Task {
-                        if await app.attempt(done: "fulfilment.sentBackToast", fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.returnToSeller, .init(variantId: row.variantId)) }) { await load() }
+                        if await app.attempt(done: "fulfilment.sentBackToast", feel: .send, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.returnToSeller, .init(variantId: row.variantId)) }) { await load() }
                     }
                 }
             }

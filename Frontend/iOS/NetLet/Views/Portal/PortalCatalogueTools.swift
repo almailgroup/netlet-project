@@ -191,7 +191,7 @@ struct PortalBundlesView: View {
     private func answer(_ bundle: BundleRow, state: String) async {
         let note = declineNote.trimmingCharacters(in: .whitespacesAndNewlines)
         let input = API.BundleAnswerInput(bundleId: bundle.id, state: state, note: state == "declined" ? note : nil)
-        if await app.attempt(done: state == "agreed" ? "admin.bundleYouAgreed" : "admin.bundleYouDeclined", fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.answerBundle, input) }) {
+        if await app.attempt(done: state == "agreed" ? "admin.bundleYouAgreed" : "admin.bundleYouDeclined", feel: state == "agreed" ? .on : .off, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.answerBundle, input) }) {
             declining = nil
             await load()
         }
@@ -585,7 +585,7 @@ struct PortalImportView: View {
                           category: $0.category, description: $0.description, imageUrl: $0.imageUrl)
         }
         var done: ImportDone?
-        guard await app.attempt(fallback: "admin.saveFailed", { done = try await app.services.api.call(API.importProducts, .init(vendorId: vendorId, rows: rows)) }) else { return }
+        guard await app.attempt(feel: .replyEnded, fallback: "admin.saveFailed", { done = try await app.services.api.call(API.importProducts, .init(vendorId: vendorId, rows: rows)) }) else { return }
         app.toast(l.t("admin.importDone", ["count": "\(done?.created ?? rows.count)"]))
         dismiss()
     }

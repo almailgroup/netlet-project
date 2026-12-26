@@ -60,6 +60,7 @@ struct HomeBanners: View {
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
+                    .turnsFelt(shown)
                     .aspectRatio(3, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .overlay {
@@ -133,7 +134,7 @@ struct HomeBanners: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(nil)
         .opacity(disabled ? 0 : 1)
         .disabled(disabled)
         .accessibilityLabel(l.t(previous ? "ads.previousBanner" : "ads.nextBanner"))

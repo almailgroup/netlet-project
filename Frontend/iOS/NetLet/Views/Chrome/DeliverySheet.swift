@@ -161,7 +161,7 @@ struct DeliverySheet: View {
             .padding(14)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressFillStyle(cornerRadius: 20, strength: Haptics.actionStrength))
+        .buttonStyle(PressFillStyle(cornerRadius: 20, feel: .on))
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityHint(chosen ? l.t("delivery.chosenAddress") : "")
     }
@@ -214,7 +214,7 @@ struct DeliverySheet: View {
                         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(chosen ? Brand.navyFill : Brand.surface))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: chosen ? 0 : 1))
                 }
-                .buttonStyle(PressFillStyle(cornerRadius: 14, strength: Haptics.actionStrength))
+                .buttonStyle(PressFillStyle(cornerRadius: 14, feel: .on))
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }

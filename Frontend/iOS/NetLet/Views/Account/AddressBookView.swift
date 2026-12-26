@@ -58,7 +58,7 @@ struct AddressBookView: View {
                 Button(l.t("address.remove"), role: .destructive) {
                     guard let address = removing else { return }
                     Task {
-                        if await app.attempt(done: "address.removed", { _ = try await app.services.api.call(API.removeAddress, .init(id: address.id)) }) {
+                        if await app.attempt(done: "address.removed", feel: .delete, { _ = try await app.services.api.call(API.removeAddress, .init(id: address.id)) }) {
                             await book.load()
                         }
                     }
@@ -145,7 +145,7 @@ struct AddressBookView: View {
                 Button {
                     Task {
                         await app.delivery.choose(row)
-                        Haptics.succeeded()
+                        Haptics.play(.pin)
                         app.toast(l.t("defaults.addressSaved", ["label": "\u{2068}\(row.label)\u{2069}"]))
                     }
                 } label: {
@@ -336,7 +336,7 @@ private struct AddressFormBody: View {
 
     private func save() async {
         var saved: SavedAddress?
-        let worked = await app.attempt(done: "address.saved") { saved = try await model.save() }
+        let worked = await app.attempt(done: "address.saved", feel: .pin) { saved = try await model.save() }
         if worked, let saved {
             confirming = false
             onSaved(saved)

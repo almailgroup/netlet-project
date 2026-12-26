@@ -1,96 +1,163 @@
 import SwiftUI
 import UIKit
 
-/// The tap a finger feels: **everything at half strength but the tab bar,
-/// which is three quarters, on the owner's word** — every button, a press that
-/// does something to a product, an order placed and a refusal at half. It was
-/// the tab bar and a product's presses at half and every other button at a
-/// tenth; the owner asked for one strength across the app, and then for the
-/// tab bar a little firmer, since it is the press that changes the whole
-/// screen.
-///
-/// An order placed and an add the shop refused were the system's success and
-/// error patterns, which take no strength; they are impacts at the same half
-/// now — one for the order, two in quick succession for a refusal, so a no
-/// still feels different from a yes (the web's `refusedHaptic` is two knocks
-/// too), beside the words that say so.
-///
-/// One generator, so every press is the same tap. The system's own "System
-/// Haptics" switch silences all of it, as it does every app's.
-///
-/// **And the app's own switch does, on the owner's word** ("an option in the
-/// preferences that will allow the user to fully disable haptic feedback for
-/// the application"): `HapticsCard` in Preferences writes `enabledKey`, kept
-/// on this phone, and `impact` — the one place a tap is played — asks it
-/// first, so no press anywhere goes round it. The product page's bag tap is
-/// the system's `sensoryFeedback`, so it asks the same `enabled`.
-@MainActor
-enum Haptics {
-    /// The Preferences switch's key; on unless the shopper turned it off.
-    nonisolated static let enabledKey = "netlet.haptics"
-    nonisolated static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+/// How strongly the app is felt: Off, Soft or Strong, chosen in Preferences and
+/// kept on this phone. Strong is the patterns as they were made; Soft is half
+/// of them. It was one switch for a while, so a phone that turned that off is
+/// still off.
+enum HapticStrength: String, CaseIterable, Identifiable {
+    case off, soft, strong
 
-    /// Every haptic in the app but the tab bar's.
-    static let strength: CGFloat = 0.5
-    /// The tab bar's (the system's own, in `RootView`).
-    static let tabStrength: CGFloat = 0.75
-    /// A press that does something to a product.
-    static let actionStrength: CGFloat = strength
-    /// Every other button's.
-    static let buttonStrength: CGFloat = strength
-    /// The map pin dropping into place once the map stops — three quarters,
-    /// on the owner's word, as the tab bar's.
-    static let pinStrength: CGFloat = 0.75
-
-    private static let generator = UIImpactFeedbackGenerator(style: .medium)
-
-    static func tab() { impact(tabStrength) }
-    static func action() { impact(actionStrength) }
-    static func tap() { impact(buttonStrength) }
-    static func pinDrop() { impact(pinStrength) }
-
-    /// It worked, and mattered: an order placed.
-    static func succeeded() { impact(strength) }
-    /// The shop said no: an add or a quantity change that did not take — two
-    /// taps, so it does not feel like the press that worked.
-    static func refused() {
-        impact(strength)
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(90))
-            Haptics.impact(Haptics.strength)
+    var id: String { rawValue }
+    var level: Float {
+        switch self {
+        case .off: 0
+        case .soft: 0.5
+        case .strong: 1
         }
     }
 
-    private static func impact(_ intensity: CGFloat) {
-        guard enabled else { return }
-        generator.impactOccurred(intensity: intensity)
-        // Ready for the next press, so it lands on the finger and not a beat after.
-        generator.prepare()
+    var titleKey: String {
+        switch self {
+        case .off: "ios.haptics.off"
+        case .soft: "ios.haptics.soft"
+        case .strong: "ios.haptics.strong"
+        }
+    }
+
+    static let key = "netlet.hapticStrength"
+    /// The switch this replaced.
+    static let oldSwitch = "netlet.haptics"
+    static let fallback = HapticStrength.strong
+
+    static func read(_ store: UserDefaults = .standard) -> HapticStrength {
+        if let kept = store.string(forKey: key).flatMap(HapticStrength.init(rawValue:)) { return kept }
+        return store.object(forKey: oldSwitch) as? Bool == false ? .off : fallback
     }
 }
 
-/// The button tick on a style's press: the moment a finger comes down on the
-/// button, as a key does, rather than when it lifts.
-struct PressHaptic: ViewModifier {
-    let isPressed: Bool
-    let strength: CGFloat
+/// What the app plays when, on the owner's word: "use custom types of haptic
+/// feedback for NetLet app. For every part of the application." The patterns
+/// are the owner's own, copied whole from their Almail AI app (`Haptic`), and
+/// this is the one door to them, so nothing in the app goes round the setting
+/// (`swiftHaptics.test.ts` refuses the system's generators anywhere).
+///
+/// They replaced one medium tap at one strength for everything, two for a no.
+/// The system's own "System Haptics" switch silences all of it, as it does
+/// every app's.
+@MainActor
+enum Haptics {
+    /// The app is on screen. Nothing plays, or wakes the engine, while it is
+    /// not: an answer landing in the background is not felt in a pocket.
+    private static var awake = false
 
-    func body(content: Content) -> some View {
-        content.onChange(of: isPressed) { _, pressed in
-            if pressed { strength >= Haptics.actionStrength ? Haptics.action() : Haptics.tap() }
+    private static var observers: [NSObjectProtocol] = []
+
+    /// Follows the app on and off the screen, from launch: the engine is
+    /// started as it comes on, so the first press lands on the finger, and let
+    /// go of as it leaves.
+    static func watch() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { wake() }
+        })
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { rest() }
+        })
+    }
+
+    static func wake() {
+        awake = true
+        if HapticStrength.read() != .off { HapticPlayer.wake() }
+    }
+
+    static func rest() {
+        awake = false
+        HapticPlayer.rest()
+    }
+
+    /// Plays a pattern away from the main thread, at the chosen strength;
+    /// `scale` is for one that fades, as the thinking heartbeat does.
+    static func play(_ haptic: Haptic, scale: Float = 1) {
+        let level = HapticStrength.read().level * min(max(scale, 0), 1)
+        guard awake, level > 0 else { return }
+        Task.detached(priority: .userInitiated) { await HapticPlayer.shared.play(haptic, strength: level) }
+    }
+
+    static func tap() { play(.tap) }
+    /// It took: a save, an answer sent back, something put right.
+    static func succeeded() { play(.on) }
+    /// The shop said no, beside the words that say so.
+    static func refused() { play(.error) }
+    /// A choice made or taken back: a switch, a heart, a circle, a filter.
+    static func chose(_ on: Bool) { play(on ? .on : .off) }
+    /// Something unfolding under a press, or folding away.
+    static func unfolded(_ open: Bool) { play(open ? .sidebarOpened : .sidebarClosed) }
+}
+
+/// What a button feels like when it is pressed: its style's own pattern, one
+/// chosen for it, or nothing, for a press whose action plays its own.
+enum PressFeel: Equatable {
+    case ofItsStyle
+    case silent
+    case felt(Haptic)
+
+    func playing(_ own: Haptic) -> Haptic? {
+        switch self {
+        case .ofItsStyle: own
+        case .silent: nil
+        case .felt(let haptic): haptic
         }
+    }
+}
+
+private struct PressFeelKey: EnvironmentKey {
+    static let defaultValue = PressFeel.ofItsStyle
+}
+
+extension EnvironmentValues {
+    var pressFeel: PressFeel {
+        get { self[PressFeelKey.self] }
+        set { self[PressFeelKey.self] = newValue }
     }
 }
 
 extension View {
-    /// Every one of the app's button styles wears this, so no button is
-    /// silent; a product's buttons pass `Haptics.actionStrength`.
-    func pressHaptic(_ isPressed: Bool, strength: CGFloat = Haptics.buttonStrength) -> some View {
-        modifier(PressHaptic(isPressed: isPressed, strength: strength))
+    /// Every button inside is felt as this, whatever style it wears; `nil` for
+    /// one whose action plays a pattern of its own.
+    func pressFeels(_ haptic: Haptic?) -> some View {
+        environment(\.pressFeel, haptic.map(PressFeel.felt) ?? .silent)
+    }
+
+    /// A page turned under a finger — a photo, a banner, a catalogue's page —
+    /// is felt as one small tick.
+    func turnsFelt<Page: Equatable>(_ page: Page) -> some View {
+        onChange(of: page) { Haptics.play(.notch) }
+    }
+
+    /// Every one of the app's button styles wears this, so no button is silent.
+    func pressHaptic(_ isPressed: Bool, _ haptic: Haptic = .tap) -> some View {
+        modifier(PressHaptic(isPressed: isPressed, haptic: haptic))
     }
 }
 
-/// A button drawn as its label alone — what `.plain` was — with the tick.
+/// The press of a style: felt the moment a finger comes down on the button, as
+/// a key is, rather than when it lifts.
+struct PressHaptic: ViewModifier {
+    let isPressed: Bool
+    let haptic: Haptic
+    @Environment(\.pressFeel) private var feel
+
+    func body(content: Content) -> some View {
+        content.onChange(of: isPressed) { _, pressed in
+            guard pressed, let playing = feel.playing(haptic) else { return }
+            Haptics.play(playing)
+        }
+    }
+}
+
+/// A button drawn as its label alone — what `.plain` was — with the tap.
 struct TapStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -100,46 +167,44 @@ struct TapStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == TapStyle {
-    /// The app's plain button: its label, a press that dims it, and the tick.
+    /// The app's plain button: its label, a press that dims it, and the tap.
     static var tap: TapStyle { TapStyle() }
 }
 
-/// A product's plain button — a step of the quantity, the bin — in the
-/// system's borderless look like every other plain button, ticking as the
-/// action it is.
-struct ActionHapticStyle: PrimitiveButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role) {
-            Haptics.action()
-            configuration.trigger()
-        } label: {
-            configuration.label
-        }
-        .buttonStyle(.borderless)
-    }
-}
-
-extension PrimitiveButtonStyle where Self == ActionHapticStyle {
-    /// A press that does something to a product, felt as firmly as the tab bar.
-    static var action: ActionHapticStyle { ActionHapticStyle() }
-}
-
 /// What every button with no style of its own wears, set once at the app's
-/// root: the system's own look (borderless, in the tint), and the tick when it
-/// is pressed. A button with a style of its own keeps it and ticks through it.
+/// root: the system's own look (borderless, in the tint), and the tap when it
+/// is pressed. A button with a style of its own keeps it and is felt through it.
 ///
 /// **Never in a bar** — see `BarButton`: wrapped like this, a word in a sheet's
 /// bar is taken for an icon on iOS 26 and cut to fit an icon's bubble.
 struct HapticDefaultStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration)
+    }
+}
+
+private struct FeltButton: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    @Environment(\.pressFeel) private var feel
+
+    var body: some View {
         Button(role: configuration.role) {
-            Haptics.tap()
+            if let playing = feel.playing(.tap) { Haptics.play(playing) }
             configuration.trigger()
         } label: {
             configuration.label
         }
         .buttonStyle(.borderless)
     }
+}
+
+/// A product's plain button — a step of the quantity, the bin — in the
+/// system's borderless look like every other plain button.
+typealias ActionHapticStyle = HapticDefaultStyle
+
+extension PrimitiveButtonStyle where Self == ActionHapticStyle {
+    /// A press that does something to a product.
+    static var action: ActionHapticStyle { ActionHapticStyle() }
 }
 
 /// A word in a sheet's bar — Close, Cancel, Decline — drawn by the system and
@@ -153,6 +218,7 @@ struct BarButton: View {
     let title: String
     var role: ButtonRole?
     let action: @MainActor () -> Void
+    @Environment(\.pressFeel) private var feel
 
     init(_ title: String, role: ButtonRole? = nil, action: @escaping @MainActor () -> Void) {
         self.title = title
@@ -162,7 +228,7 @@ struct BarButton: View {
 
     var body: some View {
         Button(role: role) {
-            Haptics.tap()
+            if let playing = feel.playing(.tap) { Haptics.play(playing) }
             action()
         } label: {
             Text(title).fixedSize()

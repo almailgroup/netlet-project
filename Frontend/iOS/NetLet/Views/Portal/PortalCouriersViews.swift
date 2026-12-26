@@ -127,7 +127,7 @@ struct PortalCouriersView: View {
             busy = false
             suspending = nil
         }
-        if await app.attempt(fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.setCourierStatus, .init(courierId: company.id, status: status)) }) {
+        if await app.attempt(feel: status == "suspended" ? .off : .on, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.setCourierStatus, .init(courierId: company.id, status: status)) }) {
             await load()
         }
     }
@@ -623,7 +623,7 @@ private struct CourierDriversSection: View {
         busy = true
         defer { busy = false }
         let address = email.trimmingCharacters(in: .whitespaces)
-        if await app.attempt(done: "dispatch.memberAdded", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "dispatch.memberAdded", feel: .attach, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.addCourierMember, .init(courierId: courierId, account: address))
         }) {
             email = ""
@@ -640,7 +640,7 @@ private struct CourierDriversSection: View {
             busy = false
             removing = nil
         }
-        if await app.attempt(done: "dispatch.memberRemoved", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "dispatch.memberRemoved", feel: .delete, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.removeCourierMember, .init(courierId: courierId, userId: member.userId))
         }) {
             await load()
@@ -654,7 +654,7 @@ private struct CourierDriversSection: View {
         busy = true
         defer { busy = false }
         var answer: ResetSent?
-        _ = await app.attempt(fallback: "admin.saveFailed") {
+        _ = await app.attempt(feel: .send, fallback: "admin.saveFailed") {
             answer = try await app.services.api.call(API.sendDriverReset, .init(courierId: courierId, userId: member.userId, locale: l.current.rawValue))
         }
         guard let answer else { return }
@@ -753,7 +753,7 @@ private struct NewDriverSheet: View {
                     copied = true
                     app.toast(l.t("courier.handCopied"))
                 } label: { Label(l.t(copied ? "courier.handCopied" : "courier.handCopy"), systemImage: copied ? "checkmark" : "doc.on.doc") }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle()).pressFeels(nil)
                 ShareLink(item: text) { Label(l.t("courier.handShare"), systemImage: "square.and.arrow.up") }
                     .buttonStyle(SecondaryButtonStyle())
                     .simultaneousGesture(TapGesture().onEnded { copied = true })
@@ -773,7 +773,7 @@ private struct NewDriverSheet: View {
         let request = API.NewDriver(courierId: courierId, name: name.trimmingCharacters(in: .whitespaces),
                                     email: email.trimmingCharacters(in: .whitespaces), password: password)
         var answer: DriverMade?
-        _ = await app.attempt(done: "courier.driverCreated", fallback: "admin.saveFailed") {
+        _ = await app.attempt(done: "courier.driverCreated", feel: .replyEnded, fallback: "admin.saveFailed") {
             answer = try await app.services.api.call(API.addNewDriver, request)
         }
         guard let answer else { return }

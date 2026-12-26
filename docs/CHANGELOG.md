@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 381 — The iPhone app is felt in the owner's own patterns
+
+The owner asked for the haptics of their Almail AI app in NetLet: Core Haptics
+with custom patterns, in every part of the app and the assistant.
+
+- Their file is copied whole: twenty-nine patterns and the player. Buttons,
+  things that open and fold, choices, page turns, quantities, Add to cart, Place
+  order, searches, copies, deletes and refusals each have their own.
+- NetLet AI is felt as it thinks, writes, searches the shelves and finishes, and
+  so are the microphone and the admin panel's co-pilot.
+- Preferences has Off, Soft and Strong in place of the switch. Strong is the
+  default; a phone that had haptics off stays off.
+- Tests: the patterns, the strengths and the assistant's timing in the app; a
+  check on every push that nothing goes round them.
+
 ### 380 — The home banner's link takes a pasted netlet.net address
 
 The owner asked for the home page's banner to be the administrator's, with a

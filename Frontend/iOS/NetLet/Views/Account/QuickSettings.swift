@@ -59,7 +59,7 @@ struct QuickSettingsCard: View {
                 ForEach(rules.countries, id: \.code) { country in
                     // Only the shop's own country can be chosen; the rest say they are coming.
                     Button {
-                        Haptics.tap()
+                        Haptics.chose(true)
                     } label: {
                         if country.code == rules.homeCountry {
                             Label(Self.flag(country.code) + " " + CountryNames.name(country.code, language: l.current), systemImage: "checkmark")

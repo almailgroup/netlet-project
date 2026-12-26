@@ -95,7 +95,7 @@ struct PhotoSearchSheet: View {
                             }
                         } else {
                             Button(l.t("search.photoUse")) { Task { await search(photo) } }
-                                .buttonStyle(PrimaryButtonStyle())
+                                .buttonStyle(PrimaryButtonStyle()).pressFeels(.searching)
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 6) {
@@ -130,7 +130,7 @@ struct PhotoSearchSheet: View {
                                 .frame(maxWidth: .infinity, minHeight: 50)
                                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
                         }
-                        .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+                        .simultaneousGesture(TapGesture().onEnded { Haptics.play(.lift) })
                     }
                 }
                 .padding(16)
@@ -178,7 +178,7 @@ struct PhotoSearchSheet: View {
             switch answer.kind {
             case "query":
                 if let words = answer.query, !words.isEmpty {
-                    Haptics.succeeded()
+                    Haptics.play(.replyEnded)
                     onWords(words)
                     dismiss()
                 } else {

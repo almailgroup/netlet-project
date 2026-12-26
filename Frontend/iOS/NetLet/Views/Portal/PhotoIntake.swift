@@ -226,7 +226,7 @@ struct PhotoChoiceSheet: View {
                 Label(l.t("media.aiClean"), systemImage: "sparkles")
             }
         }
-        .buttonStyle(SecondaryButtonStyle())
+        .buttonStyle(SecondaryButtonStyle()).pressFeels(.think)
         .disabled(cleaning || uploading)
     }
 
@@ -287,7 +287,7 @@ struct PhotoChoiceSheet: View {
         defer { uploading = false }
         do {
             let uploaded = try await app.services.seller.upload(jpeg: photo.jpeg, source: intake.source)
-            Haptics.succeeded()
+            Haptics.play(.attach)
             added(uploaded, photo.jpeg)
             dismiss()
         } catch {
@@ -345,7 +345,7 @@ struct MakerImagesSheet: View {
                             Label(l.t("manufacturer.find"), systemImage: "photo.stack")
                         }
                     }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(PrimaryButtonStyle()).pressFeels(.searching)
                     .disabled(scanning)
                     if aiOn { search }
                     if let problem {
@@ -408,7 +408,7 @@ struct MakerImagesSheet: View {
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.surface))
                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
                     }
-                    .buttonStyle(PressFillStyle(cornerRadius: 12))
+                    .buttonStyle(PressFillStyle(cornerRadius: 12, feel: .searching))
                     .accessibilityHint(l.t("manufacturer.choose"))
                 }
             }

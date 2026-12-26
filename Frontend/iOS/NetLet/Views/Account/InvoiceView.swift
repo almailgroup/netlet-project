@@ -30,7 +30,7 @@ struct InvoiceView: View {
                                 .frame(minHeight: 40)
                                 .overlay(Capsule().strokeBorder(Brand.navy.opacity(0.3), lineWidth: 1))
                         }
-                        .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+                        .simultaneousGesture(TapGesture().onEnded { Haptics.play(.lift) })
                     }
                 }
                 if !app.session.isSignedIn {
@@ -102,7 +102,7 @@ private struct InvoiceChecks: View {
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
             }
-            .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+            .simultaneousGesture(TapGesture().onEnded { Haptics.play(.lift) })
         }
     }
 }

@@ -108,7 +108,7 @@ struct LineReturnPanel: View {
                     Task {
                         sending = true
                         defer { sending = false }
-                        if await app.attempt(done: "returns.toastCancelled", { _ = try await app.services.api.call(API.cancelReturn, .init(requestId: request.id)) }) {
+                        if await app.attempt(done: "returns.toastCancelled", feel: .undo, { _ = try await app.services.api.call(API.cancelReturn, .init(requestId: request.id)) }) {
                             await reload()
                         }
                     }
@@ -175,7 +175,7 @@ struct LineReturnPanel: View {
                 Menu {
                     ForEach(rules.returnReasons, id: \.self) { option in
                         Button {
-                            Haptics.tap()
+                            Haptics.chose(true)
                             reason = option
                         } label: {
                             if reason == option { Label(l.t(Self.reasonKey(option)), systemImage: "checkmark") } else { Text(l.t(Self.reasonKey(option))) }
@@ -219,7 +219,7 @@ struct LineReturnPanel: View {
         sending = true
         defer { sending = false }
         var answer = "requested"
-        let worked = await app.attempt {
+        let worked = await app.attempt(feel: .send) {
             answer = try await app.services.api.call(API.requestReturn, .init(
                 reference: reference, orderItemId: line.id, kind: kind, reason: reason, note: words.isEmpty ? nil : words
             )).status
@@ -459,7 +459,7 @@ private struct RateDelivery: View {
         defer { sending = false }
         let words = comment.trimmingCharacters(in: .whitespacesAndNewlines)
         let days = ["days": "\(ReferenceData.shared.rules.orderRules.ratingWindowDays)"]
-        if await app.attempt(done: "delivery.saved", params: days, {
+        if await app.attempt(done: "delivery.saved", feel: .send, params: days, {
             _ = try await app.services.api.call(API.rateDelivery, .init(reference: reference, parcelKey: parcel.key,
                                                                          speed: parts["speed"] ?? 0, condition: parts["condition"] ?? 0, conduct: parts["conduct"] ?? 0,
                                                                          comment: words.isEmpty ? nil : words))
@@ -577,7 +577,7 @@ private struct ReportDamage: View {
         defer { sending = false }
         let typed = amount.trimmingCharacters(in: .whitespaces)
         let days = ["days": "\(ReferenceData.shared.rules.orderRules.claimWindowDays)"]
-        if await app.attempt(done: "claims.filed", params: days, {
+        if await app.attempt(done: "claims.filed", feel: .send, params: days, {
             _ = try await app.services.api.call(API.claimDamage, .init(
                 reference: reference,
                 lineIds: parcel.lines.map(\.lineId).filter { chosen.contains($0) },

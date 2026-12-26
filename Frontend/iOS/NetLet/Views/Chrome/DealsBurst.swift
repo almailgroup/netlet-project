@@ -122,9 +122,13 @@ struct DealsBurst: View {
             // The bag lands: felt, as a press on a product is.
             try? await Task.sleep(for: .milliseconds(Int(DealsBurstScene.landing * 1000)))
             guard started == now else { return }
-            Haptics.action()
-            // And it is home in the tab: a lighter tap.
-            try? await Task.sleep(for: .milliseconds(Int((DealsBurstScene.home - DealsBurstScene.landing) * 1000)))
+            Haptics.play(.halfway)
+            // It bursts: seven quick taps scattered with the pieces.
+            try? await Task.sleep(for: .milliseconds(Int((DealsBurstScene.pop - DealsBurstScene.landing) * 1000)))
+            guard started == now else { return }
+            Haptics.play(.bells)
+            // And it is home in the tab: one tap.
+            try? await Task.sleep(for: .milliseconds(Int((DealsBurstScene.home - DealsBurstScene.pop) * 1000)))
             guard started == now else { return }
             Haptics.tap()
             try? await Task.sleep(for: .milliseconds(Int((DealsBurstScene.length - DealsBurstScene.home) * 1000) + 60))

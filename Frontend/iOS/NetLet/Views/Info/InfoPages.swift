@@ -119,7 +119,7 @@ private struct HelpAnswer: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(open ? .sidebarClosed : .sidebarOpened)
             .accessibilityAddTraits(open ? .isSelected : [])
             if open {
                 Text(l.t(entry.answer, entry.params))
@@ -179,7 +179,7 @@ private struct OrderLookupCard: View {
                 } label: {
                     if finding { ProgressView().tint(.white) } else { Text(l.t("help.lookupButton")) }
                 }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(PrimaryButtonStyle()).pressFeels(.searching)
                 .disabled(finding)
                 if let missed { Text(l.t(missed)).font(.inter(13)).foregroundStyle(Brand.danger) }
                 if let found { result(found) }

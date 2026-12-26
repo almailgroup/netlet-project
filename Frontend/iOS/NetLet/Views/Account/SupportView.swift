@@ -98,7 +98,7 @@ struct CompactPrimaryStyle: ButtonStyle {
             .padding(.horizontal, 18)
             .frame(minHeight: 44)
             .liquidGlass(.navy, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: Haptics.actionStrength)
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -244,7 +244,7 @@ private struct AskForm: View {
                 Menu {
                     ForEach(ReferenceData.shared.rules.accountRules.supportTopics, id: \.self) { topic in
                         Button(l.t(SupportView.topicLabel(topic))) {
-                            Haptics.tap()
+                            Haptics.chose(true)
                             model.topic = topic
                         }
                     }
@@ -257,12 +257,12 @@ private struct AskForm: View {
                 Text(l.t("support.whichOrder")).font(.subheadline.weight(.semibold))
                 Menu {
                     Button(l.t("support.noOrder")) {
-                        Haptics.tap()
+                        Haptics.chose(true)
                         model.reference = ""
                     }
                     ForEach(model.orders) { order in
                         Button(order.reference) {
-                            Haptics.tap()
+                            Haptics.chose(true)
                             model.reference = order.reference
                         }
                     }
@@ -282,7 +282,7 @@ private struct AskForm: View {
                 guard !empty, model.message.count <= limit else { Haptics.refused(); return }
                 Task {
                     var opened: Int?
-                    if await app.attempt({ opened = try await model.ask() }), let opened {
+                    if await app.attempt(feel: .send, { opened = try await model.ask() }), let opened {
                         tried = false
                         app.push(.supportThread(id: opened))
                     }
@@ -366,7 +366,7 @@ struct SupportThreadView: View {
                                 }
                             }
                             Composer(label: l.t("support.reply"), limit: ReferenceData.shared.rules.accountRules.maxSupportMessage, note: "") { body in
-                                let sent = await app.attempt {
+                                let sent = await app.attempt(feel: .send) {
                                     _ = try await app.services.api.call(API.replyToSupport, .init(id: conversationId, body: body))
                                 }
                                 if sent { await thread.load() }

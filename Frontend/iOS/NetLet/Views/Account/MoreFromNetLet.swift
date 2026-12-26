@@ -209,7 +209,7 @@ struct CurrencyRow: View {
                 Section(l.t("currency.source")) {
                     ForEach(CurrencyTable.shared.currencies, id: \.self) { code in
                         Button {
-                            Haptics.tap()
+                            Haptics.chose(true)
                             l.setCurrency(code)
                         } label: {
                             if l.currency == code {
@@ -270,7 +270,7 @@ struct LanguageSwitch: View {
                         }
                         .contentShape(Capsule())
                 }
-                .buttonStyle(PressFillStyle(cornerRadius: 20, strength: Haptics.actionStrength))
+                .buttonStyle(PressFillStyle(cornerRadius: 20, feel: .scene))
                 .environment(\.locale, language.locale)
                 .accessibilityAddTraits(active ? .isSelected : [])
             }

@@ -236,7 +236,7 @@ struct PortalSubcategoryPicturesView: View {
         guard let chosen = picture ?? drafts[key] else { return }
         busy[key] = "keeping"
         defer { busy[key] = nil }
-        let worked = await app.attempt(fallback: "media.failed") {
+        let worked = await app.attempt(feel: .attach, fallback: "media.failed") {
             let uploaded = try await app.services.seller.upload(jpeg: chosen.jpeg)
             pictures = try await app.services.api.call(API.setSubcategoryPicture, .init(department: department, slug: subcategory.slug, path: uploaded.url))
         }
@@ -253,7 +253,7 @@ struct PortalSubcategoryPicturesView: View {
         let key = "\(department)/\(subcategory.slug)"
         busy[key] = "removing"
         defer { busy[key] = nil }
-        let worked = await app.attempt(fallback: "media.failed") {
+        let worked = await app.attempt(feel: nil, fallback: "media.failed") {
             pictures = try await app.services.api.call(API.setSubcategoryPicture, .init(department: department, slug: subcategory.slug, path: nil))
         }
         if worked { app.toast(l.t("subpics.removed", ["name": subcategory.shown(l.current)])) }

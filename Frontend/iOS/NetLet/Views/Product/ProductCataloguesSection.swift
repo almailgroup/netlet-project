@@ -120,6 +120,7 @@ struct CatalogueReader: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .turnsFelt(page)
         } else if failed {
             VStack(spacing: 12) {
                 Image(systemName: "doc.badge.ellipsis")
@@ -173,7 +174,7 @@ struct CatalogueReader: View {
                 .frame(width: 44, height: 44)
                 .liquidGlass(.clear, in: Circle(), enabled: enabled)
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(nil)
         .disabled(!enabled)
         .accessibilityLabel(name)
     }
@@ -340,7 +341,7 @@ struct CatalogueActions: View {
         fetching = kind
         defer { fetching = nil }
         var file: URL?
-        guard await app.attempt(fallback: "catalogue.openFailed", {
+        guard await app.attempt(feel: .lift, fallback: "catalogue.openFailed", {
             file = try await app.services.seller.downloadCatalogue(id: card.id, sizeBytes: card.sizeBytes, fileName: card.fileName)
         }), let file else { return }
         if kind == .view { preview = file } else { sharing = SharedFile(url: file) }

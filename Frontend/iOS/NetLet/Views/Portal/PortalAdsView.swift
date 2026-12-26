@@ -366,7 +366,7 @@ private struct AdBookForm: View {
         var input = API.AdBook(productId: productId, slot: slot, startsOn: startsOn, days: days)
         if isBanner, let mediaId { input.banner = .init(mediaId: mediaId, headline: headline, headlineAr: .text(headlineAr)) }
         var answer: AdBooked?
-        guard await app.attempt(fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.bookAd, input) }) else { return }
+        guard await app.attempt(feel: .replyEnded, fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.bookAd, input) }) else { return }
         app.toast(l.t(isBanner ? "ads.bannerBooked" : "ads.booked", ["total": answer?.total.formatted(l.current) ?? ""]))
         if isBanner {
             mediaId = nil
@@ -414,7 +414,7 @@ private struct AdBookingRow: View {
         .alert(l.t(showStore ? "ads.takeDownTitle" : "ads.cancelTitle", ["product": booking.productTitle]), isPresented: $confirming) {
             Button(l.t(showStore ? "ads.takeDown" : "ads.cancel"), role: .destructive) {
                 Task {
-                    if await app.attempt(done: "ads.cancelled", fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.cancelAd, .init(id: booking.id)) }) { changed() }
+                    if await app.attempt(done: "ads.cancelled", feel: .delete, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.cancelAd, .init(id: booking.id)) }) { changed() }
                 }
             }
             Button(l.t("common.cancel"), role: .cancel) {}

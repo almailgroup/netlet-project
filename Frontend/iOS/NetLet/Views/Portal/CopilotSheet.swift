@@ -22,6 +22,9 @@ struct CopilotSheet: View {
         var failed = false
     }
 
+    /// Felt as the shop's own assistant is: the question flying off, the
+    /// heartbeat while it is thought about, and the answer.
+    @State private var feel = ChatFeel()
     @State private var brief: CopilotBrief?
     @State private var briefFailed: APIError?
     @State private var turns: [Turn] = []
@@ -71,6 +74,7 @@ struct CopilotSheet: View {
                             turns = []
                             problem = nil
                         }
+                        .pressFeels(.fresh)
                     }
                 }
             }
@@ -78,6 +82,10 @@ struct CopilotSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .task { await loadBrief() }
+        .onDisappear {
+            feel.shown = false
+            feel.dropped()
+        }
     }
 
     // MARK: The brief
@@ -191,7 +199,7 @@ struct CopilotSheet: View {
                                 .background(Capsule().fill(Brand.surface))
                                 .overlay(Capsule().strokeBorder(PortalLook.hairline, lineWidth: 1))
                         }
-                        .buttonStyle(.tap)
+                        .buttonStyle(.tap).pressFeels(nil)
                     }
                 }
             }
@@ -259,7 +267,7 @@ struct CopilotSheet: View {
                         .frame(width: 42, height: 42)
                         .background(Circle().fill(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || asking ? Brand.chevron : Brand.navyFill))
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(nil)
                 .disabled(asking)
                 .accessibilityLabel(l.t("copilot.send"))
             }
@@ -295,6 +303,8 @@ struct CopilotSheet: View {
         }
         draft = ""
         asking = true
+        feel.shown = true
+        feel.asked(again: false)
         defer { asking = false }
         let sent = turns.filter { !$0.failed }.suffix(DashboardRules.maxTurns).map { API.CopilotQuestion.Turn(role: $0.role, text: $0.text) }
         let reply: Turn
@@ -313,6 +323,7 @@ struct CopilotSheet: View {
         } catch {
             reply = Turn(role: "copilot", text: l.t("copilot.unavailable"), failed: true)
         }
+        feel.ended(reply.failed ? "failed" : "done")
         withAnimation(.easeOut(duration: 0.25)) { turns.append(reply) }
     }
 }
@@ -339,7 +350,7 @@ private struct ProposalButton: View {
                     Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .bold)).flipsForRightToLeftLayoutDirection(true)
                 }
             }
-            .buttonStyle(PortalSmallButtonStyle())
+            .buttonStyle(PortalSmallButtonStyle()).pressFeels(.lift)
             .disabled(!PortalPage.draws(page))
         } else if action.kind == "reorder", let variantId = action.variantId, let level = action.level {
             let params = ["product": action.product ?? "", "level": "\(level)"]

@@ -116,9 +116,9 @@ private struct PageTone: ViewModifier {
 
     func body(content: Content) -> some View {
         if on {
-            content.buttonStyle(BuyNowStyle(size: size))
+            content.buttonStyle(BuyNowStyle(size: size, feel: .off))
         } else {
-            content.buttonStyle(AddToCartStyle(size: size))
+            content.buttonStyle(AddToCartStyle(size: size, feel: .on))
         }
     }
 }
@@ -131,6 +131,6 @@ private struct ReminderCardStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .liquidGlass(on ? .navy : .clear, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: Haptics.actionStrength)
+            .pressHaptic(configuration.isPressed, on ? .off : .on)
     }
 }

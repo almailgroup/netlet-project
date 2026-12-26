@@ -221,7 +221,7 @@ private struct WishlistKindTile: View {
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(open ? Brand.navy : Brand.cardLine, lineWidth: open ? 1.5 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .buttonStyle(SpringPressStyle(cornerRadius: 20))
+        .buttonStyle(SpringPressStyle(cornerRadius: 20, feel: open ? .sidebarClosed : .sidebarOpened))
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(name), \(counted)"))
@@ -399,7 +399,7 @@ private struct PhoneCard: View {
         Task {
             saving = true
             defer { saving = false }
-            if await app.attempt(done: value == nil ? "wish.phoneCleared" : "wish.phoneSaved", { try await model.setPhone(value) }) {
+            if await app.attempt(done: value == nil ? "wish.phoneCleared" : "wish.phoneSaved", feel: value == nil ? nil : .on, { try await model.setPhone(value) }) {
                 typed = ""
                 tried = false
                 editing = false
@@ -541,7 +541,7 @@ private struct ListRow: View {
                         ShareLink(item: link, subject: Text(list.title)) {
                             face(l.t("wish.shareLink"), symbol: "square.and.arrow.up", tone: .green)
                         }
-                        .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+                        .simultaneousGesture(TapGesture().onEnded { Haptics.play(.lift) })
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("wish-share-\(list.id)")
                     }
@@ -564,7 +564,7 @@ private struct ListRow: View {
                 }
             case .delete:
                 Button(l.t("wish.deleteConfirm"), role: .destructive) {
-                    Task { await app.attempt { try await model.remove(list) } }
+                    Task { await app.attempt(feel: .delete) { try await model.remove(list) } }
                 }
             case nil:
                 EmptyView()
@@ -833,7 +833,7 @@ private struct WishlistDetailBody: View {
         .animatesRows(detail.items.map(\.id))
         .alert(l.t("wish.removeAsk"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { item in
             Button(l.t("wish.removeConfirm"), role: .destructive) {
-                Task { await app.attempt(done: "wish.removed") { try await model.remove(item) } }
+                Task { await app.attempt(done: "wish.removed", feel: .delete) { try await model.remove(item) } }
             }
             Button(l.t("common.cancel"), role: .cancel) {}
         } message: { item in
@@ -878,7 +878,7 @@ private struct WishlistDetailBody: View {
         let title = l.t(target == "public" ? "wish.defaultPublic" : "wish.defaultPrivate")
         Task {
             var answer: WishMoveAnswer?
-            await app.attempt { answer = try await model.move(item, to: target, title: title) }
+            await app.attempt(feel: .land) { answer = try await model.move(item, to: target, title: title) }
             guard let answer else { return }
             app.toast(answer.to == "saved" ? l.t("wish.movedToSaved") : l.t("wish.movedTo", ["list": answer.title ?? ""]))
             await app.saved.refreshWished()
@@ -963,7 +963,7 @@ private struct WishlistDetailBody: View {
             Text(product.title).font(.inter(14)).foregroundStyle(Brand.ink).frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 Task {
-                    await app.attempt { try await model.add(product) }
+                    await app.attempt(feel: .attach) { try await model.add(product) }
                 }
             } label: {
                 Label(l.t(already ? "wish.onList" : "wish.add"), systemImage: already ? "checkmark" : "plus")

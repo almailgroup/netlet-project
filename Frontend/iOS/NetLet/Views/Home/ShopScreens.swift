@@ -527,7 +527,7 @@ struct StoreView: View {
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
                 }
                 .accessibilityLabel(l.t("browse.sortBy"))
-                .onChange(of: sort) { Haptics.tap() }
+                .onChange(of: sort) { Haptics.chose(true) }
             }
             if found.products.count > Self.searchFrom {
                 HStack(spacing: 8) {
@@ -624,7 +624,7 @@ struct StoreView: View {
                 .frame(minHeight: 40)
                 .glassChip(chosen: on)
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(.on)
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 

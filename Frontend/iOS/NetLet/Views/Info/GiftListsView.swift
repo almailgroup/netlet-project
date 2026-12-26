@@ -435,7 +435,7 @@ private struct GiftRow: View {
                         Menu {
                             ForEach(product.variants) { option in
                                 Button(option.availableForSale ? GiftRow.label(option) : "\(GiftRow.label(option)) — \(l.t("gift.soldOut"))") {
-                                    Haptics.tap()
+                                    Haptics.chose(true)
                                     chosen = option.id
                                     askChoice = false
                                 }
@@ -488,7 +488,7 @@ private struct GiftRow: View {
         guard !working else { return }
         working = true
         defer { working = false }
-        let worked = await app.attempt(done: "gift.claimed_toast", fallback: "gift.loadFailed") {
+        let worked = await app.attempt(done: "gift.claimed_toast", feel: .attach, fallback: "gift.loadFailed") {
             _ = try await app.services.api.call(API.claimGift, .init(token: token, productId: item.productId, shownAs: shownAs))
         }
         guard worked else {
@@ -504,7 +504,7 @@ private struct GiftRow: View {
     private func release() async {
         working = true
         defer { working = false }
-        if await app.attempt(done: "gift.released", fallback: "gift.loadFailed", {
+        if await app.attempt(done: "gift.released", feel: .undo, fallback: "gift.loadFailed", {
             _ = try await app.services.api.call(API.releaseGift, .init(token: token, productId: item.productId))
         }) {
             took = false

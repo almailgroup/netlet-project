@@ -36,16 +36,26 @@ final class PreferencesUITests: XCTestCase {
         }
         XCTAssertFalse(app.switches["notice-account"].exists, "Account and security has a switch, though it is always on.")
 
-        // Each settings row is one compact row: the haptics switch is a row,
-        // not a card of its own with a heading, a note and the switch under it.
+        // Each settings row is one compact row, not a card of its own: haptics
+        // is its name over one track of Off, Soft and Strong, on Strong until
+        // the shopper chooses.
         var swipes = 0
-        let haptics = app.switches["haptics-switch"]
+        let haptics = app.buttons["haptics-soft"]
         while !(haptics.exists && haptics.isHittable) && swipes < 6 {
             app.swipeUp(velocity: .slow)
             swipes += 1
         }
-        XCTAssertTrue(haptics.isHittable, "The haptics switch could not be reached.")
-        XCTAssertLessThan(haptics.frame.height, 90, "The haptics row is \(haptics.frame.height) points tall.")
+        XCTAssertTrue(haptics.isHittable, "The haptics choices could not be reached.")
+        XCTAssertLessThan(haptics.frame.height, 60, "The haptics choices are \(haptics.frame.height) points tall.")
+        for other in ["haptics-off", "haptics-strong"] {
+            XCTAssertTrue(app.buttons[other].exists, "No \(other) choice.")
+        }
+        haptics.tap()
+        let chosen = NSPredicate(format: "isSelected == true")
+        expectation(for: chosen, evaluatedWith: haptics)
+        waitForExpectations(timeout: 20)
+        XCTAssertFalse(app.buttons["haptics-strong"].isSelected, "Soft was chosen and Strong still is.")
+        app.buttons["haptics-strong"].tap()
         let live = app.switches["live-tracking-switch"]
         XCTAssertTrue(live.exists, "No Lock Screen switch.")
         XCTAssertLessThan(live.frame.height, 90, "The Lock Screen row is \(live.frame.height) points tall.")

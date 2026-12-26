@@ -289,7 +289,7 @@ struct TestPaymentPane: View {
         do {
             let answer = try await app.services.api.call(API.paymentTest, .init(paymentId: payment.paymentId, outcome: outcome))
             if outcome == "paid", answer.status == "paid" {
-                Haptics.succeeded()
+                Haptics.play(.replyEnded)
                 app.toast(l.t("pay.paidToast"))
                 close(true)
             } else {

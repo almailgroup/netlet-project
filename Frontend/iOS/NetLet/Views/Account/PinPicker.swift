@@ -198,7 +198,7 @@ struct PinMark: View {
 /// **The map moves under a still pin**, the web's rule: one instruction serves
 /// a thumb, and a tap brings the spot tapped to the pin. While it moves the pin
 /// lifts; when it rests the pin drops with a buzz at three quarters strength
-/// (`Haptics.pinDrop`), and once it has rested a moment the address there is
+/// (`Haptic.pin`), and once it has rested a moment the address there is
 /// read (`maps.placeAt`) and named in a bubble over the pin. "Pin it here"
 /// hands the form the pin and that address, waiting a moment for one on its
 /// way. A pin is optional and the typed address is not; it is kept to five
@@ -283,7 +283,7 @@ struct PinPickerSheet: View {
                     if lifted {
                         lifted = false
                         drops += 1
-                        Haptics.pinDrop()
+                        Haptics.play(.pin)
                     }
                     read(here)
                 }

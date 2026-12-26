@@ -173,7 +173,7 @@ struct DeleteAccountCard: View {
                 .frame(minHeight: 48)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(open ? .sidebarClosed : .sidebarOpened)
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(l.t(open ? "ios.a11y.expanded" : "ios.a11y.collapsed"))
             if open { details }
@@ -309,7 +309,7 @@ struct DeleteAccountCard: View {
         defer { deleting = false }
         do {
             _ = try await app.services.api.call(API.deleteAccount, input)
-            Haptics.succeeded()
+            Haptics.play(.delete)
             // The account's Face ID key went with it on the server; the phone's goes too.
             if let email = app.session.user?.email { app.faceID.forget(email: email) }
             await app.signOut()

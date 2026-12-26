@@ -356,7 +356,7 @@ struct PortalMenu: View {
             .frame(minHeight: 36)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(shut ? .sidebarOpened : .sidebarClosed)
         .accessibilityLabel(Text(verbatim: shut && inside > 0 ? l.list([l.t(label), l.t("shell.waitingCount", ["count": String(inside)])]) : l.t(label)))
         .accessibilityValue(Text(verbatim: l.t(shut ? "ios.portal.menuFolded" : "ios.portal.menuOpen")))
         .accessibilityAddTraits(.isHeader)

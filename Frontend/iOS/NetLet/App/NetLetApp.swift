@@ -55,6 +55,8 @@ struct NetLetApp: App {
         KeyboardBar.watch { [weak model] up in model?.keyboardUp = up }
         // Half an hour away is the app opened again, for the Deals burst's count.
         AppAway.watch(left: { [weak model] in model?.appLeft() }, returned: { [weak model] in model?.appReturned() })
+        // The haptics' engine, ready while the app is on screen and only then.
+        Haptics.watch()
         // Opening NetLet with Face ID: its lock screen in a window of its own,
         // above every sheet, and the moves in and out of the background.
         let lockWindow = AppLockWindow(content: { AnyView(AppLockScreen().environment(model).environment(model.language)) })

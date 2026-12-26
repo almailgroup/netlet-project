@@ -242,7 +242,7 @@ struct FaceIDCard: View {
         defer { working = false }
         do {
             try await app.faceID.turnOff(email: email, account: app.services.account)
-            Haptics.succeeded()
+            Haptics.play(.off)
             app.toast(l.t("ios.biometric.turnedOff", ["kind": name]))
         } catch {
             Haptics.refused()
@@ -255,7 +255,7 @@ struct FaceIDCard: View {
     private func remove(_ key: API.BiometricKey) async {
         do {
             _ = try await app.services.account.biometricRemove(keyId: key.keyId)
-            Haptics.succeeded()
+            Haptics.play(.delete)
         } catch {
             Haptics.refused()
             let failure = APIError.from(error)

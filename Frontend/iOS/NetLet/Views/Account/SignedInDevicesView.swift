@@ -169,7 +169,7 @@ struct SignedInDevicesCard: View {
         defer { working = false }
         do {
             let answer = try await app.services.api.call(API.endSession, .init(id: session.id))
-            Haptics.succeeded()
+            Haptics.play(.off)
             if answer.signedOut || session.current {
                 // The server ended this phone's own session and its cookie:
                 // the app forgets the account here as Sign out does.
@@ -189,7 +189,7 @@ struct SignedInDevicesCard: View {
         defer { working = false }
         do {
             let answer = try await app.services.api.call(API.endOtherSessions)
-            Haptics.succeeded()
+            Haptics.play(.off)
             app.toast(l.t("sessions.endedOthers", ["count": "\(answer.ended)"]))
         } catch {
             say(error)

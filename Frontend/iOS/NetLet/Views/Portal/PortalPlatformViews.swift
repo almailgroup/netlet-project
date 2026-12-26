@@ -559,7 +559,7 @@ private struct ReviewWatchCard: View {
         defer { busy = false }
         let why = reason.trimmingCharacters(in: .whitespaces)
         let input = API.HideReview(reviewId: row.id, hidden: hidden, reason: hidden && !why.isEmpty ? why : nil)
-        if await app.attempt(done: hidden ? "fraud.hiddenDone" : "fraud.shownDone", fallback: "admin.saveFailed", {
+        if await app.attempt(done: hidden ? "fraud.hiddenDone" : "fraud.shownDone", feel: hidden ? .off : .on, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.setReviewHidden, input)
         }) {
             hiding = false
@@ -640,7 +640,7 @@ private struct WaitingReviewCard: View {
         defer { busy = false }
         let why = reason.trimmingCharacters(in: .whitespaces)
         let input = API.HideReview(reviewId: item.id, hidden: !publish, reason: !publish && !why.isEmpty ? why : nil)
-        if await app.attempt(done: publish ? "review.publishedToast" : "review.keptOffToast", fallback: "admin.saveFailed", {
+        if await app.attempt(done: publish ? "review.publishedToast" : "review.keptOffToast", feel: publish ? .on : .off, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.setReviewHidden, input)
         }) {
             keeping = false
@@ -755,7 +755,7 @@ struct PortalFeaturesView: View {
         defer { busy = false }
         confirming = nil
         let name = l.t(FeatureWords.name(key))
-        if await app.attempt(done: enabled ? "features.turnedOn" : "features.turnedOff", fallback: "admin.saveFailed", params: ["name": name], {
+        if await app.attempt(done: enabled ? "features.turnedOn" : "features.turnedOff", feel: nil, fallback: "admin.saveFailed", params: ["name": name], {
             _ = try await app.services.api.call(API.setFeature, .init(key: key, enabled: enabled))
         }) {
             await load()
@@ -1100,7 +1100,7 @@ struct PortalPeopleView: View {
                         /* Giving it is one press; taking it back asks first. */
                         if !on {
                             guard await RemovalQuestion.ask(l, title: l.t("remove.grantTitle", ["name": "\u{2068}\(person.shownName)\u{2069}"]),
-                                                            message: l.t("remove.grantBody"), confirm: l.t("remove.grantConfirm")) else { return }
+                                                            message: l.t("remove.grantBody"), confirm: l.t("remove.grantConfirm"), feel: .off) else { return }
                         }
                         await setGrant(person, on)
                     }
@@ -1184,7 +1184,7 @@ struct PortalPeopleView: View {
     private func setGrant(_ person: PortalPerson, _ granted: Bool) async {
         busy = true
         defer { busy = false }
-        if await app.attempt(done: granted ? "grants.granted" : "grants.revoked", fallback: "admin.saveFailed", {
+        if await app.attempt(done: granted ? "grants.granted" : "grants.revoked", feel: granted ? .on : nil, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.setGrant, .init(userId: person.id, capability: "vendor.setCommission", granted: granted))
         }) { await load() }
     }
@@ -1231,7 +1231,7 @@ private struct AddToStoreForm: View {
                 Menu {
                     ForEach(stores, id: \.id) { store in
                         Button(store.name) {
-                            Haptics.tap()
+                            Haptics.chose(true)
                             vendorId = store.id
                         }
                     }
@@ -1247,7 +1247,7 @@ private struct AddToStoreForm: View {
                 Menu {
                     ForEach(["staff", "manager", "owner"], id: \.self) { rank in
                         Button(l.t(TeamWords.role(rank))) {
-                            Haptics.tap()
+                            Haptics.chose(true)
                             role = rank
                         }
                     }

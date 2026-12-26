@@ -166,6 +166,7 @@ struct AccountView: View {
         // Signing out asks first; the confirm button carries the verb and Cancel is the safe answer.
         .confirmationDialog(l.t("account.signOutTitle"), isPresented: $confirmingSignOut, titleVisibility: .visible) {
             Button(l.t("header.signOut"), role: .destructive) {
+                Haptics.play(.off)
                 Task { await app.signOut() }
             }
             Button(l.t("common.cancel"), role: .cancel) {}
@@ -200,7 +201,7 @@ struct AccountView: View {
                     }
                     .contentShape(Circle())
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 22, strength: Haptics.actionStrength))
+            .buttonStyle(PressFillStyle(cornerRadius: 22))
             .accessibilityLabel(l.t("notices.menu"))
             .accessibilityValue(unread == 0 ? "" : l.t("header.unreadCount", ["count": "\(unread)"]))
         }
@@ -1226,7 +1227,7 @@ private struct ProfileForm: View {
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(chosen ? Brand.navy : Brand.line, lineWidth: chosen ? 1.5 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(PressFillStyle())
+        .buttonStyle(PressFillStyle(feel: chosen ? .off : .on))
         .disabled(model.saving != nil)
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }

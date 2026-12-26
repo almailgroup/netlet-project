@@ -818,6 +818,7 @@ final class AppModel {
             wishAsking = WishTarget(productId: product.id, title: product.title)
         } else {
             guard await saved.save(product.id) else { return heartRefused() }
+            Haptics.chose(true)
             toast(language.t("saved.savedForLater", ["name": name]))
         }
     }
@@ -1029,6 +1030,7 @@ final class AppModel {
         let trimmed = words.trimmingCharacters(in: .whitespacesAndNewlines)
         searchOpen = false
         guard !trimmed.isEmpty else { return }
+        Haptics.play(.searching)
         searchText = trimmed
         push(.search(query: trimmed))
     }

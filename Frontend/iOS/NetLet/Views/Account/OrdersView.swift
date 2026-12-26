@@ -524,7 +524,7 @@ struct OrderDetailView: View {
     private func press(_ line: OrderLine, detail: OrderDetail) {
         guard editing else {
             if detail.steps?.tracks(line.id) == true {
-                Haptics.tap()
+                Haptics.play(.lift)
                 sheet = OrderSheet(kind: .track, lineId: line.id)
             } else {
                 openProduct(line)
@@ -548,12 +548,12 @@ struct OrderDetailView: View {
 
     private func openProduct(_ line: OrderLine) {
         guard let handle = line.productHandle else { return }
-        Haptics.tap()
+        Haptics.play(.lift)
         app.push(.product(handle: handle))
     }
 
     private func choose(_ line: OrderLine) {
-        Haptics.tap()
+        Haptics.chose(!chosen.contains(line.id))
         withAnimation(still ? nil : .snappy(duration: 0.25)) {
             if chosen.contains(line.id) { chosen.remove(line.id) } else { chosen.insert(line.id) }
         }
@@ -628,7 +628,7 @@ struct OrderDetailView: View {
             app.toast(l.t("orders.buyAgainNone"))
             return
         }
-        Haptics.succeeded()
+        Haptics.play(.attach)
         chosen.subtract(ids)
         var said = l.t("orders.buyAgainDone", ["count": "\(added)"])
         if added < ids.count { said += "\n" + l.t("orders.buyAgainSomeLeft") }

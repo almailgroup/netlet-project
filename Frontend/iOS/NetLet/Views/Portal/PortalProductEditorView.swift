@@ -173,7 +173,7 @@ struct PortalProductEditorView: View {
                 .padding(14)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 14))
+            .buttonStyle(PressFillStyle(cornerRadius: 14, feel: open.contains(id) ? .sidebarClosed : .sidebarOpened))
             .accessibilityAddTraits(open.contains(id) ? .isSelected : [])
             if open.contains(id) {
                 Divider()
@@ -274,7 +274,7 @@ struct ChoiceField: View {
             Menu {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                     Button(option.1) {
-                        Haptics.tap()
+                        Haptics.chose(true)
                         choose(option.0.isEmpty ? nil : option.0)
                     }
                 }
@@ -1180,7 +1180,7 @@ private struct SizeChartSection: View {
                 .init(size: row.size.trimmingCharacters(in: .whitespaces), ranges: row.ranges.mapValues { $0.map { ($0 * 10).rounded() / 10 } })
             })
         }
-        if await app.attempt(done: chart == nil ? "sizeGuide.removed" : "sizeGuide.saved", fallback: "admin.saveFailed", {
+        if await app.attempt(done: chart == nil ? "sizeGuide.removed" : "sizeGuide.saved", feel: chart == nil ? nil : .on, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.saveSizeChart, .init(productId: product.id, chart: OrNull(input)))
         }) {
             if chart == nil { drafting = false }
@@ -1449,7 +1449,7 @@ private struct ProposeCommissionSection: View {
         defer { busy = false }
         let trimmed = value.trimmingCharacters(in: .whitespaces)
         let words = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard await app.attempt(done: "commission.proposed", fallback: "admin.saveFailed", {
+        guard await app.attempt(done: "commission.proposed", feel: .send, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.proposeCommission, .init(
                 vendorId: product.vendorId,
                 productId: OrNull(storeWide ? nil : product.id),
@@ -1466,7 +1466,7 @@ private struct ProposeCommissionSection: View {
     private func withdraw(_ proposal: CommissionProposal) async {
         busy = true
         defer { busy = false }
-        if await app.attempt(done: "commission.withdrawn", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "commission.withdrawn", feel: nil, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.withdrawProposal, .init(proposalId: proposal.id))
         }) { await load() }
     }
@@ -1533,7 +1533,7 @@ private struct StoreSection: View {
         moving = true
         defer { moving = false }
         var answer: ProductMoved?
-        guard await app.attempt(fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.moveProduct, .init(id: product.id, vendorId: target.id)) }), let answer else { return }
+        guard await app.attempt(feel: .land, fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.moveProduct, .init(id: product.id, vendorId: target.id)) }), let answer else { return }
         app.toast(l.t("admin.moved", ["store": answer.to.name]))
         if answer.bundlesWithdrawn > 0 { app.toast(l.t("admin.movedBundles", ["count": "\(answer.bundlesWithdrawn)"])) }
         self.target = nil

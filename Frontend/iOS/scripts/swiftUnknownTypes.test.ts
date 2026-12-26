@@ -25,7 +25,7 @@ const SEES: Record<string, string[]> = {
   NetLetUITests: ["NetLetUITests"],
 };
 
-const APPLES_PREFIX = /^(?:AS|AV|BG|CA|CF|CG|CI|CL|LA|MK|NS|PDF|SF|UI|URL|UT|WK|XC|Sec[A-Z]|ISO8601)/;
+const APPLES_PREFIX = /^(?:AS|AV|BG|CA|CF|CG|CH|CI|CL|LA|MK|NS|PDF|SF|UI|URL|UT|WK|XC|Sec[A-Z]|ISO8601)/;
 
 const APPLES = new Set(
   `AccessibilityNotification Activity ActivityAttributes ActivityAuthorizationInfo ActivityConfiguration ActivityContent

@@ -193,7 +193,12 @@ private struct AutoPlanCard: View {
         guard !working else { return false }
         working = true
         defer { working = false }
-        let done = await app.attempt(done: "auto.saved") {
+        let feel: Haptic = switch action {
+        case .delete: .delete
+        case .pause: .off
+        default: .on
+        }
+        let done = await app.attempt(done: "auto.saved", feel: feel) {
             _ = try await app.services.api.call(API.changeAutoPurchase, .init(id: plan.id, action: action))
         }
         if done { await changed() }
@@ -281,7 +286,10 @@ private struct AutoPlanItemRow: View {
         guard !working else { return }
         working = true
         defer { working = false }
-        if await app.attempt({ _ = try await app.services.api.call(API.changeAutoPurchaseItem, .init(id: item.id, action: action)) }) {
+        // Taking it off was felt as the question was answered.
+        var feel: Haptic? = .on
+        if case .remove = action { feel = nil }
+        if await app.attempt(feel: feel, { _ = try await app.services.api.call(API.changeAutoPurchaseItem, .init(id: item.id, action: action)) }) {
             await changed()
         }
     }

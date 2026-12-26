@@ -410,7 +410,7 @@ struct LogoRow: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 12, strength: Haptics.actionStrength))
+            .buttonStyle(PressFillStyle(cornerRadius: 12))
             .accessibilityLabel(Text(verbatim: "\(l.t("home.deliverTo")) \(place)"))
             .accessibilityHint(l.t("delivery.buttonTitle"))
             .layoutPriority(1)
@@ -431,7 +431,7 @@ struct LogoRow: View {
                     }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 12, strength: Haptics.actionStrength))
+            .buttonStyle(PressFillStyle(cornerRadius: 12))
             .accessibilityLabel(l.t("header.savedItems", ["count": "\(saved)"]))
             // The notifications follow the heart, on the owner's word, with
             // what is unread counted; signed out it is the sign-in, the web's
@@ -449,7 +449,7 @@ struct LogoRow: View {
                     }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 12, strength: Haptics.actionStrength))
+            .buttonStyle(PressFillStyle(cornerRadius: 12))
             .accessibilityLabel(l.t("notices.menu"))
             .accessibilityValue(unread == 0 ? "" : l.t("header.unreadCount", ["count": "\(unread)"]))
             .padding(.trailing, -6)
@@ -544,7 +544,7 @@ struct SearchRow: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(.sidebarOpened)
             .accessibilityLabel(l.t("header.searchAria"))
             .accessibilityValue(app.searchText)
             .accessibilityAddTraits(.isSearchField)
@@ -561,7 +561,7 @@ struct SearchRow: View {
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.fresh)
                 .accessibilityLabel(l.t("header.searchClear"))
             } else if voiceOn || photoOn {
                 if voiceOn { otherWay("mic", label: "search.voice", start: .voice) }
@@ -582,7 +582,7 @@ struct SearchRow: View {
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Brand.navyFill))
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(empty ? .sidebarOpened : nil)
             .accessibilityLabel(l.t("header.searchSubmit"))
             .padding(.leading, 6)
         }
@@ -610,7 +610,7 @@ struct SearchRow: View {
                 .frame(width: 36, height: 36)
                 .contentShape(Circle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(start == .voice ? nil : .sidebarOpened)
         .accessibilityLabel(l.t(label))
     }
 

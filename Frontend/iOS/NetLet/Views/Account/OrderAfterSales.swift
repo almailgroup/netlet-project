@@ -94,7 +94,7 @@ struct WarrantyClaimsList: View {
         guard withdrawing == nil else { return }
         withdrawing = id
         defer { withdrawing = nil }
-        if await app.attempt(done: "warranty.withdrawn", fallback: "error.serverProblem", {
+        if await app.attempt(done: "warranty.withdrawn", feel: .undo, fallback: "error.serverProblem", {
             _ = try await app.services.api.call(API.withdrawWarranty, .init(id: id))
         }) {
             await reload()
@@ -231,7 +231,7 @@ struct WarrantySheet: View {
         sending = true
         defer { sending = false }
         let words = problemText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if await app.attempt(done: "warranty.sent", fallback: "error.serverProblem", {
+        if await app.attempt(done: "warranty.sent", feel: .send, fallback: "error.serverProblem", {
             _ = try await app.services.api.call(API.fileWarranty, .init(reference: reference, orderItemId: item, problem: words, photos: photos))
         }) {
             done()
@@ -795,7 +795,6 @@ struct OrderHelpSheet: View {
     }
 
     private func choose(_ next: String?) {
-        Haptics.tap()
         issue = next
         itemId = lineId
         answer = nil
@@ -981,7 +980,7 @@ struct OrderHelpSheet: View {
         let handover = issue != nil || !done.isEmpty || itemId != nil ? API.Handover(issue: issue, lineId: itemId, done: done) : nil
         do {
             let opened = try await app.services.api.call(API.openSupport, .init(topic: HelpIssues.topic(issue), orderReference: reference, body: transcript, handover: handover))
-            Haptics.succeeded()
+            Haptics.play(.send)
             app.toast(l.t("orderHelp.sentToPerson"))
             sentTo = opened.id
         } catch {

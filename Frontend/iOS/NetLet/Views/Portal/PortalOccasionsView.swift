@@ -182,7 +182,7 @@ struct PortalOccasionsView: View {
         busy = true
         defer { busy = false }
         hiding = nil
-        if await app.attempt(done: "occasions.hiddenToast", fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.occasionHide, .init(slug: slug)) }) {
+        if await app.attempt(done: "occasions.hiddenToast", feel: .off, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.occasionHide, .init(slug: slug)) }) {
             await load()
         }
     }
@@ -699,7 +699,7 @@ struct PortalOccasionEditorView: View {
         guard let id else { return }
         busy = true
         defer { busy = false }
-        if await app.attempt(done: "occasions.deleted", fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.occasionDelete, .init(id: id)) }) {
+        if await app.attempt(done: "occasions.deleted", feel: .delete, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.occasionDelete, .init(id: id)) }) {
             dismiss()
         }
     }

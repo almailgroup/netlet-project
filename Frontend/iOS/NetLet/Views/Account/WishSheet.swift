@@ -134,7 +134,7 @@ struct WishSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .buttonStyle(PressFillStyle(cornerRadius: 20, strength: Haptics.actionStrength))
+        .buttonStyle(PressFillStyle(cornerRadius: 20))
     }
 
     private func toSaved() {
@@ -146,6 +146,7 @@ struct WishSheet: View {
                 Haptics.refused()
                 return app.toast(l.t("cart.updateFailed"))
             }
+            Haptics.chose(true)
             app.toast(l.t("wish.addedToSaved"))
         }
     }
@@ -222,7 +223,7 @@ struct WishSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .buttonStyle(PressFillStyle(cornerRadius: 20, strength: Haptics.actionStrength))
+        .buttonStyle(PressFillStyle(cornerRadius: 20, feel: .tap))
         .disabled(choosing != nil)
     }
 
@@ -231,6 +232,7 @@ struct WishSheet: View {
         Task {
             do {
                 let answer = try await app.saved.wish(target.productId, visibility: visibility, title: title)
+                Haptics.chose(true)
                 target.onWished?()
                 dismiss()
                 app.toast(l.t(visibility == "public" ? "wish.addedPublic" : "wish.addedPrivate", ["list": "\u{2068}\(answer.title)\u{2069}"]))

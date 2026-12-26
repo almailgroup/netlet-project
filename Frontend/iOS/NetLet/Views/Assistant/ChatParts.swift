@@ -107,7 +107,6 @@ struct ChatAnswerView: View {
                         .accessibilityLabel(l.t("shopChat.share"))
                         Button {
                             Clipboard.copy(words)
-                            Haptics.succeeded()
                             copied = true
                             Task {
                                 try? await Task.sleep(for: .seconds(1.6))
@@ -121,7 +120,7 @@ struct ChatAnswerView: View {
                                 .frame(width: 36, height: 36)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.tap)
+                        .buttonStyle(.tap).pressFeels(nil)
                         .accessibilityLabel(l.t(copied ? "shopChat.copied" : "shopChat.copy"))
                         if let onRegenerate {
                             Button {
@@ -134,7 +133,7 @@ struct ChatAnswerView: View {
                                     .frame(width: 36, height: 36)
                                     .contentShape(Rectangle())
                             }
-                            .buttonStyle(.tap)
+                            .buttonStyle(.tap).pressFeels(nil)
                             .accessibilityLabel(l.t("shopChat.regenerate"))
                         }
                     }
@@ -187,13 +186,13 @@ struct ChatSearchShelf: View {
                         .foregroundStyle(Brand.navy)
                         .lineLimit(1)
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(nil)
                 Spacer()
                 if products?.isEmpty == false {
                     Button(l.t("shopChat.seeAll")) { follow(.search(query: term)) }
                         .font(.inter(13, .semibold))
                         .foregroundStyle(Brand.accentInk)
-                        .buttonStyle(.tap)
+                        .buttonStyle(.tap).pressFeels(nil)
                 }
             }
             if let products {
@@ -250,7 +249,7 @@ private struct ShelfCard: View {
                     Text(l.price(product.priceRange.min)).font(.inter(12, .bold)).foregroundStyle(Brand.navy)
                 }
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(.lift)
         }
         .overlay(alignment: .topTrailing) { addDisc }
     }
@@ -281,7 +280,7 @@ private struct ShelfCard: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.action)
+            .buttonStyle(.action).pressFeels(.attach)
             .accessibilityLabel(l.t("card.addName", ["name": product.title]) + (count > 0 ? " · " + l.t("card.inCart", ["count": "\(count)"]) : ""))
         }
     }
@@ -312,7 +311,7 @@ struct ChatSuggestionsRow: View {
                                     .padding(.vertical, 8)
                                     .liquidGlass(.bright, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                             }
-                            .buttonStyle(.tap)
+                            .buttonStyle(.tap).pressFeels(nil)
                         }
                     }
                 }
@@ -396,7 +395,7 @@ struct ChatComposer: View {
                                     .frame(width: 36, height: 36)
                                     .background(Circle().fill(dictation.listening ? Brand.navyFill : Color.clear))
                             }
-                            .buttonStyle(.tap)
+                            .buttonStyle(.tap).pressFeels(nil)
                             .accessibilityLabel(l.t(dictation.listening ? "shopChat.stopListening" : "shopChat.speak"))
                             .padding(.bottom, 4)
                         }
@@ -413,7 +412,7 @@ struct ChatComposer: View {
                                 .frame(width: 46, height: 46)
                                 .liquidGlass(.navy, in: Circle())
                         }
-                        .buttonStyle(.tap)
+                        .buttonStyle(.tap).pressFeels(nil)
                         .accessibilityLabel(l.t("assistant.stop"))
                     } else {
                         Button {
@@ -426,7 +425,7 @@ struct ChatComposer: View {
                                 .liquidGlass(.navy, in: Circle(), enabled: problem == nil)
                                 .flipsForRightToLeftLayoutDirection(true)
                         }
-                        .buttonStyle(.action)
+                        .buttonStyle(.action).pressFeels(nil)
                         .disabled(problem != nil)
                         .accessibilityLabel(l.t("shopChat.send"))
                     }
@@ -444,4 +443,23 @@ struct ChatComposer: View {
         if let trouble = dictation.problem { return l.t(Dictation.messageKey(trouble)) }
         return nil
     }
+}
+
+/// Tells a conversation when it is on screen, so its thinking and its ticks are
+/// felt only while they can be seen (`ChatFeel.shown`).
+private struct FeltConversation: ViewModifier {
+    let chat: ChatModel?
+    @State private var here = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { here = true; chat?.feel.shown = true }
+            .onDisappear { here = false; chat?.feel.shown = false }
+            // A page's own conversation is made as the page appears.
+            .onChange(of: chat == nil) { chat?.feel.shown = here }
+    }
+}
+
+extension View {
+    func felt(_ chat: ChatModel?) -> some View { modifier(FeltConversation(chat: chat)) }
 }

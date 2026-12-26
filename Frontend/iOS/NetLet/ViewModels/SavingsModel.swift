@@ -112,7 +112,6 @@ final class SavingsModel {
     }
 
     func remove(_ box: Box) {
-        Haptics.tap()
         if box == .gift {
             giftCard = ""
             giftQuote = nil

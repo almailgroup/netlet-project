@@ -185,7 +185,7 @@ private struct SearchSheet: View {
                 } label: {
                     SubmitDisc(asking: asking, still: still)
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.lift).pressFeels(nil).pressFeels(nil)
                 .accessibilityLabel(l.t("header.searchSubmit"))
                 .padding(.leading, 6)
             }
@@ -201,6 +201,7 @@ private struct SearchSheet: View {
             .background(Capsule().stroke(Brand.navy.opacity(focused ? 0.12 : 0), lineWidth: focused ? 6 : 0))
             .animation(still ? nil : .easeOut(duration: 0.2), value: focused)
             Button(l.t("search.close")) { close() }
+                .pressFeels(nil)
                 .font(.inter(15, .semibold))
                 .foregroundStyle(Brand.navy)
                 .frame(minHeight: 44)
@@ -263,7 +264,7 @@ private struct SearchSheet: View {
                 } label: {
                     ListeningMic(still: still)
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(nil)
                 .accessibilityLabel(l.t("shopChat.stopListening"))
                 .transition(.scale(scale: 0.5).combined(with: .opacity))
             }
@@ -282,7 +283,7 @@ private struct SearchSheet: View {
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.fresh)
                 .accessibilityLabel(l.t("header.searchClear"))
                 .transition(.scale(scale: 0.5).combined(with: .opacity))
             }
@@ -604,7 +605,7 @@ private struct SearchSheet: View {
             .foregroundStyle(Brand.accentInk)
             .frame(minHeight: 44)
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(nil)
         .padding(.top, 4)
     }
 
@@ -636,7 +637,7 @@ private struct SearchSheet: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .liquidGlass(.frost, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.think)
                 .disabled(refining)
                 if let refineNote {
                     Text(l.t(refineNote))
@@ -699,6 +700,7 @@ private struct SearchSheet: View {
     /// the header as the keyboard goes down, and is gone once it has.
     private func close() {
         guard !closing else { return }
+        Haptics.play(.sidebarClosed)
         app.searchText = model.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : app.searchText
         focused = false
         dictation.cancel()
@@ -842,6 +844,8 @@ private struct SkeletonRows: View {
 /// the search sheet's tiles and rows, and the Categories tab's.
 struct SpringPressStyle: ButtonStyle {
     var cornerRadius: CGFloat = 14
+    /// What the press feels like (`PressFillStyle.feel`).
+    var feel: Haptic = .lift
     @Environment(\.accessibilityReduceMotion) private var still
 
     func makeBody(configuration: Configuration) -> some View {
@@ -853,7 +857,7 @@ struct SpringPressStyle: ButtonStyle {
             )
             .scaleEffect(configuration.isPressed && !still ? 0.96 : 1)
             .animation(still ? nil : .spring(duration: 0.22, bounce: 0.3), value: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
+            .pressHaptic(configuration.isPressed, feel)
     }
 }
 

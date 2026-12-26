@@ -95,13 +95,13 @@ struct AddressPartsFields<Model: AddressPartsEditing>: View {
             Menu {
                 if governorateOptional {
                     Button("—") {
-                        Haptics.tap()
+                        Haptics.chose(true)
                         model.chooseGovernorate(nil)
                     }
                 }
                 ForEach(ReferenceData.shared.governorates) { governorate in
                     Button(governorate.name(l.current)) {
-                        Haptics.tap()
+                        Haptics.chose(true)
                         model.chooseGovernorate(governorate.id)
                     }
                 }
@@ -122,12 +122,12 @@ struct AddressPartsFields<Model: AddressPartsEditing>: View {
             Menu {
                 ForEach(model.areas, id: \.en) { area in
                     Button(area.name(l.current)) {
-                        Haptics.tap()
+                        Haptics.chose(true)
                         model.chooseArea(area)
                     }
                 }
                 Button(l.t("address.areaOther")) {
-                    Haptics.tap()
+                    Haptics.chose(true)
                     model.chooseArea(nil)
                 }
             } label: {

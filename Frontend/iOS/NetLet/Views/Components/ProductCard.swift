@@ -115,7 +115,7 @@ struct ConditionChoice: View {
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(chosen ? Brand.navy : Brand.line, lineWidth: chosen ? 1.5 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(chosen ? .tap : .on)
         .disabled(disabled)
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
     }
@@ -181,6 +181,8 @@ struct QuantityStepper: View {
                     .frame(width: press.width, height: press.height)
             }
             .buttonStyle(.action)
+            // The bin asks first, so it is a tap until the answer.
+            .pressFeels(quantity <= 1 && removes ? .tap : .notch)
             .disabled(!removes && quantity <= 1)
             .accessibilityLabel(quantity <= 1 && removes ? l.t("cart.remove", ["name": name]) : l.t("cart.decrease", ["name": name]))
             if typed {
@@ -221,6 +223,8 @@ struct QuantityStepper: View {
                     .opacity(quantity >= maximum ? 0.4 : 1)
             }
             .buttonStyle(.action)
+            // At the limit the refusal is what is felt.
+            .pressFeels(quantity >= maximum ? nil : .notch)
             .accessibilityLabel(l.t("cart.increase", ["name": name]))
         }
         .foregroundStyle(Brand.navy)
@@ -385,14 +389,14 @@ struct ProductCard: View {
     }
 
     private func preview() {
-        Haptics.action()
+        Haptics.play(.lift)
         held += 1
         app.previewing = product
     }
 
     /// A short press on the photo: the product's page, grown out of the photo.
     private func open() {
-        Haptics.tap()
+        Haptics.play(.lift)
         app.push(card: CardOpening(handle: product.handle, namespace: zoom))
     }
 
@@ -612,6 +616,7 @@ struct CardGallery: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $current)
+                    .turnsFelt(current ?? 0)
                     // At the photo's start, level with the bag's plus in its
                     // end corner — in the middle, a narrow card's plus sat over them.
                     .overlay(alignment: .bottomLeading) { dots(count: photos.count, at: current ?? 0) }
@@ -700,7 +705,7 @@ struct HeartButton: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.action)
+        .buttonStyle(.action).pressFeels(saved ? .tap : app.features.isOn("wishlists") ? .lift : nil)
         .accessibilityLabel(l.t(saved ? "product.removeSaved" : "product.save", ["name": product.title]))
         .accessibilityAddTraits(saved ? .isSelected : [])
     }
@@ -836,7 +841,7 @@ struct PhotoCartControl: View {
                (`swiftGroups.test.ts`, `GroupLifecycleUITests`). */
             ZStack {
                 if product.needsChoice {
-                    plus(label: l.t("card.chooseName", ["name": product.title])) {
+                    plus(label: l.t("card.chooseName", ["name": product.title]), feel: .lift) {
                         app.push(.product(handle: product.handle))
                     }
                 } else if let line, stepping {
@@ -844,7 +849,7 @@ struct PhotoCartControl: View {
                 } else if let line {
                     countFace(line.quantity)
                 } else {
-                    plus(label: l.t(variant.preorder == nil ? "card.addName" : "card.preorderName", ["name": product.title])) {
+                    plus(label: l.t(variant.preorder == nil ? "card.addName" : "card.preorderName", ["name": product.title]), feel: .attach) {
                         add(variant)
                     }
                 }
@@ -864,7 +869,8 @@ struct PhotoCartControl: View {
         }
     }
 
-    private func plus(label: String, press: @escaping () -> Void) -> some View {
+    /// Into the bag, or for a product with sizes the page that asks which.
+    private func plus(label: String, feel: Haptic, press: @escaping () -> Void) -> some View {
         Button(action: press) {
             Image(systemName: "plus").font(.system(size: 18, weight: .bold))
                 .foregroundStyle(PhotoGlass.ink)
@@ -872,6 +878,7 @@ struct PhotoCartControl: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.action)
+        .pressFeels(feel)
         .accessibilityLabel(label)
     }
 
@@ -899,6 +906,7 @@ struct PhotoCartControl: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.action)
+        .pressFeels(.lift)
         .transition(.opacity)
         .accessibilityLabel(l.t("card.changeQuantity", ["count": "\(count)", "name": product.title]))
     }
@@ -916,6 +924,8 @@ struct PhotoCartControl: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.action)
+            // The bin asks first, so it is a tap until the answer.
+            .pressFeels(count <= 1 ? .tap : .notch)
             .accessibilityLabel(l.t(count <= 1 ? "cart.remove" : "cart.decrease", ["name": product.title]))
             // What there is, less the bag's other lines of it (`BagStock`).
             let ceiling = BagStock.cardCeiling(variant, line: line, in: app.cart.cart?.items ?? [])
@@ -968,6 +978,8 @@ struct PhotoCartControl: View {
                     .opacity(count >= ceiling ? 0.4 : 1)
             }
             .buttonStyle(.action)
+            // At the limit the refusal is what is felt.
+            .pressFeels(count >= ceiling ? nil : .notch)
             .accessibilityLabel(l.t("cart.increase", ["name": product.title]))
         }
         .transition(.opacity)
@@ -1048,7 +1060,7 @@ struct CardPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .liquidGlass(.clear, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: Haptics.actionStrength)
+            .pressHaptic(configuration.isPressed, .lift)
     }
 }
 

@@ -63,7 +63,7 @@ struct TextTabs<ID: Hashable>: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(.notch)
         .id(tab.id)
         .accessibilityAddTraits(on ? .isSelected : [])
     }

@@ -139,6 +139,8 @@ struct LaunchSplash: View {
         // The roof becomes a window and rushes at the viewer: slow to start,
         // fast at the end, as a thing coming at you does.
         open = true
+        // The wave swells as the roof rushes in, and lets go as the shop shows.
+        Haptics.play(.scene)
         revealing()
         withAnimation(.easeIn(duration: 0.14)) { clear = true }
         withAnimation(.timingCurve(0.7, 0, 0.84, 0, duration: 0.62)) {

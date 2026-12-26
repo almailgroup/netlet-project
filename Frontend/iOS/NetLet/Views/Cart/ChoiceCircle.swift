@@ -31,7 +31,7 @@ struct ChoiceCircle: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(state == .all ? .off : .on)
         .accessibilityLabel(label)
         .accessibilityAddTraits(state == .all ? [.isToggle, .isSelected] : .isToggle)
     }

@@ -169,7 +169,7 @@ struct DepartmentBrowser: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(SpringPressStyle(cornerRadius: 22))
+        .buttonStyle(SpringPressStyle(cornerRadius: 22, feel: open ? .sidebarClosed : .sidebarOpened))
         .accessibilityElement(children: .combine)
         .accessibilityHint(l.t("categories.opensSubcategories"))
         .accessibilityAddTraits(open ? .isSelected : [])

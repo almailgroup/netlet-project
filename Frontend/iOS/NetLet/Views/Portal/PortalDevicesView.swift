@@ -573,7 +573,7 @@ struct PortalDevicesView: View {
     private func decide(_ row: AdminDeviceRow, _ decision: String, done: String) async {
         busy = true
         defer { busy = false }
-        _ = await app.attempt(done: done, fallback: "admin.saveFailed", {
+        _ = await app.attempt(done: done, feel: decision == "approve" ? .on : decision == "block" ? .stop : .delete, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.decideDevice, .init(id: row.id, decision: decision))
         })
         removing = nil
@@ -588,6 +588,7 @@ struct PortalDevicesView: View {
         clearing = false
         do {
             let answer = try await app.services.api.call(API.removeOtherDevices)
+            Haptics.play(answer.removed > 0 ? .delete : .tap)
             app.toast(l.t(answer.removed > 0 ? "devices.removedOthersToast" : "devices.noOthersToast"))
         } catch {
             let refusal = APIError.from(error).messageKey(knownKey: Phrasebook.shared.has)

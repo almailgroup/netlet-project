@@ -123,7 +123,7 @@ private struct ReturnCaseCard: View {
                 Button { Task { await read() } } label: {
                     Label(l.t(reading ? "admin.returnsReading" : "admin.returnsReadNote"), systemImage: "sparkles")
                 }
-                .buttonStyle(PortalSmallButtonStyle())
+                .buttonStyle(PortalSmallButtonStyle()).pressFeels(.think)
                 .disabled(reading)
             }
             // The seller's answer, while NetLet confirms it or after.
@@ -231,7 +231,7 @@ private struct ReturnCaseCard: View {
         reading = true
         defer { reading = false }
         var answer: API.ReadingAnswer?
-        guard await app.attempt(fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.readReturn, .init(requestId: row.id)) }) else { return }
+        guard await app.attempt(feel: .replyEnded, fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.readReturn, .init(requestId: row.id)) }) else { return }
         if answer == nil { app.toast(l.t("admin.returnsReadFailed")) } else { changed() }
     }
 

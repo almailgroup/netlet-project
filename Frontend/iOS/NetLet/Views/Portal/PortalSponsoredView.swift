@@ -201,7 +201,7 @@ private struct SponsorAskForm: View {
         sending = true
         defer { sending = false }
         let words = note.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard await app.attempt(done: "sponsor.sent", fallback: "admin.saveFailed", {
+        guard await app.attempt(done: "sponsor.sent", feel: .send, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.sponsorRequest, .init(productId: chosen, startsOn: startsOn, days: days, note: words.isEmpty ? nil : words))
         }) else { return await ask() }
         note = ""
@@ -396,7 +396,7 @@ private struct SponsorRowCard: View {
 
     private func stop() async {
         var answer: SponsorRefund?
-        _ = await app.attempt(fallback: "admin.saveFailed") { answer = try await app.services.api.call(API.sponsorStop, .init(id: row.id)) }
+        _ = await app.attempt(feel: .off, fallback: "admin.saveFailed") { answer = try await app.services.api.call(API.sponsorStop, .init(id: row.id)) }
         if let answer {
             app.toast(answer.refund.map { l.t("sponsor.stoppedRefund", ["refund": $0.formatted(l.current)]) } ?? l.t("sponsor.stopped"))
         }
@@ -642,7 +642,7 @@ private struct SponsorActSheet: View {
                 } label: {
                     Image(systemName: "doc.on.doc").frame(width: 36, height: 36)
                 }
-                .buttonStyle(PortalSmallButtonStyle())
+                .buttonStyle(PortalSmallButtonStyle()).pressFeels(nil)
                 .accessibilityLabel(l.t("sponsor.copy", ["what": l.t(label)]))
             }
         }
@@ -679,7 +679,7 @@ private struct SponsorActSheet: View {
             guard !replyMissing else { return }
             busy = true
             var answer: SponsorRefund?
-            let ok = await app.attempt(fallback: "admin.saveFailed") { answer = try await api.call(API.sponsorDecline, .init(id: row.id, reply: words)) }
+            let ok = await app.attempt(feel: .off, fallback: "admin.saveFailed") { answer = try await api.call(API.sponsorDecline, .init(id: row.id, reply: words)) }
             busy = false
             if ok { app.toast(answer?.refund.map { l.t("sponsor.declinedRefund", ["refund": $0.formatted(l.current)]) } ?? l.t("sponsor.declined")) }
             return finish(ok)

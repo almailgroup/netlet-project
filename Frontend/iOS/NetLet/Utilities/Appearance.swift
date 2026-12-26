@@ -106,7 +106,7 @@ struct AppearanceCard: View {
                             .background(Capsule().fill(on ? Brand.navyFill : Color.clear))
                             .contentShape(Capsule())
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(.scene)
                     .accessibilityAddTraits(on ? .isSelected : [])
                     .accessibilityIdentifier("appearance-\(option.rawValue)")
                 }

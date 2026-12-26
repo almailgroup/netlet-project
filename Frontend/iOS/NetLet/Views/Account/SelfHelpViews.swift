@@ -93,7 +93,6 @@ struct HelpItemPicker: View {
             Text(l.t("help.chooseItem")).font(.inter(14, .heavy)).foregroundStyle(Brand.navy)
             ForEach(items) { item in
                 Button {
-                    Haptics.tap()
                     pick(item.id)
                 } label: {
                     HStack(spacing: 12) {
@@ -318,7 +317,7 @@ struct HelpActCard: View {
         guard !working else { return }
         working = true
         defer { working = false }
-        Haptics.action()
+        Haptics.play(.send)
         do {
             switch offer.kind {
             case "return":
@@ -478,7 +477,6 @@ struct IssueCentre: View {
     private func tile(_ each: String, proxy: ScrollViewProxy) -> some View {
         let chosen = issue == each
         return Button {
-            Haptics.tap()
             choose(chosen ? nil : each)
             if !chosen { reveal(proxy) }
         } label: {
@@ -519,7 +517,6 @@ struct IssueCentre: View {
                 }
                 ForEach(orders) { order in
                     Button {
-                        Haptics.tap()
                         reference = order.reference
                         reveal(proxy)
                         Task { await load() }
@@ -631,7 +628,7 @@ struct IssueCentre: View {
         let handover = API.Handover(issue: issue, lineId: lineId, done: done)
         do {
             let opened = try await app.services.api.call(API.openSupport, .init(topic: HelpIssues.topic(issue), orderReference: reference, body: issue.map { l.t("help.issue.\($0)") } ?? "", handover: handover))
-            Haptics.succeeded()
+            Haptics.play(.send)
             app.toast(l.t("orderHelp.sentToPerson"))
             sentTo = opened.id
         } catch {

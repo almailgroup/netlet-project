@@ -84,7 +84,7 @@ struct HandoverScanSheet: View {
                 QRReader { scanned in
                     if let token = HandoverRules.token(fromScan: scanned) {
                         scanning = false
-                        Haptics.tap()
+                        Haptics.play(.land)
                         Task { await ask(HandoverAsk(token: token)) }
                     } else {
                         notNetLet = true
@@ -174,7 +174,7 @@ struct HandoverScanSheet: View {
             let got = try await app.services.api.call(API.handOver, question)
             answer = got
             if got.done {
-                Haptics.succeeded()
+                Haptics.play(.replyEnded)
                 handedOver()
             }
         } catch {

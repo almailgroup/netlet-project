@@ -88,7 +88,7 @@ struct PortalProductsView: View {
                 }
                 .font(.inter(14, .semibold))
                 .foregroundStyle(Brand.navy)
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(selecting ? .off : .on)
             }
             if selecting && !selected.isEmpty { bulkBar }
             if !refused.isEmpty {
@@ -633,7 +633,7 @@ struct DeleteProductSheet: View {
         deleting = true
         defer { deleting = false }
         var gone: DeletedProduct?
-        if await app.attempt(fallback: "admin.saveFailed", { gone = try await app.services.api.call(API.deleteProduct, .init(id: product.id)) }) {
+        if await app.attempt(feel: .delete, fallback: "admin.saveFailed", { gone = try await app.services.api.call(API.deleteProduct, .init(id: product.id)) }) {
             app.toast(l.t("admin.deleted", ["title": gone?.title ?? product.title]))
             done()
             dismiss()

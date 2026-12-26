@@ -116,7 +116,7 @@ private struct NewListingForm: View {
             Haptics.refused()
             return
         }
-        Haptics.succeeded()
+        Haptics.play(.replyEnded)
         app.toast(created.message)
         app.replace(with: .portal("/admin/products/\(created.id)"))
     }
@@ -178,7 +178,7 @@ private struct NewListingForm: View {
 
     private var generateButton: some View {
         Button { model.generate(locale: l.current == .ar ? "ar" : "en") } label: { Label(l.t("admin.genGenerate"), systemImage: "sparkles") }
-            .buttonStyle(SecondaryButtonStyle())
+            .buttonStyle(SecondaryButtonStyle()).pressFeels(.think)
     }
 
     private func generated(_ draft: CatalogDraft) -> some View {
@@ -246,12 +246,12 @@ private struct NewListingForm: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Button {
                         Task {
-                            if let problem = await model.draftArabicName() { app.toast(l.t(problem)) } else { Haptics.succeeded() }
+                            if let problem = await model.draftArabicName() { app.toast(l.t(problem)) } else { Haptics.play(.replyEnded) }
                         }
                     } label: {
                         Label(l.t("admin.arabicDraft"), systemImage: model.draftingArabic ? "hourglass" : "sparkles").font(.subheadline.weight(.semibold))
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(.think)
                     .foregroundStyle(Brand.navy)
                     .disabled(model.draft.title.trimmingCharacters(in: .whitespaces).isEmpty || model.draftingArabic)
                     Text(l.t("admin.arabicDraftNote")).font(.caption).foregroundStyle(Brand.muted).fixedSize(horizontal: false, vertical: true)

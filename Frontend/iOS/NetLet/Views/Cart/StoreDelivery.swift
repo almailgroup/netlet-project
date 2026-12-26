@@ -365,7 +365,7 @@ private struct StoreDeliverySheet: View {
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(on ? Brand.navy : Brand.line, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(PressFillStyle(cornerRadius: 16))
+        .buttonStyle(PressFillStyle(cornerRadius: 16, feel: .on))
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 

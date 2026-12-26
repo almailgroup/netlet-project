@@ -195,7 +195,7 @@ private struct ReviewCard: View {
                         Text(l.t(asked ? "admin.flagModelAsked" : "admin.flagModelAsk"))
                     }
                 }
-                .buttonStyle(PortalSmallButtonStyle())
+                .buttonStyle(PortalSmallButtonStyle()).pressFeels(.think)
                 .disabled(asking || asked)
             }
         }

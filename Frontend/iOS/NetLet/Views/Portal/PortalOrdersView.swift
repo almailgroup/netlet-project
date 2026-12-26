@@ -47,7 +47,7 @@ struct PortalOrdersView: View {
                 }
                 .font(.inter(14, .semibold))
                 .foregroundStyle(Brand.navy)
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(selecting ? .off : .on)
             }
             if selecting && !chosen.isEmpty { moveBar }
             if !refused.isEmpty {
@@ -167,7 +167,7 @@ struct PortalOrdersView: View {
         guard let step = moving else { return }
         moving = nil
         var answer: DeskMoveResult?
-        guard await app.attempt(fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.moveOrders, .init(orderIds: Array(chosen), to: step)) }), let answer else { return }
+        guard await app.attempt(feel: .land, fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.moveOrders, .init(orderIds: Array(chosen), to: step)) }), let answer else { return }
         refused = answer.refused
         if answer.lines > 0 {
             app.toast(l.t("admin.deskMoved", ["count": latin(String(answer.lines))]))
@@ -302,7 +302,7 @@ private struct DeskOrderCard: View {
                 .padding(14)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 14))
+            .buttonStyle(PressFillStyle(cornerRadius: 14, feel: open ? .sidebarClosed : .sidebarOpened))
             .accessibilityAddTraits(open ? .isSelected : [])
 
             if open {
@@ -577,7 +577,7 @@ private struct DeskOrderDetailView: View {
         moving = line.id
         cancelling = nil
         defer { moving = nil }
-        if await app.attempt(done: "admin.fulfilmentSaved", fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.moveLine, .init(lineId: line.id, fulfilment: next)) }) {
+        if await app.attempt(done: "admin.fulfilmentSaved", feel: next == "cancelled" ? .delete : .on, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.moveLine, .init(lineId: line.id, fulfilment: next)) }) {
             await load()
             changed()
         }
@@ -585,7 +585,7 @@ private struct DeskOrderDetailView: View {
 
     private func collect() async {
         var answer: CashRecorded?
-        guard await app.attempt(fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.recordCash, .init(orderId: orderId)) }) else { return }
+        guard await app.attempt(feel: .pin, fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.recordCash, .init(orderId: orderId)) }) else { return }
         // `recorded: false` is a real answer — somebody pressed it first — and is
         // said rather than shown as a success the page cannot back up.
         app.toast(l.t(answer?.recorded == true ? "admin.collectedSaved" : "admin.collectedAlready"))
@@ -679,7 +679,7 @@ private struct TransitDamageForm: View {
         let input = API.TransitClaim(orderId: orderId, lineIds: Array(chosen), amount: typed.isEmpty ? ceiling.amount : typed,
                                      description: description, evidenceUrl: trimmedEvidence.isEmpty ? nil : trimmedEvidence)
         let days = ["days": "\(ReferenceData.shared.rules.orderRules.claimWindowDays)"]
-        if await app.attempt(done: "claims.filed", fallback: "admin.saveFailed", params: days, { _ = try await app.services.api.call(API.fileTransitClaim, input) }) {
+        if await app.attempt(done: "claims.filed", feel: .send, fallback: "admin.saveFailed", params: days, { _ = try await app.services.api.call(API.fileTransitClaim, input) }) {
             open = false
             tried = false
             chosen = []

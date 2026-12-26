@@ -118,7 +118,6 @@ private struct ProductPage: View {
             }
             .animation(still ? nil : .easeOut(duration: 0.2), value: buttonsGone)
         }
-        .sensoryFeedback(.impact(weight: .medium, intensity: Haptics.strength), trigger: app.cart.itemCount) { _, _ in Haptics.enabled }
         .fullScreenCover(item: $photos) { start in
             PhotoSheet(product: product, index: $model.imageIndex, startFull: start == .zoom) { photos = nil }
                 .environment(\.layoutDirection, l.layoutDirection)
@@ -168,7 +167,7 @@ private struct ProductPage: View {
                         Button(l.t("browse.soldBy", ["name": vendor])) { app.push(.store(slug: slug)) }
                             .font(.inter(12, .bold))
                             .foregroundStyle(Brand.accentInk)
-                            .buttonStyle(.tap)
+                            .buttonStyle(.tap).pressFeels(.lift)
                     } else {
                         Text(vendor).font(.inter(12, .bold)).foregroundStyle(Brand.muted)
                     }
@@ -485,7 +484,7 @@ private struct ProductPage: View {
                             .underline()
                             .frame(minHeight: 44)
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(.lift)
                 } else if inBag > 0 {
                     Button {
                         app.select(.cart)
@@ -496,7 +495,7 @@ private struct ProductPage: View {
                             .underline()
                             .frame(minHeight: 44)
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(.lift)
                 }
             }
         }
@@ -529,7 +528,7 @@ private struct ProductPage: View {
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(AddToCartStyle(done: added))
+            .buttonStyle(AddToCartStyle(done: added, feel: bagLine != nil ? .lift : .attach))
             Button {
                 Task { await add(openCheckout: true) }
             } label: {
@@ -620,7 +619,7 @@ private struct ProductPage: View {
                     .padding(.horizontal, inset)
                     .frame(minHeight: 42)
             }
-            .buttonStyle(AddToCartStyle(done: added, size: 14))
+            .buttonStyle(AddToCartStyle(done: added, size: 14, feel: bagLine != nil ? .lift : .attach))
             Button {
                 Task { await add(openCheckout: true) }
             } label: {
@@ -684,7 +683,7 @@ private struct ProductPage: View {
                 .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(shown ? .sidebarClosed : .sidebarOpened)
             .accessibilityAddTraits(.isHeader)
             if shown {
                 content()
@@ -802,7 +801,6 @@ private struct ProductPage: View {
             }
             return
         }
-        Haptics.succeeded()
         announce(l.t("cart.added", ["name": product.title]))
         added = true
         addedReset?.cancel()
@@ -831,7 +829,7 @@ struct PurchaseButtonStyle: ButtonStyle {
             .font(.inter(size, .bold))
             .foregroundStyle(Brand.navy)
             .liquidGlass(.clear, in: RoundedRectangle(cornerRadius: radius, style: .continuous), pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: Haptics.actionStrength)
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -955,7 +953,7 @@ struct ChoiceChip: View {
                 .frame(minHeight: 44)
                 .glassChip(chosen: selected)
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(.on)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityValue(available ? "" : l.t("product.unavailable"))
     }
@@ -1022,7 +1020,7 @@ private struct ShareAndEarn: View {
                     .frame(minHeight: 44)
                     .liquidGlass(.navy)
             }
-            .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+            .simultaneousGesture(TapGesture().onEnded { Haptics.play(.lift) })
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(light: 0xFFF7F1, dark: 0x3D291A)))

@@ -90,6 +90,7 @@ struct ProductPhotos: View {
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
+        .turnsFelt(index)
         .frame(height: 340)
         .frame(maxWidth: .infinity)
         .background(Brand.surface)
@@ -112,13 +113,13 @@ struct ProductPhotos: View {
                 ) {
                     disc(symbol: "square.and.arrow.up", tint: Brand.navy)
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.lift)
                 .accessibilityLabel(l.t("product.share", ["name": product.title]))
                 saveButton
                 Button(action: open) {
                     disc(symbol: "plus.magnifyingglass", tint: Brand.navy)
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.lift)
                 .accessibilityLabel(l.t("product.openViewer"))
             }
             .padding(12)
@@ -144,7 +145,7 @@ struct ProductPhotos: View {
                     .frame(height: 40)
                     .liquidGlass(.frost, lifted: true)
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.searching)
                 .disabled(findingSimilar)
                 .padding(12)
             }
@@ -225,7 +226,7 @@ struct ProductPhotos: View {
                 .liquidGlass(.frost, in: Circle(), lifted: true)
                 .contentShape(Circle().inset(by: -2))
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(nil)
         .accessibilityLabel(l.t(previous ? "product.prevImage" : "product.nextImage"))
     }
 
@@ -248,7 +249,7 @@ struct ProductPhotos: View {
                                     .strokeBorder(index == offset ? Brand.deepNavy : photoLine, lineWidth: 2)
                             )
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(nil)
                     .accessibilityLabel(l.t(item.isVideo ? "product.showVideo" : "product.showImage", ["index": "\(offset + 1)", "total": "\(media.count)"]))
                     .accessibilityAddTraits(index == offset ? [.isSelected] : [])
                 }
@@ -262,7 +263,7 @@ struct ProductPhotos: View {
                         .frame(width: 62, height: 62)
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.navyFill))
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(.lift)
                     .accessibilityLabel(l.t("product.viewAllImages", ["count": "\(media.count)"]))
                 }
             }
@@ -397,7 +398,7 @@ struct PhotoSheet: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 22))
+            .buttonStyle(PressFillStyle(cornerRadius: 22, feel: .tap))
             .accessibilityLabel(l.t("product.closeViewer"))
         }
         .padding(.horizontal, 16)
@@ -447,7 +448,7 @@ struct PhotoSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(photoLine, lineWidth: 1))
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(.lift)
             .accessibilityLabel(l.t("product.openPhoto", ["index": "\(offset + 1)", "total": "\(total)"]))
             .accessibilityFocused($focusedPhoto, equals: offset)
         }
@@ -486,7 +487,7 @@ struct ZoomViewer: View {
                     .accessibilityHidden(!many)
                 Spacer()
                 Button(action: close) { disc("xmark", size: 20) }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(.sidebarClosed)
                     .accessibilityLabel(l.t("product.closeZoom"))
             }
             .padding(.horizontal, 12)
@@ -516,6 +517,7 @@ struct ZoomViewer: View {
         }
         .background(Brand.surface.ignoresSafeArea())
         .accessibilityAction(.escape) { close() }
+        .turnsFelt(index)
         .onChange(of: index) {
             scale = 1
             request = nil
@@ -576,7 +578,7 @@ struct ZoomViewer: View {
                 .frame(width: 44, height: 44)
                 .liquidGlass(.frost, in: Circle(), lifted: true)
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(nil)
         .accessibilityLabel(l.t(previous ? "product.prevImage" : "product.nextImage"))
     }
 

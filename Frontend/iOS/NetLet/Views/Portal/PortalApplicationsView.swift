@@ -288,7 +288,7 @@ private struct ApplicationCard: View {
         defer { deciding = false }
         let chosen = PhoneNumber.foldDigits(rate).trimmingCharacters(in: .whitespaces)
         let amount = PhoneNumber.foldDigits(fixed).trimmingCharacters(in: .whitespaces)
-        if await app.attempt(done: "admin.applicationApproved", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "admin.applicationApproved", feel: .replyEnded, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.approveApplication, .init(id: row.id, commissionPercent: chosen.isEmpty ? nil : chosen, commissionFixed: amount.isEmpty ? nil : amount))
         }) {
             await changed()
@@ -299,7 +299,7 @@ private struct ApplicationCard: View {
         deciding = true
         defer { deciding = false }
         let note = reason.trimmingCharacters(in: .whitespaces)
-        if await app.attempt(done: "admin.applicationAskedMore", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "admin.applicationAskedMore", feel: .send, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.requestMoreDocuments, .init(id: row.id, note: note))
         }) {
             await changed()
@@ -310,7 +310,7 @@ private struct ApplicationCard: View {
         deciding = true
         defer { deciding = false }
         let why = reason.trimmingCharacters(in: .whitespaces)
-        if await app.attempt(done: "admin.applicationRejected", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "admin.applicationRejected", feel: .off, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.rejectApplication, .init(id: row.id, reason: why))
         }) {
             await changed()
@@ -380,7 +380,7 @@ private struct DocumentReviewSection: View {
         let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         attaching = true
         defer { attaching = false }
-        if await app.attempt(done: "documents.contractAttached", fallback: "documents.failed", {
+        if await app.attempt(done: "documents.contractAttached", feel: .attach, fallback: "documents.failed", {
             _ = try await app.services.seller.attachContract(applicationId: applicationId, fileName: url.lastPathComponent, contentType: type, data: data)
         }) {
             await load()
@@ -477,7 +477,7 @@ private struct DocumentReviewSection: View {
         opening = document.id
         defer { opening = nil }
         var file: URL?
-        guard await app.attempt(fallback: "documents.failed", {
+        guard await app.attempt(feel: .lift, fallback: "documents.failed", {
             file = try await app.services.seller.downloadDocument(id: document.id, fileName: document.fileName)
         }) else { return }
         preview = file

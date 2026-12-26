@@ -27,12 +27,17 @@ final class ChatModel {
     /// Told when an answer comes whole, so a closed conversation can say one is waiting.
     var onAnswered: (() -> Void)?
 
+    /// What the conversation is felt as (`ChatFeel`).
+    let feel: ChatFeel
     private let gateway: AIGateway
     private let language: @MainActor () -> Language
     private var nextId = 1
     private var running: Task<Void, Never>?
+    /// The answer being felt; none once the conversation is emptied under it.
+    private var felt: Int?
 
-    init(gateway: AIGateway, product: ProductBrief? = nil, single: Bool = false, language: @escaping @MainActor () -> Language) {
+    init(gateway: AIGateway, product: ProductBrief? = nil, single: Bool = false, feel: ChatFeel? = nil, language: @escaping @MainActor () -> Language) {
+        self.feel = feel ?? ChatFeel()
         self.gateway = gateway
         self.product = product
         self.single = single
@@ -64,7 +69,7 @@ final class ChatModel {
     /// Asks the last question again in its own place, rather than twice.
     func retry() {
         guard !busy, let at = messages.lastIndex(where: \.fromShopper) else { return }
-        ask(messages[at].text, after: Array(messages[..<at]))
+        ask(messages[at].text, after: Array(messages[..<at]), again: true)
     }
 
     /// Asks `text` in place of the shopper's question `id` — an edited
@@ -80,6 +85,8 @@ final class ChatModel {
     }
 
     func reset() {
+        felt = nil
+        feel.dropped()
         running?.cancel()
         messages = []
         error = nil
@@ -87,7 +94,8 @@ final class ChatModel {
 
     func dismissError() { error = nil }
 
-    private func ask(_ text: String, after base: [Message]) -> Bool {
+    @discardableResult
+    private func ask(_ text: String, after base: [Message], again: Bool = false) -> Bool {
         if let problem = Self.draftProblem(text) {
             if problem != "empty" { error = problem }
             return false
@@ -108,14 +116,17 @@ final class ChatModel {
         )
         messages = (single ? [] : base) + [question, answer]
         busy = true
-        Haptics.tap()
+        felt = answer.id
+        feel.asked(again: again)
         let stream = gateway.chatStream(body)
         running = Task {
             var finish = "done"
             do {
                 for try await event in stream {
                     switch event {
-                    case .delta(let words): update(answer.id) { $0.text += words }
+                    case .delta(let words):
+                        update(answer.id) { $0.text += words }
+                        if felt == answer.id, let so = messages.first(where: { $0.id == answer.id })?.text { feel.wrote(words, text: so) }
                     case .done(let how): finish = how == "blocked" ? "blocked" : "done"
                     case .failed(let code):
                         finish = "failed"
@@ -137,12 +148,8 @@ final class ChatModel {
             update(answer.id) { if $0.state == "streaming" { $0.state = finish } }
             busy = false
             running = nil
-            if finish == "done" {
-                Haptics.succeeded()
-                onAnswered?()
-            } else if finish == "failed" {
-                Haptics.refused()
-            }
+            if felt == answer.id { feel.ended(finish) }
+            if finish == "done" { onAnswered?() }
         }
         return true
     }

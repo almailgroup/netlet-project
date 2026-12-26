@@ -64,7 +64,7 @@ struct DeliveryAddressCard: View {
                     .frame(minHeight: 36)
                     .liquidGlass(address == nil ? .navy : .clear)
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 18, strength: Haptics.actionStrength))
+            .buttonStyle(PressFillStyle(cornerRadius: 18))
             .accessibilityLabel(address == nil ? l.t("cart.choose") : l.t("cart.changeAddress"))
         }
         .padding(16)
@@ -301,7 +301,7 @@ private struct LineMenuSheet: View {
 
     private func row(_ symbol: String, _ text: String, danger: Bool = false, mirrored: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) { label(symbol, text, danger: danger, mirrored: mirrored) }
-            .buttonStyle(PressFillStyle(cornerRadius: 0, strength: Haptics.actionStrength))
+            .buttonStyle(PressFillStyle(cornerRadius: 0, feel: .tap))
     }
 
     /// `mirrored` turns a picture that faces a way — the truck, the tag — to
@@ -561,7 +561,7 @@ private struct LineDestinationSheet: View {
             .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressFillStyle(cornerRadius: 0, strength: Haptics.actionStrength))
+        .buttonStyle(PressFillStyle(cornerRadius: 0, feel: .tap))
         .accessibilityAddTraits(checked == true ? .isSelected : [])
     }
 }

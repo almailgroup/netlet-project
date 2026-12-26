@@ -189,7 +189,7 @@ struct PortalSupportThreadView: View {
                     Button { Task { await draft() } } label: {
                         Label(l.t(busy ? "support.drafting" : "support.draft"), systemImage: "sparkles")
                     }
-                    .buttonStyle(PortalSmallButtonStyle())
+                    .buttonStyle(PortalSmallButtonStyle()).pressFeels(.think)
                     .disabled(busy)
                 }
                 if thread.status != "resolved" {
@@ -215,7 +215,7 @@ struct PortalSupportThreadView: View {
         busy = true
         defer { busy = false }
         let body = reply
-        if await app.attempt(done: "support.sent", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "support.sent", feel: .send, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.staffReply, .init(id: conversationId, body: body))
         }) {
             reply = ""
@@ -233,7 +233,7 @@ struct PortalSupportThreadView: View {
             if answer.kind == "draft", let text = answer.text {
                 reply = text
                 drafted = true
-                Haptics.succeeded()
+                Haptics.play(.replyEnded)
             } else {
                 app.toast(l.t(answer.kind == "nothingToAnswer" ? "support.nothingToAnswer" : "support.draftUnavailable"))
             }
@@ -423,6 +423,7 @@ struct PortalGuideEditorView: View {
         }
         .confirmationDialog(l.t("guides.replaceTitle"), isPresented: Binding(get: { pendingDraft != nil }, set: { if !$0 { pendingDraft = nil } }), titleVisibility: .visible) {
             Button(l.t("guides.replaceConfirm"), role: .destructive) {
+                Haptics.play(.attach)
                 if let pendingDraft { use(pendingDraft) }
                 pendingDraft = nil
             }
@@ -448,7 +449,7 @@ struct PortalGuideEditorView: View {
             Button { Task { await draft() } } label: {
                 if drafting { Label(l.t("guides.drafting"), systemImage: "hourglass") } else { Label(l.t("guides.draftButton"), systemImage: "sparkles") }
             }
-            .buttonStyle(PortalSmallButtonStyle())
+            .buttonStyle(PortalSmallButtonStyle()).pressFeels(.think)
             .disabled(topic.trimmingCharacters(in: .whitespaces).isEmpty || drafting)
         }
     }
@@ -589,7 +590,7 @@ struct PortalGuideEditorView: View {
         busy = true
         defer { busy = false }
         var answer: AdminGuide?
-        _ = await app.attempt(done: next == "published" ? "guides.publishedNow" : "guides.unpublishedNow", fallback: "admin.saveFailed") {
+        _ = await app.attempt(done: next == "published" ? "guides.publishedNow" : "guides.unpublishedNow", feel: next == "published" ? .replyEnded : .off, fallback: "admin.saveFailed") {
             answer = try await app.services.api.call(API.guideSetStatus, .init(id: id, status: next))
         }
         if let answer {
@@ -602,7 +603,7 @@ struct PortalGuideEditorView: View {
         guard let id else { return }
         busy = true
         defer { busy = false }
-        if await app.attempt(done: "guides.deleted", fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.guideDelete, .init(id: id)) }) {
+        if await app.attempt(done: "guides.deleted", feel: .delete, fallback: "admin.saveFailed", { _ = try await app.services.api.call(API.guideDelete, .init(id: id)) }) {
             dismiss()
         }
     }
@@ -689,7 +690,7 @@ private struct GuideStepCard: View {
                                 } label: {
                                     Label(l.t(drawing ? "guides.drawing" : "guides.draw"), systemImage: "sparkles")
                                 }
-                                .buttonStyle(PortalSmallButtonStyle())
+                                .buttonStyle(PortalSmallButtonStyle()).pressFeels(.think)
                                 .disabled(drawing)
                             }
                             PhotosPicker(selection: $picked, matching: .images) {
@@ -750,7 +751,7 @@ private struct GuideStepCard: View {
         defer { drawing = false }
         let request = API.StepWords(title: step.title.isEmpty ? step.titleAr : step.title, body: step.body.isEmpty ? step.bodyAr : step.body)
         var answer: DrawnPicture?
-        guard await app.attempt(fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.guidePicture, request) }), let answer else { return }
+        guard await app.attempt(feel: .replyEnded, fallback: "admin.saveFailed", { answer = try await app.services.api.call(API.guidePicture, request) }), let answer else { return }
         guard let bytes = Data(base64Encoded: answer.data) else {
             app.toast(l.t("media.notAnImage"))
             return
@@ -773,7 +774,7 @@ private struct GuideStepCard: View {
             let uploaded = try await app.services.seller.upload(jpeg: drawn.jpeg)
             step.imageUrl = uploaded.url
             self.drawn = nil
-            Haptics.succeeded()
+            Haptics.play(.attach)
         } catch {
             let key = APIError.from(error).messageKey(knownKey: Phrasebook.shared.has)
             app.toast(l.t(key == "error.serverProblem" ? "media.failed" : key))
@@ -793,7 +794,7 @@ private struct GuideStepCard: View {
             let uploaded = try await app.services.seller.upload(jpeg: jpeg)
             step.imageUrl = uploaded.url
             app.toast(l.t("guides.pictureAdded"))
-            Haptics.succeeded()
+            Haptics.play(.attach)
         } catch ImagePreparation.Problem.tooSmall {
             app.toast(l.t("media.tooSmall"))
         } catch {

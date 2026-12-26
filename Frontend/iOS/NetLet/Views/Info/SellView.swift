@@ -284,7 +284,7 @@ private struct ApplicationForm: View {
                             Menu {
                                 ForEach(ReferenceData.shared.governorates) { governorate in
                                     Button(governorate.name(l.current)) {
-                                        Haptics.tap()
+                                        Haptics.chose(true)
                                         model.governorate = governorate.id
                                     }
                                 }
@@ -432,7 +432,7 @@ private struct ApplicationForm: View {
             .disabled(!model.linksOk || model.saving)
             Button {
                 guard ready else { nameUnsaid = true; Haptics.refused(); return }
-                Task { await app.attempt(done: "sell.submitted") { try await model.submit() } }
+                Task { await app.attempt(done: "sell.submitted", feel: .send) { try await model.submit() } }
             } label: {
                 Text(l.t("sell.submit"))
             }
@@ -518,7 +518,7 @@ private struct DocumentRow: View {
                             Task {
                                 let name = "\u{2068}\(l.t(DocumentWords.label(kind)))\u{2069}"
                                 guard await RemovalQuestion.ask(l, title: l.t("remove.documentTitle"), message: l.t("remove.documentBody", ["name": name])) else { return }
-                                await app.attempt(done: "documents.removed") { try await model.remove(latest) }
+                                await app.attempt(done: "documents.removed", feel: nil) { try await model.remove(latest) }
                             }
                         }
                         .font(.inter(13, .bold))
@@ -555,7 +555,7 @@ private struct DocumentRow: View {
     }
 
     private func send(name: String, type: String, data: Data) async {
-        await app.attempt(done: "documents.uploaded", fallback: "documents.failed") {
+        await app.attempt(done: "documents.uploaded", feel: .attach, fallback: "documents.failed") {
             try await model.upload(kind: kind, fileName: name, contentType: type, data: data)
         }
     }
@@ -596,7 +596,7 @@ private struct ContractStep: View {
         opening = true
         defer { opening = false }
         var file: URL?
-        if await app.attempt(fallback: "documents.failed", { file = try await app.services.seller.downloadDocument(id: document.id, fileName: document.fileName) }) {
+        if await app.attempt(feel: .lift, fallback: "documents.failed", { file = try await app.services.seller.downloadDocument(id: document.id, fileName: document.fileName) }) {
             preview = file
         }
     }

@@ -7226,7 +7226,7 @@ wakes an `AudioContext` and fetches the file in Confirm's own handler and
 may throw, so a refused sound is a quiet order. The app's `OrderChime` is the
 launch chime's rule: `.ambient`, so the Ring/Silent switch silences it. A
 success buzz goes with it where a page may (`successHaptic`), the app's
-`Haptics.succeeded`. Escape views the order.
+`Haptic.replyEnded`. Escape views the order.
 
 **View your order lands on it.** Checkout used to go to the account's front
 page, where the shopper had to find what they had just bought; it goes to
@@ -7401,7 +7401,7 @@ taken back. **It lifts while the map moves and drops when it rests** — a
 squash, a bounce and an orange ring where it landed — **with a buzz at three quarters
 strength**, both on the owner's word (`PinMark`; `pinDropHaptic`, 15ms where a
 press is 10, since a page's buzz has a length and no strength;
-`Haptics.pinDrop`, 0.75). Each map says when it starts and stops moving
+`Haptic.pin` in the app). Each map says when it starts and stops moving
 (`onMoveStart`, `onSettle` in `engines.ts`; `onMapCameraChange` in the app),
 and the centre during a move is never state, only the flip. Reduced motion keeps
 it still. The address is asked only once the map has rested 350ms. **The
@@ -14619,7 +14619,7 @@ Liquid Glass pill drew outside the bar's own layers, the bar would stay on
 screen while taking no touches, so the CI photographs the home page with it
 slid away (`-NetLetOpen tabBarAway`, Debug only, `54-tab-bar-away`). **A new
 address is the web's too** (see "The map pin"): the pin card leads the form, the
-map's pin lifts and drops with `Haptics.pinDrop` at 0.75, the bubble names what
+map's pin lifts and drops with `Haptic.pin`, the bubble names what
 `maps.placeAt` read, the boxes fill pale orange (`PinFill`, tested on the
 TypeScript's cases), and Save asks "Is this your address?" in a sheet
 (`AddressConfirmSheet`); the CI photographs both (`-NetLetOpen address:pin` and
@@ -15213,41 +15213,75 @@ card is drawn by the page that read the warnings (`initial`), since an empty
 stack would still take a gap. `GroupLifecycleUITests` holds the four a person
 meets.
 
-**Haptic feedback can be turned off for the whole app, on the owner's word**
-("an option in the preferences that will allow the user to fully disable
-haptic feedback"): a switch in Preferences (`HapticsCard`, `haptics.*`),
-kept on the phone (`Haptics.enabledKey`), which `Haptics.impact` — the one
-place a tap is played — asks first; the product page's bag tap, the one
-`sensoryFeedback`, asks the same `Haptics.enabled`. The website's is the same
-switch (`HapticsRow`, `netlet:haptics`, read inside `buzz`), drawn only
-where a buzz can be felt — `navigator.vibrate` and a touch screen, an Android
-phone — since a computer's Chrome has the call and nothing to buzz.
-Measured: the account bell's press buzzed once on, not at all off, once on
-again. The system's own "System Haptics" still silences everything.
+**Every haptic in the app is one of the owner's own Core Haptics patterns, on
+the owner's word** ("use custom types of haptic feedback for NetLet app. For
+every part of the application. Including the AI assistant"). `Haptic.swift` is
+their Almail AI app's file whole — twenty-nine patterns, each a list of taps
+and hums with its exact time, strength and sharpness, and `HapticPlayer`, an
+actor that plays them off the main thread, tries once more with a new engine
+when iOS has taken the old one, and does nothing on a device with no haptics
+(an iPad) — so a change to a pattern there is copied, never retyped.
+**`Haptics` is the one door to it**: it asks the shopper's strength, starts the
+engine as the app comes on screen and lets go of it as it leaves, and plays
+nothing in between, so an answer landing in the background is not felt in a
+pocket. `swiftHaptics.test.ts` fails on a system generator, a
+`sensoryFeedback`, a `HapticPlayer` used anywhere else, a pattern nothing
+plays and a call to a haptic the app does not have. It replaced one medium tap
+for everything, two for a no, and a switch.
 
-**Every haptic in the app is at half strength but the tab bar's, which is
-three quarters, on the owner's word** (`Haptics.strength` 0.5,
-`Haptics.tabStrength` 0.75 — the press that changes the whole screen, asked a
-little firmer after build 35): the tab bar (`Haptics.tab`), every button
-(`Haptics.tap`), a press that does something to a product — Add to cart, Buy
-now, the photo's plus, its stepper and its count on a card, a step of the
-quantity on the product page or the bag, the bin, the heart and Place order
-(`Haptics.action`, through `pressHaptic(_:strength:)` and the borderless
-`.action` style) — the bag's count changing on the product page, and the
-outcomes: a placed order is one tap and a refused add or quantity change two
-in quick succession (`Haptics.succeeded`, `Haptics.refused`). It was the tab
-bar and a product's presses at half and every other button at a tenth, and
-the outcomes were the system's success and error patterns, which take no
-strength; the owner asked for one strength for everything, so they are
-impacts from the same generator now, and a refusal still feels different by
-being two. Every button style the app has
-ticks the moment a finger comes down (`pressHaptic`), `.tap` is the app's plain
-button in place of the system's `.plain`, and a button with no style of its own
-gets the tick from `HapticDefaultStyle`, set at the root and on each sheet's
-content — so a new button is silent only if it asks for `.plain`. The tab bar
-is the system's, and ticks at its own strength from its selection's setter. A menu's choices tick
-in their own actions, being the system's items and wearing no style; the
-sign-in switch is two buttons now and ticks through their style. **A word in a
+**Off, Soft and Strong, in Preferences** (`HapticStrength`, `HapticsCard`:
+three choices in one track as Appearance's are, `ios.haptics.*`): Soft is half
+the patterns and Strong all of them, which is what the app felt like before,
+so it is the default; a phone that had turned the old switch off is still off
+(`oldSwitch`). A choice is felt at the strength it chose. The website keeps
+its own switch (`HapticsRow`, `netlet:haptics`, read inside `buzz`), drawn only
+where a page can buzz — `navigator.vibrate` and a touch screen, an Android
+phone — and Android its own. The system's "System Haptics" silences all of it.
+
+**What is felt is what happened.** A press is its style's: `.tap`, a button; a
+card, a row or a tile that opens something, `lift` (`PressFillStyle`,
+`SpringPressStyle`). A choice made or taken back is `on` or `off`
+(`Haptics.chose`): a switch, a circle, a filter, a menu's row, a password shown.
+Something unfolding or folding away is `sidebarOpened` or `sidebarClosed`. The
+tab bar is `halfway`, and `land` for the tab you are on. A page turned — a
+photo, a banner, a catalogue's page — is `notch` (`turnsFelt`), and so is a step
+of a quantity; Add to cart is `attach`; Place order, a message, a return or a
+review sent is `send`; the order placed and other long waits ended are
+`replyEnded`; a search is `searching`; a press that asks NetLet AI `think`; a
+copy `copy`; the map's pin landing, or money marked paid, `pin`; something
+deleted `delete`, felt as the question is answered yes (`RemovalQuestion`'s
+`feel`) or as the server has done it, never both; something taken back `undo`;
+a refusal `error`; the shop switching to Groceries, the appearance and the
+opening's zoom `scene`; the Deals burst `halfway`, `bells`, then a tap as it
+lands. `attempt(done:, feel:)` plays the act's own pattern when it takes, `nil`
+where something else has been felt.
+
+**Nothing is felt twice.** A button whose action plays a pattern of its own is
+silent (`.pressFeels(nil)`), and one with another feel is given it
+(`.pressFeels(.lift)`), read from the environment by every button style the app
+has, so it goes after the style. A press is felt the moment a finger comes
+down (`pressHaptic`); a button with no style of its own gets the tap from
+`HapticDefaultStyle`, set at the root and on each sheet's content. A menu's
+rows and an alert's buttons are the system's and wear no style, so they play
+theirs in their actions.
+
+**The assistant is felt from the question to the end of the answer**
+(`ChatFeel`, the shop's conversation, a product's, the help box's and the
+portal's co-pilot): `send` as it goes (`think` when it is asked for another
+answer), a `thinking` heartbeat every 1.5 seconds, six at most and each weaker,
+until the first words, `replyStarted` as they come, then a `typing` tick at
+most once in 0.085 seconds at a random 60 to 100%, `newLine` for a new line,
+`searching` when it looks on the shop's shelves and nothing for a marker still
+being written; `replyEnded`, `stop` or `error` as it ends. The heartbeat and
+the ticks are felt only while the conversation is on screen (`felt(_:)`); its
+end always is, being when the button's dot comes. Speaking is `listening` as
+the microphone opens and `heard` as it closes, **and a phone that is recording
+plays no haptics unless its session says so**
+(`setAllowHapticsAndSystemSoundsDuringRecording`). `HapticsTests` holds the
+patterns, the strength and the conversation with a clock of its own; none of it
+can be felt in a simulator.
+
+**A word in a
 sheet's bar is a `BarButton`**, never a plain `Button`: inheriting
 `HapticDefaultStyle`, which wraps the label in a borderless button of its own,
 a bar on iOS 26 took "Close" for an icon and drew it in a round bubble an
@@ -15255,8 +15289,7 @@ icon's size, cut to "Cl…" — the owner's screenshot of "Deliver to", and ever
 other sheet's Close and Cancel with it. `BarButton` wears the system's own
 style, which draws the word whole in a capsule, and ticks in its action; the
 bars say "Close" (`common.close`) with the longer name ("Close the size guide")
-kept for VoiceOver. The website has none of this: Safari on an iPhone lets no
-page vibrate.
+kept for VoiceOver.
 
 **The shop is `https://netlet.net` and nothing else, on the owner's word** —
 the app (`NETLET_API_BASE_URL` in `Config/Shared.xcconfig`,

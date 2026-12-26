@@ -192,7 +192,7 @@ struct ViewsTrend: View {
     var body: some View {
         DashboardPanel(title: l.t("views.trendTitle"), note: l.t("views.trendNote")) {
             Button { table.toggle() } label: { Text(table ? l.t("dashboard.showChart") : l.t("dashboard.showTable")) }
-                .buttonStyle(PortalSmallButtonStyle())
+                .buttonStyle(PortalSmallButtonStyle()).pressFeels(.scene)
         } content: {
             if table { tableView } else { chart }
         }

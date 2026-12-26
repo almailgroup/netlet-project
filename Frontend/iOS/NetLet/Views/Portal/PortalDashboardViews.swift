@@ -244,7 +244,7 @@ struct DashboardTrend: View {
             } label: {
                 Text(table ? l.t("dashboard.showChart") : l.t("dashboard.showTable"))
             }
-            .buttonStyle(PortalSmallButtonStyle())
+            .buttonStyle(PortalSmallButtonStyle()).pressFeels(.scene)
         } content: {
             if table {
                 tableView

@@ -250,7 +250,7 @@ struct PortalStaffView: View {
                                         confirm: l.t("team.removeButton")) else { return }
         busy = true
         defer { busy = false }
-        _ = await app.attempt(done: "team.removed", fallback: "admin.saveFailed") {
+        _ = await app.attempt(done: "team.removed", feel: nil, fallback: "admin.saveFailed") {
             _ = try await app.services.api.call(API.teamRemove, .init(userId: member.userId))
         }
         await load()
@@ -261,7 +261,7 @@ struct PortalStaffView: View {
                                         message: l.t("team.deleteRoleBody"), confirm: l.t("team.deleteRoleConfirm")) else { return }
         busy = true
         defer { busy = false }
-        _ = await app.attempt(done: "team.roleDeleted", fallback: "admin.saveFailed") {
+        _ = await app.attempt(done: "team.roleDeleted", feel: nil, fallback: "admin.saveFailed") {
             _ = try await app.services.api.call(API.teamRoleDelete, .init(id: role.id))
         }
         await load()
@@ -627,7 +627,7 @@ private struct RoleEditorSheet: View {
         guard problems.isEmpty else { return }
         saving = true
         defer { saving = false }
-        let saved = await app.attempt(done: draft.role == nil ? "team.roleCreated" : "team.roleSaved", fallback: "admin.saveFailed") {
+        let saved = await app.attempt(done: draft.role == nil ? "team.roleCreated" : "team.roleSaved", feel: draft.role == nil ? .replyEnded : .on, fallback: "admin.saveFailed") {
             if let role = draft.role {
                 _ = try await app.services.api.call(API.teamRoleUpdate, .init(id: role.id, name: name, nameAr: nameAr, areas: chosen))
             } else {

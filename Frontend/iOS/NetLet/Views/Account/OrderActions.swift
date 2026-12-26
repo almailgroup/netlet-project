@@ -194,7 +194,6 @@ struct OrderActionsBar: View {
     }
 
     private func open(_ kind: OrderSheet.Kind) {
-        Haptics.action()
         sheet = OrderSheet(kind: kind)
     }
 
@@ -245,7 +244,7 @@ struct OrderActionsBar: View {
     private func cancel() async {
         cancelling = true
         defer { cancelling = false }
-        await app.attempt(done: "orders.cancelDone") {
+        await app.attempt(done: "orders.cancelDone", feel: .delete) {
             _ = try await app.services.api.call(API.cancelOrder, .init(reference: reference))
         }
         await reload()
@@ -268,7 +267,7 @@ struct OrderActionsBar: View {
                 app.toast(l.t("orders.buyAgainNone"))
                 return
             }
-            Haptics.succeeded()
+            Haptics.play(.attach)
             var said = l.t("orders.buyAgainDone", ["count": "\(answer.added)"])
             if !answer.skipped.isEmpty {
                 said += "\n" + l.t("orders.buyAgainSkipped", ["items": l.list(answer.skipped.map(\.title))])
@@ -666,7 +665,7 @@ struct RefundSheet: View {
                         Menu {
                             ForEach(rules.returnReasons, id: \.self) { option in
                                 Button {
-                                    Haptics.tap()
+                                    Haptics.chose(true)
                                     reason = option
                                 } label: {
                                     if reason == option {
@@ -765,7 +764,7 @@ struct RefundSheet: View {
         defer { sending = false }
         var sent = 0
         for line in lines where chosen.contains(line.id) {
-            let worked = await app.attempt {
+            let worked = await app.attempt(feel: .send) {
                 _ = try await app.services.api.call(API.requestReturn, .init(
                     reference: reference, orderItemId: line.id, kind: "refund", reason: reason, note: words.isEmpty ? nil : words
                 ))
@@ -870,7 +869,7 @@ struct ChosenItemsBar: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(.lift)
     }
 
     /// Each act's picture.
@@ -923,7 +922,6 @@ struct EditOrderButton: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
             toggle()
         } label: {
             Label(l.t(editing ? "orders.editDone" : "orders.editOrder"), systemImage: editing ? "checkmark" : "pencil")
@@ -937,7 +935,7 @@ struct EditOrderButton: View {
                 .frame(minHeight: 44)
                 .contentShape(Capsule())
         }
-        .buttonStyle(SpringPressStyle(cornerRadius: 18))
+        .buttonStyle(SpringPressStyle(cornerRadius: 18, feel: editing ? .off : .on))
         .fixedSize()
         .accessibilityIdentifier("order-edit")
     }

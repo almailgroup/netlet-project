@@ -680,6 +680,8 @@ struct MenuField: View {
 
 /// Place order: orange glass with navy words (4.65:1), full width, with the total in it.
 struct OrderButtonStyle: ButtonStyle {
+    /// It opens "Confirm your order"; the one that places it is sent.
+    var feel: Haptic = .lift
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -688,7 +690,7 @@ struct OrderButtonStyle: ButtonStyle {
             .foregroundStyle(Brand.deepNavy)
             .frame(maxWidth: .infinity, minHeight: 56)
             .liquidGlass(.orange, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: Haptics.actionStrength)
+            .pressHaptic(configuration.isPressed, feel)
     }
 }
 

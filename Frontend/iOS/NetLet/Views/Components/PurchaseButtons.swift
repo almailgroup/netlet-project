@@ -15,6 +15,8 @@ struct AddToCartStyle: ButtonStyle {
     /// It has just worked: green, for the moment the button says so.
     var done = false
     var size: CGFloat = 15
+    /// Something going into the bag, unless what it says is another act.
+    var feel: Haptic = .attach
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -24,13 +26,15 @@ struct AddToCartStyle: ButtonStyle {
             .liquidGlass(done ? .success : .navy, enabled: isEnabled, pressed: configuration.isPressed)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: Haptics.actionStrength)
+            .pressHaptic(configuration.isPressed, feel)
     }
 }
 
 /// Buy now: light glass under navy words.
 struct BuyNowStyle: ButtonStyle {
     var size: CGFloat = 15
+    /// It opens checkout.
+    var feel: Haptic = .lift
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -40,7 +44,7 @@ struct BuyNowStyle: ButtonStyle {
             .liquidGlass(.clear, enabled: isEnabled, pressed: configuration.isPressed)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: Haptics.actionStrength)
+            .pressHaptic(configuration.isPressed, feel)
     }
 }
 

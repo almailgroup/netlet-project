@@ -101,7 +101,6 @@ struct ItemStatusBar: View {
         Group {
             if let act {
                 Button {
-                    Haptics.tap()
                     if act == .track { onTrack() } else { onRate() }
                 } label: { band }
                 .buttonStyle(SpringPressStyle(cornerRadius: 16))

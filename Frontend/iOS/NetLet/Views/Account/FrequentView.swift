@@ -159,7 +159,6 @@ struct FrequentView: View {
             app.toast(l.t("cart.updateFailed"))
             return
         }
-        Haptics.succeeded()
         let skipped = items.contains { FrequentRules.state($0.product, variantId: $0.variantId) != .ready }
         status = l.t("frequent.allAdded") + (skipped ? " " + l.t("frequent.someSkipped") : "")
         UIAccessibility.post(notification: .announcement, argument: status)
@@ -169,6 +168,7 @@ struct FrequentView: View {
     private func removeChosen(_ ids: [Int]) async {
         do {
             for id in ids { _ = try await app.services.api.call(API.frequentRemove, .init(id: id)) }
+            Haptics.play(.delete)
             app.toast(l.t("frequent.removedChosen"))
         } catch {
             Haptics.refused()
@@ -371,6 +371,7 @@ private struct FrequentRow: View {
     private func remove() async {
         do {
             _ = try await app.services.api.call(API.frequentRemove, .init(id: item.id))
+            Haptics.play(.delete)
             app.toast(l.t("frequent.removed"))
             changed()
         } catch {

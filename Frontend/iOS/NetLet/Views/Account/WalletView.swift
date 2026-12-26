@@ -606,7 +606,7 @@ private struct JoinAffiliates: View {
                         sending = true
                         defer { sending = false }
                         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let worked = await app.attempt(done: "affiliate.joined") {
+                        let worked = await app.attempt(done: "affiliate.joined", feel: .replyEnded) {
                             _ = try await app.services.api.call(API.joinAffiliates, .init(displayName: trimmed.isEmpty ? nil : trimmed, acceptDisclosure: true))
                         }
                         if worked {
@@ -787,10 +787,16 @@ private struct StandingOrderCard: View {
     }
 
     private func run(_ change: API.StandingOrderChange.Action) {
+        // Stopped or paused goes down; everything else is a yes.
+        let feel: Haptic
+        switch change {
+        case .cancel, .pause: feel = .off
+        default: feel = .on
+        }
         Task {
             working = true
             defer { working = false }
-            if await app.attempt(done: "subscriptions.saved", { _ = try await app.services.api.call(API.changeStandingOrder, .init(id: order.id, action: change)) }) {
+            if await app.attempt(done: "subscriptions.saved", feel: feel, { _ = try await app.services.api.call(API.changeStandingOrder, .init(id: order.id, action: change)) }) {
                 await changed()
             }
         }

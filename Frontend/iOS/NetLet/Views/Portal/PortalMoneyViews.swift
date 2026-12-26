@@ -193,7 +193,7 @@ struct PortalFinanceView: View {
         settling = nil
         busy = true
         defer { busy = false }
-        if await app.attempt(done: "admin.markPaidDone", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "admin.markPaidDone", feel: .pin, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.settleCashOut, .init(entryId: row.id))
         }) {
             cashOuts = (try? await app.services.api.call(API.pendingCashOuts)) ?? cashOuts
@@ -646,7 +646,7 @@ struct PortalPromotionsView: View {
         let request = API.GiftCardInput(amount: PhoneNumber.foldDigits(cardAmount).trimmingCharacters(in: .whitespaces),
                                         note: .text(cardNote), expiresAt: OrNull(cardExpires.map(StoreRules.kuwaitDay)))
         var minted: MintedCard?
-        guard await app.attempt(fallback: "admin.saveFailed", {
+        guard await app.attempt(feel: .replyEnded, fallback: "admin.saveFailed", {
             minted = try await app.services.api.call(API.createGiftCard, request)
         }), let minted else { return }
         app.toast(l.t("admin.cardCreated", ["code": minted.code]))
@@ -1092,7 +1092,7 @@ struct PortalMembershipView: View {
         ending = nil
         busy = true
         defer { busy = false }
-        if await app.attempt(done: "membership.ended", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "membership.ended", feel: .off, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.endMembership, .init(id: row.id))
         }) {
             await load()

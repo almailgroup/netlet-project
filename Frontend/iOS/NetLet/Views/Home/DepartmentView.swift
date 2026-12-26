@@ -449,7 +449,7 @@ private struct BrowsePage: View {
         .fixedSize(horizontal: true, vertical: false)
         // Navy Liquid Glass, as every main action wears it.
         .liquidGlass(.navy)
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(.lift)
         .animation(still ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: model.shownFilters.activeCount > 0)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("sort-filter")
@@ -547,7 +547,7 @@ private struct BrowsePage: View {
             .frame(minHeight: 40)
             .glassChip(chosen: here)
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(.on)
         .accessibilityAddTraits(here ? .isSelected : [])
     }
 
@@ -638,7 +638,7 @@ private struct BrowsePage: View {
             .padding(.vertical, 5)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(model.isRefurbished || slug == nil ? .on : .lift)
         .accessibilityAddTraits(pressed ? .isSelected : [])
     }
 
@@ -661,10 +661,11 @@ private struct BrowsePage: View {
                         .frame(minHeight: 36)
                         .background(Capsule().fill(Brand.tint))
                     }
-                    .buttonStyle(.tap)
+                    .buttonStyle(.tap).pressFeels(.off)
                     .accessibilityLabel(l.t("browse.remove", ["name": chip.label]))
                 }
                 Button(l.t("browse.clearAll")) { model.clearFilters() }
+                    .pressFeels(.fresh)
                     .font(.inter(13, .bold))
                     .foregroundStyle(Brand.accentInk)
                     .frame(minHeight: 36)
@@ -812,7 +813,7 @@ private struct SortSheet: View {
                             .frame(minHeight: 52)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.tap)
+                        .buttonStyle(.tap).pressFeels(.on)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
                     }
                 }

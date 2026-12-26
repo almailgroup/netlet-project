@@ -257,7 +257,7 @@ struct CatalogueEditorSection: View {
         let request = CatalogueUpload(fileName: chosen.name, title: named.isEmpty ? nil : named, titleAr: namedAr.isEmpty ? nil : namedAr, data: data)
         var settled: CatalogueProgress?
         let language = l
-        guard await app.attempt(fallback: "catalogue.failed", {
+        guard await app.attempt(feel: .attach, fallback: "catalogue.failed", {
             settled = try await app.services.seller.uploadCatalogue(productId: productId, upload: request) { share in
                 stage = language.t("catalogue.uploading", ["percent": "\(Int((share * 100).rounded()))"])
             }
@@ -275,7 +275,7 @@ struct CatalogueEditorSection: View {
         removing = nil
         busy = true
         defer { busy = false }
-        _ = await app.attempt(done: "catalogue.removed", fallback: "admin.saveFailed") {
+        _ = await app.attempt(done: "catalogue.removed", feel: .delete, fallback: "admin.saveFailed") {
             _ = try await app.services.api.call(API.removeCatalogue, .init(id: row.id))
         }
         /* Read again either way: a refusal may mean somebody else already removed it. */

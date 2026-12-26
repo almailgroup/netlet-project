@@ -203,7 +203,7 @@ struct AutoPurchasePanel: View {
             working = true
             defer { working = false }
             let plan = openPlans.first { $0.id == target }
-            if await app.attempt({
+            if await app.attempt(feel: .pin, {
                 _ = try await app.services.api.call(API.addToAutoPurchase, .init(planId: target, variantId: variantId, quantity: count, expectPrice: variant.price.amount))
             }) {
                 app.toast(l.t("auto.added", ["plan": plan?.title(l) ?? product.title]))
@@ -221,7 +221,7 @@ struct AutoPurchasePanel: View {
         working = true
         defer { working = false }
         var made: CreatedAutoPurchase?
-        if await app.attempt({
+        if await app.attempt(feel: .replyEnded, {
             made = try await app.services.api.call(API.createAutoPurchase, .init(
                 name: AutoSchedule.cleanName(name), cadence: cadence, day: dayText, hour: hour, addressId: address,
                 items: [.init(variantId: variantId, quantity: count, expectPrice: variant.price.amount)]))

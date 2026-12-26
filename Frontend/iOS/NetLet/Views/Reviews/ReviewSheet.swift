@@ -114,7 +114,7 @@ struct ReviewSheet: View {
             Button(l.t("review.delete"), role: .destructive) {
                 guard let id = target.review?.id else { return }
                 Task {
-                    if await app.attempt(done: "review.deleted", { _ = try await app.services.api.call(API.removeReview, .init(reviewId: id)) }) {
+                    if await app.attempt(done: "review.deleted", feel: .delete, { _ = try await app.services.api.call(API.removeReview, .init(reviewId: id)) }) {
                         done()
                         dismiss()
                     }
@@ -189,7 +189,7 @@ struct ReviewSheet: View {
         let heading = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
         var outcome: ReviewOutcome?
-        let worked = await app.attempt {
+        let worked = await app.attempt(feel: .send) {
             if let id = target.review?.id {
                 outcome = try await app.services.api.call(API.editReview, .init(reviewId: id, rating: rating, title: heading.isEmpty ? nil : heading, body: text.isEmpty ? nil : text, photos: photos))
             } else {

@@ -217,6 +217,7 @@ struct LabeledField: View {
                             .foregroundStyle(Brand.muted)
                             .frame(width: 44, height: 44)
                     }
+                    .pressFeels(revealed ? .off : .on)
                     .accessibilityLabel(l.t(revealed ? "auth.hidePassword" : "auth.showPassword"))
                 }
             }
@@ -348,6 +349,7 @@ struct FloatingField: View {
                             .foregroundStyle(Brand.muted)
                             .frame(width: 44, height: 44)
                     }
+                    .pressFeels(revealed ? .off : .on)
                     .accessibilityLabel(l.t(revealed ? "auth.hidePassword" : "auth.showPassword"))
                 }
             }

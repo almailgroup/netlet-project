@@ -52,6 +52,7 @@ struct ProductAssistantPanel: View {
                                 Button(l.t("shopChat.retry")) { chat.retry() }
                                     .font(.inter(13, .semibold))
                                     .buttonStyle(.tap)
+                                    .pressFeels(nil)
                             }
                         }
                     }
@@ -70,6 +71,7 @@ struct ProductAssistantPanel: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
             .onAppear { if chat == nil { chat = app.productChat(product) } }
+            .felt(chat)
         }
     }
 }
@@ -115,6 +117,7 @@ struct HelpAskBox: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
             .onAppear { if chat == nil { chat = app.helpChat() } }
+            .felt(chat)
         }
     }
 }

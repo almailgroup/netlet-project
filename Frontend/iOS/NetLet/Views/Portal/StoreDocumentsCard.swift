@@ -352,7 +352,7 @@ struct StoreDocumentsCard: View {
         let named = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let request = StoreDocumentUpload(kind: kind, title: named.isEmpty ? nil : named, expiresOn: expires.map(StoreRules.kuwaitDay),
                                           netletOnly: onlyNetLet, fileName: chosen.name, contentType: chosen.type, data: chosen.data)
-        guard await app.attempt(done: "storeDocs.uploaded", fallback: "documents.failed", {
+        guard await app.attempt(done: "storeDocs.uploaded", feel: .attach, fallback: "documents.failed", {
             _ = try await app.services.seller.uploadStoreDocument(vendorId: vendorId, upload: request)
         }) else { return }
         kind = ""
@@ -369,7 +369,7 @@ struct StoreDocumentsCard: View {
         opening = document.id
         defer { opening = nil }
         var file: URL?
-        guard await app.attempt(fallback: "documents.failed", {
+        guard await app.attempt(feel: .lift, fallback: "documents.failed", {
             file = try await app.services.seller.downloadStoreDocument(id: document.id, fileName: document.fileName)
         }) else { return }
         preview = file
@@ -379,7 +379,7 @@ struct StoreDocumentsCard: View {
         removing = nil
         busy = true
         defer { busy = false }
-        _ = await app.attempt(done: "storeDocs.removed", fallback: "admin.saveFailed") {
+        _ = await app.attempt(done: "storeDocs.removed", feel: .delete, fallback: "admin.saveFailed") {
             _ = try await app.services.api.call(API.removeStoreDocument, .init(id: document.id))
         }
         /* Read again either way: a refusal may mean somebody else already removed it. */

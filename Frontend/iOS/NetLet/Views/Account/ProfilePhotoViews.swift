@@ -135,7 +135,7 @@ struct ProfilePhotoControls: View {
         }
         .alert(l.t("profilePhoto.removeTitle"), isPresented: $confirmRemove) {
             Button(l.t("profilePhoto.remove"), role: .destructive) {
-                Haptics.action()
+                Haptics.play(.delete)
                 Task { await remove() }
             }
             Button(l.t("common.cancel"), role: .cancel) {}
@@ -222,7 +222,7 @@ struct ProfilePhotoSave: View {
         do {
             try await app.profilePhoto.save((data: chosen.data, image: chosen.image))
             self.chosen = nil
-            Haptics.succeeded()
+            Haptics.play(.attach)
             app.toast(l.t("profilePhoto.saved"))
         } catch {
             Haptics.refused()

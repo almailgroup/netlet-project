@@ -324,7 +324,7 @@ struct PortalStockView: View {
     private func setReorder(_ row: LowStockRow, _ level: Int?) async {
         busy = row.variantId
         defer { busy = nil }
-        if await app.attempt(done: level == nil ? "stock.reorderCleared" : "stock.reorderSaved", fallback: "admin.badReorderPoint", {
+        if await app.attempt(done: level == nil ? "stock.reorderCleared" : "stock.reorderSaved", feel: level == nil ? .off : .on, fallback: "admin.badReorderPoint", {
             _ = try await app.services.api.call(API.setReorderPoint, .init(variantId: row.variantId, lowStockAt: OrNull(level)))
         }) {
             reorderTexts[row.variantId] = nil
@@ -731,7 +731,7 @@ struct PortalCartInterestList: View {
         busy = row.lineId
         defer { busy = nil }
         let note = (notes[row.lineId] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if await app.attempt(done: "admin.cartsSent", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "admin.cartsSent", feel: .send, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.sendCartPrice, .init(lineId: row.lineId, price: typed, note: note.isEmpty ? nil : note, vendorId: vendorId))
         }) { await load() }
     }

@@ -46,7 +46,7 @@ struct ShopAssistantButton: View {
                 .padding(.trailing, folded ? 0 : 11)
                 .liquidGlass(.frost, lifted: true)
             }
-            .buttonStyle(.action)
+            .buttonStyle(.action).pressFeels(.lift)
             .accessibilityLabel(l.t("shopChat.needHelpName") + (app.chatUnread ? ", " + l.t("shopChat.unread") : ""))
             .transition(.scale(scale: 0.8).combined(with: .opacity))
         }
@@ -125,6 +125,7 @@ struct ShopChatSheet: View {
             GlassSurface(top: 0.7, foot: 0.7)
         }
         .onAppear { app.chatUnread = false }
+        .felt(chat)
         .onDisappear { AnswerReader.shared.stop() }
         .onChange(of: chat.messages.map(\.id)) {
             // The question being edited went with the conversation it was in.
@@ -141,7 +142,7 @@ struct ShopChatSheet: View {
             }
             Spacer(minLength: 8)
             if !chat.messages.isEmpty {
-                GlassDisc(symbol: "arrow.counterclockwise", label: l.t("shopChat.newChat")) {
+                GlassDisc(symbol: "arrow.counterclockwise", label: l.t("shopChat.newChat"), feel: .fresh) {
                     AnswerReader.shared.stop()
                     chat.reset()
                     draft = ""
@@ -226,7 +227,7 @@ struct ShopChatSheet: View {
             .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .leading)
             .liquidGlass(.bright, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .buttonStyle(.action)
+        .buttonStyle(.action).pressFeels(nil)
     }
 
     /// Editing the last question: said above the box, with Cancel.
@@ -294,7 +295,7 @@ struct ShopChatSheet: View {
                             .padding(.vertical, 7)
                             .liquidGlass(.bright)
                     }
-                    .buttonStyle(.action)
+                    .buttonStyle(.action).pressFeels(.lift)
                     .transition(.opacity)
                 }
             }
@@ -329,7 +330,7 @@ struct ShopChatSheet: View {
                             Label(l.t("shopChat.retry"), systemImage: "arrow.counterclockwise")
                                 .font(.inter(13, .semibold))
                         }
-                        .buttonStyle(SecondaryButtonStyle())
+                        .buttonStyle(SecondaryButtonStyle()).pressFeels(nil)
                     }
                 }
                 .padding(12)
@@ -384,6 +385,7 @@ private struct AnswerPlate: ViewModifier {
 private struct GlassDisc: View {
     let symbol: String
     let label: String
+    var feel: Haptic = .sidebarClosed
     let action: () -> Void
 
     var body: some View {
@@ -396,7 +398,7 @@ private struct GlassDisc: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(feel)
         .accessibilityLabel(label)
     }
 }

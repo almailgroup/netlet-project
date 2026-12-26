@@ -399,7 +399,7 @@ private struct HistoryCard: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(open ? .sidebarClosed : .sidebarOpened)
             if open {
                 Text([run.bankReference.map { "\(l.t("admin.payoutReference")): \(latin($0))" } ?? l.t("admin.payoutBeingSent"), run.iban.map(latin)].compactMap { $0 }.joined(separator: " · "))
                     .font(.inter(12)).foregroundStyle(Brand.muted)

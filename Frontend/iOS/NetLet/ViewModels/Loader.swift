@@ -37,11 +37,13 @@ extension AppModel {
     /// Runs a change the shopper pressed for: felt as done or refused, a
     /// refusal said in their words (the server's message key, or `fallback`),
     /// and `done` said on success when given. Answers whether it worked.
+    /// `feel` is what success is felt as — something removed is a thud, a
+    /// message sent a send — and nothing for a switch, felt as it was flipped.
     @discardableResult
-    func attempt(done: String? = nil, fallback: String = "account.preferenceFailed", params: [String: String] = [:], _ work: () async throws -> Void) async -> Bool {
+    func attempt(done: String? = nil, feel: Haptic? = .on, fallback: String = "account.preferenceFailed", params: [String: String] = [:], _ work: () async throws -> Void) async -> Bool {
         do {
             try await work()
-            Haptics.succeeded()
+            if let feel { Haptics.play(feel) }
             if let done { toast(language.t(done)) }
             return true
         } catch {

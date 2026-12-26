@@ -166,7 +166,7 @@ private struct QuickViewContent: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(.sidebarClosed)
             .accessibilityLabel(l.t("quick.close"))
         }
         .padding(.leading, 20)
@@ -191,6 +191,7 @@ private struct QuickViewContent: View {
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
+                    .turnsFelt(photo)
                 } else {
                     photoFrame(stills.first)
                 }
@@ -246,7 +247,7 @@ private struct QuickViewContent: View {
                                 .scaleEffect(current || still ? 1 : 0.94)
                                 .animation(still ? nil : .spring(duration: 0.25, bounce: 0.3), value: current)
                         }
-                        .buttonStyle(.tap)
+                        .buttonStyle(.tap).pressFeels(nil)
                         .id(index)
                         .accessibilityLabel(l.t("product.showImage", ["index": "\(index + 1)", "total": "\(stills.count)"]))
                         .accessibilityAddTraits(current ? .isSelected : [])
@@ -272,7 +273,7 @@ private struct QuickViewContent: View {
                 .clipped()
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(.lift)
         .accessibilityLabel(l.t("quick.fullDetails"))
     }
 
@@ -292,7 +293,7 @@ private struct QuickViewContent: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.tap)
+            .buttonStyle(.tap).pressFeels(.lift)
             .padding(.top, 4)
             if let rating = product.rating {
                 RatingLine(rating: rating, starSize: 14).padding(.top, 8)
@@ -491,7 +492,7 @@ private struct QuickViewContent: View {
                                     .frame(minHeight: 44)
                                     .contentShape(Rectangle())
                             }
-                            .buttonStyle(.tap)
+                            .buttonStyle(.tap).pressFeels(.lift)
                         }
                         .transition(.opacity)
                     }
@@ -532,7 +533,9 @@ private struct QuickViewContent: View {
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(AddToCartStyle(done: added))
+            .buttonStyle(AddToCartStyle(done: added, feel: bagLine != nil ? .lift : .attach))
+            // Nothing chosen: the refusal is what is felt.
+            .pressFeels(model.variant == nil ? nil : bagLine != nil ? .lift : .attach)
             Button {
                 Task { await add(openCheckout: true, proxy: proxy) }
             } label: {
@@ -599,7 +602,6 @@ private struct QuickViewContent: View {
             }
             return
         }
-        Haptics.succeeded()
         announce(l.t("cart.added", ["name": product.title]))
         added = true
         addedReset?.cancel()

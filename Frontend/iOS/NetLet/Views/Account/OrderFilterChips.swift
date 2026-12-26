@@ -35,7 +35,6 @@ struct OrderFilterButton: View {
     var body: some View {
         let count = model.filtersOn
         Button {
-            Haptics.tap()
             open = true
         } label: {
             Image(systemName: "slider.horizontal.3")
@@ -91,7 +90,6 @@ struct OrderFilterTokens: View {
                     HStack(spacing: 8) {
                         ForEach(tokens) { token in
                             Button {
-                                Haptics.tap()
                                 Task {
                                     switch token.kind {
                                     case .status: await model.clearTab()
@@ -117,11 +115,10 @@ struct OrderFilterTokens: View {
                                 .background(Capsule().fill(Brand.navyFill))
                                 .contentShape(Capsule())
                             }
-                            .buttonStyle(SpringPressStyle(cornerRadius: 18))
+                            .buttonStyle(SpringPressStyle(cornerRadius: 18, feel: .off))
                             .accessibilityLabel(l.t("orders.removeFilter", ["name": token.value]))
                         }
                         Button {
-                            Haptics.tap()
                             Task { await model.clearChips() }
                         } label: {
                             Text(l.t("orders.clearAll"))
@@ -285,7 +282,6 @@ private struct OrderFilterPage: View {
             Divider()
             HStack(spacing: 12) {
                 Button {
-                    Haptics.tap()
                     withAnimation(.snappy(duration: 0.2)) {
                         tab = "all"
                         period = "all"
@@ -304,7 +300,6 @@ private struct OrderFilterPage: View {
                 }
                 .buttonStyle(.tap)
                 Button {
-                    Haptics.tap()
                     let chosen = (tab: tab, period: period, from: from, to: to)
                     Task { await model.apply(tab: chosen.tab, period: chosen.period, from: chosen.from, to: chosen.to) }
                     dismiss()
@@ -315,7 +310,7 @@ private struct OrderFilterPage: View {
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .liquidGlass(.navy)
                 }
-                .buttonStyle(SpringPressStyle(cornerRadius: 24))
+                .buttonStyle(SpringPressStyle(cornerRadius: 24, feel: .on))
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -385,7 +380,6 @@ private struct OrderFilterPage: View {
                     }
                     if !allYears && years.count > 1 {
                         Button {
-                            Haptics.tap()
                             withAnimation(.snappy(duration: 0.2)) { allYears = true }
                         } label: {
                             HStack(spacing: 4) {
@@ -400,7 +394,7 @@ private struct OrderFilterPage: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.tap)
+                        .buttonStyle(.tap).pressFeels(.sidebarOpened)
                         .accessibilityIdentifier("order-more-years")
                     }
                 }
@@ -446,7 +440,6 @@ private struct OrderFilterPage: View {
     /// A choice as a pill: navy-rimmed with a tick once chosen; pressed again, taken off.
     private func pill(_ title: String, chosen: Bool, action: @escaping () -> Void) -> some View {
         Button {
-            Haptics.tap()
             withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
             HStack(spacing: 6) {

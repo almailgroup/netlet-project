@@ -154,7 +154,7 @@ struct FilterSheet: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.fresh)
             }
             SheetClose(label: l.t("browse.closeFilters"))
         }
@@ -539,7 +539,7 @@ private struct AnswerRow: View {
             .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(on ? .off : .on)
         .disabled(off)
         .accessibilityLabel(Text(verbatim: "\(label), \(count)"))
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -594,7 +594,7 @@ private struct AnswerTile: View {
             .overlay(rim)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(on ? .off : .on)
         .disabled(off)
         .accessibilityLabel(Text(verbatim: "\(answer.label), \(answer.count)"))
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -639,7 +639,7 @@ private struct AnswerSwatch: View {
             .frame(maxWidth: .infinity, alignment: .top)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.tap)
+        .buttonStyle(.tap).pressFeels(on ? .off : .on)
         .disabled(off)
         .accessibilityLabel(Text(verbatim: "\(answer.label), \(answer.count)"))
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -736,7 +736,7 @@ private struct PriceRangeFields: View {
                         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Brand.navy, lineWidth: 1))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.land)
             }
         }
         .onAppear { fill() }
@@ -773,6 +773,6 @@ private struct PriceRangeFields: View {
         if let lower = min, let upper = max, lower > upper { (min, max) = (upper, lower) }
         filters.minPrice = min
         filters.maxPrice = max
-        Haptics.tap()
+        Haptics.play(.on)
     }
 }

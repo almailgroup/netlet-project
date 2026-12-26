@@ -83,7 +83,7 @@ struct LineCodeRow: View {
                         .frame(width: 40, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(PressFillStyle(cornerRadius: 12))
+                .buttonStyle(PressFillStyle(cornerRadius: 12, feel: .sidebarClosed))
                 .accessibilityLabel(l.t("checkout.lineCodeCancel"))
             }
             if let refusal {
@@ -122,7 +122,7 @@ struct LineCodeRow: View {
                         .contentShape(Rectangle())
                 }
             }
-            .buttonStyle(PressFillStyle(cornerRadius: 10))
+            .buttonStyle(PressFillStyle(cornerRadius: 10, feel: .tap))
             .disabled(busy)
             .accessibilityLabel(l.t("checkout.lineCodeRemoveName", ["code": code]))
         }

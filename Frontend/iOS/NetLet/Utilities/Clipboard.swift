@@ -11,7 +11,9 @@ import UniformTypeIdentifiers
 enum Clipboard {
     static let secretLifetime: TimeInterval = 120
 
+    /// Felt as two quick taps, so the button that copies is itself silent.
     static func copy(_ text: String, secret: Bool = false) {
+        Haptics.play(.copy)
         if secret {
             UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]],
                                           options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(secretLifetime)])

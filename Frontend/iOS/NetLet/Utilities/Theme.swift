@@ -7,9 +7,19 @@ import SwiftUI
 /// set closest to the switch wins over a `.tint` on the `Toggle` itself.
 struct NetLetSwitchStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Toggle(configuration)
-            .toggleStyle(.switch)
-            .tint(Brand.control)
+        // Through a binding of its own, which only a finger's flip goes
+        // through: a switch that moves because its value was read says nothing.
+        Toggle(isOn: Binding(
+            get: { configuration.isOn },
+            set: { on in
+                Haptics.chose(on)
+                configuration.isOn = on
+            }
+        )) {
+            configuration.label
+        }
+        .toggleStyle(.switch)
+        .tint(Brand.control)
     }
 }
 
@@ -81,9 +91,9 @@ struct SecondaryButtonStyle: ButtonStyle {
 /// Reduce Motion, where the shade alone answers.
 struct PressFillStyle: ButtonStyle {
     var cornerRadius: CGFloat = 16
-    /// How firmly a press is felt — half, as every haptic in the app is now
-    /// (`Haptics.strength`); kept a setting so a press can be told apart again.
-    var strength: CGFloat = Haptics.buttonStrength
+    /// What the press feels like: a tile or a row opens a page, a sheet or a
+    /// menu, so it lifts; one that only chooses or closes passes its own.
+    var feel: Haptic = .lift
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -93,7 +103,7 @@ struct PressFillStyle: ButtonStyle {
                     .allowsHitTesting(false)
             )
             .givesUnderFinger(configuration.isPressed)
-            .pressHaptic(configuration.isPressed, strength: strength)
+            .pressHaptic(configuration.isPressed, feel)
     }
 }
 

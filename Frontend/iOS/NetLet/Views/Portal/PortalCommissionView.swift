@@ -139,7 +139,7 @@ struct PortalCommissionView: View {
         busy = true
         defer { busy = false }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        if await app.attempt(done: accept ? "commission.acceptedDone" : "commission.declinedDone", fallback: "admin.saveFailed", {
+        if await app.attempt(done: accept ? "commission.acceptedDone" : "commission.declinedDone", feel: accept ? .on : .off, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.decideProposal, .init(proposalId: row.id, accept: accept, note: accept ? nil : trimmed))
         }) {
             declining = nil

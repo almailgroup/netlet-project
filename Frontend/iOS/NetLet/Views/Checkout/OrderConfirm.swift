@@ -99,7 +99,7 @@ struct ConfirmOrderSheet: View {
                             }
                         }
                     }
-                    .buttonStyle(OrderButtonStyle())
+                    .buttonStyle(OrderButtonStyle(feel: .send))
                     .disabled(placing)
                     Button(l.t("checkout.confirmBack"), action: onBack)
                         .buttonStyle(SecondaryButtonStyle())
@@ -290,7 +290,7 @@ struct OrderPlacedView: View {
     }
 
     private func play() async {
-        Haptics.succeeded()
+        Haptics.play(.replyEnded)
         OrderChime.shared.play()
         if reduceMotion {
             shown = true

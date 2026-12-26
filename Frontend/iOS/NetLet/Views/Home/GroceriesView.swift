@@ -49,7 +49,7 @@ struct GroceriesSwitch: View {
             .padding(4)
             .liquidGlass(.frost, in: RoundedRectangle(cornerRadius: 18, style: .continuous), lifted: true)
         }
-        .buttonStyle(.action)
+        .buttonStyle(.action).pressFeels(.scene)
         .accessibilityLabel(l.t(on ? "ios.groceries.back" : "ios.groceries.title"))
         .accessibilityHint(on ? "" : l.t("ios.groceries.hint"))
         .accessibilityIdentifier("groceries-switch")

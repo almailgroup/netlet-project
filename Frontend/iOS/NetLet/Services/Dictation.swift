@@ -38,7 +38,6 @@ final class Dictation {
         problem = nil
         heardAnything = false
         self.onHeard = onHeard
-        Haptics.tap()
         Task {
             guard await Self.permitted() else {
                 problem = "denied"
@@ -49,6 +48,7 @@ final class Dictation {
             guard let recognizer = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: Locale(identifier: language == .ar ? "ar-SA" : "en-GB")),
                   recognizer.isAvailable else {
                 problem = "unsupported"
+                Haptics.refused()
                 return
             }
             begin(with: recognizer)
@@ -82,6 +82,8 @@ final class Dictation {
         do {
             try session.setCategory(.record, mode: .measurement, options: .duckOthers)
             try session.setActive(true, options: .notifyOthersOnDeactivation)
+            // A phone that is recording plays no haptics unless it is asked to.
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
             let input = engine.inputNode
             input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
                 request.append(buffer)
@@ -90,11 +92,14 @@ final class Dictation {
             try engine.start()
         } catch {
             problem = "unsupported"
+            Haptics.refused()
             return
         }
         self.engine = engine
         self.request = request
         listening = true
+        // Felt as the microphone opens, and again as it closes.
+        Haptics.play(.listening)
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             guard let owner = self else { return }
             let text = result?.bestTranscription.formattedString
@@ -132,6 +137,8 @@ final class Dictation {
         request = nil
         engine = nil
         listening = false
+        // Put away with the page, nothing is said of it.
+        if onHeard != nil { Haptics.play(heardAnything ? .heard : .error) }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         if !heardAnything && onHeard != nil { problem = "nothing" }
         onHeard = nil

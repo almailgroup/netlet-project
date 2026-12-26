@@ -227,7 +227,7 @@ struct PortalDispatchView: View {
     private func move(_ parcel: BoardParcel, _ state: String) async {
         busy = parcel.id
         defer { busy = nil }
-        if await app.attempt(done: "dispatch.moved", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "dispatch.moved", feel: .land, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.moveParcel, .init(orderId: parcel.orderId, key: parcel.key, to: state))
         }) { await load() }
     }
@@ -305,7 +305,7 @@ private struct ShareLocationCard: View {
     /// shoppers can still see it, and "Remove my last position" asks again.
     private func stop() async {
         sharer.stop()
-        let stopped = await app.attempt(fallback: "admin.saveFailed") { _ = try await app.services.api.call(API.stopSharing) }
+        let stopped = await app.attempt(feel: .off, fallback: "admin.saveFailed") { _ = try await app.services.api.call(API.stopSharing) }
         stillVisible = !stopped
     }
 }
@@ -573,7 +573,7 @@ private struct ClaimCard: View {
     private func sendResponse() async {
         busy = true
         defer { busy = false }
-        if await app.attempt(done: "admin.claimsResponded", fallback: "admin.saveFailed", params: refusalParams(), {
+        if await app.attempt(done: "admin.claimsResponded", feel: .send, fallback: "admin.saveFailed", params: refusalParams(), {
             _ = try await app.services.api.call(API.respondToClaim, .init(claimId: claim.id, response: response))
         }) { changed() }
     }

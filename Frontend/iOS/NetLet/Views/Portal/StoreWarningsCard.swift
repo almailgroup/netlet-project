@@ -143,7 +143,7 @@ struct StoreWarningsCard: View {
         busy = true
         defer { busy = false }
         var answer: API.WarningIssued?
-        guard await app.attempt(fallback: "admin.saveFailed", {
+        guard await app.attempt(feel: .stop, fallback: "admin.saveFailed", {
             answer = try await app.services.api.call(API.issueWarning, .init(vendorId: vendorId, productId: productId, reason: reason.trimmingCharacters(in: .whitespacesAndNewlines)))
         }) else { return }
         app.toast(l.t(answer?.suspended == true ? "warnings.issuedSuspended" : "warnings.issued"))
@@ -157,7 +157,7 @@ struct StoreWarningsCard: View {
         withdrawing = nil
         busy = true
         defer { busy = false }
-        if await app.attempt(done: "warnings.withdrawn", fallback: "admin.saveFailed", {
+        if await app.attempt(done: "warnings.withdrawn", feel: .undo, fallback: "admin.saveFailed", {
             _ = try await app.services.api.call(API.withdrawWarning, .init(warningId: row.id))
         }) { await load() }
     }

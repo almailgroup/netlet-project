@@ -190,7 +190,7 @@ private struct CodeBoxRow: View {
                             .frame(width: 40, height: 40)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(PressFillStyle(cornerRadius: 12))
+                    .buttonStyle(PressFillStyle(cornerRadius: 12, feel: .tap))
                     .accessibilityLabel(l.t("cart.removeCode", ["code": SavingsModel.normalise(held)]))
                 }
                 .padding(.horizontal, 12)
@@ -268,7 +268,6 @@ private struct PointsRow: View {
                         }
                     }
                     .tint(Brand.navy)
-                    .onChange(of: savings.usePoints) { Haptics.tap() }
                 } else {
                     Text(l.t("cart.noPoints")).font(.inter(13)).foregroundStyle(Brand.muted)
                     Button(l.t("cart.howToEarn")) { app.push(.wallet) }

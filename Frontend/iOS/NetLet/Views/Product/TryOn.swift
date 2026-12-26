@@ -28,7 +28,7 @@ struct TryOnButton: View {
                         .underline()
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.tap)
+                .buttonStyle(.tap).pressFeels(.lift)
                 .sheet(isPresented: $open) {
                     TryOnSheet(product: product)
                         .environment(\.layoutDirection, l.layoutDirection)
@@ -78,7 +78,7 @@ private struct TryOnSheet: View {
                             .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
-                    .buttonStyle(PressFillStyle(cornerRadius: 22))
+                    .buttonStyle(PressFillStyle(cornerRadius: 22, feel: .tap))
                     .accessibilityLabel(l.t("tryOn.close"))
                 }
                 Text(l.t("tryOn.privacy"))
@@ -111,7 +111,7 @@ private struct TryOnSheet: View {
                                 }
                                 .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(PrimaryButtonStyle())
+                            .buttonStyle(PrimaryButtonStyle()).pressFeels(.think)
                             .disabled(working)
                         }
                     }
@@ -194,7 +194,7 @@ private struct TryOnSheet: View {
                 return
             }
             result = image
-            Haptics.succeeded()
+            Haptics.play(.replyEnded)
         } catch {
             Haptics.refused()
             problem = l.t(APIError.from(error).messageKey(knownKey: Phrasebook.shared.has))

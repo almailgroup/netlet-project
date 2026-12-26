@@ -124,7 +124,8 @@ struct RootView: View {
         Binding(
             get: { app.selectedTab },
             set: { tab in
-                Haptics.tab()
+                // Another tab is a turn of the page; the one showing, back to its top.
+                Haptics.play(tab == app.selectedTab ? .land : .halfway)
                 app.select(tab)
             }
         )
@@ -199,6 +200,7 @@ private struct ToastView: View {
                     .foregroundStyle(Brand.navy)
                     .frame(minHeight: 32)
                     .buttonStyle(.tap)
+                    .pressFeels(.undo)
             }
         }
         .padding(.horizontal, 16)
