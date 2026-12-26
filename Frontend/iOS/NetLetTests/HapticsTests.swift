@@ -74,8 +74,13 @@ final class HapticsTests: XCTestCase {
         feel.wrote(" do", text: "Yes, we do")
         feel.wrote(".", text: "Yes, we do.")
         XCTAssertEqual(felt.played, [.send, .replyStarted, .typing])
-        felt.clock += ChatFeel.tickGap
-        feel.wrote("\n", text: "Yes, we do.\n")
+        // Just under the gap, then just past it: exactly on it is a sum of
+        // decimals, which comes out a hair short.
+        felt.clock += 0.08
+        feel.wrote(" So", text: "Yes, we do. So")
+        XCTAssertEqual(felt.played.count, 3, "Two ticks in less than the gap.")
+        felt.clock += 0.01
+        feel.wrote("\n", text: "Yes, we do. So\n")
         XCTAssertEqual(felt.played.last, .newLine)
         XCTAssertEqual(felt.scales.last, 0.8)
         feel.ended("done")
