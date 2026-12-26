@@ -820,7 +820,16 @@ private struct ProductPage: View {
 
 /// The product page's white buttons: a white surface, a light navy rim, navy
 /// words, shaded while a finger is down (`PURCHASE_TONE`).
-struct PurchaseButtonStyle: ButtonStyle {
+struct PurchaseButtonStyle: PrimitiveButtonStyle {
+    var radius: CGFloat = 14
+    var size: CGFloat = 15
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: PurchaseButtonLook(radius: radius, size: size))
+    }
+}
+
+struct PurchaseButtonLook: ButtonStyle {
     var radius: CGFloat = 14
     var size: CGFloat = 15
 
@@ -829,7 +838,6 @@ struct PurchaseButtonStyle: ButtonStyle {
             .font(.inter(size, .bold))
             .foregroundStyle(Brand.navy)
             .liquidGlass(.clear, in: RoundedRectangle(cornerRadius: radius, style: .continuous), pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
 

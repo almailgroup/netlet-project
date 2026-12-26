@@ -46,6 +46,30 @@ final class HapticsTests: XCTestCase {
         XCTAssertNil(PressFeel.silent.playing(.tap))
     }
 
+    /// While one is being felt, only something that matters more is let in,
+    /// so two never run into each other and an error is never lost.
+    func testOnePatternIsFeltAtATime() {
+        var turn = HapticTurn()
+        XCTAssertTrue(turn.takes(.lift, at: 10))
+        XCTAssertFalse(turn.takes(.tap, at: 10.05), "A tap landed on the lift.")
+        XCTAssertFalse(turn.takes(.notch, at: 10.08))
+        XCTAssertTrue(turn.takes(.error, at: 10.09), "An error was lost under a press.")
+        XCTAssertFalse(turn.takes(.attach, at: 10.2), "Something played over the error.")
+        XCTAssertTrue(turn.takes(.attach, at: 10.6))
+        // Presses at a finger's own pace are each felt.
+        for step in 1...6 { XCTAssertTrue(turn.takes(.tap, at: 11 + Double(step) * 0.12)) }
+        // The same press said twice in one moment is felt once.
+        XCTAssertTrue(turn.takes(.tap, at: 20))
+        XCTAssertFalse(turn.takes(.tap, at: 20.01))
+    }
+
+    func testAPatternKnowsHowLongItIsFelt() {
+        XCTAssertEqual(Haptic.tap.length, 0)
+        XCTAssertEqual(Haptic.lift.length, 0.11, accuracy: 0.001)
+        XCTAssertEqual(Haptic.delete.length, 0.33, accuracy: 0.001)
+        for haptic in Haptic.allCases { XCTAssertTrue((0...3).contains(haptic.weight)) }
+    }
+
     // MARK: The assistant
 
     private final class Felt {

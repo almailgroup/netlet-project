@@ -125,12 +125,19 @@ private struct PageTone: ViewModifier {
 
 /// The card's capsule, in Liquid Glass: clear off, navy on. Only a sold-out
 /// card wears one.
-private struct ReminderCardStyle: ButtonStyle {
+private struct ReminderCardStyle: PrimitiveButtonStyle {
+    let on: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: on ? .off : .on, look: ReminderCardLook(on: on))
+    }
+}
+
+private struct ReminderCardLook: ButtonStyle {
     let on: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .liquidGlass(on ? .navy : .clear, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, on ? .off : .on)
     }
 }

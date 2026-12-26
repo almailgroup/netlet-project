@@ -1056,11 +1056,16 @@ struct PhotoCartControl: View {
 
 /// The card's light button, in Liquid Glass: it is drawn only on a card
 /// whose product is in the bag, so a grid never carries one per card.
-struct CardPillStyle: ButtonStyle {
+struct CardPillStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .lift, look: CardPillLook())
+    }
+}
+
+struct CardPillLook: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .liquidGlass(.clear, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, .lift)
     }
 }
 

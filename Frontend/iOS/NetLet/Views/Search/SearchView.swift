@@ -842,10 +842,18 @@ private struct SkeletonRows: View {
 /// A press the eye sees as well as the finger: the shade every press here
 /// gets, and the tile giving a little under the thumb and springing back —
 /// the search sheet's tiles and rows, and the Categories tab's.
-struct SpringPressStyle: ButtonStyle {
+struct SpringPressStyle: PrimitiveButtonStyle {
     var cornerRadius: CGFloat = 14
     /// What the press feels like (`PressFillStyle.feel`).
     var feel: Haptic = .lift
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: feel, look: SpringPressLook(cornerRadius: cornerRadius))
+    }
+}
+
+struct SpringPressLook: ButtonStyle {
+    var cornerRadius: CGFloat = 14
     @Environment(\.accessibilityReduceMotion) private var still
 
     func makeBody(configuration: Configuration) -> some View {
@@ -857,7 +865,6 @@ struct SpringPressStyle: ButtonStyle {
             )
             .scaleEffect(configuration.isPressed && !still ? 0.96 : 1)
             .animation(still ? nil : .spring(duration: 0.22, bounce: 0.3), value: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, feel)
     }
 }
 

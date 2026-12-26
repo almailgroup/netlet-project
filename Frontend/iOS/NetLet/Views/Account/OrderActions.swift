@@ -283,7 +283,15 @@ struct OrderActionsBar: View {
 
 /// A pill that sizes to its words: white with a light rim, navy words — the
 /// web's `glass` pill — and the shop's red for cancelling.
-struct OrderActionStyle: ButtonStyle {
+struct OrderActionStyle: PrimitiveButtonStyle {
+    var danger = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: OrderActionLook(danger: danger))
+    }
+}
+
+struct OrderActionLook: ButtonStyle {
     var danger = false
     @Environment(\.isEnabled) private var isEnabled
 
@@ -295,7 +303,6 @@ struct OrderActionStyle: ButtonStyle {
             .frame(minHeight: 44)
             .liquidGlass(.clear, enabled: isEnabled, pressed: configuration.isPressed)
             .opacity(isEnabled ? 1 : 0.5)
-            .pressHaptic(configuration.isPressed)
     }
 }
 

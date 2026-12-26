@@ -53,6 +53,9 @@ enum Haptics {
 
     private static var observers: [NSObjectProtocol] = []
 
+    /// Which pattern is being felt now, so the next waits its turn.
+    private static var turn = HapticTurn()
+
     /// Follows the app on and off the screen, from launch: the engine is
     /// started as it comes on, so the first press lands on the finger, and let
     /// go of as it leaves.
@@ -81,7 +84,7 @@ enum Haptics {
     /// `scale` is for one that fades, as the thinking heartbeat does.
     static func play(_ haptic: Haptic, scale: Float = 1) {
         let level = HapticStrength.read().level * min(max(scale, 0), 1)
-        guard awake, level > 0 else { return }
+        guard awake, level > 0, turn.takes(haptic, at: ProcessInfo.processInfo.systemUptime) else { return }
         Task.detached(priority: .userInitiated) { await HapticPlayer.shared.play(haptic, strength: level) }
     }
 
@@ -94,6 +97,43 @@ enum Haptics {
     static func chose(_ on: Bool) { play(on ? .on : .off) }
     /// Something unfolding under a press, or folding away.
     static func unfolded(_ open: Bool) { play(open ? .sidebarOpened : .sidebarClosed) }
+}
+
+/// One pattern at a time. Two started a moment apart are played over each
+/// other by the engine and felt as a buzz with no shape: a row's lift with the
+/// page's own tick on top, or a quick run of presses. So while one is still
+/// being felt, only one that matters more is let in — an error over a tap, an
+/// answer's end over the words' ticks — and anything else is let go rather
+/// than queued, since a pattern that comes late is about nothing.
+struct HapticTurn {
+    /// The breath between two patterns.
+    static let gap: TimeInterval = 0.03
+
+    private var playing: Haptic?
+    private var since: TimeInterval = 0
+
+    mutating func takes(_ next: Haptic, at now: TimeInterval) -> Bool {
+        if let playing, now - since < playing.length + Self.gap, next.weight <= playing.weight { return false }
+        playing = next
+        since = now
+        return true
+    }
+}
+
+extension Haptic {
+    /// How long it is felt for, in seconds.
+    var length: Double { beats.map { $0.start + $0.length }.max() ?? 0 }
+
+    /// How much it has to say: a tick that goes with something moving, a press
+    /// and a choice, something that has happened, and how a thing ended.
+    var weight: Int {
+        switch self {
+        case .notch, .typing, .newLine, .thinking, .searching: 0
+        case .tap, .on, .off, .lift, .fresh, .halfway, .sidebarOpened, .sidebarClosed, .listening, .heard: 1
+        case .error, .stop, .replyEnded: 3
+        default: 2
+        }
+    }
 }
 
 /// What a button feels like when it is pressed: its style's own pattern, one
@@ -135,38 +175,48 @@ extension View {
     func turnsFelt<Page: Equatable>(_ page: Page) -> some View {
         onChange(of: page) { Haptics.play(.notch) }
     }
-
-    /// Every one of the app's button styles wears this, so no button is silent.
-    func pressHaptic(_ isPressed: Bool, _ haptic: Haptic = .tap) -> some View {
-        modifier(PressHaptic(isPressed: isPressed, haptic: haptic))
-    }
 }
 
-/// The press of a style: felt the moment a finger comes down on the button, as
-/// a key is, rather than when it lifts.
-struct PressHaptic: ViewModifier {
-    let isPressed: Bool
+/// A button wearing one of the app's looks, felt as it acts.
+///
+/// It was felt the moment a finger came down, as a key is, and on a page of
+/// cards a finger comes down to scroll as often as to press: every drag that
+/// began on a row played the pattern of opening it, and nothing opened. Now
+/// the look answers the finger (the shade, the little give) and the pattern
+/// comes with what the press does, so what is felt is what happened. Each
+/// style is the pair: what it plays, and its `…Look`.
+struct FeltButton<Look: ButtonStyle>: View {
+    let configuration: PrimitiveButtonStyleConfiguration
     let haptic: Haptic
+    let look: Look
     @Environment(\.pressFeel) private var feel
 
-    func body(content: Content) -> some View {
-        content.onChange(of: isPressed) { _, pressed in
-            guard pressed, let playing = feel.playing(haptic) else { return }
-            Haptics.play(playing)
+    var body: some View {
+        Button(role: configuration.role) {
+            if let playing = feel.playing(haptic) { Haptics.play(playing) }
+            configuration.trigger()
+        } label: {
+            configuration.label
         }
+        .buttonStyle(look)
     }
 }
 
 /// A button drawn as its label alone — what `.plain` was — with the tap.
-struct TapStyle: ButtonStyle {
+struct TapStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .pressHaptic(configuration.isPressed)
+        FeltButton(configuration: configuration, haptic: .tap, look: TapLook())
     }
 }
 
-extension ButtonStyle where Self == TapStyle {
+struct TapLook: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == TapStyle {
     /// The app's plain button: its label, a press that dims it, and the tap.
     static var tap: TapStyle { TapStyle() }
 }
@@ -179,11 +229,11 @@ extension ButtonStyle where Self == TapStyle {
 /// bar is taken for an icon on iOS 26 and cut to fit an icon's bubble.
 struct HapticDefaultStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        FeltButton(configuration: configuration)
+        PlainFeltButton(configuration: configuration)
     }
 }
 
-private struct FeltButton: View {
+private struct PlainFeltButton: View {
     let configuration: PrimitiveButtonStyleConfiguration
     @Environment(\.pressFeel) private var feel
 

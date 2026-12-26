@@ -24,7 +24,13 @@ struct NetLetSwitchStyle: ToggleStyle {
 }
 
 /// The shop's main action: navy Liquid Glass, full width, a thumb's height.
-struct PrimaryButtonStyle: ButtonStyle {
+struct PrimaryButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: PrimaryButtonLook())
+    }
+}
+
+struct PrimaryButtonLook: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -34,13 +40,18 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 16)
             .liquidGlass(.navy, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
 
 /// An act that cannot be taken back — deleting for good: white on the shop's
 /// red glass, the web's danger button, only ever behind a confirmation.
-struct DangerButtonStyle: ButtonStyle {
+struct DangerButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: DangerButtonLook())
+    }
+}
+
+struct DangerButtonLook: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -50,12 +61,17 @@ struct DangerButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 16)
             .liquidGlass(.danger, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
 
 /// The orange action, in orange glass with navy words on it (4.65:1): Checkout, Today's deals.
-struct AccentButtonStyle: ButtonStyle {
+struct AccentButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: AccentButtonLook())
+    }
+}
+
+struct AccentButtonLook: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -65,12 +81,17 @@ struct AccentButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 16)
             .liquidGlass(.orange, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
 
 /// The quieter action beside it: light glass under navy words.
-struct SecondaryButtonStyle: ButtonStyle {
+struct SecondaryButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: SecondaryButtonLook())
+    }
+}
+
+struct SecondaryButtonLook: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -80,7 +101,6 @@ struct SecondaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 16)
             .liquidGlass(.clear, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -89,11 +109,19 @@ struct SecondaryButtonStyle: ButtonStyle {
 /// under the finger and springs back as it lifts (`givesUnderFinger`, on the
 /// owner's word: "enhance the animations across all the pages") — still under
 /// Reduce Motion, where the shade alone answers.
-struct PressFillStyle: ButtonStyle {
+struct PressFillStyle: PrimitiveButtonStyle {
     var cornerRadius: CGFloat = 16
     /// What the press feels like: a tile or a row opens a page, a sheet or a
     /// menu, so it lifts; one that only chooses or closes passes its own.
     var feel: Haptic = .lift
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: feel, look: PressFillLook(cornerRadius: cornerRadius))
+    }
+}
+
+struct PressFillLook: ButtonStyle {
+    var cornerRadius: CGFloat = 16
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -103,7 +131,6 @@ struct PressFillStyle: ButtonStyle {
                     .allowsHitTesting(false)
             )
             .givesUnderFinger(configuration.isPressed)
-            .pressHaptic(configuration.isPressed, feel)
     }
 }
 

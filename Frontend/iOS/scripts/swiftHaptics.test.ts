@@ -57,9 +57,21 @@ describe("haptics in the iPhone app", () => {
     const elsewhere = app.filter(({ file }) => file !== PATTERNS).map((source) => source.text);
     const played = (name: string) =>
       elsewhere.some((source) =>
-        source.split("\n").some((line) => new RegExp(`\\.${name}\\b`).test(line) && /Haptic|[fF]eel|play\(|pressHaptic/.test(line)),
+        source.split("\n").some((line) => new RegExp(`\\.${name}\\b`).test(line) && /Haptic|[fF]eel|play\(|haptic:/.test(line)),
       );
     expect(cases.filter((name) => !played(name))).toEqual([]);
+  });
+
+  /* A `ButtonStyle` only knows that a finger is down, and a finger comes down
+     to scroll as often as to press, so a pattern played from one was felt with
+     nothing opened. Each look is worn through `FeltButton`, which plays as the
+     button acts. */
+  it("are played as a button acts, never as a finger lands", () => {
+    const looks = app.flatMap(({ file, text: source }) => [...source.matchAll(/struct (\w+)(?:<[^>]*>)?: ButtonStyle\b/g)].map((found) => ({ file, name: found[1] })));
+    expect(looks.length).toBeGreaterThanOrEqual(18);
+    const all = app.map(({ text: source }) => source).join("\n");
+    expect(looks.filter(({ name }) => !name.endsWith("Look") || !all.includes(`look: ${name}(`))).toEqual([]);
+    expect(lines(app, [/isPressed[^\n]*Haptics?\./, /pressHaptic/])).toEqual([]);
   });
 
   it("are asked for by a name the app has", () => {

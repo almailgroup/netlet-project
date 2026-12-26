@@ -377,9 +377,17 @@ struct PortalPager: View {
 
 /// A small action beside a line — the portal's `smallButtonClass`: navy, a
 /// white rim, or the quiet red of an act that takes something away.
-struct PortalSmallButtonStyle: ButtonStyle {
+struct PortalSmallButtonStyle: PrimitiveButtonStyle {
     enum Kind { case primary, secondary, danger }
     var kind: Kind = .secondary
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: PortalSmallButtonLook(kind: kind))
+    }
+}
+
+struct PortalSmallButtonLook: ButtonStyle {
+    var kind: PortalSmallButtonStyle.Kind = .secondary
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -392,7 +400,6 @@ struct PortalSmallButtonStyle: ButtonStyle {
             .background(Capsule().fill(kind == .primary ? (configuration.isPressed ? Brand.navyPressed : Brand.navyFill) : configuration.isPressed ? Brand.tint : Brand.surface))
             .overlay(Capsule().strokeBorder(kind == .primary ? Color.clear : kind == .danger ? Brand.danger.opacity(0.35) : Brand.line, lineWidth: 1))
             .opacity(isEnabled ? 1 : 0.45)
-            .pressHaptic(configuration.isPressed)
     }
 }
 

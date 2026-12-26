@@ -10,13 +10,22 @@ import SwiftUI
 /// buttons and a heart (one the photo already carries) over 124 points.
 ///
 /// Each gives under the finger (a step darker, a little smaller) and is felt
-/// on the press (`pressHaptic`).
-struct AddToCartStyle: ButtonStyle {
+/// as it acts (`FeltButton`).
+struct AddToCartStyle: PrimitiveButtonStyle {
     /// It has just worked: green, for the moment the button says so.
     var done = false
     var size: CGFloat = 15
     /// Something going into the bag, unless what it says is another act.
     var feel: Haptic = .attach
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: feel, look: AddToCartLook(done: done, size: size))
+    }
+}
+
+struct AddToCartLook: ButtonStyle {
+    var done = false
+    var size: CGFloat = 15
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -26,15 +35,22 @@ struct AddToCartStyle: ButtonStyle {
             .liquidGlass(done ? .success : .navy, enabled: isEnabled, pressed: configuration.isPressed)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, feel)
     }
 }
 
 /// Buy now: light glass under navy words.
-struct BuyNowStyle: ButtonStyle {
+struct BuyNowStyle: PrimitiveButtonStyle {
     var size: CGFloat = 15
     /// It opens checkout.
     var feel: Haptic = .lift
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: feel, look: BuyNowLook(size: size))
+    }
+}
+
+struct BuyNowLook: ButtonStyle {
+    var size: CGFloat = 15
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -44,7 +60,6 @@ struct BuyNowStyle: ButtonStyle {
             .liquidGlass(.clear, enabled: isEnabled, pressed: configuration.isPressed)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
-            .pressHaptic(configuration.isPressed, feel)
     }
 }
 

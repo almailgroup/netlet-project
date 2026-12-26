@@ -88,7 +88,13 @@ struct Composer: View {
 }
 
 /// A primary action that sizes to its words, for beside a line of text.
-struct CompactPrimaryStyle: ButtonStyle {
+struct CompactPrimaryStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: CompactPrimaryLook())
+    }
+}
+
+struct CompactPrimaryLook: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -98,7 +104,6 @@ struct CompactPrimaryStyle: ButtonStyle {
             .padding(.horizontal, 18)
             .frame(minHeight: 44)
             .liquidGlass(.navy, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
 

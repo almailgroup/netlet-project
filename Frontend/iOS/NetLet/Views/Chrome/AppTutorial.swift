@@ -204,8 +204,14 @@ private extension View {
     }
 }
 
-/// A press that gives under the thumb and springs back, felt as it lands.
-private struct TutorialPressStyle: ButtonStyle {
+/// A press that gives under the thumb and springs back, felt as it acts.
+private struct TutorialPressStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: TutorialPressLook())
+    }
+}
+
+private struct TutorialPressLook: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var still
 
     func makeBody(configuration: Configuration) -> some View {
@@ -213,7 +219,6 @@ private struct TutorialPressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed && !still ? 0.96 : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
             .animation(still ? nil : .spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
 

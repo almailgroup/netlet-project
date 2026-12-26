@@ -350,7 +350,15 @@ struct CatalogueActions: View {
 
 /// A catalogue's two buttons: navy glass for View, clear glass for Download,
 /// a thumb's height, the words never broken.
-struct CatalogueButtonStyle: ButtonStyle {
+struct CatalogueButtonStyle: PrimitiveButtonStyle {
+    let navy: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        FeltButton(configuration: configuration, haptic: .tap, look: CatalogueButtonLook(navy: navy))
+    }
+}
+
+struct CatalogueButtonLook: ButtonStyle {
     let navy: Bool
     @Environment(\.isEnabled) private var isEnabled
 
@@ -361,6 +369,5 @@ struct CatalogueButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, 12)
             .liquidGlass(navy ? .navy : .clear, enabled: isEnabled, pressed: configuration.isPressed)
-            .pressHaptic(configuration.isPressed)
     }
 }
