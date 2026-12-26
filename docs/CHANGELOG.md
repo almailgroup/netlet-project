@@ -2281,6 +2281,16 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 382 — Checkout scrolls like the cart
+
+The owner found the apps' checkout "so stiff when scrolling up and down".
+
+- Held still at its top and foot since 175, it gives at both ends again, as the
+  cart does, and on the iPhone pulling it down reads the bag again.
+- It still never slides sideways, and a sideways swipe still does not leave it.
+- Test: the iPhone's drags checkout every way and fails if it moves sideways or
+  does not give at its top.
+
 ### 381 — The iPhone app is felt in the owner's own patterns
 
 The owner asked for the haptics of their Almail AI app in NetLet: Core Haptics

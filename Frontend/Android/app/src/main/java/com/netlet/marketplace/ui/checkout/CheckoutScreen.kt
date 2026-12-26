@@ -108,10 +108,10 @@ fun CheckoutScreen(go: Go) {
         return
     }
     Column(
-        // Still at its ends, on the owner's word about checkout ("the contents
-        // move around with your finger. It shouldn't move at all"): no stretch
-        // when pulled past its top or its foot — it scrolls, and that is all.
-        Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState(), overscrollEffect = null).statusBarsPadding().padding(16.dp),
+        // The cart's own scroll, with the phone's stretch at its ends, on the
+        // owner's word: held still there, it felt stiff. A column cannot slide
+        // sideways.
+        Modifier.fillMaxSize().background(Brand.ground).verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,13 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// Holds a page still but for the scroll a shopper asked for, on the owner's
-/// word about checkout ("the contents move around with your finger. It
-/// shouldn't move at all. Should be intact"): never sideways, and never pulled
-/// past its top or its foot. SwiftUI's `ScrollView` has no say over its own
-/// rubber band, so this finds the `UIScrollView` it is drawn in and sets it
-/// there — `bounces` off, no sideways bounce, one direction at a time. Put it
-/// in the scroll's content as a background, with the content held to the
+/// Keeps a page from sliding sideways under a finger, on the owner's word about
+/// checkout ("the contents move around with your finger"), and leaves its
+/// scroll alone. It held the page still at its top and foot too for a while,
+/// with one direction locked, and the owner found that "so stiff when
+/// scrolling up and down. It should be like the cart page": so up and down is
+/// the system's own scroll now, its give at both ends included, as the cart's
+/// is. Only the sideways bounce is off. SwiftUI's `ScrollView` has no say over
+/// that, so this finds the `UIScrollView` it is drawn in and sets it there. Put
+/// it in the scroll's content as a background, with the content held to the
 /// scroll's width (`containerRelativeFrame(.horizontal)`), so nothing a hair
 /// too wide leaves room to slide into.
 ///
@@ -69,15 +71,14 @@ struct StillScroll: UIViewRepresentable {
             settle()
         }
 
-        /// The nearest scroll view this is drawn in, held still at its ends
-        /// and sideways. Asked again on every layout, in case SwiftUI sets
-        /// any of it back while drawing the page afresh.
+        /// The nearest scroll view this is drawn in, kept from bouncing
+        /// sideways. Asked again on every layout, in case SwiftUI sets it back
+        /// while drawing the page afresh.
         func settle() {
             holdContentPop()
             guard let scroll = held ?? enclosingScroll() else { return }
-            if scroll.bounces { scroll.bounces = false }
             if scroll.alwaysBounceHorizontal { scroll.alwaysBounceHorizontal = false }
-            if !scroll.isDirectionalLockEnabled { scroll.isDirectionalLockEnabled = true }
+            if #available(iOS 17.4, *), scroll.bouncesHorizontally { scroll.bouncesHorizontally = false }
             guard held !== scroll else { return }
             held = scroll
             guard UITestHooks.on else { return }
@@ -135,7 +136,11 @@ struct StillScroll: UIViewRepresentable {
             get {
                 guard let scroll = held else { return "scroll=none" }
                 let rounded = { (value: CGFloat) in Int(value.rounded()) }
-                return "scroll=found bounces=\(scroll.bounces) sideways=\(rounded(sideways)) pastTop=\(rounded(max(pastTop, 0))) pastFoot=\(rounded(max(pastFoot, 0))) content=\(rounded(scroll.contentSize.width)) bounds=\(rounded(scroll.bounds.width)) contentPop=\(contentPop.map { $0.isEnabled ? "on" : "off" } ?? "none")"
+                // Asked about up and down alone: what `bounces` answers with
+                // only the sideways one off is the system's to say.
+                var gives = scroll.bounces
+                if #available(iOS 17.4, *) { gives = scroll.bouncesVertically }
+                return "scroll=found bounces=\(gives) sideways=\(rounded(sideways)) pastTop=\(rounded(max(pastTop, 0))) pastFoot=\(rounded(max(pastFoot, 0))) content=\(rounded(scroll.contentSize.width)) bounds=\(rounded(scroll.bounds.width)) contentPop=\(contentPop.map { $0.isEnabled ? "on" : "off" } ?? "none")"
             }
             set {}
         }
