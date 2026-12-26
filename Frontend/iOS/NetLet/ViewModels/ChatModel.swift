@@ -35,6 +35,8 @@ final class ChatModel {
     private var running: Task<Void, Never>?
     /// The answer being felt; none once the conversation is emptied under it.
     private var felt: Int?
+    /// Types the answer on its way onto the page a letter at a time.
+    private var typist: Typist?
 
     init(gateway: AIGateway, product: ProductBrief? = nil, single: Bool = false, feel: ChatFeel? = nil, language: @escaping @MainActor () -> Language) {
         self.feel = feel ?? ChatFeel()
@@ -80,8 +82,14 @@ final class ChatModel {
         return ask(text, after: Array(messages[..<at]))
     }
 
+    /// Stops the answer where it is. One that has all arrived and is only
+    /// still being typed out is put down whole: there is nothing left to stop.
     func stop() {
-        running?.cancel()
+        if let typist, typist.arrived {
+            typist.flush()
+        } else {
+            running?.cancel()
+        }
     }
 
     func reset() {
@@ -90,6 +98,8 @@ final class ChatModel {
         running?.cancel()
         messages = []
         error = nil
+        // Whatever was still being typed has nowhere to go, and is let go of.
+        typist?.flush()
     }
 
     func dismissError() { error = nil }
@@ -118,6 +128,13 @@ final class ChatModel {
         busy = true
         felt = answer.id
         feel.asked(again: again)
+        let typist = Typist(instant: showsAnswersAtOnce) { [weak self] shown, added in
+            guard let self else { return }
+            self.update(answer.id) { $0.text = shown }
+            // Felt with the letters seen, not with the lumps they came in.
+            if self.felt == answer.id { self.feel.wrote(added, text: shown) }
+        }
+        self.typist = typist
         let stream = gateway.chatStream(body)
         running = Task {
             var finish = "done"
@@ -125,8 +142,7 @@ final class ChatModel {
                 for try await event in stream {
                     switch event {
                     case .delta(let words):
-                        update(answer.id) { $0.text += words }
-                        if felt == answer.id, let so = messages.first(where: { $0.id == answer.id })?.text { feel.wrote(words, text: so) }
+                        typist.write(words)
                     case .done(let how): finish = how == "blocked" ? "blocked" : "done"
                     case .failed(let code):
                         finish = "failed"
@@ -145,7 +161,15 @@ final class ChatModel {
                     self.error = "model_unavailable"
                 }
             }
+            // An answer that came whole is typed to its end; one that broke
+            // off, or was stopped, shows what had arrived.
+            if finish == "done" || finish == "blocked" {
+                await typist.finish()
+            } else {
+                typist.flush()
+            }
             update(answer.id) { if $0.state == "streaming" { $0.state = finish } }
+            if self.typist === typist { self.typist = nil }
             busy = false
             running = nil
             if felt == answer.id { feel.ended(finish) }

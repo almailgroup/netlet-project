@@ -72,6 +72,8 @@ struct ShopChatSheet: View {
     /// The shopper's question being edited: sending replaces it and what follows.
     @State private var editing: Int?
     @FocusState private var typing: Bool
+    /// Whether the newest words are followed: only while the reader is there.
+    @State private var foot = FollowsFoot()
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
@@ -94,12 +96,19 @@ struct ShopChatSheet: View {
                     .padding(16)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .onChange(of: chat.last?.text) { proxy.scrollTo("foot", anchor: .bottom) }
-                .onChange(of: chat.messages.count) { withAnimation { proxy.scrollTo("foot", anchor: .bottom) } }
+                .watchesFoot(foot)
+                .onChange(of: chat.last?.text) { if foot.on { proxy.scrollTo("foot", anchor: .bottom) } }
+                .onChange(of: chat.busy) { if foot.on { withAnimation { proxy.scrollTo("foot", anchor: .bottom) } } }
+                .onChange(of: chat.last?.id) {
+                    foot.on = true
+                    withAnimation { proxy.scrollTo("foot", anchor: .bottom) }
+                }
                 .onAppear { proxy.scrollTo("foot", anchor: .bottom) }
             }
             VStack(alignment: .leading, spacing: 10) {
-                if !chat.busy {
+                // Put away while the keyboard is up, on the owner's word: they
+                // took the half of the screen the conversation had left.
+                if !chat.busy && !typing {
                     if chat.messages.isEmpty {
                         starterCards
                     } else {
@@ -110,7 +119,7 @@ struct ShopChatSheet: View {
                     }
                 }
                 if editing != nil { editingLine }
-                ChatComposer(chat: chat, draft: $draft, placeholder: l.t("shopChat.placeholder"), label: l.t("shopChat.inputLabel"), focused: $typing) { text in
+                ChatComposer(chat: chat, draft: $draft, placeholder: l.t("shopChat.placeholder"), label: l.t("shopChat.inputLabel"), focused: $typing, alone: true) { text in
                     send(text)
                 }
             }
@@ -301,7 +310,15 @@ struct ShopChatSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .transition(.move(edge: .bottom).combined(with: .opacity))
-        } else if !message.text.isEmpty || message.state == "streaming" || message.id == chat.failed?.id {
+        } else if message.text.isEmpty && message.state == "streaming" {
+            // The ball stands where the mark will, and the word beside it.
+            HStack(spacing: 10) {
+                ThinkingBall(size: 30)
+                ThinkingWord(word: l.t("shopChat.thinking"))
+            }
+            .padding(.vertical, 6)
+            .accessibilityElement(children: .combine)
+        } else if !message.text.isEmpty || message.id == chat.failed?.id {
             let failed = message.id == chat.failed?.id
             HStack(alignment: .top, spacing: 8) {
                 AssistantMark(size: 26)
@@ -313,17 +330,11 @@ struct ShopChatSheet: View {
                             onNavigate: { app.chatOpen = false },
                             onRegenerate: message.id == chat.last?.id && !chat.busy && message.state == "done" ? { chat.retry() } : nil
                         )
-                    } else if message.state == "streaming" {
-                        HStack(spacing: 10) {
-                            TypingDots()
-                            Text(l.t("shopChat.thinking")).font(.inter(13, .semibold)).foregroundStyle(Brand.body)
-                        }
-                        .padding(.vertical, 4)
                     }
                     if failed {
                         Text(l.t(GatewayRefusal(code: chat.error ?? "model_unavailable").messageKey))
                             .font(.inter(13))
-                            .foregroundStyle(Brand.danger)
+                            .foregroundStyle(Brand.dangerOnGlass)
                         Button {
                             chat.retry()
                         } label: {
@@ -334,7 +345,7 @@ struct ShopChatSheet: View {
                     }
                 }
                 .padding(12)
-                .modifier(AnswerPlate(failed: failed))
+                .answerGlass()
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(l.t("shopChat.them"))
             }
@@ -363,20 +374,6 @@ struct ShopChatSheet: View {
         if sent {
             draft = ""
             AnswerReader.shared.stop()
-        }
-    }
-}
-
-/// An answer's plate: bright glass, but a solid one under a failure, whose
-/// Try again is glass of its own and must not sit on glass.
-private struct AnswerPlate: ViewModifier {
-    let failed: Bool
-
-    func body(content: Content) -> some View {
-        if failed {
-            content.background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Brand.surface.opacity(0.94)))
-        } else {
-            content.liquidGlass(.bright, in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: false)
         }
     }
 }

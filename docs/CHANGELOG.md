@@ -2281,6 +2281,37 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 384 — The iPhone's vibrations come with what happens
+
+The owner asked for better vibrations.
+
+- A press is felt as the button does something. It was felt as a finger landed,
+  so starting a scroll on a card or a row played the pattern of opening it.
+- One pattern at a time: a second one starting over the first felt like a buzz.
+  Only something that matters more, like an error, is let in over another.
+- The patterns themselves are the owner's, unchanged.
+- Tests: the order patterns are let in, and a check on every push that every
+  button style plays as it acts.
+
+### 383 — NetLet AI thinks in a ring and types its answers
+
+The owner asked for Liquid Glass answers, a typewriter for the response and a
+circular animation while it thinks, and sent a recording of what they had in
+mind.
+
+- Website, iPhone and Android: a ball with a ring turning round it while it
+  thinks or searches the shop, then the answer typed out letter by letter with
+  an orange dot at the pen. Long answers are typed faster, so nobody waits.
+- Answers, the products in them and their buttons are glass.
+- iPhone: Done sits above Send while the keyboard is up.
+- iPhone and Android: the questions to ask go away while the keyboard is up.
+- The same in a product's assistant, the help page's box and the portal's
+  co-pilot. Less motion, VoiceOver and TalkBack get the answer as it arrives.
+- Fixed: English words in the Arabic co-pilot had their punctuation at the
+  wrong end.
+- Tests: the typing rule on all three, both apps' clocks, the co-pilot's order,
+  Android's screens in both languages and the iPhone's keyboard.
+
 ### 382 — Checkout scrolls like the cart
 
 The owner found the apps' checkout "so stiff when scrolling up and down".

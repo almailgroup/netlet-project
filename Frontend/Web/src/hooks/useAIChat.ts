@@ -5,7 +5,10 @@
  * The words arrive as they are written — Server-Sent Events read off the
  * response body, through the same `createSseReader` the gateway uses on
  * Gemini's stream — so a phone shows the first sentence while the rest is
- * still coming. `available` is false until the server says the gateway is
+ * still coming. **They are typed out a letter at a time** (`createTypist`),
+ * and the answer stays `streaming` until the last one is down, so everything
+ * that waits for an answer — its shelves, its actions, the next questions,
+ * the log following it — waits for the words the shopper can see. `available` is false until the server says the gateway is
  * set up and model calls are on; a caller draws nothing while it is false,
  * the rule every optional service here follows.
  *
@@ -24,6 +27,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
 import { TicketHolder, callGateway } from "@/lib/aiGateway";
+import { createTypist, lessMotion, type Typist } from "@/lib/typist";
 import { readSession, removeSession, writeSession } from "@/lib/browserStore";
 import { contactFindings, type ContactKind } from "@shared/commerce/contactFilter";
 import type { ProductBrief } from "@shared/commerce/assistant";
@@ -92,6 +96,7 @@ export function useAIChat(options: {
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [error, setError] = useState<GatewayErrorCode | null>(null);
   const controller = useRef<AbortController | null>(null);
+  const typing = useRef<Typist | null>(null);
   const nextId = useRef(messages.reduce((top, message) => Math.max(top, message.id), 0) + 1);
   const product = options.product ?? null;
   const single = options.single ?? false;
@@ -105,7 +110,7 @@ export function useAIChat(options: {
   }, [persist, messages, status]);
 
   /* Leaving the page stops the answer, and the gateway stops Gemini with it. */
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => () => { controller.current?.abort(); typing.current?.flush(); }, []);
 
   const settle = useCallback((id: number, state: ChatMessage["state"]) => {
     setMessages(list => list.map(message => (message.id === id && message.state === "streaming" ? { ...message, state } : message)));
@@ -138,6 +143,11 @@ export function useAIChat(options: {
 
     const abort = new AbortController();
     controller.current = abort;
+    const typist = createTypist(
+      shown => setMessages(list => list.map(message => (message.id === answer.id ? { ...message, text: shown } : message))),
+      { instant: lessMotion() },
+    );
+    typing.current = typist;
     try {
       const call = await callGateway(holder.current, GATEWAY_ROUTES.chat, body, abort.signal);
       if (!call.ok) {
@@ -152,7 +162,7 @@ export function useAIChat(options: {
         const event = parseChatEvent(data);
         if (!event) return;
         if (event.type === "delta") {
-          setMessages(list => list.map(message => (message.id === answer.id ? { ...message, text: message.text + event.text } : message)));
+          typist.write(event.text);
         } else if (event.type === "done") {
           finish = event.finish === "blocked" ? "blocked" : "done";
         } else {
@@ -166,9 +176,13 @@ export function useAIChat(options: {
         sse.push(value);
       }
       sse.end();
+      /* An answer that broke off is shown as far as it got, not typed out over its own error. */
+      if ((finish as string) === "failed") typist.flush();
+      else await typist.finish();
       settle(answer.id, finish);
       return true;
     } catch {
+      typist.flush();
       if (abort.signal.aborted) settle(answer.id, "stopped");
       else {
         setError("model_unavailable");
@@ -177,6 +191,7 @@ export function useAIChat(options: {
       return false;
     } finally {
       if (controller.current === abort) controller.current = null;
+      if (typing.current === typist) typing.current = null;
       setStatus("idle");
     }
   }, [locale, product, settle, single, status]);
@@ -203,11 +218,19 @@ export function useAIChat(options: {
     return ask(text, at < 0 ? messages : messages.slice(0, at));
   }, [ask, messages]);
 
-  /** Stop the answer being written; what has arrived stays. */
-  const stop = useCallback(() => controller.current?.abort(), []);
+  /**
+   * Stop the answer being written; what has arrived stays. An answer that is
+   * all here and only being typed out is not cut short: the rest of it goes
+   * down at once, whole.
+   */
+  const stop = useCallback(() => {
+    if (typing.current?.arrived()) typing.current.flush();
+    else controller.current?.abort();
+  }, []);
 
   const reset = useCallback(() => {
     controller.current?.abort();
+    typing.current?.flush();
     setMessages([]);
     setError(null);
   }, []);

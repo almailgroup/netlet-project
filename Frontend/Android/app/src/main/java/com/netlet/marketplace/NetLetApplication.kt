@@ -79,7 +79,12 @@ class NetLetApplication : Application() {
             val client = TrpcClient(BuildConfig.API_BASE_URL, transport, device = { device?.header() })
             val prefs = context.getSharedPreferences(if (demo) "netlet.demo" else "netlet", Context.MODE_PRIVATE)
             val keys = biometricKeys ?: if (demo) com.netlet.marketplace.core.NoBiometrics else com.netlet.marketplace.core.KeystoreBiometricKeys(context)
-            return AppModel(client, Reference.read(assets), book, prefs, Language.preferred(Locale.getDefault().toLanguageTag()), demo, device, keys)
+            return AppModel(client, Reference.read(assets), book, prefs, Language.preferred(Locale.getDefault().toLanguageTag()), demo, device, keys).also { model ->
+                model.showsAnswersAtOnce = {
+                    android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f ||
+                        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true
+                }
+            }
         }
     }
 }

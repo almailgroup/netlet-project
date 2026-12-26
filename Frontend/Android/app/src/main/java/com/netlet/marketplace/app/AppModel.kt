@@ -263,9 +263,14 @@ class AppModel(
     private val gateway by lazy {
         com.netlet.marketplace.net.AIGateway(client, { reference.rules.ai }, { url, token, json, onLine -> chatLines.post(url, token, json, onLine) })
     }
+    /**
+     * Whether an answer is shown as its words land rather than typed out: with
+     * the phone's animations off, or TalkBack reading (set by the application).
+     */
+    var showsAnswersAtOnce: () -> Boolean = { false }
     /** The shop's conversation, kept while the app runs; "New chat" empties it. */
     val shopChat by lazy {
-        ChatModel(gateway, scope, { reference.rules.ai }, { language }).also { chat ->
+        ChatModel(gateway, scope, { reference.rules.ai }, { language }, atOnce = { showsAnswersAtOnce() }).also { chat ->
             chat.onAnswered = { if (!chatOpen) chatUnread = true }
         }
     }
@@ -283,10 +288,10 @@ class AppModel(
 
     /** A product page's own conversation, about that product alone (the iPhone's `productChat`). */
     fun productChat(product: com.netlet.marketplace.model.Product): ChatModel =
-        ChatModel(gateway, scope, { reference.rules.ai }, { language }).also { it.product = com.netlet.marketplace.net.ProductBrief.of(product, reference.rules.ai) }
+        ChatModel(gateway, scope, { reference.rules.ai }, { language }, atOnce = { showsAnswersAtOnce() }).also { it.product = com.netlet.marketplace.net.ProductBrief.of(product, reference.rules.ai) }
 
     /** The help page's box: one question, one answer. */
-    fun helpChat(): ChatModel = ChatModel(gateway, scope, { reference.rules.ai }, { language }, single = true)
+    fun helpChat(): ChatModel = ChatModel(gateway, scope, { reference.rules.ai }, { language }, single = true, atOnce = { showsAnswersAtOnce() })
 
     /** Opens the conversation, about a product when it is opened from one. */
     fun openChat(about: com.netlet.marketplace.model.Product? = null) {

@@ -41,14 +41,16 @@
  * reading "not configured" is noise on a shop.
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowUp, LoaderCircle, Sparkles, Square } from "lucide-react";
+import { ArrowUp, Sparkles, Square } from "lucide-react";
 import { MAX_QUESTION, acceptableQuestion, briefFor, suggestedQuestions } from "@shared/commerce/assistant";
 import type { Product } from "@shared/commerce/types";
 import { nextQuestions } from "@shared/ai/chatText";
 import { ChatAnswer } from "@/components/assistant/ChatAnswer";
+import { Thinking } from "@/components/assistant/Thinking";
 import { ChatSuggestions } from "@/components/assistant/ChatSuggestions";
 import { CARD } from "@/components/layout/Page";
 import { chatDraftProblem, useAIChat } from "@/hooks/useAIChat";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTranslation } from "@/hooks/useTranslation";
 import { gatewayErrorMessage } from "@/lib/aiGateway";
 
@@ -69,6 +71,10 @@ export function ProductAssistant({ product, className = "" }: {
   const focusLog = useRef(false);
   const contact = chatDraftProblem(draft)?.kind === "contact";
   const busy = chat.status !== "idle";
+  /* On a phone the questions step aside while the box is being typed in: the
+     keyboard is up, and they took what room it leaves. */
+  const touch = useMediaQuery("(pointer: coarse)");
+  const [typingHere, setTypingHere] = useState(false);
 
   /* The newest turn, not the top: a log that grows downward and does not
      follow leaves the answer somebody asked for below the fold. Again when it
@@ -128,16 +134,13 @@ export function ProductAssistant({ product, className = "" }: {
               onRegenerate={!busy && message.state === "done" && message === chat.messages[chat.messages.length - 1] ? chat.retry : undefined}
             />
           ) : message.state === "streaming" ? (
-            <p key={message.id} className="flex items-center gap-2 text-[13px] ink-muted">
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-              {t("assistant.thinking")}
-            </p>
+            <Thinking key={message.id} word={t("assistant.thinking")} />
           ) : null)}
         </div>
       ) : null}
 
       {/* The questions to start from, then each answer's own: one row above the box. */}
-      {busy ? null : (
+      {busy || (touch && typingHere) ? null : (
         <ChatSuggestions
           questions={offer.questions}
           label={t(offer.followUps ? "shopChat.followUps" : "assistant.suggestions")}
@@ -166,6 +169,8 @@ export function ProductAssistant({ product, className = "" }: {
             maxLength={MAX_QUESTION}
             onChange={event => { setDraft(event.target.value); if (chat.error) chat.dismissError(); }}
             placeholder={t("assistant.placeholder")}
+            onFocus={() => setTypingHere(true)}
+            onBlur={() => setTypingHere(false)}
             aria-label={t("assistant.inputLabel")}
             aria-invalid={contact || undefined}
             className="type-body h-9 min-w-0 flex-1 bg-transparent text-[14px] text-[#0a285a] outline-none placeholder:text-[#5b6b82]"
@@ -175,7 +180,7 @@ export function ProductAssistant({ product, className = "" }: {
               type="button"
               onClick={chat.stop}
               aria-label={t("assistant.stop")}
-              className="glass glass-navy grid size-9 shrink-0 place-items-center rounded-full"
+              className="glass glass-navy stop-ring relative grid size-9 shrink-0 place-items-center rounded-full"
             >
               <Square className="size-3 fill-current" aria-hidden />
             </button>

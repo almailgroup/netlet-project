@@ -57,6 +57,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { ArrowDown, CreditCard, LayoutGrid, Lightbulb, Maximize2, Mic, Minimize2, Package, Pencil, RotateCcw, Scale, Search, Send, Sparkles, Square, Truck, Undo2, X, type LucideIcon } from "lucide-react";
 import { ChatAnswer } from "@/components/assistant/ChatAnswer";
 import { ChatSuggestions } from "@/components/assistant/ChatSuggestions";
+import { ThinkingBall, ThinkingWord } from "@/components/assistant/Thinking";
 import { Thumb } from "@/components/product/Thumb";
 import { chatDraftProblem, useAIChat } from "@/hooks/useAIChat";
 import { useAuth } from "@/hooks/useAuth";
@@ -184,7 +185,9 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
   useEffect(() => {
     if (!open) { dictation.cancel(); return; }
     setPull(0);
-    field.current?.focus({ preventScroll: true });
+    /* A phone's keyboard would cover the greeting and the questions to start
+       from, so there the conversation takes the focus and the box waits for a tap. */
+    (window.matchMedia("(min-width: 1024px)").matches ? field.current : log.current)?.focus({ preventScroll: true });
   }, [open, dictation.cancel]);
 
   /* An answer that lands while the panel is closed is news for the button. */
@@ -467,7 +470,8 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
               </div>
             ) : message.text || message.state === "streaming" || message === failed ? (
               <div key={message.id} className={`flex items-start gap-2 ${settled.current?.has(message.id) ? "" : "chat-rise"}`}>
-                <span className="mt-1"><Mark size="sm" /></span>
+                {/* While it thinks the mark is the ball with the light turning round it. */}
+                <span className="mt-1">{message.state === "streaming" && !message.text ? <ThinkingBall size={28} /> : <Mark size="sm" />}</span>
                 <div className="min-w-0 flex-1 space-y-2">
                   <span className="sr-only">{t("shopChat.them")}</span>
                   {message.text ? (
@@ -478,12 +482,7 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
                       onRegenerate={message === last && !busy && message.state === "done" ? () => { pinned.current = true; setBehind(false); stopReadingAloud(); chat.retry(); } : undefined}
                     />
                   ) : message.state === "streaming" ? (
-                    <span className="inline-flex items-center gap-2.5 rounded-[20px] rounded-ss-md bg-white px-4 py-3 ring-1 ring-[#0a285a]/[.07]">
-                      <span className="inline-flex gap-1" aria-hidden>
-                        {[0, 1, 2].map(dot => <span key={dot} className="size-1.5 animate-pulse rounded-full bg-[#0a285a]/45" style={{ animationDelay: `${dot * 160}ms` }} />)}
-                      </span>
-                      <span className="text-[13px] font-semibold text-[#2b3a55]">{t("shopChat.thinking")}</span>
-                    </span>
+                    <span className="flex min-h-9 items-center"><ThinkingWord word={t("shopChat.thinking")} /></span>
                   ) : null}
                   {message === failed ? (
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-[#efc6bd]">
@@ -510,7 +509,9 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
         </div>
 
         {/* The questions to start from, then each answer's own: one row above the box. */}
-        {busy ? null : chat.messages.length === 0 ? (
+        {/* Put away while a phone's keyboard is up, on the owner's word: there is
+            a question being typed, and the room is the conversation's. */}
+        {busy || (!wide && viewport?.keyboard) ? null : chat.messages.length === 0 ? (
           <StarterCards cards={starterCards} label={t("shopChat.suggestions")} onAsk={ask} />
         ) : (
           <ChatSuggestions
@@ -603,7 +604,7 @@ export function ShopChatPanel({ open, onClose, onAnswered, product, department }
               </button>
             ) : null}
             {busy ? (
-              <button type="button" onClick={chat.stop} aria-label={t("assistant.stop")} title={t("assistant.stop")} className="grid size-10 shrink-0 place-items-center rounded-full bg-[#0a285a] text-white hover:bg-[#0d3372]">
+              <button type="button" onClick={chat.stop} aria-label={t("assistant.stop")} title={t("assistant.stop")} className="stop-ring relative grid size-10 shrink-0 place-items-center rounded-full bg-[#0a285a] text-white hover:bg-[#0d3372]">
                 <Square className="size-3.5 fill-current" aria-hidden />
               </button>
             ) : (

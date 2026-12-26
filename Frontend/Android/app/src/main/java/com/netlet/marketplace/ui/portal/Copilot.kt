@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -58,6 +57,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -77,6 +79,10 @@ import com.netlet.marketplace.net.ApiError
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.app.asApiError
 import com.netlet.marketplace.ui.Go
+import com.netlet.marketplace.ui.assistant.FollowNewestWords
+import com.netlet.marketplace.ui.assistant.ThinkingLine
+import com.netlet.marketplace.ui.assistant.WrittenText
+import com.netlet.marketplace.ui.assistant.answerGlass
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import com.netlet.marketplace.ui.components.LoadFailed
 import com.netlet.marketplace.ui.components.Skeleton
@@ -124,7 +130,7 @@ internal fun CopilotButton(go: Go) {
 internal fun CopilotSheet(go: Go, onClose: () -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    val chat = remember { CopilotChat(app.client) }
+    val chat = remember { CopilotChat(app.client) { app.showsAnswersAtOnce() } }
     var brief by remember { mutableStateOf<CopilotBrief?>(null) }
     var briefFailed by remember { mutableStateOf<ApiError?>(null) }
     var briefTries by remember { mutableIntStateOf(0) }
@@ -142,9 +148,10 @@ internal fun CopilotSheet(go: Go, onClose: () -> Unit) {
         }
     }
     // The newest words in view as a question and its answer arrive.
-    LaunchedEffect(chat.turns.size, chat.asking) {
-        if (chat.turns.isNotEmpty() || chat.asking) list.animateScrollToItem(list.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
-    }
+    val newest = chat.turns.lastOrNull()
+    if (newest != null) FollowNewestWords(list, chat.turns.size, newest.text.length, newest.writing to chat.asking)
+    // With the keyboard up the questions to ask step aside: the box and the answer need the room.
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     fun send(text: String) {
         scope.launch {
@@ -200,13 +207,9 @@ internal fun CopilotSheet(go: Go, onClose: () -> Unit) {
                     item { Text(app.t("copilot.askTitle"), style = inter(15.sp, 700, Brand.navy), modifier = Modifier.semantics { heading() }) }
                     itemsIndexed(chat.turns) { _, turn -> TurnView(turn, ::leave) }
                     if (chat.asking) item {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                            CircularProgressIndicator(Modifier.size(18.dp), color = Series.indigo, strokeWidth = 2.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Text(app.t("copilot.thinking"), style = inter(13.sp, 400, Brand.muted))
-                        }
+                        ThinkingLine(app.t("copilot.thinking"))
                     }
-                    if (chat.turns.isEmpty() && !chat.asking) item {
+                    if (chat.turns.isEmpty() && !chat.asking && !typing) item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CopilotRules.suggestions(shown).forEach { key ->
                                 Text(
@@ -251,10 +254,10 @@ internal fun CopilotSheet(go: Go, onClose: () -> Unit) {
                             },
                         )
                         Spacer(Modifier.width(8.dp))
-                        val ready = draft.isNotBlank() && !chat.asking
+                        val ready = draft.isNotBlank() && !chat.busy
                         Box(
                             Modifier.size(44.dp).clip(CircleShape).background(if (ready) Brand.navyFill else Brand.chevron)
-                                .clickable(enabled = !chat.asking) { send(draft) }
+                                .clickable(enabled = !chat.busy) { send(draft) }
                                 .semantics { role = Role.Button; contentDescription = app.t("copilot.send") }
                                 .testTag("copilot-send"),
                             contentAlignment = Alignment.Center,
@@ -336,11 +339,13 @@ private fun TurnView(turn: CopilotChat.Turn, leave: (String) -> Unit) {
         }
     } else {
         Column(
-            Modifier.fillMaxWidth().then(PortalCard).padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            Modifier.fillMaxWidth().answerGlass(18.dp).padding(horizontal = 14.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val failed = turn.failedKey
-            Text(if (failed != null) app.t(failed) else turn.text, style = inter(14.sp, 400, if (failed != null) Brand.danger else Brand.navy))
+            WrittenText(if (failed != null) app.t(failed) else turn.text, turn.writing, inter(14.sp, 400, if (failed != null) Brand.danger else Brand.navy))
+            // What it proposes and where it came from follow the last letter.
+            if (turn.writing) return@Column
             turn.actions.forEach { action -> Proposal(action, leave) }
             if (failed == null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

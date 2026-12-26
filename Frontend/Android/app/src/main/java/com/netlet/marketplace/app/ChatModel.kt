@@ -17,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -33,6 +34,8 @@ class ChatModel(
     private val language: () -> Language,
     /** The help page's box: one question, one answer, nothing said before sent or kept. */
     val single: Boolean = false,
+    /** Whether answers are shown as they land rather than typed out (`AppModel.showsAnswersAtOnce`). */
+    private val atOnce: () -> Boolean = { false },
 ) {
     data class Message(val id: Int, val fromShopper: Boolean, val text: String, val state: String = "done")
 
@@ -50,6 +53,8 @@ class ChatModel(
 
     private var nextId = 1
     private var running: Job? = null
+    /** Types the answer on its way onto the page a letter at a time. */
+    private var typist: Typist? = null
 
     val failed: Message? get() = messages.lastOrNull()?.takeIf { !it.fromShopper && it.state == "failed" }
 
@@ -86,12 +91,21 @@ class ChatModel(
         return if (at < 0) send(text) else ask(text, messages.subList(0, at))
     }
 
-    fun stop() { running?.cancel() }
+    /**
+     * Stops the answer where it is. One that has all arrived and is only still
+     * being typed out is put down whole: there is nothing left to stop.
+     */
+    fun stop() {
+        val typing = typist
+        if (typing != null && typing.arrived) typing.flush() else running?.cancel()
+    }
 
     fun reset() {
         running?.cancel()
         messages = emptyList()
         error = null
+        // Whatever was still being typed has nowhere to go, and is let go of.
+        typist?.flush()
     }
 
     fun dismissError() { error = null }
@@ -116,13 +130,15 @@ class ChatModel(
         )
         messages = (if (single) emptyList() else base) + question + answer
         busy = true
+        val typing = Typist(scope, atOnce()) { shown -> update(answer.id) { it.copy(text = shown) } }
+        typist = typing
         running = scope.launch {
             var finish = "done"
             try {
                 gateway.chat(body) { event ->
                     withContext(Dispatchers.Main.immediate) {
                         when (event) {
-                            is ChatEvent.Delta -> update(answer.id) { it.copy(text = it.text + event.text) }
+                            is ChatEvent.Delta -> typing.write(event.text)
                             is ChatEvent.Done -> finish = if (event.finish == "blocked") "blocked" else "done"
                             is ChatEvent.Failed -> { finish = "failed"; error = event.code }
                         }
@@ -137,7 +153,11 @@ class ChatModel(
                 finish = "failed"
                 error = "model_unavailable"
             }
+            // An answer that came whole is typed to its end; one that broke off,
+            // or was stopped, shows what had arrived.
+            if (finish == "done" || finish == "blocked") withContext(NonCancellable) { typing.finish() } else typing.flush()
             update(answer.id) { if (it.state == "streaming") it.copy(state = finish) else it }
+            if (typist === typing) typist = null
             busy = false
             running = null
             if (finish == "done") onAnswered?.invoke()

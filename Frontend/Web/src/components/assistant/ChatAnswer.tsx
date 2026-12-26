@@ -21,6 +21,16 @@
  * for the latest answer only. Drawn under the answer, inside the log, they
  * arrived after the log had scrolled and were cut off at its foot.
  *
+ * **While it is being typed a round dot stands after the last letter**, inside
+ * the paragraph or the list item it is typing, never on a line of its own; and
+ * what an answer gains once it is whole — its shelves, its note and actions —
+ * comes up a beat after the last word, one after the other. Only for an answer
+ * seen being typed: one restored from the tab is simply there.
+ *
+ * Its plate is glass (`.chat-glass`): the tint and rim of the chat's own
+ * surface, drawn without a blur of its own, since a blur inside a blurred
+ * panel samples nothing.
+ *
  * Every answer carries the line saying a model wrote it, and a finished one
  * its actions: **Read aloud** (`useReadAloud`, the device's own voice only),
  * **Share** on a phone (its share sheet), **Copy** — somebody sending "what do
@@ -30,10 +40,11 @@
  * place.
  */
 import { noteViewSource } from "@/lib/productViews";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Check, Copy, ImageOff, Plus, RefreshCw, Search, Share2, Square, Volume2 } from "lucide-react";
 import { Link } from "wouter";
+import { ThinkingBall } from "@/components/assistant/Thinking";
 import { Thumb } from "@/components/product/Thumb";
 import { useCart } from "@/contexts/CartContext";
 import { chatPieces, spokenAnswer } from "@shared/ai/chatText";
@@ -62,29 +73,34 @@ export function ChatAnswer({ message, onNavigate, onRegenerate, note = "assistan
   const pieces = chatPieces(message.text, { streaming });
   const searches = pieces.flatMap(piece => (piece.kind === "search" ? [piece.term] : []));
   const words = pieces.flatMap(piece => (piece.kind === "text" ? [piece.text.trim()] : [])).filter(Boolean).join("\n\n");
+  const seenTyped = useRef(streaming);
+  if (streaming) seenTyped.current = true;
+  const after = seenTyped.current ? "answer-after" : "";
+  const blocks = descriptionBlocks(words);
+  const dot = (last: boolean): ReactNode => (streaming && last ? <span aria-hidden className="typing-dot" /> : null);
   return (
-    <div className="min-w-0 max-w-full rounded-[20px] rounded-ss-md bg-white px-4 py-3 shadow-[0_1px_2px_rgba(10,40,90,.06),0_6px_18px_rgba(10,40,90,.06)] ring-1 ring-[#0a285a]/[.07]">
+    <div className="chat-glass min-w-0 max-w-full rounded-[20px] rounded-ss-md px-4 py-3">
       <div dir="auto" className="space-y-2 text-[14px] leading-6 text-[#1f2733]">
-        {descriptionBlocks(words).map((block, at) => block.kind === "paragraph"
-          ? <p key={at} className="whitespace-pre-line">{block.text}</p>
+        {blocks.map((block, at) => block.kind === "paragraph"
+          ? <p key={at} className="whitespace-pre-line">{block.text}{dot(at === blocks.length - 1)}</p>
           : (
             /* Paragraphs, and "- " lines as a list: what the gateway asks the model to write. */
             <ul key={at} className="list-disc space-y-1 ps-5 marker:text-[#0a285a]/50">
-              {block.items.map((item, line) => <li key={line}>{item.label ? <><b className="font-bold">{item.label}:</b> {item.text}</> : item.text}</li>)}
+              {block.items.map((item, line) => <li key={line}>{item.label ? <><b className="font-bold">{item.label}:</b> {item.text}</> : item.text}{dot(at === blocks.length - 1 && line === block.items.length - 1)}</li>)}
             </ul>
           ))}
-        {streaming ? <span aria-hidden className="ms-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-[#0a285a]/50" /> : null}
+        {blocks.length ? null : dot(true)}
       </div>
       {searches.length && !streaming ? (
-        <ul className="mt-3 space-y-3" aria-label={t("assistant.searchesLabel")}>
+        <ul className={`mt-3 space-y-3 ${after}`} aria-label={t("assistant.searchesLabel")}>
           {searches.map(term => <li key={term}><SearchShelf term={term} onNavigate={onNavigate} /></li>)}
         </ul>
       ) : null}
       {message.state === "blocked" ? <p className="mt-2 text-[12px] font-semibold text-[#8c2f22]">{t("assistant.blocked")}</p> : null}
-      {message.state === "stopped" ? <p className="mt-2 text-[12px] font-semibold ink-muted">{t("assistant.stopped")}</p> : null}
+      {message.state === "stopped" ? <p className="mt-2 text-[12px] font-semibold text-[#3f5270]">{t("assistant.stopped")}</p> : null}
       {streaming ? null : (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="text-[12px] font-semibold ink-muted">{t(note)}</p>
+        <div className={`mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ${after}`} style={after && searches.length ? { animationDelay: "160ms" } : undefined}>
+          <p className="text-[12px] font-semibold text-[#3f5270]">{t(note)}</p>
           {words ? (
             <div className="flex items-center gap-0.5">
               <ReadAloudButton text={spokenAnswer(message.text)} />
@@ -135,6 +151,10 @@ function SearchShelf({ term, onNavigate }: { term: string; onNavigate?: () => vo
           <Link href={searchPath(term)} onClick={onNavigate} className="shrink-0 text-[13px] font-bold ink-accent">
             {t("shopChat.seeAll")}
           </Link>
+        ) : found.isLoading ? (
+          <span role="status" className="inline-flex shrink-0 items-center gap-2 text-[13px] font-semibold text-[#2b3a55]">
+            <ThinkingBall size={20} searching /><span className="think-sheen">{t("shopChat.searching")}</span>
+          </span>
         ) : null}
       </div>
       {found.isLoading ? (

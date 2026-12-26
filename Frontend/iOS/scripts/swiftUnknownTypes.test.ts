@@ -29,7 +29,7 @@ const APPLES_PREFIX = /^(?:AS|AV|BG|CA|CF|CG|CH|CI|CL|LA|MK|NS|PDF|SF|UI|URL|UT|
 
 const APPLES = new Set(
   `AccessibilityNotification Activity ActivityAttributes ActivityAuthorizationInfo ActivityConfiguration ActivityContent
-   AngularGradient Annotation Any AnyObject AnyTransition AnyView App AppStorage AreaMark Array AsyncImage AsyncStream
+   AngularGradient RadialGradient Annotation Any AnyObject AnyTransition AnyView App AppStorage AreaMark Array AsyncImage AsyncStream
    AsyncThrowingStream AttributeContainer AttributedString AxisGridLine AxisMarks AxisValueLabel BarMark Bindable Binding
    Bool Bundle Button ButtonRole ButtonStyle ByteCountFormatter CachedURLResponse Calendar CancellationError Canvas Capsule
    CaseIterable Character CharacterSet Chart CheckedContinuation Circle ClosedRange CodingKey Color Comparable

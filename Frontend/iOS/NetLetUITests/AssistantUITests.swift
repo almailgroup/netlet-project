@@ -42,4 +42,49 @@ final class AssistantUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Done sits directly above Send, on the owner's word, the questions to
+    /// start from are put away while the keyboard is up, and both are as they
+    /// were once Done is pressed.
+    func testDoneIsAboveSendAndTheQuestionsStepAsideForTheKeyboard() {
+        for language in ["en", "ar"] {
+            let english = language == "en"
+            let app = XCUIApplication()
+            app.launchArguments = ["-NetLetDemo", "YES", "-netlet.language", language, "-NetLetUITest", "YES", "-NetLetOpen", "chat"]
+            app.launch()
+
+            let starter = app.buttons.matching(NSPredicate(format: "label == %@", english ? "Help me find a product" : "ساعدني في العثور على منتج")).firstMatch
+            XCTAssertTrue(starter.waitForExistence(timeout: 20), "No questions to start from (\(language)).")
+            let label = NSPredicate(format: "label == %@", english ? "Your message to the assistant" : "رسالتك إلى المساعد")
+            var box = app.textViews.matching(label).firstMatch
+            if !box.exists { box = app.textFields.matching(label).firstMatch }
+            XCTAssertTrue(box.waitForExistence(timeout: 10), "No box to type a question in (\(language)).")
+            box.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 20), "Pressing the box brought up no keyboard (\(language)).")
+
+            let dones = app.buttons.matching(NSPredicate(format: "label == %@", english ? "Done" : "تم"))
+            XCTAssertTrue(dones.firstMatch.waitForExistence(timeout: 20), "No Done above Send (\(language)).")
+            // The keyboard's own return key can say Send too; ours is above the keys.
+            let keys = app.keyboards.firstMatch.frame
+            let sends = app.buttons.matching(NSPredicate(format: "label == %@", english ? "Send" : "أرسل")).allElementsBoundByIndex
+            guard let send = sends.first(where: { $0.frame.midY < keys.minY + 20 }) else {
+                XCTFail("No Send beside the box, only \(sends.map(\.frame)) with the keys at \(keys) (\(language)).")
+                app.terminate()
+                continue
+            }
+            let done = dones.firstMatch.frame
+            XCTAssertLessThanOrEqual(done.maxY, send.frame.minY + 1, "Done \(done) is not above Send \(send.frame) (\(language)).")
+            XCTAssertLessThan(send.frame.minY - done.maxY, 30, "Done \(done) is not directly above Send \(send.frame) (\(language)).")
+            XCTAssertTrue(done.minX < send.frame.maxX && send.frame.minX < done.maxX, "Done \(done) is not over Send \(send.frame) (\(language)).")
+            let away = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: starter)
+            XCTAssertEqual(XCTWaiter().wait(for: [away], timeout: 20), .completed, "The questions stayed over the keyboard (\(language)).")
+            XCTAssertEqual(dones.count, 1, "There is more than one Done with the keyboard up (\(language)).")
+
+            dones.firstMatch.tap()
+            let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
+            XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 20), .completed, "Done did not put the keyboard away (\(language)).")
+            XCTAssertTrue(starter.waitForExistence(timeout: 20), "The questions did not come back (\(language)).")
+            app.terminate()
+        }
+    }
 }

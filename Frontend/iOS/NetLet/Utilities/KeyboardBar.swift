@@ -43,6 +43,9 @@ enum KeyboardBar {
     private static var language: LanguageSettings?
     /// The field classes whose getter already answers with the bar.
     private static var patched: Set<ObjectIdentifier> = []
+    /// The field last begun, and whether the bar is standing aside.
+    private static weak var last: UIResponder?
+    private static var aside = false
 
     /// Watches for any field beginning to edit; called once, as the app starts.
     static func install(language settings: LanguageSettings) {
@@ -75,10 +78,27 @@ enum KeyboardBar {
         })
     }
 
+    /// Takes the bar off the keyboard for a screen that draws a Done of its
+    /// own — a conversation's, above its Send (`KeyboardDone`) — and puts it
+    /// back for the field in use when that screen is done with it.
+    static func standAside(_ on: Bool) {
+        guard aside != on else { return }
+        aside = on
+        guard let last, last.isFirstResponder else { return }
+        attach(last)
+    }
+
     /// Hands the field a bar in the language in use now, and has the keyboard
-    /// ask for it again.
+    /// ask for it again; or takes back the one it had while the bar stands aside.
     private static func attach(_ field: UIResponder?) {
         guard let field else { return }
+        last = field
+        if aside {
+            guard objc_getAssociatedObject(field, keyboardBarKey) != nil else { return }
+            objc_setAssociatedObject(field, keyboardBarKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            field.reloadInputViews()
+            return
+        }
         patch(type(of: field))
         objc_setAssociatedObject(field, keyboardBarKey, bar(), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         field.reloadInputViews()

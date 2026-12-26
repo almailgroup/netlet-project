@@ -1,14 +1,10 @@
 package com.netlet.marketplace.ui.assistant
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -28,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,9 +49,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +63,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -186,12 +186,10 @@ fun ShopChatSheet() {
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) { app.chatUnread = false }
     DisposableEffect(Unit) { onDispose { reader.stop() } }
-    // The log follows the newest words.
     val last = chat.messages.lastOrNull()
-    LaunchedEffect(chat.messages.size, last?.text?.length) {
-        val end = list.layoutInfo.totalItemsCount - 1
-        if (end >= 0) list.scrollToItem(end)
-    }
+    FollowNewestWords(list, chat.messages.size, last?.text?.length ?: 0, last?.state)
+    // With the keyboard up the questions to ask step aside: the box and the answer need the room.
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     // An answer that comes whole is felt, as on the iPhone.
     LaunchedEffect(last?.id, last?.state) {
         if (last != null && !last.fromShopper && last.state == "done" && last.text.isNotEmpty()) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -267,7 +265,7 @@ fun ShopChatSheet() {
                 }
             }
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!chat.busy) {
+                if (!chat.busy && !typing) {
                     if (chat.messages.isEmpty()) {
                         StarterCards(starterKeys.zip(starters), app.t("shopChat.suggestions")) { send(it) }
                     } else {
@@ -293,6 +291,29 @@ fun ShopChatSheet() {
                 Composer(chat, draft, app.t("shopChat.placeholder"), app.t("shopChat.inputLabel"), { draft = it; if (chat.error != null && chat.failed == null) chat.dismissError() }) { send(draft) }
             }
         }
+    }
+}
+
+/**
+ * Keeps the newest words in view while the reader is at the foot, and lets go
+ * the moment they drag up — typed a letter at a time, an answer that always
+ * followed could never be scrolled back through. Back at the foot it follows
+ * again, and a new question always goes to its own answer.
+ */
+@Composable
+internal fun FollowNewestWords(list: LazyListState, turns: Int, letters: Int, state: Any?) {
+    val foot = remember { booleanArrayOf(true) }
+    LaunchedEffect(list) {
+        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) foot[0] = false }
+    }
+    LaunchedEffect(list) {
+        snapshotFlow { !list.isScrollInProgress && !list.canScrollForward }.collect { if (it) foot[0] = true }
+    }
+    LaunchedEffect(turns) { foot[0] = true }
+    LaunchedEffect(turns, letters, state) {
+        val end = list.layoutInfo.totalItemsCount - 1
+        // Past the last item's own height: its foot is what is being written.
+        if (foot[0] && end >= 0) list.scrollToItem(end, 100_000)
     }
 }
 
@@ -400,19 +421,22 @@ internal fun Composer(chat: ChatModel, draft: String, placeholder: String, label
             )
         }
         val stopping = chat.busy
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).background(if (stopping || problem == null) Brand.navyFill else Brand.line)
-                .clickable(enabled = stopping || problem == null) { if (stopping) chat.stop() else onSend() }
-                .semantics { role = Role.Button; contentDescription = app.t(if (stopping) "assistant.stop" else "shopChat.send") },
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(18.dp)) {
-                if (stopping) {
-                    drawRoundRect(Color.White, topLeft = Offset(size.width * 0.22f, size.height * 0.22f), size = androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.56f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f))
-                } else {
-                    val u = size.width / 24f
-                    val path = Path().apply { moveTo(12f * u, 19f * u); lineTo(12f * u, 5f * u); moveTo(5.5f * u, 11f * u); lineTo(12f * u, 4.5f * u); lineTo(18.5f * u, 11f * u) }
-                    drawPath(path, Color.White, style = Stroke(2.4f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        Box(contentAlignment = Alignment.Center) {
+            if (stopping) ThinkingRing(40.dp)
+            Box(
+                Modifier.size(if (stopping) 31.dp else 40.dp).clip(CircleShape).background(if (stopping || problem == null) Brand.navyFill else Brand.line)
+                    .clickable(enabled = stopping || problem == null) { if (stopping) chat.stop() else onSend() }
+                    .semantics { role = Role.Button; contentDescription = app.t(if (stopping) "assistant.stop" else "shopChat.send") },
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(18.dp)) {
+                    if (stopping) {
+                        drawRoundRect(Color.White, topLeft = Offset(size.width * 0.22f, size.height * 0.22f), size = androidx.compose.ui.geometry.Size(size.width * 0.56f, size.height * 0.56f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f))
+                    } else {
+                        val u = size.width / 24f
+                        val path = Path().apply { moveTo(12f * u, 19f * u); lineTo(12f * u, 5f * u); moveTo(5.5f * u, 11f * u); lineTo(12f * u, 4.5f * u); lineTo(18.5f * u, 11f * u) }
+                        drawPath(path, Color.White, style = Stroke(2.4f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    }
                 }
             }
         }
@@ -449,22 +473,22 @@ private fun MessageRow(chat: ChatModel, message: ChatModel.Message, editing: Int
         return
     }
     val failed = chat.failed?.id == message.id
-    if (message.text.isEmpty() && message.state != "streaming" && !failed) return
+    if (message.text.isEmpty()) {
+        // The ball stands where the assistant's mark will.
+        if (message.state == "streaming") ThinkingLine(app.t("shopChat.thinking"))
+        if (message.state == "streaming" || !failed) return
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AssistantMark(26.dp)
+        AssistantMark(28.dp)
         Column(
-            Modifier.weight(1f).background(Brand.surface, RoundedCornerShape(16.dp)).padding(12.dp),
+            Modifier.weight(1f).answerGlass().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            when {
-                message.text.isNotEmpty() -> ChatAnswer(
+            if (message.text.isNotEmpty()) {
+                ChatAnswer(
                     message,
                     onRegenerate = if (message.id == chat.messages.lastOrNull()?.id && !chat.busy && message.state == "done") ({ chat.retry() }) else null,
                 )
-                message.state == "streaming" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TypingDots()
-                    Text(app.t("shopChat.thinking"), style = inter(13.sp, 600, Brand.body))
-                }
             }
             if (failed) {
                 Text(app.t(GatewayRefusal.keyFor(chat.error ?: "model_unavailable")), style = inter(13.sp, 500, Brand.danger))
@@ -474,18 +498,6 @@ private fun MessageRow(chat: ChatModel, message: ChatModel.Message, editing: Int
                         .semantics { role = Role.Button }.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
-        }
-    }
-}
-
-/** Three dots breathing while the first words are on their way. */
-@Composable
-internal fun TypingDots() {
-    val pulse = rememberInfiniteTransition(label = "typing")
-    Row(Modifier.padding(vertical = 6.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        repeat(3) { dot ->
-            val alpha by pulse.animateFloat(0.3f, 1f, infiniteRepeatable(tween(500, delayMillis = dot * 160), RepeatMode.Reverse), label = "dot$dot")
-            Box(Modifier.size(7.dp).alpha(alpha).background(Brand.muted, CircleShape))
         }
     }
 }
@@ -503,30 +515,33 @@ internal fun ChatAnswer(message: ChatModel.Message, note: String = "shopChat.gen
     val pieces = ChatText.pieces(message.text, streaming)
     val searches = pieces.filterIsInstance<ChatPiece.Search>().map { it.term }
     val words = pieces.filterIsInstance<ChatPiece.Text>().joinToString("\n\n") { it.text }
-    for (block in words.split(Regex("\\n{2,}")).map { it.trim() }.filter { it.isNotEmpty() }) {
+    val blocks = words.split(Regex("\\n{2,}")).map { it.trim() }.filter { it.isNotEmpty() }
+    blocks.forEachIndexed { at, block ->
+        val writing = streaming && at == blocks.lastIndex
         val lines = block.lines()
         if (lines.all { it.trimStart().startsWith("- ") || it.trimStart().startsWith("• ") || it.trimStart().startsWith("* ") }) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (item in lines) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("•", style = inter(15.sp, 400, Brand.muted))
-                    Text(item.trimStart().drop(2), style = inter(15.sp, 400, Brand.ink))
+                lines.forEachIndexed { line, item ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("•", style = inter(15.sp, 400, Brand.body))
+                        WrittenText(item.trimStart().drop(2), writing && line == lines.lastIndex, inter(15.sp, 400, Brand.ink))
+                    }
                 }
             }
         } else {
-            Text(block, style = inter(15.sp, 400, Brand.ink))
+            WrittenText(block, writing, inter(15.sp, 400, Brand.ink))
         }
     }
-    if (streaming) TypingDots()
     if (searches.isNotEmpty() && !streaming) {
         Column(Modifier.semantics { contentDescription = app.t("assistant.searchesLabel") }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (term in searches) SearchShelf(term)
         }
     }
-    if (message.state == "blocked") Text(app.t("assistant.blocked"), style = inter(13.sp, 400, Brand.muted))
-    if (message.state == "stopped") Text(app.t("assistant.stopped"), style = inter(13.sp, 400, Brand.muted))
+    if (message.state == "blocked") Text(app.t("assistant.blocked"), style = inter(13.sp, 400, Brand.body))
+    if (message.state == "stopped") Text(app.t("assistant.stopped"), style = inter(13.sp, 400, Brand.body))
     if (!streaming) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(app.t(note), style = inter(12.sp, 400, Brand.muted), modifier = Modifier.weight(1f))
+            Text(app.t(note), style = inter(12.sp, 400, Brand.body), modifier = Modifier.weight(1f))
             if (words.isNotEmpty()) {
                 // Read aloud only with a voice on the phone for the page's language.
                 if (reader.available(app.language)) {
@@ -561,7 +576,10 @@ private fun AnswerAction(name: String, filled: Boolean = false, onClick: () -> U
         Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick).semantics { role = Role.Button; contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(30.dp).background(if (filled) Brand.navyFill else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) { glyph() }
+        Box(
+            if (filled) Modifier.size(32.dp).background(Brand.navyFill, CircleShape) else Modifier.size(32.dp).answerGlass(16.dp),
+            contentAlignment = Alignment.Center,
+        ) { glyph() }
     }
 }
 
@@ -580,7 +598,7 @@ private fun SearchShelf(term: String) {
     }
     fun follow(open: () -> Unit) { app.chatOpen = false; open() }
     Column(
-        Modifier.fillMaxWidth().background(Brand.well, RoundedCornerShape(14.dp)).border(1.dp, Brand.cardLine, RoundedCornerShape(14.dp)).padding(10.dp),
+        Modifier.fillMaxWidth().answerGlass(16.dp).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -597,8 +615,9 @@ private fun SearchShelf(term: String) {
         }
         val found = products
         when {
-            found == null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(3) { Box(Modifier.size(width = 120.dp, height = 150.dp).background(Brand.tint, RoundedCornerShape(12.dp))) }
+            found == null -> Row(Modifier.heightIn(min = 150.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                ThinkingBall(30.dp, searching = true)
+                ThinkingWord(app.t("shopChat.searching"), after = 0)
             }
             found.isNotEmpty() -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(found, key = { it.id }) { product -> ShelfCard(product) { follow { go.product(product.handle) } } }

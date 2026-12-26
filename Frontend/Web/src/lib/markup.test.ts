@@ -377,3 +377,22 @@ describe("spacing beside a run with its own direction", () => {
     expect(spacingAgainstItsOwnDirection(`<span dir="ltr" className="rtl:ps-2">x</span>`)).toEqual([]);
   });
 });
+
+/** A `dir="auto"` element whose first words are the page's own hidden label. */
+function directionDecidedByLabel(source: string): string[] {
+  return [...source.matchAll(/dir="auto"[^>]*>\s*<span className="sr-only">\{t\([^)]*\)/g)].map(match => match[0].replace(/\s+/g, " "));
+}
+
+describe("a run that takes its own direction", () => {
+  /* `dir="auto"` reads the first strong letter inside it, hidden words
+     included: the co-pilot's bubbles opened on "أنت:" for a screen reader, so
+     an English question on the Arabic page read "?How are sales". */
+  it("never starts with the page's own hidden label", () => {
+    expect(clientSources().flatMap(([file, source]) => directionDecidedByLabel(source).map(tag => `${file}: ${tag}`))).toEqual([]);
+  });
+
+  it("finds one, and lets the label sit outside", () => {
+    expect(directionDecidedByLabel(`<p dir="auto" className="x">\n  <span className="sr-only">{t("copilot.you")}: </span>{turn.text}</p>`)).toHaveLength(1);
+    expect(directionDecidedByLabel(`<p><span className="sr-only">{t("copilot.you")}: </span><span dir="auto">{turn.text}</span></p>`)).toEqual([]);
+  });
+});

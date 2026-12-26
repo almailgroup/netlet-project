@@ -17,9 +17,11 @@ struct CopilotSheet: View {
     private struct Turn: Identifiable {
         let id = UUID()
         let role: String
-        let text: String
+        var text: String
         var actions: [CopilotAction] = []
         var failed = false
+        /// Still being typed out: its note and proposals wait for the last letter.
+        var writing = false
     }
 
     /// Felt as the shop's own assistant is: the question flying off, the
@@ -32,6 +34,9 @@ struct CopilotSheet: View {
     @State private var problem: String?
     @State private var asking = false
     @FocusState private var boxFocused: Bool
+    /// Whether the newest words are followed: only while the reader is there.
+    @State private var foot = FollowsFoot()
+    @Environment(\.accessibilityReduceMotion) private var still
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
     @Environment(\.dismiss) private var dismiss
@@ -53,6 +58,11 @@ struct CopilotSheet: View {
                     .padding(16)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .watchesFoot(foot)
+                .onChange(of: turns.last?.text) { if foot.on { reader.scrollTo("end", anchor: .bottom) } }
+                .onChange(of: turns.last?.writing) {
+                    if foot.on { withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo("end", anchor: .bottom) } }
+                }
                 .onChange(of: turns.count) {
                     withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo("end", anchor: .bottom) }
                 }
@@ -82,7 +92,10 @@ struct CopilotSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .task { await loadBrief() }
+        // The one field here has its Done above Send.
+        .onAppear { KeyboardBar.standAside(true) }
         .onDisappear {
+            KeyboardBar.standAside(false)
             feel.shown = false
             feel.dropped()
         }
@@ -178,14 +191,10 @@ struct CopilotSheet: View {
             ForEach(turns) { turn in
                 turnView(turn)
             }
-            if asking {
-                HStack(spacing: 8) {
-                    ProgressView().tint(PortalLook.series[0])
-                    Text(l.t("copilot.thinking")).font(.inter(13)).foregroundStyle(Brand.muted)
-                }
-                .padding(.vertical, 4)
+            if asking, turns.last?.role == "admin" {
+                ThinkingLine(word: l.t("copilot.thinking"))
             }
-            if turns.isEmpty, !asking {
+            if turns.isEmpty, !asking, !boxFocused {
                 FlowLayout(spacing: 8) {
                     ForEach(suggestions, id: \.self) { key in
                         Button {
@@ -222,29 +231,34 @@ struct CopilotSheet: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text(turn.text)
-                    .font(.inter(14))
-                    .foregroundStyle(turn.failed ? Brand.danger : Brand.navy)
-                    .fixedSize(horizontal: false, vertical: true)
+                WrittenText(text: turn.text, writing: turn.writing, ink: turn.failed ? Brand.dangerOnGlass : Brand.navy, size: 14)
                     .textSelection(.enabled)
                 ForEach(Array(turn.actions.enumerated()), id: \.offset) { _, action in
                     ProposalButton(action: action, pageName: pageName, leave: { dismiss() })
                 }
-                if !turn.failed {
-                    Label(l.t("copilot.aiNote"), systemImage: "sparkles").font(.inter(11)).foregroundStyle(Brand.muted)
+                if !turn.failed && !turn.writing {
+                    Label(l.t("copilot.aiNote"), systemImage: "sparkles").font(.inter(11)).foregroundStyle(Brand.body)
                 }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .portalSurface(cornerRadius: 16)
+            .answerGlass(radius: 18)
             .transition(.opacity)
         }
     }
 
     private var inputBar: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let problem {
-                Text(l.t(problem)).font(.inter(12, .semibold)).foregroundStyle(Brand.danger)
+        VStack(alignment: .leading, spacing: 8) {
+            if problem != nil || boxFocused {
+                HStack(alignment: .bottom, spacing: 8) {
+                    if let problem {
+                        Text(l.t(problem)).font(.inter(12, .semibold)).foregroundStyle(Brand.danger)
+                    }
+                    if boxFocused {
+                        Spacer(minLength: 0)
+                        KeyboardDone { boxFocused = false }
+                    }
+                }
             }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(l.t("copilot.placeholder"), text: $draft, axis: .vertical)
@@ -323,8 +337,35 @@ struct CopilotSheet: View {
         } catch {
             reply = Turn(role: "copilot", text: l.t("copilot.unavailable"), failed: true)
         }
-        feel.ended(reply.failed ? "failed" : "done")
-        withAnimation(.easeOut(duration: 0.25)) { turns.append(reply) }
+        foot.on = true
+        guard !reply.failed else {
+            feel.ended("failed")
+            withAnimation(.easeOut(duration: 0.25)) { turns.append(reply) }
+            return
+        }
+        await typeOut(reply)
+        feel.ended("done")
+    }
+
+    /// Types an answer out, its proposals and its note after the last letter.
+    private func typeOut(_ reply: Turn) async {
+        var writing = reply
+        writing.text = ""
+        writing.actions = []
+        writing.writing = true
+        let id = writing.id
+        withAnimation(.easeOut(duration: 0.25)) { turns.append(writing) }
+        let typist = Typist(instant: showsAnswersAtOnce) { shown, added in
+            guard let at = turns.firstIndex(where: { $0.id == id }) else { return }
+            turns[at].text = shown
+            feel.wrote(added, text: shown)
+        }
+        typist.write(reply.text)
+        await typist.finish()
+        withAnimation(still ? nil : .easeOut(duration: 0.35)) {
+            guard let at = turns.firstIndex(where: { $0.id == id }) else { return }
+            turns[at] = reply
+        }
     }
 }
 

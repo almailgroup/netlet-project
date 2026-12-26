@@ -6,7 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,7 +72,7 @@ fun ProductAssistantPanel(product: Product) {
                     modifier = Modifier.semantics { contentDescription = app.t("shopChat.you") + " " + message.text },
                 )
                 message.text.isNotEmpty() -> Column(
-                    Modifier.fillMaxWidth().background(Brand.tint, RoundedCornerShape(14.dp)).padding(12.dp),
+                    Modifier.fillMaxWidth().answerGlass(18.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ChatAnswer(
@@ -77,14 +80,12 @@ fun ProductAssistantPanel(product: Product) {
                         onRegenerate = if (message.id == chat.messages.lastOrNull()?.id && !chat.busy && message.state == "done") ({ chat.retry() }) else null,
                     )
                 }
-                message.state == "streaming" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TypingDots()
-                    Text(app.t("assistant.thinking"), style = inter(13.sp, 400, Brand.muted))
-                }
+                message.state == "streaming" -> ThinkingLine(app.t("assistant.thinking"))
             }
             if (message.id == chat.failed?.id) FailedLine(chat)
         }
-        if (!chat.busy) {
+        // With the keyboard up the questions to ask step aside.
+        if (!chat.busy && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
             val brief = chat.product
             val starters = ChatText.suggestedQuestions(product.productType, brief?.specs?.isNotEmpty() == true, app.reference.rules.ai).map { app.t(it) }
             val (questions, followUps) = chat.offer(starters)
@@ -121,7 +122,7 @@ fun HelpAskBox() {
         chat.messages.lastOrNull { !it.fromShopper }?.let { answer ->
             when {
                 answer.text.isNotEmpty() -> Column(
-                    Modifier.fillMaxWidth().background(Brand.tint, RoundedCornerShape(14.dp)).padding(12.dp),
+                    Modifier.fillMaxWidth().answerGlass(18.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ChatAnswer(
@@ -129,7 +130,7 @@ fun HelpAskBox() {
                         onRegenerate = if (!chat.busy && answer.state == "done") ({ chat.retry() }) else null,
                     )
                 }
-                answer.state == "streaming" -> TypingDots()
+                answer.state == "streaming" -> ThinkingLine(app.t("shopChat.thinking"))
                 answer.state == "failed" -> FailedLine(chat)
             }
         }

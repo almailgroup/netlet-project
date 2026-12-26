@@ -5157,6 +5157,45 @@ class ShopScreensTest {
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/156-assistant-answer-${language.code}.png")
     }
 
+    /**
+     * The wait and the writing: the ball and "Thinking" while nothing has come,
+     * then the answer a letter at a time, with nothing under it until its last
+     * letter is down; Stop puts down what has arrived.
+     */
+    private fun assistantThinksThenTypes(language: Language) {
+        val app = model(language, variant = "assistant")
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val long = "Look for these three things. ".repeat(40).trim()
+        app.chatLines = object : com.netlet.marketplace.net.ChatLines {
+            override suspend fun post(url: String, token: String, json: String, onLine: suspend (String) -> Unit): com.netlet.marketplace.net.ChatReply {
+                gate.await()
+                onLine("""data: {"type":"delta","text":"$long"}""")
+                onLine("""data: {"type":"done","finish":"stop"}""")
+                return com.netlet.marketplace.net.ChatReply(200, null)
+            }
+        }
+        openAssistant(app, "home")
+        compose.onAllNodesWithText(app.t("shopChat.askFind"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("shopChat.thinking")), timeoutMillis = 20_000)
+        compose.mainClock.advanceTimeBy(1_600)
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/276-assistant-thinking-${language.code}.png")
+        gate.complete(Unit)
+        // Asking the screen as well: only that lets the main thread's work on.
+        compose.waitUntil(20_000) { compose.waitForIdle(); app.shopChat.messages.last().text.length in 60..long.lastIndex }
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/277-assistant-writing-${language.code}.png")
+        assertTrue("still being written", app.shopChat.messages.last().text.length < long.length)
+        assertTrue(compose.onAllNodesWithText(app.t("shopChat.generated")).fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithContentDescription(app.t("assistant.stop"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        // Everything had arrived, so Stop puts it all down rather than losing any.
+        compose.waitUntilAtLeastOneExists(hasText(app.t("shopChat.generated")), timeoutMillis = 5_000)
+        assertEquals(long, app.shopChat.messages.last().text)
+        assertEquals("done", app.shopChat.messages.last().state)
+    }
+
+    @Test fun assistantThinksThenTypesEn() = assistantThinksThenTypes(Language.EN)
+
+    @Test fun assistantThinksThenTypesAr() = assistantThinksThenTypes(Language.AR)
+
     @Test fun assistantAnswersEn() = assistantAnswers(Language.EN)
 
     @Test fun assistantAnswersAr() = assistantAnswers(Language.AR)
@@ -5313,7 +5352,9 @@ class ShopScreensTest {
         // One question at a time: nothing said before is sent with the next.
         assertTrue(gateway.asked[1], gateway.asked[1].contains("And exchanges?") && !gateway.asked[1].contains("How do returns work?"))
         compose.waitForIdle()
-        assertEquals(1, compose.onAllNodesWithText("Returns are free within 14 days.").fetchSemanticsNodes().size)
+        // The second answer is typed out in the first one's place.
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("Returns are free within 14 days.").fetchSemanticsNodes().size == 1 }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("help.askAnswerNote")), timeoutMillis = 20_000)
         compose.onRoot().captureRoboImage("build/shots/160-help-ask-en.png")
     }
 

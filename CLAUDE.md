@@ -5825,6 +5825,34 @@ tiles in a `GlassGroup`, and the edit pill and the editing line bright
 glass — never system glass inside system glass. Not yet seen on a phone
 from this sandbox.
 
+**An answer is typed out, and a ring turns while it is thought about, on the
+owner's word** ("use the typewriter animation for giving the response. With a
+circular animation played when thinking", after a recording of another
+assistant's), in the shop's conversation, a product's, the help box and the
+portal's co-pilot, on all three. `Shared/ai/typewriter.ts` is the rule, pure
+(`Typewriter` in Swift and Kotlin, on its cases): 55 letters a second, faster
+the more is waiting so a long answer never falls far behind what has arrived,
+whole characters only, and never a marker still being written. A clock beside
+the conversation (`Typist`) writes by it and the screen draws what has been
+written with an orange dot at the pen; the answer's shelves, actions and next
+questions come once the last letter has, and Stop writes out at once an answer
+that had already arrived. Before the first word there is a ball with a ring
+turning round it and the word beside it ("Thinking", "Searching NetLet" while
+an answer looks on the shelves), and the same ring turns round Stop. Somebody
+who asked for less motion, or is listening with VoiceOver or TalkBack, is given
+the answer as it arrives. **The log follows the pen only while the reader is
+at its foot**, the rule it always had. **Every answer is glass**: the clean
+bright glass plate on the iPhone, shelves and actions on it, and the same light
+and rim drawn on Android and the website, where there is no system glass. On
+the iPhone's keyboard **Done stands above Send** (`KeyboardBar`'s
+`standAside`), and on both phones the questions to ask go away while the
+keyboard is up, both on the owner's word. **`dir="auto"` never starts with the
+page's own hidden label**: the co-pilot's bubbles opened on "أنت:" for a screen
+reader, which decided their direction, so an English question on the Arabic
+page read "?How are sales" (`markup.test.ts`). Under Robolectric a `waitUntil`
+that only reads state never lets the main thread run: it calls `waitForIdle`
+too, and the clock waits off the main thread.
+
 ## The discount permit
 
 Kuwaiti law requires a Ministry of Commerce discount permit before a shop may
@@ -15262,8 +15290,19 @@ where something else has been felt.
 **Nothing is felt twice.** A button whose action plays a pattern of its own is
 silent (`.pressFeels(nil)`), and one with another feel is given it
 (`.pressFeels(.lift)`), read from the environment by every button style the app
-has, so it goes after the style. A press is felt the moment a finger comes
-down (`pressHaptic`); a button with no style of its own gets the tap from
+has, so it goes after the style. **A press is felt as the button acts, never
+as a finger lands, on the owner's word** ("the vibrations can be better"): a
+`ButtonStyle` knows only that a finger is down, and on a page of cards a finger
+comes down to scroll as often as to press, so every drag that began on a row
+played the pattern of opening it with nothing opened. Each style is a pair now
+— the `PrimitiveButtonStyle` a screen names, which plays (`FeltButton`), and
+its `…Look`, the `ButtonStyle` that answers the finger with the shade and the
+give — and `swiftHaptics.test.ts` fails on a look worn any other way. **And one
+pattern is felt at a time** (`HapticTurn`): two started a moment apart are
+played over each other and felt as a buzz with no shape, so while one is still
+running only one that matters more is let in (`Haptic.weight`: ticks, presses,
+things that happened, how a thing ended), and the rest is let go rather than
+queued. A button with no style of its own gets the tap from
 `HapticDefaultStyle`, set at the root and on each sheet's content. A menu's
 rows and an alert's buttons are the system's and wear no style, so they play
 theirs in their actions.

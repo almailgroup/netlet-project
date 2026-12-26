@@ -29,6 +29,7 @@ struct ChatAnswerView: View {
     var onRegenerate: (() -> Void)?
     @State private var copied = false
     @Environment(LanguageSettings.self) private var l
+    @Environment(\.accessibilityReduceMotion) private var still
     /// Computed rather than stored: Swift 5 mode reads a stored property's
     /// initial value off the main actor this reader belongs to.
     private var reader: AnswerReader { .shared }
@@ -44,24 +45,26 @@ struct ChatAnswerView: View {
             if case .text(let text) = piece { return text }
             return nil
         }.joined(separator: "\n\n")
+        let blocks = DescriptionBlock.parse(words)
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(DescriptionBlock.parse(words).enumerated()), id: \.offset) { _, block in
+            ForEach(Array(blocks.enumerated()), id: \.offset) { at, block in
+                let writing = streaming && at == blocks.count - 1
                 switch block {
                 case .paragraph(let text):
-                    Text(text).font(.inter(15)).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
+                    WrittenText(text: text, writing: writing)
                 case .list(let items):
                     VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                        ForEach(Array(items.enumerated()), id: \.offset) { row, item in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("•").foregroundStyle(Brand.muted)
-                                Text(item).font(.inter(15)).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
+                                Text("•").foregroundStyle(Brand.body)
+                                WrittenText(text: item, writing: writing && row == items.count - 1)
                             }
                         }
                     }
                 }
             }
-            if streaming {
-                TypingDots()
+            if streaming && blocks.isEmpty {
+                WrittenText(text: "", writing: true)
             }
             if !searches.isEmpty && !streaming {
                 VStack(alignment: .leading, spacing: 10) {
@@ -69,98 +72,88 @@ struct ChatAnswerView: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(l.t("assistant.searchesLabel"))
+                .transition(after)
             }
             if message.state == "blocked" {
-                Text(l.t("assistant.blocked")).font(.inter(13)).foregroundStyle(Brand.muted)
+                Text(l.t("assistant.blocked")).font(.inter(13)).foregroundStyle(Brand.body)
             }
             if message.state == "stopped" {
-                Text(l.t("assistant.stopped")).font(.inter(13)).foregroundStyle(Brand.muted)
+                Text(l.t("assistant.stopped")).font(.inter(13)).foregroundStyle(Brand.body)
             }
             if !streaming {
-                HStack {
-                    Text(l.t(note)).font(.inter(12)).foregroundStyle(Brand.muted)
-                    Spacer()
-                    if !words.isEmpty {
-                        let reading = reader.speaking == message.id
-                        Button {
-                            reader.toggle(message.id, text: ChatText.spokenAnswer(message.text), language: l.current)
-                        } label: {
-                            Image(systemName: reading ? "stop.fill" : "speaker.wave.2")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(reading ? Color.white : Brand.navy)
-                                .frame(width: 30, height: 30)
-                                .background(Circle().fill(reading ? Brand.navyFill : Color.clear))
-                                .frame(width: 36, height: 36)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.tap)
-                        .accessibilityLabel(l.t(reading ? "shopChat.stopReading" : "shopChat.readAloud"))
-                        .accessibilityAddTraits(reading ? .isSelected : [])
-                        ShareLink(item: words) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Brand.navy)
-                                .frame(width: 36, height: 36)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.tap)
-                        .accessibilityLabel(l.t("shopChat.share"))
-                        Button {
-                            Clipboard.copy(words)
-                            copied = true
-                            Task {
-                                try? await Task.sleep(for: .seconds(1.6))
-                                copied = false
-                            }
-                        } label: {
-                            Label(l.t(copied ? "shopChat.copied" : "shopChat.copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
-                                .labelStyle(.iconOnly)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Brand.navy)
-                                .frame(width: 36, height: 36)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.tap).pressFeels(nil)
-                        .accessibilityLabel(l.t(copied ? "shopChat.copied" : "shopChat.copy"))
-                        if let onRegenerate {
-                            Button {
-                                reader.stop()
-                                onRegenerate()
-                            } label: {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Brand.navy)
-                                    .frame(width: 36, height: 36)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.tap).pressFeels(nil)
-                            .accessibilityLabel(l.t("shopChat.regenerate"))
-                        }
+                HStack(spacing: 8) {
+                    Text(l.t(note)).font(.inter(12)).foregroundStyle(Brand.body)
+                    Spacer(minLength: 0)
+                    if !words.isEmpty { actions(words) }
+                }
+                .transition(after)
+            }
+        }
+        // The shelves and the presses come up once the last letter is down.
+        .animation(still ? nil : .easeOut(duration: 0.35), value: streaming)
+        .environment(\.layoutDirection, l.layoutDirection)
+    }
+
+    private var after: AnyTransition { .opacity.combined(with: .offset(y: 8)) }
+
+    /// Read aloud, Share, Copy and Try another answer, each a disc of glass.
+    private func actions(_ words: String) -> some View {
+        let reading = reader.speaking == message.id
+        return GlassGroup {
+            HStack(spacing: 4) {
+                Button {
+                    reader.toggle(message.id, text: ChatText.spokenAnswer(message.text), language: l.current)
+                } label: {
+                    AnswerDisc(symbol: reading ? "stop.fill" : "speaker.wave.2", on: reading)
+                }
+                .buttonStyle(.tap)
+                .accessibilityLabel(l.t(reading ? "shopChat.stopReading" : "shopChat.readAloud"))
+                .accessibilityAddTraits(reading ? .isSelected : [])
+                ShareLink(item: words) {
+                    AnswerDisc(symbol: "square.and.arrow.up")
+                }
+                .buttonStyle(.tap)
+                .accessibilityLabel(l.t("shopChat.share"))
+                Button {
+                    Clipboard.copy(words)
+                    copied = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.6))
+                        copied = false
                     }
+                } label: {
+                    AnswerDisc(symbol: copied ? "checkmark" : "doc.on.doc")
+                }
+                .buttonStyle(.tap).pressFeels(nil)
+                .accessibilityLabel(l.t(copied ? "shopChat.copied" : "shopChat.copy"))
+                if let onRegenerate {
+                    Button {
+                        reader.stop()
+                        onRegenerate()
+                    } label: {
+                        AnswerDisc(symbol: "arrow.triangle.2.circlepath")
+                    }
+                    .buttonStyle(.tap).pressFeels(nil)
+                    .accessibilityLabel(l.t("shopChat.regenerate"))
                 }
             }
         }
-        .environment(\.layoutDirection, l.layoutDirection)
     }
 }
 
-/// Three dots while an answer is on its way; still for reduced motion.
-struct TypingDots: View {
-    @State private var on = false
-    @Environment(\.accessibilityReduceMotion) private var still
+/// One of an answer's actions: a small disc of Liquid Glass, navy while it is on.
+private struct AnswerDisc: View {
+    let symbol: String
+    var on = false
 
     var body: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<3, id: \.self) { dot in
-                Circle()
-                    .fill(Brand.muted)
-                    .frame(width: 7, height: 7)
-                    .opacity(still ? 0.6 : on ? 1 : 0.3)
-                    .animation(still ? nil : .easeInOut(duration: 0.5).repeatForever().delay(Double(dot) * 0.16), value: on)
-            }
-        }
-        .onAppear { on = true }
-        .accessibilityHidden(true)
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(on ? Color.white : Brand.navy)
+            .frame(width: 34, height: 34)
+            .liquidGlass(on ? .navy : .clear, in: Circle())
+            .frame(height: 40)
+            .contentShape(Rectangle())
     }
 }
 
@@ -204,17 +197,16 @@ struct ChatSearchShelf: View {
                     }
                 }
             } else {
-                HStack(spacing: 8) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.photo).frame(width: 120, height: 150)
-                    }
+                HStack(spacing: 10) {
+                    ThinkingBall(size: 26, searching: true)
+                    ThinkingWord(word: l.t("shopChat.searching"), after: 0.15)
                 }
-                .accessibilityHidden(true)
+                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                .accessibilityElement(children: .combine)
             }
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.surface.opacity(0.9)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.cardLine, lineWidth: 1))
+        .answerGlass(radius: 16)
         .task(id: term) {
             products = (try? await app.services.api.call(API.search, .init(q: term, locale: l.current.rawValue, limit: 4)))?.products ?? []
         }
@@ -331,17 +323,21 @@ struct ChatComposer: View {
     let placeholder: String
     let label: String
     var focused: FocusState<Bool>.Binding
+    /// The only field on its screen, so the keyboard's own Done stands aside
+    /// for as long as the screen is up rather than while this box is in use.
+    let alone: Bool
     let send: (String) -> Void
     @State private var dictation: Dictation
     @Environment(AppModel.self) private var app
     @Environment(LanguageSettings.self) private var l
 
-    init(chat: ChatModel, draft: Binding<String>, placeholder: String, label: String, focused: FocusState<Bool>.Binding, send: @escaping (String) -> Void) {
+    init(chat: ChatModel, draft: Binding<String>, placeholder: String, label: String, focused: FocusState<Bool>.Binding, alone: Bool = false, send: @escaping (String) -> Void) {
         self.chat = chat
         _draft = draft
         self.placeholder = placeholder
         self.label = label
         self.focused = focused
+        self.alone = alone
         self.send = send
         // Made here rather than as the property's initial value, which Swift 5
         // mode evaluates outside the main actor this object belongs to.
@@ -351,13 +347,22 @@ struct ChatComposer: View {
     var body: some View {
         let rules = ReferenceData.shared.rules.aiRules
         let problem = ChatModel.draftProblem(draft)
-        VStack(alignment: .leading, spacing: 6) {
-            if let line = noteLine(problem) {
-                Text(line)
-                    .font(.inter(12))
-                    .foregroundStyle(problem == "contact_details" || problem == "too_large" || chat.error != nil ? Brand.danger : Brand.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.updatesFrequently)
+        VStack(alignment: .leading, spacing: 8) {
+            let said = noteLine(problem)
+            if said != nil || focused.wrappedValue {
+                HStack(alignment: .bottom, spacing: 8) {
+                    if let said {
+                        Text(said)
+                            .font(.inter(12))
+                            .foregroundStyle(problem == "contact_details" || problem == "too_large" || chat.error != nil ? Brand.danger : Brand.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.updatesFrequently)
+                    }
+                    if focused.wrappedValue {
+                        Spacer(minLength: 0)
+                        KeyboardDone { focused.wrappedValue = false }
+                    }
+                }
             }
             // The box as a capsule of bright glass and the send disc of navy
             // glass beside it, drawn together (`GlassGroup`) — never one glass
@@ -411,6 +416,7 @@ struct ChatComposer: View {
                                 .foregroundStyle(.white)
                                 .frame(width: 46, height: 46)
                                 .liquidGlass(.navy, in: Circle())
+                                .overlay { ThinkingRing(size: 54) }
                         }
                         .buttonStyle(.tap).pressFeels(nil)
                         .accessibilityLabel(l.t("assistant.stop"))
@@ -432,7 +438,14 @@ struct ChatComposer: View {
                 }
             }
         }
-        .onDisappear { dictation.cancel() }
+        .onChange(of: focused.wrappedValue) { _, typing in
+            if !alone { KeyboardBar.standAside(typing) }
+        }
+        .onAppear { if alone { KeyboardBar.standAside(true) } }
+        .onDisappear {
+            dictation.cancel()
+            KeyboardBar.standAside(false)
+        }
     }
 
     private func noteLine(_ problem: String?) -> String? {
@@ -442,6 +455,28 @@ struct ChatComposer: View {
         if dictation.listening { return l.t("search.voiceListening") + " " + l.t("ios.voice.privacy") }
         if let trouble = dictation.problem { return l.t(Dictation.messageKey(trouble)) }
         return nil
+    }
+}
+
+/// Done, for a conversation's box: directly above Send, on the owner's word
+/// ("move the done button on top of send"), where the bar over every other
+/// keyboard put it in a row of its own between the box and the keys.
+struct KeyboardDone: View {
+    let action: () -> Void
+    @Environment(LanguageSettings.self) private var l
+
+    var body: some View {
+        Button(action: action) {
+            Label(l.t("ios.keyboard.done"), systemImage: "checkmark")
+                .font(.inter(14, .bold))
+                .foregroundStyle(Brand.navy)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .liquidGlass(.bright)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.tap)
+        .fixedSize()
     }
 }
 

@@ -10,6 +10,7 @@ import com.netlet.marketplace.model.CopilotRules
 import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.net.TrpcClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 
 /**
  * The co-pilot's conversation, the iPhone's `CopilotSheet` state: the turns
@@ -17,17 +18,29 @@ import kotlinx.coroutines.CancellationException
  * one typed. It lives as long as the sheet. A turn that failed is shown and
  * never sent again; at most [CopilotRules.MAX_TURNS] go with a question.
  */
-class CopilotChat(private val client: TrpcClient) {
-    data class Turn(val role: String, val text: String, val actions: List<CopilotAction> = emptyList(), val failedKey: String? = null)
+class CopilotChat(
+    private val client: TrpcClient,
+    /** Whether an answer is drawn whole rather than typed out a letter at a time. */
+    private val atOnce: () -> Boolean = { true },
+) {
+    data class Turn(
+        val role: String, val text: String, val actions: List<CopilotAction> = emptyList(), val failedKey: String? = null,
+        /** Still being typed onto the page: its proposals and its note follow the last letter. */
+        val writing: Boolean = false,
+    )
 
     val turns = mutableStateListOf<Turn>()
+    /** Which conversation this is: a new one leaves an answer still being typed behind. */
+    private var round = 0
     var asking by mutableStateOf(false)
         private set
     var problem by mutableStateOf<String?>(null)
+    /** A question is being answered, or its answer is still being written. */
+    val busy: Boolean get() = asking || turns.lastOrNull()?.writing == true
 
     /** Sends a question, unless one is already being answered or the question would be refused. Answers whether it was sent. */
     suspend fun send(text: String, locale: String): Boolean {
-        if (asking) return false
+        if (busy) return false
         CopilotRules.problem(text)?.let {
             problem = it
             return false
@@ -48,13 +61,37 @@ class CopilotChat(private val client: TrpcClient) {
         } catch (failure: Throwable) {
             Turn("copilot", "", failedKey = "copilot.unavailable")
         }
-        turns += reply
         asking = false
+        type(reply)
         return true
+    }
+
+    /** Puts the answer down a letter at a time (`Typist`), then whole with its proposals. */
+    private suspend fun type(reply: Turn) {
+        if (reply.text.isEmpty() || atOnce()) {
+            turns += reply
+            return
+        }
+        turns += reply.copy(text = "", writing = true)
+        val mine = round
+        // Emptied under it by a new conversation: nothing left to write on.
+        fun onPage() = round == mine && turns.lastOrNull()?.writing == true
+        try {
+            coroutineScope {
+                val typist = Typist(this, instant = false) { shown ->
+                    if (onPage()) turns[turns.lastIndex] = reply.copy(text = shown, writing = true)
+                }
+                typist.write(reply.text)
+                typist.finish()
+            }
+        } finally {
+            if (onPage()) turns[turns.lastIndex] = reply
+        }
     }
 
     /** A new conversation: the turns and the problem go. */
     fun clear() {
+        round += 1
         turns.clear()
         problem = null
     }

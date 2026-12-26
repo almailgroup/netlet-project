@@ -32,6 +32,7 @@ import { trpc } from "@/lib/trpc";
 import { gatewayErrorMessage } from "@/lib/aiGateway";
 import { useAIChat } from "@/hooks/useAIChat";
 import { ChatAnswer } from "@/components/assistant/ChatAnswer";
+import { Thinking } from "@/components/assistant/Thinking";
 import { contactFindings, type ContactKind } from "@shared/commerce/contactFilter";
 import { HELP_GROUPS, helpParams, MAX_HELP_QUESTION } from "@shared/commerce/helpArticles";
 import { useReturnWindow } from "@/hooks/useReturnWindow";
@@ -274,13 +275,14 @@ function Ask() {
           <input id="help-ask" dir="auto" value={question} onChange={event => setQuestion(event.target.value)} maxLength={MAX_HELP_QUESTION} placeholder={t("help.askLabel")} aria-invalid={Boolean(found || short)} aria-describedby={found ? "ask-problem" : short ? "ask-short" : undefined} className={`${field} mt-0`} />
         </label>
         <button type="submit" disabled={busy || Boolean(found)} className="glass glass-navy pressable inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold disabled:opacity-60">
-          {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}{t("help.askButton")}
+          {t("help.askButton")}
         </button>
       </form>
       <div aria-live="polite" aria-busy={busy}>
         {found ? <p id="ask-problem" className="mt-2 text-[13px] font-semibold text-[#8c2f22]">{t("help.askContact", { kind: t(KIND_LABEL[found]) })}</p> : null}
         {!found && short ? <p id="ask-short" className="mt-2 text-[13px] font-semibold text-[#8c2f22]">{t(short)}</p> : null}
         {chat.error && !found ? <p className="mt-3 text-[13px] font-semibold text-[#8c2f22]">{t(gatewayErrorMessage(chat.error))}</p> : null}
+        {answer && !answer.text && answer.state === "streaming" ? <div className="mt-4"><Thinking word={t("shopChat.thinking")} /></div> : null}
         {answer?.text ? <div className="mt-4"><ChatAnswer message={answer} note="help.askAnswerNote" onRegenerate={!busy && answer.state === "done" ? chat.retry : undefined} /></div> : null}
       </div>
     </section>

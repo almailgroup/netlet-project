@@ -37,12 +37,9 @@ struct ProductAssistantPanel: View {
                                 onRegenerate: message.id == chat.last?.id && !chat.busy && message.state == "done" ? { chat.retry() } : nil
                             )
                                 .padding(12)
-                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.tint.opacity(0.5)))
+                                .answerGlass(radius: 18, onWhite: true)
                         } else if message.state == "streaming" {
-                            HStack(spacing: 8) {
-                                TypingDots()
-                                Text(l.t("assistant.thinking")).font(.inter(13)).foregroundStyle(Brand.muted)
-                            }
+                            ThinkingLine(word: l.t("assistant.thinking"))
                         }
                         if message.id == chat.failed?.id {
                             HStack {
@@ -56,7 +53,7 @@ struct ProductAssistantPanel: View {
                             }
                         }
                     }
-                    if !chat.busy {
+                    if !chat.busy && !typing {
                         let brief = ProductBrief(product)
                         let offer = chat.offer(starters: brief.suggestedQuestions.map { l.t($0) })
                         ChatSuggestionsRow(questions: offer.questions, label: l.t(offer.followUps ? "shopChat.followUps" : "assistant.suggestions")) { question in
@@ -105,9 +102,9 @@ struct HelpAskBox: View {
                                 onRegenerate: !chat.busy && answer.state == "done" ? { chat.retry() } : nil
                             )
                                 .padding(12)
-                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.tint.opacity(0.5)))
+                                .answerGlass(radius: 18, onWhite: true)
                         } else if answer.state == "streaming" {
-                            TypingDots()
+                            ThinkingLine(word: l.t("shopChat.thinking"))
                         } else if answer.state == "failed" {
                             Text(l.t(GatewayRefusal(code: chat.error ?? "model_unavailable").messageKey)).font(.inter(13)).foregroundStyle(Brand.danger)
                         }

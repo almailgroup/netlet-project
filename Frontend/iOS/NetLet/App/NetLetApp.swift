@@ -78,6 +78,7 @@ struct NetLetApp: App {
         case "journeyProbe": return AnyView(JourneyProbe())
         case "liveActivityProbe": return AnyView(LiveActivityProbe())
         case "widgetProbe": return AnyView(WidgetProbe())
+        case "answerProbe": return AnyView(AnswerProbe())
         default:
             if open.hasPrefix("sellerTutorial:"), let tutorial = SellerTutorial.named(String(open.dropFirst("sellerTutorial:".count))) {
                 return AnyView(SellerTutorialSheet(tutorial: tutorial).background(PortalLook.ground.ignoresSafeArea()))

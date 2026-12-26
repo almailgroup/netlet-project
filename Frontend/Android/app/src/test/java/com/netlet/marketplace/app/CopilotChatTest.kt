@@ -14,6 +14,7 @@ import com.netlet.marketplace.net.PortalApi
 import com.netlet.marketplace.net.Transport
 import com.netlet.marketplace.net.TrpcClient
 import com.netlet.marketplace.ui.portal.copilotFor
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -126,6 +127,30 @@ class CopilotChatTest {
         assertEquals(CopilotRules.MAX_TURNS, sent.size)
         assertEquals("admin" to "Question 9", sent.last())
         chat.clear()
+        assertTrue(chat.turns.isEmpty())
+    }
+
+    /** Typed out a letter at a time, its proposals only once it is all there, and no second question meanwhile. */
+    @Test fun anAnswerIsTypedOutBeforeItsProposals() = runBlocking {
+        val words = "Restock the smart watch first, then the lamps."
+        val chat = CopilotChat(client(Copilot("""{"kind":"answer","text":"$words","actions":[{"kind":"open","page":"/admin/stock"}]}"""))) { false }
+        val asking = async { chat.send("What first?", "en") }
+        while (chat.turns.lastOrNull()?.text?.length !in 5 until words.length) kotlinx.coroutines.delay(5)
+        assertTrue(chat.turns.last().writing)
+        assertFalse(chat.send("And then?", "en"))
+        assertTrue(asking.await())
+        assertEquals(words, chat.turns.last().text)
+        assertFalse(chat.busy)
+        assertEquals(1, chat.turns.last().actions.size)
+    }
+
+    /** A new conversation leaves an answer still being typed behind. */
+    @Test fun aNewConversationIsNotWrittenOver() = runBlocking {
+        val chat = CopilotChat(client(Copilot("""{"kind":"answer","text":"${"Restock the lamps. ".repeat(12)}"}"""))) { false }
+        val asking = async { chat.send("What first?", "en") }
+        while (chat.turns.lastOrNull()?.writing != true) kotlinx.coroutines.delay(5)
+        chat.clear()
+        asking.await()
         assertTrue(chat.turns.isEmpty())
     }
 
