@@ -55,8 +55,8 @@ import kotlin.math.sqrt
  * viewer. The roof is a window onto the app, and it grows until the window is
  * the screen. One clock, three beats, nothing that glows:
  * - **0.00** — the white, and the logo springs up into its place, a little
- *   past its size and back; the sound starts with a soft rising pop.
- * - **0.30** — it lands: the chime's first bell and a light tap together.
+ *   past its size and back, with a small wooden knock.
+ * - **0.30** — it lands: a rounder wooden knock and a light tap together.
  * - **0.62** — a breath in, then the zoom: the letters and the orange fade out
  *   as the roof grows into the apex by an even share of its size a frame, a
  *   little faster toward the end (`LaunchMotion`), until the screen is all

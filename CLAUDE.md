@@ -15601,7 +15601,7 @@ line, and before that a mark that zoomed past the viewer and faded. **It is the
 new logo's now** (the navy name under its orange roof, on the launch white;
 it was the old roof alone on navy). The first frame is the launch screen's own
 white, so nothing changes where the system hands over; the logo springs up into
-its place, lands on the chime's first bell with a light tap, draws back a
+its place, lands on a wooden knock with a light tap, draws back a
 touch, and then **its roof becomes a window**: the letters and the orange fade
 out as the roof grows into the apex, where the two bars meet, the roof's two
 navy dots flying out with it, until the window is the screen at 1.46s —
@@ -15639,18 +15639,23 @@ away; the UI tests
 and the screenshots (`-NetLetOpen`) open straight onto their screen.
 **The sound is the animation's own, beat for beat, on the owner's word**
 ("add a sound effect for the opening"): `launch-chime.wav`, made for this zoom
-— a soft rising pop as the logo springs up, a warm bell and a low thump as it
-lands at 300ms (`LaunchSplash.landing`, the haptic tap's instant), a short
-breath in at 0.62s, and a whoosh through the zoom that rises and widens slow
-then fast, as the roof does, letting go softly as the shop appears at 1.42s,
+— a small wooden knock as the logo springs up, a rounder one as it lands at
+300ms (`LaunchMotion.landing`, the haptic tap's instant), and a whoosh through
+the zoom that rises and widens as the roof does, letting go softly as the shop
+appears at 1.42s,
 **and nothing after it, on the owner's word** ("I like the ding … and the
 swoop … remove the second ding with the sound that plays after it, like a
 continuous stretching sound"): an E major chord at 1.42s and a pad ringing on
 under the home page to five seconds came off, and the whoosh's release was
 lengthened (90ms rather than 50) because the chord had been covering its end.
-The first 1.4 seconds are the earlier file's to within one rounding step, at
-the same loudness — the level is set from that file rather than normalised
-afresh, which would have raised what was left. It is 2.4 seconds now.
+It is 2.4 seconds. **The knocks replaced a computed pop, bell and thump, on
+the owner's word** ("Only change the sound for when the logo is shown", "Don't
+remove the swoop sound"): marimba, kalimba and a soft low drum off recorded
+instruments, the owner's choice of six (three were chords, all declined). The
+whoosh is the old file's own — the bell's ringing notes taken out from under
+it, and from 1.41s the same sample for sample — because what made it is gone.
+Android's `LaunchChimeTest` measures the file: silence, the knock, all but
+silence, the whoosh, silence.
 `LaunchChime.shared` holds the player rather than the splash, which leaves
 at about 1.4s and would cut the swoop's end off with it, and lets go of it
 once the sound has played. The chime it replaced was written for the wordmark

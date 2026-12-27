@@ -12,9 +12,8 @@ import SwiftUI
 /// One clock, three beats, nothing that glows:
 /// - **0.00** — the launch screen's own white (`LaunchBackground`), so nothing
 ///   changes where the system hands over, and the logo springs up into its
-///   place, a little past its size and back. The sound starts with a soft
-///   rising pop.
-/// - **0.30** — it lands: the chime's first bell and a light tap together.
+///   place, a little past its size and back, with a small wooden knock.
+/// - **0.30** — it lands: a rounder wooden knock and a light tap together.
 /// - **0.62** — a breath in (the logo draws back a touch, as something does
 ///   before it moves), then the zoom: the letters and the orange fade out as
 ///   the roof grows, so the roof's shape is a window and the shop is in it,
@@ -34,10 +33,12 @@ import SwiftUI
 ///
 /// **The sound is `launch-chime.wav`, made for this animation, on the owner's
 /// word** ("add a sound effect for the opening"), beat for beat with the
-/// clock above: a soft rising pop as the logo springs up, a warm bell and a
-/// low thump as it lands at 0.30s (the haptic tap's instant), a short breath
-/// in at 0.62s, and a whoosh through the zoom that rises and widens as the
-/// roof rushes at the viewer, letting go softly as the shop appears at 1.42s.
+/// clock above: a small wooden knock as the logo springs up, a rounder one as
+/// it lands at 0.30s (the haptic tap's instant), then the whoosh through the
+/// zoom, rising and widening as the roof rushes at the viewer and letting go
+/// softly as the shop appears. The knocks are the owner's choice, on recorded
+/// instruments, in place of a computed bell; the whoosh is the one it always
+/// had ("don't remove the swoop sound").
 /// **Nothing follows the whoosh, on the owner's word**: a chord as the shop
 /// appeared and a pad ringing on under the home page were taken off ("remove
 /// the second ding … like a continuous stretching sound"). `LaunchChime`
@@ -389,7 +390,7 @@ final class LaunchChime {
     static let shared = LaunchChime()
     private let sound = ChimePlayer("launch-chime", volume: 0.85)
 
-    /// Made ready and played at once, so the bell and the landing are the
+    /// Made ready and played at once, so the knock and the landing are the
     /// same instant — on the sound's own queue, which the opening's first
     /// frames do not wait for.
     func play() { sound.play(release: true) }

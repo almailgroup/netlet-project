@@ -132,32 +132,11 @@ class DealsUnwrapTest {
 
     /** The sound is in the app, read from the iPhone's folder, and its chord comes with the bow and rings on past the ribbon. */
     @Test fun theSoundIsInTheApp() {
-        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        val bytes = context.assets.open("deals-unwrap.wav").use { it.readBytes() }
-        val wav = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        assertEquals("RIFF", String(bytes, 0, 4))
-        var at = 12
-        var byteRate = 0
-        var data = 0
-        while (at + 8 <= bytes.size) {
-            val id = String(bytes, at, 4)
-            val length = wav.getInt(at + 4)
-            if (id == "fmt ") byteRate = wav.getInt(at + 8 + 8)
-            if (id == "data") { data = length; break }
-            at += 8 + length + (length and 1)
-        }
-        val seconds = data.toDouble() / byteRate
-        assertTrue("$seconds s", seconds >= DealsFilm.LENGTH && seconds < DealsFilm.LENGTH + 2)
-        // Loudness between two moments, 16-bit samples: all but silent until the bow opens.
-        fun loud(from: Double, to: Double): Double {
-            val first = at + 8 + (from * byteRate).toInt() / 4 * 4
-            val last = at + 8 + (to * byteRate).toInt() / 4 * 4
-            var sum = 0.0
-            for (i in first until last step 2) sum += wav.getShort(i).toDouble().let { it * it }
-            return kotlin.math.sqrt(sum / ((last - first) / 2))
-        }
-        val before = loud(0.0, DealsFilm.OPENS - 0.05)
-        val chord = loud(DealsFilm.OPENS, DealsFilm.OPENS + 0.4)
+        val sound = WavFile.asset("deals-unwrap.wav")
+        assertTrue("${sound.seconds} s", sound.seconds >= DealsFilm.LENGTH && sound.seconds < DealsFilm.LENGTH + 2)
+        // All but silent until the bow opens.
+        val before = sound.loud(0.0, DealsFilm.OPENS - 0.05)
+        val chord = sound.loud(DealsFilm.OPENS, DealsFilm.OPENS + 0.4)
         assertTrue("before the bow $before, the chord $chord", chord > before * 5)
     }
 }

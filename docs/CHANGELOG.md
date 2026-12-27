@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 389 — The logo lands with a wooden knock
+
+The owner wanted a better sound as the logo appears, and the swoop after it
+left alone. Three chords were made first and declined; then a crystal bell, a
+wood tap and a deep drum over the original swoop, and the owner chose the wood
+tap. A small knock comes as the logo springs up and a rounder one as it lands
+(0.30s), on recorded instruments. The old bell was lifted out of the file and
+the swoop kept: from 1.41s it is the old recording sample for sample. One
+file, read by the iPhone and Android.
+
+Test: `LaunchChimeTest` measures the file. The knock has to be over before the
+swoop starts, which the old bell, still ringing under it, was not.
+
 ### 388 — The opening's zoom keeps its frames
 
 The owner asked for more frames in the zoom through the logo's roof. Two
