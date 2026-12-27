@@ -2281,6 +2281,19 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 387 — The Deals ribbon's sound is one warm chord
+
+The owner liked the ribbon and called its sound bad. It was mostly noise:
+satin swishes reaching past 10 kHz, the loudest of them on top of a thin,
+computed chime that rang on after the ribbon had gone. Three new ones were
+made on recorded instruments and sent over the approved video — a harp, a
+music box, a warm chord — and the owner chose the warm chord. It is all but
+silent until the bow opens (1.415s) and fades by three seconds; the peak is
+the old one's. One file, read by the iPhone and Android.
+
+Test: `DealsUnwrapTest` measures the file: the chord has to be five times
+louder than everything before the bow, which the old sound was not.
+
 ### 386 — Everything round online payments, ready for Tahseel
 
 The owner asked for the foundation to be ready before the payment gateway,

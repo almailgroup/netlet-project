@@ -147,7 +147,7 @@ final class DealsUnwrapTests: XCTestCase {
         XCTAssertEqual(app.dealsUnwrap, 3)
     }
 
-    /// The film's sound is in the app, and its chime rings on past the ribbon.
+    /// The film's sound is in the app, and its chord rings on past the ribbon.
     func testTheSoundIsInTheApp() throws {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "deals-unwrap", withExtension: "wav"), "deals-unwrap.wav is not in the app.")
         let sound = try AVAudioPlayer(contentsOf: url)

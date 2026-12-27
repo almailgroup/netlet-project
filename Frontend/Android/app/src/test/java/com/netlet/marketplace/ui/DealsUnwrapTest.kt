@@ -130,7 +130,7 @@ class DealsUnwrapTest {
         assertEquals(3, app.dealsUnwrap)
     }
 
-    /** The sound is in the app, read from the iPhone's folder, and its chime rings on past the ribbon. */
+    /** The sound is in the app, read from the iPhone's folder, and its chord comes with the bow and rings on past the ribbon. */
     @Test fun theSoundIsInTheApp() {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val bytes = context.assets.open("deals-unwrap.wav").use { it.readBytes() }
@@ -148,5 +148,16 @@ class DealsUnwrapTest {
         }
         val seconds = data.toDouble() / byteRate
         assertTrue("$seconds s", seconds >= DealsFilm.LENGTH && seconds < DealsFilm.LENGTH + 2)
+        // Loudness between two moments, 16-bit samples: all but silent until the bow opens.
+        fun loud(from: Double, to: Double): Double {
+            val first = at + 8 + (from * byteRate).toInt() / 4 * 4
+            val last = at + 8 + (to * byteRate).toInt() / 4 * 4
+            var sum = 0.0
+            for (i in first until last step 2) sum += wav.getShort(i).toDouble().let { it * it }
+            return kotlin.math.sqrt(sum / ((last - first) / 2))
+        }
+        val before = loud(0.0, DealsFilm.OPENS - 0.05)
+        val chord = loud(DealsFilm.OPENS, DealsFilm.OPENS + 0.4)
+        assertTrue("before the bow $before, the chord $chord", chord > before * 5)
     }
 }

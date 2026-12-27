@@ -62,7 +62,7 @@ object DealsUnwrapRule {
 
 /** When things happen in the film, in seconds since the press, and how the page moves with it: the iPhone's `DealsFilm`. */
 object DealsFilm {
-    /** The bow slips open, on the sound's chime. */
+    /** The bow slips open, on the sound's chord. */
     const val OPENS = 1.415
     /** The ribbon is off the screen. */
     const val LENGTH = 2.0
@@ -242,7 +242,7 @@ fun DealsUnwrap() {
             while (true) {
                 val now = (withFrameNanos { it } - start) / 1e9
                 if (now >= DealsFilm.LENGTH) break
-                // The bow gives, on the chime: felt.
+                // The bow gives, on the chord: felt.
                 if (!opened && now >= DealsFilm.OPENS) { opened = true; haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
                 reel.take(film.index(now))?.let { frame = it }
                 time = now
@@ -320,9 +320,9 @@ fun Modifier.dealRise(order: Int): Modifier = composed {
 private val RISE = CubicBezierEasing(0.3f, 1f, 0.6f, 1f)
 
 /**
- * The film's sound, the iPhone's `deals-unwrap.wav`, made for it beat for beat:
- * a satin swish as the ribbon glides in, a soft pull, and one warm chime as the
- * bow opens. Only while the ringer is on, as a sonification that mixes under
+ * The film's sound, the iPhone's `deals-unwrap.wav`, made for it: nearly
+ * silent as the ribbon glides in and its end is drawn, then one soft, warm
+ * chord as the bow opens. Only while the ringer is on, as a sonification that mixes under
  * whatever is playing; kept, since the tab is pressed again and again, and
  * started from its beginning each time.
  */

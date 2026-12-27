@@ -103,7 +103,7 @@ struct DealsUnwrap: View {
         // The ribbon glides in: a wave that comes and goes.
         Haptics.play(.scene)
         Task { @MainActor in
-            // The bow gives: a hum into a tap, the tap on the chime.
+            // The bow gives: a hum into a tap, the tap on the chord.
             try? await Task.sleep(for: .milliseconds(Int((DealsFilm.opens - DealsFilm.givingLead) * 1000)))
             guard playing == count else { return }
             Haptics.play(.land)
@@ -114,7 +114,7 @@ struct DealsUnwrap: View {
 /// When things happen in the film, in seconds since the press, and how the
 /// page moves with it. Pure, so a test can ask.
 enum DealsFilm {
-    /// The bow slips open, on the sound's chime.
+    /// The bow slips open, on the sound's chord.
     static let opens = 1.415
     /// How long before that the vibration for it starts, so its tap lands on it.
     static let givingLead = 0.19
@@ -387,10 +387,10 @@ private final class RibbonClock: NSObject {
     }
 }
 
-/// The unwrap's sound: `deals-unwrap.wav`, made for this film beat for beat — a
-/// satin swish as the ribbon glides in, a soft pull as one end is drawn, and
-/// one warm chime as the bow opens (`DealsFilm.opens`), which rings on over the
-/// deals. Quieter than the one it replaced, on the owner's word. It plays in
+/// The unwrap's sound: `deals-unwrap.wav`, made for this film — two notes as
+/// faint as breath while the ribbon glides in, one as its end is drawn, and one
+/// soft, warm chord as the bow opens (`DealsFilm.opens`), which fades over the
+/// deals. The owner's choice of three; no swish or hiss in it. It plays in
 /// the ambient category, so the Ring/Silent switch silences it and music keeps
 /// playing, the launch chime's rule; it keeps its player, since the tab is
 /// pressed again and again.

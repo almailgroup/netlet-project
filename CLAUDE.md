@@ -14282,13 +14282,17 @@ is usable from the first frame, and it is never mirrored. The shelves' rise is
 the page's own: **the page is made by the very press that plays the film**, so a
 shelf asks as it appears as well as when the count moves (`dealsUnwrapAt`) — it
 asked only on the change, and the first press, the one that always plays, never
-raised anything. **Its sound is `deals-unwrap.wav`, made for it beat for beat**
-(`DealsChime`): a satin swish as the ribbon glides in, a soft pull, and one
-warm chime as the bow opens (1.415s, `DealsFilm.opens`), ringing on over the
-deals; quieter than the one before it, on the owner's word. Ambient, so the
+raised anything. **Its sound is `deals-unwrap.wav`, one soft, warm chord as the
+bow opens** (`DealsChime`; 1.415s, `DealsFilm.opens`), all but silent before it
+and gone by three seconds: the owner's choice of three. The first was satin
+swishes made of noise under a computed chime, and the owner called it bad; a
+swish made of noise is heard as hiss, so none is left. It is played on recorded
+instruments (vibraphone, harp, a little piano and celesta, in E as the launch
+chime and the order's are; the FluidR3 soundfont, MIT), and `DealsUnwrapTest`
+holds the quiet before the bow. Ambient, so the
 Ring/Silent switch silences it and music keeps playing; made ready three
 seconds after launch. Two vibrations go with it, a wave as it glides in and a
-hum into a tap that lands on the chime. Nothing plays under Reduce Motion,
+hum into a tap that lands on the chord. Nothing plays under Reduce Motion,
 sound included. **It plays on the first press of Deals after the app is opened
 and on every twentieth after that, on the owner's word** ("should only play
 once, when the app is opened and the user taps on it … and again after 20 taps
