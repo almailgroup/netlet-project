@@ -127,16 +127,19 @@ class AppModel(
     }
 
     /**
-     * The Deals tab's burst (`DealsBurst`): moved on by a press that plays it
+     * The Deals tab's ribbon (`DealsUnwrap`): moved on by a press that plays it
      * — the first press on Deals after the app is opened, and every twentieth
-     * after (`DealsBurstRule`), whichever tab it came from.
+     * after (`DealsUnwrapRule`), whichever tab it came from.
      */
-    var dealsBurst by mutableStateOf(0)
+    var dealsUnwrap by mutableStateOf(0)
+        private set
+    /** When the last one began (the phone's own clock since it started), for the page's rows to rise with it (`dealRise`). */
+    var dealsUnwrapAt: Long? = null
         private set
     private var dealsPresses = 0
     private var leftAt: Long? = null
-    /** A screen test's frame of the burst, held still at this many seconds. */
-    var dealsBurstFrozen by mutableStateOf<Double?>(null)
+    /** A screen test's frame of the film, held still at this many seconds. */
+    var dealsUnwrapFrozen by mutableStateOf<Double?>(null)
 
     /**
      * The grocery button's press: NetLet Groceries on the home tab, or back to
@@ -150,7 +153,10 @@ class AppModel(
 
     fun pressedDeals() {
         dealsPresses += 1
-        if (com.netlet.marketplace.ui.DealsBurstRule.plays(dealsPresses)) dealsBurst += 1
+        if (com.netlet.marketplace.ui.DealsUnwrapRule.plays(dealsPresses)) {
+            dealsUnwrapAt = android.os.SystemClock.elapsedRealtime()
+            dealsUnwrap += 1
+        }
     }
 
     /** NetLet went to the background. */
@@ -159,9 +165,9 @@ class AppModel(
         liveOrders?.stopFollowing()
     }
 
-    /** NetLet came back: after long enough away it has been opened again, and the next press on Deals plays the burst. */
+    /** NetLet came back: after long enough away it has been opened again, and the next press on Deals plays the ribbon. */
     fun appReturned(now: Long = System.currentTimeMillis()) {
-        leftAt?.let { if (com.netlet.marketplace.ui.DealsBurstRule.opensAfresh(now - it)) dealsPresses = 0 }
+        leftAt?.let { if (com.netlet.marketplace.ui.DealsUnwrapRule.opensAfresh(now - it)) dealsPresses = 0 }
         leftAt = null
         refreshWidgets()
         refreshLive()

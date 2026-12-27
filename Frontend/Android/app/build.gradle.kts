@@ -66,7 +66,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            assets.srcDirs("$ios/Generated", "$ios/Web", "$ios/Fonts", "$ios/Sounds")
+            assets.srcDirs("$ios/Generated", "$ios/Web", "$ios/Fonts", "$ios/Sounds", "$ios/Clips")
         }
         getByName("debug") {
             assets.srcDirs("$ios/Demo")

@@ -220,7 +220,7 @@ struct PointsWallet: View {
         .confirmationDialog(l.t("rewards.convertTitle"), isPresented: $asking, titleVisibility: .visible) {
             Button(l.t("rewards.convert")) {
                 Task {
-                    _ = await app.attempt(done: "rewards.cashOutRequested", { _ = try await app.services.api.call(API.cashOutRewards) })
+                    _ = await app.attempt(done: "rewards.cashOutRequested", feel: .bells, { _ = try await app.services.api.call(API.cashOutRewards) })
                     // Read again either way: a failure may be an answer lost on
                     // its way back with the points already converted — and the
                     // Profile tab's Wallet tile, a kept copy, next time it shows.

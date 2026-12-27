@@ -5673,11 +5673,11 @@ class ShopScreensTest {
     }
 
     /**
-     * The Deals tab's burst: a press on Deals plays it the first time, over
-     * the Deals page, and the next press does not; held mid-throw for its
-     * picture, the bag in the middle with its deals flying out.
+     * The Deals tab's ribbon: a press on Deals plays it the first time, over
+     * the Deals page, and the next press does not; held for its picture, the
+     * bow tied over the page dimmed behind it.
      */
-    @Test fun dealsBurst() {
+    @Test fun dealsUnwrap() {
         val app = model(Language.EN)
         compose.setContent { NetLetApp(app, "home") }
         compose.waitUntilAtLeastOneExists(hasText(app.t("home.shopByCategory")), timeoutMillis = 20_000)
@@ -5685,14 +5685,14 @@ class ShopScreensTest {
         compose.onAllNodes(hasContentDescription(app.t(Tab.DEALS.label)))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("home.shopByCategory")).fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
-        assertEquals("the first press on Deals plays the burst", 1, app.dealsBurst)
+        assertEquals("the first press on Deals plays the ribbon", 1, app.dealsUnwrap)
         compose.onAllNodes(hasContentDescription(app.t(Tab.DEALS.label)))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitForIdle()
-        assertEquals("the second press does not", 1, app.dealsBurst)
-        compose.runOnIdle { app.dealsBurstFrozen = 0.74 }
+        assertEquals("the second press does not", 1, app.dealsUnwrap)
+        compose.runOnIdle { app.dealsUnwrapFrozen = 0.9 }
         compose.waitForIdle()
-        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/191-deals-burst-en.png")
-        compose.runOnIdle { app.dealsBurstFrozen = null }
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/191-deals-unwrap-en.png")
+        compose.runOnIdle { app.dealsUnwrapFrozen = null }
     }
 
     /**

@@ -246,16 +246,18 @@ final class AppModel {
     var cartPath = NavigationPath()
     var categoriesPath = NavigationPath()
     var dealsPath = NavigationPath()
-    /// Counts the presses on the Deals tab that play its burst (`DealsBurst`):
+    /// Counts the presses on the Deals tab that play its unwrap (`DealsUnwrap`):
     /// the first after the app is opened and every twentieth after it
-    /// (`DealsBurstRule`).
-    private(set) var dealsBurst = 0
+    /// (`DealsUnwrapRule`).
+    private(set) var dealsUnwrap = 0
+    /// When the last one began, for the page's shelves to rise with it (`DealRise`).
+    @ObservationIgnored private(set) var dealsUnwrapAt: Date?
     /// Presses on the Deals tab since the app was opened.
     @ObservationIgnored private var dealsPresses = 0
     /// When the app went to the background, to tell coming back to it from opening it.
     @ObservationIgnored private var leftAt: Date?
-    /// For the screenshots: the burst held at this many seconds in. Debug builds only set it.
-    var dealsBurstFrozen: Double?
+    /// For the screenshots: the unwrap held at this many seconds in. Debug builds only set it.
+    var dealsUnwrapFrozen: Double?
     /// The header's search, grown down over the page while it is open.
     var searchOpen = false
     var searchText = ""
@@ -571,10 +573,10 @@ final class AppModel {
         case "deals":
             // The Deals tab, its shelves drawn.
             selectedTab = .deals
-        case "dealsBurst":
-            // The Deals tab with its burst held mid-flight, for a picture.
+        case "dealsUnwrap":
+            // The Deals tab with its ribbon at rest, the bow tied, for a picture.
             selectedTab = .deals
-            dealsBurstFrozen = 0.74
+            dealsUnwrapFrozen = 0.9
         case "stores":
             selectedTab = .home
             homePath = NavigationPath([Route.stores])
@@ -942,11 +944,14 @@ final class AppModel {
             }
         }
         selectedTab = tab
-        // A press on Deals plays its burst the first time after the app is
+        // A press on Deals plays its unwrap the first time after the app is
         // opened, and again every twentieth press, whichever tab it came from.
         if tab == .deals {
             dealsPresses += 1
-            if DealsBurstRule.plays(press: dealsPresses) { dealsBurst += 1 }
+            if DealsUnwrapRule.plays(press: dealsPresses) {
+                dealsUnwrapAt = Date()
+                dealsUnwrap += 1
+            }
         }
     }
 
@@ -959,9 +964,9 @@ final class AppModel {
     }
 
     /// The app came back: after long enough away it has been opened again, and
-    /// the next press on Deals plays its burst.
+    /// the next press on Deals plays its unwrap.
     func appReturned(at now: Date = Date()) {
-        if let leftAt, DealsBurstRule.opensAfresh(awayFor: now.timeIntervalSince(leftAt)) { dealsPresses = 0 }
+        if let leftAt, DealsUnwrapRule.opensAfresh(awayFor: now.timeIntervalSince(leftAt)) { dealsPresses = 0 }
         leftAt = nil
         // What could not be read — offline at launch, the server down — is
         // asked again on the way back, the web's reconnect and refocus.

@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +58,7 @@ import com.netlet.marketplace.model.isOnOffer
 import com.netlet.marketplace.net.Api
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.SearchRow
+import com.netlet.marketplace.ui.dealRise
 import com.netlet.marketplace.ui.rememberKept
 import com.netlet.marketplace.ui.rememberKeptState
 import com.netlet.marketplace.ui.shopFootRoom
@@ -334,7 +336,9 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                         }
                     }
                 } else {
-                    items(current.data.chunked(2), key = { it.first().id }, span = { GridItemSpan(2) }) { pair -> ProductPair(pair, modifier = arrives()) { go.product(it.handle) } }
+                    itemsIndexed(current.data.chunked(2), key = { _, pair -> pair.first().id }, span = { _, _ -> GridItemSpan(2) }) { row, pair ->
+                        // The Deals page's rows rise in as the tab's ribbon opens, one after another.
+                        ProductPair(pair, modifier = if (dealsOnly) arrives().dealRise(minOf(row, 5)) else arrives()) { go.product(it.handle) } }
                 }
             }
             is LoadState.Failed -> item(span = { GridItemSpan(2) }) { LoadFailed(current.error) { scope.launch { shelf.load() } } }

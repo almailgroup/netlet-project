@@ -35,7 +35,7 @@ const APPLES = new Set(
    CaseIterable Character CharacterSet Chart CheckedContinuation Circle ClosedRange CodingKey Color Comparable
    ContinuousClock CoreImage CubicKeyframe CustomStringConvertible Data DataScannerViewController
    DataScannerViewControllerDelegate Date DateComponents DateFormatter DatePicker Decodable Decoder DecodingError
-   Dictionary DispatchQueue DispatchWorkItem Divider Double DynamicIsland DynamicIslandExpandedRegion Ellipse EmptyView
+   Dictionary DispatchQueue DispatchWorkItem OperationQueue Divider Double DynamicIsland DynamicIslandExpandedRegion Ellipse EmptyView
    Encodable Encoder Environment EnvironmentKey EnvironmentValues Equatable Error FileManager FileRepresentation FillStyle
    Float FocusState Font ForEach Form GeometryReader Glass GlassEffectContainer GraphicsContext Grid GridItem GridRow Group
    HStack HTTPCookie HTTPCookieStorage HTTPURLResponse Hashable Identifiable Image ImageRenderer Int Int32 Int64

@@ -2281,6 +2281,23 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 385 — Deals opens like a gift, with a real satin ribbon
+
+The owner found the Deals animation simple, chose the 3D ribbon from two sets
+of stills and approved the film: "Yes ofcourse, put it on the app."
+
+- A satin ribbon and bow with a gold percent tag glides in over the Deals page,
+  one end is pulled, the bow opens and the deals rise into place. It replaces
+  the red bag and its confetti, on the iPhone and Android.
+- A new, quieter sound: a satin swish, a soft pull and one chime as it opens.
+- It plays as often as before: the first press on Deals after the app is
+  opened, then every twentieth. Nothing plays with motion turned off.
+- Fixed with it: the deals never rose on the first press on the iPhone, the one
+  that always plays, and did not rise at all on Android.
+- The film adds 3.9 MB to each app.
+- Tests: the film, the frames read ahead, the dim, the rise and the sound, on
+  both.
+
 ### 384 — The iPhone's vibrations come with what happens
 
 The owner asked for better vibrations.

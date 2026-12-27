@@ -464,13 +464,13 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
             com.netlet.marketplace.ui.product.QuickViewSheet()
             // Checkout keeps a bare page: every exit on a payment page is an invitation to take it.
             if (route != "checkout") TabBar(current, Modifier.align(Alignment.BottomCenter).slidesAway(slide)) { tab ->
-                // A press on Deals counts toward its burst, the one it is already on included.
+                // A press on Deals counts toward its ribbon, the one it is already on included.
                 if (tab == Tab.DEALS) app.pressedDeals()
                 if (tab == current && route == tab.route) return@TabBar
                 go.tab(tab)
             }
-            // The Deals tab's burst, over the page and under nothing a press needs: it takes no touch.
-            DealsBurst()
+            // The Deals tab's ribbon, over the page and under nothing a press needs: it takes no touch.
+            DealsUnwrap()
             // A new install's tutorial, or the one opened again from Help and information, over everything.
             if (app.tutorialShowing) com.netlet.marketplace.ui.tutorial.AppTutorial(go)
             // "Sign in faster with your fingerprint or face?", once per address, after signing in some other way.

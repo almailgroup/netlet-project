@@ -14177,52 +14177,51 @@ at it would be seen. Not yet seen on a phone from this sandbox.
 
 **The Deals tab has a moment of its own, on the owner's word** ("when you tap
 on the deals icon in the bottom menu, it would display a cool animation for
-deals", then "work on the deals animation to make it better. Add a sound
-effect"; `DealsBurst`). A press on the tab — the one you are on too, never the
-app's own moves to it — sends the tab's red bag leaping out of the bar at the
-icon's own size, turning over once, three fainter bags behind it where it just
-was; it lands in the middle with a crouch and a tap as a sunburst of twelve
-flat rays opens behind it (the coin's amber and the brand's orange, turning
-slowly; flat colour, never a glow); it springs and throws its deals — forty-six
-percent chips, price tags, coins and streamers, tumbling, in two throws a beat
-apart — while two rings spread and eight sparkles twinkle round it; then it
-crouches once more and **hops home into the tab it came from**, shrinking to
-the icon's size, where a small ring and a lighter tap mark the landing. It
-lifted off and faded before; coming home makes the drawn bag and the tab's one
-bag. Just under two seconds, the page's shelves rising in under the pieces
-(`DealRise`). It is one `Canvas` drawn by the clock over the whole app, taking
-no touch, so the page is usable from the first frame; the scene is a pure
-function of the time (`DealsBurstScene`, tested: where the bag leaves, lands
-and comes home, that it never leaves the screen, and that every piece flies up
-and out before it falls and is gone by the end), which is also how the CI
-photographs it held mid-flight (`-NetLetOpen dealsBurst`, `94-deals-burst`).
-The canvas may be drawn off the main actor, so the scene asks the device
-nothing: whether the bar is along the top (an iPad) is read by the view and
-handed in. **Its sound is `deals-burst.wav`, made for it beat for beat**
-(`DealsChime`): air rising as the bag leaps, a low thump as it lands (0.42s), a
-bright bell with a metallic tick as it bursts (0.52), a higher bell on the
-second throw (0.70) with small high pings scattered after it like coins, a
-soft falling whistle as it hops home and a small pock as it lands in the tab
-(1.66) — E major, the key of the launch and the order sounds, at their
-loudness. Ambient, so the Ring/Silent switch silences it and music keeps
-playing; made ready three seconds after launch so the first press starts it
-with the leap; started from its beginning each time the burst plays. A test
-holds that the file is in the app and as long as the burst.
-Nothing plays under Reduce Motion, sound included. **The look was drawn first
-in a browser canvas with the same arithmetic** (a scratch prototype, not
-committed), because one frozen frame from the CI cannot say how a two-second
-animation moves; the Swift is that prototype ported, and its tests'
-expectations were checked against it. **It plays on the first press of Deals
-after the app is opened and on every twentieth after that, on the owner's
-word** ("should only play once, when the app is opened and the user taps on
-it … and again after 20 taps on deals"; `DealsBurstRule`, tested: presses 1,
-21 and 41): it played on every press, which is a treat the first time and a
-two-second delay the tenth. `AppModel.select` counts the presses and moves
-`dealsBurst` only for those, so the sound, the taps and the shelves' rise go
-with it and every other press just opens the page. **Thirty minutes in the
-background is opening the app again** (`AppAway`, `appLeft` and
-`appReturned`): iOS keeps an app alive for days, so "opened" read as a cold
-launch alone would be once a week; a glance at another app is not opening it.
+deals"; `DealsUnwrap`). A press on the tab — the one you are on too, never the
+app's own moves to it — wraps the page like a gift: a satin ribbon glides in
+already tied, a gold percent tag hanging from its bow, as the page dims a
+little behind it; light passes over the satin; one end is pulled, the bow slips
+open and the tag drops; the ribbon slides off and the deals rise into place
+(`DealRise`). Two seconds, deep red satin and gold and nothing else. **It is
+the third look and the owner chose it from stills and approved the film**: a red
+bag that burst into confetti, coins and chips came first, then flat ribbons
+drawn in code ("I think that the deal animation is simple. It should be
+professional, sleek"). **It is a film of a real ribbon**, modelled and rendered
+in 3D (Blender, in a scratch folder, not committed) at sixty frames a second
+with a clear background, because no gradient drawn in code folds and takes the
+light as satin does. `Resources/Clips/deals-unwrap.clip` (3.9 MB) is one file
+both apps read (`DealsClip`): "NLC1", the rate, the size and the count, then a
+row per picture — each frame's ribbon as a WebP cut to its own box, and its
+soft shadow a quarter of the size, which is nothing but soft and took most of
+the bytes when it was baked in. **The frames are decoded a little ahead of the
+clock, three at a time, off the main thread** (`DealsReel`): a phone that falls
+behind drops the frames whose moment has gone rather than slowing the film, and
+only a few are ever held. Three layers — the dim, the shadow, the ribbon — are
+changed by the display's own clock (`RibbonFilmView`), so no SwiftUI view is
+drawn for a frame and nothing is laid out; it takes no touch, so the Deals page
+is usable from the first frame, and it is never mirrored. The shelves' rise is
+the page's own: **the page is made by the very press that plays the film**, so a
+shelf asks as it appears as well as when the count moves (`dealsUnwrapAt`) — it
+asked only on the change, and the first press, the one that always plays, never
+raised anything. **Its sound is `deals-unwrap.wav`, made for it beat for beat**
+(`DealsChime`): a satin swish as the ribbon glides in, a soft pull, and one
+warm chime as the bow opens (1.415s, `DealsFilm.opens`), ringing on over the
+deals; quieter than the one before it, on the owner's word. Ambient, so the
+Ring/Silent switch silences it and music keeps playing; made ready three
+seconds after launch. Two vibrations go with it, a wave as it glides in and a
+hum into a tap that lands on the chime. Nothing plays under Reduce Motion,
+sound included. **It plays on the first press of Deals after the app is opened
+and on every twentieth after that, on the owner's word** ("should only play
+once, when the app is opened and the user taps on it … and again after 20 taps
+on deals"; `DealsUnwrapRule`, tested: presses 1, 21 and 41): it played on every
+press, which is a treat the first time and a two-second delay the tenth.
+`AppModel.select` counts the presses and moves `dealsUnwrap` only for those.
+**Thirty minutes in the background is opening the app again** (`AppAway`,
+`appLeft` and `appReturned`): iOS keeps an app alive for days, so "opened" read
+as a cold launch alone would be once a week; a glance at another app is not
+opening it. The CI photographs the bow tied (`-NetLetOpen dealsUnwrap`,
+`94-deals-unwrap`), and `DealsUnwrapTests` holds the film (whole, clear behind,
+empty at both ends, filling any screen), the reel, the dim and the rise.
 
 **The requirements were checked against the app, on the owner's word** ("go
 through the requirements document … and check if every requirement is met"),
@@ -15616,7 +15615,7 @@ ninety seconds after its first frames (run 49409200927,
 nothing of the app's, so the app alone was held), and that was the one call at
 that moment that waits on another process — likely, not proven, since the
 runner takes no spindump. The trace now says how long each sound took to make
-ready (`sound deals-burst ready in …ms`), and the Auto purchase test prints the
+ready (`sound deals-unwrap ready in …ms`), and the Auto purchase test prints the
 trace when its screen does not come (`XCUIApplication.noted`). The opening's
 chime is now a few milliseconds behind its first frame rather than the first
 frame waiting for it. `swiftSounds.test.ts` fails on an `AVAudioPlayer` made
@@ -18823,29 +18822,23 @@ opens so it strikes with the disc, played only while the ringer is on, with a
 confirming tap. With the phone's animations off it is drawn finished. It
 replaced a still tick on a disc. Not yet seen on a phone from this sandbox.
 
-**The Deals tab has its burst on Android too, with its sound**
-(`ui/DealsBurst.kt`, the iPhone's `DealsBurst`): the tab's red bag leaps out
-of the middle of the tab bar at the icon's own size turning over once, lands
-in the middle with a crouch and a tap as the sunburst opens, throws its deals
-in two waves while two rings spread and sparkles twinkle, and hops home into
-the tab with a lighter tap. `DealsBurstScene` is the iPhone's scene line for
-line — the same timings, curves, pieces from the same seed and sparkles — a
-pure function of the seconds since the press in dp, so `DealsBurstTest` asks
-where the bag and the pieces are on the iPhone's own cases. It is one canvas
-over the whole app, taking no touch, its bag drawn from `tabIcons.json`'s
-Deals icon with the percent white. **It plays on the first press of Deals after
-the app is opened and every twentieth after** (`DealsBurstRule`,
-`AppModel.pressedDeals`, counted in Shell's tab bar before the press on the
-tab already showing returns), and half an hour away is opening it again
-(`appLeft`, `appReturned` from `MainActivity`'s `onStop` and `onStart`). The
-sound is the iPhone's `deals-burst.wav`, read from its `Sounds` folder, made
-ready three seconds after launch and played as a sonification only while the
-ringer is on. With the phone's animations off nothing plays, sound included.
-The Deals page's shelves do not rise in under it as the iPhone's do. A screen
-test presses Deals twice and holds a frame mid-throw
-(`AppModel.dealsBurstFrozen`, picture 191); a state written mid-test is set in
-`compose.runOnIdle`, or the screen never draws it. Not yet seen on a phone
-from this sandbox.
+**The Deals tab's ribbon is on Android too, with its sound**
+(`ui/DealsUnwrap.kt`, the iPhone's `DealsUnwrap`): the same film and the same
+sound, read from the iPhone's `Clips` and `Sounds` folders, the frames decoded
+ahead by three threads (`DealsReel`; a frame's memory is handed back once two
+newer ones are drawn, and a phone with little memory decodes the ribbon at half
+the size), drawn in one canvas over the whole app that takes no touch. The
+Deals page's rows rise in as the bow opens (`Modifier.dealRise`), which they
+did not before. **It plays on the first press of Deals after the app is opened
+and every twentieth after** (`DealsUnwrapRule`, `AppModel.pressedDeals`, counted
+in Shell's tab bar before the press on the tab already showing returns), and
+half an hour away is opening it again (`appLeft`, `appReturned` from
+`MainActivity`'s `onStop` and `onStart`). The sound plays as a sonification only
+while the ringer is on; with the phone's animations off nothing plays, sound
+included. `DealsUnwrapTest` is the iPhone's cases, and a screen test presses
+Deals twice and holds the bow tied (`AppModel.dealsUnwrapFrozen`, picture 191);
+a state written mid-test is set in `compose.runOnIdle`, or the screen never
+draws it. Not yet seen on a phone from this sandbox.
 
 **Android opens as the iPhone does: the logo's roof zooms open onto the shop,
 with its sound** (`ui/LaunchSplash.kt`, `ui/components/LogoMark.kt`; the

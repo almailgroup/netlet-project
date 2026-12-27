@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// One of the app's sounds (the opening's, the Deals burst's, an order
+/// One of the app's sounds (the opening's, the Deals ribbon's, an order
 /// placed), made ready and played on a queue of its own, never on the main
 /// thread.
 ///

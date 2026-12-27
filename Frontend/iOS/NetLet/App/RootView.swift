@@ -55,8 +55,8 @@ struct RootView: View {
         // scroll down or up line"): every scroll view in the tabs, and the
         // sheets through `languageDirection()`, hides its vertical indicator.
         .scrollIndicators(.hidden, axes: .vertical)
-        // The Deals tab's burst, over every page and taking no touch.
-        .overlay { DealsBurst() }
+        // The Deals tab's ribbon, over every page and taking no touch.
+        .overlay { DealsUnwrap() }
         // Each layer keeps its animation to itself. On the whole app they
         // animated every other change made in the same moment — a cart line
         // leaving with its toast, a page's layout as the search opened —

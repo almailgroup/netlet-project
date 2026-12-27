@@ -311,8 +311,8 @@ jobs:
             shot 91-admin-dashboard "$lang" portal:/admin admin
             shot 92-portal-stock "$lang" portal:/admin/stock shopper
             shot 93-portal-copilot "$lang" copilot shopper
-            # The Deals tab's burst, held mid-flight: the bag landed, the pieces out.
-            shot 94-deals-burst "$lang" dealsBurst ""
+            # The Deals tab's ribbon, held with its bow tied and the page dimmed behind it.
+            shot 94-deals-unwrap "$lang" dealsUnwrap ""
             # A store's own documents, as its owner sees them.
             shot 95-store-documents "$lang" portal:/admin/store-documents shopper
             # The ways a store lets its shoppers pay, as its owner chooses them.

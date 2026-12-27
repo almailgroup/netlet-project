@@ -48,7 +48,7 @@ private struct DealShelvesView: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
                 ProductRail(title: title(shelf), products: shelf.products, viewAll: viewAll(shelf))
-                    // Rising in under the Deals tab's burst, one after another.
+                    // Rising in as the Deals tab's ribbon opens, one after another.
                     .modifier(DealRise(order: min(index, 5)))
             }
         }
