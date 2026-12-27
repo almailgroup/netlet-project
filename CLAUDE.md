@@ -15604,8 +15604,7 @@ white, so nothing changes where the system hands over; the logo springs up into
 its place, lands on the chime's first bell with a light tap, draws back a
 touch, and then **its roof becomes a window**: the letters and the orange fade
 out as the roof grows into the apex, where the two bars meet, the roof's two
-navy dots flying out with it, slow to start and fast at the end, until the
-window is the screen —
+navy dots flying out with it, until the window is the screen at 1.46s —
 and the shop behind settles from 108% to its own size as it does (`revealing`,
 in `NetLetApp`). About a second and a quarter, on a cold launch only, with the
 shop loading underneath the whole time. **The window is drawn, not a picture**
@@ -15615,8 +15614,22 @@ foot — fitted to the file, so the window opens where the orange was (Android's
 `LogoMarkTest` measures it against the file's pixels: 96 in a hundred shared,
 the rest its soft edge) — and as sharp at a hundred times its size as at its
 own; the logo itself is the file (`brand-logo.png`). The curtain is one
-even-odd path, the screen with the roof cut out (`LogoCurtain`), so a frame of
-the zoom redraws a few curves rather than masking the whole screen. **How far
+even-odd path, the screen with the roof cut out, so a frame of
+the zoom redraws a few curves rather than masking the whole screen. **The zoom
+grows by an even share of its size a frame, and the system draws it, on the
+owner's word** ("increase the frames of the swoop animation"; `LaunchMotion`,
+the same numbers in Swift and Kotlin). A window that ends 120 times its size on
+an ordinary ease stood still for a third of the zoom and crossed the screen in
+44 of its 74 frames; it is seen growing in 54 or more of 81, the biggest step
+under 9%, and ends on the whoosh's loudest moment. On the iPhone the whole
+opening is handed to Core Animation as it is laid out (`LaunchZoomView`: the
+curtain, a plug over the cut until the roof opens, the dots, the logo, each a
+keyframe animation asking for 120 frames a second), so it keeps its frames
+while the shop is loaded on the main thread, which SwiftUI's shape animation
+shared and lost them to; the haptics and `revealing` keep their own clock
+beside it. On Android it is one clock drawn from (`clock`), with the phone's
+fastest mode at its size asked for while it is up (`FastestFrames`) and the
+roof's shape made once rather than joined afresh each frame. **How far
 it zooms is measured** (`zoomToCover`): the nearest edge of the roof to the
 apex is 18.88 of the picture's pixels away, and has to pass the farthest corner
 of the screen from the apex, read as the splash is laid out; `LogoMarkTests`

@@ -2281,6 +2281,21 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 388 — The opening's zoom keeps its frames
+
+The owner asked for more frames in the zoom through the logo's roof. Two
+things cost it frames. The app drew it on its main thread, in the same second
+the shop behind it was loading; and its ease stood nearly still for a third of
+the time, then crossed the screen in a few frames. On the iPhone the opening is
+now handed whole to Core Animation, which draws it apart from the app at up to
+120 frames a second. On Android it follows one clock and asks the phone for its
+fastest screen mode while it is up. On both, the window grows by an even share
+of its size each frame and ends on the whoosh's loudest moment (1.46s).
+
+Tests: `LaunchMotionTests` (iPhone) and `LaunchMotionTest` (Android) hold where
+the logo is at each beat, that the window is seen growing in at least 54 of its
+frames at 120 a second (the old ease: 44) and that no step is over 9%.
+
 ### 387 — The Deals ribbon's sound is one warm chord
 
 The owner liked the ribbon and called its sound bad. It was mostly noise:

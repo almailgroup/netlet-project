@@ -18,8 +18,9 @@ import SwiftUI
 /// - **0.62** — a breath in (the logo draws back a touch, as something does
 ///   before it moves), then the zoom: the letters and the orange fade out as
 ///   the roof grows, so the roof's shape is a window and the shop is in it,
-///   and it grows into the apex — where the two bars of the roof meet — slow
-///   to start and fast at the end, until the screen is all window. The shop
+///   and it grows into the apex — where the two bars of the roof meet — by an
+///   even share of its size a frame, a little faster toward the end
+///   (`LaunchMotion`), until the screen is all window at 1.46. The shop
 ///   settles from a little large to its own size behind it.
 ///
 /// **The logo is the owner's file and the window is drawn** (`LogoMark`): the
@@ -28,7 +29,8 @@ import SwiftUI
 /// one on the other — so the window is as sharp at a hundred times its size
 /// as at its own. The curtain is one path — the screen with the roof cut out
 /// of it, even-odd — so growing it is redrawing a few curves a frame, never a
-/// mask over the whole screen.
+/// mask over the whole screen — and the system draws those frames, not the app
+/// (`LaunchZoom`).
 ///
 /// **The sound is `launch-chime.wav`, made for this animation, on the owner's
 /// word** ("add a sound effect for the opening"), beat for beat with the
@@ -56,42 +58,28 @@ struct LaunchSplash: View {
     let done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var still
 
-    /// How large the logo is drawn, by its own scale: 1 is its size at rest.
-    @State private var zoom: CGFloat = 0.7
-    /// The logo is on screen.
+    /// The logo is on screen, under Reduce Motion.
     @State private var shown = false
     /// The roof is a window onto the shop rather than the logo.
     @State private var open = false
-    /// The letters and the orange have gone.
-    @State private var clear = false
     /// Reduce Motion's way out: the curtain fades.
     @State private var gone = false
-    /// The screen's size, read as it is laid out, for how far the zoom goes.
-    @State private var screen: CGSize = .zero
 
     /// Where the sound's landing is, and so where the logo's is.
-    static let landing: Duration = .milliseconds(300)
+    static let landing: Duration = .seconds(LaunchMotion.landing)
     /// The logo's width at rest.
     static let width: CGFloat = 230
 
     var body: some View {
-        GeometryReader { box in
-            ZStack {
-                // The screen with the roof cut out of it, once the roof is a window.
-                LogoCurtain(zoom: zoom, width: Self.width, cut: open)
-                    .fill(Color.white, style: FillStyle(eoFill: true))
-                // The roof's two navy dots, flying out with the window.
-                LogoDots(zoom: zoom, width: Self.width)
-                    .fill(LogoMark.navy)
-                    .opacity(open ? 1 : 0)
-                // The logo itself, until the zoom fades its letters and orange out.
+        ZStack {
+            if still {
+                Color.white
                 logo
                     .frame(width: Self.width, height: Self.width * LogoMark.size.height / LogoMark.size.width)
-                    .scaleEffect(zoom, anchor: LogoMark.apexAnchor)
-                    .position(x: box.size.width / 2, y: box.size.height / 2)
-                    .opacity(shown && !clear ? 1 : 0)
+                    .opacity(shown ? 1 : 0)
+            } else {
+                LaunchZoom()
             }
-            .onChange(of: box.size, initial: true) { _, size in screen = size }
         }
         .task { await play() }
         .opacity(gone ? 0 : 1)
@@ -113,7 +101,6 @@ struct LaunchSplash: View {
     private func play() async {
         LaunchChime.shared.play()
         if still {
-            zoom = 1
             withAnimation(.easeOut(duration: 0.35)) { shown = true }
             try? await Task.sleep(for: Self.landing)
             Haptics.tap()
@@ -124,30 +111,193 @@ struct LaunchSplash: View {
             done()
             return
         }
-        // Up into its place, a little past its size and back.
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.66)) {
-            shown = true
-            zoom = 1
-        }
+        // The picture runs by itself (`LaunchZoom`); this is what is felt and
+        // what the shop is told, at the same moments.
         try? await Task.sleep(for: Self.landing)
-        // The landing: the first bell and a tap together.
         Haptics.tap()
-        try? await Task.sleep(for: .milliseconds(320))
-        // A breath in before it moves.
-        withAnimation(.easeInOut(duration: 0.16)) { zoom = 0.9 }
-        try? await Task.sleep(for: .milliseconds(160))
-        // The roof becomes a window and rushes at the viewer: slow to start,
-        // fast at the end, as a thing coming at you does.
+        try? await Task.sleep(for: .seconds(LaunchMotion.opens - LaunchMotion.landing))
         open = true
         // The wave swells as the roof rushes in, and lets go as the shop shows.
         Haptics.play(.scene)
         revealing()
-        withAnimation(.easeIn(duration: 0.14)) { clear = true }
-        withAnimation(.timingCurve(0.7, 0, 0.84, 0, duration: 0.62)) {
-            zoom = LogoMark.zoomToCover(screen, width: Self.width)
-        }
-        try? await Task.sleep(for: .milliseconds(640))
+        try? await Task.sleep(for: .seconds(LaunchMotion.zoomLasts + 0.03))
         done()
+    }
+}
+
+/// Where the logo is at any moment of the opening, as a pure function of the
+/// seconds since it began. Android's `LaunchMotion` holds the same numbers.
+///
+/// **The zoom grows by the same share of its size from frame to frame, a
+/// little faster toward the end**, on the owner's word ("increase the frames
+/// of the swoop animation"). A window that ends a hundred and twenty times its
+/// size on an ordinary ease stands still for a third of the time and then
+/// crosses the screen in a few frames; grown by shares, every frame of it is
+/// one the eye can use.
+enum LaunchMotion {
+    static let landing = 0.30
+    /// The breath in before it moves.
+    static let breath = 0.62
+    /// The roof becomes a window.
+    static let opens = 0.78
+    static let zoomLasts = 0.68
+    static let ends = opens + zoomLasts
+    /// How small the breath draws it, and where the zoom starts.
+    static let drawnBack = 0.9
+
+    /// The logo's scale: 1 is its size at rest, `cover` all window.
+    static func zoom(at time: Double, cover: Double) -> Double {
+        if time <= 0 { return 0.7 }
+        if time < breath { return 0.7 + 0.3 * spring(time) }
+        if time < opens {
+            let from = 0.7 + 0.3 * spring(breath)
+            let p = (time - breath) / (opens - breath)
+            return from + (drawnBack - from) * p * p * (3 - 2 * p)
+        }
+        let p = min(1, (time - opens) / zoomLasts)
+        return drawnBack * pow(cover / drawnBack, pow(p, 1.25))
+    }
+
+    /// How much of the logo's own picture shows: in as it springs up, out as
+    /// its letters and orange give way to the window.
+    static func face(at time: Double) -> Double {
+        if time < opens { return min(1, max(0, time / 0.16)) }
+        return max(0, 1 - (time - opens) / 0.14)
+    }
+
+    /// Up into its place, a little past its size and back: SwiftUI's spring of
+    /// response 0.42 and damping 0.66, written out.
+    private static func spring(_ time: Double) -> Double {
+        let natural = 2 * Double.pi / 0.42
+        let damping = 0.66
+        let turning = natural * (1 - damping * damping).squareRoot()
+        let settled = exp(-damping * natural * time)
+        return 1 - settled * (cos(turning * time) + damping * natural / turning * sin(turning * time))
+    }
+}
+
+/// The opening's picture, handed to Core Animation whole as it is laid out.
+///
+/// **It runs in the system's own drawing process and not in the app's**, which
+/// is what keeps its frames: the shop is being loaded and laid out behind it
+/// in the same second and a half, and an animation the app draws loses a frame
+/// for every moment its main thread is busy. It asks for up to 120 frames a
+/// second (`CADisableMinimumFrameDurationOnPhone` allows it).
+///
+/// Four layers: the white with the roof cut out of it, a white plug that fills
+/// the cut until the roof opens, the roof's two navy dots, and the logo.
+private struct LaunchZoom: UIViewRepresentable {
+    func makeUIView(context: Context) -> LaunchZoomView { LaunchZoomView() }
+    func updateUIView(_ view: LaunchZoomView, context: Context) {}
+}
+
+final class LaunchZoomView: UIView {
+    private let curtain = CAShapeLayer()
+    private let plug = CALayer()
+    private let dots = CAShapeLayer()
+    private let logo = CALayer()
+    /// When the opening began, and the size it was laid out for: a view given
+    /// its full size a moment late is laid out again without starting over.
+    private var began: CFTimeInterval?
+    private var laidOutFor: CGSize = .zero
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        curtain.fillRule = .evenOdd
+        curtain.fillColor = UIColor.white.cgColor
+        plug.backgroundColor = UIColor.white.cgColor
+        dots.fillColor = UIColor(LogoMark.navy).cgColor
+        logo.contents = WebAssets.logo?.cgImage
+        logo.minificationFilter = .trilinear
+        for part in [curtain, plug, dots, logo] { layer.addSublayer(part) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 0, bounds.height > 0, bounds.size != laidOutFor else { return }
+        laidOutFor = bounds.size
+        let start = began ?? layer.convertTime(CACurrentMediaTime(), from: nil)
+        began = start
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        run(from: start)
+        CATransaction.commit()
+    }
+
+    private func run(from start: CFTimeInterval) {
+        let box = bounds
+        let width = LaunchSplash.width
+        let cover = Double(LogoMark.zoomToCover(box.size, width: width))
+        let frames = Self.frames(cover: cover)
+        plug.frame = box
+        logo.anchorPoint = CGPoint(x: LogoMark.apexAnchor.x, y: LogoMark.apexAnchor.y)
+        logo.bounds = CGRect(x: 0, y: 0, width: width, height: width * LogoMark.size.height / LogoMark.size.width)
+        logo.position = LogoMark.apex.applying(LogoMark.placement(in: box, width: width, zoom: 1))
+
+        // What is left when it is over, so a shell late to take the view away
+        // shows the shop.
+        curtain.path = Self.curtain(box, width: width, zoom: CGFloat(cover))
+        dots.path = LogoMark.dots.applying(LogoMark.placement(in: box, width: width, zoom: CGFloat(cover))).cgPath
+        plug.opacity = 0
+        dots.opacity = 1
+        logo.opacity = 0
+
+        let opening = frames.filter { $0.time >= LaunchMotion.opens }
+        let whole = LaunchMotion.ends
+
+        // The window, from the moment the roof opens: held at its first shape until then.
+        let window = opening.map { Self.curtain(box, width: width, zoom: CGFloat($0.zoom)) }
+        let flying = opening.map { LogoMark.dots.applying(LogoMark.placement(in: box, width: width, zoom: CGFloat($0.zoom))).cgPath }
+        let from = opening.first?.time ?? LaunchMotion.opens
+        let share = opening.map { NSNumber(value: ($0.time - from) / max(0.001, whole - from)) }
+        add("path", to: curtain, values: window, times: share, begins: start + from, lasts: whole - from)
+        add("path", to: dots, values: flying, times: share, begins: start + from, lasts: whole - from)
+
+        // The plug goes and the dots come on the frame the roof opens.
+        let swap = NSNumber(value: LaunchMotion.opens / whole)
+        add("opacity", to: plug, values: [1, 0], times: [0, swap, 1], begins: start, lasts: whole, steps: true)
+        add("opacity", to: dots, values: [0, 1], times: [0, swap, 1], begins: start, lasts: whole, steps: true)
+
+        // The logo itself, all the way through.
+        let times = frames.map { NSNumber(value: $0.time / whole) }
+        add("transform.scale", to: logo, values: frames.map { $0.zoom }, times: times, begins: start, lasts: whole)
+        add("opacity", to: logo, values: frames.map { LaunchMotion.face(at: $0.time) }, times: times, begins: start, lasts: whole)
+    }
+
+    /// The opening at a hundred and twenty moments a second.
+    static func frames(cover: Double) -> [(time: Double, zoom: Double)] {
+        let count = Int((LaunchMotion.ends * 120).rounded(.up))
+        return (0...count).map { index in
+            let time = LaunchMotion.ends * Double(index) / Double(count)
+            return (time, LaunchMotion.zoom(at: time, cover: cover))
+        }
+    }
+
+    /// The white over the shop with the roof cut out of it.
+    static func curtain(_ box: CGRect, width: CGFloat, zoom: CGFloat) -> CGPath {
+        var path = Path(box)
+        path.addPath(LogoMark.roof.applying(LogoMark.placement(in: box, width: width, zoom: zoom)))
+        return path.cgPath
+    }
+
+    private func add(
+        _ key: String, to layer: CALayer, values: [Any], times: [NSNumber],
+        begins: CFTimeInterval, lasts: CFTimeInterval, steps: Bool = false
+    ) {
+        let animation = CAKeyframeAnimation(keyPath: key)
+        animation.values = values
+        animation.keyTimes = times
+        animation.calculationMode = steps ? .discrete : .linear
+        animation.beginTime = begins
+        animation.duration = lasts
+        animation.fillMode = .backwards
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+        layer.add(animation, forKey: key)
     }
 }
 
@@ -228,41 +378,6 @@ enum LogoMark {
         let rise = abs(apex.y - size.height / 2) * rest
         let farthest = hypot(screen.width / 2, screen.height / 2 + rise) + 24
         return max(1, farthest / (apexReach * rest))
-    }
-}
-
-/// The white over the shop, with the roof cut out of it once `cut`.
-private struct LogoCurtain: Shape {
-    var zoom: CGFloat
-    let width: CGFloat
-    let cut: Bool
-
-    var animatableData: CGFloat {
-        get { zoom }
-        set { zoom = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path(rect)
-        if cut {
-            path.addPath(LogoMark.roof.applying(LogoMark.placement(in: rect, width: width, zoom: zoom)))
-        }
-        return path
-    }
-}
-
-/// The roof's dots at a zoom, animatable by it.
-private struct LogoDots: Shape {
-    var zoom: CGFloat
-    let width: CGFloat
-
-    var animatableData: CGFloat {
-        get { zoom }
-        set { zoom = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        LogoMark.dots.applying(LogoMark.placement(in: rect, width: width, zoom: zoom))
     }
 }
 

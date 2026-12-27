@@ -85,11 +85,17 @@ object LogoMark {
         return max(1f, farthest / (APEX_REACH * rest))
     }
 
+    /** The two shapes made once: the opening places them afresh on every frame, and joining the two bars is the slow part. */
+    private val roofShape by lazy { roof() }
+    private val dotsShape by lazy { dots() }
+
     /** The roof placed on screen. */
-    fun placedRoof(w: Float, h: Float, width: Float, zoom: Float): Path = roof().apply { transform(placement(w, h, width, zoom)) }
+    fun placedRoof(w: Float, h: Float, width: Float, zoom: Float): Path =
+        Path().also { roofShape.transform(placement(w, h, width, zoom), it) }
 
     /** The dots placed on screen. */
-    fun placedDots(w: Float, h: Float, width: Float, zoom: Float): Path = dots().apply { transform(placement(w, h, width, zoom)) }
+    fun placedDots(w: Float, h: Float, width: Float, zoom: Float): Path =
+        Path().also { dotsShape.transform(placement(w, h, width, zoom), it) }
 
     /** Where the whole picture goes on screen: left, top, right, bottom. */
     fun placedPicture(w: Float, h: Float, width: Float, zoom: Float): RectF =
