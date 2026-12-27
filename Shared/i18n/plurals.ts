@@ -50,6 +50,16 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
     param: "minutes",
     ar: { one: "حُدّث الموقع قبل دقيقة", two: "حُدّث الموقع قبل دقيقتين", few: "حُدّث الموقع قبل {minutes} دقائق" },
   },
+  "pay.held": {
+    param: "minutes",
+    en: { one: "Your items are held for 1 more minute." },
+    ar: { one: "منتجاتك محجوزة لدقيقة واحدة أخرى.", two: "منتجاتك محجوزة لدقيقتين أخريين.", few: "منتجاتك محجوزة لمدة {minutes} دقائق أخرى." },
+  },
+  "pay.waitingBody": {
+    param: "minutes",
+    en: { one: "{amount} · held for 1 more minute" },
+    ar: { one: "{amount} · محجوز لدقيقة واحدة أخرى", two: "{amount} · محجوز لدقيقتين أخريين", few: "{amount} · محجوز لمدة {minutes} دقائق أخرى" },
+  },
   "tracking.band": {
     param: "high",
     ar: { few: "على بُعد {low} إلى {high} دقائق تقريباً" },

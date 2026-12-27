@@ -41,6 +41,7 @@ export const NOTICE_KINDS = [
   "return_declined",
   "exchange_sent",
   "refund_done",
+  "payment_refund_sent",
   "back_in_stock",
   "price_drop",
   "offer_answered",
@@ -64,6 +65,7 @@ export const NOTICE_KINDS = [
   "staff_sign_in_spike",
   "staff_sponsor_request",
   "staff_sponsor_sent",
+  "staff_payment_problem",
   "seller_sponsor_payment",
   "seller_sponsor_declined",
   "seller_sponsor_not_received",
@@ -153,6 +155,8 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
   return_declined: { audience: "shopper", preference: null, email: true, key: "notice.returnDeclined" },
   exchange_sent: { audience: "shopper", preference: "delivery_update", email: true, key: "notice.exchangeSent" },
   refund_done: { audience: "shopper", preference: null, email: true, key: "notice.refundDone" },
+  /* Money an order paid online no longer needed, sent back through the gateway (0099). */
+  payment_refund_sent: { audience: "shopper", preference: null, email: true, key: "notice.paymentRefundSent" },
   back_in_stock: { audience: "shopper", preference: null, email: true, key: "notice.backInStock" },
   price_drop: { audience: "shopper", preference: "price_drop", email: true, key: "notice.priceDrop" },
   offer_answered: { audience: "shopper", preference: null, email: true, key: "notice.offerAnswered" },
@@ -191,6 +195,8 @@ export const NOTICE_RULES: Record<NoticeKind, NoticeRule> = {
      or a place on the home page somebody is waiting on. */
   staff_sponsor_request: { audience: "staff", preference: null, email: true, key: "notice.staffSponsorRequest" },
   staff_sponsor_sent: { audience: "staff", preference: null, email: true, key: "notice.staffSponsorSent" },
+  /* A payment or a refund that needs a person (0099). */
+  staff_payment_problem: { audience: "staff", preference: null, email: true, key: "notice.staffPaymentProblem" },
   seller_sponsor_payment: { audience: "seller", preference: null, email: true, key: "notice.sellerSponsorPayment" },
   seller_sponsor_declined: { audience: "seller", preference: null, email: true, key: "notice.sellerSponsorDeclined" },
   seller_sponsor_not_received: { audience: "seller", preference: null, email: true, key: "notice.sellerSponsorNotReceived" },

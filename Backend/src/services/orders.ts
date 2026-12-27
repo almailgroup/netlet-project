@@ -77,7 +77,11 @@ import { giftCardPayment, settle } from "../../../Shared/commerce/vouchers.js";
 import { bundlePricing } from "./bundles.js";
 import { judgeLineCodes, releaseLineCodes } from "./lineCodes.js";
 import type { LineCodeRefusal } from "../../../Shared/commerce/lineCodes.js";
+import { isOnlineMethod, type OnlineMethod } from "../../../Shared/commerce/onlinePayment.js";
 import { refundTestPayment } from "./onlinePayments.js";
+import { onlineMethodsFor } from "./storePayments.js";
+import { isGatewayPaid, isPlaced, wasPlaced } from "./paymentStatus.js";
+import { askRefundOfCancelled, sendRefundQuietly } from "./paymentRefunds.js";
 import { claimRedemption, quoteVoucher, recordGiftCardUse, refundGiftCard, returnRedemption, spendGiftCard, stampRedemption } from "./vouchers.js";
 import { addMoney, multiplyMoney, subtractMoney, toFils } from "../../../Shared/money.js";
 import { liveOffersFor, markOffersUsed } from "./offers.js";
@@ -90,7 +94,7 @@ import { affiliateQuietly, creditAffiliate } from "./affiliates.js";
 import { withAffiliateShares } from "../../../Shared/commerce/affiliate.js";
 import { featureOn } from "./features.js";
 import { freezeLineTaxes, taxForLines } from "./tax.js";
-import { markClaimsBought } from "./wishlists.js";
+import { holdClaimsFor, markClaimsBought } from "./wishlists.js";
 import type { HeldClaim } from "../../../Shared/commerce/wishlist.js";
 import { tellLineCancelled, tellOrderMoved, tellOrderPlaced, withProductAlerts } from "./notifications.js";
 import { alertIfRiskyOrder, alertIfRiskyReferral } from "./fraud.js";
@@ -146,6 +150,12 @@ export type PlaceOrderDetails = {
    * the finance panel that nobody has collected.
    */
   paymentMethod?: string | null;
+  /**
+   * Placed to be paid online (`onlineOrder.ts`): the order holds its goods as
+   * `awaiting_payment` and nobody is told of it until the money arrives. Only
+   * the router sets it, once a gateway can be asked and 0099 is in.
+   */
+  awaitsPayment?: boolean;
   /**
    * Product links the shopper arrived through (3.1.14, 3.7): a product's id
    * and the code on its address. Only a claim: a line earns its sharer NetLet
@@ -657,6 +667,14 @@ export async function placeOrder(cartId: string, details: PlaceOrderDetails) {
   if (details.paymentMethod === "cod" && !cod.available) {
     throw new OrderRefused("order.paymentUnavailable");
   }
+  /* Paid online: every store in this checkout has to take that way (0093). */
+  if (details.awaitsPayment) {
+    const stores = [...new Set(lines.map(line => line.vendorId).filter((id): id is number => id !== null))];
+    const takes = await onlineMethodsFor(db, stores);
+    if (!isOnlineMethod(details.paymentMethod) || stores.some(id => takes.has(id) && !takes.get(id)!.includes(details.paymentMethod as OnlineMethod))) {
+      throw new OrderRefused("order.paymentUnavailable");
+    }
+  }
   /* A line whose own code no longer applies is drawn at checkout with the
      reason and its price without the code, and Place order waits on it; one
      that stopped working between the page and the press refuses the order
@@ -871,6 +889,12 @@ export async function placeOrder(cartId: string, details: PlaceOrderDetails) {
     giftCard: giftCardValue,
   });
 
+  /* Placed to be paid online: held, and hidden, until the money arrives. With
+     nothing left to pay — points or a card covered it — there is nothing to
+     ask a bank for, and it is an ordinary order that collects nothing. */
+  const awaits = details.awaitsPayment === true && toFils(settled.payable) > 0n;
+  const method = details.awaitsPayment && !awaits ? "cod" : details.paymentMethod ?? null;
+
   try {
     /*
      * One transaction for every row the order is. Stock, points, the card and
@@ -909,7 +933,10 @@ export async function placeOrder(cartId: string, details: PlaceOrderDetails) {
           /* A member's order (4.1): first on the board, and the delivery NetLet carried. */
           member,
           deliveryWaived,
-          paymentMethod: details.paymentMethod ?? null,
+          paymentMethod: method,
+          /* Named only when it is one, so an order placed before 0099 is
+             pasted never mentions a state the database does not have. */
+          ...(awaits ? { status: "awaiting_payment" as const } : {}),
           /* The old programme's order-level affiliate. Nothing new is
              attributed that way — a member's link is frozen on each line it
              brought (`referrerId` below) — and orders placed before keep
@@ -1045,18 +1072,17 @@ export async function placeOrder(cartId: string, details: PlaceOrderDetails) {
     /* A present claimed off somebody's list and now bought stays bought. After
        the order, and never undoing it: a list that fails to update is a smaller
        thing than an order that fails to exist. */
-    if (details.userId) {
-      const productIds = [...new Set(draft.lines.map(line => String(line.productId)))];
-      await markClaimsBought(db, details.userId, productIds, details.giftClaims ?? [], order.id)
-        .catch(error => console.error(`[orders] marking order ${order.id}'s wishlist claims bought failed`, error));
+    if (awaits) {
+      /* Nobody is told of an order nobody has paid for. A present claimed on
+         this device becomes the shopper's own claim now, since the device's
+         note of it is not here when the payment lands. */
+      if (details.userId) {
+        await holdClaimsFor(db, details.userId, draft.lines.map(line => String(line.productId)), details.giftClaims ?? [])
+          .catch(error => console.error(`[orders] keeping order ${order.id}'s wishlist claims failed`, error));
+      }
+    } else {
+      await announceOrder(db, order, draft.lines, details.giftClaims ?? []);
     }
-
-    /* The receipt and each store's new-order bell, after the order exists and
-       never in its way (`notifications.ts`). */
-    await tellOrderPlaced(order, draft.lines.map(line => line.vendorId));
-    /* Fraud watch judges it now rather than when somebody opens the page, and a
-       high-risk order is a notice to the administrators (3.6.5). Never throws. */
-    await alertIfRiskyOrder(order.id);
 
     return {
       order,
@@ -1082,6 +1108,34 @@ export async function placeOrder(cartId: string, details: PlaceOrderDetails) {
     await handBackLineCodes();
     throw error;
   }
+}
+
+/**
+ * An order that has really been placed: the presents in it marked bought, the
+ * receipt and each store's bell, and fraud watch's look. A cash order's is
+ * told as it is placed; one paid online when its money arrives
+ * (`onlineOrders.ts`). Never throws into what it follows.
+ */
+export async function announceOrder(
+  db: Db,
+  order: { id: number; reference: string; userId: number | null },
+  lines: readonly { productId: number | null; vendorId: number | null }[],
+  giftClaims: HeldClaim[] = [],
+): Promise<void> {
+  /* A present claimed off somebody's list and now bought stays bought. After
+     the order, and never undoing it: a list that fails to update is a smaller
+     thing than an order that fails to exist. */
+  if (order.userId) {
+    const productIds = [...new Set(lines.flatMap(line => (line.productId === null ? [] : [String(line.productId)])))];
+    await markClaimsBought(db, order.userId, productIds, giftClaims, order.id)
+      .catch(error => console.error(`[orders] marking order ${order.id}'s wishlist claims bought failed`, error));
+  }
+  /* The receipt and each store's new-order bell, after the order exists and
+     never in its way (`notifications.ts`). */
+  await tellOrderPlaced(order, lines.map(line => line.vendorId));
+  /* Fraud watch judges it now rather than when somebody opens the page, and a
+     high-risk order is a notice to the administrators (3.6.5). Never throws. */
+  await alertIfRiskyOrder(order.id);
 }
 
 /**
@@ -1316,7 +1370,7 @@ export async function listOrdersForUser(
       paymentMethod: orders.paymentMethod, grandTotal: orders.grandTotal,
     })
     .from(orders)
-    .where(eq(orders.userId, userId))
+    .where(and(eq(orders.userId, userId), isPlaced()))
     // `placedAt` is not unique — a bulk import or two orders in the same
     // millisecond tie — and offset paging over an unstable sort repeats rows.
     .orderBy(desc(orders.placedAt), desc(orders.id))
@@ -1433,7 +1487,7 @@ export async function getOrderForUser(userId: number, reference: string) {
   const [order] = await db
     .select()
     .from(orders)
-    .where(and(eq(orders.reference, reference), eq(orders.userId, userId)))
+    .where(and(eq(orders.reference, reference), eq(orders.userId, userId), isPlaced()))
     .limit(1);
   if (!order) return null;
 
@@ -1612,6 +1666,7 @@ export async function deskCountsFor(actor: Actor, q?: string, placed: { from?: s
     .from(orders)
     .leftJoin(flags, eq(flags.orderId, orders.id))
     .where(and(
+      isPlaced(),
       vendorId === null ? undefined : deskLines(vendorId, sql`true`),
       term ? deskSearchSql(term, vendorId) : undefined,
       deskPlacedSql(placed),
@@ -1636,6 +1691,7 @@ function deskWhere(db: Db, vendorId: number | null, request: { view?: DeskView; 
   const view = request.view && request.view !== "all" ? request.view : null;
   const flags = deskFlags(db, vendorId);
   const mine = and(
+    isPlaced(),
     vendorId === null ? undefined : deskLines(vendorId, sql`true`),
     term ? deskSearchSql(term, vendorId) : undefined,
     view ? sql`${deskStageSql(flags)} = ${view}` : undefined,
@@ -1763,7 +1819,7 @@ export async function getOrderFor(actor: Actor, orderId: number) {
   const db = await getDb();
   if (!db) return null;
 
-  const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  const [order] = await db.select().from(orders).where(and(eq(orders.id, orderId), isPlaced())).limit(1);
   if (!order) return null;
 
   const allLines = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
@@ -2042,7 +2098,7 @@ export async function moveOrdersAlong(actor: Actor, orderIds: readonly number[],
       .orderBy(orderItems.id),
   ]);
   for (const head of heads) {
-    if (head.status === "cancelled" || head.status === "refunded") continue;
+    if (head.status === "cancelled" || head.status === "refunded" || !wasPlaced(head.status)) continue;
     const ahead = lines.filter(line => line.orderId === head.id
       && isBehind(line.fulfilment, to)
       && (actor.kind === "customer" || mayMoveLine(line.centreId, actor.kind)));
@@ -2078,6 +2134,10 @@ async function moveLine(
      holding the box, so their "packed" would be a claim about NetLet's floor. */
   if (actor.kind !== "customer" && !mayMoveLine(line.centreId, actor.kind)) throw new FulfilmentRefused("fulfilment.netletShips");
 
+  /* An order still waiting to be paid online is nobody's to pack yet. */
+  const [order] = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, line.orderId)).limit(1);
+  if (!order || !wasPlaced(order.status)) throw new Error("NOT_FOUND");
+
   if (line.fulfilment === fulfilment) return line;
   if (!nextStates(line.fulfilment).includes(fulfilment)) throw new FulfilmentRefused("orders.badMove");
 
@@ -2086,11 +2146,15 @@ async function moveLine(
   const pool: Pool = line.preordered ? "preorder" : "stock";
 
   if (cancelling || restoring) {
-    const [order] = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, line.orderId)).limit(1);
     /* An order closed by its last line going is not reopened by a restore: the
        shopper's card balance and points went back when it closed. */
-    if (order?.status === "cancelled") throw new FulfilmentRefused("orders.orderClosed");
-    if (order && order.status !== "pending_payment") throw new FulfilmentRefused("orders.alreadySettled");
+    if (order.status === "cancelled") throw new FulfilmentRefused("orders.orderClosed");
+    /* Money already taken is given back by a return — except money a gateway
+       took before anything left: that line can still be cancelled, and what
+       was paid for it goes back through the gateway by itself. Never restored,
+       since its money has gone back. */
+    const throughGateway = order.status === "paid" && await isGatewayPaid(db, line.orderId);
+    if (order.status !== "pending_payment" && !(cancelling && throughGateway)) throw new FulfilmentRefused("orders.alreadySettled");
   }
 
   /* Restoring takes the units back first, under the checkout's own predicate,
@@ -2135,9 +2199,15 @@ async function moveLine(
   if (cancelling) await closeIfNothingLeft(db, line.orderId);
   /* A product's code whose every line is now cancelled is the shopper's again (0074). */
   if (cancelling) await releaseLineCodes(db, line.orderId);
+  /* Paid through a gateway, what this line cost goes back by itself. */
+  if (cancelling && order.status === "paid") {
+    await sendRefundQuietly(await db.transaction(tx => askRefundOfCancelled(tx as unknown as Db, line.orderId, actor.kind === "customer" ? null : actor.userId)));
+  }
   /* Arrived after its cash was collected: a held referral commission now
      matures at the end of the window that runs from today (3.1.14). */
   if (deliveredAt && !line.deliveredAt) await extendReferralHold(db, [lineId], deliveredAt);
+  /* An order paid online is finished when nothing of it is still coming. */
+  if (order.status === "paid") await completeOnlineOrder(line.orderId);
   return { ...line, fulfilment, deliveredAt };
 }
 
@@ -2170,32 +2240,76 @@ export async function closeIfNothingLeft(db: Db, orderId: number): Promise<boole
   if (lines.length === 0 || lines.some(one => one.fulfilment !== "cancelled")) return false;
 
   return db.transaction(async tx => {
+    /* Paid through a gateway, an order closes too: its money goes back through
+       the gateway (`paymentRefunds.ts`), and the rest here as ever. */
+    const throughGateway = await isGatewayPaid(tx as unknown as Db, orderId);
     const [closed] = await tx
       .update(orders)
       .set({ status: "cancelled" })
-      .where(and(eq(orders.id, orderId), eq(orders.status, "pending_payment")))
-      .returning({
-        userId: orders.userId,
-        pointsSpent: orders.pointsSpent,
-        giftCardCode: orders.giftCardCode,
-        giftCardValue: orders.giftCardValue,
-      });
+      .where(and(eq(orders.id, orderId), inArray(orders.status, throughGateway ? ["pending_payment", "paid"] : ["pending_payment"])))
+      .returning(givenBackFields);
     if (!closed) return false;
 
-    if (closed.giftCardCode && toFils(closed.giftCardValue) > 0n) {
-      await refundGiftCard(tx as unknown as Db, closed.giftCardCode, closed.giftCardValue);
-      await tx.delete(giftCardUses).where(eq(giftCardUses.orderId, orderId));
-    }
-    if (closed.userId !== null && closed.pointsSpent > 0) {
-      await tx.insert(pointEntries).values({ userId: closed.userId, points: closed.pointsSpent, reason: "order_cancelled", orderId });
-    }
-    await tx.delete(discountRedemptions).where(eq(discountRedemptions.orderId, orderId));
-    await tx.update(priceOffers).set({ usedOnOrderId: null }).where(eq(priceOffers.usedOnOrderId, orderId));
+    await giveBackStoredValue(tx as unknown as Db, orderId, closed);
     /* An order paid online on NetLet's test page and then cancelled whole:
-       the payment reads as given back. A gateway's would be refunded there. */
+       the payment reads as given back. */
     await refundTestPayment(tx as unknown as Db, orderId);
     return true;
   });
+}
+
+const givenBackFields = {
+  userId: orders.userId,
+  pointsSpent: orders.pointsSpent,
+  giftCardCode: orders.giftCardCode,
+  giftCardValue: orders.giftCardValue,
+};
+
+/** The gift card, the points, the codes and the agreed price an order that delivers nothing had used. */
+async function giveBackStoredValue(
+  tx: Db,
+  orderId: number,
+  closed: { userId: number | null; pointsSpent: number; giftCardCode: string | null; giftCardValue: string },
+): Promise<void> {
+  if (closed.giftCardCode && toFils(closed.giftCardValue) > 0n) {
+    await refundGiftCard(tx, closed.giftCardCode, closed.giftCardValue);
+    await tx.delete(giftCardUses).where(eq(giftCardUses.orderId, orderId));
+  }
+  if (closed.userId !== null && closed.pointsSpent > 0) {
+    await tx.insert(pointEntries).values({ userId: closed.userId, points: closed.pointsSpent, reason: "order_cancelled", orderId });
+  }
+  await tx.delete(discountRedemptions).where(eq(discountRedemptions.orderId, orderId));
+  await tx.update(priceOffers).set({ usedOnOrderId: null }).where(eq(priceOffers.usedOnOrderId, orderId));
+}
+
+/**
+ * Let go of an order nobody paid for (`onlineOrder.ts`): its goods back on the
+ * shelf they came off, its points, gift card, codes and agreed price back to
+ * the shopper. The order stays `awaiting_payment` with every line cancelled,
+ * which is what `onlineOrderStage` reads as dropped — it was never a sale, so
+ * no list, report or store ever names it, a cancelled order included.
+ *
+ * Exactly once, by the lines: under the order's lock only the first caller
+ * finds any still pending. The caller asks the gateway first and holds the lock.
+ */
+export async function dropAwaitingOrder(tx: Db, orderId: number): Promise<boolean> {
+  const [order] = await tx
+    .select({ status: orders.status, ...givenBackFields })
+    .from(orders)
+    .where(eq(orders.id, orderId))
+    .for("update");
+  if (!order || order.status !== "awaiting_payment") return false;
+  const gone = await tx
+    .update(orderItems)
+    .set({ fulfilment: "cancelled" })
+    .where(and(eq(orderItems.orderId, orderId), eq(orderItems.fulfilment, "pending")))
+    .returning({ variantId: orderItems.variantId, quantity: orderItems.quantity, preordered: orderItems.preordered, centreId: orderItems.centreId });
+  if (gone.length === 0) return false;
+  for (const line of gone) {
+    if (line.variantId !== null) await returnUnits(tx, line.variantId, line.quantity, line.preordered ? "preorder" : "stock", line.centreId);
+  }
+  await giveBackStoredValue(tx, orderId, order);
+  return true;
 }
 
 /** Why the shopper's own cancel was refused, said as a message key. */
@@ -2230,14 +2344,15 @@ export async function cancelOrderForShopper(userId: number, reference: string): 
   const [order] = await db
     .select({ id: orders.id })
     .from(orders)
-    .where(and(eq(orders.reference, reference), eq(orders.userId, userId)))
+    .where(and(eq(orders.reference, reference), eq(orders.userId, userId), isPlaced()))
     .limit(1);
   if (!order) throw new OrderCancelRefused("orders.detailMissing");
   const products = await db.select({ productId: orderItems.productId }).from(orderItems).where(eq(orderItems.orderId, order.id));
 
   /* A cancelled line puts its units back, which can bring a sold-out product
      back for somebody waiting on it. */
-  return withProductAlerts(products.map(row => row.productId), () => db.transaction(async tx => {
+  let refund: number | null = null;
+  const result = await withProductAlerts(products.map(row => row.productId), () => db.transaction(async tx => {
     const [locked] = await tx.select({ status: orders.status }).from(orders).where(eq(orders.id, order.id)).for("update");
     const lines = await tx
       .select({
@@ -2251,7 +2366,10 @@ export async function cancelOrderForShopper(userId: number, reference: string): 
       .from(orderItems)
       .where(eq(orderItems.orderId, order.id))
       .for("update");
-    const state = shopperCancelState(locked, lines);
+    /* Paid through a gateway it can still be cancelled before a driver has it,
+       and the money goes back through the gateway by itself. */
+    const paidThroughGateway = locked.status === "paid" && await isGatewayPaid(tx as unknown as Db, order.id);
+    const state = shopperCancelState({ ...locked, paidThroughGateway }, lines);
     if (!state.cancellable) throw new OrderCancelRefused(state.reason);
 
     /* Everything still in the stores' hands — received or being packed. */
@@ -2269,8 +2387,11 @@ export async function cancelOrderForShopper(userId: number, reference: string): 
       }
     }
     await closeIfNothingLeft(tx as unknown as Db, order.id);
+    refund = paidThroughGateway ? await askRefundOfCancelled(tx as unknown as Db, order.id, userId) : null;
     return { cancelled: moved.length };
   }));
+  await sendRefundQuietly(refund);
+  return result;
 }
 
 /**
@@ -2377,7 +2498,18 @@ export async function recordCashCollected(actor: Actor, orderId: number): Promis
     .returning({ id: orders.id });
 
   if (updated.length === 0) return false;
+  await completeSale(db, orderId, order.userId);
+  return true;
+}
 
+/**
+ * What a sale sets off once its money is in and its goods have arrived: the
+ * referral, the shares of it, and the invoice. A cash order's moment is the
+ * cash; one paid online first is finished when nothing of it is still coming
+ * (`completeOnlineOrder`), or an item cancelled afterwards would already have
+ * been invoiced and earned on.
+ */
+async function completeSale(db: Db, orderId: number, userId: number | null): Promise<void> {
   /*
    * This is the moment a referral pays (3.1.14), and it is here rather than at
    * placement on purpose: a cash order nobody collects has earned nobody
@@ -2385,7 +2517,7 @@ export async function recordCashCollected(actor: Actor, orderId: number): Promis
    * predicate above gives the payment gives the points too — and
    * `qualifyReferral` claims its row with a predicate of its own regardless.
    */
-  if (order.userId && await qualifyReferral(db, order.userId, orderId)) await alertIfRiskyReferral(order.userId);
+  if (userId && await qualifyReferral(db, userId, orderId)) await alertIfRiskyReferral(userId);
   /* The product links' and the inviter's commissions (3.1.14), at the same
      moment, held until each line's return window has passed. */
   await affiliateQuietly(() => creditReferralCommissions(db, orderId), `credit the referral commissions for order ${orderId}`);
@@ -2396,6 +2528,25 @@ export async function recordCashCollected(actor: Actor, orderId: number): Promis
   /* The sale is complete, so it is invoiced (3.6.6) — after the payment has
      landed and without undoing it if issuing fails; the next read repairs. */
   await issueQuietly(() => issueInvoice(orderId), `the invoice for order ${orderId}`);
+}
 
-  return true;
+/**
+ * Finish an order paid through a gateway once every line of it has arrived,
+ * been cancelled or come back. Safe to ask again: the ledger's own indexes and
+ * the invoice's one-per-order make each part happen once. Never throws into
+ * the parcel's move it follows.
+ */
+export async function completeOnlineOrder(orderId: number): Promise<void> {
+  try {
+    const db = await getDb();
+    if (!db) return;
+    const [order] = await db.select({ status: orders.status, userId: orders.userId }).from(orders).where(eq(orders.id, orderId)).limit(1);
+    if (order?.status !== "paid" || !(await isGatewayPaid(db, orderId))) return;
+    const lines = await db.select({ fulfilment: orderItems.fulfilment }).from(orderItems).where(eq(orderItems.orderId, orderId));
+    const coming = lines.some(line => line.fulfilment !== "delivered" && line.fulfilment !== "cancelled" && line.fulfilment !== "returned");
+    if (coming || lines.every(line => line.fulfilment === "cancelled")) return;
+    await completeSale(db, orderId, order.userId);
+  } catch (error) {
+    console.error(`[orders] could not finish order ${orderId}, paid online`, error);
+  }
 }

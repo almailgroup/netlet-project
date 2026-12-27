@@ -44,6 +44,8 @@ import { slotsForOrders } from "./deliverySlots.js";
 import { stillOwedFor } from "./owed.js";
 import { paidOnlineFor } from "./onlinePayments.js";
 import type { OnlineMethod } from "../../../Shared/commerce/onlinePayment.js";
+import { completeOnlineOrder } from "./orders.js";
+import { isPlaced } from "./paymentStatus.js";
 import { tellOrderMoved } from "./notifications.js";
 import { extendReferralHold } from "./referral.js";
 import { attemptsForOrders, attemptsReady } from "./deliveryAttempts.js";
@@ -281,7 +283,8 @@ function boardOrders(
   scope: number[] | "all",
   wantedCourier: number | undefined,
 ) {
-  const conditions = [];
+  /* An order still waiting to be paid online has no parcels to carry. */
+  const conditions = [isPlaced()];
   if (state) {
     conditions.push(inArray(orders.id, db.select({ id: orderItems.orderId }).from(orderItems).where(eq(orderItems.fulfilment, LINE_IN_STATE[state]))));
   }
@@ -480,6 +483,9 @@ export async function loadBoard(
  * not a thing a caller may assert.
  */
 async function parcelIn(db: Db, orderId: number, key: string): Promise<ParcelLine[]> {
+  /* An order still waiting to be paid online has no parcels yet. */
+  const [placed] = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.id, orderId), isPlaced())).limit(1);
+  if (!placed) throw new DispatchError("dispatch.unknownParcel");
   const lines = await db
     .select({
       lineId: orderItems.id,
@@ -609,6 +615,8 @@ export async function moveParcel(
   if (deliveredAt) await extendReferralHold(db, lines.map(line => line.lineId), deliveredAt);
   /* The shopper hears the parcel left, or that everything arrived. */
   await tellOrderMoved(orderId, to);
+  /* Paid online and now all arrived: the sale is finished (invoice, shares). */
+  if (deliveredAt) await completeOnlineOrder(orderId);
 }
 
 /**

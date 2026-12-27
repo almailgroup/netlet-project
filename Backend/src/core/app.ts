@@ -24,6 +24,7 @@ import { createContext } from "./context.js";
 import { applySecurity, apiRateLimit, credentialCeilings } from "./security.js";
 import { appleMapToken } from "./maps.js";
 import { sql } from "drizzle-orm";
+import { waitUntil } from "@vercel/functions";
 import { describeError } from "./describeError.js";
 import { remindAbandonedBags, sendDueEmails } from "../services/notifications.js";
 import { DrawingRefused, cleanUpPhoto, drawingStatus, squareProductPhoto } from "../services/aiImages.js";
@@ -34,6 +35,9 @@ import { portalRobotsTxt, robotsTxt, sitemapXml } from "../../../Shared/sitemap.
 import { portalDomain, portalSideOfHost } from "../../../Shared/portal.js";
 import { timingSafeEqual } from "node:crypto";
 import { ENV } from "./env.js";
+import { siteOrigin } from "./siteOrigin.js";
+import { gatewayNamed } from "./paymentGateways.js";
+import { hearNotice, sweepSoon, sweepUnpaid } from "../services/onlineOrders.js";
 import { runDueSubscriptions } from "../services/subscriptions.js";
 import { runDueAutoPurchases } from "../services/autoPurchase.js";
 import { MediaError, readMedia, saveReviewPhoto, saveUpload } from "../services/media.js";
@@ -56,23 +60,7 @@ import { copyPhoto, fetchPhotoToCopy, PhotoCopyRefused, assertSquarable, replace
 import { authenticateRequest } from "./auth.js";
 import { resolveActor } from "../services/inventory.js";
 
-/**
- * The origin to write into `robots.txt` and `sitemap.xml`.
- *
- * `SITE_URL` wins where a canonical host has been decided — a site reachable
- * on both a Vercel domain and a custom one should name the custom one in every
- * sitemap, not whichever host the crawler happened to use. Unset, the request's
- * own host is right far more often than any value hard-coded at build time.
- *
- * `x-forwarded-proto` is trusted only because `applySecurity` sets
- * `trust proxy` to exactly one hop, so it is the tunnel or the platform
- * speaking, not the client.
- */
-export function siteOrigin(req: { protocol: string; get(name: string): string | undefined }): string {
-  const configured = process.env.SITE_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-  return `${req.protocol}://${req.get("host") ?? "localhost"}`;
-}
+export { siteOrigin };
 
 export function createApp(): Express {
   const app = express();
@@ -104,6 +92,45 @@ export function createApp(): Express {
       console.error(`[sms] hook failed: ${describeError(error)}`);
       res.status(500).json({ error: { http_code: 500, message: "hook failed" } });
     }
+  });
+
+  /**
+   * The payment gateway's own message about a payment (`paymentGateways.ts`):
+   * before the JSON parser for the same reason. A gateway that is not
+   * connected is a 404, and a message that does not prove itself a 401. One
+   * that does is still only a reason to ask the gateway, so a repeat of it
+   * does nothing. An answer other than 2xx is how a gateway knows to send it
+   * again.
+   */
+  app.post("/api/payments/notice/:provider", express.raw({ type: "*/*", limit: "64kb" }), async (req, res) => {
+    const gateway = gatewayNamed(req.params.provider);
+    if (!gateway?.notice) {
+      res.status(404).type("text/plain").send("Not found");
+      return;
+    }
+    try {
+      const rawBody = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
+      const notice = gateway.notice({ rawBody, headers: req.headers });
+      if (!notice) {
+        res.status(401).type("text/plain").send("Not accepted");
+        return;
+      }
+      await hearNotice(gateway.provider, notice);
+      res.status(200).json({ received: true });
+    } catch (error) {
+      console.error(`[payments] a notice was not handled: ${describeError(error)}`);
+      res.status(500).type("text/plain").send("Try again");
+    }
+  });
+
+  /**
+   * Where a gateway sends the shopper back, by a link or by posting a form.
+   * What it says is not read: the page it goes on to asks the gateway. 303, so
+   * a posted return becomes an ordinary page.
+   */
+  app.all("/api/payments/return/:reference", (req, res) => {
+    const reference = String(req.params.reference);
+    res.set("Cache-Control", "no-store").redirect(303, /^[A-Za-z0-9-]{1,64}$/.test(reference) ? `/pay/${reference}?back=1` : "/account/orders");
   });
 
   app.use(express.json({ limit: "256kb" }));
@@ -772,7 +799,7 @@ export function createApp(): Express {
          hour came while the hourly scheduler was not calling is placed here,
          once, rather than never. */
       const auto = await runDueAutoPurchases();
-      res.json({ ...standing, autoPurchase: auto });
+      res.json({ ...standing, autoPurchase: auto, unpaid: await sweepUnpaid(new Date(), 200, true) });
     } catch (error) {
       console.error(`[cron] subscriptions failed: ${describeError(error)}`);
       res.status(500).json({ error: "run failed" });
@@ -792,7 +819,9 @@ export function createApp(): Express {
       return;
     }
     try {
-      res.json(await runDueAutoPurchases(new Date(), 200, { tick: true }));
+      const placed = await runDueAutoPurchases(new Date(), 200, { tick: true });
+      /* Orders nobody paid for, in an hour with no shopper to notice them. */
+      res.json({ ...placed, unpaid: await sweepUnpaid(new Date(), 200, true) });
     } catch (error) {
       console.error(`[cron] auto purchase failed: ${describeError(error)}`);
       res.status(500).json({ error: "run failed" });
@@ -842,6 +871,14 @@ export function createApp(): Express {
   /* By the procedures a request names, not its path: see `credentialCeilings`. */
   app.use("/api/trpc", credentialCeilings);
   app.use("/api/trpc", apiRateLimit);
+  /* Orders whose fifteen minutes ran out are let go by whoever is shopping:
+     at most once a minute an instance, after the answer, and the instance kept
+     awake for it. */
+  app.use("/api/trpc", (_req, res, next) => {
+    const swept = new Promise<unknown>(done => res.once("close", () => done(sweepSoon())));
+    if (process.env.VERCEL) waitUntil(swept);
+    next();
+  });
   /**
    * Server errors are logged, not just returned.
    *

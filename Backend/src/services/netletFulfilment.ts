@@ -33,6 +33,7 @@ import { chargeReference } from "../../../Shared/commerce/payoutRuns.js";
 import { assertCan, can, type Actor } from "../../../Shared/inventory/permissions.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
 import { getDb } from "./db.js";
+import { isPlaced } from "./paymentStatus.js";
 import { withShipmentAlerts } from "./notifications.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -465,7 +466,8 @@ export async function pickList(actor: Actor): Promise<{ orders: PickOrder[]; tru
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))
     .innerJoin(fulfilmentCentres, eq(orderItems.centreId, fulfilmentCentres.id))
-    .where(and(isNotNull(orderItems.centreId), eq(orderItems.fulfilment, "pending")))
+    /* Never an order still waiting to be paid online: nothing is packed for it. */
+    .where(and(isNotNull(orderItems.centreId), eq(orderItems.fulfilment, "pending"), isPlaced()))
     .orderBy(asc(orders.placedAt), asc(orders.id), asc(orderItems.id))
     .limit(PICK_CEILING + 1);
 
@@ -493,7 +495,11 @@ export async function markPacked(actor: Actor, orderId: number, centreId: number
     const moved = await tx
       .update(orderItems)
       .set({ fulfilment: "preparing" })
-      .where(and(eq(orderItems.orderId, orderId), eq(orderItems.centreId, centreId), eq(orderItems.fulfilment, "pending")))
+      .where(and(
+        inArray(orderItems.orderId, tx.select({ id: orders.id }).from(orders).where(and(eq(orders.id, orderId), isPlaced()))),
+        eq(orderItems.centreId, centreId),
+        eq(orderItems.fulfilment, "pending"),
+      ))
       .returning({ id: orderItems.id, vendorId: orderItems.vendorId, quantity: orderItems.quantity });
 
     /*
@@ -584,6 +590,7 @@ export async function waitingAtCentres(actor: Actor): Promise<{ toReceive: numbe
   const [{ toPick }] = await db
     .select({ toPick: sql<number>`count(distinct ${orderItems.orderId})::int` })
     .from(orderItems)
-    .where(and(isNotNull(orderItems.centreId), eq(orderItems.fulfilment, "pending")));
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(and(isNotNull(orderItems.centreId), eq(orderItems.fulfilment, "pending"), isPlaced()));
   return { toReceive, toPick };
 }

@@ -20,7 +20,7 @@ import { useOverlay } from "@/hooks/useOverlay";
 import { useTranslation } from "@/hooks/useTranslation";
 import { lineTitle } from "@/lib/lineTitle";
 import type { CartItem } from "@shared/commerce/types";
-import { Banknote, LoaderCircle, MapPin, PackageCheck, ShoppingBag } from "lucide-react";
+import { Banknote, CreditCard, LoaderCircle, Lock, MapPin, PackageCheck, ShoppingBag } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
@@ -35,6 +35,7 @@ export function ConfirmOrderDialog({
   addressLine,
   contact,
   total,
+  online = null,
   pending,
   onConfirm,
   onClose,
@@ -46,8 +47,10 @@ export function ConfirmOrderDialog({
   addressLine: string;
   /** Who the driver calls, and on what number. */
   contact: string;
-  /** What is collected at the door, formatted. */
+  /** What is collected at the door, or paid next, formatted. */
   total: string;
+  /** The online way chosen, by name, and how long the goods are held for it; null is cash. */
+  online?: { name: string; minutes: number } | null;
   pending: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -110,17 +113,18 @@ export function ConfirmOrderDialog({
             </p>
           </div>
           <div className="flex items-center gap-3 p-3.5">
-            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#0a285a] text-white"><Banknote className="size-5" /></span>
+            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#0a285a] text-white">{online ? <CreditCard className="size-5" /> : <Banknote className="size-5" />}</span>
             <p className="min-w-0 flex-1">
               <span className="block text-[12px] font-semibold leading-4 text-[#536b8c]">{t("checkout.paymentMethod")}</span>
-              <span className="block text-[15px] font-extrabold">{t("checkout.payCod")}</span>
+              <span className="block text-[15px] font-extrabold">{online ? online.name : t("checkout.payCod")}</span>
             </p>
           </div>
           <p className="flex items-baseline justify-between gap-3 p-3.5">
-            <span className="text-[15px] font-bold">{t("checkout.confirmCollected")}</span>
+            <span className="text-[15px] font-bold">{t(online ? "checkout.confirmToPay" : "checkout.confirmCollected")}</span>
             <span className="text-[20px] font-extrabold">{total}</span>
           </p>
         </div>
+        {online ? <p className="mt-3 text-[13px] leading-5 text-[#536b8c]">{t("checkout.confirmHeld", { minutes: online.minutes })}</p> : null}
 
         <div className="mt-5 grid gap-2.5">
           <button
@@ -129,8 +133,8 @@ export function ConfirmOrderDialog({
             disabled={pending}
             className="glass-accent flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl px-5 text-[16px] font-bold transition-colors disabled:cursor-wait disabled:opacity-70"
           >
-            {pending ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <PackageCheck className="size-5" aria-hidden />}
-            {pending ? t("checkout.placing") : t("checkout.confirmPlace")}
+            {pending ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : online ? <Lock className="size-5" aria-hidden /> : <PackageCheck className="size-5" aria-hidden />}
+            {pending ? t("checkout.placing") : t(online ? "checkout.confirmAndPay" : "checkout.confirmPlace")}
           </button>
           <button
             ref={backRef}

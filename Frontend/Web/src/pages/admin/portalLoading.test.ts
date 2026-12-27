@@ -113,7 +113,7 @@ describe("pages whose lower sections waited under a growing list", () => {
 
   it("finance draws the cash-outs once the report has answered", () => {
     const source = readFileSync(new URL("./Finance.tsx", import.meta.url), "utf8");
-    expect(source).toMatch(/\{report\.isLoading \? null : \(\s*<div className="mt-10">\s*<CashOuts \/>/);
+    expect(source).toMatch(/\{report\.isLoading \|\| online\.isLoading \? null : \(\s*<div className="mt-10 space-y-10">\s*<OnlinePayments [^>]*\/>\s*<CashOuts \/>/);
   });
 
   it("payouts waits for its sections' first reads together", () => {

@@ -30,7 +30,7 @@
  * Checked when the page asks and again under a lock on the account's row as
  * it is deleted, so an order placed between the two is not deleted under.
  */
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import {
   courierMembers,
   orderItems,
@@ -58,8 +58,8 @@ type Reader = Pick<Db, "select">;
 
 /** A line still coming: not yet at the door, not called off. */
 const STILL_COMING = ["pending", "preparing", "shipped"] as const;
-/** An order whose lines can still come. */
-const ORDER_LIVE = ["pending_payment", "paid"] as const;
+/** An order that is over; any other can still bring something, one waiting to be paid online included. */
+const ORDER_OVER = ["cancelled", "refunded"] as const;
 
 async function blockersFor(db: Reader, user: Pick<User, "id" | "role">): Promise<DeletionBlocker[]> {
   const found: DeletionBlocker[] = [];
@@ -83,7 +83,7 @@ async function blockersFor(db: Reader, user: Pick<User, "id" | "role">): Promise
         .innerJoin(orders, eq(orders.id, orderItems.orderId))
         .where(and(
           eq(orders.userId, user.id),
-          inArray(orders.status, [...ORDER_LIVE]),
+          notInArray(orders.status, [...ORDER_OVER]),
           inArray(orderItems.fulfilment, [...STILL_COMING]),
         ))
         .limit(1),

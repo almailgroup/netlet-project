@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueWindow, owedIsKnown, payoutDue, settledAtFor, settlementKindFor } from "./payoutSchedule.js";
+import { deliveryOf, dueWindow, owedIsKnown, payoutDue, settledAtFor, settlementKindFor } from "./payoutSchedule.js";
 
 /* 2026-09-23 is a Wednesday; 25th Friday, 26th Saturday, 27th Sunday. */
 const WED = new Date("2026-09-23T10:00:00Z");
@@ -53,6 +53,20 @@ describe("when the clock starts", () => {
 
   it("has not started at all while the order is unpaid", () => {
     expect(settledAtFor({ status: "pending_payment", placedAt: WED })).toBeNull();
+  });
+});
+
+describe("an order paid online", () => {
+  const PAID = new Date("2026-09-01T10:00:00Z");
+  /* The money is in before anything has moved, so the store is paid for what
+     arrived and not for the shopper having pressed Pay. */
+  it("starts its clock at the last thing to arrive, and not before", () => {
+    const order = { status: "paid", placedAt: PAID, paymentCollectedAt: PAID, paymentMethod: "knet" };
+    const waiting = deliveryOf([{ fulfilment: "delivered", deliveredAt: WED }, { fulfilment: "shipped", deliveredAt: null }]);
+    expect(settledAtFor({ ...order, delivery: waiting })).toBeNull();
+    expect(payoutDue({ ...order, delivery: waiting })).toEqual({ state: "unpaid", delivery: true });
+    const arrived = deliveryOf([{ fulfilment: "delivered", deliveredAt: WED }, { fulfilment: "cancelled", deliveredAt: null }]);
+    expect(day(settledAtFor({ ...order, delivery: arrived })!)).toBe("2026-09-23");
   });
 });
 

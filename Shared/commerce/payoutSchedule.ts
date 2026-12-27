@@ -29,6 +29,7 @@
  * planning around a figure that is already gone.
  */
 import { addBusinessDays } from "./deliverySpeed.js";
+import { isOnlineMethod } from "./onlinePayment.js";
 
 /**
  * How long each method is held before it settles.
@@ -75,23 +76,49 @@ export function dueWindow(paymentMethod: string | null | undefined, settledAt: D
  * has arrived — and answering with the order date would promise a payout for
  * money nobody has collected.
  */
-export function settledAtFor(order: {
-  status: string;
-  paymentCollectedAt?: Date | string | null;
-  placedAt: Date | string;
-}): Date | null {
-  if (order.status !== "paid") return null;
+export function settledAtFor(order: PayoutOrder): Date | null {
+  if (order.status !== "paid" || awaitsDelivery(order)) return null;
   const at = order.paymentCollectedAt ?? order.placedAt;
   const date = at instanceof Date ? at : new Date(at);
-  return Number.isNaN(date.getTime()) ? null : date;
+  if (Number.isNaN(date.getTime())) return null;
+  const arrived = isOnlineMethod(order.paymentMethod) ? order.delivery?.last : null;
+  return arrived && arrived.getTime() > date.getTime() ? arrived : date;
+}
+
+export type PayoutOrder = {
+  status: string;
+  paymentMethod?: string | null;
+  paymentCollectedAt?: Date | string | null;
+  placedAt: Date | string;
+  /** Where the seller's own lines on it stand (`deliveryOf`); absent is not asked. */
+  delivery?: { coming: boolean; last: Date | null };
+};
+
+/**
+ * Paid online and not at the door yet. The money is in before anything is
+ * sent, so on the card schedule a store would be paid for goods still on its
+ * shelf, and a cancelled order would then be a refund NetLet had already paid
+ * out: the clock waits for the later of the payment and the last delivery.
+ * Cash needs none of this, being collected at the door.
+ */
+function awaitsDelivery(order: PayoutOrder): boolean {
+  return isOnlineMethod(order.paymentMethod) && order.delivery?.coming === true;
+}
+
+/** Whether any of these lines is still coming, and when the last one arrived. */
+export function deliveryOf(lines: readonly { fulfilment: string; deliveredAt: Date | null }[]): { coming: boolean; last: Date | null } {
+  let last: Date | null = null;
+  for (const line of lines) if (line.deliveredAt && (!last || line.deliveredAt > last)) last = line.deliveredAt;
+  return { coming: lines.some(line => line.fulfilment === "pending" || line.fulfilment === "preparing" || line.fulfilment === "shipped"), last };
 }
 
 export type PayoutDue =
   | { state: "due"; window: DueWindow; overdue: boolean }
   /* Paid for, but the hold has not elapsed. */
   | { state: "held"; window: DueWindow }
-  /* Nothing has arrived, so nothing is owed yet. */
-  | { state: "unpaid" }
+  /* Nothing has arrived, so nothing is owed yet — or, `delivery`, it was paid
+     online and the goods are still on their way. */
+  | { state: "unpaid"; delivery?: true }
   /* The money went back. Not a payout waiting to happen. */
   | { state: "refunded" };
 
@@ -103,13 +130,13 @@ export type PayoutDue =
  * ever shows comfortable numbers is one nobody believes.
  */
 export function payoutDue(
-  order: { status: string; paymentMethod?: string | null; paymentCollectedAt?: Date | string | null; placedAt: Date | string },
+  order: PayoutOrder,
   now: Date = new Date(),
 ): PayoutDue {
   if (order.status === "refunded") return { state: "refunded" };
 
   const settled = settledAtFor(order);
-  if (!settled) return { state: "unpaid" };
+  if (!settled) return order.status === "paid" && awaitsDelivery(order) ? { state: "unpaid", delivery: true } : { state: "unpaid" };
 
   const window = dueWindow(order.paymentMethod, settled);
   if (now.getTime() < window.from.getTime()) return { state: "held", window };

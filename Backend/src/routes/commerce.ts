@@ -44,6 +44,7 @@ import { MAX_LINE_QUANTITY, MAX_PRODUCTS_BY_ID } from "../../../Shared/commerce/
 import { bundlesForVariant } from "../services/bundles.js";
 import { publishedDepartmentCounts, publishedRefurbishedSummary, publishedSubcategoryCounts } from "../services/inventory.js";
 import { AddressError, setLineDestination } from "../services/addresses.js";
+import { onlinePaymentsLive } from "../services/onlineOffer.js";
 import { TRPCError } from "@trpc/server";
 import { returnWindowDays } from "../services/settings.js";
 import { checkVoucherAllowed, recordVoucherMiss } from "../services/rateLimit.js";
@@ -163,7 +164,11 @@ export const commerceRouter = router({
    * so the product page, checkout and the returns page say the number the
    * order page then holds the shopper to.
    */
-  policy: publicProcedure.query(async () => ({ returnWindowDays: await returnWindowDays() })),
+  policy: publicProcedure.query(async () => ({
+    returnWindowDays: await returnWindowDays(),
+    /* Whether real money is taken online: "coming soon" is said until it is. */
+    onlinePayments: await onlinePaymentsLive(),
+  })),
   /** The home page's Bestsellers: units sold over the last ninety days. */
   bestsellers: publicProcedure
     .input(z.object({ locale: localeSchema }).optional())

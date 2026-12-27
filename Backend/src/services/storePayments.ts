@@ -17,7 +17,6 @@ import { vendorPaymentMethods, vendors } from "../../database/schema.js";
 import { ONLINE_METHODS, type OnlineMethod } from "../../../Shared/commerce/onlinePayment.js";
 import {
   cleanOnline,
-  ONLINE_CHECKOUT_LIVE,
   storeMethods,
   storeMethodsProblem,
   type StoreMethod,
@@ -27,6 +26,7 @@ import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js"
 import { isMissingTable } from "../core/describeError.js";
 import { recordAudit } from "./audit.js";
 import { getDb } from "./db.js";
+import { onlinePaymentsLive } from "./onlineOffer.js";
 import { auditActor } from "./inventory.js";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -128,7 +128,7 @@ async function viewOf(database: Database | Tx, vendorId: number): Promise<StoreP
     codCeiling: store.codCeiling,
     online,
     methods: storeMethods(store.acceptsCod, chosen),
-    live: ONLINE_CHECKOUT_LIVE,
+    live: await onlinePaymentsLive(),
   };
 }
 

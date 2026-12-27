@@ -46,6 +46,10 @@ import { useCustomer } from "@/contexts/CustomerContext";
 import { BareHeader } from "@/components/layout/BareHeader";
 import { BUTTON_PLAIN, BUTTON_PRIMARY, CARD, EmptyState, PAGE_SPACE, PageHeading } from "@/components/layout/Page";
 import { emptiedNoteKey, placeFailure } from "@/lib/placeOutcome";
+import { chosenWay, payWays, type PayWay } from "@/lib/payChoice";
+import { METHOD_NAME } from "@/components/account/OrderHandover";
+import { isOnlineMethod } from "@shared/commerce/onlinePayment";
+import { PAYMENT_HOLD_MINUTES } from "@shared/commerce/onlineOrder";
 import { PhoneActionBar } from "@/components/layout/PhoneActionBar";
 import { DeliveryZoneDialog, useDeliveryAddress } from "@/components/cart/DeliveryAddressCard";
 import { useBeyondScreen } from "@/hooks/useBeyondScreen";
@@ -118,6 +122,14 @@ export default function Checkout() {
   const details = trpc.customer.details.get.useQuery(undefined, { enabled: isAuthenticated, staleTime: 60_000 });
   const accountPhone = details.data?.phone ? formatPhone(details.data.phone) : "";
 
+  /* How it is paid (`lib/payChoice.ts`): the shopper's press, else the
+     account's default, else the first way this basket can use now. */
+  const defaults = trpc.customer.defaults.get.useQuery(undefined, { enabled: isAuthenticated, staleTime: 60_000, retry: false });
+  const [pickedWay, setPickedWay] = useState<StoreMethod | null>(null);
+  const ways = payWays({ codAvailable: cart?.cod.available !== false, shared: cart?.payments?.shared, online: cart?.payments?.online });
+  const way = chosenWay(ways, pickedWay, defaults.data?.payment);
+  const onlineWay = isOnlineMethod(way) ? way : null;
+
   /*
    * A book with no address in the area in use — the area chosen as a guest,
    * say — starts from the address used last here, else the first, as the
@@ -154,13 +166,22 @@ export default function Checkout() {
      order placed, said over the page until the shopper leaves it. */
   const [confirming, setConfirming] = useState<{ total: string } | null>(null);
   const [placed, setPlaced] = useState<{ reference: string; total: string } | null>(null);
+  /* An order to be paid online exists and the page is on its way to pay for
+     it: the emptied bag behind it is not an empty checkout. */
+  const [leaving, setLeaving] = useState(false);
   const placeGate = usePressGate();
   const place = trpc.orders.place.useMutation({
     onSuccess: reply => {
-      setPlaced({ reference: reply.reference, total: confirming?.total ?? totalText ?? "" });
+      if (reply.awaitsPayment) {
+        /* Not placed until it is paid: no tick and no sound yet. */
+        setLeaving(true);
+        navigate(`/pay/${encodeURIComponent(reply.reference)}?go=${onlineWay ?? "1"}`);
+      } else {
+        setPlaced({ reference: reply.reference, total: confirming?.total ?? totalText ?? "" });
+        successHaptic();
+        void playOrderChime();
+      }
       setConfirming(null);
-      successHaptic();
-      void playOrderChime();
       /* The basket has become the order, so the drawer's copy of it is stale —
          and the drawer's copy is the context's own, which an invalidated query
          does not reach. */
@@ -207,7 +228,7 @@ export default function Checkout() {
     : items.some(item => item.codeProblem) ? "checkout.codeProblem"
     /* A day chosen in the cart that is no longer offered (0085): said, never moved. */
     : cart?.slotsReady && cart.stores?.some(store => store.slotState === "gone" && items.some(item => item.vendor?.id === store.vendorId)) ? "checkout.slotGone"
-    : cart?.cod.available === false ? "checkout.needCod"
+    : !way ? (cart?.cod.available === false && !cart.payments?.online ? "checkout.needCod" : "checkout.needWay")
     : !address ? "checkout.needAddressChoice"
     : !addressLineOf(address) ? "checkout.needAddress"
     : hasParts(parts) && missingParts(parts).length ? "address.needsParts"
@@ -215,7 +236,7 @@ export default function Checkout() {
     : !phone ? "checkout.needPhone"
     : !normalisePhone(phone) ? "checkout.badPhone"
     : null;
-  const canPlace = Boolean(isAuthenticated && !settling && !syncing && !blocker && cart?.id && items.length && cart?.cod.available && address);
+  const canPlace = Boolean(isAuthenticated && !settling && !syncing && !blocker && cart?.id && items.length && way && address);
   const fixBlocker = () => {
     if (!blocker) return;
     if ((blocker === "checkout.needPhone" || blocker === "checkout.badPhone") && askPhone) {
@@ -224,7 +245,7 @@ export default function Checkout() {
       field?.focus({ preventScroll: true });
       return;
     }
-    if (blocker === "checkout.needCod" || blocker === "checkout.needItems") return;
+    if (blocker === "checkout.needCod" || blocker === "checkout.needWay" || blocker === "checkout.needItems") return;
     if (blocker === "delivery.loadFailed") {
       delivery.retry();
       return;
@@ -244,7 +265,7 @@ export default function Checkout() {
     }
     setAddressOpen(true);
   };
-  const fixable = Boolean(blocker && blocker !== "checkout.needCod" && blocker !== "checkout.needItems");
+  const fixable = Boolean(blocker && blocker !== "checkout.needCod" && blocker !== "checkout.needWay" && blocker !== "checkout.needItems");
 
   /*
    * A discount code, a gift card and points (3.2.3, 3.1.15), each its own
@@ -275,10 +296,10 @@ export default function Checkout() {
     /* `isPending` arrives a moment after the press: a double-click sent the
        order twice, and the second press's refusal was said over the first's
        order placed. */
-    if (!cart || !address || !placeGate(place.isPending)) return;
+    if (!cart || !address || !way || !placeGate(place.isPending)) return;
     pressHaptic();
     /* In the press itself: a phone plays the sound only from inside one. */
-    primeOrderChime();
+    if (way === "cod") primeOrderChime();
     place.mutate({
       cartId: cart.id,
       /* The lines left out stay in the bag; the order is of the rest. */
@@ -290,7 +311,7 @@ export default function Checkout() {
          the total drawn here, which is worked out again when lines are left
          out; and the page can be pressed only once the bag has settled. */
       expectTotal: quotedTotal ?? undefined,
-      paymentMethod: "cod",
+      paymentMethod: way,
       contactName: contactName || null,
       contactPhone: phone || null,
       deliveryZoneId: address.governorate ?? null,
@@ -328,8 +349,8 @@ export default function Checkout() {
      total of nothing. Not once an order is placed — the bag empties under the
      confirmation, and the page it sits over stays as it was. */
   /* The bag could not be read: not empty, and nothing to check out until it is. */
-  const unreadBag = unread && !items.length && !placed;
-  const empty = !settling && !unreadBag && !items.length && !placed && !place.isPending;
+  const unreadBag = unread && !items.length && !placed && !leaving;
+  const empty = !settling && !unreadBag && !items.length && !placed && !leaving && !place.isPending;
   /* After a press that failed, an emptied checkout says why it is empty: the
      cart changed under the press, or the order may have gone through and its
      answer been lost. Either way the orders are where to look. */
@@ -342,7 +363,7 @@ export default function Checkout() {
   return (
     <div className="type-body flex min-h-screen flex-col bg-background text-[#0a285a]">
       <AuthDialog open={authOpen} onClose={() => setAuthOpen(false)} />
-      <BareHeader note={<><Wallet className="size-4 ink-accent" aria-hidden /> {t("home.payOnDelivery")}</>} />
+      <BareHeader note={<><Wallet className="size-4 ink-accent" aria-hidden /> {t(cart?.payments?.online ? "checkout.payWays" : "home.payOnDelivery")}</>} />
 
       <main id="main" tabIndex={-1} className={`container flex-1 outline-none ${PAGE_SPACE}`}>
         <div className="mx-auto w-full max-w-2xl lg:max-w-5xl">
@@ -383,7 +404,7 @@ export default function Checkout() {
               <div className={`${CARD} p-4 sm:p-5`}>
                 <BagSavings />
               </div>
-              <PaymentMethods />
+              <PaymentMethods ways={ways} chosen={way} onChoose={setPickedWay} preferred={defaults.data?.payment ?? null} />
             </div>
 
             <aside aria-label={t("checkout.orderSummary")} aria-busy={settling || syncing} className={`${CARD} @container p-4 sm:p-5 lg:sticky lg:top-6`}>
@@ -491,6 +512,7 @@ export default function Checkout() {
           addressLine={addressLineIn(address, isArabic)}
           contact={[contactName, normalisePhone(phone) ? formatPhone(normalisePhone(phone)!) : phone].filter(Boolean).join(" · ")}
           total={confirming.total}
+          online={onlineWay ? { name: t(METHOD_NAME[onlineWay]), minutes: PAYMENT_HOLD_MINUTES } : null}
           pending={place.isPending}
           onConfirm={confirmPlace}
           onClose={() => setConfirming(null)}
@@ -668,60 +690,60 @@ function ItemRow({ item }: { item: CartItem }) {
 
 /**
  * How it is paid, as round icons, on the owner's word ("for the payment method
- * make it icons, round shaped icons; for now add a mockup design of KNET,
- * Visa/Mastercard and Apple Pay"): cash on delivery, KNET, Visa and Mastercard,
- * and Apple Pay, side by side (`RoundChoice`). Cash is the one that works and
- * is chosen; the rest are drawn as they will look, each saying it is coming
- * and none choosable — a payment that cannot happen must not be one a press
- * can pick (3.2.1 waits on a card service). Under the row, what the chosen one
- * means, with "Your default" for the account's own; a refusal of cash says why
- * in its place.
+ * make it icons, round shaped icons"): cash on delivery, KNET, Visa and
+ * Mastercard, and Apple Pay, side by side (`RoundChoice`). Which are drawn and
+ * which can be pressed is `payWays`: until a gateway is connected the online
+ * ones each say they are coming and none can be chosen — a payment that cannot
+ * happen must not be one a press can pick. Under the row, what the chosen one
+ * means; a refusal of cash says why in its place, and beside an online way
+ * that can still be used.
  */
-function PaymentMethods() {
+const MARK: Record<StoreMethod, PaymentMark> = { cod: "cod", knet: "knet", card: "card", apple_pay: "apple" };
+const SHORT_NAME: Record<StoreMethod, MessageKey> = { cod: "checkout.payCodShort", knet: "checkout.payKnet", card: "checkout.payCardShort", apple_pay: "checkout.payApple" };
+
+function PaymentMethods({ ways, chosen, onChoose, preferred }: {
+  ways: PayWay[];
+  chosen: StoreMethod | null;
+  onChoose: (method: StoreMethod) => void;
+  /** The account's own default, once read. */
+  preferred: string | null;
+}) {
   const { cart } = useCart();
   const { t, isArabic } = useTranslation();
   const money = useMoney();
   const { isAuthenticated } = useAuth();
-  const defaults = trpc.customer.defaults.get.useQuery(undefined, { enabled: isAuthenticated, staleTime: 60_000, retry: false });
   const codRefused = cart?.cod.available === false ? cart.cod.because : null;
-  const preferred = defaults.data?.payment ?? "cod";
-  /* Only what every store in the basket takes (`Shared/commerce/storePayments.ts`),
-     on the owner's word; a server from before it offers every way, as it did. */
-  const shared = cart?.payments?.shared;
-  const offered = (method: StoreMethod) => !shared || shared.includes(method);
   const differs = cart?.payments?.differs ?? null;
-  const soonShown = (["knet", "card", "apple_pay"] as const).some(offered);
-  const option = (key: PaymentMark, title: string, chosen: boolean, soon: boolean) => {
-    const face = paymentFace(key, chosen);
-    return (
-      <label key={key} className={`group flex min-w-0 flex-col items-center rounded-2xl px-0.5 pb-1 pt-1.5 sm:w-24 ${soon ? "cursor-not-allowed" : "cursor-pointer"}`}>
-        <input
-          type="radio"
-          name="payment-method"
-          value={key}
-          checked={chosen}
-          disabled={soon || (key === "cod" && Boolean(codRefused))}
-          readOnly
-          aria-describedby={soon ? "pay-soon-note" : "pay-chosen-note"}
-          className="peer sr-only"
-        />
-        <span className="rounded-full peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-[#0a285a]">
-          <RoundFace fill={face.fill} ring={chosen} badge={chosen ? "done" : null}>{face.mark}</RoundFace>
-        </span>
-        <RoundLabel title={title} note={soon ? t("checkout.paySoon") : chosen ? t("checkout.payChosen") : undefined} tone={chosen ? "good" : "muted"} />
-      </label>
-    );
-  };
+  const soonShown = ways.some(way => way.state === "soon");
+  const online = isOnlineMethod(chosen) ? chosen : null;
   return (
     <section aria-labelledby="pay-heading" className={`${CARD} p-4 sm:p-5`}>
       <h2 id="pay-heading" className="text-[15px] font-extrabold">{t("checkout.paymentMethod")}</h2>
       <fieldset className="mt-3">
         <legend className="sr-only">{t("checkout.paymentMethod")}</legend>
         <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-3">
-          {offered("cod") ? option("cod", t("checkout.payCodShort"), !codRefused, false) : null}
-          {offered("knet") ? option("knet", t("checkout.payKnet"), false, true) : null}
-          {offered("card") ? option("card", t("checkout.payCardShort"), false, true) : null}
-          {offered("apple_pay") ? option("apple", t("checkout.payApple"), false, true) : null}
+          {ways.map(({ method, state }) => {
+            const on = method === chosen;
+            const face = paymentFace(MARK[method], on);
+            return (
+              <label key={method} className={`group flex min-w-0 flex-col items-center rounded-2xl px-0.5 pb-1 pt-1.5 sm:w-24 ${state === "ready" ? "cursor-pointer" : "cursor-not-allowed"}`}>
+                <input
+                  type="radio"
+                  name="payment-method"
+                  value={method}
+                  checked={on}
+                  disabled={state !== "ready"}
+                  onChange={() => { pressHaptic(); onChoose(method); }}
+                  aria-describedby={state === "soon" ? "pay-soon-note" : on ? "pay-chosen-note" : undefined}
+                  className="peer sr-only"
+                />
+                <span className="rounded-full peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-[#0a285a]">
+                  <RoundFace fill={face.fill} ring={on} badge={on ? "done" : null}>{face.mark}</RoundFace>
+                </span>
+                <RoundLabel title={t(SHORT_NAME[method])} note={state === "soon" ? t("checkout.paySoon") : on ? t("checkout.payChosen") : undefined} tone={on ? "good" : "muted"} />
+              </label>
+            );
+          })}
         </div>
       </fieldset>
       {differs ? (
@@ -734,17 +756,22 @@ function PaymentMethods() {
             : codRefused.kind === "seller" ? t("checkout.codUnavailableSeller", { name: codRefused.vendorName })
             : t("checkout.codUnavailableCeiling", { name: codRefused.vendorName, amount: money({ amount: codRefused.ceiling, currencyCode: "KWD" }) })}
         </p>
-      ) : (
-        <div id="pay-chosen-note" className="mt-3 rounded-xl bg-[#f6f8fb] px-3.5 py-3">
+      ) : null}
+      {chosen ? (
+        <div id="pay-chosen-note" aria-live="polite" className="mt-3 rounded-xl bg-[#f6f8fb] px-3.5 py-3">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="text-[14px] font-bold text-[#0a285a]">{t("checkout.payCod")}</span>
-            {isAuthenticated && preferred === "cod" ? (
+            <span className="text-[14px] font-bold text-[#0a285a]">{t(online ? METHOD_NAME[online] : "checkout.payCod")}</span>
+            {isAuthenticated && (preferred ?? "cod") === chosen ? (
               <span className="rounded-full bg-[#0a285a] px-2 py-0.5 text-[11px] font-bold text-white">{t("checkout.payYourDefault")}</span>
             ) : null}
+            {online && cart?.payments?.online?.test ? (
+              <span className="rounded-full bg-[#fff1d6] px-2 py-0.5 text-[11px] font-bold text-[#6b4a12]">{t("orders.payTest")}</span>
+            ) : null}
           </p>
-          <p className="mt-0.5 text-[12px] leading-5 ink-muted">{t("checkout.payCodNote")}</p>
+          <p className="mt-0.5 text-[12px] leading-5 ink-muted">{t(online ? "checkout.payOnlineNote" : "checkout.payCodNote")}</p>
+          {online && cart?.payments?.online?.test ? <p className="mt-0.5 text-[12px] font-semibold leading-5 text-[#6b4a12]">{t("orders.payTestNote")}</p> : null}
         </div>
-      )}
+      ) : null}
       {soonShown ? <p id="pay-soon-note" className="mt-2 text-[12px] leading-5 ink-muted">{t("checkout.paySoonNote")}</p> : null}
     </section>
   );

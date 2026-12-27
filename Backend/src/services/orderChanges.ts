@@ -56,6 +56,7 @@ import { MAX_LINE_QUANTITY } from "../../../Shared/commerce/types.js";
 import { recordAudit } from "./audit.js";
 import { addCartLines, createCart, getCart } from "./catalog.js";
 import { getDb } from "./db.js";
+import { isGatewayPaid, isPlaced } from "./paymentStatus.js";
 import { withProductAlerts } from "./notifications.js";
 import { releaseLineCodes } from "./lineCodes.js";
 import { closeIfNothingLeft, returnUnits } from "./orders.js";
@@ -84,7 +85,7 @@ async function load(db: Db, userId: number, reference: string, lock: boolean) {
   const orderQuery = db
     .select()
     .from(orders)
-    .where(and(eq(orders.reference, reference), eq(orders.userId, userId)))
+    .where(and(eq(orders.reference, reference), eq(orders.userId, userId), isPlaced()))
     .limit(1);
   const [order] = lock ? await orderQuery.for("update") : await orderQuery;
   if (!order) throw new OrderChangeRefused("orders.detailMissing");
@@ -320,17 +321,18 @@ export async function changeOrderAddress(userId: number, reference: string, addr
     const [order] = await w
       .select()
       .from(orders)
-      .where(and(eq(orders.reference, reference), eq(orders.userId, userId)))
+      .where(and(eq(orders.reference, reference), eq(orders.userId, userId), isPlaced()))
       .limit(1)
       .for("update");
     if (!order) throw new OrderChangeRefused("orders.detailMissing");
+    const paidThroughGateway = order.status === "paid" && (await isGatewayPaid(w, order.id));
     const lines = await w
       .select({ id: orderItems.id, fulfilment: orderItems.fulfilment, destination: orderItems.destination, vendorId: orderItems.vendorId, lineTotal: orderItems.lineTotal, deliveryChoice: orderItems.deliveryChoice })
       .from(orderItems)
       .where(eq(orderItems.orderId, order.id))
       .for("update");
     const taxes = await frozenLineTaxes(w, [order.id]);
-    const state = addressChangeState(order, lines);
+    const state = addressChangeState({ ...order, paidThroughGateway }, lines);
     if (!state.changeable) throw new OrderChangeRefused(state.reason);
 
     const [address] = await w

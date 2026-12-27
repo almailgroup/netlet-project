@@ -489,7 +489,7 @@ struct PayoutsDueSection: View {
         if row.due.state == "refunded" { return (l.t("admin.payoutRefunded"), Brand.muted, false) }
         // A due order whose every line came back owes nothing; "Overdue" against KWD 0 would say otherwise.
         if row.due.state == "due" && row.owed.fils <= 0 && row.paid.fils == 0 && row.sending.fils == 0 { return (l.t("admin.payoutNothingOwed"), Brand.muted, false) }
-        if row.due.state == "unpaid" { return (l.t("admin.payoutUnpaid"), Brand.muted, false) }
+        if row.due.state == "unpaid" { return (l.t(row.due.delivery == true ? "admin.payoutAwaitDelivery" : "admin.payoutUnpaid"), Brand.muted, false) }
         guard let window = row.due.window else { return (l.t("admin.payoutUnpaid"), Brand.muted, false) }
         let from = OrderWording.date(window.from, language: l.current)
         if row.due.state == "held" { return (l.t("admin.payoutHeld", ["from": from]), Brand.body, false) }

@@ -73,6 +73,7 @@ import { curatedKeys } from "../../../Shared/commerce/occasionDesk.js";
 import { isMissingTable } from "../core/describeError.js";
 import { valueOf } from "../../../Shared/commerce/attributeSchema.js";
 import { featureOn } from "./features.js";
+import { onlineOffer } from "./onlineOffer.js";
 import { taxForLines } from "./tax.js";
 import { warrantyLengthsReady } from "./warrantyLengths.js";
 import { storeSlotsFor, type StoreSlots } from "./deliverySlots.js";
@@ -1127,6 +1128,8 @@ export async function getCart(cartId: string, skip: readonly string[] = []): Pro
       differs: differing
         ? { vendorId: differing.vendorId, vendorName: differing.vendorName, vendorNameAr: differing.vendorNameAr?.trim() || null }
         : null,
+      /* The ways this basket can really be paid online now, or null. */
+      online: await onlineOffer(),
     },
   };
 }

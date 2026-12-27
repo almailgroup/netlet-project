@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetFoundationReadiness } from "./paymentStatus.js";
 import {
   authAttempts,
   cartItems,
@@ -297,6 +298,8 @@ describe("before 0086 is pasted", () => {
     const placed = await place([{ variantId: ids.lampVariant, quantity: 1 }]);
     await onTheWay(placed.order.id);
     await client.exec("ALTER TABLE order_payments RENAME TO order_payments_away; ALTER TABLE order_handovers RENAME TO order_handovers_away;");
+    /* An instance that starts before the paste has never seen the tables. */
+    forgetFoundationReadiness();
     try {
       expect(await payments.onlinePaymentsReady()).toBe(false);
       expect((await payments.paidOnlineFor(db as never, [placed.order.id])).size).toBe(0);
@@ -312,6 +315,7 @@ describe("before 0086 is pasted", () => {
       expect((await orderRow(other.order.id)).status).toBe("cancelled");
     } finally {
       await client.exec("ALTER TABLE order_payments_away RENAME TO order_payments; ALTER TABLE order_handovers_away RENAME TO order_handovers;");
+      forgetFoundationReadiness();
     }
   });
 });

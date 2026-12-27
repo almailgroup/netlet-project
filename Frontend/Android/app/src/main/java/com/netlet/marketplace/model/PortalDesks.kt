@@ -257,7 +257,7 @@ data class PayoutDue(
     val sending: Money,
     val due: Due,
 ) {
-    @Serializable data class Due(val state: String, val window: Window? = null, val overdue: Boolean? = null)
+    @Serializable data class Due(val state: String, val window: Window? = null, val overdue: Boolean? = null, val delivery: Boolean? = null)
     @Serializable data class Window(val from: String, val to: String)
 }
 
@@ -282,7 +282,7 @@ object PayoutWords {
         if (row.due.state == "refunded") return Said("admin.payoutRefunded", tone = "muted")
         // A due order whose every line came back owes nothing; "Overdue" against KWD 0 would say otherwise.
         if (row.due.state == "due" && owed <= 0 && paid == 0L && sending == 0L) return Said("admin.payoutNothingOwed", tone = "muted")
-        if (row.due.state == "unpaid") return Said("admin.payoutUnpaid", tone = "muted")
+        if (row.due.state == "unpaid") return Said(if (row.due.delivery == true) "admin.payoutAwaitDelivery" else "admin.payoutUnpaid", tone = "muted")
         val window = row.due.window ?: return Said("admin.payoutUnpaid", tone = "muted")
         val from = date(window.from)
         if (row.due.state == "held") return Said("admin.payoutHeld", mapOf("from" to from), tone = "body")

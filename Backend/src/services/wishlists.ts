@@ -950,6 +950,34 @@ export async function markClaimsBought(
 }
 
 /**
+ * Claims made signed out on this device, made the account's own — for an order
+ * placed to be paid online (0099), whose presents are marked bought only once
+ * the money arrives, by when the device's note of them is not to hand. The
+ * claim is held either way; this only says whose it is.
+ */
+export async function holdClaimsFor(
+  database: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  userId: number,
+  productIds: string[],
+  heldHere: HeldClaim[],
+): Promise<void> {
+  const inOrder = new Set(productIds);
+  const lapsed = new Date(Date.now() - CLAIM_HOLD_DAYS * 24 * 60 * 60 * 1000);
+  for (const held of heldHere.filter(claim => inOrder.has(claim.productId)).slice(0, MAX_HELD_CLAIMS)) {
+    await database
+      .update(wishlistItems)
+      .set({ claimedBy: userId })
+      .where(and(
+        inArray(wishlistItems.wishlistId, database.select({ id: wishlists.id }).from(wishlists).where(eq(wishlists.shareToken, held.token))),
+        eq(wishlistItems.productId, held.productId),
+        isNull(wishlistItems.claimedBy),
+        isNull(wishlistItems.boughtAt),
+        gte(wishlistItems.claimedAt, lapsed),
+      ));
+  }
+}
+
+/**
  * Let go of a claim.
  *
  * Only whoever made it, and only while signed in — otherwise a passer-by with

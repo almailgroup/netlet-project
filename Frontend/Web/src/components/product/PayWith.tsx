@@ -7,13 +7,15 @@
  * yet, here rather than at checkout.
  */
 import { CircleAlert, Wallet } from "lucide-react";
+import { useOnlinePaymentsLive } from "@/hooks/useReturnWindow";
 import { useTranslation } from "@/hooks/useTranslation";
 import { payLine, storeMethodKey, type StoreMethod } from "@shared/commerce/storePayments";
 
 export function PayWith({ methods, className = "" }: { methods: readonly StoreMethod[] | undefined; className?: string }) {
   const { t } = useTranslation();
+  const live = useOnlinePaymentsLive();
   if (!methods || methods.length === 0) return null;
-  const { now, soon } = payLine(methods);
+  const { now, soon } = payLine(methods, live);
   /* Each way is kept on one line: "Visa / Mastercard" broke at its slash
      and left "Visa /" ending a line. */
   const words = (list: StoreMethod[]) => list.map(method => t(storeMethodKey(method)).replace(/ \/ /g, "\u00a0/\u00a0")).join(" · ");

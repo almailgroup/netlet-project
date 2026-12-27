@@ -19,7 +19,7 @@
  */
 import type { AddressParts } from "../../Shared/commerce/kuwaitAddress.js";
 import type { DeliveryWindow } from "../../Shared/commerce/deliverySlots.js";
-import type { OnlineMethod, PaymentAttemptState, PaymentProvider } from "../../Shared/commerce/onlinePayment.js";
+import type { OnlineMethod, PaymentAttemptState, PaymentEventKind, PaymentProvider, PaymentRefundReason, PaymentRefundState } from "../../Shared/commerce/onlinePayment.js";
 import type { PaymentMethod } from "../../Shared/commerce/customerDefaults.js";
 import { relations, sql } from "drizzle-orm";
 import {
@@ -525,6 +525,9 @@ export const orderStatus = pgEnum("order_status", [
   "paid",
   "cancelled",
   "refunded",
+  /* Placed to be paid online and not paid yet (0099): its items are held for
+     `PAYMENT_HOLD_MINUTES` and no store, driver or report sees it. */
+  "awaiting_payment",
 ]);
 
 /**
@@ -4022,9 +4025,71 @@ export const orderPayments = pgTable(
   table => [
     index("order_payments_order_idx").on(table.orderId),
     uniqueIndex("order_payments_one_paid_key").on(table.orderId).where(sql`${table.status} = 'paid'`),
-    check("order_payments_provider_check", sql`${table.provider} in ('test', 'myfatoorah', 'tap')`),
+    check("order_payments_provider_check", sql`${table.provider} in ('test', 'myfatoorah', 'tap', 'tahseel')`),
     check("order_payments_method_check", sql`${table.method} in ('knet', 'card', 'apple_pay')`),
     check("order_payments_status_check", sql`${table.status} in ('started', 'paid', 'failed', 'refunded')`),
+  ],
+);
+
+/**
+ * Every word a payment gateway said about a payment (0099), each recorded
+ * once by its own key: the notice it sent, what NetLet read back when the
+ * shopper returned or a check asked, and a refund's answer. What settled a
+ * payment, and what was refused and why, can be read here afterwards. Never
+ * a card number and never the message itself.
+ */
+export const paymentEvents = pgTable(
+  "payment_events",
+  {
+    id: serial("id").primaryKey(),
+    provider: varchar("provider", { length: 16 }).$type<PaymentProvider>().notNull(),
+    /** The gateway's own id for the message, or one made of what it said. */
+    eventKey: varchar("event_key", { length: 128 }).notNull(),
+    paymentId: integer("payment_id").references(() => orderPayments.id, { onDelete: "set null" }),
+    kind: varchar("kind", { length: 16 }).$type<PaymentEventKind>().notNull(),
+    status: varchar("status", { length: 16 }),
+    /** What did not match, when NetLet refused it (`SettlementProblem`). */
+    problem: varchar("problem", { length: 24 }),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [
+    uniqueIndex("payment_events_provider_key").on(table.provider, table.eventKey),
+    index("payment_events_payment_idx").on(table.paymentId),
+    check("payment_events_kind_check", sql`${table.kind} in ('notice', 'return', 'check', 'refund')`),
+  ],
+);
+
+/**
+ * Money sent back through the gateway that took it (0099): an order cancelled
+ * before a driver had it, by itself; a returned item, when NetLet presses
+ * Refund. `asked` until the gateway answers. The key is what the refund is
+ * for, unique, so the same refund is never sent twice.
+ */
+export const paymentRefunds = pgTable(
+  "payment_refunds",
+  {
+    id: serial("id").primaryKey(),
+    paymentId: integer("payment_id").notNull().references(() => orderPayments.id, { onDelete: "restrict" }),
+    orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    orderItemId: integer("order_item_id").references(() => orderItems.id, { onDelete: "set null" }),
+    returnRequestId: integer("return_request_id").references(() => returnRequests.id, { onDelete: "set null" }),
+    amount: numeric("amount", { precision: 12, scale: 3 }).notNull(),
+    reason: varchar("reason", { length: 16 }).$type<PaymentRefundReason>().notNull(),
+    status: varchar("status", { length: 16 }).$type<PaymentRefundState>().notNull().default("asked"),
+    refundKey: varchar("refund_key", { length: 64 }).notNull(),
+    providerRef: varchar("provider_ref", { length: 128 }),
+    requestedBy: integer("requested_by").references(() => users.id, { onDelete: "set null" }),
+    problem: varchar("problem", { length: 200 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [
+    uniqueIndex("payment_refunds_key").on(table.refundKey),
+    index("payment_refunds_payment_idx").on(table.paymentId),
+    index("payment_refunds_order_idx").on(table.orderId),
+    check("payment_refunds_amount_check", sql`${table.amount} > 0`),
+    check("payment_refunds_reason_check", sql`${table.reason} in ('cancelled', 'returned', 'changed', 'other')`),
+    check("payment_refunds_status_check", sql`${table.status} in ('asked', 'sent', 'done', 'failed')`),
   ],
 );
 

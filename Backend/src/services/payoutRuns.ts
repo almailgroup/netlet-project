@@ -22,7 +22,7 @@ import { bookingRoom, feeAccrued, feeCeiling, kuwaitToday } from "../../../Share
 import { lineOutcome } from "../../../Shared/commerce/finance.js";
 import { batchFor, chargeReference, feeReference, maskIban, MAX_BANK_REFERENCE, type Batch, type FeeCharge, type Obligation } from "../../../Shared/commerce/payoutRuns.js";
 import { debtorProblem, fileReference, kuwaitDate, MAX_FILE_TRANSFERS, pain001, payoutCsv, type DebtorProblem, type FileTransfer, type PayoutFormat } from "../../../Shared/commerce/payoutFile.js";
-import { payoutDue } from "../../../Shared/commerce/payoutSchedule.js";
+import { deliveryOf, payoutDue } from "../../../Shared/commerce/payoutSchedule.js";
 import { isValidIban, normaliseIban } from "../../../Shared/inventory/storeProfile.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { fromFils, toFils } from "../../../Shared/money.js";
@@ -77,6 +77,7 @@ async function ledgerFor(db: Db | Tx, vendorId: number | undefined, now: Date) {
       vendorId: orderItems.vendorId,
       vendorNet: orderItems.vendorNet,
       fulfilment: orderItems.fulfilment,
+      deliveredAt: orderItems.deliveredAt,
     })
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))
@@ -87,6 +88,8 @@ async function ledgerFor(db: Db | Tx, vendorId: number | undefined, now: Date) {
       vendorId === undefined ? sql`${orderItems.vendorId} is not null` : eq(orderItems.vendorId, vendorId),
     ));
 
+  const linesOf = new Map<string, typeof rows>();
+  for (const row of rows) linesOf.set(`${row.orderId}:${row.vendorId}`, [...(linesOf.get(`${row.orderId}:${row.vendorId}`) ?? []), row]);
   const obligations = new Map<number, Map<number, Obligation>>();
   for (const row of rows) {
     const seller = row.vendorId!;
@@ -95,7 +98,7 @@ async function ledgerFor(db: Db | Tx, vendorId: number | undefined, now: Date) {
     const earned = lineOutcome(row.status, row.fulfilment) === "sold" ? toFils(row.vendorNet) : 0n;
     const held = forSeller.get(row.orderId);
     if (held) held.earnedFils += earned;
-    else forSeller.set(row.orderId, { orderId: row.orderId, reference: row.reference, earnedFils: earned, due: payoutDue(row, now) });
+    else forSeller.set(row.orderId, { orderId: row.orderId, reference: row.reference, earnedFils: earned, due: payoutDue({ ...row, delivery: deliveryOf(linesOf.get(`${row.orderId}:${row.vendorId}`) ?? []) }, now) });
   }
 
   const paidRows = await db

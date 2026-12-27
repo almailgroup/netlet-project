@@ -91,7 +91,7 @@ export type ChangeState = { changeable: true } | { changeable: false; reason: Ch
 
 /** Whether anything on the order may still be changed by its shopper. */
 export function shopperChangeState(
-  order: { status: string; paymentMethod?: string | null },
+  order: { status: string; paymentMethod?: string | null; paidThroughGateway?: boolean },
   lines: { fulfilment: FulfilmentState | string }[],
 ): ChangeState {
   const base = stillWithStores(order, lines);
@@ -99,9 +99,12 @@ export function shopperChangeState(
   return base;
 }
 
-function stillWithStores(order: { status: string }, lines: { fulfilment: FulfilmentState | string }[]): ChangeState {
+function stillWithStores(order: { status: string; paidThroughGateway?: boolean }, lines: { fulfilment: FulfilmentState | string }[]): ChangeState {
   if (order.status === "cancelled" || order.status === "refunded") return { changeable: false, reason: "orders.changeClosed" };
-  if (order.status !== "pending_payment") return { changeable: false, reason: "orders.changePaid" };
+  /* Paid through a gateway before anything left the store: the address may
+     still move, and the items are refused above as paid online. */
+  const paidBefore = order.status === "paid" && order.paidThroughGateway === true;
+  if (order.status !== "pending_payment" && !paidBefore) return { changeable: false, reason: "orders.changePaid" };
   const coming = lines.filter(line => line.fulfilment !== "cancelled");
   if (coming.length === 0) return { changeable: false, reason: "orders.changeClosed" };
   if (!coming.some(lineMayChange)) return { changeable: false, reason: "orders.changeCollected" };
@@ -114,7 +117,7 @@ function stillWithStores(order: { status: string }, lines: { fulfilment: Fulfilm
  * (3.2.6) keeps its own, so it does not hold the order's back.
  */
 export function addressChangeState(
-  order: { status: string },
+  order: { status: string; paidThroughGateway?: boolean },
   lines: { fulfilment: FulfilmentState | string; destination?: unknown | null }[],
 ): ChangeState {
   /* Paid online does not hold the address: where it goes costs nothing more. */

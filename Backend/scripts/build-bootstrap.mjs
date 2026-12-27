@@ -78,6 +78,10 @@ function idempotent(statement) {
   // one provisioned before is exactly who is pasting this. The column's own
   // indexes go with it, so no DROP INDEX is needed beside this.
   if (/^ALTER TABLE .+ DROP COLUMN /.test(sql)) return sql.replace(/ DROP COLUMN /, " DROP COLUMN IF EXISTS ");
+  // A constraint is dropped to be written again with a wider rule (0099 let
+  // order_payments name Tahseel), so the ADD that follows puts the new one
+  // back on every run.
+  if (/^ALTER TABLE .+ DROP CONSTRAINT "/.test(sql)) return sql.replace(/ DROP CONSTRAINT "/, ' DROP CONSTRAINT IF EXISTS "');
   // A table goes the same way: one provisioned after the drop never had it.
   if (/^DROP TABLE "/.test(sql)) return sql.replace(/^DROP TABLE /, "DROP TABLE IF EXISTS ");
   // Deleting rows that may already be gone deletes nothing the second time.

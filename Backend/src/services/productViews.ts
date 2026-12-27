@@ -47,6 +47,7 @@ import {
 } from "../../../Shared/commerce/productViews.js";
 import { isMissingTable } from "../core/describeError.js";
 import { getDb } from "./db.js";
+import { isSale } from "./paymentStatus.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -249,7 +250,7 @@ async function productFacts(db: Db, ids: number[], scope: Scope, sinceAt: Date, 
       .where(and(
         inArray(orderItems.productId, ids),
         gte(orders.placedAt, sinceAt),
-        ne(orders.status, "cancelled"),
+        isSale(),
         ne(orderItems.fulfilment, "cancelled"),
         /* An exchange's replacement is the same item counted twice. */
         gt(orderItems.lineTotal, "0"),
@@ -294,7 +295,7 @@ async function distinctOrders(db: Db, scope: Scope, sinceAt: Date, beforeAt: Dat
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(and(
       gte(orders.placedAt, beforeAt),
-      ne(orders.status, "cancelled"),
+      isSale(),
       ne(orderItems.fulfilment, "cancelled"),
       gt(orderItems.lineTotal, "0"),
       scope.vendorId === undefined ? undefined : eq(orderItems.vendorId, scope.vendorId),

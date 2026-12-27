@@ -2693,6 +2693,73 @@ END $$;
 CREATE INDEX IF NOT EXISTS "payout_account_changes_vendor_idx" ON "payout_account_changes" USING btree ("vendor_id","changed_at");
 CREATE INDEX IF NOT EXISTS "user_sessions_user_idx" ON "user_sessions" USING btree ("user_id","ended_at");
 
+-- ===== 0099_payments_foundation.sql =====
+ALTER TYPE "public"."order_status" ADD VALUE IF NOT EXISTS 'awaiting_payment';
+CREATE TABLE IF NOT EXISTS "payment_events" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"provider" varchar(16) NOT NULL,
+	"event_key" varchar(128) NOT NULL,
+	"payment_id" integer,
+	"kind" varchar(16) NOT NULL,
+	"status" varchar(16),
+	"problem" varchar(24),
+	"received_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "payment_events_kind_check" CHECK ("payment_events"."kind" in ('notice', 'return', 'check', 'refund'))
+);
+CREATE TABLE IF NOT EXISTS "payment_refunds" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"payment_id" integer NOT NULL,
+	"order_id" integer NOT NULL,
+	"order_item_id" integer,
+	"return_request_id" integer,
+	"amount" numeric(12, 3) NOT NULL,
+	"reason" varchar(16) NOT NULL,
+	"status" varchar(16) DEFAULT 'asked' NOT NULL,
+	"refund_key" varchar(64) NOT NULL,
+	"provider_ref" varchar(128),
+	"requested_by" integer,
+	"problem" varchar(200),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "payment_refunds_amount_check" CHECK ("payment_refunds"."amount" > 0),
+	CONSTRAINT "payment_refunds_reason_check" CHECK ("payment_refunds"."reason" in ('cancelled', 'returned', 'changed', 'other')),
+	CONSTRAINT "payment_refunds_status_check" CHECK ("payment_refunds"."status" in ('asked', 'sent', 'done', 'failed'))
+);
+ALTER TABLE "order_payments" DROP CONSTRAINT IF EXISTS "order_payments_provider_check";
+DO $$ BEGIN
+  ALTER TABLE "payment_events" ADD CONSTRAINT "payment_events_payment_id_order_payments_id_fk" FOREIGN KEY ("payment_id") REFERENCES "public"."order_payments"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE "payment_refunds" ADD CONSTRAINT "payment_refunds_payment_id_order_payments_id_fk" FOREIGN KEY ("payment_id") REFERENCES "public"."order_payments"("id") ON DELETE restrict ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE "payment_refunds" ADD CONSTRAINT "payment_refunds_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."orders"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE "payment_refunds" ADD CONSTRAINT "payment_refunds_order_item_id_order_items_id_fk" FOREIGN KEY ("order_item_id") REFERENCES "public"."order_items"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE "payment_refunds" ADD CONSTRAINT "payment_refunds_return_request_id_return_requests_id_fk" FOREIGN KEY ("return_request_id") REFERENCES "public"."return_requests"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE "payment_refunds" ADD CONSTRAINT "payment_refunds_requested_by_users_id_fk" FOREIGN KEY ("requested_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS "payment_events_provider_key" ON "payment_events" USING btree ("provider","event_key");
+CREATE INDEX IF NOT EXISTS "payment_events_payment_idx" ON "payment_events" USING btree ("payment_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "payment_refunds_key" ON "payment_refunds" USING btree ("refund_key");
+CREATE INDEX IF NOT EXISTS "payment_refunds_payment_idx" ON "payment_refunds" USING btree ("payment_id");
+CREATE INDEX IF NOT EXISTS "payment_refunds_order_idx" ON "payment_refunds" USING btree ("order_id");
+DO $$ BEGIN
+  ALTER TABLE "order_payments" ADD CONSTRAINT "order_payments_provider_check" CHECK ("order_payments"."provider" in ('test', 'myfatoorah', 'tap', 'tahseel'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 -- ===== seed: departments and the house vendor =====
 -- Mirrors `pnpm db:seed`. Safe to run again: both inserts skip a row that is
 -- already there, so re-running after adding a department disturbs nothing.
@@ -2744,6 +2811,6 @@ COMMIT;
 -- scroll to the end of what you pasted, and paste the file again in full.
 SELECT
   'bootstrap complete' AS status,
-  99 AS migrations_in_this_file,
+  100 AS migrations_in_this_file,
   (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public') AS tables,
   (SELECT count(*) FROM categories) AS departments;

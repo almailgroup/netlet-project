@@ -1,6 +1,7 @@
 import type { SizeChart } from "./sizeGuide.js";
 import type { Measure } from "./units.js";
 import type { DeliverySpeed } from "./deliverySpeed.js";
+import type { OnlineMethod } from "./onlinePayment.js";
 import type { StoreMethod } from "./storePayments.js";
 /**
  * Backend-agnostic commerce types.
@@ -510,6 +511,12 @@ export type CartPayments = {
   stores: { vendorId: number; methods: StoreMethod[] }[];
   shared: StoreMethod[];
   differs: { vendorId: number; vendorName: string; vendorNameAr: string | null } | null;
+  /**
+   * The ways this shop can really take a payment online now — the gateway's, or
+   * NetLet's test page (`test`). Null or absent when none can, and the ways are
+   * drawn as coming.
+   */
+  online?: { methods: OnlineMethod[]; test: boolean } | null;
 };
 
 /** One store's delivery in the bag, for the row beside its car (migration 0085). */

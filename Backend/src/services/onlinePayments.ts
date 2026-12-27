@@ -33,6 +33,7 @@ import {
   type PayRefusal,
 } from "../../../Shared/commerce/onlinePayment.js";
 import { isMissingTable } from "../core/describeError.js";
+import { connectedGateway } from "../core/paymentGateways.js";
 import { getDb } from "./db.js";
 import { recordPaymentFailure } from "./rateLimit.js";
 import { stillOwedFor } from "./owed.js";
@@ -47,7 +48,7 @@ async function handle(): Promise<Db> {
 
 /** Refused for a reason the shopper can act on, as a message key. */
 export class PaymentRefused extends Error {
-  constructor(public readonly reason: PayRefusal | "orders.payMoved" | "orders.payNothingOwed" | "orders.payUnavailable" | "orders.payNotFound") {
+  constructor(public readonly reason: PayRefusal | "orders.payMoved" | "orders.payNothingOwed" | "orders.payUnavailable" | "orders.payNotFound" | "orders.payLapsed" | "orders.payNoAnswer") {
     super(reason);
     this.name = "PaymentRefused";
   }
@@ -103,7 +104,8 @@ export async function onlinePaymentsReady(): Promise<boolean> {
   }
 }
 
-async function lockedOrder(tx: Db, where: ReturnType<typeof and>) {
+/** The order under a lock, its lines, and what it still owes. */
+export async function lockedOrder(tx: Db, where: ReturnType<typeof and>) {
   const [order] = await tx
     .select({
       id: orders.id,
@@ -113,6 +115,8 @@ async function lockedOrder(tx: Db, where: ReturnType<typeof and>) {
       grandTotal: orders.grandTotal,
       deliveryBreakdown: orders.deliveryBreakdown,
       currency: orders.currency,
+      userId: orders.userId,
+      placedAt: orders.placedAt,
     })
     .from(orders)
     .where(where)
@@ -137,6 +141,8 @@ export async function startTestPayment(
   method: OnlineMethod,
   expectOwed: string,
 ): Promise<StartedPayment> {
+  /* Once real money is taken, a page that marks an order paid for nothing is gone. */
+  if (connectedGateway()) throw new PaymentRefused("orders.payUnavailable");
   const db = await handle();
   return db.transaction(async raw => {
     const tx = raw as unknown as Db;
@@ -175,6 +181,8 @@ export type PaymentView = {
   currency: string;
   status: "started" | "paid" | "failed" | "refunded";
   test: boolean;
+  /** Not placed until it is paid (0099): the page goes back to paying for it rather than to the order. */
+  awaiting: boolean;
 };
 
 /** One of the shopper's own payments, for the test page to draw. Null for anybody else's. */
@@ -190,6 +198,7 @@ export async function paymentForShopper(userId: number, paymentId: number): Prom
         currency: orders.currency,
         status: orderPayments.status,
         provider: orderPayments.provider,
+        orderStatus: orders.status,
       })
       .from(orderPayments)
       .innerJoin(orders, eq(orders.id, orderPayments.orderId))
@@ -204,6 +213,7 @@ export async function paymentForShopper(userId: number, paymentId: number): Prom
       currency: row.currency,
       status: row.status,
       test: row.provider === "test",
+      awaiting: row.orderStatus === "awaiting_payment",
     };
   } catch (error) {
     if (isMissingTable(error)) return null;

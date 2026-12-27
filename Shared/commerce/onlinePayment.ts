@@ -18,7 +18,7 @@
  * `payment_method` becomes the method chosen), so nobody can record cash
  * against it and the driver's board stops asking for any. A real gateway,
  * when one is connected, is the step that marks the order `paid` on the
- * gateway's word; the table already allows `myfatoorah` and `tap`.
+ * gateway's word (`onlineOrder.ts`, Tahseel being the one NetLet connects).
  *
  * **It sits behind a switch that starts off** (`testPayments`): while it is
  * on, any shopper can have an order read "paid online" without paying, so it
@@ -39,10 +39,23 @@ export function isOnlineMethod(value: unknown): value is OnlineMethod {
   return typeof value === "string" && (ONLINE_METHODS as readonly string[]).includes(value);
 }
 
-/** Who took it. Only `test` exists today; the other two are the gateways the
-    owner was offered, so connecting one needs no migration. */
-export const PAYMENT_PROVIDERS = ["test", "myfatoorah", "tap"] as const;
+/** Who took it: NetLet's test page, or a gateway. Tahseel is the one NetLet is
+    connecting (0099); the other two were offered first and stay allowed. */
+export const PAYMENT_PROVIDERS = ["test", "myfatoorah", "tap", "tahseel"] as const;
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
+
+/** How NetLet heard about a payment (0099): the gateway's own notice, the
+    shopper coming back, NetLet asking, or a refund's answer. */
+export const PAYMENT_EVENT_KINDS = ["notice", "return", "check", "refund"] as const;
+export type PaymentEventKind = (typeof PAYMENT_EVENT_KINDS)[number];
+
+/** What money sent back is for. */
+export const PAYMENT_REFUND_REASONS = ["cancelled", "returned", "changed", "other"] as const;
+export type PaymentRefundReason = (typeof PAYMENT_REFUND_REASONS)[number];
+
+/** A refund's life: asked, handed to the gateway, then done or failed. */
+export const PAYMENT_REFUND_STATES = ["asked", "sent", "done", "failed"] as const;
+export type PaymentRefundState = (typeof PAYMENT_REFUND_STATES)[number];
 
 /** One attempt's life: started on the press, then paid, failed or (after a
     cancel) refunded. At most one `paid` per order, by a partial unique index. */

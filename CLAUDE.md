@@ -5004,9 +5004,8 @@ hands the order over in one step**.
   switching it on lets every shopper mark an order paid that nobody has paid —
   the driver then collects nothing for real goods. It is for walking the flow
   with the store and the drivers, and goes off again, or is replaced by the
-  gateway (KNET and cards through one, such as Tap Payments or MyFatoorah, its
-  keys in Vercel, `provider` already allowing both), which turns the order
-  `paid` on the gateway's word.
+  gateway (Tahseel; see "Ordering with KNET, a card or Apple Pay"), which turns
+  the order `paid` on the gateway's word.
 
 `onlinePayments.test.ts` holds the server's rules against a real Postgres (the
 figure, a stranger, paying twice, a cancelled line, the window, the driver's
@@ -6040,6 +6039,85 @@ against a local Postgres; the app's answers were recorded off that server
 `demo.invoices.get.taxed`, `demo.inventory.products.tax`) and `TaxTests`
 decodes them.
 
+### Ordering with KNET, a card or Apple Pay
+
+**Everything round the payment company is built, and Tahseel plugs into one
+file, on the owner's word** ("make the foundation ready for us to work on it",
+"Our payment gateway provider is Tahseel"; migration 0099, `payment_events`,
+`payment_refunds`, the order status `awaiting_payment` and `tahseel` among the
+gateways, approved as shown). `core/paymentGateways.ts` is the seam: a gateway
+answers four questions — `start` a payment page for an order at a figure,
+`read` what became of a payment with NetLet's own key, `refund` some or all of
+it, and check a `notice` — and `tahseel()` answers null until its documents and
+test keys arrive, because an address or a field name guessed there would be one
+nobody could tell from a real one. **Connecting it is that function and its keys
+in Vercel**; no page, rule or table waits on it. `Shared/commerce/onlineOrder.ts`
+is the rule, pure; `services/onlineOrders.ts` the database half,
+`services/paymentRefunds.ts` the money going back, `services/onlineOffer.ts`
+which ways are offered.
+
+- **An order nobody has paid for is not a sale yet.** Confirm and pay places it
+  `awaiting_payment`: its goods, code, points and card are held for it, and no
+  store, driver, report, list, notice, email or invoice sees it until the money
+  has arrived (`completeOnlineOrder`, `announceOrder`). `/pay/<reference>`
+  (`pages/PayOrder.tsx`, outside the shop's frame) takes the shopper to the
+  payment company and back, and says one of five things (`onlineOrderStage`):
+  waiting, checking, dropped, paid, or — for a cash order whose shopper tried to
+  pay online and did not finish — that the driver still collects the money. A
+  refusal to start one stays on the page for as long as it is true.
+- **Fifteen minutes, on the owner's word** (`PAYMENT_HOLD_MINUTES`), from the
+  moment the order was placed; a second try never starts the clock again, or a
+  failing card could keep the last lamp off the shelf all evening. Then it is
+  dropped and everything held goes back; the lines are cancelled and the order
+  keeps `awaiting_payment`, never having been a sale. The sweep runs behind
+  ordinary requests (`sweepSoon`), the hourly call and the daily one. **The
+  gateway is asked before anything is dropped**, and money that arrives after
+  its order has gone is sent straight back. The cart and My orders say an order
+  is waiting, with Finish paying (`AwaitingPayment`); letting one go puts its
+  items back in the cart.
+- **A payment nobody reported is looked for** (`findLatePayments`): the notice
+  can be lost and the page closed, so the minute's sweep asks about payments
+  still open from the last hour, the scheduler's (`wide`) about every
+  unsettled one of the last day, the closed ones too, and a shopper coming
+  back has their closed attempts asked about as well. Without it, money that
+  moved just after its order was let go was known to nobody at NetLet.
+- **One door settles every payment** (`settlePayment`), whichever way NetLet
+  heard: the shopper coming back (`/api/payments/return/<reference>`), the
+  company's own notice (`/api/payments/notice/<gateway>`, signature first, each
+  recorded once) or the sweep. All three only say *which* payment to look at;
+  the answer is read from the company by NetLet's server and handed to
+  `settlementProblem`, so an address anybody can type moves nothing. Nothing
+  waits for a gateway while an order is locked.
+- **A cancelled item is given back by itself, a returned one on NetLet's
+  press, on the owner's word.** The refund is a row in the transaction that
+  cancelled the item (`refundDue`: what was paid, less what has gone back, less
+  what the order still comes to) and is sent after the commit. **Never twice**:
+  its key is what it is for and unique, it is claimed by the predicate before
+  the company is asked, and one that got no answer stays `sent` for a person to
+  look up and record. Every one is on the trail and tells the shopper
+  (`payment_refund_sent`).
+- **Finance has the desk** (`OnlinePayments`, `finance.online`): payments whose
+  answer did not match, the refunds with Send again or Record what happened, and
+  the newest payments. The returns desk's Send the refund asks first. A paid
+  online order's payout waits for its delivery (`payoutSchedule.ts`,
+  `admin.payoutAwaitDelivery`).
+- **Checkout offers a way only while it works** (`payWays`, `chosenWay` in
+  `lib/payChoice.ts`): with a gateway, or NetLet's test page while `testPayments`
+  is on, the online circles are choices; otherwise they are drawn as coming, as
+  before. A way the company does not take is not drawn beside ones that work.
+- **The apps send cash alone for now** and draw the online ways as coming:
+  opening the payment page in the phone's secure browser is the next step once
+  the website's works with Tahseel's test keys. **The privacy policy names the
+  payment company the day it is connected.**
+- **Closed, not broken, until 0099 is pasted** (`foundationReady`): nothing
+  online is offered and cash works as it did.
+
+`onlineOrders.test.ts` and `core/paymentRoutes.test.ts` drive it with a
+stand-in company (`connectGateway`) against a real Postgres. Walked on the test
+page on a production build at 320, 390 and 1440 in both languages: checkout,
+confirming, paying, backing out, the waiting card, letting go, an order dropped
+after its time, and Finance's desk; axe clean and no sideways scroll.
+
 ## The ways a store takes payment
 
 **A store chooses how its shoppers may pay it, on the owner's word** ("the
@@ -6086,11 +6164,12 @@ is the rule, pure; `Backend/src/services/storePayments.ts` the database half;
   (`vendor.setPayments`, what it was and what it became, in
   `SELLER_ACTIONS`).
 
-**Only cash places an order today** (`ONLINE_CHECKOUT_LIVE` is false): KNET,
-a card and Apple Pay are choices a store makes now for the day a card service
-is wired (3.2.1), and the page says so (`storePay.onlineSoon`), and warns a
-store turning cash off that its shoppers cannot pay it at all until then
-(`storePay.cashOffWarning`). **Closed, not broken, until 0093 is pasted**: a
+**Until a payment company is connected only cash places an order**
+(`onlinePaymentsLive()` in `services/onlineOffer.ts`, read per call: a gateway,
+never the test page): KNET, a card and Apple Pay are choices a store makes now
+for that day, the page says so (`storePay.onlineSoon`), and warns a store
+turning cash off that its shoppers cannot pay it at all until then
+(`storePay.cashOffWarning`); see "Ordering with KNET, a card or Apple Pay". **Closed, not broken, until 0093 is pasted**: a
 missing table reads as every store taking all three online ways
 (`paymentTableReady`, asked again a minute later while missing), the page
 says the online choices wait (`storePay.notOpen`) and keeps them ticked and

@@ -43,6 +43,7 @@ import { BagLines, BagSettling, BagSummary } from "@/components/cart/BagDrawer";
 import { BagUnread } from "@/components/cart/BagUnread";
 import { DeliveryAddressCard, useDeliveryAddress } from "@/components/cart/DeliveryAddressCard";
 import { SavedForLater } from "@/components/cart/SavedForLater";
+import { AwaitingPayment } from "@/components/cart/AwaitingPayment";
 import { BUTTON_PRIMARY, CARD, EmptyState, PageBody, PageHeading } from "@/components/layout/Page";
 import { PhoneActionBar, TAB_BAR_REACH } from "@/components/layout/PhoneActionBar";
 import { PageSearchField, PageSearchMissed, useHeaderDrawn, usePageTerm } from "@/components/layout/PageSearch";
@@ -139,6 +140,7 @@ export default function Cart() {
           <BagUnread heading="h2" />
         ) : !items ? (
           <>
+            <AwaitingPayment className="mb-4" />
             <EmptyState icon={<ShoppingBag className="size-6" />} title={t("cart.empty")} note={t("cart.emptyNote")}>
               <Link href="/" className={BUTTON_PRIMARY}>{t("cart.keepBrowsing")}</Link>
             </EmptyState>
@@ -147,6 +149,7 @@ export default function Cart() {
         ) : (
           <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
             <div className="min-w-0 space-y-3">
+              <AwaitingPayment />
               <DeliveryAddressCard
                 open={addressOpen}
                 onOpen={() => setAddressOpen(true)}

@@ -11,6 +11,10 @@
  * (`/pay/test/:id`), which takes no money and says so — the order then reads
  * paid online and the driver collects nothing. The figure sent is the one the
  * panel shows; the server refuses it if the order now owes something else.
+ *
+ * **With a gateway connected** (`paymentChange.online`, 0099) the ways are the
+ * ones it has and Pay opens its own page; the shopper comes back to
+ * `/pay/<order>`, which asks NetLet what became of it.
  */
 import { useId, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
@@ -20,6 +24,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { usePressGate } from "@/hooks/usePressGate";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
+import { goToPayment } from "@/lib/payChoice";
 import type { OnlineMethod } from "@shared/commerce/onlinePayment";
 import type { Detail } from "@/components/account/LineReturn";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -47,7 +52,9 @@ export function OrderPayment({ reference, detail, onCancel, onMoved }: {
   const ids = useId();
   const [, navigate] = useLocation();
   const [chosen, setChosen] = useState<Way>("cod");
-  const live = detail.paymentChange.live;
+  const gateway = detail.paymentChange.online;
+  const live = detail.paymentChange.live || gateway !== null;
+  const ways = gateway ? WAYS.filter(way => way.key === "cod" || gateway.methods.includes(METHOD[way.key])) : WAYS;
   const amount = formatMoney(detail.owedNow, { currencyCode: detail.order.currency, locale });
   const picked = WAYS.find(way => way.key === chosen)!;
   const gate = usePressGate();
@@ -59,6 +66,15 @@ export function OrderPayment({ reference, detail, onCancel, onMoved }: {
     },
   });
 
+  const startOnline = trpc.orders.payOnline.useMutation({
+    onSuccess: started => goToPayment(started.url, navigate),
+    onError: error => {
+      toast.error(tError(error.message));
+      if (error.message === "orders.payMoved") onMoved();
+    },
+  });
+  const starting = start.isPending || startOnline.isPending;
+
   return (
     <section aria-labelledby={`${ids}-title`} className="mt-3 rounded-2xl border border-[#d5dfeb] bg-white p-4">
       <h4 id={`${ids}-title`} className="text-[14px] font-extrabold text-[#0a285a]">{t("orders.changePayment")}</h4>
@@ -66,7 +82,7 @@ export function OrderPayment({ reference, detail, onCancel, onMoved }: {
       <fieldset className="mt-3">
         <legend className="sr-only">{t("checkout.paymentMethod")}</legend>
         <ul className="space-y-2">
-          {WAYS.map(way => {
+          {ways.map(way => {
             const on = chosen === way.key;
             return (
               <li key={way.key}>
@@ -85,9 +101,9 @@ export function OrderPayment({ reference, detail, onCancel, onMoved }: {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-[14px] font-bold text-[#0a285a]">{t(way.title)}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${way.key === "cod" ? "bg-[#e7f3ea] text-[#2f5d33]" : "bg-[#f0f2f5] text-[#536b8c]"}`}>
+                      {way.key === "cod" || !gateway ? <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${way.key === "cod" ? "bg-[#e7f3ea] text-[#2f5d33]" : "bg-[#f0f2f5] text-[#536b8c]"}`}>
                         {t(way.key === "cod" ? "orders.payCurrent" : live ? "orders.payTest" : "checkout.paySoon")}
-                      </span>
+                      </span> : null}
                     </span>
                     <span id={`${ids}-${way.key}-note`} className="mt-0.5 block text-[12px] leading-4 ink-muted">{t(way.note)}</span>
                   </span>
@@ -108,23 +124,30 @@ export function OrderPayment({ reference, detail, onCancel, onMoved }: {
       )}
 
       {/* With the test switch on: what the page it opens is, before it is pressed. */}
-      {live && picked.preview ? (
+      {live && !gateway && picked.preview ? (
         <p id={`${ids}-test`} aria-live="polite" className="mt-3 flex items-start gap-2 rounded-xl border border-dashed border-[#e4b363] bg-[#fff8eb] px-3 py-2 text-[12px] leading-5 text-[#6b4a12]">
           <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{t("orders.payTestNote")}</span>
         </p>
+      ) : gateway && picked.preview ? (
+        <p id={`${ids}-test`} aria-live="polite" className="mt-3 text-[12px] leading-5 ink-muted">{t("pay.leaveNote")}</p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {picked.preview && live ? (
           <button
             type="button"
-            disabled={start.isPending}
+            disabled={starting}
             aria-describedby={`${ids}-test`}
-            onClick={() => { if (gate(start.isPending)) start.mutate({ reference, method: METHOD[picked.key as Exclude<Way, "cod">], expectOwed: detail.owedNow }); }}
+            onClick={() => {
+              if (!gate(starting)) return;
+              const asked = { reference, method: METHOD[picked.key as Exclude<Way, "cod">], expectOwed: detail.owedNow };
+              if (gateway) startOnline.mutate({ ...asked, locale });
+              else start.mutate(asked);
+            }}
             className="glass-navy type-control pressable inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 disabled:opacity-60 pointer-fine:min-h-9"
           >
-            {t(start.isPending ? "orders.payOpening" : "orders.payNow", { amount })}
+            {t(starting ? "orders.payOpening" : "orders.payNow", { amount })}
           </button>
         ) : picked.preview ? (
           <button

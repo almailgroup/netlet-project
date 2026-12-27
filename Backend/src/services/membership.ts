@@ -24,6 +24,7 @@ import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/
 import { KUWAIT_OFFSET_MS } from "../../../Shared/kuwaitDay.js";
 import { recordAudit } from "./audit.js";
 import { getDb } from "./db.js";
+import { isPlaced } from "./paymentStatus.js";
 import { auditActor } from "./inventory.js";
 import { accountsMatching, accountTyped } from "./accountLookup.js";
 import { balanceFor } from "./referral.js";
@@ -303,6 +304,6 @@ export async function programmeReport(actor: Actor, now = new Date()): Promise<{
   const [sums] = await db
     .select({ orders: sql<number>`count(*)::int`, waived: sql<string>`coalesce(sum(${orders.deliveryWaived}), 0)::numeric(12,3)::text` })
     .from(orders)
-    .where(and(eq(orders.member, true), gte(orders.placedAt, monthStart)));
+    .where(and(eq(orders.member, true), gte(orders.placedAt, monthStart), isPlaced()));
   return { members, orders: sums?.orders ?? 0, waived: sums?.waived ?? "0.000" };
 }

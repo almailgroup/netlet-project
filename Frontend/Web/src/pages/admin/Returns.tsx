@@ -16,7 +16,7 @@
  * store's and may overrule an approval, because a refusal a seller can be
  * argued out of needs somebody above both parties.
  */
-import { Sparkles } from "lucide-react";
+import { Sparkles, Undo2 } from "lucide-react";
 import { usePortalTitle } from "@/hooks/usePortalTitle";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -155,6 +155,7 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
   const declineId = `decline-${row.id}`;
   const declineCheck = useFormProblems({ reason: reason.trim() ? null : "admin.returnsNeedReason" }, { reason: declineId });
   const reasonProblem = declineCheck.shown("reason");
+  const [sendingRefund, setSendingRefund] = useState(false);
   const [receiving, setReceiving] = useState(false);
   const [restock, setRestock] = useState(true);
 
@@ -250,10 +251,11 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
           </p>
         ) : null}
         {row.status === "refunded" ? (
-          <p className={`mt-3 text-[14px] font-bold ${row.refundPaidAt ? "text-[#2f5d33]" : "text-[#8c2f22]"}`}>
+          <p className={`mt-3 text-[14px] font-bold ${row.refundPaidAt ? "text-[#2f5d33]" : row.refundUnderWay ? "text-[#0a285a]" : "text-[#8c2f22]"}`}>
             {row.refundPaidAt
               ? t("returns.refundPaid", { amount: money(row.refundAmount ?? "0", "KWD") })
-              : t("admin.returnsRefundOwed", { amount: money(row.refundAmount ?? "0", "KWD") })}
+              /* Paid online: it goes back the way it came, and the payment company takes its time. */
+              : t(row.refundUnderWay ? "admin.returnsRefundOnWay" : "admin.returnsRefundOwed", { amount: money(row.refundAmount ?? "0", "KWD") })}
           </p>
         ) : null}
         {row.status === "exchanged" && row.replacementReference ? (
@@ -293,8 +295,9 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
               </button>
             ) : null}
             {row.actions.includes("markRefundPaid") ? (
-              <button type="button" disabled={pending} onClick={() => sendOnce(paid, { requestId: row.id })} className={smallButtonClass.primary}>
-                {t("admin.returnsMarkPaid")}
+              /* Cash is recorded once handed back; an online order's refund is sent by this press, so it asks first. */
+              <button type="button" disabled={pending} onClick={() => row.paidOnline ? setSendingRefund(true) : sendOnce(paid, { requestId: row.id })} className={smallButtonClass.primary}>
+                {t(row.paidOnline ? "admin.returnsSendRefund" : "admin.returnsMarkPaid")}
               </button>
             ) : null}
           </div>
@@ -326,6 +329,17 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
           ) : null}
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={sendingRefund}
+        title={t("admin.returnsSendRefundTitle", { amount: money(row.refundAmount ?? "0", "KWD") })}
+        body={t("admin.returnsSendRefundBody")}
+        confirmLabel={t("admin.returnsSendRefund")}
+        icon={<Undo2 className="size-5" aria-hidden />}
+        pending={paid.isPending}
+        onConfirm={() => paid.mutate({ requestId: row.id }, { onSettled: () => setSendingRefund(false) })}
+        onClose={() => setSendingRefund(false)}
+      />
 
       {/* Receiving is the refund or the exchange, so it asks first. */}
       <ConfirmDialog

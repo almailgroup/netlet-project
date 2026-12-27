@@ -135,6 +135,8 @@ describe("a store's ways to pay", () => {
       ],
       shared: ["cod", "knet"],
       differs: null,
+      /* No payment company and no test page: cash alone. */
+      online: null,
     });
   });
 

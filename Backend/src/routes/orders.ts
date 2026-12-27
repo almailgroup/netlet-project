@@ -56,8 +56,11 @@ import { mayStartPayment } from "../../../Shared/commerce/paymentSettlement.js";
 import { applyOrderChange, buyAgain, changeOrderAddress, OrderChangeRefused, quoteOrderChange } from "../services/orderChanges.js";
 import { orderDetailForShopper } from "../services/orderDetail.js";
 import { externalPath } from "../../../Shared/portal.js";
-import { handoverScanPath, ONLINE_METHODS } from "../../../Shared/commerce/onlinePayment.js";
-import { finishTestPayment, paymentForShopper, PaymentRefused, startTestPayment } from "../services/onlinePayments.js";
+import { handoverScanPath, isOnlineMethod, ONLINE_METHODS } from "../../../Shared/commerce/onlinePayment.js";
+import { paymentForShopper, PaymentRefused, startTestPayment } from "../services/onlinePayments.js";
+import { answerTestPayment, awaitingPayments, cancelUnpaidOrder, onlineOrderFor, startPayment } from "../services/onlineOrders.js";
+import { onlineOffer } from "../services/onlineOffer.js";
+import { siteOrigin } from "../core/siteOrigin.js";
 import { portalDomainFor, portalOriginFor } from "../core/portalAddress.js";
 import {
   isCalendarDay, ORDER_PAYMENTS, ORDER_PERIODS, ORDER_SEARCH_MAX, ORDER_SORTS, ORDER_TOTALS, ORDER_VIEWS,
@@ -81,6 +84,19 @@ async function paymentGuard<T>(run: () => Promise<T>): Promise<T> {
     }
     throw error;
   }
+}
+
+/**
+ * A card form is how stolen cards are tested, so every press counts, against
+ * the account and the address, and a run of failed payments stops more for the
+ * hour (`Shared/commerce/paymentSettlement.ts`).
+ */
+async function countPaymentTry(ctx: { user: { id: number }; req: { ip?: string } }): Promise<void> {
+  const address = ctx.req.ip ?? null;
+  if (!mayStartPayment(await paymentTries(ctx.user.id, address))) {
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "payment.tooManyTries" });
+  }
+  await recordPaymentStart(ctx.user.id, address);
 }
 
 /** A change's refusal, said as the message key the page turns into words. */
@@ -259,14 +275,7 @@ export const ordersRouter = router({
       expectOwed: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/),
     }))
     .mutation(async ({ ctx, input }) => {
-      /* A card form is how stolen cards are tested, so every press counts,
-         against the account and the address, and a run of failed payments
-         stops more for the hour (`Shared/commerce/paymentSettlement.ts`). */
-      const address = ctx.req.ip ?? null;
-      if (!mayStartPayment(await paymentTries(ctx.user.id, address))) {
-        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "payment.tooManyTries" });
-      }
-      await recordPaymentStart(ctx.user.id, address);
+      await countPaymentTry(ctx);
       return paymentGuard(() => startTestPayment(ctx.user.id, input.reference, input.method, input.expectOwed));
     }),
 
@@ -278,7 +287,47 @@ export const ordersRouter = router({
   /** The test page's answer: paid, or backed out. Asked again under a lock on the order. */
   paymentTest: protectedProcedure
     .input(z.object({ paymentId: rowId, outcome: z.enum(["paid", "cancelled"]) }))
-    .mutation(({ ctx, input }) => paymentGuard(() => finishTestPayment(ctx.user.id, input.paymentId, input.outcome))),
+    .mutation(({ ctx, input }) => paymentGuard(async () => {
+      await answerTestPayment(ctx.user.id, input.paymentId, input.outcome);
+      const view = await paymentForShopper(ctx.user.id, input.paymentId);
+      if (!view) throw new PaymentRefused("orders.payNotFound");
+      return view;
+    })),
+
+  /**
+   * Start paying for an order through the gateway (0099): one waiting for its
+   * payment, or a cash order its shopper would rather pay online. Answers the
+   * address to send them to. The figure is the one the page showed.
+   */
+  payOnline: protectedProcedure
+    .input(z.object({
+      reference: z.string().min(1).max(64),
+      method: z.enum(ONLINE_METHODS),
+      expectOwed: z.string().regex(/^\d{1,9}(\.\d{1,3})?$/),
+      locale: z.enum(["en", "ar"]),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      await countPaymentTry(ctx);
+      return paymentGuard(() => startPayment(ctx.user.id, { ...input, origin: siteOrigin(ctx.req) }));
+    }),
+
+  /** Where an order's payment stands, for the page that takes the shopper there and back. */
+  onlinePayment: protectedProcedure
+    .input(z.object({ reference: z.string().min(1).max(64) }))
+    .query(({ ctx, input }) => onlineOrderFor(ctx.user.id, input.reference)),
+
+  /** Ask the gateway what became of it: the shopper is back, whatever their browser says. */
+  onlinePaymentCheck: protectedProcedure
+    .input(z.object({ reference: z.string().min(1).max(64) }))
+    .mutation(({ ctx, input }) => onlineOrderFor(ctx.user.id, input.reference, true)),
+
+  /** The shopper's orders still held for a payment. */
+  awaitingPayment: protectedProcedure.query(({ ctx }) => awaitingPayments(ctx.user.id)),
+
+  /** Let an unpaid order go now rather than when its time runs out. */
+  cancelUnpaid: protectedProcedure
+    .input(z.object({ reference: z.string().min(1).max(64) }))
+    .mutation(({ ctx, input }) => paymentGuard(() => cancelUnpaidOrder(ctx.user.id, input.reference))),
 
   /** Everything on the order back in the bag at today's prices, naming what could not be. */
   buyAgain: protectedProcedure
@@ -350,7 +399,9 @@ export const ordersRouter = router({
       /* What the shopper left out of this checkout (`cartChoice.ts`); the
          order is of the rest, which alone leave the bag. */
       skip: skipInput,
-      paymentMethod: z.enum(PAYMENT_METHODS),
+      /* Cash, or a way to pay online while a gateway is there to take it: such
+         an order waits for its payment and is told to nobody until then. */
+      paymentMethod: z.enum([...PAYMENT_METHODS, ...ONLINE_METHODS]),
       contactName: z.string().trim().max(255).nullish(),
       contactPhone: z.string().trim().max(40).nullish(),
       deliveryZoneId: z.string().trim().max(64).nullish(),
@@ -399,12 +450,17 @@ export const ordersRouter = router({
       if (input.expectTotal != null && await totalMovedSince(input.cartId, input.skip, input.expectTotal)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "order.totalMoved" });
       }
+      const online = isOnlineMethod(input.paymentMethod);
+      if (online && !(await onlineOffer())?.methods.some(method => method === input.paymentMethod)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "order.paymentUnavailable" });
+      }
       try {
         const placed = await placeOrder(input.cartId, {
           email: ctx.user.email,
           skip: input.skip,
           userId: ctx.user.id,
           paymentMethod: input.paymentMethod,
+          awaitsPayment: online,
           contactName: input.contactName ?? ctx.user.name ?? null,
           contactPhone: input.contactPhone ?? null,
           deliveryZoneId: input.deliveryZoneId ?? null,
@@ -425,6 +481,8 @@ export const ordersRouter = router({
           pointsValue: placed.totals.pointsValue,
           discountValue: placed.totals.discountValue,
           giftCardValue: placed.totals.giftCardValue,
+          /* The page goes on to the payment; points or a card may have covered it all. */
+          awaitsPayment: placed.order.status === "awaiting_payment",
         };
       } catch (error) {
         /* Every refusal is already a message key, so the client says it in the

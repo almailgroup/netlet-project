@@ -46,6 +46,7 @@ import {
 import type { FrozenDelivery } from "../../../Shared/commerce/delivery.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
+import { isOnlineMethod } from "../../../Shared/commerce/onlinePayment.js";
 import { describeError, violatesUnique } from "../core/describeError.js";
 import { ENV } from "../core/env.js";
 import { getDb } from "./db.js";
@@ -132,7 +133,18 @@ async function invoiceable(db: Db | Tx, orderId: number) {
     .from(returnRequests)
     .where(eq(returnRequests.replacementOrderId, orderId))
     .limit(1);
-  return replacement ? null : order;
+  if (replacement) return null;
+  /* Paid before it was sent: what the invoice lists is what arrived, so it
+     waits for the last line still coming, as cash's waits for the door. */
+  if (isOnlineMethod(order.paymentMethod)) {
+    const [coming] = await db
+      .select({ id: orderItems.id })
+      .from(orderItems)
+      .where(and(eq(orderItems.orderId, orderId), inArray(orderItems.fulfilment, ["pending", "preparing", "shipped"])))
+      .limit(1);
+    if (coming) return null;
+  }
+  return order;
 }
 
 /**

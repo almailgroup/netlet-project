@@ -37,6 +37,7 @@ const BagDrawer = lazyPage(async () => ({ default: (await import("@/components/c
 const ProductDetail = lazyPage(() => import("@/pages/ProductDetail"));
 const Checkout = lazyPage(() => import("@/pages/Checkout"));
 const TestPayment = lazyPage(() => import("@/pages/TestPayment"));
+const PayOrder = lazyPage(() => import("@/pages/PayOrder"));
 const Account = lazyPage(() => import("@/pages/Account"));
 const SignIn = lazyPage(() => import("@/pages/SignIn"));
 const Saved = lazyPage(() => import("@/pages/Saved"));
@@ -284,6 +285,7 @@ const ROUTES: { path: string; page: ComponentType<RouteComponentProps>; frame: "
   { path: "/checkout", page: Checkout, frame: "bare" },
   /* NetLet's own test payment page (0086), until a gateway's takes its place. */
   { path: "/pay/test/:id", page: TestPayment, frame: "bare" },
+  { path: "/pay/:reference", page: PayOrder, frame: "bare" },
   { path: "/account", page: Account, frame: "shop" },
   { path: "/account/:section", page: Account, frame: "shop" },
   { path: "/saved", page: Saved, frame: "shop" },

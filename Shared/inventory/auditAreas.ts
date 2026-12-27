@@ -27,6 +27,7 @@ const BY_PREFIX: Record<string, AuditArea> = {
   return: "orders",
   delivery: "orders",
   payout: "money",
+  payment: "money",
   affiliate: "money",
   membership: "money",
   ads: "money",

@@ -22,6 +22,8 @@ import {
   preparedPayouts,
   readyBatches,
 } from "../services/payoutRuns.js";
+import { onlinePaymentsDesk } from "../services/paymentDesk.js";
+import { markRefund, PaymentDeskRefused, retryRefund } from "../services/paymentRefunds.js";
 import { PAYOUT_FORMATS } from "../../../Shared/commerce/payoutFile.js";
 import { MAX_BANK_REFERENCE } from "../../../Shared/commerce/payoutRuns.js";
 import { rowId } from "../core/schemas.js";
@@ -48,6 +50,7 @@ async function guard<T>(work: () => Promise<T>): Promise<T> {
         : "BAD_REQUEST";
       throw new TRPCError({ code, message: error.reason });
     }
+    if (error instanceof PaymentDeskRefused) throw new TRPCError({ code: "CONFLICT", message: error.reason });
     const message = error instanceof Error ? error.message : "";
     if (message.startsWith("FORBIDDEN:")) {
       throw new TRPCError({ code: "FORBIDDEN", message: message.slice("FORBIDDEN:".length) });
@@ -57,6 +60,19 @@ async function guard<T>(work: () => Promise<T>): Promise<T> {
 }
 
 export const financeRouter = router({
+  /** Money taken online: refunds that need somebody, what a gateway said that did not match, the newest payments. */
+  online: protectedProcedure.query(async ({ ctx }) => guard(async () => onlinePaymentsDesk(await resolveActor(ctx.user)))),
+
+  /** Send a refund to the gateway again. */
+  refundRetry: protectedProcedure
+    .input(z.object({ refundId: rowId }))
+    .mutation(async ({ ctx, input }) => guard(async () => ({ status: await retryRefund(await resolveActor(ctx.user), input.refundId) }))),
+
+  /** Say what became of a refund by hand, having looked at the gateway's own account. */
+  refundMark: protectedProcedure
+    .input(z.object({ refundId: rowId, paidBack: z.boolean() }))
+    .mutation(async ({ ctx, input }) => guard(async () => ({ status: await markRefund(await resolveActor(ctx.user), input.refundId, input.paidBack) }))),
+
   report: protectedProcedure
     .input(z.object({
       from: z.coerce.date().nullish(),

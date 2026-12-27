@@ -79,14 +79,18 @@ function PaymentCard({ id }: { id: number }) {
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
   const payment = trpc.orders.paymentGet.useQuery({ paymentId: id }, { refetchOnWindowFocus: false });
-  const toOrder = (reference: string) => `/account/orders?order=${encodeURIComponent(reference)}`;
+  /* An order still to be placed goes back to the page that is taking its
+     payment, which says what became of it; one already placed, to itself. */
+  const awaiting = payment.data?.awaiting ?? false;
+  const toOrder = (reference: string) => awaiting ? `/pay/${encodeURIComponent(reference)}` : `/account/orders?order=${encodeURIComponent(reference)}`;
 
   const gate = usePressGate();
   const finish = trpc.orders.paymentTest.useMutation({
     onSuccess: (done, asked) => {
       void utils.orders.get.invalidate({ reference: done.reference });
       void utils.orders.list.invalidate();
-      if (asked.outcome === "paid" && done.status === "paid") toast.success(t("pay.paidToast"));
+      void utils.orders.onlinePayment.invalidate({ reference: done.reference });
+      if (asked.outcome === "paid" && done.status === "paid" && !awaiting) toast.success(t("pay.paidToast"));
       navigate(toOrder(done.reference));
     },
     onError: error => {

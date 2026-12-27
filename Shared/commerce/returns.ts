@@ -46,7 +46,7 @@ export type ReturnState =
 
 /** The order facts a return depends on — the money half. */
 export type ReturnableOrder = {
-  status: "pending_payment" | "paid" | "cancelled" | "refunded";
+  status: "pending_payment" | "paid" | "cancelled" | "refunded" | "awaiting_payment";
 };
 
 /** The line facts a return depends on — the warehouse half. */

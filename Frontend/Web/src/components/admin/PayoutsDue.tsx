@@ -42,7 +42,7 @@ export function PayoutsDue() {
        says "due", but nothing is, and "Overdue" over a zero told a seller they
        were owed money that had gone back to the shopper. */
     if (row.due.state === "due" && owed <= 0n && paid === 0n && sending === 0n) return { text: t("admin.payoutNothingOwed"), tone: "ink-muted" };
-    if (row.due.state === "unpaid") return { text: t("admin.payoutUnpaid"), tone: "ink-muted" };
+    if (row.due.state === "unpaid") return { text: t(row.due.delivery ? "admin.payoutAwaitDelivery" : "admin.payoutUnpaid"), tone: "ink-muted" };
     if (row.due.state === "held") {
       return { text: t("admin.payoutHeld", { from: formatDate(row.due.window.from) }), tone: "text-[#404553]" };
     }

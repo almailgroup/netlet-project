@@ -19,6 +19,9 @@ import { claimsForShopperOrder, warrantyStateForLines } from "./warranty.js";
 import { slotsForOrders } from "./deliverySlots.js";
 import { getDb } from "./db.js";
 import { featureOn } from "./features.js";
+import { connectedGateway } from "../core/paymentGateways.js";
+import { onlineOffer } from "./onlineOffer.js";
+import { isGatewayPaid } from "./paymentStatus.js";
 import { onlinePaymentsReady, paidOnlineFor } from "./onlinePayments.js";
 import { orderTaxes } from "./tax.js";
 import { handoverFor } from "../core/handover.js";
@@ -41,6 +44,7 @@ export async function orderDetailForShopper(userId: number, reference: string) {
   const reviewed = await myReviewsForLines(userId, found.lines.map(line => line.id));
   /* Whether each delivered item may be claimed on, and the store's own warranty words. */
   const warrantyFor = await warrantyStateForLines(found.lines);
+  const payable = { ...found.order, paidThroughGateway: await isGatewayPaid(await orderDb(), found.order.id) };
   return {
     order: orderForShopper(found.order),
     /* The tax added at checkout (0087), the sum of the lines' frozen tax with
@@ -61,19 +65,22 @@ export async function orderDetailForShopper(userId: number, reference: string) {
     documents: await documentsForShopperOrder(userId, reference),
     /* Whether the shopper may take it back themselves, and if not why —
        the rule `orders.cancel` asks again under a lock. */
-    cancel: shopperCancelState(found.order, found.lines),
+    cancel: shopperCancelState(payable, found.lines),
     /* What else can still be changed before a driver has it — an item, a
        quantity, the address — each the rule `orders.change` and
        `orders.changeAddress` ask again under a lock. */
-    change: shopperChangeState(found.order, found.lines),
-    changeAddress: addressChangeState(found.order, found.lines),
+    change: shopperChangeState(payable, found.lines),
+    changeAddress: addressChangeState(payable, found.lines),
     /* Whether how it is paid may still change — the cancel window. A mockup
        until a payment provider is connected: cash is all NetLet can take. */
     paymentChange: {
       ...paymentChangeState(found.order, found.lines),
       /* Whether pressing pays (on NetLet's test page, 0086) or is still the
          mockup that says it is coming: the switch, and the table pasted. */
-      live: (await featureOn("testPayments")) && (await onlinePaymentsReady()),
+      live: !connectedGateway() && (await featureOn("testPayments")) && (await onlinePaymentsReady()),
+      /* The ways it can be paid through a gateway now, on the page that takes
+         the shopper there (`/pay/<reference>`), where one is connected. */
+      online: connectedGateway() ? await onlineOffer() : null,
       /* What was paid online, so the page says it and the driver collects nothing. */
       paidOnline: (await paidOnlineFor(await orderDb(), [found.order.id])).get(found.order.id) ?? null,
     },

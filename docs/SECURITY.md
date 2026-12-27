@@ -147,17 +147,30 @@ into rules that are tested:
   gateway; it never marks an order paid by itself.
 - **One paid payment per order** is held by the database (migration 0086's
   unique index), so two notices or two tabs cannot pay an order twice.
+- **The order waits, not the store** (migration 0099): an order placed to be
+  paid online is seen by nobody until it is paid, holds its goods for 15
+  minutes and is then let go. The gateway is asked before it is, and money that
+  arrives too late is sent straight back.
+- **Only NetLet's server settles a payment**, by asking the gateway with
+  NetLet's own key. The shopper coming back and the gateway's notices only say
+  which payment to look at, and each notice is recorded once.
+- **Refunds are never sent twice**: each has a key of its own, a cancelled
+  item's is sent by itself and a returned one's by a person, and both are on
+  the audit trail. One with no answer waits for a person rather than being
+  asked again.
+- **No card number and no raw message from the gateway is ever stored or
+  written to the log.**
 
-What waits for Tahseel's developer documents and test keys:
+What waits for Tahseel's developer documents and test keys, all of it in one
+file (`Backend/src/core/paymentGateways.ts`):
 
-- Card details typed into Tahseel's own page or fields, never NetLet's, which
-  keeps NetLet's card-security checklist to the shortest one (PCI DSS SAQ A).
-- The server asking Tahseel, with NetLet's own key, about each payment, and
-  handing the answer to `settlementProblem`.
-- The notice address and its secret, and each notice recorded once.
-- Refunds through Tahseel, asked for by a person and shown on the trail.
-- Adding `tahseel` to the payments table's list of gateways: a migration,
-  shown to the owner before it is written.
+- Its payment page, where the card or KNET details are typed and never on
+  NetLet's, which keeps NetLet's card-security checklist to the shortest one
+  (PCI DSS SAQ A).
+- How its server answers about a payment, takes a refund, and signs its
+  notices, with the notice address given to it:
+  `https://netlet.net/api/payments/notice/tahseel`.
+- Its name in the privacy policy.
 - Test and live keys kept apart, live keys only in Vercel.
 - A person who runs penetration tests checks the checkout and the portal
   before launch, and once a year after.

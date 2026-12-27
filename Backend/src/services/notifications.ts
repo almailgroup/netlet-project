@@ -573,7 +573,7 @@ async function lineNames(db: Db, lineIds: number[]): Promise<Map<number, { produ
   return names;
 }
 
-const orderLink = (reference: string) => `/account/orders?order=${encodeURIComponent(reference)}`;
+export const orderLink = (reference: string) => `/account/orders?order=${encodeURIComponent(reference)}`;
 
 /**
  * An order's lines moved: the shopper hears it is on the way when the first

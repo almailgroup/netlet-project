@@ -33,6 +33,7 @@ import {
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { describeError } from "../core/describeError.js";
 import { getDb } from "./db.js";
+import { isPlaced, PLACED_STATUSES } from "./paymentStatus.js";
 import { notifyStaff } from "./notifications.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -96,7 +97,7 @@ async function judgeOrders(db: Db, orderIds: number[]): Promise<OrderRisk[]> {
         lastDay: sql<string>`count(${theirs.id}) filter (where ${theirs.placedAt} > ${orders.placedAt} - interval '24 hours')`,
       })
       .from(orders)
-      .innerJoin(theirs, eq(theirs.userId, orders.userId))
+      .innerJoin(theirs, and(eq(theirs.userId, orders.userId), inArray(theirs.status, [...PLACED_STATUSES])))
       .where(inArray(orders.id, orderIds))
       .groupBy(orders.id),
     /* Other accounts, not this one: the shopper's own repeat orders to their
@@ -108,6 +109,7 @@ async function judgeOrders(db: Db, orderIds: number[]): Promise<OrderRisk[]> {
         others,
         and(
           eq(others.addressLine, orders.addressLine),
+          inArray(others.status, [...PLACED_STATUSES]),
           sql`(${orders.userId} is null or ${others.userId} <> ${orders.userId})`,
           sql`${others.placedAt} > ${orders.placedAt} - interval '720 hours'`,
         ),
@@ -317,7 +319,7 @@ async function judgeReferrals(db: Db, scope: { limit: number; referredId?: numbe
   const placed = await db
     .select({ id: orders.id, userId: orders.userId, addressLine: orders.addressLine, contactPhone: orders.contactPhone, status: orders.status })
     .from(orders)
-    .where(inArray(orders.userId, people));
+    .where(and(inArray(orders.userId, people), isPlaced()));
   const doors = new Map<number, Set<string>>();
   const phones = new Map<number, Set<string>>();
   for (const order of placed) {

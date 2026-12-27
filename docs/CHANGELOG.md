@@ -2281,6 +2281,28 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 386 — Everything round online payments, ready for Tahseel
+
+The owner asked for the foundation to be ready before the payment gateway,
+Tahseel, is. Migration 0099, approved as shown.
+
+- Checkout can place an order to be paid with KNET, a card or Apple Pay. Its
+  items are held for 15 minutes while the shopper pays; unpaid, it is dropped
+  and they go back on sale. No store or driver sees it before the money is in.
+- A page for paying that says where the payment stands, a reminder in the cart
+  and My orders while one is waiting, and the items back in the cart when the
+  shopper lets it go.
+- Refunds: a cancelled item's money goes back by itself, a returned one's when
+  NetLet presses Send the refund. None can be sent twice.
+- Finance shows the payments, the refunds and anything that did not match.
+- A payment is found even when the gateway's message about it is lost: NetLet
+  asks again every hour for a day, and sends late money back.
+- A payment that could not be started stays said on the page; the message used
+  to fade.
+- Nothing changes for shoppers until Tahseel is connected: cash works as it
+  did, and the online ways are still drawn as coming. Connecting it is one file
+  and its keys. The apps still take cash only.
+
 ### 385 — Deals opens like a gift, with a real satin ribbon
 
 The owner found the Deals animation simple, chose the 3D ribbon from two sets

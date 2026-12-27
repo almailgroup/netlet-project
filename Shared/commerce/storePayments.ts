@@ -31,7 +31,9 @@
  * offered once they are live**; until then only cash places an order, so a
  * store that turns cash off cannot be ordered from — its page says so before
  * it saves, and a shopper is told on the product page rather than at
- * checkout. `ONLINE_CHECKOUT_LIVE` is the one place that changes.
+ * checkout. The server answers whether that day has come (`onlinePaymentsLive`:
+ * a payment company is connected), and `ONLINE_CHECKOUT_LIVE` is only what is
+ * said before it has answered.
  */
 import { ONLINE_METHODS, type OnlineMethod } from "./onlinePayment.js";
 
@@ -39,7 +41,7 @@ import { ONLINE_METHODS, type OnlineMethod } from "./onlinePayment.js";
 export const STORE_METHODS = ["cod", "knet", "card", "apple_pay"] as const;
 export type StoreMethod = (typeof STORE_METHODS)[number];
 
-/** Whether checkout takes KNET, a card and Apple Pay yet. It does not. */
+/** What is said before the server has answered whether online payment is live, and in a demo. */
 export const ONLINE_CHECKOUT_LIVE = false;
 
 export function isStoreMethod(value: unknown): value is StoreMethod {

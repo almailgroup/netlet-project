@@ -24,7 +24,7 @@
  * **Closed, not broken, until 0089 is pasted**: every read answers
  * `ready: false` and every write `sponsor.unavailable`.
  */
-import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { adBookings, orderItems, orders, productImages, productViews, products, sponsorRequests, vendors } from "../../database/schema.js";
 import {
   AD_CAPACITY,
@@ -78,6 +78,7 @@ import { notifyStaff, notifyStore } from "./notifications.js";
 import { placementRoom } from "./payoutRuns.js";
 import { sponsorReady } from "./sponsorHolds.js";
 import { getDb } from "./db.js";
+import { isSale } from "./paymentStatus.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -757,7 +758,7 @@ async function resultsFor(db: Db, rows: { id: number; productId: number | null; 
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
       .where(and(
         eq(orderItems.productId, row.productId),
-        ne(orders.status, "cancelled"),
+        isSale(),
         gte(orders.placedAt, new Date(endOfKuwaitDay(addDays(row.startsOn, -1)).getTime() + 1)),
         lte(orders.placedAt, endOfKuwaitDay(row.last)),
       ));

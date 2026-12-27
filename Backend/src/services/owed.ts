@@ -13,7 +13,7 @@
  */
 import { inArray } from "drizzle-orm";
 import { orderItems } from "../../database/schema.js";
-import { stillOwed, type StillOwed } from "../../../Shared/commerce/collection.js";
+import { isKept, stillOwed, type StillOwed } from "../../../Shared/commerce/collection.js";
 import type { FrozenDelivery } from "../../../Shared/commerce/delivery.js";
 import type { getDb } from "./db.js";
 import { frozenLineTaxes, lineTaxOf } from "./tax.js";
@@ -22,7 +22,7 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
 export type OwedOrder = { id: number; grandTotal: string; deliveryBreakdown: unknown };
 
-export async function stillOwedFor(db: Db, orders: OwedOrder[]): Promise<Map<number, StillOwed>> {
+export async function stillOwedFor(db: Db, orders: OwedOrder[], kept: (state: string) => boolean = isKept): Promise<Map<number, StillOwed>> {
   const owed = new Map<number, StillOwed>();
   if (orders.length === 0) return owed;
 
@@ -54,6 +54,7 @@ export async function stillOwedFor(db: Db, orders: OwedOrder[]): Promise<Map<num
           fulfilment: line.fulfilment,
           choice: line.deliveryChoice,
         })),
+      kept,
     ));
   }
   return owed;

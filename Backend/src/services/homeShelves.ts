@@ -29,9 +29,10 @@
  * catalogue — the same `brandOf` the Brand filter groups on, so a brand tile
  * lands on a page that has exactly that many products.
  */
-import { and, asc, desc, gt, gte, isNotNull, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, gt, gte, isNotNull, notInArray, sql } from "drizzle-orm";
 import { cartItems, orderItems, orders, productVariants, savedProducts, wishlistItems } from "../../database/schema.js";
 import { getDb } from "./db.js";
+import { isSale } from "./paymentStatus.js";
 import { listProductsByIds } from "./catalog.js";
 import { publishedBrandCounts } from "./inventory.js";
 import type { LocalePick } from "../../../Shared/commerce/fromInventory.js";
@@ -57,7 +58,7 @@ export async function listBestsellers(locale: LocalePick = "en", now = new Date(
     .innerJoin(orders, sql`${orders.id} = ${orderItems.orderId}`)
     .where(and(
       gte(orders.placedAt, since),
-      ne(orders.status, "cancelled"),
+      isSale(),
       isNotNull(orderItems.productId),
       notInArray(orderItems.fulfilment, ["cancelled", "returned"]),
       gt(orderItems.lineTotal, "0"),
@@ -99,7 +100,7 @@ async function trendingScores(now: Date): Promise<Map<number, number>> {
     .innerJoin(orders, sql`${orders.id} = ${orderItems.orderId}`)
     .where(and(
       gte(orders.placedAt, since),
-      ne(orders.status, "cancelled"),
+      isSale(),
       isNotNull(orderItems.productId),
       notInArray(orderItems.fulfilment, ["cancelled", "returned"]),
       gt(orderItems.lineTotal, "0"),

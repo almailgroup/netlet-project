@@ -15,6 +15,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { orderItems, orders } from "../../database/schema.js";
 import { getDb } from "./db.js";
+import { isPlaced } from "./paymentStatus.js";
 
 export type LookedUpOrder = {
   reference: string;
@@ -37,6 +38,7 @@ export async function lookupOrder(reference: string, email: string): Promise<Loo
     .where(and(
       eq(orders.reference, normaliseReference(reference)),
       sql`lower(${orders.email}) = ${email.trim().toLowerCase()}`,
+      isPlaced(),
     ))
     .limit(1);
   if (!order) return null;

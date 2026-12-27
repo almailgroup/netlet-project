@@ -180,6 +180,12 @@ export const AUDIT_ACTIONS = [
      name, email or password changed by a full administrator. */
   "team.setTwoStep",
   "team.editMember",
+  /* Money sent back through the payment gateway (0099): who asked for it and
+     how much, a refused one tried again, and one a person marked after
+     reading the gateway's own page. */
+  "payment.refund",
+  "payment.refundRetry",
+  "payment.refundMark",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -193,7 +199,7 @@ export type AuditActor = {
 
 export type AuditRecord = {
   action: AuditAction;
-  subjectType: "vendor" | "product" | "user" | "session" | "variant" | "claim" | "feature" | "setting" | "affiliate" | "payout" | "payoutFile" | "placement" | "guide" | "occasion" | "return" | "proposal" | "order" | "device" | "teamRole" | "bundle" | "courier";
+  subjectType: "vendor" | "product" | "user" | "session" | "variant" | "claim" | "feature" | "setting" | "affiliate" | "payout" | "payoutFile" | "placement" | "guide" | "occasion" | "return" | "proposal" | "order" | "device" | "teamRole" | "bundle" | "courier" | "payment";
   subjectId?: number | null;
   subjectLabel?: string | null;
   vendorId?: number | null;
@@ -243,6 +249,8 @@ export const CHAIN_ACTIONS: ReadonlySet<AuditAction> = new Set([
   "vendor.warn",
   "vendor.withdrawWarning",
   "return.confirm",
+  "payment.refundRetry",
+  "payment.refundMark",
 ]);
 
 /** The grantable capability each act is done under, for the chain of a granted employee. */

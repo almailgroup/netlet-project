@@ -93,6 +93,7 @@ export function robotsTxt(siteUrl: string): string {
     "",
     "# Nothing useful to a crawler, and the account pages are private.",
     "Disallow: /checkout",
+    "Disallow: /pay/",
     "Disallow: /account",
     "Disallow: /admin",
     "Disallow: /api/",

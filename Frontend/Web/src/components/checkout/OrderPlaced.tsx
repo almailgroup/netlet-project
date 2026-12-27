@@ -41,10 +41,12 @@ const BITS: { angle: number; reach: number; turn: number; shape: "dot" | "bar"; 
   { angle: 252, reach: 90, turn: -140, shape: "dot", colour: "#f2683a" },
 ];
 
-export function OrderPlaced({ reference, total, onView, onShop }: {
+export function OrderPlaced({ reference, total, paid, onView, onShop }: {
   reference: string;
   /** What the driver collects, formatted. */
   total: string;
+  /** Paid online already: what was paid and how, in the driver's figure's place. */
+  paid?: string;
   onView: () => void;
   onShop: () => void;
 }) {
@@ -101,7 +103,7 @@ export function OrderPlaced({ reference, total, onView, onShop }: {
         <div className="order-done-rise mt-5 w-full max-w-[22rem] rounded-2xl border border-[#e6e9ef] bg-white px-4 py-3.5" style={{ "--delay": "540ms" } as CSSProperties}>
           <p className="text-[12px] font-semibold leading-4 text-[#536b8c]">{t("checkout.doneNumber")}</p>
           <p className="mt-1 select-all text-[20px] font-extrabold tracking-wide"><bdi dir="ltr">{reference}</bdi></p>
-          <p className="mt-2 border-t border-[#eef1f5] pt-2 text-[14px] leading-5 text-[#404553]">{t("checkout.donePay", { amount: total })}</p>
+          <p className="mt-2 border-t border-[#eef1f5] pt-2 text-[14px] leading-5 text-[#404553]">{paid ?? t("checkout.donePay", { amount: total })}</p>
         </div>
         <div className="order-done-rise mt-6 grid w-full max-w-[22rem] gap-2.5" style={{ "--delay": "620ms" } as CSSProperties}>
           <button

@@ -25,6 +25,7 @@ import {
   type StockHealth,
 } from "../../../Shared/commerce/dashboard.js";
 import { getDb } from "./db.js";
+import { isSale } from "./paymentStatus.js";
 
 const NO_STOCK: StockHealth = { healthy: 0, low: 0, out: 0, preorder: 0 };
 
@@ -81,7 +82,7 @@ export async function dashboard(actor: Actor, range: DashboardRange, now = new D
       .leftJoin(categories, eq(categories.id, products.categoryId))
       .where(and(
         gte(orders.placedAt, since),
-        ne(orders.status, "cancelled"),
+        isSale(),
         ne(orderItems.fulfilment, "cancelled"),
         /* An exchange's replacement is the same item counted twice. */
         gt(orderItems.lineTotal, "0"),
@@ -125,7 +126,7 @@ export async function unitsSoldLately(actor: Actor, variantIds: number[], now = 
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(and(
       gte(orders.placedAt, since),
-      ne(orders.status, "cancelled"),
+      isSale(),
       ne(orderItems.fulfilment, "cancelled"),
       gt(orderItems.lineTotal, "0"),
       sql`${orderItems.variantId} in (${sql.join(variantIds.map(id => sql`${id}`), sql`, `)})`,

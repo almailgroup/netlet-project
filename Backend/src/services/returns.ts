@@ -36,6 +36,7 @@ import { orderReference } from "../../../Shared/commerce/order.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { violatesUnique } from "../core/describeError.js";
 import { likeContains, searchWords } from "../../../Shared/likePattern.js";
+import { onlineRefundsFor, refundReturn, refundsThroughGateway } from "./paymentRefunds.js";
 import { getDb } from "./db.js";
 import { frozenLineTaxes, lineTaxOf } from "./tax.js";
 import { recordAudit } from "./audit.js";
@@ -319,7 +320,16 @@ export async function listReturns(actor: Actor, filter: { open?: boolean; query?
     )
     .limit(RETURN_PAGE);
   const who = actor.kind === "admin" ? "admin" : "seller";
-  return rows.map(row => ({ ...row, actions: returnActions(row, who) }));
+  /* An order paid online is refunded by NetLet through the gateway: the desk
+     says so, a store is not offered the press, and a refund already handed
+     over is not offered again. */
+  const { online, underWay } = await onlineRefundsFor(db, rows.map(row => ({ id: row.id, orderId: row.orderId })));
+  return rows.map(row => {
+    const paidOnline = online.has(row.orderId);
+    const refundUnderWay = underWay.has(row.id);
+    const held = paidOnline && (who === "seller" || refundUnderWay);
+    return { ...row, paidOnline, refundUnderWay, actions: returnActions(row, who).filter(action => !(held && action === "markRefundPaid")) };
+  });
 }
 
 /** Requests waiting on this actor, for a tile that hides at zero. */
@@ -645,6 +655,18 @@ export async function markRefundPaid(actor: Actor, requestId: number, now = new 
   const db = await handle();
   const row = await loadForActor(db, actor, requestId);
   assertAction(row, actor, "markRefundPaid");
+  /* Paid online, the money goes back the way it came, and only NetLet can
+     send it (on the owner's word: a return is refunded on NetLet's press). */
+  if (await refundsThroughGateway(db, row.orderId)) {
+    if (actor.kind !== "admin") throw new ReturnRefused("returns.netletRefunds");
+    const outcome = await refundReturn(row, actor.userId);
+    if (outcome === "failed") throw new ReturnRefused("returns.refundFailed");
+    if (outcome === "onItsWay") throw new ReturnRefused("returns.refundOnItsWay");
+    if (outcome === "done" || outcome === "sent") {
+      await recordReturnAct(db, actor, "return.refundPaid", requestId, { refundPaid: false }, { refundPaid: outcome === "done", amount: row.refundAmount });
+      return;
+    }
+  }
   const [moved] = await db
     .update(returnRequests)
     .set({ refundPaidAt: now })

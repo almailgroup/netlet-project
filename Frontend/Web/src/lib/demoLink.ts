@@ -254,7 +254,7 @@ function resolve(path: string, rawInput: unknown): unknown {
 
     case "commerce.policy":
       /* The code's own window: nobody has changed it in a demo. */
-      return { returnWindowDays: RETURN_WINDOW_DAYS };
+      return { returnWindowDays: RETURN_WINDOW_DAYS, onlinePayments: false };
 
     case "commerce.currencyRates":
       /* The reference table: a demo build reaches no feed. */
@@ -506,11 +506,19 @@ function resolve(path: string, rawInput: unknown): unknown {
     /* Nor any to pay online, or any payment to read. */
     case "orders.paymentStart":
     case "orders.paymentTest":
+    case "orders.payOnline":
+    case "orders.onlinePaymentCheck":
+    case "orders.cancelUnpaid":
+    case "finance.refundRetry":
+    case "finance.refundMark":
     case "warranty.file":
     case "warranty.withdraw":
       throw new Error("orders.detailMissing");
     case "orders.paymentGet":
+    case "orders.onlinePayment":
       return null;
+    case "orders.awaitingPayment":
+      return [];
     /* Nor any warranty claim for a store to answer. */
     case "warranty.list":
       return [];
@@ -587,6 +595,8 @@ function resolve(path: string, rawInput: unknown): unknown {
      * procedure the demo cannot name throws the day the fixture's role
      * changes.
      */
+    case "finance.online":
+      return { ready: false, gateway: null, testPage: false, refunds: [], problems: [], payments: [] };
     case "finance.report":
       return { totals: { gross: "0.000", refunded: "0.000", net: "0.000", commission: "0.000", vendorNet: "0.000", paidLines: 0, refundedLines: 0 }, vendors: [], months: [], truncated: false };
 

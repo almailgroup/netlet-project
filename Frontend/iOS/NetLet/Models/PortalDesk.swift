@@ -548,6 +548,8 @@ struct PayoutDue: Decodable, Hashable, Sendable {
         let state: String
         let window: Window?
         let overdue: Bool?
+        /// Paid online and not at the door yet (0099): the clock starts when it is.
+        var delivery: Bool?
     }
 
     let orderId: Int

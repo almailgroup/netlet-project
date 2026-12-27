@@ -11,10 +11,12 @@
  * then returned. It was "while nothing has started" — pending alone — until
  * the owner moved the line to the driver's pickup.
  *
- * Only an unpaid order: every order here is cash on delivery, so "paid" means
- * a driver has already been to the door, and taking back a paid order is a
- * refund wearing the wrong name — the rule `setLineFulfilment` holds for a
- * seller too.
+ * Only an unpaid order, when it is cash: "paid" then means a driver has
+ * already been to the door, and taking back a paid order is a refund wearing
+ * the wrong name — the rule `setLineFulfilment` holds for a seller too. **One
+ * paid through a gateway is paid before anything leaves the store**
+ * (`paidThroughGateway`), so it is the shopper's to cancel until a driver has
+ * it like any other, and the money goes back by itself (`paymentRefunds.ts`).
  *
  * A line a store already cancelled is not coming and does not hold the rest:
  * an order of three with one cancelled by its store and two pending can still
@@ -33,10 +35,14 @@ export type CancelRefusal =
 
 export type CancelState = { cancellable: true } | { cancellable: false; reason: CancelRefusal };
 
-export function shopperCancelState(order: { status: string }, lines: { fulfilment: FulfilmentState }[]): CancelState {
+export function shopperCancelState(
+  order: { status: string; paidThroughGateway?: boolean },
+  lines: { fulfilment: FulfilmentState }[],
+): CancelState {
   if (order.status === "cancelled" || order.status === "refunded") return { cancellable: false, reason: "orders.cancelClosed" };
-  if (order.status !== "pending_payment") return { cancellable: false, reason: "orders.cancelPaid" };
-  const coming = lines.filter(line => line.fulfilment !== "cancelled");
+  const paidBefore = order.status === "paid" && order.paidThroughGateway === true;
+  if (order.status !== "pending_payment" && !paidBefore) return { cancellable: false, reason: "orders.cancelPaid" };
+  const coming = lines.filter(line => line.fulfilment !== "cancelled" && !(paidBefore && line.fulfilment === "returned"));
   if (coming.length === 0) return { cancellable: false, reason: "orders.cancelClosed" };
   if (coming.some(line => line.fulfilment !== "pending" && line.fulfilment !== "preparing")) return { cancellable: false, reason: "orders.cancelStarted" };
   return { cancellable: true };

@@ -34,6 +34,7 @@ import { getDb } from "./db.js";
 import { moveParcel } from "./dispatch.js";
 import { paidOnlineFor, paymentsTableReady } from "./onlinePayments.js";
 import { stillOwedFor } from "./owed.js";
+import { isPlaced } from "./paymentStatus.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -99,7 +100,7 @@ export async function handOver(actor: Actor, input: HandoverInput): Promise<Hand
       contactName: orders.contactName,
     })
     .from(orders)
-    .where(eq(orders.id, orderId))
+    .where(and(eq(orders.id, orderId), isPlaced()))
     .limit(1);
   if (!order) throw new HandoverRefused("dispatch.scanUnknown");
 

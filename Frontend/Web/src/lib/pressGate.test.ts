@@ -100,7 +100,7 @@ describe("the press gate", () => {
   it.each([
     ["../components/help/SelfHelp.tsx", "open.mutate({"],
     ["../components/account/OrderModify.tsx", "apply.mutate({"],
-    ["../components/account/OrderPayment.tsx", "start.mutate({"],
+    ["../pages/PayOrder.tsx", "again.mutate({ reference, cartId }); }}"],
     ["../components/account/AccountAffiliate.tsx", "payout.mutate()"],
     ["../pages/TestPayment.tsx", "finish.mutate({ paymentId: id, outcome: \"paid\" })"],
     ["../pages/GiftList.tsx", "release.mutate({ token"],
@@ -120,6 +120,14 @@ describe("the press gate", () => {
     expect(at, `${send} is not in ${file}`).toBeGreaterThan(-1);
     const press = source.slice(source.lastIndexOf("onClick=", at), at);
     expect(press).toMatch(/if \(gate\([a-zA-Z]+\.isPending\)\)/);
+  });
+
+  /* Pay on an order starts one of two payments — the gateway's or the test
+     page's — so one gate asks after both: two presses would open two. */
+  it("is what paying for an order asks before starting either payment", () => {
+    const source = readFileSync(resolve(__dirname, "../components/account/OrderPayment.tsx"), "utf8");
+    expect(source).toMatch(/const starting = start\.isPending \|\| startOnline\.isPending;/);
+    expect(source).toMatch(/if \(!gate\(starting\)\) return;\s*const asked = [^\n]+\n\s*if \(gateway\) startOnline\.mutate\(\{ \.\.\.asked, locale \}\);\s*else start\.mutate\(asked\);/);
   });
 
   /* A gift list's "I will get this": React Query hears only the last of two

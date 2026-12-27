@@ -137,7 +137,7 @@ struct NotificationsView: View {
         case "return_approved", "return_declined", "seller_return": return "arrow.uturn.backward"
         case "seller_warning": return "exclamationmark.triangle"
         case "seller_suspended": return "nosign"
-        case "refund_done": return "wallet.pass"
+        case "refund_done", "payment_refund_sent": return "wallet.pass"
         case "price_drop", "offer_answered": return "tag"
         case "support_answered": return "lifepreserver"
         case "bag_reminder": return "bag"

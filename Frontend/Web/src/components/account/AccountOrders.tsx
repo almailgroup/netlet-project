@@ -31,6 +31,7 @@
  * (`Shared/commerce/orderFilters.ts`), never over one page. The list is
  * newest first, each order saying when it was ordered.
  */
+import { AwaitingPayment } from "@/components/cart/AwaitingPayment";
 import { isDefaultVariantTitle } from "@shared/commerce/fromInventory";
 import { isOnlineMethod } from "@shared/commerce/onlinePayment";
 import { QueryGate } from "@/components/ui/QueryGate";
@@ -362,6 +363,7 @@ export function AccountOrders() {
   return (
     <>
     {tools}
+    <AwaitingPayment className="mb-3" />
     <QueryGate audience="shopper" queries={[list]}>
       {() => {
         const data = list.data;

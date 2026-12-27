@@ -20,7 +20,7 @@
  * database, so a read answers "not ready" with nothing on it and a write is
  * refused in a sentence (`frequent.unavailable`) — the warranty table's rule.
  */
-import { and, desc, eq, isNotNull, ne, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, notInArray, sql } from "drizzle-orm";
 import { frequentItems, orderItems, orders, productVariants } from "../../database/schema.js";
 import type { LocalePick } from "../../../Shared/commerce/fromInventory.js";
 import type { Product } from "../../../Shared/commerce/types.js";
@@ -33,6 +33,7 @@ import {
 } from "../../../Shared/commerce/frequentItems.js";
 import { listProductsByIds } from "./catalog.js";
 import { getDb } from "./db.js";
+import { isSale } from "./paymentStatus.js";
 import { isMissingTable } from "../core/describeError.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -237,7 +238,7 @@ export async function frequentSuggestions(userId: number, locale: LocalePick = "
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(and(
       eq(orders.userId, userId),
-      ne(orders.status, "cancelled"),
+      isSale(),
       isNotNull(orderItems.productId),
       isNotNull(orderItems.variantId),
       notInArray(orderItems.fulfilment, ["cancelled", "returned"]),

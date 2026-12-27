@@ -14,6 +14,7 @@ import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js"
 import { kuwaitDay } from "../../../Shared/kuwaitDay.js";
 import { summarise, summaryStart, type SalesSummary } from "../../../Shared/commerce/salesSummary.js";
 import { getDb } from "./db.js";
+import { isSale } from "./paymentStatus.js";
 
 export async function salesSummary(actor: Actor, now = new Date()): Promise<SalesSummary> {
   const vendorId = actor.kind === "vendor" ? actor.vendorId : undefined;
@@ -36,7 +37,7 @@ export async function salesSummary(actor: Actor, now = new Date()): Promise<Sale
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(and(
       gte(orders.placedAt, since),
-      ne(orders.status, "cancelled"),
+      isSale(),
       ne(orderItems.fulfilment, "cancelled"),
       /* An exchange's replacement is the same item counted twice. */
       gt(orderItems.lineTotal, "0"),

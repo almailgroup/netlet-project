@@ -122,7 +122,11 @@ const retired = [
     .filter(([, table]) => !tables.some(spec => spec.name === table))
     .map(([, name]) => ({ kind: "table", table: "", name })),
 ];
-if (/DROP (TYPE|CONSTRAINT)/i.test(migrationSql)) {
+/* A constraint dropped and written again under its own name (a wider check) is
+   not retired; one dropped for good is a shape this list does not know yet. */
+const rewritten = new Set([...migrationSql.matchAll(/ADD CONSTRAINT "([^"]+)"/g)].map(([, name]) => name));
+const droppedForGood = [...migrationSql.matchAll(/DROP CONSTRAINT(?: IF EXISTS)? "([^"]+)"/g)].filter(([, name]) => !rewritten.has(name));
+if (/DROP TYPE/i.test(migrationSql) || droppedForGood.length) {
   refuse("a migration drops a type or a constraint; teach the retired list that shape first.");
 }
 

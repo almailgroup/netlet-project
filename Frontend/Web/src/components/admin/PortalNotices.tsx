@@ -67,6 +67,7 @@ const ICONS: Partial<Record<NoticeKind, LucideIcon>> = {
   staff_sign_in_spike: ShieldAlert,
   staff_sponsor_request: Rocket,
   staff_sponsor_sent: Rocket,
+  staff_payment_problem: Wallet,
   account_password_changed: KeyRound,
   account_email_changed: KeyRound,
   order_placed: Package,
@@ -77,6 +78,7 @@ const ICONS: Partial<Record<NoticeKind, LucideIcon>> = {
   return_declined: RotateCcw,
   exchange_sent: Truck,
   refund_done: Wallet,
+  payment_refund_sent: Wallet,
   offer_answered: Tag,
   support_answered: LifeBuoy,
 };

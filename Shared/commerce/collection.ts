@@ -35,6 +35,11 @@ export function isKept(state: FulfilmentState | string): boolean {
   return state !== "cancelled" && state !== "returned";
 }
 
+/** A line that came, whether or not it was sent back since: only a cancelled one is out. */
+export function countsReturned(state: FulfilmentState | string): boolean {
+  return state !== "cancelled";
+}
+
 export type OwedLine = {
   vendorId: number | null;
   /** The destination's label, or null for the order's own address — the key delivery was frozen against. */
@@ -71,6 +76,12 @@ const doorKey = (vendorId: number | null, label: string | null | undefined, fast
 export function stillOwed(
   order: { grandTotal: string; deliveryBreakdown: FrozenDelivery | null },
   lines: OwedLine[],
+  /**
+   * Which lines still count. An order paid online keeps a returned line in it
+   * here (`countsReturned`): what a return gives back is its own refund,
+   * worked out from that line, and must not be taken off a second time.
+   */
+  kept: (state: FulfilmentState | string) => boolean = isKept,
 ): StillOwed {
   let droppedGoods = 0n;
   const doors = new Map<string, { kept: number; gone: number }>();
@@ -78,7 +89,7 @@ export function stillOwed(
   for (const line of lines) {
     const key = doorKey(line.vendorId, line.destinationLabel, line.choice === "fast");
     const door = doors.get(key) ?? { kept: 0, gone: 0 };
-    if (isKept(line.fulfilment)) {
+    if (kept(line.fulfilment)) {
       door.kept += 1;
     } else {
       door.gone += 1;

@@ -20,7 +20,7 @@
 -- If the editor shows a syntax error instead, the paste was cut short — this is
 -- one statement, so a partial paste can never report a clean bill.
 --
--- Checks 102 tables, 1020 columns, 164 indexes, 227 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
+-- Checks 104 tables, 1042 columns, 169 indexes, 233 foreign keys, 21 enums, what later migrations dropped, and the seed rows.
 
 WITH
 expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
@@ -84,6 +84,8 @@ expected_tables (table_name, columns, indexes, foreign_keys) AS (VALUES
   ('order_payments', 'amount:n,created_at:nd,id:pnd,method:n,order_id:n,paid_at,provider:n,provider_ref,status:nd', 'order_payments_one_paid_key:uw,order_payments_order_idx', 'order_id>orders:c'),
   ('order_tracking_events', 'created_at:nd,id:pnd,message,occurred_at:nd,order_reference:n,status:n,user_id:n', 'order_tracking_user_id_idx,order_tracking_user_occurred_idx', 'user_id>users:c'),
   ('orders', 'address_line,address_notes,affiliate_id,affiliate_rate,commission_total:nd,contact_name,contact_phone,currency:nd,delivery_address_parts,delivery_breakdown,delivery_pin,delivery_total:nd,delivery_waived:nd,delivery_zone_id,discount_code,discount_value:nd,email,gift_card_code,gift_card_value:nd,grand_total:n,id:pnd,items_total:n,member:nd,payment_collected_at,payment_method,placed_at:nd,points_spent:nd,points_value:nd,reference:n,status:nd,subscription_id,updated_at:nd,user_id', 'orders_placed_idx,orders_reference_unique:u,orders_status_idx,orders_user_id_idx', 'affiliate_id>affiliates:n,subscription_id>subscriptions:n,user_id>users:n'),
+  ('payment_events', 'event_key:n,id:pnd,kind:n,payment_id,problem,provider:n,received_at:nd,status', 'payment_events_payment_idx,payment_events_provider_key:u', 'payment_id>order_payments:n'),
+  ('payment_refunds', 'amount:n,created_at:nd,id:pnd,order_id:n,order_item_id,payment_id:n,problem,provider_ref,reason:n,refund_key:n,requested_by,return_request_id,status:nd,updated_at:nd', 'payment_refunds_key:u,payment_refunds_order_idx,payment_refunds_payment_idx', 'order_id>orders:c,order_item_id>order_items:n,payment_id>order_payments:r,requested_by>users:n,return_request_id>return_requests:n'),
   ('payout_account_changes', 'changed_at:nd,changed_by,id:pnd,new_last4,old_last4,vendor_id:n', 'payout_account_changes_vendor_idx', 'changed_by>users:n,vendor_id>vendors:c'),
   ('payout_files', 'created_at:nd,created_by,id:pnd', '', 'created_by>users:n'),
   ('payout_run_items', 'amount:n,booking_id,charge_id,id:pnd,order_id,order_reference:n,run_id:n,vendor_id', 'payout_run_items_order_idx,payout_run_items_run_booking_unique:u,payout_run_items_run_charge_unique:u,payout_run_items_run_order_unique:u', 'booking_id>ad_bookings:n,charge_id>fulfilment_charges:n,order_id>orders:n,run_id>payout_runs:c,vendor_id>vendors:n'),
@@ -137,7 +139,7 @@ expected_enums (type_name, labels) AS (VALUES
   ('notification_channel', 'email,whatsapp,sms'),
   ('notification_delivery_status', 'pending,sent,failed,skipped'),
   ('notification_kind', 'price_drop,bag_reminder,new_arrival,delivery_update'),
-  ('order_status', 'pending_payment,paid,cancelled,refunded'),
+  ('order_status', 'pending_payment,paid,cancelled,refunded,awaiting_payment'),
   ('payout_run_status', 'prepared,sent,cancelled'),
   ('product_status', 'draft,pending_review,published,rejected,archived'),
   ('sell_unit', 'each,g,kg,ml,l'),
@@ -275,7 +277,7 @@ security AS (
   -- Only on Supabase, where the anon role exists: a table the anon key can
   -- read with row-level security off is readable through the Data API.
   SELECT 9 AS sort, 'security' AS area,
-    count(*) || ' of 102 tables' AS object,
+    count(*) || ' of 104 tables' AS object,
     'row-level security is off and the anon role can read them, so the anon key reads them through the Data API if it is on: see docs/SUPABASE-AUTH.md' AS finding
   FROM found_tables t
   JOIN pg_class c ON c.oid = t.rel
@@ -289,7 +291,7 @@ SELECT area, object, finding FROM (
   SELECT * FROM security
   UNION ALL
   SELECT 10, 'result', 'everything',
-    CASE WHEN count(*) = 0 THEN 'complete — 102 tables, 1020 columns, 164 indexes, 227 foreign keys, 21 enums, the drops and the seed all match'
+    CASE WHEN count(*) = 0 THEN 'complete — 104 tables, 1042 columns, 169 indexes, 233 foreign keys, 21 enums, the drops and the seed all match'
       ELSE count(*) || ' problem' || CASE WHEN count(*) = 1 THEN '' ELSE 's' END || ' above: run docs/supabase-bootstrap.sql again, in full, then this again' END
   FROM problems
 ) AS report

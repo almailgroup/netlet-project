@@ -12,7 +12,7 @@
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { orderItems, orders, payoutRunItems, payoutRuns, vendors } from "../../database/schema.js";
 import { payoutsByVendor, totalOwed, type PayoutLine } from "../../../Shared/commerce/payouts.js";
-import { payoutDue } from "../../../Shared/commerce/payoutSchedule.js";
+import { deliveryOf, payoutDue } from "../../../Shared/commerce/payoutSchedule.js";
 import { lineOutcome } from "../../../Shared/commerce/finance.js";
 import { fromFils, toFils } from "../../../Shared/money.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
@@ -123,6 +123,7 @@ export async function payoutDueList(actor: Actor, limit = 200) {
       vendorName: orderItems.vendorName,
       vendorNet: orderItems.vendorNet,
       fulfilment: orderItems.fulfilment,
+      deliveredAt: orderItems.deliveredAt,
     })
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))
@@ -161,6 +162,8 @@ export async function payoutDueList(actor: Actor, limit = 200) {
     (lineOutcome(status, fulfilment) === "sold" ? net : 0n);
 
   const now = new Date();
+  const linesOf = new Map<string, typeof rows>();
+  for (const row of rows) linesOf.set(`${row.orderId}:${row.vendorId}`, [...(linesOf.get(`${row.orderId}:${row.vendorId}`) ?? []), row]);
   /* One row per order per seller: an order spanning three sellers is three
      obligations with three different owners, even though it settled once. */
   const byKey = new Map<string, { orderId: number; reference: string; vendorId: number | null; vendorName: string | null; owed: bigint; due: ReturnType<typeof payoutDue> }>();
@@ -178,7 +181,7 @@ export async function payoutDueList(actor: Actor, limit = 200) {
       vendorId: row.vendorId,
       vendorName: row.vendorName,
       owed: owedOn(row.status, row.fulfilment, net),
-      due: payoutDue(row, now),
+      due: payoutDue({ ...row, delivery: deliveryOf(linesOf.get(key) ?? []) }, now),
     });
   }
 

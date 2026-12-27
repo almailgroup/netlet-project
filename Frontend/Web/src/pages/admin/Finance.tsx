@@ -24,6 +24,8 @@ import { cell, head, Scroller } from "@/components/admin/FinanceTable";
 import { isolate, Notice, PageHeader, smallButtonClass, surfaceClass } from "@/components/admin/ui";
 import { SERIES } from "@/components/admin/charts";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { OnlinePayments } from "@/components/admin/OnlinePayments";
+import { can } from "@shared/inventory/permissions";
 import { PayoutsDue } from "@/components/admin/PayoutsDue";
 import { QueryGate } from "@/components/ui/QueryGate";
 import { useTranslation, useMoney } from "@/hooks/useTranslation";
@@ -37,12 +39,13 @@ import { contactLine } from "@/components/admin/account";
 
 export default function AdminFinance() {
   usePortalTitle("admin.finance");
-  return <AdminShell need="finance.view">{() => <Finance />}</AdminShell>;
+  return <AdminShell need="finance.view">{actor => <Finance mayRecord={can(actor, "payouts.record")} />}</AdminShell>;
 }
 
-function Finance() {
+function Finance({ mayRecord }: { mayRecord: boolean }) {
   const { t } = useTranslation();
   const report = trpc.finance.report.useQuery({});
+  const online = trpc.finance.online.useQuery();
 
   return (
     <>
@@ -85,8 +88,9 @@ function Finance() {
       {/* Drawn once the report has answered: drawn before, it stood under the
           report's outline and was pushed off the screen as the report came
           (0.15 at 1024). */}
-      {report.isLoading ? null : (
-        <div className="mt-10">
+      {report.isLoading || online.isLoading ? null : (
+        <div className="mt-10 space-y-10">
+          <OnlinePayments mayRecord={mayRecord} />
           <CashOuts />
         </div>
       )}
