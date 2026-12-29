@@ -54,6 +54,7 @@ const REASON_LABEL: Record<string, MessageKey> = {
   admin_adjustment: "rewards.reasonAdminAdjustment",
   order_cancelled: "rewards.reasonOrderCancelled",
   order_changed: "rewards.reasonOrderChanged",
+  item_returned: "rewards.reasonItemReturned",
   product_referral: "rewards.reasonProductReferral",
   invite_commission: "rewards.reasonInviteCommission",
   product_referral_reversal: "rewards.reasonProductReferralReversal",

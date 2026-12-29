@@ -241,6 +241,15 @@ fun LineReturnStatus(detail: OrderDetail, line: OrderLine, onChanged: () -> Unit
 /** A return's state as its message key (`returns.status…`). */
 fun returnStatusKey(status: String): String = "returns.status" + status.replaceFirstChar { it.uppercase() }
 
+/** The money refunded, or on its way, and what went back to the gift card and points. */
+internal fun refundWords(app: AppModel, amount: com.netlet.marketplace.core.Money?, storedBack: com.netlet.marketplace.core.Money?, paid: Boolean, owed: String = "returns.refundDue", write: (com.netlet.marketplace.core.Money) -> String = { it.exact(app.language) }): String {
+    val said = com.netlet.marketplace.model.RefundSaid.of(amount, storedBack)
+    return listOfNotNull(
+        said.cash?.let { app.t(if (paid) "returns.refundPaid" else owed, "amount" to write(it)) },
+        said.stored?.let { app.t("returns.storedBack", "amount" to write(it)) },
+    ).joinToString(" ")
+}
+
 /** What happens next, then why it was declined and the day it was asked, as the iPhone joins them. */
 internal fun returnNextWords(app: AppModel, request: com.netlet.marketplace.model.OrderReturnRef): String {
     val parts = mutableListOf<String>()
@@ -249,10 +258,7 @@ internal fun returnNextWords(app: AppModel, request: com.netlet.marketplace.mode
         "requested" -> parts += app.t("returns.nextRequested")
         "review" -> parts += app.t("returns.nextReview")
         "collected" -> parts += app.t("returns.nextCollected")
-        "refunded" -> parts += app.t(
-            if (request.refundPaidAt != null) "returns.refundPaid" else "returns.refundDue",
-            "amount" to (request.refundAmount ?: com.netlet.marketplace.core.Money.ZERO).exact(app.language),
-        )
+        "refunded" -> parts += refundWords(app, request.refundAmount, request.storedBack, request.refundPaidAt != null)
         "exchanged" -> request.replacementReference?.let { parts += app.t("returns.replacementSent") + " ⁦" + it + "⁩" }
     }
     request.declineReason?.takeIf { it.isNotBlank() }?.let { parts += if (app.isWord(it)) app.t(it) else it }
@@ -379,8 +385,8 @@ internal fun ReturnRequestRow(request: ShopperReturn, go: Go) {
             Text(request.productTitle, style = inter(15.sp, 600, Brand.ink), maxLines = 2)
             Text(app.t(if (request.kind == "exchange") "returns.kindExchange" else "returns.kindRefund"), style = inter(13.sp, 400, Brand.body))
             Text(app.t("returns.status" + request.status.replaceFirstChar { it.uppercase() }), style = inter(14.sp, 700, Brand.navy))
-            request.refundAmount?.let { amount ->
-                Text(app.t(if (request.refundPaidAt != null) "returns.refundPaid" else "returns.refundDue", "amount" to amount.exact(app.language)), style = inter(13.sp, 500, Brand.success))
+            if (request.refundAmount != null) {
+                Text(refundWords(app, request.refundAmount, request.storedBack, request.refundPaidAt != null), style = inter(13.sp, 500, Brand.success))
             }
             request.declineReason?.let { Text(app.t(it), style = inter(13.sp, 400, Brand.danger)) }
             Text(request.orderReference, style = inter(12.sp, 400, Brand.muted))

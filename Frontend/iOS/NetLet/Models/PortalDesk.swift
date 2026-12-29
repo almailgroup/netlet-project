@@ -403,6 +403,10 @@ struct ReturnCase: Decodable, Identifiable, Hashable, Sendable {
     let decidedBy: String?
     let declineReason: String?
     let refundAmount: Money?
+    /// What of it went back to the gift card and points by itself.
+    var storedBack: Money? = nil
+    /// What receiving it now gives back, while it is on its way to the store.
+    var willRefund: ReturnBack? = nil
     let refundPaidAt: Date?
     let replacementReference: String?
     let destination: Destination?
@@ -432,6 +436,14 @@ struct ReturnReceived: Decodable, Sendable {
     let outcome: String
     let replacementReference: String?
     let refundAmount: Money?
+    var storedBack: Money? = nil
+}
+
+/// A returned item's share of what the shopper really paid: in money, and to the gift card and points.
+struct ReturnBack: Decodable, Hashable, Sendable {
+    let cash: Money
+    let stored: Money
+    var total: Money { cash + stored }
 }
 
 // MARK: Team

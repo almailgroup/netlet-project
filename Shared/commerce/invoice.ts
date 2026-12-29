@@ -48,7 +48,7 @@
  * document reads the same whichever language the reader has the site in.
  */
 import { addMoney, fromFils, subtractMoney, toFils } from "../money.js";
-import { isKept } from "./collection.js";
+import { countsReturned } from "./collection.js";
 import type { FrozenDelivery } from "./delivery.js";
 import { settle } from "./vouchers.js";
 
@@ -194,7 +194,10 @@ export function buildInvoice(input: {
   sellers: ReadonlyMap<number, SellerDetails>;
 }): InvoiceDocument {
   const { order } = input;
-  const kept = input.lines.filter(line => isKept(line.fulfilment));
+  /* An item already sent back still came: an order paid online is invoiced
+     once its last item is settled, which can be after a return, and the
+     return's credit note corrects a line this has to show. */
+  const kept = input.lines.filter(line => countsReturned(line.fulfilment));
 
   /* Which doors still have something going to them: the delivery rule
      `stillOwed` applies, so a seller whose every line was cancelled is not
@@ -203,7 +206,7 @@ export function buildInvoice(input: {
   for (const line of input.lines) {
     const key = doorKey(line.vendorId, line.destinationLabel, line.deliveryChoice === "fast");
     const door = doors.get(key) ?? { kept: 0, gone: 0 };
-    if (isKept(line.fulfilment)) door.kept += 1; else door.gone += 1;
+    if (countsReturned(line.fulfilment)) door.kept += 1; else door.gone += 1;
     doors.set(key, door);
   }
 
@@ -291,15 +294,19 @@ export function buildCreditNote(input: {
   issuedAt: Date;
   invoice: InvoiceDocument;
   line: FrozenOrderLine;
-  amount: string;
+  /** What goes back, and as what: the item's share of what was paid (`returnRefund.ts`). */
+  back: { cash: string; giftCard: string; points: string };
   reason: string;
 }): InvoiceDocument {
   const { invoice, line } = input;
+  const amount = addMoney(addMoney(input.back.cash, input.back.giftCard), input.back.points);
   const original = invoice.sellers.find(seller => seller.vendorId === line.vendorId);
   /* The refund carries the line's tax (0087): the goods and the tax are said
-     apart, as the invoice said them, and come to the amount handed back. */
-  const lineTax = line.tax && toFils(line.tax) > 0n && toFils(line.tax) <= toFils(input.amount) ? line.tax : "0.000";
-  const goods = subtractMoney(input.amount, lineTax);
+     apart, as the invoice said them. The item's part of the order's code comes
+     off them, and what is left is what goes back. */
+  const lineTax = line.tax && toFils(line.tax) > 0n ? line.tax : "0.000";
+  const goods = line.lineTotal;
+  const discount = fromFils(toFils(goods) + toFils(lineTax) > toFils(amount) ? toFils(goods) + toFils(lineTax) - toFils(amount) : 0n);
   return {
     ...invoice,
     kind: "credit_note",
@@ -326,9 +333,9 @@ export function buildCreditNote(input: {
     goods,
     delivery: "0.000",
     ...(toFils(lineTax) > 0n ? { tax: lineTax } : {}),
-    discount: "0.000",
-    total: input.amount,
-    paidWith: { points: "0.000", giftCard: "0.000", cash: "0.000" },
+    discount,
+    total: amount,
+    paidWith: { points: input.back.points, giftCard: input.back.giftCard, cash: input.back.cash },
     credits: { invoiceNumber: invoice.number, reason: input.reason },
   };
 }

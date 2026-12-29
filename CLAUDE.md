@@ -4555,11 +4555,31 @@ and the desk draw exactly the buttons the API accepts.
 
 **Receiving *is* the refund or the exchange**, not a state before it. A refund
 moves the line to `returned` — which `lineOutcome` already counts as a refund in
-finance and payouts — and freezes `refund_amount` from the line's own frozen
-total, never a recomputed price. **A cash order's refund is the item's full
-frozen total and its tax, on the owner's word** ("keep refunds as they are"),
-even where the order's code, points or a gift card paid part of it; a product's
-own code is already off its line. The order reads `refunded` only when every
+finance and payouts — worked out from the line's own frozen
+total, never a recomputed price. **It gives back the item's share of what the
+shopper really paid, each part the way it was paid, on the owner's word**
+("limit cash refunds", which replaced "keep refunds as they are" the same
+evening): a refund was the item's full price in money even where a code, points
+or a gift card had paid part of it. `Shared/commerce/returnRefund.ts` is the
+rule, pure; `Backend/src/services/returnRefunds.ts` the database half. The
+order's own code comes off each item by its price (a product's own code is
+already off its line), the part points and a gift card paid goes back to them
+by itself in proportion to what is still in the order, and the rest is money;
+delivery is not refunded. It is worked out from what is left, under a lock on
+the order, so several returns never come to more than was paid and the last
+takes what the rounding left. **`refund_amount` is the money alone**, with
+nothing to hand over when it is zero (`refund_paid_at` is set then); the rest
+is the gift card's use row falling, an `item_returned` points entry, and the
+credit note's `paidWith`, where the split is frozen (`storedBack` on every
+list of returns). The order's own figures are not restated by a return. The
+desk's question names the real figure before the press (`willRefund`) and says
+why it is less than the price; `refundSaid` on the web, `RefundSaid` in both
+apps, say the money and the rest apart. On an order paid online an item
+cancelled after another came back takes its own money out of the payment, so
+what the return was promised beyond what is left goes back as points or gift
+card (`storedOwedAfterReturns`), and an invoice written after a return still
+lists the item that came. Some 700 random returns on mixed payments were
+simulated against a real Postgres with every fil checked. The order reads `refunded` only when every
 line is returned or cancelled. An exchange takes the stock under the checkout's own
 predicate and writes a new paid, zero-priced order, so the replacement goes out
 through the ordinary dispatch board; with nothing on the shelf it **falls back

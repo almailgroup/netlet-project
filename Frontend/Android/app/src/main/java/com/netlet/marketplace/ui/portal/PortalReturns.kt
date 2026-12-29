@@ -232,10 +232,9 @@ private fun ReturnCaseCard(row: ReturnCase, readOn: Boolean, changed: () -> Unit
             )
         }
         if (row.status == "refunded") {
-            val amount = app.money(row.refundAmount ?: com.netlet.marketplace.core.Money(0L))
             val paid = row.refundPaidAt != null
             Text(
-                app.t(if (paid) "returns.refundPaid" else "admin.returnsRefundOwed", "amount" to amount),
+                com.netlet.marketplace.ui.account.refundWords(app, row.refundAmount, row.storedBack, paid, owed = "admin.returnsRefundOwed", write = app::money),
                 style = inter(13.sp, 600, if (paid) Brand.success else Brand.accentInk),
             )
         }
@@ -290,17 +289,22 @@ private fun ReturnCaseCard(row: ReturnCase, readOn: Boolean, changed: () -> Unit
         }
     }
     if (receiving) {
+        // What receiving it gives back, as the server works it out.
+        val back = row.willRefund?.takeIf { row.kind == "refund" }
+        val notes = back?.deskNotes(row.lineTotal).orEmpty().map { (key, amounts) ->
+            app.t(key, *amounts.map { (name, amount) -> name to app.money(amount) }.toTypedArray())
+        }
         AlertDialog(
             onDismissRequest = { receiving = false },
             title = {
                 Text(
-                    app.t(if (row.kind == "exchange") "admin.returnsConfirmExchange" else "admin.returnsConfirmRefund", "amount" to app.money(row.lineTotal)),
+                    app.t(if (row.kind == "exchange") "admin.returnsConfirmExchange" else "admin.returnsConfirmRefund", "amount" to app.money(back?.total ?: row.lineTotal)),
                     style = inter(18.sp, 700, Brand.ink), modifier = Modifier.semantics { heading() },
                 )
             },
             text = {
                 Text(
-                    "${app.t("admin.returnsConfirmBody")} ${app.t(if (restock) "admin.returnsWillRestock" else "admin.returnsWillNotRestock")}",
+                    (notes + app.t("admin.returnsConfirmBody") + app.t(if (restock) "admin.returnsWillRestock" else "admin.returnsWillNotRestock")).joinToString(" "),
                     style = inter(15.sp, 400, Brand.body),
                 )
             },
@@ -323,7 +327,7 @@ private fun receive(app: AppModel, row: ReturnCase, restock: Boolean, scope: kot
             val answer = app.client.call(DeskApi.receiveReturn, DeskApi.ReturnReceipt(row.id, restock))
             app.toast(
                 if (answer.outcome == "exchanged") app.t("admin.returnsExchanged", "reference" to answer.replacementReference.orEmpty())
-                else app.t("admin.returnsRefunded", "amount" to app.money(answer.refundAmount ?: com.netlet.marketplace.core.Money(0L))),
+                else app.t("admin.returnsRefunded", "amount" to app.money((answer.refundAmount ?: com.netlet.marketplace.core.Money.ZERO) + (answer.storedBack ?: com.netlet.marketplace.core.Money.ZERO))),
             )
             changed()
         } catch (failure: Throwable) {

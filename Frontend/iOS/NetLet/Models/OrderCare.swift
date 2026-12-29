@@ -21,6 +21,8 @@ struct ReturnRequest: Decodable, Identifiable, Hashable, Sendable {
     let decidedBy: String?
     let declineReason: String?
     let refundAmount: Money?
+    /// What of it went back to the gift card and points by itself.
+    var storedBack: Money? = nil
     let refundPaidAt: Date?
     let replacementReference: String?
     let createdAt: Date
@@ -43,6 +45,8 @@ struct ShopperReturn: Decodable, Identifiable, Hashable, Sendable {
     let status: String
     let declineReason: String?
     let refundAmount: Money?
+    /// What of it went back to the gift card and points by itself.
+    var storedBack: Money? = nil
     let refundPaidAt: Date?
     let replacementReference: String?
     let createdAt: Date
@@ -248,4 +252,28 @@ struct InvoiceRecord: Decodable, Sendable {
     let document: InvoiceDocument
     let credits: [OrderDocument]
     let verifyCode: String
+}
+
+/// What a refunded return says: the money, and what went back to the gift card
+/// and points by itself, each only when there is some (the web's `refundSaid`).
+enum RefundSaid {
+    static func parts(amount: Money?, storedBack: Money?) -> (cash: Money?, stored: Money?) {
+        let stored = (storedBack ?? .zero).fils > 0 ? storedBack : nil
+        let cash = amount ?? .zero
+        return (cash.fils > 0 || stored == nil ? cash : nil, stored)
+    }
+
+    /// What the desk's question adds about where a refund goes, as keys and their amounts.
+    static func deskNote(price: Money, back: ReturnBack) -> [(key: String, values: [String: Money])] {
+        var notes: [(key: String, values: [String: Money])] = []
+        if back.total < price { notes.append((key: "admin.returnsLessCode", values: ["price": price])) }
+        if back.stored.fils > 0 {
+            if back.cash.fils == 0 {
+                notes.append((key: "admin.returnsAllStored", values: [:]))
+            } else {
+                notes.append((key: "admin.returnsSplit", values: ["cash": back.cash, "stored": back.stored]))
+            }
+        }
+        return notes
+    }
 }

@@ -92,12 +92,21 @@ describe("a credit note", () => {
     const note = buildCreditNote({
       number: "CRN-2026-000001", issuedAt: new Date("2026-10-05T09:00:00Z"), invoice,
       line: line({ vendorId: 2, vendorName: "Beta", productTitle: "Mug", sku: "MUG", quantity: 2, unitPrice: "4.000", lineTotal: "8.000" }),
-      amount: "8.000", reason: "invoice.reasonReturn",
+      back: { cash: "8.000", giftCard: "0.000", points: "0.000" }, reason: "invoice.reasonReturn",
     });
     expect(note).toMatchObject({ kind: "credit_note", total: "8.000", goods: "8.000", delivery: "0.000", credits: { invoiceNumber: "INV-2026-000001" } });
     /* The seller as the invoice named them, even if they have renamed since. */
     expect(note.sellers).toEqual([expect.objectContaining({ name: "Beta Home", underPlatformLicence: true })]);
     expect(note.buyer).toEqual(invoice.buyer);
+  });
+
+  it("takes the item's part of the order's code off, and says what went back as what", () => {
+    const invoice = buildInvoice({ number: "INV-2026-000001", issuedAt: new Date("2026-10-02T09:00:00Z"), order: order(), lines: [line({})], sellers, issuer });
+    const note = buildCreditNote({
+      number: "CRN-2026-000001", issuedAt: new Date("2026-10-05T09:00:00Z"), invoice, line: line({}),
+      back: { cash: "100.000", giftCard: "50.000", points: "66.000" }, reason: "invoice.reasonReturn",
+    });
+    expect(note).toMatchObject({ goods: "240.000", discount: "24.000", total: "216.000", paidWith: { cash: "100.000", giftCard: "50.000", points: "66.000" } });
   });
 });
 

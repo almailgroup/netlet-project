@@ -149,8 +149,7 @@ private struct ReturnCaseCard: View {
                     .font(.inter(13)).foregroundStyle(Brand.navy).fixedSize(horizontal: false, vertical: true)
             }
             if row.status == "refunded" {
-                let amount = (row.refundAmount ?? .zero).formatted(l.current)
-                Text(row.refundPaidAt != nil ? l.t("returns.refundPaid", ["amount": amount]) : l.t("admin.returnsRefundOwed", ["amount": amount]))
+                Text(refundLine)
                     .font(.inter(13, .semibold)).foregroundStyle(row.refundPaidAt != nil ? Brand.success : Brand.accentInk)
             }
             if row.status == "exchanged", let replacement = row.replacementReference {
@@ -163,12 +162,35 @@ private struct ReturnCaseCard: View {
                 readOn = (try? await app.services.api.call(API.returnReadAvailable)) ?? false
             }
         }
-        .alert(l.t(row.kind == "exchange" ? "admin.returnsConfirmExchange" : "admin.returnsConfirmRefund", ["amount": row.lineTotal.formatted(l.current)]), isPresented: $receiving) {
+        .alert(l.t(row.kind == "exchange" ? "admin.returnsConfirmExchange" : "admin.returnsConfirmRefund", ["amount": receiveAmount.formatted(l.current)]), isPresented: $receiving) {
             Button(l.t(row.kind == "exchange" ? "admin.returnsReceiveExchange" : "admin.returnsReceiveRefund")) { Task { await receive() } }
             Button(l.t("common.cancel"), role: .cancel) {}
         } message: {
-            Text("\(l.t("admin.returnsConfirmBody")) \(l.t(restock ? "admin.returnsWillRestock" : "admin.returnsWillNotRestock"))")
+            Text("\(splitNote)\(l.t("admin.returnsConfirmBody")) \(l.t(restock ? "admin.returnsWillRestock" : "admin.returnsWillNotRestock"))")
         }
+    }
+
+    /// The money refunded, and what went back to the gift card and points.
+    private var refundLine: String {
+        let said = RefundSaid.parts(amount: row.refundAmount, storedBack: row.storedBack)
+        var parts: [String] = []
+        if let cash = said.cash {
+            parts.append(l.t(row.refundPaidAt != nil ? "returns.refundPaid" : "admin.returnsRefundOwed", ["amount": cash.formatted(l.current)]))
+        }
+        if let stored = said.stored { parts.append(l.t("returns.storedBack", ["amount": stored.formatted(l.current)])) }
+        return parts.joined(separator: " ")
+    }
+
+    /// What receiving it gives back, as the server works it out.
+    private var willRefund: ReturnBack? { row.kind == "refund" ? row.willRefund : nil }
+
+    private var receiveAmount: Money { willRefund?.total ?? row.lineTotal }
+
+    /// Why it is less than the price, and what of it is not money, with a space after when there is any.
+    private var splitNote: String {
+        guard let willRefund else { return "" }
+        let notes = RefundSaid.deskNote(price: row.lineTotal, back: willRefund)
+        return notes.map { note in l.t(note.key, note.values.mapValues { $0.formatted(l.current) }) + " " }.joined()
     }
 
     private var actions: some View {
@@ -254,7 +276,7 @@ private struct ReturnCaseCard: View {
         }), let answer else { return }
         app.toast(answer.outcome == "exchanged"
             ? l.t("admin.returnsExchanged", ["reference": answer.replacementReference ?? ""])
-            : l.t("admin.returnsRefunded", ["amount": (answer.refundAmount ?? .zero).formatted(l.current)]))
+            : l.t("admin.returnsRefunded", ["amount": ((answer.refundAmount ?? .zero) + (answer.storedBack ?? .zero)).formatted(l.current)]))
         changed()
     }
 }

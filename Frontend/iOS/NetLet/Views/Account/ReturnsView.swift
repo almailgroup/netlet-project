@@ -120,8 +120,11 @@ struct ReturnsList: View {
         case "review": parts.append(l.t("returns.nextReview"))
         case "collected": parts.append(l.t("returns.nextCollected"))
         case "refunded":
-            let amount = (row.refundAmount ?? .zero).formatted(l.current)
-            parts.append(l.t(row.refundPaidAt != nil ? "returns.refundPaid" : "returns.refundDue", ["amount": amount]))
+            let said = RefundSaid.parts(amount: row.refundAmount, storedBack: row.storedBack)
+            if let cash = said.cash {
+                parts.append(l.t(row.refundPaidAt != nil ? "returns.refundPaid" : "returns.refundDue", ["amount": cash.formatted(l.current)]))
+            }
+            if let stored = said.stored { parts.append(l.t("returns.storedBack", ["amount": stored.formatted(l.current)])) }
         case "exchanged":
             if let replacement = row.replacementReference { parts.append(l.t("returns.replacementSent") + " " + replacement) }
         default: break

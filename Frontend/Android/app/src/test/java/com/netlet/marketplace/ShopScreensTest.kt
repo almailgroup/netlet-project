@@ -5907,9 +5907,10 @@ class ShopScreensTest {
         compose.waitForIdle()
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/167-test-payment-${language.code}.png")
         compose.onAllNodesWithText(app.t("pay.pay", "amount" to amount))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        // Paid, the sheet is put away whole — backing out would go back to the ways to pay instead.
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("orders.payNowCod", "amount" to amount)).fetchSemanticsNodes().isEmpty() }
-        assertEquals(0, compose.onAllNodesWithText(app.t("pay.testNote")).fetchSemanticsNodes().size)
+        // Paid, the sheet is put away whole — backing out would go back to the ways to pay instead. The test page is
+        // what is on screen until the payment answers, so its going is what is waited for.
+        compose.waitUntil(20_000) { compose.waitForIdle(); compose.onAllNodesWithText(app.t("pay.testNote")).fetchSemanticsNodes().isEmpty() }
+        assertEquals(0, compose.onAllNodesWithText(app.t("orders.payNowCod", "amount" to amount)).fetchSemanticsNodes().size)
     }
 
     @Test fun payOnlineEn() = payOnline(Language.EN)

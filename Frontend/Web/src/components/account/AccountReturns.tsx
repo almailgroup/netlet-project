@@ -26,6 +26,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { useTranslation } from "@/hooks/useTranslation";
 import { formatMoney } from "@/lib/format";
 import { trpc } from "@/lib/trpc";
+import { refundSaid } from "@/lib/refundWords";
 import { isMessageKey } from "@shared/i18n/dictionary";
 
 /** A state's pill: green once the money or the swap is done, red if declined, navy while it moves. */
@@ -58,8 +59,12 @@ export function AccountReturns() {
             <ul className={`${PANEL} divide-y divide-dashed divide-[#e3e6ec] px-4 sm:px-5`}>
               {rows.map(row => {
                 const money = (amount: string | null) => formatMoney(amount ?? "0", { currencyCode: "KWD", locale });
+                const refund = refundSaid(row);
                 const next = row.status === "refunded"
-                  ? (row.refundPaidAt ? t("returns.refundPaid", { amount: money(row.refundAmount) }) : t("returns.refundDue", { amount: money(row.refundAmount) }))
+                  ? [
+                      refund.cash ? t(row.refundPaidAt ? "returns.refundPaid" : "returns.refundDue", { amount: money(refund.cash) }) : null,
+                      refund.stored ? t("returns.storedBack", { amount: money(refund.stored) }) : null,
+                    ].filter(Boolean).join(" ")
                   : row.status === "approved" ? t("returns.nextApproved")
                   : row.status === "requested" ? t("returns.nextRequested")
                   : row.status === "review" ? t("returns.nextReview")

@@ -105,6 +105,8 @@ export const POINT_REASONS = [
      cancelled or a quantity lowered before the driver collected it — given
      back at once rather than spent on goods nobody is receiving. */
   "order_changed",
+  /* The part of a returned item its order's points paid for (`returnRefund.ts`). */
+  "item_returned",
   /* An affiliate's commission and its reversal on a refund (3.7), in the
      affiliate pot rather than the points one. */
   "affiliate_commission",

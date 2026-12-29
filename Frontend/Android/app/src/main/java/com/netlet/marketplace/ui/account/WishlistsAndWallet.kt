@@ -125,6 +125,7 @@ val REASON_LABEL = mapOf(
     "admin_adjustment" to "rewards.reasonAdminAdjustment",
     "order_cancelled" to "rewards.reasonOrderCancelled",
     "order_changed" to "rewards.reasonOrderChanged",
+    "item_returned" to "rewards.reasonItemReturned",
     "product_referral" to "rewards.reasonProductReferral",
     "invite_commission" to "rewards.reasonInviteCommission",
     "product_referral_reversal" to "rewards.reasonProductReferralReversal",

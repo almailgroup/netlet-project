@@ -31,7 +31,7 @@
 import { likeContains, searchTerm } from "../../../Shared/likePattern.js";
 import { randomInt, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { invoiceCounters, invoices, orderItems, orders, products, returnRequests, vendors } from "../../database/schema.js";
+import { giftCardUses, invoiceCounters, invoices, orderItems, orders, pointEntries, products, returnRequests, vendors } from "../../database/schema.js";
 import {
   buildCreditNote,
   buildInvoice,
@@ -47,9 +47,12 @@ import type { FrozenDelivery } from "../../../Shared/commerce/delivery.js";
 import { assertCan, type Actor } from "../../../Shared/inventory/permissions.js";
 import { clampPage, clampPageSize, offsetFor, type Page } from "../../../Shared/pagination.js";
 import { isOnlineMethod } from "../../../Shared/commerce/onlinePayment.js";
+import { spendValue } from "../../../Shared/commerce/referral.js";
+import { fromFils, toFils } from "../../../Shared/money.js";
 import { describeError, violatesUnique } from "../core/describeError.js";
 import { ENV } from "../core/env.js";
 import { getDb } from "./db.js";
+import type { ReturnBack } from "./returnRefunds.js";
 import { frozenLineTaxes } from "./tax.js";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -208,11 +211,32 @@ async function invoiceFor(db: Db, orderId: number): Promise<InvoiceSummary | nul
 }
 
 /**
+ * What a refund gave back, for a credit note written after the fact: its money
+ * off the request, its points off their entry, and the gift card's part as what
+ * has gone back to the card that no credit note names yet.
+ */
+async function backAsWritten(db: Db, request: { orderId: number; orderItemId: number; refundAmount: string | null }): Promise<ReturnBack> {
+  const [[order], uses, points, notes] = await Promise.all([
+    db.select({ code: orders.giftCardCode, value: orders.giftCardValue }).from(orders).where(eq(orders.id, request.orderId)),
+    db.select({ amount: giftCardUses.amount }).from(giftCardUses).where(eq(giftCardUses.orderId, request.orderId)),
+    db.select({ points: pointEntries.points }).from(pointEntries).where(and(eq(pointEntries.orderItemId, request.orderItemId), eq(pointEntries.reason, "item_returned"))),
+    db.select({ document: invoices.document }).from(invoices).where(and(eq(invoices.orderId, request.orderId), eq(invoices.kind, "credit_note"))),
+  ]);
+  let card = order?.code ? toFils(order.value) - uses.reduce((sum, use) => sum + toFils(use.amount), 0n) : 0n;
+  for (const note of notes) card -= toFils((note.document as InvoiceDocument).paidWith.giftCard);
+  return {
+    cash: request.refundAmount ?? "0.000",
+    giftCard: fromFils(card > 0n ? card : 0n),
+    points: spendValue(points.reduce((sum, entry) => sum + entry.points, 0)),
+  };
+}
+
+/**
  * Issue the credit note for a refunded return. Idempotent per return, and it
  * issues the invoice first when the order somehow has none — a credit note
  * must have something to correct.
  */
-export async function issueCreditNote(returnRequestId: number, now = new Date()): Promise<InvoiceSummary | null> {
+export async function issueCreditNote(returnRequestId: number, now = new Date(), given?: ReturnBack): Promise<InvoiceSummary | null> {
   const db = await getDb();
   if (!db) return null;
   const [request] = await db.select().from(returnRequests).where(eq(returnRequests.id, returnRequestId)).limit(1);
@@ -230,6 +254,7 @@ export async function issueCreditNote(returnRequestId: number, now = new Date())
   const [original] = await db.select().from(invoices).where(eq(invoices.number, invoiced.number)).limit(1);
   const line = (await frozenLines(db, request.orderId)).find(entry => entry.id === request.orderItemId);
   if (!original || !line) return null;
+  const back = given ?? await backAsWritten(db, request);
 
   try {
     return await db.transaction(async tx => {
@@ -239,7 +264,7 @@ export async function issueCreditNote(returnRequestId: number, now = new Date())
         issuedAt: now,
         invoice: original.document as InvoiceDocument,
         line,
-        amount: request.refundAmount!,
+        back,
         reason: request.kind === "exchange" ? "invoice.reasonExchangeRefund" : "invoice.reasonReturn",
       });
       const [row] = await tx
@@ -249,7 +274,7 @@ export async function issueCreditNote(returnRequestId: number, now = new Date())
       return { ...row, kind: "credit_note" as const };
     });
   } catch (error) {
-    if (violatesUnique(error, "invoices_one_per_return")) return issueCreditNote(returnRequestId, now);
+    if (violatesUnique(error, "invoices_one_per_return")) return issueCreditNote(returnRequestId, now, given);
     throw error;
   }
 }

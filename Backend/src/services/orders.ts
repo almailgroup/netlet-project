@@ -82,6 +82,7 @@ import { refundTestPayment } from "./onlinePayments.js";
 import { onlineMethodsFor } from "./storePayments.js";
 import { isGatewayPaid, isPlaced, wasPlaced } from "./paymentStatus.js";
 import { askRefundOfCancelled, sendRefundQuietly } from "./paymentRefunds.js";
+import { storedLeftIn, storedOwedAfterReturns } from "./returnRefunds.js";
 import { claimRedemption, quoteVoucher, recordGiftCardUse, refundGiftCard, returnRedemption, spendGiftCard, stampRedemption } from "./vouchers.js";
 import { addMoney, multiplyMoney, subtractMoney, toFils } from "../../../Shared/money.js";
 import { liveOffersFor, markOffersUsed } from "./offers.js";
@@ -2296,18 +2297,24 @@ async function giveBackStoredValue(
  */
 export async function giveBackPartOfStoredValue(
   tx: Db,
-  order: { id: number; userId: number | null; giftCardCode: string | null; giftCardValue: string },
+  order: { id: number; userId: number | null; giftCardCode: string | null },
   back: { giftCard: string; points: string },
+  /** A returned item's part, which names the item: the order's own figures stay as they were. */
+  returned?: { orderItemId: number | null },
 ): Promise<void> {
   if (order.giftCardCode && toFils(back.giftCard) > 0n) {
     await refundGiftCard(tx, order.giftCardCode, back.giftCard);
-    const left = subtractMoney(order.giftCardValue, back.giftCard);
-    if (toFils(left) === 0n) await tx.delete(giftCardUses).where(eq(giftCardUses.orderId, order.id));
-    else await tx.update(giftCardUses).set({ amount: left }).where(eq(giftCardUses.orderId, order.id));
+    /* The use row is what of the card is still in the order, which a return
+       lowers without restating the order, so it is read here. */
+    const [use] = await tx.select({ amount: giftCardUses.amount }).from(giftCardUses).where(eq(giftCardUses.orderId, order.id)).limit(1);
+    if (use && toFils(use.amount) <= toFils(back.giftCard)) await tx.delete(giftCardUses).where(eq(giftCardUses.orderId, order.id));
+    else if (use) await tx.update(giftCardUses).set({ amount: subtractMoney(use.amount, back.giftCard) }).where(eq(giftCardUses.orderId, order.id));
   }
   const points = Number(toFils(back.points) / FILS_PER_POINT);
   if (points > 0 && order.userId !== null) {
-    await tx.insert(pointEntries).values({ userId: order.userId, points, reason: "order_changed", orderId: order.id });
+    await tx.insert(pointEntries).values({
+      userId: order.userId, points, reason: returned ? "item_returned" : "order_changed", orderId: order.id, orderItemId: returned?.orderItemId ?? null,
+    });
   }
 }
 
@@ -2334,18 +2341,24 @@ async function giveBackUnusedStoredValue(tx: Db, orderId: number): Promise<void>
     .where(eq(orders.id, orderId))
     .for("update");
   if (!order || (toFils(order.pointsValue) === 0n && toFils(order.giftCardValue) === 0n)) return;
-  const back = await storedValueOverFor(tx, order);
-  if (toFils(back.giftCard) + toFils(back.points) === 0n) return;
-  await giveBackPartOfStoredValue(tx, order, back);
-  await tx
-    .update(orders)
-    .set({
-      giftCardValue: subtractMoney(order.giftCardValue, back.giftCard),
-      pointsValue: subtractMoney(order.pointsValue, back.points),
-      pointsSpent: order.pointsSpent - Number(toFils(back.points) / FILS_PER_POINT),
-      grandTotal: addMoney(addMoney(order.grandTotal, back.giftCard), back.points),
-    })
-    .where(eq(orders.id, orderId));
+  const [over, left] = [await storedValueOverFor(tx, order), await storedLeftIn(tx, orderId)];
+  /* Less what a return on the order has already given back. */
+  const least = (a: string, b: string) => (toFils(a) < toFils(b) ? a : b);
+  const back = { giftCard: least(over.giftCard, left.giftCard), points: least(over.points, left.points) };
+  if (toFils(back.giftCard) + toFils(back.points) > 0n) {
+    await giveBackPartOfStoredValue(tx, order, back);
+    await tx
+      .update(orders)
+      .set({
+        giftCardValue: subtractMoney(order.giftCardValue, back.giftCard),
+        pointsValue: subtractMoney(order.pointsValue, back.points),
+        pointsSpent: order.pointsSpent - Number(toFils(back.points) / FILS_PER_POINT),
+        grandTotal: addMoney(addMoney(order.grandTotal, back.giftCard), back.points),
+      })
+      .where(eq(orders.id, orderId));
+  }
+  /* An item already sent back was given money this cancel has now also taken out of the payment. */
+  await giveBackPartOfStoredValue(tx, order, await storedOwedAfterReturns(tx, orderId), { orderItemId: null });
 }
 
 /**

@@ -36,6 +36,8 @@ import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { doorLine } from "@shared/commerce/orderReceipt";
 import { RETURN_DESK_PAGE } from "@shared/commerce/returnRequests";
 import type { AppRouter } from "../../../../../Backend/src/routes";
+import { refundSaid } from "@/lib/refundWords";
+import { addMoney, toFils } from "@shared/money";
 import type { inferRouterOutputs } from "@trpc/server";
 
 type Row = inferRouterOutputs<AppRouter>["returns"]["list"][number];
@@ -183,12 +185,20 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
       setReceiving(false);
       toast.success(reply.outcome === "exchanged"
         ? t("admin.returnsExchanged", { reference: reply.replacementReference ?? "" })
-        : t("admin.returnsRefunded", { amount: money(reply.refundAmount ?? "0", "KWD") }));
+        : t("admin.returnsRefunded", { amount: money(addMoney(reply.refundAmount ?? "0", reply.storedBack ?? "0"), "KWD") }));
       refresh();
     },
     onError: fail,
   });
   const paid = trpc.returns.refundPaid.useMutation({ onSuccess: done("admin.returnsSaved"), onError: fail });
+
+  const refund = refundSaid(row);
+  /* What receiving it gives back: the item's share of what the shopper really paid, as the server works it out. */
+  const refunds = row.kind === "refund" ? row.willRefund : null;
+  const splitNote = !refunds ? null : [
+    toFils(addMoney(refunds.cash, refunds.stored)) < toFils(row.lineTotal) ? t("admin.returnsLessCode", { price: money(row.lineTotal, "KWD") }) : null,
+    toFils(refunds.stored) === 0n ? null : toFils(refunds.cash) === 0n ? t("admin.returnsAllStored") : t("admin.returnsSplit", { cash: money(refunds.cash, "KWD"), stored: money(refunds.stored, "KWD") }),
+  ].filter(Boolean).join(" ");
 
   const where = row.destination?.addressLine ?? row.addressLine;
   const pending = decide.isPending || collect.isPending || receive.isPending || paid.isPending;
@@ -252,10 +262,11 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
         ) : null}
         {row.status === "refunded" ? (
           <p className={`mt-3 text-[14px] font-bold ${row.refundPaidAt ? "text-[#2f5d33]" : row.refundUnderWay ? "text-[#0a285a]" : "text-[#8c2f22]"}`}>
-            {row.refundPaidAt
-              ? t("returns.refundPaid", { amount: money(row.refundAmount ?? "0", "KWD") })
+            {!refund.cash ? null : row.refundPaidAt
+              ? t("returns.refundPaid", { amount: money(refund.cash, "KWD") })
               /* Paid online: it goes back the way it came, and the payment company takes its time. */
-              : t(row.refundUnderWay ? "admin.returnsRefundOnWay" : "admin.returnsRefundOwed", { amount: money(row.refundAmount ?? "0", "KWD") })}
+              : t(row.refundUnderWay ? "admin.returnsRefundOnWay" : "admin.returnsRefundOwed", { amount: money(refund.cash, "KWD") })}
+            {refund.stored ? <> {t("returns.storedBack", { amount: money(refund.stored, "KWD") })}</> : null}
           </p>
         ) : null}
         {row.status === "exchanged" && row.replacementReference ? (
@@ -344,8 +355,8 @@ function ReturnCard({ row, actor }: { row: Row; actor: Actor }) {
       {/* Receiving is the refund or the exchange, so it asks first. */}
       <ConfirmDialog
         open={receiving}
-        title={t(row.kind === "exchange" ? "admin.returnsConfirmExchange" : "admin.returnsConfirmRefund", { amount: money(row.lineTotal, "KWD") })}
-        body={`${t("admin.returnsConfirmBody")} ${t(restock ? "admin.returnsWillRestock" : "admin.returnsWillNotRestock")}`}
+        title={t(row.kind === "exchange" ? "admin.returnsConfirmExchange" : "admin.returnsConfirmRefund", { amount: money(refunds ? addMoney(refunds.cash, refunds.stored) : row.lineTotal, "KWD") })}
+        body={`${splitNote ? `${splitNote} ` : ""}${t("admin.returnsConfirmBody")} ${t(restock ? "admin.returnsWillRestock" : "admin.returnsWillNotRestock")}`}
         confirmLabel={t(row.kind === "exchange" ? "admin.returnsReceiveExchange" : "admin.returnsReceiveRefund")}
         pending={receive.isPending}
         onClose={() => setReceiving(false)}

@@ -17,13 +17,12 @@
 import { and, desc, eq, inArray, isNull, sql, notInArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { outer } from "./sqlRefs.js";
-import { categories, orderItems, orders, productVariants, products, returnRequests, vendors } from "../../database/schema.js";
+import { categories, invoices, orderItems, orders, productVariants, products, returnRequests, vendors } from "../../database/schema.js";
 import {
   automaticDecision,
   isOpenReturn,
   RETURN_DESK_PAGE,
   MAX_RETURN_NOTE,
-  refundFor,
   returnActions,
   sellerProposal,
   type ReturnAction,
@@ -38,10 +37,11 @@ import { violatesUnique } from "../core/describeError.js";
 import { likeContains, searchWords } from "../../../Shared/likePattern.js";
 import { onlineRefundsFor, refundReturn, refundsThroughGateway } from "./paymentRefunds.js";
 import { getDb } from "./db.js";
-import { frozenLineTaxes, lineTaxOf } from "./tax.js";
+import { returnBacksFor, type ReturnBack } from "./returnRefunds.js";
+import { addMoney, toFils } from "../../../Shared/money.js";
 import { recordAudit } from "./audit.js";
 import { auditActor } from "./inventory.js";
-import { firstPhotos, takeUnits } from "./orders.js";
+import { firstPhotos, giveBackPartOfStoredValue, takeUnits } from "./orders.js";
 import { issueCreditNote, issueQuietly } from "./invoices.js";
 import { affiliateQuietly, reverseAffiliateLine } from "./affiliates.js";
 import { reverseReferralLine } from "./referral.js";
@@ -158,6 +158,12 @@ export async function requestReturn(
   }
 }
 
+/**
+ * What of a refund went back to the gift card and the points, off the credit
+ * note issued with it, which is where the split is frozen. Null until there is one.
+ */
+const storedBackOf = sql<string | null>`(select ((n.document->'paidWith'->>'giftCard')::numeric + (n.document->'paidWith'->>'points')::numeric)::numeric(12,3)::text from ${invoices} n where n.return_request_id = ${outer(returnRequests.id)} limit 1)`;
+
 /** The shopper's requests on one order, newest first, for its lines to show. */
 export async function returnsForShopperOrder(userId: number, orderId: number) {
   const db = await handle();
@@ -171,6 +177,7 @@ export async function returnsForShopperOrder(userId: number, orderId: number) {
       decidedBy: returnRequests.decidedBy,
       declineReason: returnRequests.declineReason,
       refundAmount: returnRequests.refundAmount,
+      storedBack: storedBackOf,
       refundPaidAt: returnRequests.refundPaidAt,
       replacementReference: sql<string | null>`(select ${orders.reference} from ${orders} where ${orders.id} = ${outer(returnRequests.replacementOrderId)})`,
       createdAt: returnRequests.createdAt,
@@ -202,6 +209,7 @@ export async function returnsForShopper(userId: number) {
       status: returnRequests.status,
       declineReason: returnRequests.declineReason,
       refundAmount: returnRequests.refundAmount,
+      storedBack: storedBackOf,
       refundPaidAt: returnRequests.refundPaidAt,
       replacementReference: sql<string | null>`(select ${orders.reference} from ${orders} where ${orders.id} = ${outer(returnRequests.replacementOrderId)})`,
       createdAt: returnRequests.createdAt,
@@ -292,6 +300,7 @@ export async function listReturns(actor: Actor, filter: { open?: boolean; query?
       receivedAt: returnRequests.receivedAt,
       restocked: returnRequests.restocked,
       refundAmount: returnRequests.refundAmount,
+      storedBack: storedBackOf,
       refundPaidAt: returnRequests.refundPaidAt,
       replacementReference: sql<string | null>`(select o2.reference from ${orders} o2 where o2.id = ${outer(returnRequests.replacementOrderId)})`,
       /* Where to collect it from: the line's own door, or the order's. */
@@ -323,12 +332,17 @@ export async function listReturns(actor: Actor, filter: { open?: boolean; query?
   /* An order paid online is refunded by NetLet through the gateway: the desk
      says so, a store is not offered the press, and a refund already handed
      over is not offered again. */
-  const { online, underWay } = await onlineRefundsFor(db, rows.map(row => ({ id: row.id, orderId: row.orderId })));
+  const [{ online, underWay }, backs] = await Promise.all([
+    onlineRefundsFor(db, rows.map(row => ({ id: row.id, orderId: row.orderId }))),
+    /* What receiving it now would give back, so the question before the press names the real figure. */
+    returnBacksFor(db, rows.filter(row => row.status === "collected")),
+  ]);
   return rows.map(row => {
     const paidOnline = online.has(row.orderId);
     const refundUnderWay = underWay.has(row.id);
     const held = paidOnline && (who === "seller" || refundUnderWay);
-    return { ...row, paidOnline, refundUnderWay, actions: returnActions(row, who).filter(action => !(held && action === "markRefundPaid")) };
+    const back = row.status === "collected" ? backs.get(row.orderItemId) : undefined;
+    return { ...row, paidOnline, refundUnderWay, willRefund: back ? { cash: back.cash, stored: addMoney(back.giftCard, back.points) } : null, actions: returnActions(row, who).filter(action => !(held && action === "markRefundPaid")) };
   });
 }
 
@@ -497,7 +511,7 @@ export async function receiveReturn(
   requestId: number,
   options: { restock: boolean },
   now = new Date(),
-): Promise<{ outcome: "refunded" | "exchanged"; refundAmount: string | null; replacementReference: string | null }> {
+): Promise<Received> {
   const db = await handle();
   const [peek] = await db
     .select({ productId: orderItems.productId })
@@ -511,15 +525,21 @@ export async function receiveReturn(
     status: result.outcome,
     restocked: options.restock,
     refundAmount: result.refundAmount,
+    ...(toFils(result.storedBack ?? "0") > 0n ? { storedBack: result.storedBack } : {}),
     replacement: result.replacementReference,
   });
+  /* Nothing of it in money: it has all gone back already, so this is the only news there will be. */
+  if (result.storedBack !== null && toFils(result.storedBack) > 0n && toFils(result.refundAmount ?? "0") === 0n) {
+    await tellReturn(requestId, "refundPaid", { amount: result.storedBack });
+  }
   if (result.outcome === "exchanged" && result.replacementReference) {
     await tellReturn(requestId, "exchanged", { replacementReference: result.replacementReference });
   }
   return result;
 }
 
-type Received = { outcome: "refunded" | "exchanged"; refundAmount: string | null; replacementReference: string | null };
+/** `refundAmount` is the money handed back; `storedBack` what went back to the gift card and the points by itself. */
+type Received = { outcome: "refunded" | "exchanged"; refundAmount: string | null; storedBack: string | null; replacementReference: string | null };
 
 /**
  * Everything receiving an item changes, or none of it. The claim, the shelf,
@@ -535,11 +555,11 @@ async function receive(
   options: { restock: boolean },
   now: Date,
 ): Promise<Received> {
-  const { received, lineId } = await db.transaction(tx => settleReceived(tx as unknown as Db, actor, requestId, options, now));
+  const { received, lineId, back } = await db.transaction(tx => settleReceived(tx as unknown as Db, actor, requestId, options, now));
   if (received.outcome === "refunded") {
     /* A refund corrects the invoice with a credit note (3.6.6), never by
        editing it — issued after the refund has landed, repaired on read. */
-    await issueQuietly(() => issueCreditNote(requestId, now), `the credit note for return ${requestId}`);
+    await issueQuietly(() => issueCreditNote(requestId, now, back), `the credit note for return ${requestId}`);
     /* A refunded line takes back the affiliate's share of it (3.7), and the
        referral commissions it earned (3.1.14) — still held, inside the window
        the return came in, so they cancel before anybody could spend them. */
@@ -555,7 +575,7 @@ async function settleReceived(
   requestId: number,
   options: { restock: boolean },
   now: Date,
-): Promise<{ received: Received; lineId: number }> {
+): Promise<{ received: Received; lineId: number; back?: ReturnBack }> {
   const row = await loadForActor(db, actor, requestId);
   assertAction(row, actor, "receive");
 
@@ -567,7 +587,8 @@ async function settleReceived(
   if (!claimed) throw new ReturnRefused("returns.moved");
 
   const [line] = await db.select().from(orderItems).where(eq(orderItems.id, row.orderItemId)).limit(1);
-  const [order] = await db.select().from(orders).where(eq(orders.id, row.orderId)).limit(1);
+  /* Under a lock: what this one gives back is worked out from what the others on the order did. */
+  const [order] = await db.select().from(orders).where(eq(orders.id, row.orderId)).limit(1).for("update");
   if (!line || !order) throw new ReturnRefused("returns.notFound");
 
   /* What came back goes on the shelf only if the seller says it can be sold. */
@@ -639,12 +660,17 @@ async function settleReceived(
         .update(returnRequests)
         .set({ status: "exchanged", replacementOrderId: replacement.id })
         .where(eq(returnRequests.id, requestId));
-      return { received: { outcome: "exchanged", refundAmount: null, replacementReference: replacement.reference }, lineId: line.id };
+      return { received: { outcome: "exchanged", refundAmount: null, storedBack: null, replacementReference: replacement.reference }, lineId: line.id };
     }
     /* Nothing to send: a refund rather than a shopper left with neither. */
   }
 
-  const refundAmount = refundFor({ lineTotal: line.lineTotal, tax: lineTaxOf(await frozenLineTaxes(db, [line.orderId]), line.id) });
+  /* The item's share of what was really paid (`returnRefund.ts`): the part a
+     gift card or points paid goes back to them now, the rest is owed in money. */
+  const back = (await returnBacksFor(db, [{ orderId: line.orderId, orderItemId: line.id }])).get(line.id) ?? { cash: "0.000", giftCard: "0.000", points: "0.000" };
+  const refundAmount = back.cash;
+  const storedBack = addMoney(back.giftCard, back.points);
+  await giveBackPartOfStoredValue(db, order, back, { orderItemId: line.id });
   /* The line leaves the sale — which finance and payouts already count as a
      refund. From any state it can still be in rather than only `delivered`:
      the item is in the seller's hands, and a seller who moved the line back
@@ -658,7 +684,7 @@ async function settleReceived(
     .where(and(eq(orderItems.id, line.id), notInArray(orderItems.fulfilment, ["cancelled", "returned"])));
   await db
     .update(returnRequests)
-    .set({ status: "refunded", refundAmount, declineReason: row.kind === "exchange" ? "returns.exchangeOutOfStock" : null })
+    .set({ status: "refunded", refundAmount, ...(toFils(refundAmount) === 0n ? { refundPaidAt: now } : {}), declineReason: row.kind === "exchange" ? "returns.exchangeOutOfStock" : null })
     .where(eq(returnRequests.id, requestId));
 
   /* Every line gone back or never sent: the order itself is refunded. */
@@ -669,7 +695,7 @@ async function settleReceived(
   if (remaining.every(one => one.fulfilment === "returned" || one.fulfilment === "cancelled")) {
     await db.update(orders).set({ status: "refunded" }).where(and(eq(orders.id, order.id), eq(orders.status, "paid")));
   }
-  return { received: { outcome: "refunded", refundAmount, replacementReference: null }, lineId: line.id };
+  return { received: { outcome: "refunded", refundAmount, storedBack, replacementReference: null }, lineId: line.id, back };
 }
 
 /** The seller who took the cash has handed it back. */

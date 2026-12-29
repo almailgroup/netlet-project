@@ -133,8 +133,11 @@ struct LineReturnPanel: View {
         case "review": parts.append(l.t("returns.nextReview"))
         case "collected": parts.append(l.t("returns.nextCollected"))
         case "refunded":
-            let amount = (request.refundAmount ?? .zero).formatted(l.current)
-            parts.append(l.t(request.refundPaidAt != nil ? "returns.refundPaid" : "returns.refundDue", ["amount": amount]))
+            let said = RefundSaid.parts(amount: request.refundAmount, storedBack: request.storedBack)
+            if let cash = said.cash {
+                parts.append(l.t(request.refundPaidAt != nil ? "returns.refundPaid" : "returns.refundDue", ["amount": cash.formatted(l.current)]))
+            }
+            if let stored = said.stored { parts.append(l.t("returns.storedBack", ["amount": stored.formatted(l.current)])) }
         case "exchanged":
             if let replacement = request.replacementReference { parts.append(l.t("returns.replacementSent") + " " + replacement) }
         default: break

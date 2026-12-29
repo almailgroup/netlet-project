@@ -24,6 +24,7 @@ import { isMessageKey, type MessageKey } from "@shared/i18n/dictionary";
 import { blocksNewReturn, MAX_RETURN_NOTE, RETURN_REASONS, type ReturnKind, type ReturnReason } from "@shared/commerce/returnRequests";
 import type { AppRouter } from "../../../../../Backend/src/routes";
 import type { inferRouterOutputs } from "@trpc/server";
+import { refundSaid } from "@/lib/refundWords";
 import { Select } from "@/components/ui/Select";
 
 export type Detail = NonNullable<inferRouterOutputs<AppRouter>["orders"]["get"]>;
@@ -81,6 +82,7 @@ export function LineReturnStatus({ reference, currency, line, requests }: { refe
   });
   const money = (amount: string) => formatMoney(amount, { currencyCode: currency, locale });
   if (!latest || latest.status === "cancelled") return null;
+  const refund = refundSaid(latest);
   return (
     <div className="mt-2 rounded-xl border border-[#e6e9ef] bg-[#fbfcfe] px-3 py-2">
       <p className="text-[12px] font-extrabold text-[#0a285a]">
@@ -92,9 +94,8 @@ export function LineReturnStatus({ reference, currency, line, requests }: { refe
         {latest.status === "requested" ? t("returns.nextRequested") : null}
         {latest.status === "review" ? t("returns.nextReview") : null}
         {latest.status === "collected" ? t("returns.nextCollected") : null}
-        {latest.status === "refunded"
-          ? (latest.refundPaidAt ? t("returns.refundPaid", { amount: money(latest.refundAmount ?? "0") }) : t("returns.refundDue", { amount: money(latest.refundAmount ?? "0") }))
-          : null}
+        {latest.status === "refunded" && refund.cash ? t(latest.refundPaidAt ? "returns.refundPaid" : "returns.refundDue", { amount: money(refund.cash) }) : null}
+        {latest.status === "refunded" && refund.stored ? <> {t("returns.storedBack", { amount: money(refund.stored) })}</> : null}
         {latest.status === "exchanged" && latest.replacementReference ? <>{t("returns.replacementSent")} <bdi dir="ltr">{latest.replacementReference}</bdi></> : null}
         {latest.declineReason ? <span dir="auto"> {isMessageKey(latest.declineReason) ? t(latest.declineReason) : latest.declineReason}</span> : null}
         {" "}<span>{formatDate(latest.createdAt)}</span>

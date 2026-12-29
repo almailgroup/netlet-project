@@ -648,6 +648,32 @@ final class FixtureDecodingTests: XCTestCase {
 
     /// The account's Returns page: every return, newest first, with the
     /// order it came from and the money where there is some.
+    /// A return's money, and what went back to the gift card and points, are two
+    /// figures (`refundSaid` and the desk's question), and an answer from before
+    /// the split reads as all money.
+    @MainActor
+    func testARefundSaysWhatWentBackWhere() throws {
+        func said(_ amount: Int?, _ stored: Int?) -> [Int?] {
+            let parts = RefundSaid.parts(amount: amount.map { Money(fils: $0) }, storedBack: stored.map { Money(fils: $0) })
+            return [parts.cash?.fils, parts.stored?.fils]
+        }
+        XCTAssertEqual(said(8_000, 0), [8_000, nil])
+        XCTAssertEqual(said(0, 8_000), [nil, 8_000])
+        XCTAssertEqual(said(3_000, 5_000), [3_000, 5_000])
+        XCTAssertEqual(said(10_000, nil), [10_000, nil])
+
+        func notes(_ cash: Int, _ stored: Int) -> [String] {
+            RefundSaid.deskNote(price: Money(fils: 10_000), back: ReturnBack(cash: Money(fils: cash), stored: Money(fils: stored))).map(\.key)
+        }
+        XCTAssertEqual(notes(10_000, 0), [])
+        XCTAssertEqual(notes(8_000, 0), ["admin.returnsLessCode"])
+        XCTAssertEqual(notes(0, 10_000), ["admin.returnsAllStored"])
+        XCTAssertEqual(notes(3_000, 5_000), ["admin.returnsLessCode", "admin.returnsSplit"])
+        let back = try JSONDecoder().decode(ReturnBack.self, from: Data(#"{"cash":"3.000","stored":"5.000"}"#.utf8))
+        XCTAssertEqual(back.total, Money(fils: 8_000))
+        XCTAssertEqual(WalletView.reason("item_returned"), "rewards.reasonItemReturned")
+    }
+
     func testTheShoppersReturnsDecode() async throws {
         let returns = try await client.call(API.shopperReturns)
         XCTAssertEqual(returns.map(\.status), ["approved", "refunded"])

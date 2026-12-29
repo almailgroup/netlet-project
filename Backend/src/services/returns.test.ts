@@ -17,8 +17,13 @@ import {
   cartItems,
   carts,
   categories,
+  discountCodes,
+  giftCards,
+  invoices,
+  notifications,
   orderItems,
   orders,
+  pointEntries,
   productVariants,
   products,
   returnRequests,
@@ -95,6 +100,7 @@ beforeAll(async () => {
 }, 60_000);
 
 beforeEach(async () => {
+  await db.delete(invoices);
   await db.delete(returnRequests);
   await db.delete(orderItems);
   await db.delete(orders);
@@ -104,7 +110,7 @@ beforeEach(async () => {
 });
 
 /** A paid, delivered order of a sofa, tomatoes and a mug, as the shopper. */
-async function delivered() {
+async function delivered(paying: Record<string, unknown> = {}) {
   const [cart] = await db.insert(carts).values({ id: `cart-${Math.random().toString(36).slice(2)}`, userId: people.shopper.id }).returning();
   await db.insert(cartItems).values([
     { cartId: cart.id, variantId: ids.sofaVariant, quantity: 1 },
@@ -113,10 +119,10 @@ async function delivered() {
   ]);
   const placed = await ordersModule.placeOrder(cart.id, {
     email: people.shopper.email, userId: people.shopper.id, contactName: "A Shopper",
-    contactPhone: "+96550000000", deliveryZoneId: "hawalli", addressLine: "Block 4", paymentMethod: "cod",
+    contactPhone: "+96550000000", deliveryZoneId: "hawalli", addressLine: "Block 4", paymentMethod: "cod", ...paying,
   });
   await db.update(orderItems).set({ fulfilment: "delivered", deliveredAt: new Date() }).where(eq(orderItems.orderId, placed.order.id));
-  await db.update(orders).set({ status: "paid" }).where(eq(orders.id, placed.order.id));
+  await db.update(orders).set({ status: "paid", paymentCollectedAt: new Date() }).where(eq(orders.id, placed.order.id));
   const lines = await db.select().from(orderItems).where(eq(orderItems.orderId, placed.order.id));
   return {
     reference: placed.order.reference,
@@ -346,6 +352,87 @@ describe("the desk", () => {
   });
 });
 
+/* On the owner's word: money back only for what was paid in money. */
+describe("what goes back", () => {
+  const back = async (id: number) => {
+    await as("manager").returns.collect({ requestId: id });
+    const [desk] = (await as("manager").returns.list({ open: true })).filter((row: { id: number }) => row.id === id);
+    const reply = await as("manager").returns.receive({ requestId: id, restock: false });
+    return { desk, reply };
+  };
+  const card = async () => {
+    const [row] = await db.insert(giftCards).values({ code: `GC${Math.random().toString(36).slice(2, 10).toUpperCase()}`, initialBalance: "100.000", remaining: "100.000" }).returning();
+    return row;
+  };
+  const left = async (id: number) => (await db.select().from(giftCards).where(eq(giftCards.id, id)))[0].remaining;
+
+  it("is the item's price less its part of the order's code", async () => {
+    await db.insert(discountCodes).values({ code: "TENOFF", kind: "percent", value: "10.000" }).onConflictDoNothing();
+    const order = await delivered({ voucherCode: "TENOFF" });
+    const { id } = await ask("shopper", { reference: order.reference, orderItemId: order.sofa.id, kind: "refund", reason: "damaged" });
+    const { desk, reply } = await back(id);
+    expect(desk.willRefund).toEqual({ cash: "216.000", stored: "0.000" });
+    expect(reply).toMatchObject({ refundAmount: "216.000", storedBack: "0.000" });
+    const [note] = await db.select().from(invoices).where(eq(invoices.returnRequestId, id));
+    expect(note.total).toBe("216.000");
+    expect(note.document).toMatchObject({ goods: "240.000", discount: "24.000" });
+  });
+
+  it("puts a gift card's part back on the card, and never twice over two returns", async () => {
+    const gift = await card();
+    /* 245.200 of goods, 100 of it off the card. */
+    const order = await delivered({ giftCardCode: gift.code });
+    expect(await left(gift.id)).toBe("0.000");
+    const sofa = await ask("shopper", { reference: order.reference, orderItemId: order.sofa.id, kind: "refund", reason: "damaged" });
+    const first = (await back(sofa.id)).reply;
+    expect(first).toMatchObject({ refundAmount: "142.121", storedBack: "97.879" });
+    expect(await left(gift.id)).toBe("97.879");
+    const lists = [await as("shopper").orders.get({ reference: order.reference }).then((detail: any) => detail.returns), await as("shopper").orders.myReturns(), await as("manager").returns.list()];
+    for (const rows of lists) expect(rows.find((row: { id: number }) => row.id === sofa.id)).toMatchObject({ refundAmount: "142.121", storedBack: "97.879" });
+
+    const mug = await ask("shopper", { reference: order.reference, orderItemId: order.mug.id, kind: "refund", reason: "damaged" });
+    await db.update(returnRequests).set({ status: "collected", collectedAt: new Date() }).where(eq(returnRequests.id, mug.id));
+    const second = await as("rival").returns.receive({ requestId: mug.id, restock: false });
+    expect(Number(second.refundAmount) + Number(second.storedBack)).toBeCloseTo(4, 6);
+    const tomatoes = await ask("shopper", { reference: order.reference, orderItemId: order.tomatoes.id, kind: "refund", reason: "damaged" });
+    await back(tomatoes.id);
+    /* Everything came back, so the card holds what it held and the rest is the money that was paid. */
+    expect(await left(gift.id)).toBe("100.000");
+    const refunds = await db.select().from(returnRequests).where(eq(returnRequests.orderId, order.orderId));
+    expect(refunds.reduce((sum: number, row: { refundAmount: string }) => sum + Number(row.refundAmount), 0).toFixed(3)).toBe("145.200");
+  });
+
+  it("gives points back as points, owes no money for them, and says so once", async () => {
+    await db.insert(pointEntries).values({ userId: people.shopper.id, points: 300_000, reason: "admin_adjustment" });
+    const order = await delivered({ usePoints: true });
+    await db.delete(notifications);
+    const { id } = await ask("shopper", { reference: order.reference, orderItemId: order.sofa.id, kind: "refund", reason: "damaged" });
+    expect((await back(id)).reply).toMatchObject({ refundAmount: "0.000", storedBack: "240.000" });
+    const [entry] = await db.select().from(pointEntries).where(eq(pointEntries.reason, "item_returned"));
+    expect(entry).toMatchObject({ points: 240_000, orderId: order.orderId, orderItemId: order.sofa.id });
+    /* No money is owed, so nobody is asked to hand any back. */
+    const [row] = await as("manager").returns.list();
+    expect(row.refundPaidAt).not.toBeNull();
+    expect(row.actions).toEqual([]);
+    const told = await db.select().from(notifications).where(eq(notifications.kind, "refund_done"));
+    expect(told).toHaveLength(1);
+    expect(told[0].params).toMatchObject({ amount: "240.000" });
+    await db.delete(pointEntries);
+  });
+
+  it("finds the split again for a credit note written later", async () => {
+    const gift = await card();
+    const order = await delivered({ giftCardCode: gift.code });
+    const { id } = await ask("shopper", { reference: order.reference, orderItemId: order.sofa.id, kind: "refund", reason: "damaged" });
+    await back(id);
+    const written = (await db.select().from(invoices).where(eq(invoices.returnRequestId, id)))[0].document.paidWith;
+    await db.delete(invoices).where(eq(invoices.returnRequestId, id));
+    await as("shopper").orders.get({ reference: order.reference });
+    await (await import("./invoices.js")).ensureDocuments(order.orderId);
+    expect((await db.select().from(invoices).where(eq(invoices.returnRequestId, id)))[0].document.paidWith).toEqual(written);
+  });
+});
+
 describe("receiving", () => {
   async function collectedRefund() {
     const order = await delivered();
@@ -360,7 +447,7 @@ describe("receiving", () => {
     const before = (await db.select().from(productVariants).where(eq(productVariants.id, ids.sofaVariant)))[0].stock;
 
     const reply = await as("manager").returns.receive({ requestId: order.id, restock: true });
-    expect(reply).toEqual({ outcome: "refunded", refundAmount: "240.000", replacementReference: null });
+    expect(reply).toEqual({ outcome: "refunded", refundAmount: "240.000", storedBack: "0.000", replacementReference: null });
 
     const [line] = await db.select().from(orderItems).where(eq(orderItems.id, order.sofa.id));
     expect(line.fulfilment).toBe("returned");

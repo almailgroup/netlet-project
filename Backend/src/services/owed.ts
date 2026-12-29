@@ -23,7 +23,7 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export type OwedOrder = { id: number; grandTotal: string; deliveryBreakdown: unknown };
 
 /** Every line of these orders as the rule reads it, cancelled ones included, by order. */
-async function owedLinesOf(db: Db, orderIds: number[]): Promise<Map<number, OwedLine[]>> {
+export async function owedLinesOf(db: Db, orderIds: number[]): Promise<Map<number, (OwedLine & { id: number })[]>> {
   const lines = await db
     .select({
       id: orderItems.id,
@@ -38,9 +38,10 @@ async function owedLinesOf(db: Db, orderIds: number[]): Promise<Map<number, Owed
     .where(inArray(orderItems.orderId, orderIds));
   /* Each line's tax (0087): a line no longer coming takes it with it. */
   const taxes = await frozenLineTaxes(db, orderIds);
-  const byOrder = new Map<number, OwedLine[]>(orderIds.map(id => [id, []]));
+  const byOrder = new Map<number, (OwedLine & { id: number })[]>(orderIds.map(id => [id, []]));
   for (const line of lines) {
     byOrder.get(line.orderId)!.push({
+      id: line.id,
       vendorId: line.vendorId,
       destinationLabel: (line.destination as { label?: string } | null)?.label ?? null,
       lineTotal: line.lineTotal,

@@ -366,12 +366,28 @@ data class OrderReturnRef(
     val decidedBy: String? = null,
     val declineReason: String? = null,
     val refundAmount: Money? = null,
+    /** What of it went back to the gift card and points by itself. */
+    val storedBack: Money? = null,
     val refundPaidAt: String? = null,
     val replacementReference: String? = null,
     val createdAt: String? = null,
 ) {
     /** Withdrawable until the item has been collected, as the web and the iPhone offer it. */
     val mayWithdraw: Boolean get() = id > 0 && status in setOf("requested", "review", "approved")
+}
+
+/**
+ * What a refunded return says: the money, and what went back to the gift card
+ * and points by itself, each only when there is some (the web's `refundSaid`).
+ */
+data class RefundSaid(val cash: Money?, val stored: Money?) {
+    companion object {
+        fun of(amount: Money?, storedBack: Money?): RefundSaid {
+            val stored = storedBack?.takeIf { it.fils > 0 }
+            val cash = amount ?: Money.ZERO
+            return RefundSaid(cash.takeIf { it.fils > 0 || stored == null }, stored)
+        }
+    }
 }
 
 /** What the order's address moved to, and what the driver now collects (`orders.changeAddress`). */
@@ -421,6 +437,8 @@ data class ShopperReturn(
     val status: String,
     val declineReason: String? = null,
     val refundAmount: Money? = null,
+    /** What of it went back to the gift card and points by itself. */
+    val storedBack: Money? = null,
     val refundPaidAt: String? = null,
     val replacementReference: String? = null,
     val createdAt: String,

@@ -24,6 +24,7 @@ import {
   orders,
   paymentEvents,
   paymentRefunds,
+  pointEntries,
   productVariants,
   products,
   returnRequests,
@@ -468,6 +469,37 @@ describe("giving it back", () => {
     expect((await db.select().from(returnRequests))[0]!.refundPaidAt).not.toBeNull();
     await expect(returns.markRefundPaid(admin(), request!.id)).rejects.toThrow();
     expect(gateway.refunded).toHaveLength(1);
+  });
+
+  /* The mug went after the lamp had come back: its money leaves the payment,
+     so what the lamp was promised in money is more than is left of it, and
+     the rest is owed back as the points it was paid with. */
+  it("an item cancelled after another came back still gives back what was paid, and no more", async () => {
+    await db.insert(pointEntries).values({ userId: ids.shopper, points: 13_000, reason: "admin_adjustment" });
+    const order = await place([[ids.lamp, 1], [ids.mug, 1]], "knet", { usePoints: true });
+    const started = await pay(order.reference, "5.000");
+    gateway.say(started.paymentId, { status: "paid" });
+    await online.onlineOrderFor(ids.shopper, order.reference, true);
+    const [lamp, mug] = await lineRows(order.id);
+    await db.update(orderItems).set({ fulfilment: "delivered", deliveredAt: new Date() }).where(eq(orderItems.id, lamp!.id));
+    await returns.requestReturn(ids.shopper, { reference: order.reference, orderItemId: lamp!.id, kind: "refund", reason: "defective" });
+    const [request] = await db.select().from(returnRequests);
+    await returns.markCollected(store(), request!.id);
+    expect(await returns.receiveReturn(store(), request!.id, { restock: false })).toMatchObject({ refundAmount: "3.334", storedBack: "8.666" });
+
+    await shop.setLineFulfilment(store(), mug!.id, "cancelled");
+    await returns.markRefundPaid(admin(), request!.id);
+    expect(gateway.refunded.map(sent => sent.amount)).toEqual(["4.000", "1.000"]);
+    const back = (await db.select().from(pointEntries).where(eq(pointEntries.reason, "item_returned"))).reduce((total, entry) => total + entry.points, 0);
+    /* KWD 12 of lamp and KWD 4 of mug, in the two ways they were paid; delivery stays paid. */
+    expect(back).toBe(11_000);
+
+    /* Written only now, the invoice still lists the lamp that came and went back. */
+    expect(await invoicing.ensureDocuments(order.id)).toHaveLength(2);
+    const papers = (await db.select().from(invoices).where(eq(invoices.orderId, order.id))).map(row => row.document as { kind: string; goods: string; total: string });
+    expect(papers.find(paper => paper.kind === "invoice")).toMatchObject({ goods: "12.000" });
+    expect(papers.find(paper => paper.kind === "credit_note")).toMatchObject({ goods: "12.000" });
+    await db.delete(pointEntries);
   });
 
   it("an invoice waits until what was paid for has arrived", async () => {

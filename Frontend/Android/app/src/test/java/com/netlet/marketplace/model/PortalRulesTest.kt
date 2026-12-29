@@ -218,6 +218,20 @@ class PortalRulesTest {
         assertEquals("returns.reasonOther", ReturnWords.reason("somethingNew"))
     }
 
+    /** A return's money and what went back to the gift card and points are two figures; an answer from before the split is all money. */
+    @Test fun aRefundSaysWhatWentBackWhere() {
+        assertEquals(RefundSaid(Money(8_000), null), RefundSaid.of(Money(8_000), Money(0)))
+        assertEquals(RefundSaid(null, Money(8_000)), RefundSaid.of(Money(0), Money(8_000)))
+        assertEquals(RefundSaid(Money(3_000), Money(5_000)), RefundSaid.of(Money(3_000), Money(5_000)))
+        assertEquals(RefundSaid(Money(10_000), null), RefundSaid.of(Money(10_000), null))
+        fun notes(cash: Long, stored: Long) = ReturnBack(Money(cash), Money(stored)).deskNotes(Money(10_000)).map { it.first }
+        assertEquals(emptyList<String>(), notes(10_000, 0))
+        assertEquals(listOf("admin.returnsLessCode"), notes(8_000, 0))
+        assertEquals(listOf("admin.returnsAllStored"), notes(0, 10_000))
+        assertEquals(listOf("admin.returnsLessCode", "admin.returnsSplit"), notes(3_000, 5_000))
+        assertEquals("rewards.reasonItemReturned", com.netlet.marketplace.ui.account.reasonKey("item_returned"))
+    }
+
     /** `codeValueProblem` and `codeLimitProblem` in `Shared/commerce/vouchers.ts`, on their own cases. */
     @Test fun aCodesBoxesAreTheServersRules() {
         assertNull(CodeRules.valueProblem("percent", "10"))

@@ -144,7 +144,7 @@ describe("tax on an invoice and a credit note", () => {
   });
 
   it("credits the item and its tax apart, coming to the refund", () => {
-    const note = buildCreditNote({ number: "CN-2026-000001", issuedAt: new Date(), invoice: invoice() as InvoiceDocument, line: line({ tax: "0.500", taxRate: "5.00" }), amount: "10.500", reason: "invoice.reasonReturn" });
+    const note = buildCreditNote({ number: "CN-2026-000001", issuedAt: new Date(), invoice: invoice() as InvoiceDocument, line: line({ tax: "0.500", taxRate: "5.00" }), back: { cash: "10.500", giftCard: "0.000", points: "0.000" }, reason: "invoice.reasonReturn" });
     expect(note.goods).toBe("10.000");
     expect(note.tax).toBe("0.500");
     expect(note.total).toBe("10.500");

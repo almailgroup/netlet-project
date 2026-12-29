@@ -24,6 +24,10 @@ data class ReturnCase(
     val decidedBy: String? = null,
     val declineReason: String? = null,
     val refundAmount: Money? = null,
+    /** What of it went back to the gift card and points by itself. */
+    val storedBack: Money? = null,
+    /** What receiving it now gives back, while it is on its way to the store. */
+    val willRefund: ReturnBack? = null,
     val refundPaidAt: String? = null,
     val replacementReference: String? = null,
     val destination: Destination? = null,
@@ -50,7 +54,22 @@ data class ReturnCase(
 
 /** What receiving a return came to (`returns.receive`): a refund, or an exchange sent out as a new order. */
 @Serializable
-data class ReturnReceived(val outcome: String, val replacementReference: String? = null, val refundAmount: Money? = null)
+data class ReturnReceived(val outcome: String, val replacementReference: String? = null, val refundAmount: Money? = null, val storedBack: Money? = null)
+
+/** A returned item's share of what the shopper really paid: in money, and to the gift card and points. */
+@Serializable
+data class ReturnBack(val cash: Money, val stored: Money) {
+    val total: Money get() = cash + stored
+
+    /** What the desk's question adds about where the refund goes, as keys and their amounts. */
+    fun deskNotes(price: Money): List<Pair<String, Map<String, Money>>> = buildList {
+        if (total < price) add("admin.returnsLessCode" to mapOf("price" to price))
+        if (stored.fils > 0) {
+            if (cash.fils == 0L) add("admin.returnsAllStored" to emptyMap())
+            else add("admin.returnsSplit" to mapOf("cash" to cash, "stored" to stored))
+        }
+    }
+}
 
 /** A model's reading of an "other" note, asked again from the desk (`returns.read`). */
 @Serializable

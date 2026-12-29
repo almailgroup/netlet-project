@@ -696,11 +696,11 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
   },
   "returns.window.body": {
     param: "days",
-    en: { one: "Changed your mind? Return within 1 day of delivery for a full refund — except perishable groceries." },
+    en: { one: "Changed your mind? Return within 1 day of delivery and get back what you paid for it — except perishable groceries." },
     ar: {
-      one: "غيّرت رأيك؟ أرجع المنتج خلال يوم واحد من الاستلام واسترد المبلغ كاملاً — باستثناء المواد الغذائية القابلة للتلف.",
-      two: "غيّرت رأيك؟ أرجع المنتج خلال يومين من الاستلام واسترد المبلغ كاملاً — باستثناء المواد الغذائية القابلة للتلف.",
-      few: "غيّرت رأيك؟ أرجع المنتج خلال {days} أيام من الاستلام واسترد المبلغ كاملاً — باستثناء المواد الغذائية القابلة للتلف.",
+      one: "غيّرت رأيك؟ أرجع المنتج خلال يوم واحد من الاستلام واسترد ما دفعته مقابله — باستثناء المواد الغذائية القابلة للتلف.",
+      two: "غيّرت رأيك؟ أرجع المنتج خلال يومين من الاستلام واسترد ما دفعته مقابله — باستثناء المواد الغذائية القابلة للتلف.",
+      few: "غيّرت رأيك؟ أرجع المنتج خلال {days} أيام من الاستلام واسترد ما دفعته مقابله — باستثناء المواد الغذائية القابلة للتلف.",
     },
   },
   "ios.tutorial.ordersBody": {

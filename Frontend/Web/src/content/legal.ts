@@ -18,7 +18,7 @@
 import type { MessageKey } from "@shared/i18n/dictionary";
 
 /** When either page last changed, as a Kuwaiti calendar day. */
-export const LEGAL_UPDATED = "2026-11-25";
+export const LEGAL_UPDATED = "2026-12-29";
 
 export type LegalParagraph = {
   key: MessageKey;
@@ -37,7 +37,7 @@ export const TERMS: LegalSection[] = [
     body: [{ key: "terms.paying.total" }, { key: "terms.paying.cash" }, { key: "terms.paying.codes" }, { key: "terms.paying.errors" }],
   },
   { id: "delivery", title: "terms.delivery.title", body: [{ key: "terms.delivery.stores" }, { key: "terms.delivery.times" }, { key: "terms.delivery.cancel" }] },
-  { id: "returns", title: "terms.returns.title", body: [{ key: "terms.returns.window" }, { key: "terms.returns.mind" }] },
+  { id: "returns", title: "terms.returns.title", body: [{ key: "terms.returns.window" }, { key: "terms.returns.mind" }, { key: "terms.returns.refund" }] },
   { id: "writing", title: "terms.writing.title", body: [{ key: "terms.writing.honest" }] },
   { id: "fair", title: "terms.fair.title", body: [{ key: "terms.fair.body" }] },
   { id: "liability", title: "terms.liability.title", body: [{ key: "terms.liability.body" }] },

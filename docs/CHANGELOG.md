@@ -2281,6 +2281,32 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 392 — A return gives back what the shopper paid for the item, the way they paid it
+
+On the owner's word ("limit cash refunds"). A returned item was refunded at its
+full price in money, so a KWD 10 item bought with a KWD 2 code came back as
+KWD 10, and one a gift card paid for came back as cash.
+
+- **The item's share of what was really paid**: the order's own code comes off
+  each item by its price; the part points or a gift card paid goes back to them
+  by itself, and only the rest is refunded in money. Delivery is not refunded,
+  as before. Several returns on one order never come to more than was paid.
+- **Said before the press and after it**: the returns desk's question names the
+  real figure and why it is less than the price; the shopper's return, on the
+  website and in both apps, says the money and what went back to the gift card
+  or points; the Wallet names the points; the credit note carries the split.
+- **The terms and the returns page say it** (`terms.returns.refund`), and the
+  terms' date moved.
+- **Two gaps on orders paid online, found by a simulator and closed before any
+  gateway is connected**: an invoice written after a return left the returned
+  item out, and an item cancelled after another came back could give stored
+  value back twice or money the payment no longer held.
+
+No migration. `returnRefund.test.ts`, `returns.test.ts` ("what goes back"),
+`onlineOrders.test.ts`, `invoice.test.ts`, `refundWords.test.ts`,
+`testARefundSaysWhatWentBackWhere` and Android's `aRefundSaysWhatWentBackWhere`
+hold it.
+
 ### 391 — Bug hunt: a new shopper's first sign-in, stored value lost to a cancelled item, and the co-pilot's old answers
 
 - **A new account's first sign-in on the website flooded the server.** The page
