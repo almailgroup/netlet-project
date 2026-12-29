@@ -4556,8 +4556,11 @@ and the desk draw exactly the buttons the API accepts.
 **Receiving *is* the refund or the exchange**, not a state before it. A refund
 moves the line to `returned` — which `lineOutcome` already counts as a refund in
 finance and payouts — and freezes `refund_amount` from the line's own frozen
-total, never a recomputed price. The order reads `refunded` only when every line
-is returned or cancelled. An exchange takes the stock under the checkout's own
+total, never a recomputed price. **A cash order's refund is the item's full
+frozen total and its tax, on the owner's word** ("keep refunds as they are"),
+even where the order's code, points or a gift card paid part of it; a product's
+own code is already off its line. The order reads `refunded` only when every
+line is returned or cancelled. An exchange takes the stock under the checkout's own
 predicate and writes a new paid, zero-priced order, so the replacement goes out
 through the ordinary dispatch board; with nothing on the shelf it **falls back
 to a refund** and says why, rather than leaving the shopper with neither. **All
