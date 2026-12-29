@@ -7,9 +7,9 @@
  */
 import { TRPCError } from "@trpc/server";
 import type { User } from "../../database/schema.js";
-import { MAX_TWO_STEP_MISSES, readCode, readRecoveryCode } from "../../../Shared/auth/twoStep.js";
+import { readCode, readRecoveryCode } from "../../../Shared/auth/twoStep.js";
 import { verifyCurrent } from "../core/passwordStore.js";
-import { checkAuthAllowed, clearTwoStepMisses, recordAuthAttempt, recordTwoStepMiss, twoStepMissesFor } from "./rateLimit.js";
+import { checkAuthAllowed, checkTwoStepAllowed, clearTwoStepMisses, recordAuthAttempt, recordTwoStepMiss } from "./rateLimit.js";
 import { checkSecondStep, twoStepFacts } from "./twoStep.js";
 
 export const confirmNeeded = () => new TRPCError({ code: "FORBIDDEN", message: "payout.confirmNeeded" });
@@ -26,7 +26,7 @@ export async function confirmIdentity(user: User, typed: string | undefined, add
   if (!given) throw confirmNeeded();
   const codeShaped = Boolean(readCode(given) || readRecoveryCode(given));
   if (codeShaped && (await twoStepFacts(user.id, user.role === "admin")).enrolled) {
-    if ((await twoStepMissesFor(user.id)) >= MAX_TWO_STEP_MISSES) throw tooMany();
+    if (!(await checkTwoStepAllowed(user.id, address))) throw tooMany();
     if (!(await checkSecondStep(user.id, given))) {
       await recordTwoStepMiss(user.id, address);
       throw confirmWrong();

@@ -12,7 +12,7 @@ import type { Express, NextFunction, Request, RequestHandler, Response } from "e
 import { parse as parseCookies } from "cookie";
 import { verifySession } from "./auth.js";
 import { COOKIE_NAME } from "../../../Shared/const.js";
-import { APPLE_WEB_SIGN_IN, CONTENT_SECURITY_POLICY, GOOGLE_WEB_SIGN_IN } from "./contentSecurity.js";
+import { APPLE_WEB_SIGN_IN, CONTENT_SECURITY_POLICY, GOOGLE_WEB_SIGN_IN, PERMISSIONS_POLICY, STRICT_TRANSPORT } from "./contentSecurity.js";
 
 /**
  * Sign-in and registration, throttled per address rather than per request.
@@ -115,10 +115,10 @@ const SIGN_IN = names([["auth", "login"], ["auth", "twoStepVerify"]]);
 /** Under the account ceiling (every request). */
 const ACCOUNT_STEPS = names([["auth", "register"], ["auth", "verifyEmail"], ["auth", "resendCode"], ["auth", "completeReset"]]);
 /**
- * Every call that checks a password or a code, or sends one. The Postgres
- * throttle checks before it records, so calls in one batch all passed its
- * check together: a batch may name one of these at most. No page sends two
- * at once.
+ * Every call that checks a password or a code, or sends one: a batch may name
+ * one of these at most. The Postgres throttle counts each as it is made
+ * (`services/heldTries.ts`), and this refuses a pile of them before any is.
+ * No page sends two at once.
  */
 export const CREDENTIAL_PROCEDURES: ReadonlySet<string> = new Set([
   ...SIGN_IN,
@@ -130,6 +130,8 @@ export const CREDENTIAL_PROCEDURES: ReadonlySet<string> = new Set([
     ["auth", "biometricChallenge"], ["auth", "biometricSignIn"], ["auth", "deleteAccount"],
     ["auth", "twoStepBegin"], ["auth", "twoStepConfirm"], ["auth", "twoStepNewCodes"], ["auth", "twoStepOff"],
     ["devices", "codeStart"], ["devices", "codeVerify"],
+    /* These ask the person to say it is them again (`services/reconfirm.ts`). */
+    ["team", "editMember"], ["inventory", "vendors.updateProfile"],
   ]),
 ]);
 
@@ -200,7 +202,7 @@ export function applySecurity(app: Express): void {
       // the return journey.
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },
       // Only meaningful over HTTPS, which in development there is not.
-      hsts: isProduction ? { maxAge: 15552000, includeSubDomains: true } : false,
+      hsts: isProduction ? STRICT_TRANSPORT : false,
       crossOriginEmbedderPolicy: false,
       /* Apple's sign-in window answers this one through its opener, and
          Google's popup is watched for being closed, both of which the default
@@ -209,6 +211,12 @@ export function applySecurity(app: Express): void {
       crossOriginOpenerPolicy: { policy: APPLE_WEB_SIGN_IN || GOOGLE_WEB_SIGN_IN ? "same-origin-allow-popups" : "same-origin" },
     }),
   );
+
+  /* Helmet has no opinion on this one; `vercel.json` sends the same words. */
+  app.use((_req, res, next) => {
+    res.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
+    next();
+  });
 
   // 535KB of JavaScript uncompressed. gzip takes that to roughly a third, and
   // on a home connection serving Kuwait that is the difference between a fast

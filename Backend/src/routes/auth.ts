@@ -60,9 +60,7 @@ import { tellAccountChanged } from "../services/notifications.js";
 import { deleteAccount, deletionCheck } from "../services/accountDeletion.js";
 import { saveNameParts } from "../services/profileDetails.js";
 import { composeName, NAME_PART_MAX } from "../../../Shared/commerce/profileDetails.js";
-import { checkAuthAllowed, clearAccountFailures, clearTwoStepMisses, recordAuthAttempt, recordTwoStepMiss, spendFaceChallenge, spendPortalPass, spendTwoStepTicket, twoStepMissesFor, twoStepMissesFrom, type AttemptKind, type Caller } from "../services/rateLimit.js";
-import { MAX_FAILURES_PER_ADDRESS } from "../../../Shared/auth/rateLimit.js";
-import { MAX_TWO_STEP_MISSES } from "../../../Shared/auth/twoStep.js";
+import { checkAuthAllowed, checkTwoStepAllowed, clearAccountFailures, clearTwoStepMisses, recordAuthAttempt, recordTwoStepMiss, spendFaceChallenge, spendPortalPass, spendTwoStepTicket, type AttemptKind, type Caller } from "../services/rateLimit.js";
 import {
   BiometricKeyError,
   biometricKeyOwner,
@@ -427,7 +425,7 @@ async function assertRecentProof(ctx: { req: { ip?: string }; user: { id: number
 /** A code from the account's own app (or a backup code), counted as a second step's miss is. */
 async function assertSecondStep(ctx: { req: { ip?: string }; user: { id: number } }, typed: string): Promise<void> {
   const address = ctx.req.ip ?? null;
-  if ((await twoStepMissesFor(ctx.user.id)) >= MAX_TWO_STEP_MISSES) {
+  if (!(await checkTwoStepAllowed(ctx.user.id, address))) {
     throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "auth.tooManyAttempts" });
   }
   if (!(await checkSecondStep(ctx.user.id, typed))) {
@@ -1534,8 +1532,7 @@ export const authRouter = router({
       const ticket = await verifyTwoStepTicket(input.ticket);
       if (!ticket) throw twoStepExpired;
       const address = ctx.req.ip ?? null;
-      const [byAccount, byAddress] = await Promise.all([twoStepMissesFor(ticket.userId), twoStepMissesFrom(address)]);
-      if (byAccount >= MAX_TWO_STEP_MISSES || byAddress >= MAX_FAILURES_PER_ADDRESS) {
+      if (!(await checkTwoStepAllowed(ticket.userId, address))) {
         throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "auth.tooManyAttempts" });
       }
       const user = await loadUser(ticket.userId);

@@ -149,3 +149,25 @@ export function withPolicyMeta(html: string, policy: string): string {
   if (!/<head>/i.test(withoutCharset)) throw new Error("The page has no <head> to put its policy in.");
   return withoutCharset.replace(/<head>/i, head);
 }
+
+/**
+ * What a page may ask of the device. The first list is what NetLet uses or will
+ * — the camera reads the code at the door, the microphone is voice search, the
+ * location a pin on the map and a driver's position, payment the phone's own
+ * wallet — and only its own pages may ask, never something drawn inside one.
+ * The rest NetLet never asks for, so nothing running in a page may either: a
+ * script that got in could not turn on a sensor or reach a device plugged in.
+ */
+const DEVICE_OWN = ["autoplay", "camera", "fullscreen", "geolocation", "microphone", "payment"];
+const DEVICE_OFF = [
+  "accelerometer", "browsing-topics", "display-capture", "gyroscope", "hid", "idle-detection",
+  "local-fonts", "magnetometer", "midi", "screen-wake-lock", "serial", "usb", "window-management", "xr-spatial-tracking",
+];
+
+/** The `Permissions-Policy` header, on the function's answers and on every page `vercel.json` serves. */
+export const PERMISSIONS_POLICY = [...DEVICE_OWN.map(name => `${name}=(self)`), ...DEVICE_OFF.map(name => `${name}=()`)].join(", ");
+
+/** https only, for two years, on every address under the domain (helmet's shape). */
+export const STRICT_TRANSPORT = { maxAge: 63_072_000, includeSubDomains: true };
+/** The same as the header's own words, for `vercel.json`. */
+export const STRICT_TRANSPORT_HEADER = `max-age=${STRICT_TRANSPORT.maxAge}; includeSubDomains`;

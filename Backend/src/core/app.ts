@@ -134,7 +134,6 @@ export function createApp(): Express {
   });
 
   app.use(express.json({ limit: "256kb" }));
-  app.use(express.urlencoded({ limit: "256kb", extended: true }));
 
   /*
    * Some platforms rewrite `/api/trpc/x` onto a function mounted at `/api` and

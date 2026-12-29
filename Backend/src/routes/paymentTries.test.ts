@@ -14,6 +14,7 @@ import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { authAttempts, featureSwitches, users, type User } from "../../database/schema.js";
 import {
+  MAX_PAYMENT_CHECKS_PER_HOUR,
   MAX_PAYMENT_FAILURES_PER_HOUR,
   MAX_PAYMENT_STARTS_PER_ADDRESS,
   MAX_PAYMENT_STARTS_PER_HOUR,
@@ -104,6 +105,23 @@ describe("trying to pay", () => {
     expect(await reasonOf(press(user))).toBe("payment.tooManyTries");
     const rows = await db.select().from(authAttempts).where(eq(authAttempts.kind, "paymentStart"));
     expect(rows).toHaveLength(0);
+  });
+
+  it("asks the gateway about a payment only so often, and answers all the same", async () => {
+    const online = await import("../services/onlineOrders.js");
+    const asked = vi.spyOn(online, "onlineOrderFor");
+    try {
+      const user = await shopper();
+      await db.insert(authAttempts).values(
+        Array.from({ length: MAX_PAYMENT_CHECKS_PER_HOUR - 1 }, () => ({ bucket: `user:${user.id}`, kind: "paymentCheck" })),
+      );
+      const check = () => caller(user).orders.onlinePaymentCheck({ reference: "NL-20261220-NOSUCH" });
+      await check();
+      await check();
+      expect(asked.mock.calls.map(call => call[2])).toEqual([true, false]);
+    } finally {
+      asked.mockRestore();
+    }
   });
 
   it("forgets the hour once it has passed", async () => {

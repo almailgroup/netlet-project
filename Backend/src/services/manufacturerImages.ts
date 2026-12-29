@@ -43,7 +43,7 @@ import {
   type UrlProblem,
 } from "../../../Shared/commerce/manufacturerImages.js";
 import { can, type Actor } from "../../../Shared/inventory/permissions.js";
-import { checkImportAllowed, recordImport } from "./rateLimit.js";
+import { takeImport } from "./rateLimit.js";
 import { askModelFor, modelAvailable } from "./gemini.js";
 
 export type ImportProblem =
@@ -185,10 +185,7 @@ async function admit(actor: Actor, url: string) {
   if (!can(actor, "product.edit")) throw new ImportRefused("media.notAllowed");
   const problem = urlProblem(url);
   if (problem) throw new ImportRefused(problem);
-  const verdict = await checkImportAllowed(actor.userId);
-  if (!verdict.allowed) throw new ImportRefused("manufacturer.tooMany");
-  /* Counted before the fetch: a page that times out has still been asked for. */
-  await recordImport(actor.userId);
+  if (!(await takeImport(actor.userId))) throw new ImportRefused("manufacturer.tooMany");
 }
 
 function charsetOf(contentType: string): string {
@@ -290,9 +287,7 @@ export async function findMakerPages(actor: Actor, input: { name: string; brand?
   const brand = flatten(input.brand, 100);
   if (name.length < 3) throw new ImportRefused("manufacturer.needName");
   if (!(await modelAvailable())) throw new ImportRefused("manufacturer.searchOff");
-  const verdict = await checkImportAllowed(actor.userId);
-  if (!verdict.allowed) throw new ImportRefused("manufacturer.tooMany");
-  await recordImport(actor.userId);
+  if (!(await takeImport(actor.userId))) throw new ImportRefused("manufacturer.tooMany");
 
   const answer = await askModelFor("makerPage", {
     system: MAKER_SYSTEM,

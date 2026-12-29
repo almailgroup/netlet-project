@@ -31,6 +31,11 @@ Each of these is described in full in `CLAUDE.md`, beside the code it is.
 
 **Money**
 
+- Tries sent at the same moment are counted one by one, under a lock, so a
+  ceiling cannot be passed by sending a hundred guesses together
+  (`Backend/src/services/heldTries.ts`).
+- Every page says which of the device's abilities it may ask for: the camera,
+  microphone and location for NetLet's own pages, and nothing else.
 - An order is placed only at the total the shopper was shown, and twice
   pressed it is placed once.
 - A store's payout account is changed only by NetLet's staff, who confirm

@@ -2281,6 +2281,29 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 390 — Security: guesses sent together are held to the ceiling, and pages say what they may ask of the device
+
+- **Every ceiling could be passed by sending tries at the same moment.** Each
+  counted the tries so far and wrote the new one down afterwards. Measured on
+  Postgres: 100 of 100 password guesses against a ceiling of 10, 200 of 200
+  gift-list lookups against 60, 60 of 60 paid AI calls against 10. Sign-in,
+  the emailed and texted codes, the second step, password checks before a
+  change, codes at checkout, order lookups and payment tries were all the same.
+  Counting and taking a place are one locked step now, and a place a correct
+  password did not need is given back. Over HTTP after the fix: 80 guesses at
+  once, 10 tried and 70 refused.
+- Changing a team member's details and a store's payout account, which ask for
+  the administrator's password again, can no longer be piled into one request.
+- Asking the payment company what became of a payment is held to 60 an hour an
+  account.
+- Every page sends a `Permissions-Policy`: the camera, microphone and location
+  for NetLet's own pages only, and USB, screen capture, sensors and the like
+  for nobody. Tried in a browser: the first three work, the rest are refused.
+- https is remembered for two years on every page, with the addresses under the
+  domain. A form parser nothing used is gone.
+- Checked and clean: the website's and server's libraries, Android's, and the
+  payment, refund and sign-in code read line by line.
+
 ### 389 — The logo lands with a wooden knock
 
 The owner wanted a better sound as the logo appears, and the swoop after it

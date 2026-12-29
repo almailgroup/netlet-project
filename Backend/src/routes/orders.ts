@@ -51,8 +51,8 @@ import { DESK_MOVES, DESK_VIEWS, MAX_DESK_MOVE } from "../../../Shared/commerce/
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, publicProcedure, router } from "../core/trpc.js";
 import { trackOrder, TrackingError } from "../services/tracking.js";
-import { checkVoucherAllowed, paymentTries, recordPaymentStart, recordVoucherMiss } from "../services/rateLimit.js";
-import { mayStartPayment } from "../../../Shared/commerce/paymentSettlement.js";
+import { MAX_PAYMENT_CHECKS_PER_HOUR } from "../../../Shared/commerce/paymentSettlement.js";
+import { checkVoucherAllowed, recordVoucherMiss, takeHourlyAllowance, takePaymentStart } from "../services/rateLimit.js";
 import { applyOrderChange, buyAgain, changeOrderAddress, OrderChangeRefused, quoteOrderChange } from "../services/orderChanges.js";
 import { orderDetailForShopper } from "../services/orderDetail.js";
 import { externalPath } from "../../../Shared/portal.js";
@@ -92,11 +92,9 @@ async function paymentGuard<T>(run: () => Promise<T>): Promise<T> {
  * hour (`Shared/commerce/paymentSettlement.ts`).
  */
 async function countPaymentTry(ctx: { user: { id: number }; req: { ip?: string } }): Promise<void> {
-  const address = ctx.req.ip ?? null;
-  if (!mayStartPayment(await paymentTries(ctx.user.id, address))) {
+  if (!(await takePaymentStart(ctx.user.id, ctx.req.ip ?? null))) {
     throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "payment.tooManyTries" });
   }
-  await recordPaymentStart(ctx.user.id, address);
 }
 
 /** A change's refusal, said as the message key the page turns into words. */
@@ -319,7 +317,10 @@ export const ordersRouter = router({
   /** Ask the gateway what became of it: the shopper is back, whatever their browser says. */
   onlinePaymentCheck: protectedProcedure
     .input(z.object({ reference: z.string().min(1).max(64) }))
-    .mutation(({ ctx, input }) => onlineOrderFor(ctx.user.id, input.reference, true)),
+    .mutation(async ({ ctx, input }) =>
+      /* Each asking is a call to the gateway, so an hour's are counted; past
+         them the page still answers, from what NetLet knows. */
+      onlineOrderFor(ctx.user.id, input.reference, await takeHourlyAllowance(ctx.user.id, "paymentCheck", MAX_PAYMENT_CHECKS_PER_HOUR))),
 
   /** The shopper's orders still held for a payment. */
   awaitingPayment: protectedProcedure.query(({ ctx }) => awaitingPayments(ctx.user.id)),

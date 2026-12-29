@@ -7,6 +7,7 @@ import { rootCauseOf } from "./describeError.js";
 import { TwoStepChallenge } from "./twoStepChallenge.js";
 import { featureForEntry } from "../../../Shared/features.js";
 import { featureOn } from "../services/features.js";
+import { withHeldTries } from "../services/heldTries.js";
 import { isMessageKey } from "../../../Shared/i18n/dictionary.js";
 
 /**
@@ -169,7 +170,10 @@ const noteSlow = t.middleware(async ({ path, type, next }) => {
     clearTimeout(stuck);
   }
 });
-const base = t.procedure.use(noteSlow).use(refuseThrottled).use(refuseNul).use(refuseSwitchedOff);
+/* A try taken against a ceiling and not used up is given back as the call ends
+   (`services/heldTries.ts`), each call of a batch for itself. */
+const holdTries = t.middleware(({ next }) => withHeldTries(() => next()));
+const base = t.procedure.use(noteSlow).use(refuseThrottled).use(refuseNul).use(refuseSwitchedOff).use(holdTries);
 
 export const publicProcedure = base;
 

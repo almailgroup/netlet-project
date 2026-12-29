@@ -945,6 +945,28 @@ every failure: the reply is identical for an address with no account, on
 purpose, so there is no failure to count. The abuse being stopped is using
 NetLet to post mail into somebody else's inbox.
 
+**Asking takes a place, so tries sent together cannot all pass**
+(`Backend/src/services/heldTries.ts`, `takePlaces` in `rateLimit.ts`). Every
+ceiling counted the tries so far and wrote the new one down afterwards, so
+tries sent in the same moment all read the same count: on a real Postgres 100
+password guesses at once passed a ceiling of ten, 200 gift-list lookups one of
+sixty and 60 paid model calls one of ten, and the second step's five guesses
+at a six-digit code were as open. The count and the row are one transaction
+now, under an advisory lock on the bucket and kind. **For a ceiling that
+counts failures the place is only held while the call runs**: recording the
+failure keeps it, and one nobody kept — the password was right — is deleted as
+the call ends (`withHeldTries`, opened round every call by the base procedure,
+an `AsyncLocalStorage`), so signing in correctly still costs nothing. A call
+that dies half-way leaves its place counted, the safe way round. **A ceiling
+is `check…` then `record…` inside a tRPC call, or a `take…` that does both**
+(`takeHourlyAllowance`, `takeImport`, `takePaymentStart`); outside a call a
+`check…` can only look, so an Express route uses a `take…`. `heldTries.test.ts`
+sends them together through the router. The changes that ask for the password
+again (`team.editMember`, `inventory.vendors.updateProfile`) are credential calls too,
+one to a batch; and asking the gateway what became of a payment
+(`orders.onlinePaymentCheck`) is held to `MAX_PAYMENT_CHECKS_PER_HOUR`, past
+which the page is answered from what NetLet knows.
+
 **A credential call is counted by the procedure it names, never by its
 path.** The coarse limiters were mounted on `/api/trpc/auth.login` and four
 other bare paths, and tRPC reads what a request calls from its path's last
@@ -13873,6 +13895,17 @@ page ran. Two halves now:
   (`contentSecurity.test.ts`). **Its hosts — the gateway, Apple's script, a
   map — are read from the build's environment**, so a changed setting takes a
   redeploy, as every Vercel setting does.
+
+**And every page says what it may ask of the device** (`PERMISSIONS_POLICY` in
+`contentSecurity.ts`, sent by the function and, word for word, by
+`vercel.json`): the camera, the microphone, the location, full screen, playing
+sound and paying for NetLet's own pages alone, never something drawn inside
+one, and nothing at all of what NetLet never uses (USB, serial, screen
+capture, motion sensors, fonts…). A new feature that needs one of those moves
+it between the two lists, in both places; `vercelHeaders.test.ts` fails while
+they differ. A feature a browser does not know is written to every page's
+console (`bluetooth` was), so look there after adding one. https is for two
+years with every address under the domain, on both.
 
 Helmet's frame option is `DENY` now (nothing frames NetLet's pages: both apps'
 reCAPTCHA is HTML of their own), and the policy says `script-src-attr 'none'`.

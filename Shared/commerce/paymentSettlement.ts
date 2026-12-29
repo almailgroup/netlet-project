@@ -27,6 +27,12 @@ export const MAX_PAYMENT_STARTS_PER_HOUR = 10;
 export const MAX_PAYMENT_STARTS_PER_ADDRESS = 30;
 /** Failed or backed-out payments after which an account may start no more this hour. */
 export const MAX_PAYMENT_FAILURES_PER_HOUR = 5;
+/**
+ * How often an hour an account may have NetLet ask the gateway what became of
+ * a payment. A shopper who is waiting asks a handful of times; a loop asking
+ * would spend NetLet's own allowance with the gateway.
+ */
+export const MAX_PAYMENT_CHECKS_PER_HOUR = 60;
 export const PAYMENT_TRY_WINDOW_MS = 60 * 60 * 1000;
 
 /** The one currency NetLet charges in. */

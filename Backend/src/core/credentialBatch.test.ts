@@ -6,8 +6,8 @@
  * sign-ins, and so are `auth.login%2Cauth.login` and `x/auth.login`. The
  * coarse limiters were mounted on the bare path (`/api/trpc/auth.login`),
  * which none of those spellings matches, so one request could carry fifty
- * guesses past the address ceiling; and the Postgres throttle checks before it
- * records, so fifty calls in one batch all passed its check together.
+ * guesses past the address ceiling. (The Postgres throttle counted after it
+ * checked, too, until `services/heldTries.ts`.)
  * Driven through the real app, with no database: what is asserted is the
  * refusal, which comes before anything is looked up.
  */
@@ -52,6 +52,24 @@ describe("credential calls inside a batch", () => {
     expect(await batch("auth.login%2Cauth.login", [signIn, signIn])).toEqual(["auth.tooManyAttempts", "auth.tooManyAttempts"]);
     expect(await batch("auth.login,auth.codeSignIn", [signIn, { json: { email: "x@example.com", code: "123456" } }]))
       .toEqual(["auth.tooManyAttempts", "auth.tooManyAttempts"]);
+  });
+
+  it("refuses a pile of the changes that ask for the password again", async () => {
+    /* An administrator's own password, asked for before a member's email or a
+       store's payout account changes (`services/reconfirm.ts`). */
+    const change = { json: { userId: 1, confirm: "a-guess" } };
+    for (const name of ["team.editMember", "inventory.vendors.updateProfile"]) {
+      expect(await batch(`${name},${name}`, [change, change])).toEqual(["auth.tooManyAttempts", "auth.tooManyAttempts"]);
+    }
+  });
+
+  it("names only calls the server has", async () => {
+    /* A misspelt name would guard nothing and say nothing. */
+    const { CREDENTIAL_PROCEDURES } = await import("./security.js");
+    const { appRouter } = await import("../routes/index.js");
+    const known = (appRouter as unknown as { _def: { procedures: Record<string, unknown> } })._def.procedures;
+    expect(CREDENTIAL_PROCEDURES.size).toBeGreaterThan(20);
+    expect([...CREDENTIAL_PROCEDURES].filter(name => !(name in known))).toEqual([]);
   });
 
   it("counts a sign-in toward the address ceiling however its path is spelled", async () => {

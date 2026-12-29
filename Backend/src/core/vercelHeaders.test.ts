@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { PERMISSIONS_POLICY, STRICT_TRANSPORT_HEADER } from "./contentSecurity.js";
 
 /*
  * The headers Vercel's CDN sends on the pages it serves itself.
@@ -47,6 +48,19 @@ describe("the pages Vercel serves itself", () => {
     /* Apple's and Google's sign-in windows answer through the page that
        opened them, so the opener is kept for popups and cut for the rest. */
     expect(sent.get("cross-origin-opener-policy")).toBe("same-origin-allow-popups");
+  });
+
+  it.each(PAGES)("%s asks the device for nothing NetLet does not use, and is https for good", (page) => {
+    const sent = headersFor(page);
+    /* The function sends the same words (`security.ts`), so a product's page
+       and the home page cannot allow different things. */
+    expect(sent.get("permissions-policy")).toBe(PERMISSIONS_POLICY);
+    expect(sent.get("strict-transport-security")).toBe(STRICT_TRANSPORT_HEADER);
+  });
+
+  it("keeps the camera, the microphone and the location for the pages that use them", () => {
+    for (const used of ["camera", "microphone", "geolocation"]) expect(PERMISSIONS_POLICY).toContain(`${used}=(self)`);
+    for (const never of ["usb", "serial", "display-capture"]) expect(PERMISSIONS_POLICY).toContain(`${never}=()`);
   });
 
   it("leaves the function's own answers to the function", () => {
