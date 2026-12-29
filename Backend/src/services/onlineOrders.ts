@@ -29,6 +29,7 @@ import { getDb } from "./db.js";
 import { withProductAlerts } from "./notifications.js";
 import { onlineOffer, type OnlineOffer } from "./onlineOffer.js";
 import { finishTestPayment, lockedOrder, PaymentRefused } from "./onlinePayments.js";
+import { stillOwedFor } from "./owed.js";
 import { announceOrder, completeOnlineOrder, dropAwaitingOrder } from "./orders.js";
 import { askLateRefund, sendAskedRefunds, sendRefundQuietly, tellPaymentProblem } from "./paymentRefunds.js";
 import { foundationReady } from "./paymentStatus.js";
@@ -283,7 +284,11 @@ export type OnlineOrderView = {
   amount: string;
   currency: string;
   method: OnlineMethod | null;
-  /** When the goods stop being held, while they are. */
+  /**
+   * When the goods stop being held, while they are. Null for an order already
+   * placed to be paid in cash: nothing holds its goods against the clock, and
+   * there is nothing here to cancel.
+   */
   payBy: string | null;
   /** Whether the last attempt did not go through. */
   lastFailed: boolean;
@@ -302,7 +307,7 @@ export async function onlineOrderFor(userId: number, reference: string, ask = fa
   if (!db || !(await foundationReady(db))) return null;
   const find = async () => {
     const [order] = await db
-      .select({ id: orders.id, reference: orders.reference, status: orders.status, placedAt: orders.placedAt, grandTotal: orders.grandTotal, currency: orders.currency, method: orders.paymentMethod })
+      .select({ id: orders.id, reference: orders.reference, status: orders.status, placedAt: orders.placedAt, grandTotal: orders.grandTotal, deliveryBreakdown: orders.deliveryBreakdown, currency: orders.currency, method: orders.paymentMethod })
       .from(orders)
       .where(and(eq(orders.reference, reference), eq(orders.userId, userId)))
       .limit(1);
@@ -334,13 +339,16 @@ export async function onlineOrderFor(userId: number, reference: string, ask = fa
     attemptPaid: attempts.some(attempt => attempt.status === "paid"),
   }, now);
   const method = last?.method ?? order.method;
+  /* A cash order is paid online at what the driver would still collect, which
+     is less than it was placed at once a store cancelled part of it. */
+  const owed = order.status === "pending_payment" ? (await stillOwedFor(db, [order])).get(order.id)?.owed : undefined;
   return {
     reference: order.reference,
     stage,
-    amount: last && stage === "paid" ? last.amount : order.grandTotal,
+    amount: last && stage === "paid" ? last.amount : owed ?? order.grandTotal,
     currency: order.currency,
     method: isOnlineMethod(method) ? method : null,
-    payBy: stage === "waiting" || stage === "checking" ? payBy(order.placedAt).toISOString() : null,
+    payBy: order.status === "awaiting_payment" && (stage === "waiting" || stage === "checking") ? payBy(order.placedAt).toISOString() : null,
     lastFailed: last?.status === "failed",
     testPaymentId: last?.status === "started" && last.provider === "test" ? last.id : null,
     offer: await onlineOffer(),

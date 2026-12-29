@@ -51,7 +51,7 @@ final class RemovalUITests: XCTestCase {
         let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: categories)
         XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: 6), .completed, "The tile did not open the Categories tab.")
         // Its subcategories unfolded under its tile, ending on View all.
-        XCTAssertTrue(app.buttons["See all in Electronics"].waitForExistence(timeout: 8), "Electronics is not open on the Categories page.")
+        XCTAssertTrue(app.buttons["View all in Electronics"].waitForExistence(timeout: 8), "Electronics is not open on the Categories page.")
     }
 
     private func launch(open: String?, as who: String?) -> XCUIApplication {

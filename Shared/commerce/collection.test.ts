@@ -6,7 +6,7 @@
  * board read the frozen grand total and the sofa in it had been cancelled.
  */
 import { describe, expect, it } from "vitest";
-import { isKept, stillOwed, type OwedLine } from "./collection.js";
+import { isKept, stillOwed, storedValueOver, type OwedLine } from "./collection.js";
 
 const line = (over: Partial<OwedLine>): OwedLine => ({
   vendorId: 1, destinationLabel: null, lineTotal: "10.000", fulfilment: "pending", ...over,
@@ -83,5 +83,26 @@ describe("what an order still owes", () => {
     expect(stillOwed({ grandTotal: "20.000", deliveryBreakdown: null }, [
       line({ fulfilment: "returned" }), line({ fulfilment: "delivered" }),
     ]).owed).toBe("10.000");
+  });
+});
+
+describe("points and a gift card beyond what an order still comes to", () => {
+  /* A KWD 61 sofa cancelled on an order a KWD 50 card and 3 dinars of points paid for; a mug still coming. */
+  const order = { grandTotal: "8.750", deliveryBreakdown: null, pointsValue: "3.000", giftCardValue: "50.000" };
+  const sofa = (fulfilment: string) => line({ lineTotal: "61.000", fulfilment });
+
+  it("are the card first, then the points", () => {
+    expect(storedValueOver(order, [sofa("cancelled"), line({ lineTotal: "0.750" })])).toEqual({ giftCard: "50.000", points: "2.250" });
+    expect(storedValueOver({ ...order, grandTotal: "41.000" }, [sofa("cancelled"), line({ lineTotal: "33.000" })])).toEqual({ giftCard: "20.000", points: "0.000" });
+  });
+
+  it("are nothing while the order comes to more, and never more than was used", () => {
+    expect(storedValueOver(order, [sofa("delivered"), line({ lineTotal: "0.750" })])).toEqual({ giftCard: "0.000", points: "0.000" });
+    /* A discount took the rest: it is not the shopper's to be given. */
+    expect(storedValueOver({ ...order, grandTotal: "0.000", pointsValue: "1.000", giftCardValue: "2.000" }, [sofa("cancelled")])).toEqual({ giftCard: "2.000", points: "1.000" });
+  });
+
+  it("count a line sent back as one that came: its refund is its own", () => {
+    expect(storedValueOver(order, [sofa("returned")])).toEqual({ giftCard: "0.000", points: "0.000" });
   });
 });

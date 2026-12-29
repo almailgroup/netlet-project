@@ -14,6 +14,8 @@
  */
 import { and, eq, sql } from "drizzle-orm";
 import { orderItems, orders } from "../../database/schema.js";
+import { referenceKey } from "../../../Shared/commerce/sellerDesk.js";
+import { latinDigits } from "../../../Shared/commerce/typedQuantity.js";
 import { getDb } from "./db.js";
 import { isPlaced } from "./paymentStatus.js";
 
@@ -24,9 +26,16 @@ export type LookedUpOrder = {
   lines: { title: string; variantTitle: string | null; quantity: number; fulfilment: string; deliveredAt: Date | null }[];
 };
 
-/** References are written in capitals; people type them however they like. */
+/**
+ * A reference as people type it: in small letters, without its dashes or with
+ * spaces for them, in Arabic digits, or copied off a page with the invisible
+ * marks that hold it left to right. Its letters and digits alone, put back in
+ * the shape it is stored in.
+ */
 export function normaliseReference(reference: string): string {
-  return reference.trim().toUpperCase().replace(/\s+/g, "");
+  const key = referenceKey(latinDigits(reference));
+  const parts = /^(NL)(\d{8})([0-9A-Z]+)$/.exec(key);
+  return parts ? parts.slice(1).join("-") : reference.trim().toUpperCase();
 }
 
 export async function lookupOrder(reference: string, email: string): Promise<LookedUpOrder | null> {

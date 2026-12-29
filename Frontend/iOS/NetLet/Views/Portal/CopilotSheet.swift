@@ -33,6 +33,9 @@ struct CopilotSheet: View {
     @State private var draft = ""
     @State private var problem: String?
     @State private var asking = false
+    /// Which conversation this is: a new one leaves behind an answer still on
+    /// its way, or still being typed.
+    @State private var round = 0
     @FocusState private var boxFocused: Bool
     /// Whether the newest words are followed: only while the reader is there.
     @State private var foot = FollowsFoot()
@@ -81,8 +84,11 @@ struct CopilotSheet: View {
                 ToolbarItem(placement: .primaryAction) {
                     if !turns.isEmpty {
                         BarButton(l.t("copilot.newChat")) {
+                            round += 1
                             turns = []
                             problem = nil
+                            asking = false
+                            feel.dropped()
                         }
                         .pressFeels(.fresh)
                     }
@@ -317,9 +323,10 @@ struct CopilotSheet: View {
         }
         draft = ""
         asking = true
+        let mine = round
         feel.shown = true
         feel.asked(again: false)
-        defer { asking = false }
+        defer { if round == mine { asking = false } }
         let sent = turns.filter { !$0.failed }.suffix(DashboardRules.maxTurns).map { API.CopilotQuestion.Turn(role: $0.role, text: $0.text) }
         let reply: Turn
         do {
@@ -337,6 +344,9 @@ struct CopilotSheet: View {
         } catch {
             reply = Turn(role: "copilot", text: l.t("copilot.unavailable"), failed: true)
         }
+        // A new conversation was started meanwhile: this answer is to a
+        // question no longer there.
+        guard round == mine else { return }
         foot.on = true
         guard !reply.failed else {
             feel.ended("failed")
@@ -344,7 +354,7 @@ struct CopilotSheet: View {
             return
         }
         await typeOut(reply)
-        feel.ended("done")
+        if round == mine { feel.ended("done") }
     }
 
     /// Types an answer out, its proposals and its note after the last letter.

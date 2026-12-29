@@ -8,7 +8,7 @@
  */
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -435,6 +435,26 @@ describe("receiving", () => {
     /* The original is still "delivered" and inside its window; it has had its return. */
     await expect(ask("shopper", { reference: order.reference, orderItemId: order.sofa.id, kind: "refund", reason: "changedMind" }))
       .rejects.toMatchObject({ message: "returns.alreadyHandled" });
+  });
+
+  it("receives an item whole or not at all, so a failure half-way can be tried again", async () => {
+    const order = await delivered();
+    const { id } = await ask("shopper", { reference: order.reference, orderItemId: order.sofa.id, kind: "exchange", reason: "defective" });
+    await as("manager").returns.collect({ requestId: id });
+    const shelf = async () => (await db.select().from(productVariants).where(eq(productVariants.id, ids.sofaVariant)))[0].stock;
+    const [stock, placed] = [await shelf(), (await db.select().from(orders)).length];
+    await db.execute(sql`create function no_lines() returns trigger as $$ begin raise exception 'the database went away'; end $$ language plpgsql`);
+    await db.execute(sql`create trigger no_lines before insert on order_items for each row execute function no_lines()`);
+    try {
+      await expect(as("manager").returns.receive({ requestId: id, restock: true })).rejects.toThrow();
+    } finally {
+      await db.execute(sql`drop trigger no_lines on order_items`);
+      await db.execute(sql`drop function no_lines()`);
+    }
+    expect((await db.select().from(returnRequests).where(eq(returnRequests.id, id)))[0]).toMatchObject({ status: "collected", receivedAt: null });
+    expect(await shelf()).toBe(stock);
+    expect(await db.select().from(orders)).toHaveLength(placed);
+    expect((await as("manager").returns.receive({ requestId: id, restock: true })).outcome).toBe("exchanged");
   });
 
   it("refunds an exchange when there is nothing on the shelf to send", async () => {

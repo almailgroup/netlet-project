@@ -19,12 +19,14 @@
  * off only when *every* line they were sending to that door is gone — one sofa
  * cancelled out of three items still needs the van.
  *
- * **Order-level reductions stay whole.** A discount, points or a gift card were
- * given against the order, and this does not claw any of them back when part of
- * it falls away; a shopper who lost a line to a seller's stock-out keeps the
- * whole discount on what remains. That errs toward the shopper, the direction
- * this codebase picks wherever a rule has to choose, and the figure is floored
- * at zero so a large voucher on a small remainder cannot turn into a debt.
+ * **Order-level reductions stay whole while something is still coming.** A
+ * discount, points or a gift card were given against the order, and this does
+ * not claw any of them back when part of it falls away; a shopper who lost a
+ * line to a seller's stock-out keeps the whole discount on what remains. The
+ * figure is floored at zero so a large voucher on a small remainder cannot turn
+ * into a debt — and **what the floor hides is not lost**: points and a gift
+ * card are the shopper's own money, so the part the order no longer comes to
+ * goes back to them once it is settled (`storedValueOver`).
  */
 import { fromFils, toFils } from "../money.js";
 import type { FrozenDelivery } from "./delivery.js";
@@ -116,4 +118,25 @@ export function stillOwed(
     droppedDelivery: fromFils(droppedDelivery),
     reduced: owed !== before,
   };
+}
+
+/**
+ * The points and gift card an order used beyond what it still comes to: a
+ * KWD 61 sofa cancelled by its store on an order a KWD 50 card paid for, with
+ * a KWD 0.750 mug still coming. The card first, then the points — the order
+ * change's own order — and never the discount, which was not theirs to keep.
+ *
+ * A returned line still counts: what a return gives back is its own refund.
+ */
+export function storedValueOver(
+  order: { grandTotal: string; deliveryBreakdown: FrozenDelivery | null; pointsValue: string; giftCardValue: string },
+  lines: OwedLine[],
+): { giftCard: string; points: string } {
+  const dropped = stillOwed(order, lines, countsReturned);
+  let over = toFils(dropped.droppedGoods) + toFils(dropped.droppedDelivery) - toFils(order.grandTotal);
+  if (over <= 0n) return { giftCard: "0.000", points: "0.000" };
+  const card = over < toFils(order.giftCardValue) ? over : toFils(order.giftCardValue);
+  over -= card;
+  const points = over < toFils(order.pointsValue) ? over : toFils(order.pointsValue);
+  return { giftCard: fromFils(card), points: fromFils(points) };
 }

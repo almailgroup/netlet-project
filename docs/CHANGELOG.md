@@ -2281,6 +2281,37 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 391 — Bug hunt: a new shopper's first sign-in, stored value lost to a cancelled item, and the co-pilot's old answers
+
+- **A new account's first sign-in on the website flooded the server.** The page
+  wrote the account's language again each time its own request moved on: 909
+  times in five seconds with the answers 150ms away, after which every request
+  of that shopper's was refused for the rest of the minute. It is written once
+  now. A guest's saved products refused at sign-in were sent again without end
+  in the same way, and are not. `effectSends.test.ts` holds both.
+- **A gift card's or points' unused part was lost when a store cancelled an
+  item.** A KWD 50 card on an order whose KWD 61 item was cancelled ended at
+  nothing though only KWD 0.750 of goods arrived. What the order no longer needs
+  goes back as the cash is recorded, or at once when it was paid online. Found
+  by a simulator placing, changing, cancelling, returning and paying thousands
+  of random orders; it finds nothing now.
+- The payment page for a cash order showed a holding clock, offered a "Cancel
+  this order" the server refused, and asked the total as placed rather than what
+  is still owed.
+- The admin co-pilot, on the website, the iPhone and Android: an answer still on
+  its way no longer lands in a conversation started since (the website brought
+  the whole old one back), and the website no longer takes a second question
+  over the first.
+- Receiving a returned item is one step: a failure half-way used to leave it
+  received with no refund and no replacement, and no way to press again.
+- "Find an order" takes the number without dashes, in Arabic digits or copied
+  off a page.
+- "Filter" and "View all" on the browse pages, and "Change" and "Add" on Your
+  profile, are named by the words drawn on them, for voice control.
+- Swept in a browser at a phone's width: the shop's pages as a guest and signed
+  in, 50 portal pages as NetLet and as a store, and the driver's four, in both
+  languages; no errors, no sideways scroll.
+
 ### 390 — Security: guesses sent together are held to the ceiling, and pages say what they may ask of the device
 
 - **Every ceiling could be passed by sending tries at the same moment.** Each

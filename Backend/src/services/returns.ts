@@ -519,13 +519,43 @@ export async function receiveReturn(
   return result;
 }
 
+type Received = { outcome: "refunded" | "exchanged"; refundAmount: string | null; replacementReference: string | null };
+
+/**
+ * Everything receiving an item changes, or none of it. The claim, the shelf,
+ * the replacement order and the refund were written one after another, so a
+ * failure in between left the request received and nothing else done: no refund,
+ * no replacement, and the button refusing a second press for good
+ * (`returns.moved`), with the units already back on the shelf.
+ */
 async function receive(
   db: Awaited<ReturnType<typeof handle>>,
   actor: Actor,
   requestId: number,
   options: { restock: boolean },
   now: Date,
-): Promise<{ outcome: "refunded" | "exchanged"; refundAmount: string | null; replacementReference: string | null }> {
+): Promise<Received> {
+  const { received, lineId } = await db.transaction(tx => settleReceived(tx as unknown as Db, actor, requestId, options, now));
+  if (received.outcome === "refunded") {
+    /* A refund corrects the invoice with a credit note (3.6.6), never by
+       editing it — issued after the refund has landed, repaired on read. */
+    await issueQuietly(() => issueCreditNote(requestId, now), `the credit note for return ${requestId}`);
+    /* A refunded line takes back the affiliate's share of it (3.7), and the
+       referral commissions it earned (3.1.14) — still held, inside the window
+       the return came in, so they cancel before anybody could spend them. */
+    await affiliateQuietly(() => reverseAffiliateLine(db, lineId), `reverse the affiliate share on line ${lineId}`);
+    await affiliateQuietly(() => reverseReferralLine(db, lineId), `reverse the referral commissions on line ${lineId}`);
+  }
+  return received;
+}
+
+async function settleReceived(
+  db: Db,
+  actor: Actor,
+  requestId: number,
+  options: { restock: boolean },
+  now: Date,
+): Promise<{ received: Received; lineId: number }> {
   const row = await loadForActor(db, actor, requestId);
   assertAction(row, actor, "receive");
 
@@ -609,7 +639,7 @@ async function receive(
         .update(returnRequests)
         .set({ status: "exchanged", replacementOrderId: replacement.id })
         .where(eq(returnRequests.id, requestId));
-      return { outcome: "exchanged", refundAmount: null, replacementReference: replacement.reference };
+      return { received: { outcome: "exchanged", refundAmount: null, replacementReference: replacement.reference }, lineId: line.id };
     }
     /* Nothing to send: a refund rather than a shopper left with neither. */
   }
@@ -639,15 +669,7 @@ async function receive(
   if (remaining.every(one => one.fulfilment === "returned" || one.fulfilment === "cancelled")) {
     await db.update(orders).set({ status: "refunded" }).where(and(eq(orders.id, order.id), eq(orders.status, "paid")));
   }
-  /* A refund corrects the invoice with a credit note (3.6.6), never by
-     editing it — issued after the refund has landed, repaired on read. */
-  await issueQuietly(() => issueCreditNote(requestId, now), `the credit note for return ${requestId}`);
-  /* A refunded line takes back the affiliate's share of it (3.7), and the
-     referral commissions it earned (3.1.14) — still held, inside the window
-     the return came in, so they cancel before anybody could spend them. */
-  await affiliateQuietly(() => reverseAffiliateLine(db, line.id), `reverse the affiliate share on line ${line.id}`);
-  await affiliateQuietly(() => reverseReferralLine(db, line.id), `reverse the referral commissions on line ${line.id}`);
-  return { outcome: "refunded", refundAmount, replacementReference: null };
+  return { received: { outcome: "refunded", refundAmount, replacementReference: null }, lineId: line.id };
 }
 
 /** The seller who took the cash has handed it back. */

@@ -154,10 +154,20 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
    * reading, and it is written up so the choice exists from then on. The
    * previous version took the server's "en" default as an answer and flipped
    * an Arabic session to English on sign-in.
+   *
+   * Written up once a sign-in. The mutation is a new object each time its
+   * request moves on, so this effect runs again because it sent: without the
+   * ref a new account's first page wrote its language until the answer had
+   * been read back — 909 times in five seconds at 150ms away, and then every
+   * request of theirs was refused for the rest of the minute.
    */
+  const wroteLocale = useRef(false);
   useEffect(() => {
+    if (!isAuthenticated) wroteLocale.current = false;
     if (!isAuthenticated || !profile.data) return;
     if (profile.data.locale === null) {
+      if (wroteLocale.current) return;
+      wroteLocale.current = true;
       updateProfile.mutate({ locale });
       return;
     }
@@ -174,6 +184,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
      * in again on every load, so a heart taken off one came back after a
      * reload, and the next person to sign out on a shared device found them.
      */
+    if (!isAuthenticated) mergingGuestIds.current = false;
     if (!isAuthenticated || !saved.data || !guestSavedIds.length || mergingGuestIds.current) return;
     const serverIds = new Set(saved.data);
     const missing = guestSavedIds.filter(productId => !serverIds.has(productId));
@@ -182,9 +193,11 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       .then(() => {
         writeValue(SAVED_STORAGE_KEY, []);
         setGuestSavedIds([]);
+        mergingGuestIds.current = false;
       })
-      .catch(() => undefined)
-      .finally(() => { mergingGuestIds.current = false; });
+      /* A refusal keeps them on the device for the next sign-in or visit; let
+         go of here it was tried again at once, for as long as it was refused. */
+      .catch(() => undefined);
   }, [guestSavedIds, isAuthenticated, saved.data, updateSaved]);
 
   const savedIds = isAuthenticated ? saved.data ?? guestSavedIds : guestSavedIds;

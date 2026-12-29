@@ -2405,7 +2405,7 @@
     "categories.allSub": "All",
     "categories.opensSubcategories": "Shows its subcategories",
     "categories.resultsDepartments": "Departments",
-    "categories.seeAllIn": "See all in {name}",
+    "categories.seeAllIn": "View all in {name}",
     "categories.subcategories": "Subcategories",
     "categories.subcategoriesOf": "{name}: subcategories",
     "category.all": "All departments",

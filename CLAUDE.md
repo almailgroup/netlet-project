@@ -4560,7 +4560,11 @@ total, never a recomputed price. The order reads `refunded` only when every line
 is returned or cancelled. An exchange takes the stock under the checkout's own
 predicate and writes a new paid, zero-priced order, so the replacement goes out
 through the ordinary dispatch board; with nothing on the shelf it **falls back
-to a refund** and says why, rather than leaving the shopper with neither.
+to a refund** and says why, rather than leaving the shopper with neither. **All
+of it is one transaction** (`settleReceived`): the claim, the shelf, the
+replacement and the refund were written one after another, so a failure in
+between left a request received and nothing else done, with the button refusing
+a second press for good. The credit note and the affiliate's reversal follow it.
 
 Three rules that were each found by doing it rather than reading it:
 
@@ -4642,6 +4646,22 @@ the dialog says so when an administrator, who sees every line, cancels the
 last one. An order closed under the old code stays `pending_payment` with every
 line cancelled — owed reads zero, so nobody collects on it, but its stored
 value was not returned.
+
+**And an order that keeps a line gives back what it no longer needed.** The
+floor at zero hid money: a KWD 50 gift card on a KWD 61 lamp and a KWD 0.750
+mug, the lamp cancelled by its store, and the mug arrived with nothing to
+collect and an empty card — KWD 49 of the shopper's own gone, nothing said.
+`storedValueOver` (`Shared/commerce/collection.ts`) is what the points and the
+card paid beyond what the order still comes to (the card first, then the
+points; never the discount, which was not theirs; a returned line still
+counts, its refund being its own), and `giveBackUnusedStoredValue` puts it back
+once the order can no longer change — in the transaction that records the cash,
+and with the cancel itself on an order paid through a gateway — restating the
+order so its figures still add up. A shopper's own change already did this at
+the press (`orderChanges.ts`), by the same `giveBackPartOfStoredValue`. It was
+found by a simulator: thousands of random orders, codes, cards, points, cancels,
+returns and payments against a real Postgres, with the stock, the card, the
+points, the totals, the refunds and the invoice's cash checked after every step.
 
 ### What the shopper can do about an order
 
@@ -6110,6 +6130,10 @@ which ways are offered.
   the answer is read from the company by NetLet's server and handed to
   `settlementProblem`, so an address anybody can type moves nothing. Nothing
   waits for a gateway while an order is locked.
+- **`/pay/<reference>` for a cash order has no clock and nothing to let go**:
+  `payBy` is null for one (nothing is held, the order stands), so the page says
+  neither "held for 1 more minute" nor "Cancel this order", which the server
+  refused, and asks what is still owed rather than the total as placed.
 - **A cancelled item is given back by itself, a returned one on NetLet's
   press, on the owner's word.** The refund is a row in the transaction that
   cancelled the item (`refundDue`: what was paid, less what has gone back, less
@@ -6797,7 +6821,9 @@ for one shopper stayed in the box when the next was opened.
 **`/help` is the public front of all of it.** Help was a message form inside
 the account, so somebody signed out — or who only wanted to know how paying
 works — had nowhere to go. It finds an order by its number and the email it was
-placed with (`help.lookupOrder`): whoever holds both holds the confirmation, so
+placed with (`help.lookupOrder`), the number however it is typed — without its
+dashes, in Arabic digits, or copied with the marks that isolate it
+(`normaliseReference`): whoever holds both holds the confirmation, so
 they get the order's state and each line's and nothing else — no address,
 phone, name or seller terms — and a miss is "not found" whichever half was
 wrong, throttled by address on misses with the voucher box's rule. The answers
@@ -11120,7 +11146,12 @@ panel does each only on Confirm, through the procedure the stock page calls,
 which asks its permission again; a proposal naming anything else is dropped
 (`copilotPieces`). With no gateway the brief stands alone and says so.
 `copilot.test.ts` and `dashboard.test.ts` hold the scoping against a real
-Postgres; the shared tests hold the rules.
+Postgres; the shared tests hold the rules. **One question at a time, and a new
+conversation starts clean** (`lib/copilotConversation.ts`; the apps' `round`):
+Enter sent a second question while the first was being answered and one answer
+was written over the other, and an answer still on its way when "New
+conversation" was pressed brought back every turn just cleared (the apps drew it
+alone, under no question).
 
 **The iOS app's portal is the same desk, on the owner's word** ("do the same
 redesign for the iOS app's portal"). A phone has no side column, so the
@@ -12807,6 +12838,19 @@ reading Arabic flipped the whole site to English and left `localStorage`
 disagreeing with the page. Now: no stored preference means the language in use
 is kept *and written up*, and a stored one still wins, so a real choice
 follows the shopper between devices.
+
+**It is written up once a sign-in, and an effect that sends holds itself to
+once by a ref.** A `useMutation` result is a new object each time its request
+moves on, so an effect that depends on one and sends with it runs again
+*because* it sent. The language was written that way until the answer had been
+read back: at 150ms away a new account's first page sent it 909 times in five
+seconds, and the ceiling then refused that shopper everything for the rest of
+the minute. A guest's hearts joining the account let go of their ref after a
+refusal too, so a refused one was sent again for as long as it was refused (388
+times in five seconds). Both send once now (`CustomerContext`), and
+`effectSends.test.ts` fails on an effect that sends with a mutation it depends
+on without a ref set first, or that lets go of it however the send ended. A
+fast local server hides this: it was found with the answers held back 150ms.
 
 **Every date is drawn in Kuwait's time, whoever is reading.** `SHOP_TIME_ZONE`
 in `useDateFormat.ts` is passed to every formatter, because the shop's days are

@@ -631,7 +631,7 @@ export const laterEn = {
   "returnsPage.howDecided": "How a request is decided",
   "returnsPage.startNote": "Open the order, press Edit order, tick the item, then press Return. The time left is shown with each item.",
   "returnsPage.start": "Start a return from your orders",
-  "categories.seeAllIn": "See all in {name}",
+  "categories.seeAllIn": "View all in {name}",
   "categoryMenu.keys": "The up and down arrows move between departments; Tab goes on to the one shown.",
   "categories.subcategoriesOf": "{name}: subcategories",
   "categories.subcategories": "Subcategories",

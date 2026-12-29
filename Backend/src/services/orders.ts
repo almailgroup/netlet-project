@@ -71,7 +71,7 @@ import { freezeDestination, type DestinedLine } from "../../../Shared/commerce/a
 import { massGramsFor, type SellUnit } from "../../../Shared/commerce/units.js";
 import { destinationsForCart } from "./addresses.js";
 import { codAvailability, COD_DEFAULT } from "../../../Shared/commerce/payment.js";
-import { pointsSpendableOn, spendValue } from "../../../Shared/commerce/referral.js";
+import { FILS_PER_POINT, pointsSpendableOn, spendValue } from "../../../Shared/commerce/referral.js";
 import { addonTitle, addonsTotal, withOneWarranty, type AddonKind } from "../../../Shared/commerce/addons.js";
 import { giftCardPayment, settle } from "../../../Shared/commerce/vouchers.js";
 import { bundlePricing } from "./bundles.js";
@@ -88,7 +88,7 @@ import { liveOffersFor, markOffersUsed } from "./offers.js";
 import { freeDeliveryOver, isMemberNow } from "./membership.js";
 import { balanceFor, creditReferralCommissions, extendReferralHold, productReferrers, qualifyReferral, returnPoints, takePoints } from "./referral.js";
 import { getDb } from "./db.js";
-import { stillOwedFor } from "./owed.js";
+import { stillOwedFor, storedValueOverFor } from "./owed.js";
 import { issueInvoice, issueQuietly } from "./invoices.js";
 import { affiliateQuietly, creditAffiliate } from "./affiliates.js";
 import { withAffiliateShares } from "../../../Shared/commerce/affiliate.js";
@@ -2201,7 +2201,14 @@ async function moveLine(
   if (cancelling) await releaseLineCodes(db, line.orderId);
   /* Paid through a gateway, what this line cost goes back by itself. */
   if (cancelling && order.status === "paid") {
-    await sendRefundQuietly(await db.transaction(tx => askRefundOfCancelled(tx as unknown as Db, line.orderId, actor.kind === "customer" ? null : actor.userId)));
+    await sendRefundQuietly(await db.transaction(async raw => {
+      const tx = raw as unknown as Db;
+      const refund = await askRefundOfCancelled(tx, line.orderId, actor.kind === "customer" ? null : actor.userId);
+      /* Closed whole, everything has gone back already. */
+      const [after] = await tx.select({ status: orders.status }).from(orders).where(eq(orders.id, line.orderId)).limit(1);
+      if (after?.status === "paid") await giveBackUnusedStoredValue(tx, line.orderId);
+      return refund;
+    }));
   }
   /* Arrived after its cash was collected: a held referral commission now
      matures at the end of the window that runs from today (3.1.14). */
@@ -2280,6 +2287,65 @@ async function giveBackStoredValue(
   }
   await tx.delete(discountRedemptions).where(eq(discountRedemptions.orderId, orderId));
   await tx.update(priceOffers).set({ usedOnOrderId: null }).where(eq(priceOffers.usedOnOrderId, orderId));
+}
+
+/**
+ * Part of the gift card and the points an order used, given back to the
+ * shopper: the card's balance and its use row, and the points as an entry of
+ * their own, since the order goes on existing. The caller restates the order.
+ */
+export async function giveBackPartOfStoredValue(
+  tx: Db,
+  order: { id: number; userId: number | null; giftCardCode: string | null; giftCardValue: string },
+  back: { giftCard: string; points: string },
+): Promise<void> {
+  if (order.giftCardCode && toFils(back.giftCard) > 0n) {
+    await refundGiftCard(tx, order.giftCardCode, back.giftCard);
+    const left = subtractMoney(order.giftCardValue, back.giftCard);
+    if (toFils(left) === 0n) await tx.delete(giftCardUses).where(eq(giftCardUses.orderId, order.id));
+    else await tx.update(giftCardUses).set({ amount: left }).where(eq(giftCardUses.orderId, order.id));
+  }
+  const points = Number(toFils(back.points) / FILS_PER_POINT);
+  if (points > 0 && order.userId !== null) {
+    await tx.insert(pointEntries).values({ userId: order.userId, points, reason: "order_changed", orderId: order.id });
+  }
+}
+
+/**
+ * Once an order is settled, the points and gift card it used beyond what it
+ * came to go back. A store cancelling a KWD 61 sofa on an order a KWD 50 card
+ * paid for left the shopper a KWD 0.750 mug and an empty card: what the driver
+ * collects is floored at nothing, and the rest of the card was simply gone.
+ *
+ * **At settlement, not at the cancel**, because an unpaid order's cancelled
+ * line can still be restored, and a card given back and spent in between could
+ * not pay for it again. Nothing is restored after this. The order is restated
+ * with it — the card and points as they were really used, the total up by as
+ * much — so its receipt, its invoice and what is owed go on adding up, and a
+ * second call finds nothing over.
+ */
+async function giveBackUnusedStoredValue(tx: Db, orderId: number): Promise<void> {
+  const [order] = await tx
+    .select({
+      id: orders.id, grandTotal: orders.grandTotal, deliveryBreakdown: orders.deliveryBreakdown,
+      pointsValue: orders.pointsValue, ...givenBackFields,
+    })
+    .from(orders)
+    .where(eq(orders.id, orderId))
+    .for("update");
+  if (!order || (toFils(order.pointsValue) === 0n && toFils(order.giftCardValue) === 0n)) return;
+  const back = await storedValueOverFor(tx, order);
+  if (toFils(back.giftCard) + toFils(back.points) === 0n) return;
+  await giveBackPartOfStoredValue(tx, order, back);
+  await tx
+    .update(orders)
+    .set({
+      giftCardValue: subtractMoney(order.giftCardValue, back.giftCard),
+      pointsValue: subtractMoney(order.pointsValue, back.points),
+      pointsSpent: order.pointsSpent - Number(toFils(back.points) / FILS_PER_POINT),
+      grandTotal: addMoney(addMoney(order.grandTotal, back.giftCard), back.points),
+    })
+    .where(eq(orders.id, orderId));
 }
 
 /**
@@ -2487,17 +2553,21 @@ export async function recordCashCollected(actor: Actor, orderId: number): Promis
   const scope = await getOrderFor(actor, orderId);
   if (!scope) return false;
 
-  const updated = await db
-    .update(orders)
-    .set({ status: "paid", paymentCollectedAt: new Date() })
-    .where(and(
-      eq(orders.id, orderId),
-      eq(orders.paymentMethod, "cod"),
-      eq(orders.status, "pending_payment"),
-    ))
-    .returning({ id: orders.id });
-
-  if (updated.length === 0) return false;
+  const collected = await db.transaction(async tx => {
+    const updated = await tx
+      .update(orders)
+      .set({ status: "paid", paymentCollectedAt: new Date() })
+      .where(and(
+        eq(orders.id, orderId),
+        eq(orders.paymentMethod, "cod"),
+        eq(orders.status, "pending_payment"),
+      ))
+      .returning({ id: orders.id });
+    if (updated.length === 0) return false;
+    await giveBackUnusedStoredValue(tx as unknown as Db, orderId);
+    return true;
+  });
+  if (!collected) return false;
   await completeSale(db, orderId, order.userId);
   return true;
 }

@@ -302,6 +302,20 @@ describe("the payment", () => {
   });
 });
 
+describe("a cash order being paid another way", () => {
+  it("has no clock and nothing to cancel, and asks for what the driver would collect", async () => {
+    const order = await place([[ids.lamp, 1], [ids.mug, 1]], "cod", { awaitsPayment: false });
+    const mug = (await lineRows(order.id)).find(line => line.variantId === ids.mug)!;
+    await shop.setLineFulfilment(store(), mug.id, "cancelled");
+    const started = await pay(order.reference, "14.000");
+    /* It read "held for 1 more minute" on an order placed yesterday, offered to
+       cancel it, and asked for the mug's price too — a figure Pay then refused. */
+    expect(await online.onlineOrderFor(ids.shopper, order.reference)).toMatchObject({ stage: "checking", payBy: null, amount: "14.000" });
+    gateway.say(started.paymentId, { status: "failed" });
+    expect(await online.onlineOrderFor(ids.shopper, order.reference, true)).toMatchObject({ stage: "cash", payBy: null });
+  });
+});
+
 describe("fifteen minutes", () => {
   it("lets the order go and puts the goods back, once", async () => {
     const order = await place([[ids.lamp, 2]]);

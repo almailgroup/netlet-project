@@ -507,7 +507,8 @@ export default function Category() {
   const groups = useMemo(() => filterGroups(facets, shownFilters), [facets, shownFilters]);
   /* On the Deals page a change never takes "On offer" away: it is the page. */
   const setShownFilters = (patch: Partial<BrowseFilters>) => setFilters(dealsPage ? { ...patch, onOffer: true } : patch);
-  const filtersLabel = activeCount ? t("browse.filtersWithCount", { count: activeCount }) : t("browse.filters");
+  /* Starts with the word drawn, so somebody driving the page by voice can say it. */
+  const filtersLabel = activeCount ? `${t("browse.filter")}, ${activeCount}` : undefined;
   /*
    * The phone's two rows, on the owner's word: on a department's page its
    * subcategories, compact and in one line that scrolls; on a subcategory's

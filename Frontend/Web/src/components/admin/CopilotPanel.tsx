@@ -26,7 +26,8 @@ import { useOverlay } from "@/hooks/useOverlay";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useMoney, useTranslation } from "@/hooks/useTranslation";
 import { trpc } from "@/lib/trpc";
-import { createTypist, lessMotion, type Typist } from "@/lib/typist";
+import { CopilotConversation, type CopilotState, type Turn } from "@/lib/copilotConversation";
+import { lessMotion } from "@/lib/typist";
 import type { CopilotAction, CopilotTurn, Insight } from "@shared/ai/copilot";
 import { copilotProblem, MAX_COPILOT_QUESTION } from "@shared/ai/copilot";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -36,9 +37,6 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Link } from "wouter";
 import { failedToLoad } from "@/lib/queryState";
-
-/** `shown` is as much of an answer as has been typed out; absent once it all has. */
-type Turn = CopilotTurn & { actions?: CopilotAction[]; failed?: boolean; shown?: string };
 
 const TONE = {
   good: { icon: CheckCircle2, ink: "text-[#0a7a0a]", plate: "bg-[#e9f7e9]" },
@@ -61,14 +59,14 @@ export function CopilotPanel({ open, onClose, opener, pageLabel }: {
   const panel = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const brief = trpc.inventory.copilot.brief.useQuery(undefined, { enabled: open, staleTime: 60_000, retry: false });
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [{ turns, asking }, setConversation] = useState<CopilotState>({ turns: [], asking: false });
+  const [chat] = useState(() => new CopilotConversation(setConversation));
   const [draft, setDraft] = useState("");
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const ask = trpc.inventory.copilot.ask.useMutation();
   const log = useRef<HTMLDivElement>(null);
   const { locale } = useTranslation();
-  const typing = useRef<Typist | null>(null);
-  useEffect(() => () => typing.current?.flush(), []);
+  useEffect(() => () => chat.leave(), [chat]);
   const writing = turns.some(turn => turn.shown !== undefined);
 
   /* Focus into the panel as it opens, and back to the bar's button as it closes. */
@@ -85,7 +83,7 @@ export function CopilotPanel({ open, onClose, opener, pageLabel }: {
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
-  }, [turns.length, ask.isPending, writing]);
+  }, [turns.length, asking, writing]);
   /* Follows the words as they are typed, but only for a reader who is at the foot. */
   const typed = turns.at(-1)?.shown?.length ?? 0;
   useEffect(() => {
@@ -103,29 +101,18 @@ export function CopilotPanel({ open, onClose, opener, pageLabel }: {
       return;
     }
     setProblem(null);
-    typing.current?.flush();
-    const next: Turn[] = [...turns.map(({ shown: _shown, ...turn }) => turn), { role: "admin", text: text.trim() }];
-    setTurns(next);
+    if (chat.busy) return;
     setDraft("");
-    try {
-      const answer = await ask.mutateAsync({ turns: next.filter(turn => !turn.failed).map(({ role, text: words }) => ({ role, text: words })), locale });
-      if (answer.kind === "answer") {
-        const said: Turn = { role: "copilot", text: answer.text, actions: answer.actions };
-        setTurns([...next, { ...said, shown: "" }]);
-        const typist = createTypist(
-          shown => setTurns(list => list.map((turn, at) => (at === next.length && turn.shown !== undefined ? { ...turn, shown } : turn))),
-          { instant: lessMotion() },
-        );
-        typing.current = typist;
-        typist.write(answer.text);
-        void typist.finish().then(() => setTurns(list => list.map((turn, at) => (at === next.length && turn.text === said.text ? said : turn))));
-      } else {
-        const key: MessageKey = answer.kind === "tooMany" ? "copilot.tooMany" : answer.kind === "refused" ? (answer.reason as MessageKey) : "copilot.unavailable";
-        setTurns([...next, { role: "copilot", text: t(key), failed: true }]);
+    const failed = (key: MessageKey): Turn => ({ role: "copilot", text: t(key), failed: true });
+    await chat.ask(text, async (sent: CopilotTurn[]) => {
+      try {
+        const answer = await ask.mutateAsync({ turns: sent, locale });
+        if (answer.kind === "answer") return { role: "copilot", text: answer.text, actions: answer.actions };
+        return failed(answer.kind === "tooMany" ? "copilot.tooMany" : answer.kind === "refused" ? (answer.reason as MessageKey) : "copilot.unavailable");
+      } catch {
+        return failed("copilot.unavailable");
       }
-    } catch {
-      setTurns([...next, { role: "copilot", text: t("copilot.unavailable"), failed: true }]);
-    }
+    }, lessMotion());
   };
 
   const canAsk = brief.data?.ask ?? false;
@@ -191,7 +178,7 @@ export function CopilotPanel({ open, onClose, opener, pageLabel }: {
           <section aria-label={t("copilot.askTitle")} className="mt-6 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-[13px] font-semibold ink-muted">{t("copilot.askTitle")}</h3>
-              <button type="button" onClick={() => { typing.current?.flush(); setTurns([]); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12px] font-semibold text-[#536b8c] hover:bg-[#0a285a]/[.06] hover:text-[#0a285a]">
+              <button type="button" onClick={() => chat.clear()} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12px] font-semibold text-[#536b8c] hover:bg-[#0a285a]/[.06] hover:text-[#0a285a]">
                 <RotateCcw className="size-3.5" aria-hidden />{t("copilot.newChat")}
               </button>
             </div>
@@ -221,7 +208,7 @@ export function CopilotPanel({ open, onClose, opener, pageLabel }: {
                 </div>
               )
             ))}
-            {ask.isPending ? (
+            {asking ? (
               <div role="status"><Thinking word={t("copilot.thinking")} /></div>
             ) : null}
           </section>
@@ -231,7 +218,7 @@ export function CopilotPanel({ open, onClose, opener, pageLabel }: {
       <div className="border-t border-[#eef1f6] px-5 pt-3 pb-4">
         {canAsk ? (
           <>
-            {!ask.isPending && !writing ? (
+            {!asking && !writing ? (
               <div role="group" aria-label={t("copilot.askTitle")} className="mb-3 flex flex-wrap gap-1.5">
                 {suggestions.map(key => (
                   <button key={key} type="button" onClick={() => void send(t(key))} className="rounded-full border border-[#dfe5ee] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0a285a] hover:border-[#4f46e5]/40 hover:bg-[#f0f2f5]">
@@ -269,7 +256,7 @@ export function CopilotPanel({ open, onClose, opener, pageLabel }: {
                 }}
                 className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-[14px] leading-6 text-[#0a285a] outline-none placeholder:text-[#6b7c93]"
               />
-              <button type="submit" disabled={ask.isPending} aria-label={t("copilot.send")} className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#0a285a] text-white hover:bg-[#0d3372] disabled:opacity-60">
+              <button type="submit" disabled={asking || writing} aria-label={t("copilot.send")} className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#0a285a] text-white hover:bg-[#0d3372] disabled:opacity-60">
                 <Send className="size-4 rtl:-scale-x-100" aria-hidden />
               </button>
             </form>

@@ -39,11 +39,12 @@ import org.robolectric.annotation.Config
 class CopilotChatTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
-    /** A server that answers `inventory.copilot.ask` with `answer` (or fails), keeping what it was sent. */
-    private class Copilot(private val answer: String? = null) : Transport {
+    /** A server that answers `inventory.copilot.ask` with `answer` (or fails), once `gate` is open, keeping what it was sent. */
+    private class Copilot(private val answer: String? = null, private val gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null) : Transport {
         val sent = mutableListOf<HttpRequest>()
         override suspend fun send(request: HttpRequest): HttpResponse {
             sent += request
+            gate?.await()
             answer ?: throw java.io.IOException("offline")
             return HttpResponse(200, """{"result":{"data":{"json":$answer}}}""")
         }
@@ -152,6 +153,23 @@ class CopilotChatTest {
         chat.clear()
         asking.await()
         assertTrue(chat.turns.isEmpty())
+    }
+
+    /** Nor does an answer still on its way land in the new one, or hold it up. */
+    @Test fun anAnswerToTheOldConversationIsLeftBehind() = runBlocking {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slow = Copilot("""{"kind":"answer","text":"Restock the lamps."}""", gate)
+        val chat = CopilotChat(client(slow))
+        val asking = async { chat.send("What first?", "en") }
+        while (slow.sent.isEmpty()) kotlinx.coroutines.delay(5)
+        chat.clear()
+        assertFalse(chat.busy)
+        gate.complete(Unit)
+        asking.await()
+        assertTrue(chat.turns.isEmpty())
+        assertTrue(chat.send("And sales?", "en"))
+        assertEquals(listOf("admin" to "And sales?"), turnsSent(slow.sent.last()))
+        assertEquals(2, chat.turns.size)
     }
 
     @Test fun bothBriefsDecode() = runBlocking {

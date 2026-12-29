@@ -1469,6 +1469,61 @@ describe("the risk column reads a page at once and answers as before", () => {
   });
 });
 
+describe("a gift card and points an order no longer needs", () => {
+  /* A store cancels the kettle of an order a card and points paid for. What
+     the driver collects is floored at nothing, and the rest of the card and
+     the points was simply gone. */
+  const setUp = async () => {
+    await db.delete(pointEntries);
+    await db.delete(giftCardUses);
+    await db.delete(giftCards);
+    await db.insert(pointEntries).values({ userId: ids.shopper, points: 1_000, reason: "admin_adjustment" });
+    await db.insert(giftCards).values({ code: "NLOVER", initialBalance: "500.000", remaining: "500.000" });
+    const placed = await ordersModule.placeOrder(
+      await basket([{ variantId: ids.lampVariant, quantity: 1 }, { variantId: ids.kettleVariant, quantity: 1 }], ids.shopper),
+      { ...DETAILS, userId: ids.shopper, paymentMethod: "cod", giftCardCode: "NLOVER", usePoints: true },
+    );
+    const lines = await db.select().from(orderItems).where(eq(orderItems.orderId, placed.order.id));
+    return { id: placed.order.id, reference: placed.order.reference, lamp: lines.find(row => row.vendorId === ids.acme)!, kettle: lines.find(row => row.vendorId === ids.other)! };
+  };
+  const card = async () => (await db.select().from(giftCards).where(eq(giftCards.code, "NLOVER")))[0].remaining;
+  const balance = async () => (await db.select().from(pointEntries).where(eq(pointEntries.userId, ids.shopper))).reduce((sum, row) => sum + row.points, 0);
+  const row = async (id: number) => (await db.select().from(orders).where(eq(orders.id, id)))[0];
+
+  it("go back once the cash is recorded, the card first, and only once", async () => {
+    const { id, lamp, kettle } = await setUp();
+    const placed = await row(id);
+    expect(placed.grandTotal).toBe("0.000");
+    expect(await balance()).toBe(0);
+    const spent = placed.giftCardValue;
+
+    await ordersModule.setLineFulfilment(otherActor(), kettle.id, "cancelled");
+    /* Not yet: the kettle can still be restored, and would need paying for. */
+    expect(await card()).toBe((500 - Number(spent)).toFixed(3));
+
+    await ordersModule.setLineFulfilment(acmeActor(), lamp.id, "delivered");
+    expect(await ordersModule.recordCashCollected(acmeActor(), id)).toBe(true);
+    /* The lamp is 24.375 and delivered free: a dinar of points and the card's rest. */
+    const settled = await row(id);
+    expect(settled).toMatchObject({ pointsSpent: 1_000, pointsValue: "1.000", giftCardValue: "23.375" });
+    expect(await card()).toBe("476.625");
+    expect((await db.select().from(giftCardUses))[0].amount).toBe("23.375");
+    /* Restated, not recomputed: nothing is owed, before or after. */
+    expect((await ordersModule.getOrderForUser(ids.shopper, settled.reference))?.owed?.owed).toBe("0.000");
+    expect(await ordersModule.recordCashCollected(acmeActor(), id)).toBe(false);
+    expect(await card()).toBe("476.625");
+  });
+
+  it("stay whole on an order that still comes to more than they paid", async () => {
+    const { id, lamp, kettle } = await setUp();
+    await ordersModule.setLineFulfilment(otherActor(), kettle.id, "delivered");
+    await ordersModule.setLineFulfilment(acmeActor(), lamp.id, "delivered");
+    const before = [await card(), await balance()];
+    await ordersModule.recordCashCollected(acmeActor(), id);
+    expect([await card(), await balance()]).toEqual(before);
+  });
+});
+
 describe("recording that the driver collected", () => {
   it("moves a cash order to paid, once", async () => {
     const placed = await ordersModule.placeOrder(

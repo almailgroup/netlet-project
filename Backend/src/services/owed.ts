@@ -13,7 +13,7 @@
  */
 import { inArray } from "drizzle-orm";
 import { orderItems } from "../../database/schema.js";
-import { isKept, stillOwed, type StillOwed } from "../../../Shared/commerce/collection.js";
+import { isKept, stillOwed, storedValueOver, type OwedLine, type StillOwed } from "../../../Shared/commerce/collection.js";
 import type { FrozenDelivery } from "../../../Shared/commerce/delivery.js";
 import type { getDb } from "./db.js";
 import { frozenLineTaxes, lineTaxOf } from "./tax.js";
@@ -22,10 +22,8 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
 export type OwedOrder = { id: number; grandTotal: string; deliveryBreakdown: unknown };
 
-export async function stillOwedFor(db: Db, orders: OwedOrder[], kept: (state: string) => boolean = isKept): Promise<Map<number, StillOwed>> {
-  const owed = new Map<number, StillOwed>();
-  if (orders.length === 0) return owed;
-
+/** Every line of these orders as the rule reads it, cancelled ones included, by order. */
+async function owedLinesOf(db: Db, orderIds: number[]): Promise<Map<number, OwedLine[]>> {
   const lines = await db
     .select({
       id: orderItems.id,
@@ -37,25 +35,39 @@ export async function stillOwedFor(db: Db, orders: OwedOrder[], kept: (state: st
       deliveryChoice: orderItems.deliveryChoice,
     })
     .from(orderItems)
-    .where(inArray(orderItems.orderId, orders.map(order => order.id)));
+    .where(inArray(orderItems.orderId, orderIds));
   /* Each line's tax (0087): a line no longer coming takes it with it. */
-  const taxes = await frozenLineTaxes(db, orders.map(order => order.id));
+  const taxes = await frozenLineTaxes(db, orderIds);
+  const byOrder = new Map<number, OwedLine[]>(orderIds.map(id => [id, []]));
+  for (const line of lines) {
+    byOrder.get(line.orderId)!.push({
+      vendorId: line.vendorId,
+      destinationLabel: (line.destination as { label?: string } | null)?.label ?? null,
+      lineTotal: line.lineTotal,
+      tax: lineTaxOf(taxes, line.id),
+      fulfilment: line.fulfilment,
+      choice: line.deliveryChoice,
+    });
+  }
+  return byOrder;
+}
 
+export async function stillOwedFor(db: Db, orders: OwedOrder[], kept: (state: string) => boolean = isKept): Promise<Map<number, StillOwed>> {
+  const owed = new Map<number, StillOwed>();
+  if (orders.length === 0) return owed;
+  const lines = await owedLinesOf(db, orders.map(order => order.id));
   for (const order of orders) {
     owed.set(order.id, stillOwed(
       { grandTotal: order.grandTotal, deliveryBreakdown: (order.deliveryBreakdown as FrozenDelivery | null) ?? null },
-      lines
-        .filter(line => line.orderId === order.id)
-        .map(line => ({
-          vendorId: line.vendorId,
-          destinationLabel: (line.destination as { label?: string } | null)?.label ?? null,
-          lineTotal: line.lineTotal,
-          tax: lineTaxOf(taxes, line.id),
-          fulfilment: line.fulfilment,
-          choice: line.deliveryChoice,
-        })),
+      lines.get(order.id) ?? [],
       kept,
     ));
   }
   return owed;
+}
+
+/** The points and gift card this order used beyond what it still comes to (`storedValueOver`). */
+export async function storedValueOverFor(db: Db, order: OwedOrder & { pointsValue: string; giftCardValue: string }) {
+  const lines = (await owedLinesOf(db, [order.id])).get(order.id) ?? [];
+  return storedValueOver({ ...order, deliveryBreakdown: (order.deliveryBreakdown as FrozenDelivery | null) ?? null }, lines);
 }

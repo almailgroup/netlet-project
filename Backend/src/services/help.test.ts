@@ -45,6 +45,12 @@ describe("finding an order on the help page", () => {
     expect(found?.lines).toEqual([{ title: "Desk lamp", variantTitle: "Small", quantity: 1, fulfilment: "shipped", deliveredAt: null }]);
   });
 
+  it("is found without its dashes, with spaces for them, in Arabic digits or copied off a page", async () => {
+    for (const typed of ["NL20261012QRTVW", "nl 2026 1012 qrtvw", "NL-٢٠٢٦١٠١٢-QRTVW", "\u2066NL-20261012-QRTVW\u2069"]) {
+      expect(await help.lookupOrder(typed, "noura@example.test"), typed).toMatchObject({ reference: "NL-20261012-QRTVW" });
+    }
+  });
+
   it("says nothing more than the state: no address, no phone, no seller's terms", async () => {
     const found = await help.lookupOrder("NL-20261012-QRTVW", "noura@example.test");
     expect(Object.keys(found ?? {}).sort()).toEqual(["lines", "placedAt", "reference", "status"]);

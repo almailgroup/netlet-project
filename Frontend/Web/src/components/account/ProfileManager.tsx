@@ -82,7 +82,8 @@ export function ProfileManager({ user }: { user: PublicUser }) {
   const rowOf = (row: Row, label: string, action = t("profile.edit")) => ({
     label,
     actionLabel: action,
-    actionName: t("profile.editField", { field: label }),
+    /* The words drawn come first, so a voice can say "Change". */
+    actionName: action === t("profile.edit") ? t("profile.editField", { field: label }) : `${action}: ${label}`,
     open: editing === row,
     onOpen: () => setEditing(row),
   });

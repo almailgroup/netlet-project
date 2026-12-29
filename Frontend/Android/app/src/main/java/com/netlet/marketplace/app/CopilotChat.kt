@@ -30,7 +30,7 @@ class CopilotChat(
     )
 
     val turns = mutableStateListOf<Turn>()
-    /** Which conversation this is: a new one leaves an answer still being typed behind. */
+    /** Which conversation this is: a new one leaves behind an answer still on its way, or still being typed. */
     private var round = 0
     var asking by mutableStateOf(false)
         private set
@@ -48,6 +48,7 @@ class CopilotChat(
         problem = null
         turns += Turn("admin", text.trim())
         asking = true
+        val mine = round
         val sent = turns.filter { it.failedKey == null }.takeLast(CopilotRules.MAX_TURNS).map { CopilotQuestion.Turn(it.role, it.text) }
         val reply = try {
             val answer = client.call(PortalApi.copilotAsk, CopilotQuestion(sent, locale))
@@ -56,11 +57,13 @@ class CopilotChat(
                 else -> Turn("copilot", "", failedKey = failed)
             }
         } catch (cancelled: CancellationException) {
-            asking = false
+            if (round == mine) asking = false
             throw cancelled
         } catch (failure: Throwable) {
             Turn("copilot", "", failedKey = "copilot.unavailable")
         }
+        // A new conversation was started meanwhile: this answer is to a question no longer there.
+        if (round != mine) return true
         asking = false
         type(reply)
         return true
@@ -89,9 +92,10 @@ class CopilotChat(
         }
     }
 
-    /** A new conversation: the turns and the problem go. */
+    /** A new conversation: the turns, the problem and the wait for an answer go. */
     fun clear() {
         round += 1
+        asking = false
         turns.clear()
         problem = null
     }

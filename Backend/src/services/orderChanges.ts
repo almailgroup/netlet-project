@@ -29,11 +29,9 @@ import {
   customerAddresses,
   discountCodes,
   discountRedemptions,
-  giftCardUses,
   orderItemAddons,
   orderItems,
   orders,
-  pointEntries,
   productVariants,
   users,
   vendors,
@@ -59,8 +57,7 @@ import { getDb } from "./db.js";
 import { isGatewayPaid, isPlaced } from "./paymentStatus.js";
 import { withProductAlerts } from "./notifications.js";
 import { releaseLineCodes } from "./lineCodes.js";
-import { closeIfNothingLeft, returnUnits } from "./orders.js";
-import { refundGiftCard } from "./vouchers.js";
+import { closeIfNothingLeft, giveBackPartOfStoredValue, returnUnits } from "./orders.js";
 import { orderAddonFields, orderItemAddonsBefore0083, warrantyLengthsReady, withoutLength } from "./warrantyLengths.js";
 import { frozenLineTaxes, lineTaxOf, moveLineTax } from "./tax.js";
 
@@ -254,17 +251,7 @@ export async function applyOrderChange(userId: number, reference: string, change
       })
       .where(eq(orders.id, order.id));
 
-    if (order.giftCardCode && toFils(done.quote.giftCardBack) > 0n) {
-      await refundGiftCard(w, order.giftCardCode, done.quote.giftCardBack);
-      if (toFils(done.write.giftCardValue) === 0n) {
-        await w.delete(giftCardUses).where(eq(giftCardUses.orderId, order.id));
-      } else {
-        await w.update(giftCardUses).set({ amount: done.write.giftCardValue }).where(eq(giftCardUses.orderId, order.id));
-      }
-    }
-    if (pointsBack > 0 && order.userId !== null) {
-      await w.insert(pointEntries).values({ userId: order.userId, points: pointsBack, reason: "order_changed", orderId: order.id });
-    }
+    await giveBackPartOfStoredValue(w, order, { giftCard: done.quote.giftCardBack, points: done.quote.pointsBack });
     /* A code the smaller order no longer earns is the shopper's to use again —
        the order's own code, never a product's code on a line still coming. */
     if (done.quote.codeLost && order.discountCode) {

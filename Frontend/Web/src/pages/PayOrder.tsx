@@ -293,6 +293,9 @@ function Payment({ reference, ready }: { reference: string; ready: boolean }) {
   }
 
   /* Waiting for a payment, or for the answer to one. */
+  /* An order placed to be paid in cash is only being paid another way: its
+     goods are not held by the clock, and it is cancelled from the order. */
+  const held = payBy !== null;
   const busy = opening || start.isPending || letGo.isPending || again.isPending;
   return (
     <>
@@ -361,12 +364,16 @@ function Payment({ reference, ready }: { reference: string; ready: boolean }) {
                 {t(opening ? "orders.payOpening" : "pay.pay", { amount })}
               </button>
             </>
-          ) : (
+          ) : held ? (
             <p className="mt-4 rounded-xl border border-[#f0d3c6] bg-[#fdf3ee] p-3 text-[13px] leading-5 text-[#8c2f22]">{t("pay.closedNote")}</p>
+          ) : null}
+          {held ? (
+            <button type="button" disabled={busy} onClick={() => setAsking(true)} className={`${BUTTON_PLAIN} mt-2 h-12 w-full disabled:opacity-60`}>
+              {t("pay.letGo")}
+            </button>
+          ) : (
+            <Link href={orderPath(reference)} className={`${BUTTON_PLAIN} mt-2 h-12 w-full`}>{t("pay.backToOrder")}</Link>
           )}
-          <button type="button" disabled={busy} onClick={() => setAsking(true)} className={`${BUTTON_PLAIN} mt-2 h-12 w-full disabled:opacity-60`}>
-            {t("pay.letGo")}
-          </button>
         </div>
       </div>
       <ConfirmDialog
