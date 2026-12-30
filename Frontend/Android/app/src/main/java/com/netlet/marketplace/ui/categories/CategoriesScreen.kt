@@ -58,9 +58,15 @@ import com.netlet.marketplace.ui.theme.inter
  * under its row, ending on View all; a subcategory opens its products. One
  * department is open at a time, and a second press folds it.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CategoriesScreen(go: Go, startOpen: String? = null) {
+    // Switched to NetLet Groceries, the tab is the grocery categories instead, on the owner's word.
+    if (LocalApp.current.inGroceries) com.netlet.marketplace.ui.home.GroceryCategories(go) else ShopCategories(go, startOpen)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShopCategories(go: Go, startOpen: String?) {
     val app = LocalApp.current
     val departments = app.reference.shopDepartments
     var open by rememberSaveable { mutableStateOf(startOpen) }

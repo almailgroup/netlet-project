@@ -37,6 +37,9 @@ data class Department(
 data class SharedAssets(
     val logo: String,
     val footerLogo: String,
+    /** The two again with the orange made green, for NetLet Groceries. */
+    val groceriesLogo: String = "",
+    val groceriesLogoWhite: String = "",
     val heroSlides: List<String> = emptyList(),
     val departments: Map<String, String> = emptyMap(),
     val subcategories: Map<String, String> = emptyMap(),

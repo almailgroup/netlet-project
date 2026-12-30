@@ -151,6 +151,17 @@ class AppModel(
         if (!on) groceries.reset()
     }
 
+    /**
+     * A grocery category's press on the Categories tab: NetLet Groceries
+     * narrowed to it, or every grocery with none. The caller goes to the home
+     * tab, which is where NetLet Groceries is.
+     */
+    fun openGroceries(aisle: String?) {
+        inGroceries = true
+        groceries.term = ""
+        groceries.aisle = aisle
+    }
+
     fun pressedDeals() {
         dealsPresses += 1
         if (com.netlet.marketplace.ui.DealsUnwrapRule.plays(dealsPresses)) {

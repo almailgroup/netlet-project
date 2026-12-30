@@ -15,12 +15,15 @@ enum WebAssets {
     struct Manifest: Decodable {
         let logo: String
         let footerLogo: String
+        /// The two again with the orange made green, for NetLet Groceries.
+        let groceriesLogo: String
+        let groceriesLogoWhite: String
         let heroSlides: [String]
         let departments: [String: String]
         /// Each subcategory's own picture, by `department/slug`.
         let subcategories: [String: String]
 
-        static let empty = Manifest(logo: "", footerLogo: "", heroSlides: [], departments: [:], subcategories: [:])
+        static let empty = Manifest(logo: "", footerLogo: "", groceriesLogo: "", groceriesLogoWhite: "", heroSlides: [], departments: [:], subcategories: [:])
     }
 
     static let manifest: Manifest = (try? JSONDecoder().decode(Manifest.self, from: Bundle.main.resource("assets", "json"))) ?? .empty
@@ -62,8 +65,11 @@ enum WebAssets {
     /// The logo for a header drawn in `scheme`: the navy letters on a light
     /// page, the footer's white ones on a dark page, where navy on the dark
     /// ground all but vanished. The orange roof is the same in both files.
-    static func headerLogo(_ scheme: ColorScheme) -> UIImage? {
-        scheme == .dark ? footerLogo : logo
+    /// In NetLet Groceries the roof is green, on the owner's word ("it should
+    /// change its logo's orange color to green").
+    static func headerLogo(_ scheme: ColorScheme, groceries: Bool = false) -> UIImage? {
+        if groceries { return image(scheme == .dark ? manifest.groceriesLogoWhite : manifest.groceriesLogo) }
+        return scheme == .dark ? footerLogo : logo
     }
     /// NetLet's own street — the first of the home page's slides, and the
     /// band at the top of signing in, as on the web.

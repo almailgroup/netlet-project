@@ -2281,6 +2281,29 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 393 — NetLet Groceries has a green logo and its own categories
+
+On the owner's word ("when switching to NetLet groceries, it should change its
+logo's orange color to green on the homepage of the app. And the categories
+shown should be different for NetLet groceries"). iPhone and Android.
+
+- **The header's logo turns green** while the app is switched to NetLet
+  Groceries, on a light page and a dark one; the button back to NetLet keeps the
+  orange one.
+- **The Categories tab is the grocery categories** instead of the shop's
+  departments, each with its picture and count, a press opening NetLet Groceries
+  narrowed to it, with its own search and a way back to NetLet under them.
+- **All seven categories always show** in NetLet Groceries. They were drawn only
+  while they held a product, so a shop with no groceries on sale showed none.
+
+`GroceriesTests` and `GroceriesTest` read both logos for orange left over and
+hold the categories and their search; `GroceriesUITests` and the Android screen
+tests walk the logo, the Categories tab and the way back in both languages.
+
+Also fixed: Android's placements calendar test pressed days in December 2026 on
+a calendar that opens on tomorrow's month, so it began to fail on the last
+evening of the year. It pages back to the recorded month now.
+
 ### 392 — A return gives back what the shopper paid for the item, the way they paid it
 
 On the owner's word ("limit cash refunds"). A returned item was refunded at its

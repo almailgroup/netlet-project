@@ -1,6 +1,21 @@
 package com.netlet.marketplace.ui.home
 
 import androidx.compose.animation.Crossfade
+import com.netlet.marketplace.ui.components.PageSearchRow
+import com.netlet.marketplace.ui.components.tilePress
+import com.netlet.marketplace.ui.shopFootRoom
+import com.netlet.marketplace.ui.Tab
+import com.netlet.marketplace.model.GroceryShelf
+import com.netlet.marketplace.core.Subcategory
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,7 +69,6 @@ import androidx.compose.ui.unit.sp
 import com.netlet.marketplace.app.AppModel
 import com.netlet.marketplace.app.LoadState
 import com.netlet.marketplace.app.LocalApp
-import com.netlet.marketplace.model.GroceryAisle
 import com.netlet.marketplace.model.GroceryAisles
 import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.components.LoadFailed
@@ -176,28 +190,29 @@ private fun LogoGlyph() {
 /**
  * NetLet Groceries, what the home tab shows once the grocery button is
  * pressed — the iPhone's `GroceriesHome`: grocery products alone
- * (`commerce.groceries`) under a green band naming it, a row of aisles (the
- * grocery department's subcategories that hold something, "All" first) and
- * the page's own search, which the header's field becomes.
+ * (`commerce.groceries`) under a green band naming it, a row of the grocery
+ * department's own categories ("All" first, there before the products are
+ * read and when there are none) and the page's own search, which the header's
+ * field becomes.
  */
 fun LazyListScope.groceriesHome(app: AppModel, go: Go) {
     val model = app.groceries
     val state = model.state
-    item(key = "groceries-band") { GroceriesBand((state as? LoadState.Loaded)?.data?.products?.size) }
+    item(key = "groceries-band") { GroceriesBand(state.value?.products?.size) }
+    item(key = "groceries-categories") { AisleRow(state.value) }
     when (state) {
         is LoadState.Failed -> item(key = "groceries-failed") {
             Box(Modifier.padding(16.dp)) { LoadFailed(state.error) { app.scope.launch { model.load(app.language, force = true) } } }
         }
         is LoadState.Loaded -> {
             val shelf = state.data
-            val department = app.reference.department("grocery")
-            val aisles = GroceryAisles.counted(shelf, department?.subcategories?.map { it.slug }.orEmpty())
             if (shelf.products.isEmpty()) {
                 item(key = "groceries-empty") { GroceriesEmpty(app) }
             } else {
-                if (aisles.size > 1) item(key = "groceries-aisles") { AisleRow(aisles, shelf.products.size) }
                 val shown = GroceryAisles.products(shelf, model.aisle, model.term, app.reference.search)
-                if (shown.isEmpty()) {
+                if (shown.isEmpty() && model.term.isBlank()) {
+                    item(key = "groceries-category-empty") { CategoryEmpty(app) }
+                } else if (shown.isEmpty()) {
                     item(key = "groceries-missed") { Box(Modifier.padding(16.dp)) { PageSearchMissed(model.term, go, shopWide = false) } }
                 } else {
                     items(shown.chunked(2), key = { "grocery-" + it.first().id }) { pair ->
@@ -241,7 +256,17 @@ private fun GroceriesBand(count: Int?) {
 
 /** No groceries yet: said, with the way back to NetLet. */
 @Composable
-private fun GroceriesEmpty(app: AppModel) {
+private fun GroceriesEmpty(app: AppModel) = GroceriesNote(app, app.t("ios.groceries.empty"), app.t("ios.groceries.back")) { app.switchGroceries(false) }
+
+/** The category chosen holds nothing yet: said, with the way to every grocery. */
+@Composable
+private fun CategoryEmpty(app: AppModel) {
+    val name = groceryCategories(app).firstOrNull { it.slug == app.groceries.aisle }?.name(app.language) ?: app.t("ios.groceries.title")
+    GroceriesNote(app, app.t("ios.groceries.categoryEmpty", "category" to name), app.t("ios.groceries.all")) { app.groceries.aisle = null }
+}
+
+@Composable
+private fun GroceriesNote(app: AppModel, title: String, action: String, onAction: () -> Unit) {
     Column(
         Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brand.surface)
             .border(1.dp, Brand.cardLine, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 28.dp),
@@ -249,43 +274,63 @@ private fun GroceriesEmpty(app: AppModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CarrotGlyph(32.dp, Brand.muted, Brand.surface)
-        Text(app.t("ios.groceries.empty"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
+        Text(title, style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
         Text(app.t("ios.groceries.emptyNote"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
-        NavyButton(app.t("ios.groceries.back")) { app.switchGroceries(false) }
+        NavyButton(action, onClick = onAction)
     }
+}
+
+/** NetLet Groceries' categories: the grocery department's own subcategories. */
+private fun groceryCategories(app: AppModel) = app.reference.department("grocery")?.subcategories.orEmpty()
+
+private fun countWords(app: AppModel, count: Int) = when (count) {
+    0 -> app.t("browse.countNone")
+    1 -> app.t("browse.countOne")
+    else -> app.t("browse.countMany", "count" to count)
 }
 
 /**
- * The aisles as a sideways row of picture tiles — the grocery department's
- * own subcategory pictures, "All" first on a pale green — the one chosen
- * rimmed in NetLet Groceries' green.
+ * The categories as a sideways row of picture tiles — the grocery
+ * department's own subcategory pictures, "All" first on a pale green — the
+ * one chosen rimmed in NetLet Groceries' green and brought into view.
  */
 @Composable
-private fun AisleRow(aisles: List<GroceryAisle>, total: Int) {
+private fun AisleRow(shelf: GroceryShelf?) {
     val app = LocalApp.current
-    val department = app.reference.department("grocery")
+    val subs = groceryCategories(app)
+    val counts = shelf?.let { held -> GroceryAisles.counted(held, subs.map { it.slug }).associate { it.slug to it.count } }
+    val row = rememberLazyListState()
+    val chosen = app.groceries.aisle
+    // One chosen on the Categories tab may be past the row's edge.
+    LaunchedEffect(chosen) {
+        val index = subs.indexOfFirst { it.slug == chosen } + 1
+        val seen = row.layoutInfo.visibleItemsInfo.any { it.index == index && it.offset >= 0 && it.offset + it.size <= row.layoutInfo.viewportEndOffset }
+        if (!seen) row.scrollToItem(index)
+    }
     LazyRow(
-        Modifier.padding(top = 16.dp).semantics { contentDescription = app.t("ios.groceries.aisles") },
+        Modifier.padding(top = 16.dp).semantics { contentDescription = app.t("ios.groceries.categories") },
+        state = row,
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item(key = "all") { AisleTile(null, app.t("categories.allSub"), total) }
-        items(aisles, key = { it.slug }) { aisle ->
-            AisleTile(aisle.slug, department?.subcategories?.firstOrNull { it.slug == aisle.slug }?.name(app.language) ?: aisle.slug, aisle.count)
-        }
+        item(key = "all") { AisleTile(null, app.t("categories.allSub"), shelf?.products?.size) }
+        items(subs, key = { it.slug }) { sub -> AisleTile(sub.slug, sub.name(app.language), counts?.get(sub.slug)) }
     }
 }
 
 @Composable
-private fun AisleTile(slug: String?, title: String, count: Int) {
+private fun AisleTile(slug: String?, title: String, count: Int?) {
     val app = LocalApp.current
     val model = app.groceries
     val picked = model.aisle == slug
     val shape = RoundedCornerShape(18.dp)
-    val counted = if (count == 1) app.t("browse.countOne") else app.t("browse.countMany", "count" to count)
     Column(
         Modifier.width(80.dp).clip(RoundedCornerShape(12.dp)).clickable { model.aisle = slug }
-            .semantics(mergeDescendants = true) { contentDescription = "$title, $counted"; selected = picked; role = Role.Tab },
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (count == null) title else "$title, ${countWords(app, count)}"
+                selected = picked
+                role = Role.Tab
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -293,12 +338,95 @@ private fun AisleTile(slug: String?, title: String, count: Int) {
             Modifier.size(68.dp).clip(shape).background(if (slug == null) Brand.groceryWash else Color.White)
                 .border(if (picked) 2.5.dp else 1.dp, if (picked) Brand.grocery else Brand.cardLine, shape),
             contentAlignment = Alignment.Center,
-        ) {
-            val art = slug?.let { assetBitmap(app.reference.subcategoryArt("grocery", it)) }
-            if (art != null) Image(art, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(4.dp))
-            else CarrotGlyph(28.dp, Brand.grocery, if (slug == null) Brand.groceryWash else Color.White)
-        }
+        ) { CategoryArt(slug, 4.dp, 28.dp) }
         Text(title, style = inter(12.sp, if (picked) 700 else 500, if (picked) Brand.groceryInk else Brand.navy), textAlign = TextAlign.Center, maxLines = 2)
         Spacer(Modifier.height(2.dp))
+    }
+}
+
+/** A category's own picture, or the carrot for every grocery and for one that cannot be read. */
+@Composable
+private fun CategoryArt(slug: String?, inset: Dp, glyph: Dp) {
+    val app = LocalApp.current
+    val art = slug?.let { assetBitmap(app.reference.subcategoryArt("grocery", it)) }
+    if (art != null) Image(art, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(inset))
+    else CarrotGlyph(glyph, Brand.grocery, if (slug == null) Brand.groceryWash else Color.White)
+}
+
+/**
+ * NetLet Groceries' categories on the Categories tab, in place of the shop's
+ * departments while the app is switched to it, on the owner's word ("the
+ * categories shown should be different for NetLet groceries") — the iPhone's
+ * `GroceryCategories`: the grocery department's own, each its picture, its
+ * name and how many products it holds, a press opening NetLet Groceries
+ * narrowed to it; "All groceries" last, and the way back to NetLet's own
+ * departments under them.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GroceryCategories(go: Go) {
+    val app = LocalApp.current
+    var term by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(app.language) { app.groceries.load(app.language) }
+    val subs = groceryCategories(app)
+    val shelf = app.groceries.state.value
+    val counts = shelf?.let { held -> GroceryAisles.counted(held, subs.map { it.slug }).associate { it.slug to it.count } }
+    val found = GroceryAisles.matching(subs, term, app.reference.search).map<_, Subcategory?> { it }
+    fun open(slug: String?) {
+        app.openGroceries(slug)
+        go.tab(Tab.HOME)
+    }
+    LazyColumn(Modifier.fillMaxSize().testTag("grocery-categories"), contentPadding = PaddingValues(bottom = shopFootRoom())) {
+        stickyHeader(key = "search") { PageSearchRow(term, { term = it }, app.t("ios.groceries.searchCategories"), topInset = true) }
+        item(key = "title") {
+            Text(app.t("ios.groceries.categories"), style = inter(24.sp, 700, Brand.ink), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp))
+        }
+        if (found.isEmpty()) {
+            item(key = "missed") { Box(Modifier.padding(16.dp)) { PageSearchMissed(term, go, shopWide = false) } }
+        }
+        // "All groceries" (null) ends the grid, and is not something a search finds.
+        val tiles = if (term.isBlank()) found + null else found
+        items(tiles.chunked(3), key = { it.first()?.slug ?: "all" }) { row ->
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (sub in row) {
+                    CategoryTile(sub?.slug, sub?.name(app.language) ?: app.t("ios.groceries.all"), if (sub == null) shelf?.products?.size else counts?.get(sub.slug), Modifier.weight(1f)) { open(sub?.slug) }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        item(key = "back") {
+            Box(Modifier.fillMaxWidth().padding(top = 20.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    app.t("ios.groceries.back"),
+                    style = inter(14.sp, 700, Brand.navy),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.surface).border(1.dp, Brand.cardLine, RoundedCornerShape(50))
+                        .clickable(role = Role.Button) { app.switchGroceries(false) }.padding(horizontal = 20.dp, vertical = 14.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryTile(slug: String?, title: String, count: Int?, modifier: Modifier, onClick: () -> Unit) {
+    val app = LocalApp.current
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.tilePress(RoundedCornerShape(16.dp), onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = if (count == null) title else "$title, ${countWords(app, count)}" },
+    ) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).background(if (slug == null) Brand.groceryWash else Color.White).border(1.dp, Brand.cardLine, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            val art = if (slug == null) assetBitmap(app.reference.departmentArt("grocery")) else null
+            if (art != null) Image(art, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(8.dp)) else CategoryArt(slug, 8.dp, 40.dp)
+        }
+        Spacer(Modifier.height(6.dp))
+        // In from the edge and up from the foot, or the tile's rounded corner cuts the count's first digit.
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp)) {
+            Text(title, style = inter(13.sp, 700, Brand.groceryInk, lineHeight = 17.sp), maxLines = 3)
+            if (count != null) Text(countWords(app, count), style = inter(12.sp, 400, Brand.muted))
+        }
     }
 }

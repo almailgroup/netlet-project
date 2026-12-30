@@ -9,7 +9,7 @@ struct GroceryShelf: Decodable, Sendable {
     let aisles: [String: String]
 }
 
-/// An aisle that holds something, and how many products it holds.
+/// One of the grocery department's own categories, and how many products it holds.
 struct GroceryAisle: Hashable, Sendable {
     let slug: String
     let count: Int
@@ -19,14 +19,24 @@ struct GroceryAisle: Hashable, Sendable {
 /// chosen, matching the words typed, in the shelf's order. Pure, so it is
 /// tested on the recorded shelf.
 enum GroceryAisles {
-    /// The aisles that hold something, in the grocery department's own order,
-    /// each with how many it holds.
+    /// Every category, in the grocery department's own order, each with how
+    /// many products it holds. One that holds nothing is there too: they are
+    /// what NetLet Groceries is made of, as the shop's departments are.
     static func counted(_ shelf: GroceryShelf, order: [String]) -> [GroceryAisle] {
         var counts: [String: Int] = [:]
         for product in shelf.products {
             if let aisle = shelf.aisles[product.id] { counts[aisle, default: 0] += 1 }
         }
-        return order.compactMap { slug in counts[slug].map { GroceryAisle(slug: slug, count: $0) } }
+        return order.map { slug in GroceryAisle(slug: slug, count: counts[slug] ?? 0) }
+    }
+
+    /// The categories the Categories tab's own search finds, by their names
+    /// and the words their products are called by; all of them with no words.
+    static func matching(_ subs: [Department.Subcategory], term: String) -> [Department.Subcategory] {
+        subs.filter { sub in
+            let names: [String?] = [sub.name, sub.nameAr]
+            return SearchRank.textsMatch(names + (sub.words ?? []).map { Optional($0) }, term)
+        }
     }
 
     /// What a product is found by: its name, its store and its tags.
@@ -65,8 +75,6 @@ final class GroceriesModel {
             let shelf = try await api.call(API.groceries, .init(locale: language.rawValue))
             readIn = language
             state = .loaded(shelf)
-            // An aisle that has emptied since is no longer one to stand in.
-            if let aisle, !shelf.aisles.values.contains(aisle) { self.aisle = nil }
         } catch {
             // What is drawn stays drawn when asking again fails (`LoadState`).
             if state.value == nil { state = .failed(APIError.from(error)) }

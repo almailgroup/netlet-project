@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -576,13 +577,18 @@ internal fun assistantOn(route: String?): Boolean {
 fun LogoRow(go: Go) {
     val app = LocalApp.current
     // A dark page draws the footer's white-lettered logo: the navy letters all but vanish on it (the iPhone's `headerLogo`).
-    val logo = assetBitmap(if (Brand.dark) app.reference.assets.footerLogo else app.reference.assets.logo)
+    // In NetLet Groceries its roof is green, on the owner's word ("it should change its logo's orange color to green").
+    val files = app.reference.assets
+    val groceries = app.inGroceries
+    val logo = assetBitmap(
+        if (groceries) (if (Brand.dark) files.groceriesLogoWhite else files.groceriesLogo) else if (Brand.dark) files.footerLogo else files.logo,
+    )
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).height(58.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (logo != null) {
-            Image(logo, app.t("header.home"), contentScale = ContentScale.Fit, modifier = Modifier.height(40.dp).width(120.dp), alignment = Alignment.CenterStart)
+            Image(logo, app.t("header.home"), contentScale = ContentScale.Fit, modifier = Modifier.height(40.dp).width(120.dp).testTag(if (groceries) "logo-groceries" else "logo-netlet"), alignment = Alignment.CenterStart)
         }
         Spacer(Modifier.weight(1f))
         val count = app.saved.ids.size

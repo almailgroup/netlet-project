@@ -216,6 +216,9 @@ final class AppModel {
     /// button in the home page's start corner switches to it and back. Kept
     /// while the app runs, never across launches.
     var inGroceries = false
+    /// Moves each time a grocery category is opened from the Categories tab,
+    /// so the home page starts at its top.
+    private(set) var groceriesOpened = 0
     /// Face ID's keys on this phone, which account each signs in to, and the
     /// offer after signing in (`FaceIDModel`).
     let faceID: FaceIDModel
@@ -589,8 +592,9 @@ final class AppModel {
             selectedTab = .home
             homePath = NavigationPath([Route.product(handle: value)])
         case "groceries":
-            // NetLet Groceries, as the home page's grocery button opens it.
-            selectedTab = .home
+            // NetLet Groceries, as the home page's grocery button opens it;
+            // `groceries:categories` its categories on the Categories tab.
+            selectedTab = value == "categories" ? .categories : .home
             inGroceries = true
         case "tabBarAway":
             // The home page with the tab bar slid away, as a scroll down leaves
@@ -917,6 +921,17 @@ final class AppModel {
             groceries.term = ""
             groceries.aisle = nil
         }
+    }
+
+    /// A grocery category's press on the Categories tab: NetLet Groceries on
+    /// the home tab, narrowed to it, or every grocery with none.
+    func openGroceries(_ aisle: String?) {
+        homePath = NavigationPath()
+        inGroceries = true
+        groceries.term = ""
+        groceries.aisle = aisle
+        groceriesOpened += 1
+        selectedTab = .home
     }
 
     /// The Categories tab, opened on one department — its subcategories

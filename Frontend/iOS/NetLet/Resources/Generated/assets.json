@@ -1,6 +1,8 @@
 {
   "logo": "brand-logo.png",
   "footerLogo": "brand-logo-white.png",
+  "groceriesLogo": "brand-logo-groceries.png",
+  "groceriesLogoWhite": "brand-logo-groceries-white.png",
   "heroSlides": [
     "hero-street.webp",
     "hero-02-on-the-road.webp",

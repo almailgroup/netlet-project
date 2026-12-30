@@ -89,6 +89,8 @@ final class GroceriesUITests: XCTestCase {
         XCTAssertTrue(any(app, containing: "Full cream milk").waitForExistence(timeout: 10), "NetLet Groceries shows no groceries.")
         XCTAssertFalse(any(app, containing: "dishdasha").exists, "NetLet Groceries shows a product that is not a grocery.")
         XCTAssertEqual(app.buttons["groceries-switch"].label, "Back to NetLet")
+        XCTAssertTrue(app.buttons["logo-groceries"].waitForExistence(timeout: 5), "The header's logo did not turn green.")
+        XCTAssertFalse(app.buttons["logo-netlet"].exists, "NetLet's orange logo is still in the header.")
 
         // An aisle narrows the page to what is in it.
         let dairy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Dairy & eggs")).firstMatch
@@ -99,6 +101,44 @@ final class GroceriesUITests: XCTestCase {
 
         guard pressSwitches(app, toGroceries: false) else { return }
         XCTAssertEqual(app.buttons["groceries-switch"].label, "NetLet Groceries")
+        XCTAssertTrue(app.buttons["logo-netlet"].waitForExistence(timeout: 5), "NetLet's own logo did not come back.")
+    }
+
+    /// The Categories tab shows the grocery categories while the app is
+    /// switched to NetLet Groceries, on the owner's word, one opening NetLet
+    /// Groceries narrowed to it, and the shop's departments once back.
+    private func categoriesAreTheGroceries(language: String, dairy: String, electronics: String, back: String) {
+        let app = launch(language: language)
+        XCTAssertTrue(app.buttons["groceries-switch"].waitForExistence(timeout: 12), "No grocery button on the home page.")
+        guard pressSwitches(app, toGroceries: true) else { return }
+        XCTAssertTrue(any(app, containing: "Full cream milk").waitForExistence(timeout: 10), "NetLet Groceries shows no groceries.")
+
+        let tab = app.tabBars.buttons.element(boundBy: 1)
+        tab.tap()
+        let page = app.otherElements["grocery-categories"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "The Categories tab does not show the grocery categories.")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", electronics)).firstMatch.exists, "The shop's departments are still there.")
+        let tile = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", dairy)).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), "No \(dairy) among the grocery categories.")
+        tile.tap()
+        XCTAssertTrue(app.otherElements["groceries-home"].waitForExistence(timeout: 10), "The category did not open NetLet Groceries.")
+        XCTAssertTrue(any(app, containing: "Full cream milk").waitForExistence(timeout: 5))
+        XCTAssertTrue(gone(any(app, containing: "Bananas"), within: 5), "NetLet Groceries is not narrowed to the category.")
+
+        tab.tap()
+        let leave = page.buttons[back]
+        XCTAssertTrue(leave.waitForExistence(timeout: 5), "No way back to NetLet's departments.")
+        leave.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", electronics)).firstMatch.waitForExistence(timeout: 10), "The shop's departments did not come back.")
+        XCTAssertFalse(page.exists)
+    }
+
+    func testTheCategoriesTabShowsTheGroceryCategories() {
+        categoriesAreTheGroceries(language: "en", dairy: "Dairy & eggs", electronics: "Electronics", back: "Back to NetLet")
+    }
+
+    func testTheCategoriesTabShowsTheGroceryCategoriesInArabic() {
+        categoriesAreTheGroceries(language: "ar", dairy: "الألبان والبيض", electronics: "الإلكترونيات", back: "العودة إلى نت‑لت")
     }
 
     func testItSitsAtTheLeftOnTheArabicPage() {

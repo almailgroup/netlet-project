@@ -32,7 +32,7 @@ const APPLES = new Set(
    AngularGradient RadialGradient Annotation Any AnyObject AnyTransition AnyView App AppStorage AreaMark Array AsyncImage AsyncStream
    AsyncThrowingStream AttributeContainer AttributedString AxisGridLine AxisMarks AxisValueLabel BarMark Bindable Binding
    Bool Bundle Button ButtonRole ButtonStyle ByteCountFormatter CachedURLResponse Calendar CancellationError Canvas Capsule
-   CaseIterable Character CharacterSet Chart CheckedContinuation Circle ClosedRange CodingKey Color Comparable
+   CaseIterable Character CharacterSet Chart CheckedContinuation Circle ClosedRange CodingKey Color ColorScheme Comparable
    ContinuousClock CoreImage CubicKeyframe CustomStringConvertible Data DataScannerViewController
    DataScannerViewControllerDelegate Date DateComponents DateFormatter DatePicker Decodable Decoder DecodingError
    Dictionary DispatchQueue DispatchWorkItem OperationQueue Divider Double DynamicIsland DynamicIslandExpandedRegion Ellipse EmptyView

@@ -15,6 +15,9 @@ import SwiftUI
 /// puts the departments, the subcategories (by their names and the words they
 /// are called by) and the stores that answer in place of the tiles, with the
 /// shop's own search a press away when nothing does — the web's `/categories`.
+///
+/// **Switched to NetLet Groceries, it is the grocery categories instead**
+/// (`GroceryCategories`), on the owner's word, and its search finds those.
 struct CategoriesView: View {
     @State private var term = ""
     /// Every store, for the page's own search, asked the first time it is used.
@@ -24,11 +27,17 @@ struct CategoriesView: View {
 
     var body: some View {
         let words = term.trimmingCharacters(in: .whitespacesAndNewlines)
-        ShopPage(root: true, logo: false, refresh: { await app.shelf.load(language: l.current, force: true) },
-                 pageSearch: PageSearch(text: $term, placeholder: "search.inCategories"), viewSource: "browse") {
+        let inGroceries = app.inGroceries
+        ShopPage(root: true, logo: false, refresh: {
+            if inGroceries { await app.groceries.load(language: l.current, force: true) } else { await app.shelf.load(language: l.current, force: true) }
+        }, pageSearch: PageSearch(text: $term, placeholder: inGroceries ? "ios.groceries.searchCategories" : "search.inCategories"), viewSource: "browse") {
             VStack(alignment: .leading, spacing: 0) {
-                Text(l.t("nav.categories")).pageTitle()
-                if !words.isEmpty {
+                Text(l.t(inGroceries ? "ios.groceries.categories" : "nav.categories")).pageTitle()
+                if inGroceries {
+                    GroceryCategories(term: words)
+                        .padding(.top, 20)
+                        .padding(.bottom, 48)
+                } else if !words.isEmpty {
                     CategoriesResults(term: words, stores: allStores) { slug in
                         // The page itself again, opened on that department.
                         app.categoriesOpen = slug
@@ -51,8 +60,10 @@ struct CategoriesView: View {
             .padding(.horizontal, 16)
             .padding(.top, 24)
         }
-        .task(id: words.isEmpty ? "" : l.current.rawValue) {
-            guard !words.isEmpty else { return }
+        // Words typed for one shop's categories are not the other's.
+        .onChange(of: inGroceries) { _, _ in term = "" }
+        .task(id: words.isEmpty || inGroceries ? "" : l.current.rawValue) {
+            guard !words.isEmpty, !inGroceries else { return }
             // A store list that cannot be read finds no store, rather than
             // holding "nothing matches" back for ever.
             allStores = (try? await app.services.api.call(API.stores, .init(locale: l.current.rawValue, limit: 200))) ?? []

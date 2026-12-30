@@ -42,11 +42,12 @@ class GroceriesTest {
         assertTrue("a grocery product is on sale under no department", shelf.products.all { it.productType == null })
     }
 
-    @Test fun theAislesAreCountedInTheDepartmentsOrder() {
+    @Test fun everyCategoryIsCountedInTheDepartmentsOrder() {
         val shelf = shelf()
         val order = grocery.subcategories.map { it.slug }
         val counted = GroceryAisles.counted(shelf, order)
-        assertEquals(order.filter { it in shelf.aisles.values }, counted.map { it.slug })
+        assertEquals("every category is shown, one with nothing in it too", order, counted.map { it.slug })
+        assertEquals(order.map { 0 }, GroceryAisles.counted(GroceryShelf(), order).map { it.count })
         assertEquals(shelf.aisles.size, counted.sumOf { it.count })
         assertEquals(3, counted.first { it.slug == "dairy" }.count)
     }
@@ -65,16 +66,52 @@ class GroceriesTest {
         assertEquals(listOf("15"), GroceryAisles.products(shelf, null, "school", search).map { it.id })
     }
 
-    @Test fun theModelReadsTheShelfAndKeepsAnAisleThatStillHoldsSomething() {
+    /** The Categories tab in NetLet Groceries searches the grocery categories, by either name and what their products are called. */
+    @Test fun theCategoriesAreFoundByTheirNamesAndWords() {
+        val subs = grocery.subcategories
+        fun found(term: String) = GroceryAisles.matching(subs, term, reference.search).map { it.slug }
+        assertEquals(subs.size, found("").size)
+        assertEquals(listOf("bakery"), found("bakery"))
+        assertEquals(listOf("bakery"), found("المخبوزات"))
+        assertEquals(listOf("meat"), found("chicken"))
+        assertTrue(found("laptop").isEmpty())
+    }
+
+    /** The header's logo in NetLet Groceries: the same logo with its orange made green, on a light page and a dark one. */
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun theHeadersLogoTurnsItsOrangeGreen() {
+        val files = reference.assets
+        for ((plain, groceries) in listOf(files.logo to files.groceriesLogo, files.footerLogo to files.groceriesLogoWhite)) {
+            val before = shades(plain)
+            val after = shades(groceries)
+            assertTrue("$plain has an orange roof", before.first > 1_000)
+            assertEquals("$groceries has no orange left", 0, after.first)
+            assertEquals("its green is where the orange was", before.first.toDouble(), after.second.toDouble(), before.first * 0.1)
+        }
+    }
+
+    /** How many of a picture's solid pixels are orange, and how many green. */
+    private fun shades(file: String): Pair<Int, Int> {
+        val bitmap = assets.open(file).use { android.graphics.BitmapFactory.decodeStream(it) }
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        var orange = 0
+        var green = 0
+        for (pixel in pixels) {
+            if (pixel ushr 24 != 255) continue
+            val (r, g, b) = Triple(pixel shr 16 and 255, pixel shr 8 and 255, pixel and 255)
+            if (r > g + 60 && r > b + 60) orange++ else if (g > r + 40 && g > b + 30) green++
+        }
+        return orange to green
+    }
+
+    @Test fun theModelReadsTheShelfAndKeepsTheCategoryChosen() {
         val model = GroceriesModel(client)
         runBlocking { model.load(Language.EN) }
         assertNotNull(model.state.value)
         model.aisle = "dairy"
         runBlocking { model.load(Language.EN, force = true) }
-        assertEquals("an aisle that still holds something stays chosen", "dairy", model.aisle)
-        model.aisle = "frozen"
-        runBlocking { model.load(Language.EN, force = true) }
-        assertNull("an aisle that holds nothing is no longer one to stand in", model.aisle)
+        assertEquals("the category chosen stays chosen", "dairy", model.aisle)
         assertTrue(model.state is LoadState.Loaded)
     }
 

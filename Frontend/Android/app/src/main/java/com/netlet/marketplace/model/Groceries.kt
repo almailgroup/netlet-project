@@ -1,6 +1,7 @@
 package com.netlet.marketplace.model
 
 import com.netlet.marketplace.core.SearchRank
+import com.netlet.marketplace.core.Subcategory
 import kotlinx.serialization.Serializable
 
 /**
@@ -11,7 +12,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GroceryShelf(val products: List<Product> = emptyList(), val aisles: Map<String, String> = emptyMap())
 
-/** An aisle that holds something, and how many products it holds. */
+/** One of the grocery department's own categories, and how many products it holds. */
 data class GroceryAisle(val slug: String, val count: Int)
 
 /**
@@ -20,11 +21,19 @@ data class GroceryAisle(val slug: String, val count: Int)
  * `GroceryAisles`, tested on the same recorded shelf.
  */
 object GroceryAisles {
-    /** The aisles that hold something, in the grocery department's own order, each with how many it holds. */
+    /**
+     * Every category, in the grocery department's own order, each with how
+     * many products it holds. One that holds nothing is there too: they are
+     * what NetLet Groceries is made of, as the shop's departments are.
+     */
     fun counted(shelf: GroceryShelf, order: List<String>): List<GroceryAisle> {
         val counts = shelf.products.mapNotNull { shelf.aisles[it.id] }.groupingBy { it }.eachCount()
-        return order.mapNotNull { slug -> counts[slug]?.let { GroceryAisle(slug, it) } }
+        return order.map { slug -> GroceryAisle(slug, counts[slug] ?: 0) }
     }
+
+    /** The categories the Categories tab's own search finds, by their names and the words their products are called by. */
+    fun matching(subs: List<Subcategory>, term: String, search: SearchRank): List<Subcategory> =
+        subs.filter { search.textsMatch(listOf(it.name, it.nameAr) + it.words, term) }
 
     /** What a product is found by: its name, its store and its tags. */
     fun products(shelf: GroceryShelf, aisle: String?, term: String, search: SearchRank): List<Product> =

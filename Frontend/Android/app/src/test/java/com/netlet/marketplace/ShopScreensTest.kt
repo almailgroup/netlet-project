@@ -2473,6 +2473,14 @@ class ShopScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(app.t("ads.calendarTitle")), timeoutMillis = 20_000)
         val total = app.money(com.netlet.marketplace.core.Money.parse("9.000")!!)
         compose.waitUntilAtLeastOneExists(hasText(total, substring = true), timeoutMillis = 20_000)
+        // The calendar opens on the month of tomorrow by the real clock, and what it shows was
+        // recorded in December 2026: page back to it, as a person would, whatever day the test runs.
+        repeat(3) {
+            if (compose.onAllNodesWithContentDescription("10 December 2026", substring = true).fetchSemanticsNodes().isEmpty()) {
+                compose.onAllNodesWithContentDescription(app.t("catalogue.previousPage"))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                compose.waitForIdle()
+            }
+        }
         // A run picked on the calendar: the first press is its first day, the second its last.
         compose.onAllNodesWithContentDescription("10 December 2026", substring = true)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("ads.calendarPickEnd")), timeoutMillis = 20_000)
@@ -5732,6 +5740,9 @@ class ShopScreensTest {
         assertTrue("the shop's own shelves are gone", compose.onAllNodesWithText(app.t("home.shopByCategory")).fetchSemanticsNodes().isEmpty())
         assertTrue("the band names NetLet Groceries", compose.onAllNodesWithText(app.t("ios.groceries.title")).fetchSemanticsNodes().isNotEmpty())
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/194-groceries-${language.code}.png")
+        // The header's logo has turned its orange green, on the owner's word.
+        assertTrue(compose.onAllNodes(hasTestTag("logo-groceries"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodes(hasTestTag("logo-netlet"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
 
         // An aisle narrows the page to it.
         val dairy = app.reference.department("grocery")!!.subcategories.first { it.slug == "dairy" }.name(language)
@@ -5751,6 +5762,31 @@ class ShopScreensTest {
         compose.waitForIdle()
         if (language == Language.EN) com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/194-groceries-missed-en.png")
 
+        // The Categories tab is the grocery categories, none of the shop's
+        // departments, and one opens NetLet Groceries narrowed to it.
+        fun press(name: String, substring: Boolean = false) =
+            compose.onAllNodes(hasContentDescription(name, substring = substring))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        press(app.t(Tab.CATEGORIES.label))
+        compose.waitUntilAtLeastOneExists(hasTestTag("grocery-categories"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/194-grocery-categories-${language.code}.png")
+        assertTrue(compose.onAllNodesWithText(app.t("category.electronics")).fetchSemanticsNodes().isEmpty())
+        for (sub in app.reference.department("grocery")!!.subcategories) {
+            assertTrue("${sub.slug} is among them", compose.onAllNodes(hasContentDescription(sub.name(language), substring = true)).fetchSemanticsNodes().isNotEmpty())
+        }
+        press(dairy, substring = true)
+        compose.waitUntilAtLeastOneExists(hasText("Free-range eggs, 30"), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        assertEquals("dairy", app.groceries.aisle)
+        assertEquals("the words typed before are forgotten", "", app.groceries.term)
+        assertTrue(compose.onAllNodesWithText("Fresh chicken 1kg").fetchSemanticsNodes().isEmpty())
+
+        // A category with nothing in it stays, and says so with the way to every grocery.
+        compose.runOnIdle { app.groceries.aisle = "empty-one" }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("ios.groceries.all")), timeoutMillis = 10_000)
+        compose.waitForIdle()
+        if (language == Language.EN) com.github.takahirom.roborazzi.captureScreenRoboImage("build/shots/194-grocery-category-empty-en.png")
+
         // The button, now NetLet's, goes back, forgetting the words.
         compose.onNode(hasContentDescription(app.t("ios.groceries.back"))).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(app.t("home.shopByCategory")), timeoutMillis = 10_000)
@@ -5762,6 +5798,7 @@ class ShopScreensTest {
         compose.onAllNodes(hasContentDescription(app.t(Tab.CATEGORIES.label)))[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntil(10_000) { compose.onAllNodesWithText(app.t("home.shopByCategory")).fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
+        assertTrue("the departments are back on the Categories tab", compose.onAllNodesWithText(app.t("category.electronics")).fetchSemanticsNodes().isNotEmpty())
         assertTrue("no grocery button off the home page", compose.onAllNodes(hasContentDescription(app.t("ios.groceries.title"))).fetchSemanticsNodes().isEmpty())
     }
 

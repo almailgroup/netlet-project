@@ -124,7 +124,7 @@ struct ShopPage<Content: View>: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                         if header && logo {
-                            LogoRow(back: back, reach: logoReaches ? statusBar : 0) {
+                            LogoRow(back: back, reach: logoReaches ? statusBar : 0, groceries: groceriesSwitch && app.inGroceries) {
                                 if root && app.selectedTab == .home {
                                     ScrollTrace.note("logo to top")
                                     withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(ShopPageTop.id, anchor: .top) }
@@ -167,6 +167,11 @@ struct ShopPage<Content: View>: View {
                 .modifier(OptionalRefresh(action: refresh))
                 .modifier(NoBottomEdge())
                 .scrollDismissesKeyboard(.interactively)
+                // A grocery category opened from the Categories tab starts at the top.
+                .onChange(of: app.groceriesOpened) { _, _ in
+                    guard groceriesSwitch else { return }
+                    proxy.scrollTo(ShopPageTop.id, anchor: .top)
+                }
                 // Switched to NetLet Groceries or back: the other shop opens at its top.
                 .onChange(of: app.inGroceries) { _, _ in
                     guard groceriesSwitch else { return }
@@ -349,6 +354,8 @@ struct LogoRow: View {
     var back: (() -> Void)?
     /// How far its glass reaches up behind the status bar.
     var reach: CGFloat = 0
+    /// The home page switched to NetLet Groceries: the logo's roof is green.
+    var groceries = false
     let onLogo: () -> Void
 
     @Environment(AppModel.self) private var app
@@ -388,12 +395,15 @@ struct LogoRow: View {
                 // Its own width at 40 tall (the file is 968 × 431), and as
                 // narrow as 64 before the area's name gives way: its box took
                 // 130 first, so "Choose area" read "Choose…" beside empty room.
-                BundledImage(image: WebAssets.headerLogo(scheme))
+                BundledImage(image: WebAssets.headerLogo(scheme, groceries: groceries))
+                    .id(groceries)
+                    .transition(.opacity)
                     .frame(minWidth: 64, maxWidth: 90, maxHeight: 40, alignment: .leading)
                     .frame(height: 40)
             }
             .buttonStyle(.tap)
             .accessibilityLabel(l.t("header.home"))
+            .accessibilityIdentifier(groceries ? "logo-groceries" : "logo-netlet")
             Spacer(minLength: 12)
             let place = app.delivery.label(l.current) ?? l.t("home.chooseAreaShort")
             Button {

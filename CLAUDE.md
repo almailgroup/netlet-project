@@ -11971,13 +11971,26 @@ published products, the newest `GROCERY_SHELF_LIMIT` (200), shaped as the shop
 shapes them — under no department — with each one's aisle answered beside them
 by its id (`subcategoryFor` with the grocery department: the seller's "Type",
 else its words). The page (`GroceriesHome`) is a green band naming it with how
-many products it holds, the aisles that hold something as a row of picture
-tiles ("All" first, the grocery subcategories' own pictures, the one chosen
-rimmed in green), and the products as the shop's grid; the header's field
+many products it holds, the grocery department's own seven categories as a row
+of picture tiles ("All" first, the subcategories' own pictures, the one chosen
+rimmed in green; there before the products are read and with none on sale, a
+category holding nothing saying "Nothing in Bakery yet"), and the products as the shop's grid; the header's field
 becomes "Search groceries", narrowing the page by `SearchRank.textsMatch`
 (`GroceryAisles`, tested on the recorded shelf). With no grocery products it
-says so and offers the way back. The website has none yet: the owner asked for
-the app. `groceries.test.ts` holds the server's read against a real Postgres
+says so and offers the way back. **While the app is switched to it the
+header's logo has its orange roof in green and the Categories tab is the
+grocery categories, on the owner's word** ("it should change its logo's orange
+color to green on the homepage of the app. And the categories shown should be
+different for NetLet groceries"). The logo is a file of its own
+(`src/assets/groceries/`, `WebAssets.headerLogo(_:groceries:)`, a
+white-lettered one for a dark page): NetLet's own with only the orange part of
+each pixel replaced, its letters untouched; the button's "Back" keeps the
+orange one, being NetLet's. The Categories tab (`GroceryCategories`) is those
+seven with their pictures and counts, "All groceries" last, "Back to NetLet"
+under them and a search of its own (`GroceryAisles.matching`: either name, or
+the words its products are called by), none of the shop's departments; a press
+opens NetLet Groceries narrowed to it from its top (`AppModel.openGroceries`).
+The website has none yet: the owner asked for the app. `groceries.test.ts` holds the server's read against a real Postgres
 (only published products of approved stores, each aisle, no department);
 `GroceriesTests` the app's rule on the recording (`demo.commerce.groceries.json`,
 recorded off a local server holding eleven grocery products whose photos are
@@ -18970,14 +18983,16 @@ owner's word, where it was a green disc with a carrot), that switches the home t
 NetLet Groceries (`AppModel.inGroceries`, kept while the app runs and never
 across launches), then NetLet's own logo and "Back", which switches back.
 NetLet Groceries is `commerce.groceries`' shelf alone under a green band naming
-it with its count (`Brand.grocery`, white on it 5.4:1), the aisles that hold
-something as a row of picture tiles in the grocery department's own order
-("All" first, a chosen one rimmed in green), and the products in pairs; the
+it with its count (`Brand.grocery`, white on it 5.4:1), the grocery
+department's own categories as a row of picture tiles ("All" first, a chosen
+one rimmed in green, an empty one there too), and the products in pairs; the
 header's field becomes "Search groceries", narrowing the page by the shop's
 own `textsMatch` over a product's name, store and tags (`GroceryAisles`, the
 iPhone's rule on the same recording). Back from NetLet Groceries goes back to
-NetLet, and leaving forgets the aisle and the words. The button is the home
-page's alone and goes while the keyboard is up. **The keyboard is asked for
+NetLet, and leaving forgets the aisle and the words. The header's green logo
+and the Categories tab's grocery categories are the iPhone's too
+(`groceriesLogo` in `LogoRow`, `GroceryCategories`, `app.openGroceries`). The
+button is the home page's alone and goes while the keyboard is up. **The keyboard is asked for
 its height (`WindowInsets.ime.getBottom`), never `isImeVisible`**, which reads
 "up" until the window first reports its insets: under the screen tests it
 never did, and the button was never drawn (the test found it).

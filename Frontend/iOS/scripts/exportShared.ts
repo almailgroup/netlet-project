@@ -177,10 +177,14 @@ const PICTURE = /\.(webp|png|jpe?g)$/i;
  * it is copied from. The slides are the street, then `assets/hero/` in
  * file-name order — `heroSlides` in `brandAssets.ts`.
  */
-export function buildAssets(): { files: Record<string, string>; manifest: { logo: string; footerLogo: string; heroSlides: string[]; departments: Record<string, string>; subcategories: Record<string, string> } } {
+export function buildAssets(): { files: Record<string, string>; manifest: { logo: string; footerLogo: string; groceriesLogo: string; groceriesLogoWhite: string; heroSlides: string[]; departments: Record<string, string>; subcategories: Record<string, string> } } {
   const files: Record<string, string> = {
     "brand-logo.png": path.join(WEB, "public/brand/netlet-logo.png"),
     "brand-logo-white.png": path.join(WEB, "public/brand/netlet-logo-white.png"),
+    /* NetLet Groceries' header: the same two files with the orange made green,
+       on the owner's word. In `src/assets`, since only the apps draw them. */
+    "brand-logo-groceries.png": path.join(WEB, "src/assets/groceries/netlet-logo-groceries.png"),
+    "brand-logo-groceries-white.png": path.join(WEB, "src/assets/groceries/netlet-logo-groceries-white.png"),
   };
   /* Only a department whose tile art has arrived (`Department.art`) has a
      file to copy, and only one whose subcategories' pictures have
@@ -212,7 +216,7 @@ export function buildAssets(): { files: Record<string, string>; manifest: { logo
     files[name] = path.join(WEB, "src/assets/hero", slide);
     heroSlides.push(name);
   }
-  return { files, manifest: { logo: "brand-logo.png", footerLogo: "brand-logo-white.png", heroSlides, departments, subcategories } };
+  return { files, manifest: { logo: "brand-logo.png", footerLogo: "brand-logo-white.png", groceriesLogo: "brand-logo-groceries.png", groceriesLogoWhite: "brand-logo-groceries-white.png", heroSlides, departments, subcategories } };
 }
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;

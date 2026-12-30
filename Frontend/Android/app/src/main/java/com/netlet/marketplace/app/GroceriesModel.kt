@@ -29,8 +29,6 @@ class GroceriesModel(private val client: TrpcClient) {
             val shelf = client.call(Api.groceries, Api.LocaleOnly(language.code))
             readIn = language
             state = LoadState.Loaded(shelf)
-            // An aisle that has emptied since is no longer one to stand in.
-            aisle?.let { if (it !in shelf.aisles.values) aisle = null }
         } catch (failure: Throwable) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             // What is drawn stays drawn when asking again fails.
