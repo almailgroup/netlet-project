@@ -220,6 +220,15 @@ struct SearchResult: Decodable, Sendable {
     /// drawn over the results, on the owner's word. Absent from an answer
     /// recorded before there were any.
     var stores: [StoreCard]? = nil
+    /// The departments what matched sits in, the fullest first — offered as
+    /// the same words inside one of them. Absent from an older answer.
+    var departments: [SearchDepartment]? = nil
+}
+
+/// The same words inside one department: how many of what a search found it holds.
+struct SearchDepartment: Decodable, Hashable, Sendable {
+    let slug: String
+    let count: Int
 }
 
 /// A store on the home page's row and the stores index: `StoreCard` in

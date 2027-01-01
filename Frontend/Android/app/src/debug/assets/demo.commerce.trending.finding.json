@@ -1,0 +1,536 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": "54",
+          "handle": "real-6",
+          "title": "Smart watch with heart rate and GPS",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "Acme Home",
+          "vendorSlug": "acme",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.743Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Huawei",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-wearables.webp",
+              "altText": "Smart watch with heart rate and GPS",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-wearables.webp",
+              "altText": "Smart watch with heart rate and GPS"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "39.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "39.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "66",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "39.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": {
+                "amount": "49.900",
+                "currencyCode": "KWD"
+              },
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "wearables"
+        },
+        {
+          "id": "55",
+          "handle": "real-7",
+          "title": "Philips Compact Food Processor 850W 2.1L White",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Home & Kitchen",
+          "specsFrom": "home-and-kitchen",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.748Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Philips",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/home-and-kitchen-bedding.webp",
+              "altText": "Philips Compact Food Processor 850W 2.1L White",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/home-and-kitchen-bedding.webp",
+              "altText": "Philips Compact Food Processor 850W 2.1L White"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "42.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "42.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "67",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "42.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "kitchen-appliances"
+        },
+        {
+          "id": "58",
+          "handle": "real-10",
+          "title": "Brass table lamp with linen shade",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Home & Kitchen",
+          "specsFrom": "home-and-kitchen",
+          "vendor": "Acme Home",
+          "vendorSlug": "acme",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.762Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Brasslight",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/home-and-kitchen-bedding.webp",
+              "altText": "Brass table lamp with linen shade",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/home-and-kitchen-bedding.webp",
+              "altText": "Brass table lamp with linen shade"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "19.750",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "19.750",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "70",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "19.750",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "furniture"
+        },
+        {
+          "id": "63",
+          "handle": "real-15",
+          "title": "Leather crossbody bag in tan",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Style",
+          "specsFrom": "style",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.781Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Charles & Keith",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/style-bags.webp",
+              "altText": "Leather crossbody bag in tan",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/style-bags.webp",
+              "altText": "Leather crossbody bag in tan"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "28.500",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "28.500",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "75",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "28.500",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "bags"
+        },
+        {
+          "id": "65",
+          "handle": "real-17",
+          "title": "Lightweight baby stroller with rain cover",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Baby",
+          "specsFrom": "baby",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.788Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Chicco",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/baby-strollers.webp",
+              "altText": "Lightweight baby stroller with rain cover",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/baby-strollers.webp",
+              "altText": "Lightweight baby stroller with rain cover"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "59.000",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "59.000",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "77",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "59.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": {
+                "amount": "75.000",
+                "currencyCode": "KWD"
+              },
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "strollers"
+        },
+        {
+          "id": "66",
+          "handle": "real-18",
+          "title": "Lego Classic creative bricks, 790 pieces",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Toys & Games",
+          "specsFrom": "toys-and-games",
+          "vendor": "Acme Home",
+          "vendorSlug": "acme",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.793Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Lego",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/toys-and-games-building.webp",
+              "altText": "Lego Classic creative bricks, 790 pieces",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/toys-and-games-building.webp",
+              "altText": "Lego Classic creative bricks, 790 pieces"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "16.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "16.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "78",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "16.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "building"
+        }
+      ],
+      "meta": {
+        "referentialEqualities": {
+          "0.priceRange.min": [
+            "0.priceRange.max",
+            "0.variants.0.price"
+          ],
+          "0.payments": [
+            "2.payments",
+            "5.payments"
+          ],
+          "1.priceRange.min": [
+            "1.priceRange.max",
+            "1.variants.0.price"
+          ],
+          "1.payments": [
+            "3.payments",
+            "4.payments"
+          ],
+          "2.priceRange.min": [
+            "2.priceRange.max",
+            "2.variants.0.price"
+          ],
+          "3.priceRange.min": [
+            "3.priceRange.max",
+            "3.variants.0.price"
+          ],
+          "4.priceRange.min": [
+            "4.priceRange.max",
+            "4.variants.0.price"
+          ],
+          "5.priceRange.min": [
+            "5.priceRange.max",
+            "5.variants.0.price"
+          ]
+        }
+      }
+    }
+  }
+}

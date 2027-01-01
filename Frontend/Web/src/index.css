@@ -1150,6 +1150,14 @@
     max-width: 1680px;
   }
 }
+/* A tablet and a phone on its side fill their own screen too. The steps (640
+   from 640, 768 from 768) left an 820px tablet 26px and a phone on its side
+   102px of empty page each side of a narrower column. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .container {
+    max-width: none;
+  }
+}
 
 /*
  * The wide header's bottom edge, drawn only while it is stuck over the page.
@@ -1927,6 +1935,13 @@ html[dir="rtl"] .nav-progress {
   .sticky-header[data-search-open] > .glass-bar-surface > .glass-bar-face {
     --glass-top: rgb(255 255 255 / 0.7);
     --glass-foot: rgb(255 255 255 / 0.7);
+  }
+  /* A wide screen's search card hangs over the department row and the page's
+     own pictures with no dim between, so it is thicker: at 70% the row's red
+     Offers pill smeared pink through the first heading. */
+  .glass-panel.search-card .glass-bar-face {
+    --glass-top: rgb(255 255 255 / 0.92);
+    --glass-foot: rgb(255 255 255 / 0.92);
   }
   /*
    * The card photo's add-to-cart control (`PhotoCartControl`), on the owner's

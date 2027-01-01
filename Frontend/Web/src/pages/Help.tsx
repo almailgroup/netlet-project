@@ -216,7 +216,7 @@ function Answers() {
                 <div className="pb-4 text-[14px] leading-6 text-[#404553]">
                   <p>{t(entry.answer, helpParams(entry, policy))}</p>
                   {entry.link ? (
-                    <Link href={entry.link.href} className="mt-2 inline-flex items-center gap-1 font-bold ink-accent hover:underline">
+                    <Link href={entry.link.href} className="tap-target mt-2 inline-flex items-center gap-1 font-bold ink-accent hover:underline">
                       {t(entry.link.label)}<ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
                     </Link>
                   ) : null}

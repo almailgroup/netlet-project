@@ -39,4 +39,13 @@ class TasteWordsTest {
         assertNull(key("handmade"))
         assertNull(key("أكمي للمنزل"))
     }
+
+    /** Each card's own reason: "Tools & Home Improvement" stood in English on the Arabic page. */
+    @Test
+    fun aCardsReasonIsNamedTheSameWayAndAStoresNameIsLeftAlone() {
+        fun reason(key: String, value: String?) = TasteWords.reasonKey(Recommendations.Reason(key, value), reference.departments, reference.occasions)
+        assertEquals("category.tools", reason("taste.becauseType", "Tools & Home Improvement"))
+        assertNull(reason("taste.becauseVendor", "Baby"))
+        assertNull(reason("taste.becausePrice", null))
+    }
 }

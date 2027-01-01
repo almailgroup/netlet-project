@@ -195,7 +195,7 @@ export function AccountMenu() {
           {unread ? <NoticeDot className="absolute -end-1.5 -top-1.5" /> : null}
         </span>
         {/* The name a shopper gave, as they typed it. */}
-        <span dir="auto" className="max-w-[110px] truncate">{name}</span>
+        <span dir="auto" className="max-w-[110px] truncate max-xl:sr-only">{name}</span>
         {unread ? <span className="sr-only">, {t("header.unreadCount", { count: unread })}</span> : null}
         <ChevronDown className={`size-3.5 shrink-0 text-[#536b8c] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>

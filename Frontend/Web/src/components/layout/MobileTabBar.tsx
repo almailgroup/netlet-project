@@ -222,7 +222,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label={t("nav.mobile")}
-      className="tab-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid grid-cols-5 rounded-full border border-black/[.12] p-[5px] shadow-[0_8px_28px_rgba(10,40,90,.12),0_1px_3px_rgba(10,40,90,.06)] lg:hidden"
+      className="tab-bar fixed inset-x-3 mx-auto max-w-[30rem] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid grid-cols-5 rounded-full border border-black/[.12] p-[5px] shadow-[0_8px_28px_rgba(10,40,90,.12),0_1px_3px_rgba(10,40,90,.06)] lg:hidden"
     >
       {/* The header's glass, behind the tabs and inside the bar's corners. */}
       <span aria-hidden className="glass-bar-surface glass-bar-round">

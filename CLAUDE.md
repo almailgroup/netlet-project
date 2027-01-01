@@ -1344,7 +1344,22 @@ was 770px on a 1910px screen, because Tailwind's `container` steps between
 fixed widths and stopped at 1536px. The container fills the window from `lg`
 up to 1680px now (unlayered in `index.css`, since Tailwind's utility beats any
 layer), "Deliver to" stopped taking 70px of the bar, and the field is 48px
-tall: about 1010px at 1910 and 700px at 1366.
+tall: about 1010px at 1910 and 700px at 1366. **Between 1024 and 1279 the
+words beside it go first** (the account's name and the cart's word are for a
+screen reader alone below `xl`, the gaps and the area tighter), so a small
+laptop's field keeps its example whole, and an example too long for the field
+it is in is not offered (`EXAMPLE_FITS`). **One field is drawn, never two with
+one hidden**: the header drew the phone's and the wide screen's and hid one by
+CSS, so every answer was drawn twice (`useMediaQuery`).
+
+**The shop is laid out for the widths between a phone and a laptop too.**
+Under `lg` the container fills the window from `sm` (Tailwind's fixed steps
+left a tablet a band of nothing at each side), the product page is two columns
+with the photo beside the buy box from `md`, its thumbnails under the photo
+until `xl`, a phone held sideways gets a banner a third of its width tall
+rather than one taller than its screen, and the floating tab bar stops at 30rem
+and stands in the middle. Measured on every shop page at 320, 768, 1024 and
+844 by 390 in both languages: nothing scrolls sideways.
 
 **It carries the other ways in, each only where it works.** A department
 picker at its start (`sm` up — a phone's field needs its width for the words)
@@ -1463,19 +1478,19 @@ still gets the governorate of the address checkout would pick; a guess never
 overwrites a choice.
 
 **The empty search box offers what is true.** It listed the first four products
-under "Popular searches", and nothing counts what anybody searches. It offers
-this device's recent searches (`lib/recentSearches.ts`, never sent anywhere,
-with Clear) and the departments with something on sale. **It was redrawn on the
-owner's word**, who found it plain: the recent searches are chips (six in two
-lines, not six lines), the departments are the home page's own art as tiles
-with each one's count (`commerce.departmentCounts`, "All departments" last
-with no second line, its name saying what it holds), three to a row and six
-only where the panel itself is 36rem wide (`@xl`, a container query — by the
-window, a 1024 screen's narrow field made 44px tiles whose counts ran into the
-next tile, and "Browse everything" spilled past its tile at 320 and 1440), and
-a row of shortcuts closes it —
-Today's deals only while the home page draws that shelf (`dealsDrawn`, the
-header's own answer), New arrivals and Stores. **On a phone it is a sheet the
+under "Popular searches", and nothing counts what anybody searches. It is
+`SearchStart` (`components/search/SearchPanel.tsx`), redrawn twice on the
+owner's word, and its order is how fast each thing answers: **the quick links
+first** — Today's deals only while the home page draws that shelf
+(`dealsDrawn`), New arrivals, Stores — then this device's recent searches
+(`lib/recentSearches.ts`, never sent anywhere, with Clear), then **what is
+trending** (`commerce.trending`, the home page's shelf, drawn from three, as a
+sideways row on a phone and a column beside the departments on a wide screen),
+then the departments by the home page's own art, three, four or six across by
+the panel's own width, with All departments in the heading. The departments'
+counts went: under sixty-pixel tiles they were the smallest words on the page
+and answered nothing. The links were the last row, under every department, so
+on a phone they sat behind the keyboard. **On a phone it is a sheet the
 width of the screen hung from the header's foot, with the page dimmed under
 it** (a press on the dim puts the search away, the keyboard with it); it was a
 cream card 8px below the field, narrower than the screen, over whatever the
@@ -1489,7 +1504,8 @@ shows, it scrolls instead. The scrim sits inside the header's stacking context
 (`z-40`), so it covers the tab bar (`z-30`) too. The panel stays open while focus is anywhere
 inside the search, so a keyboard can Tab to Clear and the departments — it
 closed on the field's own blur, which left everything below the suggestions to
-the mouse. **"/" goes to the field** (`aria-keyshortcuts`), never from inside
+the mouse. **"/" goes to the field, and so does Ctrl or ⌘ with K**
+(`aria-keyshortcuts`), never from inside
 another field or past an open dialog, and also by its key position on an Arabic
 layout, where it types a letter.
 
@@ -9161,7 +9177,10 @@ app's `TasteWords`): the profile keeps a department and a tag as a lower-case
 key, and the Arabic page read "بناءً على اهتمامك بـ … home & kitchen، baby،
 back to school". A term that is a department, or a word that puts a product
 on exactly one occasion, is said by its own name; a seller's own tag stays as
-typed (`tasteWords.test.ts`).
+typed (`tasteWords.test.ts`). **Each card's reason is said the same way**
+(`shownReason`; `TasteWords.reasonKey` in both apps): the line above the rail
+was translated and the card under it still read "لأنك تتسوق Tools & Home
+Improvement".
 
 **`isRecommendable` refuses two things, and both were found by looking at a
 real rail rather than reasoning about one.** Sold out: a "picked for you" row
@@ -11564,10 +11583,19 @@ catalogue's words, because an English dictionary would correct a brand into
 something nobody sells; and no `pg_trgm`, which would be a database extension
 for what a word list does.
 
-**The dropdown is the WAI-ARIA combobox.** It offers a department the words
-name (either language, only one with something on sale), a brand the shop
-sells, then up to five products with their department and price and the words
-searched for in bold (`highlightParts`, matched as the search matches). Focus
+**The dropdown is the WAI-ARIA combobox**, one listbox of two groups
+(`SearchFound`): the ways to narrow the words, then the products. The ways are
+two stores that sell it, a department the words name (either language, only one
+with something on sale), **the same words inside the departments that hold
+them** — "ba in Style, 2" — and a brand the shop sells; on a phone they are one
+row that scrolls sideways, so the products start under it rather than below the
+keyboard. `search.products` answers `departments` for that
+(`departmentsFound`, `Shared/commerce/searchDepartments.ts`): the fullest
+first, at most three, counted by the department's own search rule, and none
+when one department holds every match, since the press would change nothing. A
+product is its photo, its name on two lines with the words searched for in bold
+(`highlightParts`, matched as the search matches), its price, a was-price and
+saving the permit allows, and Sold out where it is. Focus
 stays in the field and the highlighted option is named through
 `aria-activedescendant` — before, the arrows moved a highlight nobody using a
 screen reader could hear; a polite status says how many there are once typing
@@ -14986,6 +15014,14 @@ from the assistant or "Find similar" showed the example instead of what it
 searched. **Saved reads its products by id**
 (`commerce.products.byIds`): it looked them up in the newest page, so anything
 older read as no longer available — the bug the web fixed under Wishlists.
+
+**The sheet offers what the website's panel does, in its order**: the quick
+links, the recent searches, what is trending (`HomeShelf.trending`, from
+three), then the departments in a grid as wide as the screen allows; and, with
+words typed, one sideways row of ways to narrow them (`ways`: the stores, a
+department, the words inside a department from `SearchResult.departments`, a
+brand) over products with a larger photo, the price, the was-price and its
+saving. The links were the sheet's last row, behind the keyboard.
 
 **The search sheet reaches the keyboard and moves, on the owner's word**
 ("make it interactive and animated … make it connected"). It stopped 48
@@ -19179,6 +19215,19 @@ phone's animations off (`ANIMATOR_DURATION_SCALE` 0) every picture is drawn
 finished and the pages cut. **A screen test presses Next and waits for each
 page's title in turn**: the queued test dispatcher runs a press's scroll only
 later, so three presses in a row all aimed at the same page.
+
+**Android's search page is the website's panel** (`ui/search/SearchPanel.kt`:
+`SearchStart`, `SearchFound`): the same pieces in the same order, the products
+the app already holds ranked by `SearchRank` under the first letters while the
+server is asked, and a product or a way opened kept in the recent searches.
+**Both halves scroll and end at the keyboard's top** (`imePadding`), with room
+at the foot for the tab bar; they were plain columns, so on a small phone or
+with the keyboard up the last departments, the last products and "See all"
+could not be reached. The page reads the home page's shelves itself
+(`home.load`), since one opened from a link never had them. `searchStart` and
+`searchFound` in `ShopScreensTest` hold both in each language, on answers
+recorded off the local server (`demo.search.products.finding.json`,
+`demo.commerce.trending.finding.json`).
 
 **Search by voice and by a photo are on Android too** (`ui/search/SearchModes.kt`;
 the iPhone's `Dictation` and `PhotoSearchSheet`). While the search field is

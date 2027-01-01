@@ -597,7 +597,7 @@ function GalleryColumn({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const top = useStickyFoot(ref, GALLERY_STICK_TOP);
   return (
-    <div ref={ref} style={{ "--gallery-top": `${top}px` } as CSSProperties} className="min-w-0 lg:sticky lg:top-[var(--gallery-top)] lg:z-20 lg:self-start">
+    <div ref={ref} style={{ "--gallery-top": `${top}px` } as CSSProperties} className="min-w-0 md:sticky md:top-[var(--gallery-top)] md:z-20 md:self-start">
       {children}
     </div>
   );
@@ -991,7 +991,7 @@ export default function ProductDetail() {
     <PageBody>
       <div className="animate-pulse" aria-hidden>
         <div className="h-4 w-48 rounded bg-[#e9edf3]" />
-        <div className="mt-5 grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <div className="mt-5 grid gap-6 md:grid-cols-2 lg:gap-8">
           <div className="aspect-square rounded-2xl bg-[#e9edf3]" />
           <div className="space-y-4 pt-4">
             <div className="h-4 w-28 rounded-2xl bg-[#e9edf3]" />
@@ -1053,7 +1053,7 @@ export default function ProductDetail() {
           ]}
         />
 
-        <section className="mt-2 grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <section className="mt-2 grid gap-6 md:grid-cols-2 lg:gap-8">
           <GalleryColumn>
             <ProductGallery key={product.id} product={product} selectedImageIndex={selectedImageIndex} onSelectImage={setSelectedImageIndex} onChangeImage={changeImage} onZoom={(at) => { setZoomFrom(at ?? null); setZoomOpen(true); }} onShare={() => void shareProduct(product, t, memberCode)} onToggleSaved={() => toggleSaved(product.id)} isSaved={isSaved} onFindSimilar={() => sendOnce(similar, { productId: product.id, locale })} findingSimilar={similar.isPending} />
             {/* Under the photo, where somebody looking at the thing wonders

@@ -10,6 +10,7 @@
  */
 import type { MessageKey } from "../i18n/dictionary.js";
 import { departmentByName } from "./departments.js";
+import type { TasteReason } from "./taste.js";
 import { OCCASIONS, foldTag, occasionKeys } from "./occasions.js";
 
 export type ShownTerm = { key: MessageKey } | { text: string };
@@ -21,4 +22,14 @@ export function shownTerm(term: string): ShownTerm {
   const occasions = OCCASIONS.filter(occasion => occasionKeys(occasion).has(folded));
   if (occasions.length === 1) return { key: occasions[0].label };
   return { text: term };
+}
+
+/**
+ * What a card says it was picked for, named the same way: the line under the
+ * heading said "الأدوات وتحسين المنزل" and every card under it "المزيد من
+ * Tools & Home Improvement". A store's name is never looked up — it is a name.
+ */
+export function shownReason(reason: TasteReason): ShownTerm | null {
+  if (reason.key === "taste.becausePrice") return null;
+  return reason.key === "taste.becauseVendor" ? { text: reason.value } : shownTerm(reason.value);
 }

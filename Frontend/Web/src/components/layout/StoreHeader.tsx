@@ -64,6 +64,7 @@ import { MIN_SHELF_PRODUCTS, dealsDrawn as drawsDeals } from "@/content/homeLayo
 import { useCart } from "@/contexts/CartContext";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useEverOpened } from "@/hooks/usePresence";
 import { logoImage } from "@/lib/brandAssets";
 import { searchTermFrom } from "@shared/commerce/browse";
@@ -109,6 +110,10 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
   const { t, isArabic } = useTranslation();
   const [location, navigate] = useLocation();
   const query = useSearch();
+  /* One search field, in the bar this width draws. Both bars held one, the
+     other hidden, and both worked: every letter was ranked, asked about and
+     drawn twice. */
+  const wide = useMediaQuery("(min-width: 1024px)");
   const { itemCount, openCart } = useCart();
   const { savedIds, toggleLocale } = useCustomer();
   /* The logo is the way home, and on the home page the way back to its top: a
@@ -176,10 +181,14 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
 
   useEffect(() => {
     const toSearch = (event: KeyboardEvent) => {
-      /* The key, or the key in its place on an Arabic layout, where it types a letter. */
-      if ((event.key !== "/" && event.code !== "Slash") || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      /* The key, or the key in its place on an Arabic layout, where it types a
+         letter. And Ctrl or ⌘ with K, the other way in people try, which works
+         from inside a field too: it types nothing. */
+      const quick = event.code === "KeyK" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
+      const slash = (event.key === "/" || event.code === "Slash") && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
+      if (!(quick || slash) || event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (slash && target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       if (document.querySelector("[aria-modal=true]")) return;
       const input = [...document.querySelectorAll<HTMLInputElement>("header input[role=combobox], header input[data-page-search]")].find(candidate => candidate.offsetParent !== null);
       if (!input) return;
@@ -204,7 +213,7 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
           starts with what is seen (WCAG 2.5.3), and the trailing space keeps
           it "Deliver to Hawalli" rather than one word. */}
       <span className="sr-only">{t("home.deliverTo")} </span>
-      <span dir="auto" className="max-w-[130px] truncate">{areaName}</span>
+      <span dir="auto" className="max-w-[92px] truncate xl:max-w-[130px]">{areaName}</span>
     </button>
   );
 
@@ -225,7 +234,7 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
   const { unreadNotices } = useAccountSignals();
   const noticesName = unreadNotices ? `${t("notices.menu")} (${t("header.unreadCount", { count: unreadNotices })})` : t("notices.menu");
   const phoneTop = (
-    <div className="container flex h-[58px] items-center justify-between gap-3 lg:hidden">
+    <div className="container flex h-[58px] items-center justify-between gap-1 min-[360px]:gap-3 lg:hidden">
       <Link href="/" onClick={toTopOnHome} className="flex shrink-0 items-center" aria-label={t("header.home")}>
         <img src={logoImage} alt="NetLet" width={480} height={214} loading="eager" decoding="async" className="h-10 w-auto max-w-[100px] object-contain min-[360px]:max-w-[130px]" />
       </Link>
@@ -234,7 +243,7 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
           type="button"
           onClick={() => { pressHaptic(); setDeliveryOpen(true); }}
           title={area.title}
-          className="pressable flex h-11 min-w-0 items-center gap-1.5 rounded-xl px-2 text-[#0a285a] transition-colors hover:bg-[#0a285a]/[.06]"
+          className="pressable flex h-11 min-w-0 items-center gap-1 rounded-xl px-1 text-[#0a285a] min-[360px]:gap-1.5 min-[360px]:px-2 transition-colors hover:bg-[#0a285a]/[.06]"
         >
           <MapPin className="size-[18px] shrink-0 ink-accent" aria-hidden />
           <span className="sr-only">{t("home.deliverTo")} </span>
@@ -310,14 +319,14 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
             and 10px under it, and stuck at the top of a phone the field sat
             visibly high in its own bar. The 6px came out of the logo row, so
             the header is as tall as it was and nothing under it moved. */}
-        <div className="container py-2.5 lg:hidden">{field}</div>
+        <div className="container py-2.5 lg:hidden">{wide ? null : field}</div>
 
         {/* Wide: logo, a field that takes the room, then the controls. */}
-        <div className="container hidden h-[76px] items-center gap-5 lg:flex">
+        <div className="container hidden h-[76px] items-center gap-3 lg:flex xl:gap-5">
           <Link href="/" onClick={toTopOnHome} className="flex shrink-0 items-center" aria-label={t("header.home")}>
             <img src={logoImage} alt="NetLet" width={480} height={214} loading="eager" decoding="async" className="h-12 w-auto max-w-[156px] object-contain" />
           </Link>
-          <div className="min-w-0 flex-1">{field}</div>
+          <div className="min-w-0 flex-1">{wide ? field : null}</div>
           {/* Where it goes, then saved, language, account, cart — the order
               both old headers had settled on, kept so nothing moves for
               somebody who knew it. */}
@@ -350,7 +359,9 @@ export function StoreHeader({ activeDepartment, logoRow = true, pageSearch = nul
                 <ShoppingBag className="size-[19px]" aria-hidden />
                 <Count value={itemCount} />
               </span>
-              {t("nav.cart")}
+              {/* The word waits for the room: between a tablet and a laptop it cost
+                  the search field its own words. The button is named either way. */}
+              <span className="hidden xl:inline">{t("nav.cart")}</span>
             </button>
           </div>
         </div>

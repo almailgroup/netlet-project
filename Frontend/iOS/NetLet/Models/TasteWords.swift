@@ -17,4 +17,10 @@ enum TasteWords {
         let matches = occasions.filter { occasion in ([occasion.slug] + occasion.tags).map(Occasion.fold).contains(folded) }
         return matches.count == 1 ? matches[0].label : nil
     }
+
+    /// What a card says it was picked for, named the same way (`shownReason`
+    /// in tasteWords.ts). A store's name is never looked up: it is a name.
+    nonisolated static func reasonKey(_ reason: String, value: String, departments: [Department], occasions: [Occasion]) -> String? {
+        reason == "taste.becauseVendor" ? nil : key(for: value, departments: departments, occasions: occasions)
+    }
 }

@@ -46,4 +46,11 @@ object TasteWords {
         val matches = occasions.filter { folded in it.keys }
         return matches.singleOrNull()?.label
     }
+
+    /**
+     * What a card says it was picked for, named the same way (`shownReason` in
+     * tasteWords.ts). A store's name is never looked up: it is a name.
+     */
+    fun reasonKey(reason: Recommendations.Reason, departments: List<Department>, occasions: List<CalendarOccasion>): String? =
+        if (reason.key == "taste.becauseVendor") null else reason.value?.let { key(it, departments, occasions) }
 }

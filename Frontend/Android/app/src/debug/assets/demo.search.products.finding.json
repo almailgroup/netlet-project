@@ -1,0 +1,216 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "products": [
+          {
+            "id": "65",
+            "handle": "real-17",
+            "title": "Lightweight baby stroller with rain cover",
+            "description": "- Made to last\n\nA good one.",
+            "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+            "productType": "Baby",
+            "specsFrom": "baby",
+            "vendor": "NetLet",
+            "vendorSlug": "netlet",
+            "vendorBadges": [],
+            "deliverySpeed": null,
+            "deliveryProvider": null,
+            "tags": [],
+            "updatedAt": "2027-01-01T21:15:52.788Z",
+            "attributes": [
+              {
+                "key": "brand",
+                "label": "Brand",
+                "value": "Chicco",
+                "namespace": "spec"
+              }
+            ],
+            "media": [
+              {
+                "url": "/subcategories/baby-strollers.webp",
+                "altText": "Lightweight baby stroller with rain cover",
+                "kind": "image",
+                "posterUrl": null
+              }
+            ],
+            "images": [
+              {
+                "url": "/subcategories/baby-strollers.webp",
+                "altText": "Lightweight baby stroller with rain cover"
+              }
+            ],
+            "priceRange": {
+              "min": {
+                "amount": "59.000",
+                "currencyCode": "KWD"
+              },
+              "max": {
+                "amount": "59.000",
+                "currencyCode": "KWD"
+              }
+            },
+            "options": [],
+            "variants": [
+              {
+                "id": "77",
+                "title": "Default",
+                "sku": null,
+                "price": {
+                  "amount": "59.000",
+                  "currencyCode": "KWD"
+                },
+                "compareAtPrice": {
+                  "amount": "75.000",
+                  "currencyCode": "KWD"
+                },
+                "memberPrice": null,
+                "availableForSale": true,
+                "preorder": null,
+                "maxQuantity": 12,
+                "measure": {
+                  "unit": "each",
+                  "stepAmount": 1
+                },
+                "selectedOptions": []
+              }
+            ],
+            "addons": [],
+            "sizeChart": null,
+            "subscription": null,
+            "payments": [
+              "cod",
+              "knet",
+              "card",
+              "apple_pay"
+            ],
+            "reviewSummary": null,
+            "subcategory": "strollers"
+          },
+          {
+            "id": "63",
+            "handle": "real-15",
+            "title": "Leather crossbody bag in tan",
+            "description": "- Made to last\n\nA good one.",
+            "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+            "productType": "Style",
+            "specsFrom": "style",
+            "vendor": "NetLet",
+            "vendorSlug": "netlet",
+            "vendorBadges": [],
+            "deliverySpeed": null,
+            "deliveryProvider": null,
+            "tags": [],
+            "updatedAt": "2027-01-01T21:15:52.781Z",
+            "attributes": [
+              {
+                "key": "brand",
+                "label": "Brand",
+                "value": "Charles & Keith",
+                "namespace": "spec"
+              }
+            ],
+            "media": [
+              {
+                "url": "/subcategories/style-bags.webp",
+                "altText": "Leather crossbody bag in tan",
+                "kind": "image",
+                "posterUrl": null
+              }
+            ],
+            "images": [
+              {
+                "url": "/subcategories/style-bags.webp",
+                "altText": "Leather crossbody bag in tan"
+              }
+            ],
+            "priceRange": {
+              "min": {
+                "amount": "28.500",
+                "currencyCode": "KWD"
+              },
+              "max": {
+                "amount": "28.500",
+                "currencyCode": "KWD"
+              }
+            },
+            "options": [],
+            "variants": [
+              {
+                "id": "75",
+                "title": "Default",
+                "sku": null,
+                "price": {
+                  "amount": "28.500",
+                  "currencyCode": "KWD"
+                },
+                "compareAtPrice": null,
+                "memberPrice": null,
+                "availableForSale": true,
+                "preorder": null,
+                "maxQuantity": 12,
+                "measure": {
+                  "unit": "each",
+                  "stepAmount": 1
+                },
+                "selectedOptions": []
+              }
+            ],
+            "addons": [],
+            "sizeChart": null,
+            "subscription": null,
+            "payments": [
+              "cod",
+              "knet",
+              "card",
+              "apple_pay"
+            ],
+            "reviewSummary": null,
+            "subcategory": "bags"
+          }
+        ],
+        "total": 2,
+        "correctedTo": null,
+        "elsewhere": 0,
+        "capped": false,
+        "stores": [
+          {
+            "slug": "netlet",
+            "name": "NetLet",
+            "otherName": "نتلت",
+            "logoUrl": null,
+            "products": 10,
+            "rating": null,
+            "badges": [],
+            "matching": 2
+          }
+        ],
+        "departments": [
+          {
+            "slug": "style",
+            "count": 1
+          },
+          {
+            "slug": "baby",
+            "count": 1
+          }
+        ]
+      },
+      "meta": {
+        "referentialEqualities": {
+          "products.0.priceRange.min": [
+            "products.0.priceRange.max",
+            "products.0.variants.0.price"
+          ],
+          "products.0.payments": [
+            "products.1.payments"
+          ],
+          "products.1.priceRange.min": [
+            "products.1.priceRange.max",
+            "products.1.variants.0.price"
+          ]
+        }
+      }
+    }
+  }
+}

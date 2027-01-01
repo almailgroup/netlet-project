@@ -324,7 +324,10 @@ struct RecommendedRail: View {
     }
 
     private func reason(_ reason: Recommendations.Item.Reason) -> String {
-        reason.key == "taste.becausePrice" ? l.t(reason.key) : l.t(reason.key, ["value": reason.value ?? ""])
+        guard reason.key != "taste.becausePrice" else { return l.t(reason.key) }
+        let value = reason.value ?? ""
+        let named = TasteWords.reasonKey(reason.key, value: value, departments: ReferenceData.shared.departments, occasions: ReferenceData.shared.occasions)
+        return l.t(reason.key, ["value": named.map { l.t($0) } ?? value])
     }
 }
 

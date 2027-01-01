@@ -2281,6 +2281,34 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 394 — A better search bar, and pages that fit every screen
+
+On the owner's word ("work on doing improvements for the search bar, and other
+components of the platform. Make sure it's very responsive"). Website, iPhone
+and Android.
+
+- **The empty search opens on the quick links**, then the recent searches, what
+  is trending, and the departments. The links were the last row, behind a
+  phone's keyboard.
+- **A search can be narrowed from its suggestions**: the stores that sell it, a
+  department, the same words inside a department with how many it holds, or a
+  brand, in one row on a phone.
+- **A suggested product shows its price, was-price, saving and Sold out**, with
+  a larger photo and its name on two lines.
+- **Ctrl or ⌘ with K opens the website's search**, beside "/".
+- **The website fits the widths between a phone and a laptop**: tablets use the
+  whole window, the product page is two columns from a tablet up, a phone held
+  sideways gets a shorter banner, and the header keeps room for the search field
+  on a small laptop. At 320 the header no longer cuts "Choose area".
+
+Fixed on the way:
+
+- **Android's search page could not be scrolled**, so on a small phone or with
+  the keyboard up the last departments, products and "See all" were out of
+  reach.
+- **"Picked for you" named the department in English on the Arabic page**, on all
+  three (`shownReason`).
+
 ### 393 — NetLet Groceries has a green logo and its own categories
 
 On the owner's word ("when switching to NetLet groceries, it should change its

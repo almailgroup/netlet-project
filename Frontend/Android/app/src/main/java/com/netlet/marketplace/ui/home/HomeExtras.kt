@@ -261,7 +261,8 @@ private fun SponsoredPill() {
 
 /** Why a product was picked, in the shopper's words. */
 private fun reasonText(app: AppModel, reason: Recommendations.Reason): String =
-    if (reason.key == "taste.becausePrice") app.t(reason.key) else app.t(reason.key, "value" to (reason.value ?: ""))
+    if (reason.key == "taste.becausePrice") app.t(reason.key)
+    else app.t(reason.key, "value" to (TasteWords.reasonKey(reason, app.reference.departments, app.reference.occasions)?.let { app.t(it) } ?: reason.value.orEmpty()))
 
 /**
  * "Picked for you", or with `deals` "Deals picked for you" — drawn only when it

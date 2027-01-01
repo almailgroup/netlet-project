@@ -107,7 +107,8 @@ fun SearchScreen(go: Go, start: String?, department: String? = null) {
     val keyboard = LocalSoftwareKeyboardController.current
     var text by rememberSaveable { mutableStateOf(start.orEmpty()) }
     var submitted by rememberSaveable { mutableStateOf(start) }
-    var suggestions by remember { mutableStateOf<SearchResult?>(null) }
+    // What the server said of the words, and which words it was asked.
+    var suggestions by remember { mutableStateOf<Pair<String, SearchResult?>?>(null) }
     // The department a search arrived narrowed to ("Find similar" from a
     // product page); a search the shopper starts here is the whole shop's.
     var scope by rememberSaveable { mutableStateOf(department) }
@@ -139,12 +140,20 @@ fun SearchScreen(go: Go, start: String?, department: String? = null) {
     }
 
     LaunchedEffect(Unit) { if (start == null) focus.requestFocus() }
+    // What is trending, the departments and the products held come from the home page's reads, which a page opened by a link never made.
+    LaunchedEffect(app.language) { app.home.load(app.language) }
     LaunchedEffect(text, submitted) {
         if (submitted != null && submitted == text) return@LaunchedEffect
         val term = text.trim()
         if (term.length < 2) { suggestions = null; return@LaunchedEffect }
         delay(200)
-        suggestions = runCatching { app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 6, stores = true)) }.getOrNull()
+        // A letter typed meanwhile cancels this read, which must not be taken for an empty answer.
+        suggestions = term to try {
+            app.client.call(Api.search, Api.Search(q = term, locale = app.language.code, limit = 6, stores = true))
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            null
+        }
     }
     LaunchedEffect(submitted, scope, app.language) { submitted?.let { loadResults(it) } }
 
@@ -230,100 +239,21 @@ fun SearchScreen(go: Go, start: String?, department: String? = null) {
                 held = { app.home.catalogue.value.orEmpty() },
                 onRefined = ::submit,
             )
-            text.trim().length >= 2 -> Suggestions(go, text.trim(), suggestions, ::submit) { app.home.catalogue.value.orEmpty() }
-            else -> Recent(go, recent, onChoose = ::submit, onClear = { RecentSearches.clear(context); recent = emptyList() })
-        }
-    }
-}
-
-@Composable
-private fun Recent(go: Go, recent: List<String>, onChoose: (String) -> Unit, onClear: () -> Unit) {
-    val app = LocalApp.current
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (recent.isNotEmpty()) RecentList(recent, onChoose, onClear)
-        // Where else to go from an empty search: the deals and every store.
-        Text(app.t("header.searchShortcuts"), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.padding(top = if (recent.isEmpty()) 0.dp else 8.dp))
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(app.t("home.heroDeals"), false) { go.tab(com.netlet.marketplace.ui.Tab.DEALS) }
-            Chip(app.t("stores.title"), false) { go.stores() }
-        }
-    }
-}
-
-@Composable
-private fun RecentList(recent: List<String>, onChoose: (String) -> Unit, onClear: () -> Unit) {
-    val app = LocalApp.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(app.t("header.recentSearches"), style = inter(16.sp, 700, Brand.ink), modifier = Modifier.weight(1f))
-            Text(
-                app.t("header.clearRecent"),
-                style = inter(14.sp, 600, Brand.navy),
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClear)
-                    .semantics { contentDescription = app.t("header.clearRecentAria") }.padding(8.dp),
-            )
-        }
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (term in recent) Chip(term, false) { onChoose(term) }
-        }
-    }
-}
-
-@Composable
-private fun Suggestions(go: Go, term: String, answer: SearchResult?, onSubmit: (String) -> Unit, held: () -> List<Product>) {
-    val app = LocalApp.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        // The stores that sell what the words found lead (`SUGGESTED_STORES`).
-        for (store in answer?.stores.orEmpty().take(SUGGESTED_STORES)) {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.store(store.slug) }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                com.netlet.marketplace.ui.store.StoreMark(store.name, store.logoUrl)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(store.name, style = inter(15.sp, 700, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val count = store.matching ?: store.products
-                    Text(
-                        when (count) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to count) },
-                        style = inter(12.sp, 400, Brand.muted),
-                        maxLines = 1,
-                    )
-                }
-                Text(app.t("search.kindStore"), style = inter(12.sp, 400, Brand.muted))
+            text.trim().length >= 2 -> {
+                val term = text.trim()
+                val answer = suggestions?.takeIf { it.first == term }?.second
+                // The products the app holds answer the first letters while the server is asked.
+                val shelf = remember(app.home.catalogue.value, app.home.bestsellers) { (app.home.catalogue.value.orEmpty() + app.home.bestsellers).distinctBy { it.id } }
+                val held = remember(shelf, term) { app.reference.search.rank(shelf, term) }.ifEmpty { suggestions?.second?.products.orEmpty() }
+                SearchFound(
+                    go, term, answer, held,
+                    onSubmit = ::submit,
+                    onOpened = { recent = RecentSearches.add(context, term) },
+                    refine = { RefineButton(term, { answer?.products.orEmpty() + shelf }, ::submit) },
+                )
             }
+            else -> SearchStart(go, recent, onChoose = ::submit, onClear = { RecentSearches.clear(context); recent = emptyList() })
         }
-        // A department or a brand the words name, the iPhone's and the web's own rows.
-        val typed = term.lowercase()
-        for (department in app.reference.shopDepartments.filter { department ->
-            val names = listOf(app.t(department.label), department.name, department.nameAr).map { it.lowercase() }
-            (app.home.counts?.get(department.slug) ?: 1) > 0 && names.any { it.startsWith(typed) || typed.startsWith(it) }
-        }) {
-            KindRow(app.t(department.label), app.t("search.kindDepartment")) { go.department(department.slug) }
-        }
-        app.home.brands.firstOrNull { it.name.lowercase().startsWith(typed) }?.let { brand ->
-            KindRow(brand.name, app.t("search.kindBrand")) { go.brand(brand.name) }
-        }
-        for (product in answer?.products.orEmpty().take(6)) {
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { go.product(product.handle) }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RemotePhoto(product.images.firstOrNull()?.url, null, Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(product.title, style = inter(14.sp, 500, Brand.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(app.price(product.priceRange.min), style = inter(13.sp, 600, Brand.body))
-                }
-            }
-        }
-        Text(
-            if (answer != null && answer.total > 0) app.t("header.seeAllCount", "count" to answer.total, "query" to term) else app.t("header.seeAllResults", "query" to term),
-            style = inter(15.sp, 600, Brand.navy),
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onSubmit(term) }.padding(vertical = 14.dp),
-        )
-        if (answer != null && answer.products.isEmpty()) Text(app.t("header.noMatchYet"), style = inter(14.sp, 400, Brand.body))
-        RefineButton(term, { answer?.products.orEmpty() + held() }, onSubmit, Modifier.padding(top = 6.dp, bottom = 16.dp))
     }
 }
 
@@ -535,9 +465,6 @@ internal suspend fun refineSearch(client: com.netlet.marketplace.net.TrpcClient,
 internal fun refineNoteFor(error: com.netlet.marketplace.net.ApiError): String =
     if (error is com.netlet.marketplace.net.ApiError.Server && error.key == "search.refineTooMany") "search.refineTooMany" else "header.aiUnavailable"
 
-/** How many stores lead the suggestions (`SUGGESTED_STORES` on the web). */
-private const val SUGGESTED_STORES = 2
-
 /** This phone's recent searches, never sent anywhere: six, newest first. */
 object RecentSearches {
     private const val KEY = "netlet.recentSearches"
@@ -553,16 +480,4 @@ object RecentSearches {
     }
 
     fun clear(context: Context) = context.getSharedPreferences("netlet", Context.MODE_PRIVATE).edit().remove(KEY).apply()
-}
-
-/** A department or a brand the words name: its name and what kind of thing it is. */
-@Composable
-private fun KindRow(title: String, kind: String, onOpen: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpen).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = inter(15.sp, 700, Brand.navy), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(kind, style = inter(12.sp, 400, Brand.muted))
-    }
 }

@@ -5024,6 +5024,57 @@ class ShopScreensTest {
 
     @Test fun phonesFiltersAr() = phonesFilters(Language.AR)
 
+    /**
+     * The search with nothing typed: the quick links at its top, what is
+     * trending, then the departments, and the page scrolls to its foot — it
+     * was a column that ran on behind the keyboard and the screen's edge.
+     */
+    @Test fun searchStartEn() = searchStart(Language.EN)
+
+    @Test fun searchStartAr() = searchStart(Language.AR)
+
+    private fun searchStart(language: Language) {
+        val app = model(language, variant = "finding")
+        compose.setContent { NetLetApp(app, "search") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("rail.trending.title")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        fun top(text: String) = compose.onAllNodes(hasText(text)).onFirst().fetchSemanticsNode().positionInRoot.y
+        assertTrue("The quick links are not at the top", top(app.t("stores.title")) < top(app.t("rail.trending.title")))
+        assertTrue("The departments are not under what is trending", top(app.t("rail.trending.title")) < top(app.t("header.shopByDepartment")))
+        compose.onRoot().captureRoboImage("build/shots/276-search-start-${language.code}.png")
+        val last = app.t(app.reference.shopDepartments.last().label)
+        val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
+        compose.onNodeWithTag("search-start").performTouchInput { repeat(4) { swipeUp(durationMillis = 300) } }
+        compose.waitForIdle()
+        assertTrue("The last department is behind the tab bar at the page's foot", top(last) < height - 150 * compose.density.density)
+    }
+
+    /**
+     * What the letters found: the ways to narrow them in one row, the products
+     * under it, and "See all" whole on the page once it is scrolled. A press on
+     * the words inside a department searches there.
+     */
+    @Test fun searchFoundEn() = searchFound(Language.EN)
+
+    @Test fun searchFoundAr() = searchFound(Language.AR)
+
+    private fun searchFound(language: Language) {
+        val app = model(language, variant = "finding")
+        compose.setContent { NetLetApp(app, "search") }
+        compose.waitUntilAtLeastOneExists(hasContentDescription(app.t("header.searchAria")), timeoutMillis = 20_000)
+        compose.onNodeWithContentDescription(app.t("header.searchAria")).performTextInput("ba")
+        val inStyle = "\u2068ba\u2069 " + app.t("search.inDepartment", "department" to app.t("category.style"))
+        compose.waitUntilAtLeastOneExists(hasText(inStyle), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        val ways = compose.onNodeWithTag("search-ways").fetchSemanticsNode().boundsInRoot
+        val product = compose.onAllNodes(hasText("Leather crossbody bag in tan")).onFirst().fetchSemanticsNode().positionInRoot
+        assertTrue("The products are not under one row of ways", ways.bottom <= product.y && ways.height < 90 * compose.density.density)
+        compose.onRoot().captureRoboImage("build/shots/277-search-found-${language.code}.png")
+        compose.onNodeWithText(inStyle).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        val heading = app.t("browse.searchInTitle", "query" to "ba", "name" to app.t("category.style"))
+        compose.waitUntilAtLeastOneExists(hasText(heading), timeoutMillis = 20_000)
+    }
+
     @Test fun searchInADepartment() {
         val app = model(Language.EN)
         compose.setContent { NetLetApp(app, "search?q=watch&dept=electronics") }

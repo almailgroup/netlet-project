@@ -146,7 +146,13 @@ data class SearchResult(
     val stores: List<StoreCard>? = null,
     /** In a department that had nothing: how many the whole shop has for the same words. */
     val elsewhere: Int = 0,
+    /** The departments what matched sits in, the fullest first — the same words inside one of them. */
+    val departments: List<SearchDepartment>? = null,
 )
+
+/** The same words inside one department: how many of what a search found it holds. */
+@Serializable
+data class SearchDepartment(val slug: String, val count: Int)
 
 /**
  * A store as a card draws it — `StoreCard` in `Backend/src/services/catalog.ts`,

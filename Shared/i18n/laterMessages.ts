@@ -317,6 +317,7 @@ export const laterEn = {
   "header.continueShopping": "Continue shopping",
 
   // --- home ----------------------------------------------------------
+  "browse.countNone": "No products",
   "browse.browseEverything": "Browse everything",
   "browse.priceUpTo": "Up to {max}",
   "browse.priceRange": "{min} to {max}",
@@ -2871,6 +2872,7 @@ export const laterAr: Record<LaterMessageKey, string> = {
   "header.continueShopping": "متابعة التسوق",
 
   // --- home ----------------------------------------------------------
+  "browse.countNone": "لا منتجات",
   "browse.browseEverything": "تصفّح كل المنتجات",
   "browse.priceUpTo": "حتى {max}",
   "browse.priceRange": "من {min} إلى {max}",

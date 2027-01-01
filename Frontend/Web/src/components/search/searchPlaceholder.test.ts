@@ -21,6 +21,12 @@ describe("the search placeholder's example", () => {
     expect(catalogExample(typed("Garden tools", "عطور"), arabic, true)).toBe("عطور");
   });
 
+  /* "Search for books & stationery" lost its end in a phone's field. */
+  it("prefers an example a narrow field shows whole", () => {
+    expect(catalogExample(typed("Books & stationery", "Toys & games", "Beauty"), english, false)).toBe("beauty");
+    expect(catalogExample(typed("Books & stationery", "Toys & games"), english, false)).toBe("books & stationery");
+  });
+
   it("asks plainly when the shelf has nothing to draw on", () => {
     expect(catalogExample([], english, false)).toBeNull();
   });

@@ -58,7 +58,7 @@ import { useCart } from "@/contexts/CartContext";
 import { trpc } from "@/lib/trpc";
 import { useTranslation } from "@/hooks/useTranslation";
 import { listText } from "@/lib/listText";
-import { shownTerm } from "@shared/commerce/tasteWords";
+import { shownReason, shownTerm } from "@shared/commerce/tasteWords";
 import { useState } from "react";
 import type { Product } from "@shared/commerce/types";
 import type { TasteReason } from "@shared/commerce/taste";
@@ -178,10 +178,11 @@ function ReasonNote({ reasons }: { reasons: TasteReason[] }) {
   const { t } = useTranslation();
   const reason = reasons[0];
   if (!reason) return null;
+  const shown = shownReason(reason);
 
   return (
-    <span dir="auto" className="type-label block truncate ink-accent">
-      {reason.key === "taste.becausePrice" ? t(reason.key) : t(reason.key, { value: reason.value })}
+    <span dir="auto" className="type-label line-clamp-2 ink-accent">
+      {shown ? t(reason.key, { value: "key" in shown ? t(shown.key) : shown.text }) : t(reason.key)}
     </span>
   );
 }

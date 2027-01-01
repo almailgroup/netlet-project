@@ -16,6 +16,9 @@ final class CartSummaryTests: XCTestCase {
         XCTAssertEqual(TasteWords.key(for: "العودة إلى المدارس", departments: departments, occasions: occasions), "occasion.backToSchool")
         XCTAssertNil(TasteWords.key(for: "eid", departments: departments, occasions: occasions), "two occasions share it")
         XCTAssertNil(TasteWords.key(for: "handmade", departments: departments, occasions: occasions))
+        // Each card's own reason: "Tools & Home Improvement" stood in English on the Arabic page.
+        XCTAssertEqual(TasteWords.reasonKey("taste.becauseType", value: "Tools & Home Improvement", departments: departments, occasions: occasions), "category.tools")
+        XCTAssertNil(TasteWords.reasonKey("taste.becauseVendor", value: "Baby", departments: departments, occasions: occasions), "a store's name is a name")
     }
 
     /// A list in a sentence takes the page's own comma, the web's

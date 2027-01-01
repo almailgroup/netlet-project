@@ -392,11 +392,11 @@ export function ProductGallery({ product, selectedImageIndex, onSelectImage, onC
 
   return (
     <div className="min-w-0">
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row md:flex-col xl:flex-row">
         {hasMultipleImages ? (
           <div
             ref={railRef}
-            className="hide-scrollbar order-2 flex w-full min-w-0 shrink-0 gap-2.5 overflow-auto sm:order-1 sm:max-h-[460px] sm:w-[72px] sm:flex-col"
+            className="hide-scrollbar order-2 flex w-full min-w-0 shrink-0 gap-2.5 overflow-auto sm:order-1 sm:max-h-[460px] sm:w-[72px] sm:flex-col md:order-2 md:max-h-none md:w-full md:flex-row xl:order-1 xl:max-h-[460px] xl:w-[72px] xl:flex-col"
             role="group"
             aria-label={t("product.productImages")}
           >
@@ -433,7 +433,7 @@ export function ProductGallery({ product, selectedImageIndex, onSelectImage, onC
           </div>
         ) : null}
 
-        <div className="relative order-1 min-w-0 flex-1 sm:order-2">
+        <div className="relative order-1 min-w-0 flex-1 sm:order-2 md:order-1 md:flex-none xl:order-2 xl:flex-1">
           {/* A region with a name the keyboard can reach: the arrow keys move
               through the photos from here, as from anywhere on the page. */}
           <div
@@ -465,7 +465,7 @@ export function ProductGallery({ product, selectedImageIndex, onSelectImage, onC
                   onPointerMove={current ? trackLens : undefined}
                   onPointerLeave={() => { setLens(null); swipeStart.current = null; }}
                   onClick={(event) => pressSlide(event, index)}
-                  className={`relative flex h-[340px] shrink-0 snap-start snap-always items-center justify-center overflow-hidden rounded-[1.25rem] border border-[#e2e5eb] bg-white p-4 sm:h-[460px] sm:p-6 ${slideWidth} ${video ? "" : "cursor-zoom-in"}`}
+                  className={`relative flex h-[340px] shrink-0 snap-start snap-always items-center justify-center overflow-hidden rounded-[1.25rem] border border-[#e2e5eb] bg-white p-4 sm:h-[460px] sm:p-6 md:h-[400px] lg:h-[460px] ${slideWidth} ${video ? "" : "cursor-zoom-in"}`}
                 >
                   {!show ? null : video ? (
                     /* `controls` rather than a bespoke player: the browser's

@@ -279,6 +279,13 @@ final class FixtureDecodingTests: XCTestCase {
         let stores = try XCTUnwrap(found.stores)
         XCTAssertFalse(stores.isEmpty)
         XCTAssertTrue(stores.allSatisfy { ($0.matching ?? 0) > 0 })
+        // The same words inside a department, and an answer from before there were any.
+        let within = #"{"products":[],"total":9,"correctedTo":null,"stores":[],"departments":[{"slug":"electronics","count":6},{"slug":"toys-and-games","count":3}]}"#
+        let answer = try JSONDecoder().decode(SearchResult.self, from: Data(within.utf8))
+        XCTAssertEqual(answer.departments?.map(\.slug), ["electronics", "toys-and-games"])
+        XCTAssertEqual(answer.departments?.first?.count, 6)
+        let older = try JSONDecoder().decode(SearchResult.self, from: Data(#"{"products":[],"total":0,"correctedTo":null}"#.utf8))
+        XCTAssertNil(older.departments)
         let selling = try await client.call(API.storesSelling, .init(department: "Electronics", sub: nil, locale: "en"))
         XCTAssertFalse(selling.isEmpty)
         XCTAssertEqual(selling.compactMap(\.matching), selling.compactMap(\.matching).sorted(by: >), "the store selling the most first")

@@ -10,6 +10,7 @@
  * terminates in the browser, no superjson serialization is involved — the values
  * returned here are handed straight to React Query.
  */
+import { departmentsFound } from "@shared/commerce/searchDepartments";
 import { isRefurbished } from "@shared/commerce/condition";
 import { rankStores } from "@shared/commerce/storesSelling";
 import { cleanOnline, ONLINE_CHECKOUT_LIVE, storeMethods } from "@shared/commerce/storePayments";
@@ -447,7 +448,7 @@ function resolve(path: string, rawInput: unknown): unknown {
       }
       const elsewhere = !found.length && department ? rankBySearch(shop, correctedTo ?? term).length : 0;
       const limit = typeof input.limit === "number" ? input.limit : 24;
-      return { products: found.slice(0, limit), total: found.length, correctedTo, elsewhere, capped: false, stores: input.stores ? demoSellingStores(found) : [] };
+      return { products: found.slice(0, limit), total: found.length, correctedTo, elsewhere, capped: false, stores: input.stores ? demoSellingStores(found) : [], departments: department ? [] : departmentsFound(found.map(product => ({ department: product.productType, tags: product.tags }))) };
     }
 
     /* The live version asks Gemini to rewrite the query against the catalog.

@@ -61,6 +61,18 @@ describe("the SQL fold", () => {
   });
 });
 
+describe("the departments a search found things in", () => {
+  it("counts every match, not only the ones handed back, and each number is what its own search finds", async () => {
+    /* "Towel" is in one department alone: nothing to narrow. */
+    expect((await search.searchCatalogue({ q: "towel", limit: 5 })).departments).toEqual([]);
+    /* 50 is in two grocery titles and one towel's: Grocery is never named. */
+    const fifty = await search.searchCatalogue({ q: "50", limit: 1 });
+    expect(fifty.departments.map(entry => entry.slug)).toEqual(["home-and-kitchen"]);
+    for (const entry of fifty.departments) expect((await search.searchCatalogue({ q: "50", department: "Home & Kitchen" })).total).toBe(entry.count);
+    expect((await search.searchCatalogue({ q: "50", department: "Home & Kitchen" })).departments).toEqual([]);
+  });
+});
+
 describe("the whole catalogue", () => {
   it("finds a product a hundred and twenty newer ones have buried", async () => {
     const answer = await search.searchCatalogue({ q: "watch" });

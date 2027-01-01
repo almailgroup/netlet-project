@@ -213,7 +213,7 @@ function StoryTile({ story, running: allowed, wide }: { story: StorySlide[]; run
       href={current.href}
       aria-label={current.name}
       data-testid="hero-large-tile"
-      className={`hero-tile relative isolate block overflow-hidden rounded-[18px] bg-[#0a285a] aspect-[16/10] sm:aspect-[2/1] sm:rounded-[22px] lg:aspect-[19/10] lg:rounded-[28px] ${
+      className={`hero-tile relative isolate block overflow-hidden rounded-[18px] bg-[#0a285a] aspect-[16/10] sm:aspect-[2/1] sm:rounded-[22px] max-lg:landscape:aspect-[3/1] lg:aspect-[19/10] lg:rounded-[28px] ${
         wide ? "" : "col-span-2 lg:row-span-2"
       }`}
     >

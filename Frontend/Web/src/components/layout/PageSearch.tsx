@@ -86,13 +86,13 @@ export function PageSearchField({ setup, className = "" }: { setup: PageSearchSe
           onChange={event => change(event.target.value)}
           onKeyDown={event => { if (event.key === "Escape" && value) { event.preventDefault(); change(""); } }}
           aria-label={t(setup.placeholder)}
-          aria-keyshortcuts="/"
+          aria-keyshortcuts="/ Control+K Meta+K"
           enterKeyHint="search"
           placeholder={t(setup.placeholder)}
           className="type-body w-full min-w-0 text-ellipsis bg-transparent px-3 outline-none placeholder:text-[#536b8c] [&::-webkit-search-cancel-button]:hidden"
         />
         {value ? (
-          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { change(""); field.current?.focus(); }} aria-label={t("header.searchClear")} className="glass type-control grid size-7 shrink-0 place-items-center rounded-full !text-[#536b8c]">
+          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => { change(""); field.current?.focus(); }} aria-label={t("header.searchClear")} className="glass type-control grid size-9 shrink-0 place-items-center rounded-full !text-[#536b8c]">
             <X className="size-4" aria-hidden />
           </button>
         ) : null}

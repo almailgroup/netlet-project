@@ -43,6 +43,7 @@ import {
   type SearchDoc,
 } from "../../../Shared/commerce/search.js";
 import type { Product } from "../../../Shared/commerce/types.js";
+import { departmentsFound, type DepartmentMatches } from "../../../Shared/commerce/searchDepartments.js";
 import { rankStores } from "../../../Shared/commerce/storesSelling.js";
 import { shopDepartmentName } from "../../../Shared/commerce/departments.js";
 import { listProductsByIds, sellingStoreCards, type SellingStore } from "./catalog.js";
@@ -72,9 +73,11 @@ export type SearchAnswer = {
    * drawing them over the products, on the owner's word.
    */
   stores: SellingStore[];
+  /** The departments the matches are in, the fullest first — "in Electronics, 12" — when that narrows anything. */
+  departments: DepartmentMatches[];
 };
 
-const EMPTY: SearchAnswer = { products: [], total: 0, correctedTo: null, elsewhere: 0, capped: false, stores: [] };
+const EMPTY: SearchAnswer = { products: [], total: 0, correctedTo: null, elsewhere: 0, capped: false, stores: [], departments: [] };
 
 /** `%`, `_` and `\` are LIKE's own; a search for "50%" means the characters. */
 const likeLiteral = (text: string) => text.replace(/[\\%_]/g, character => `\\${character}`);
@@ -237,5 +240,7 @@ export async function searchCatalogue(request: { q: string; department?: string 
     elsewhere,
     capped: answer.capped,
     stores,
+    /* Searching inside a department already, there is nothing to narrow to. */
+    departments: department ? [] : departmentsFound(answer.rows),
   };
 }

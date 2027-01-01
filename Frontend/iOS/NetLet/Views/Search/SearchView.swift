@@ -4,12 +4,13 @@ import SwiftUI
 /// the header's glass grows down from it over the dimmed page — the web's
 /// phone search sheet.
 ///
-/// With nothing typed it offers what is true: this phone's recent searches as
-/// chips, the departments as the home page's tiles with what each holds, and
-/// a row of shortcuts — Today's deals only while the home page draws them.
-/// While typing it asks the server once typing pauses and offers a department
-/// or a brand the words name, then up to five products with their department
-/// and price. The keyboard's Search key opens the results page.
+/// With nothing typed it offers what is true: a row of quick links — Today's
+/// deals only while the home page draws them — this phone's recent searches as
+/// chips, what is trending, and the departments as the home page's tiles.
+/// While typing it asks the server once typing pauses and offers, in one row,
+/// the stores that sell it, the same words inside a department and a brand the
+/// words name, then up to six products with what each costs and was. The
+/// keyboard's Search key opens the results page.
 struct SearchOverlay: View {
     @State private var model: SearchViewModel?
     @Environment(AppModel.self) private var app
@@ -294,8 +295,20 @@ private struct SearchSheet: View {
 
     // MARK: Nothing typed yet
 
+    /// In the order somebody reaches for them, the web's (`SearchStart`): the
+    /// quick links, which were under five rows of departments; what this phone
+    /// searched for; what is trending; then the departments, four to a row.
     @ViewBuilder
     private var suggestions: some View {
+        sideways {
+            if app.shelf.dealsDrawn {
+                shortcut("tag", l.t("home.heroDeals")) { open(.deals) }
+            }
+            shortcut("sparkles", l.t("footer.newArrivals")) { open(.newest) }
+            shortcut("storefront", l.t("stores.title")) { open(.stores) }
+        }
+        .padding(.top, 4)
+        .rise(0, shown: unrolled)
         if !model.recent.isEmpty {
             HStack {
                 heading(l.t("header.recentSearches"))
@@ -313,38 +326,56 @@ private struct SearchSheet: View {
                     .accessibilityLabel(l.t("header.clearRecentAria"))
             }
             .padding(.top, 8)
-            .rise(0, shown: unrolled)
+            .rise(1, shown: unrolled)
             FlowChips(items: Array(model.recent.prefix(6))) { submit($0) }
-                .padding(.bottom, 8)
-                .rise(1, shown: unrolled)
+                .padding(.bottom, 4)
+                .rise(2, shown: unrolled)
         }
-        heading(l.t("header.shopByDepartment"))
-            .padding(.top, 12)
-            .padding(.bottom, 10)
-            .rise(2, shown: unrolled)
+        let trending = Array(app.shelf.trending.prefix(Self.trendingShown))
+        if trending.count >= Self.trendingFloor {
+            heading(l.t("rail.trending.title"))
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+                .rise(3, shown: unrolled)
+            sideways {
+                ForEach(trending) { product in trendingCard(product) }
+            }
+            .rise(4, shown: unrolled)
+        }
+        HStack {
+            heading(l.t("header.shopByDepartment"))
+            Spacer()
+            Button(l.t("nav.allDepartments")) { open(.department(slug: nil)) }
+                .font(.inter(14, .bold))
+                .foregroundStyle(Brand.accentInk)
+                .frame(minHeight: 44)
+        }
+        .padding(.top, 8)
+        .rise(5, shown: unrolled)
         let departments = ReferenceData.shared.shopDepartments
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
             ForEach(Array(departments.enumerated()), id: \.element.id) { index, department in
-                tile(slug: department.slug, title: l.t(department.label), count: app.shelf.counts?[department.slug]) {
+                tile(slug: department.slug, title: l.t(department.label)) {
                     open(.department(slug: department.slug))
                 }
-                .rise(3 + index, shown: unrolled)
+                .rise(6 + index, shown: unrolled)
             }
-            tile(slug: "all", title: l.t("nav.allDepartments"), count: nil) { open(.department(slug: nil)) }
-                .rise(3 + departments.count, shown: unrolled)
         }
-        heading(l.t("header.searchShortcuts"))
-            .padding(.top, 18)
-            .padding(.bottom, 10)
-            .rise(4 + departments.count, shown: unrolled)
-        FlowLayout(spacing: 8) {
-            if app.shelf.dealsDrawn {
-                shortcut("tag", l.t("home.heroDeals")) { open(.deals) }
-            }
-            shortcut("sparkles", l.t("footer.newArrivals")) { open(.newest) }
-            shortcut("storefront", l.t("stores.title")) { open(.stores) }
+    }
+
+    /// How many trending products the row holds, and how few draw none
+    /// (`TRENDING_SHOWN`, `TRENDING_FLOOR` on the web).
+    private static let trendingShown = 8
+    private static let trendingFloor = 3
+
+    /// A row that runs to the screen's edges and scrolls sideways: what is cut
+    /// at the edge says there is more.
+    private func sideways<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 8) { content() }
+                .padding(.horizontal, 16)
         }
-        .rise(5 + departments.count, shown: unrolled)
+        .padding(.horizontal, -16)
     }
 
     private func heading(_ text: String) -> some View {
@@ -354,9 +385,9 @@ private struct SearchSheet: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func tile(slug: String, title: String, count: Int?, press: @escaping () -> Void) -> some View {
+    private func tile(slug: String, title: String, press: @escaping () -> Void) -> some View {
         Button(action: press) {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 DepartmentArt(slug: slug)
                     .aspectRatio(4.0 / 3.0, contentMode: .fit)
                 Text(title)
@@ -364,14 +395,10 @@ private struct SearchSheet: View {
                     .foregroundStyle(Brand.navy)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                if let count {
-                    Text(l.productCount(count))
-                        .font(.inter(11))
-                        .foregroundStyle(Brand.muted)
-                        .lineLimit(1)
-                }
+                    .minimumScaleFactor(0.85)
             }
-            .padding(6)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.surface.opacity(0.9)))
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -380,11 +407,33 @@ private struct SearchSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func trendingCard(_ product: Product) -> some View {
+        Button {
+            openProduct(product)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                photo(product, side: 116)
+                Text(product.title)
+                    .font(.inter(13, .medium))
+                    .foregroundStyle(Brand.navy)
+                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+                price(product)
+            }
+            .frame(width: 116, alignment: .leading)
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.surface.opacity(0.9)))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(SpringPressStyle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+    }
+
     private func shortcut(_ symbol: String, _ label: String, press: @escaping () -> Void) -> some View {
         Button(action: press) {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.accentInk)
-                Text(label).font(.inter(14, .bold)).foregroundStyle(Brand.navy)
+                Text(label).font(.inter(14, .bold)).foregroundStyle(Brand.navy).lineLimit(1)
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
@@ -394,34 +443,53 @@ private struct SearchSheet: View {
         .buttonStyle(SpringPressStyle(cornerRadius: 22))
     }
 
+    /// A product's photo whole on white, as a card fits it.
+    private func photo(_ product: Product, side: CGFloat) -> some View {
+        RemoteImage(reference: product.images.first?.url, contentMode: .fit)
+            .frame(width: side, height: side)
+            .background(Brand.photo)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// What it costs, what it was and the saving, as a card says them — each
+    /// piece whole, the was-price and the saving going to the next line where
+    /// a narrow card has no room for them.
+    private func price(_ product: Product) -> some View {
+        let variant = product.variants.first(where: \.availableForSale) ?? product.variants.first
+        let several = product.priceRange.max > product.priceRange.min
+        let now = several ? product.priceRange.min : variant?.price ?? product.priceRange.min
+        let onOffer = !several && variant?.saving != nil
+        let was: Money? = onOffer ? variant?.compareAtPrice : nil
+        let percent = variant?.savingPercent ?? 0
+        return FlowLayout(spacing: 6) {
+            Text(several ? l.t("browse.priceFrom", ["min": l.price(now)]) : l.price(now))
+                .font(.inter(14, .bold))
+                .foregroundStyle(Brand.navy)
+                .fixedSize()
+            if let was {
+                Text(l.price(was))
+                    .font(.inter(12))
+                    .strikethrough()
+                    .foregroundStyle(Brand.muted)
+                    .fixedSize()
+                    .accessibilityLabel(Text(verbatim: l.t("browse.onOffer") + ", " + l.price(was)))
+                if percent > 0 {
+                    SavingBadge(percent: percent).fixedSize()
+                }
+            }
+        }
+    }
+
     // MARK: While typing
 
     @ViewBuilder
     private var results: some View {
         let words = model.trimmed
-        VStack(alignment: .leading, spacing: 4) {
-            // The stores that sell what the words found lead, on the owner's
-            // word ("when you search for something it would show the stores
-            // that sell it at the top") — the server's own order, the one
-            // selling the most first, two of them, as the web's suggestions.
-            if model.answered == words {
-                ForEach((model.result.value?.stores ?? []).prefix(Self.suggestedStores)) { store in
-                    storeRow(store)
-                }
-            }
-            ForEach(namedDepartments(words)) { department in
-                suggestionRow(symbol: "square.grid.2x2", title: l.t(department.label), kind: l.t("search.kindDepartment")) {
-                    open(.department(slug: department.slug))
-                }
-            }
-            if let brand = namedBrand(words) {
-                suggestionRow(symbol: "tag", title: brand.name, kind: l.t("search.kindBrand")) {
-                    open(.brand(name: brand.name))
-                }
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            ways(words)
             if model.answered != words, let held = model.interim {
                 // Products already in hand answer the words while the server is asked.
-                ForEach(held.prefix(5)) { product in
+                ForEach(held.prefix(Self.suggestedProducts)) { product in
                     productRow(product)
                         .transition(.opacity.combined(with: .offset(y: 8)))
                 }
@@ -438,10 +506,92 @@ private struct SearchSheet: View {
         .onChange(of: words) { _, _ in refineNote = nil }
     }
 
+    private static let suggestedProducts = 6
+
+    /// The ways to narrow the words, one row that scrolls sideways over the
+    /// products — one under another they pushed every product under the
+    /// keyboard. The stores that sell what was found lead, on the owner's word
+    /// ("when you search for something it would show the stores that sell it
+    /// at the top"), in the server's order; then the departments the words
+    /// name, the same words inside the departments that hold them, and a brand.
+    @ViewBuilder
+    private func ways(_ words: String) -> some View {
+        let answered = model.answered == words ? model.result.value : nil
+        let stores = Array((answered?.stores ?? []).prefix(Self.suggestedStores))
+        let within = answered?.departments ?? []
+        let named = namedDepartments(words)
+        let brand = namedBrand(words)
+        if !stores.isEmpty || !within.isEmpty || !named.isEmpty || brand != nil {
+            sideways {
+                ForEach(stores) { store in
+                    way(store.name, line: l.t("search.kindStore") + " · " + l.productCount(store.matching ?? store.products)) {
+                        open(.store(slug: store.slug))
+                    } mark: {
+                        StoreMark(name: store.name, logoUrl: store.logoUrl)
+                            .scaleEffect(36.0 / 48.0)
+                            .frame(width: 36, height: 36)
+                    }
+                }
+                ForEach(named) { department in
+                    way(l.t(department.label), line: l.t("search.kindDepartment")) {
+                        open(.department(slug: department.slug))
+                    } mark: {
+                        DepartmentArt(slug: department.slug).frame(width: 36, height: 36)
+                    }
+                }
+                ForEach(within, id: \.slug) { found in
+                    if let department = ReferenceData.shared.department(slug: found.slug) {
+                        way("\u{2068}\(words)\u{2069} " + l.t("search.inDepartment", ["department": l.t(department.label)]), line: l.productCount(found.count)) {
+                            model.remember(words)
+                            open(.search(query: words, department: department.slug))
+                        } mark: {
+                            DepartmentArt(slug: department.slug).frame(width: 36, height: 36)
+                        }
+                    }
+                }
+                if let brand {
+                    way(brand.name, line: l.t("search.kindBrand")) {
+                        open(.brand(name: brand.name))
+                    } mark: {
+                        symbolMark("tag")
+                    }
+                }
+            }
+        }
+    }
+
+    private func symbolMark(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Brand.navy)
+            .frame(width: 36, height: 36)
+            .background(Circle().fill(Brand.tint))
+    }
+
+    private func way<Mark: View>(_ title: String, line: String, press: @escaping () -> Void, @ViewBuilder mark: () -> Mark) -> some View {
+        let face = mark()
+        return Button(action: press) {
+            HStack(spacing: 8) {
+                face
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: title).font(.inter(14, .bold)).foregroundStyle(Brand.navy).lineLimit(1)
+                    Text(verbatim: line).font(.inter(12)).foregroundStyle(Brand.muted).lineLimit(1)
+                }
+            }
+            .padding(.leading, 6)
+            .padding(.trailing, 14)
+            .frame(minHeight: 50)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.surface.opacity(0.9)))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(SpringPressStyle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+    }
+
     /// The products the rows show now, to animate between one answer and the next.
     private var shownIDs: [String] {
-        if model.answered != model.trimmed, let held = model.interim { return held.prefix(5).map(\.id) }
-        return model.result.value?.products.prefix(5).map(\.id) ?? []
+        if model.answered != model.trimmed, let held = model.interim { return held.prefix(Self.suggestedProducts).map(\.id) }
+        return model.result.value?.products.prefix(Self.suggestedProducts).map(\.id) ?? []
     }
 
     /// The server's answer, or the last one while it is asked again.
@@ -453,9 +603,9 @@ private struct SearchSheet: View {
                 Text(l.t("search.showingFor", ["term": corrected]))
                     .font(.inter(13))
                     .foregroundStyle(Brand.body)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 2)
             }
-            ForEach(found.products.prefix(5)) { product in
+            ForEach(found.products.prefix(Self.suggestedProducts)) { product in
                 productRow(product)
                     .transition(.opacity.combined(with: .offset(y: 8)))
             }
@@ -480,30 +630,6 @@ private struct SearchSheet: View {
     /// How many stores lead the suggestions (`SUGGESTED_STORES` on the web).
     private static let suggestedStores = 2
 
-    /// A store selling what the words found: its mark, its name and how many of them it sells.
-    private func storeRow(_ store: StoreCard) -> some View {
-        Button {
-            open(.store(slug: store.slug))
-        } label: {
-            HStack(spacing: 12) {
-                StoreMark(name: store.name, logoUrl: store.logoUrl)
-                    .scaleEffect(40.0 / 48.0)
-                    .frame(width: 40, height: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(store.name).font(.inter(15, .bold)).foregroundStyle(Brand.navy).lineLimit(1)
-                    Text(l.productCount(store.matching ?? store.products)).font(.inter(12)).foregroundStyle(Brand.muted).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Text(l.t("search.kindStore")).font(.inter(12)).foregroundStyle(Brand.muted)
-            }
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.surface.opacity(0.85)))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(SpringPressStyle(cornerRadius: 14))
-        .accessibilityElement(children: .combine)
-    }
-
     private func namedDepartments(_ words: String) -> [Department] {
         let typed = words.lowercased()
         guard typed.count >= 2 else { return [] }
@@ -520,62 +646,41 @@ private struct SearchSheet: View {
         return app.shelf.brands.first { $0.name.lowercased().hasPrefix(typed) }
     }
 
-    private func suggestionRow(symbol: String, title: String, kind: String, press: @escaping () -> Void) -> some View {
-        Button(action: press) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Brand.navy)
-                    .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.tint))
-                Text(title).font(.inter(15, .bold)).foregroundStyle(Brand.navy).lineLimit(1)
-                Spacer(minLength: 8)
-                Text(kind).font(.inter(12)).foregroundStyle(Brand.muted)
-            }
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.surface.opacity(0.85)))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(SpringPressStyle(cornerRadius: 14))
+    private func openProduct(_ product: Product) {
+        // Opened over the page under the search: counted as a search's.
+        app.viewSources.note("search")
+        open(.product(handle: product.handle))
     }
 
     private func productRow(_ product: Product) -> some View {
-        Button {
+        let department = ReferenceData.shared.department(named: product.productType)
+        let sells = product.variants.contains(where: \.availableForSale)
+        return Button {
             model.remember(model.trimmed)
-            // Opened over the page under the search: counted as a search's.
-            app.viewSources.note("search")
-            open(.product(handle: product.handle))
+            openProduct(product)
         } label: {
             HStack(spacing: 12) {
-                RemoteImage(reference: product.images.first?.url, contentMode: .fill)
-                    .frame(width: 48, height: 48)
-                    .background(Brand.photo)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
+                photo(product, side: 64)
+                VStack(alignment: .leading, spacing: 3) {
                     Text(highlighted(product.title, model.trimmed))
                         .font(.inter(14))
                         .foregroundStyle(Brand.navy)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                    HStack(spacing: 6) {
-                        if let department = ReferenceData.shared.department(named: product.productType) {
-                            Text(l.t(department.label))
-                            Text("·")
-                        }
-                        Text(l.price(product.priceRange.min))
-                            .font(.inter(13, .bold))
-                            .foregroundStyle(Brand.navy)
+                    price(product)
+                    if !sells {
+                        Text(l.t("product.soldOut")).font(.inter(12, .bold)).foregroundStyle(Brand.danger)
+                    } else if let department {
+                        Text(l.t(department.label)).font(.inter(12)).foregroundStyle(Brand.muted).lineLimit(1)
                     }
-                    .font(.inter(12))
-                    .foregroundStyle(Brand.muted)
                 }
                 Spacer(minLength: 0)
             }
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Brand.surface.opacity(0.85)))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Brand.surface.opacity(0.9)))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(SpringPressStyle(cornerRadius: 14))
+        .buttonStyle(SpringPressStyle(cornerRadius: 16))
     }
 
     /// The words searched for, in bold — matched word by word, as the search matches.
@@ -598,15 +703,17 @@ private struct SearchSheet: View {
         } label: {
             HStack(spacing: 6) {
                 Text(count.map { l.t("header.seeAllCount", ["count": "\($0)", "query": words]) } ?? l.t("header.seeAllResults", ["query": words]))
-                    .multilineTextAlignment(.leading)
+                    .multilineTextAlignment(.center)
                 Image(systemName: "chevron.forward").font(.system(size: 12, weight: .bold))
             }
             .font(.inter(14, .bold))
-            .foregroundStyle(Brand.accentInk)
-            .frame(minHeight: 44)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(Capsule().fill(Brand.navyFill))
+            .contentShape(Capsule())
         }
         .buttonStyle(.tap).pressFeels(nil)
-        .padding(.top, 4)
     }
 
     /// "Refine with NetLet AI", the web's quieter button under the results: a
@@ -822,7 +929,7 @@ private struct SkeletonRows: View {
             ForEach(0..<3, id: \.self) { index in
                 HStack(spacing: 12) {
                     LoadingTint(still: still)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 64, height: 64)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     VStack(alignment: .leading, spacing: 8) {
                         RoundedRectangle(cornerRadius: 4).fill(Brand.tint).frame(height: 12).padding(.trailing, CGFloat(40 + index * 24))
