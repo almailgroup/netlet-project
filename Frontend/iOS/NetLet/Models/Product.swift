@@ -88,25 +88,38 @@ struct Product: Decodable, Identifiable, Hashable, Sendable {
     /// `condition` reading exactly "refurbished", and nothing for new.
     var isRefurbished: Bool { attributes.contains { $0.isConditionRow && $0.value == "refurbished" } }
 
-    /// The specification rows a shopper reads: the `spec` namespace, as the web
-    /// draws them, with any row left blank dropped — and never the condition,
-    /// which the page says in its own words rather than as a row.
+    /// The specification rows a shopper reads, as the web draws them: every
+    /// row but the review score's (`reviews`) and the condition, which the
+    /// page says in its own words, with any row left blank dropped.
     var specifications: [ProductAttribute] {
-        attributes.filter { $0.namespace == "spec" && !$0.isConditionRow && !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+        attributes.filter { $0.namespace != "reviews" && !$0.isConditionRow && !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
     }
 
-    /// The specification rows as a page reads them — `specifications()` on the
-    /// web: a row the department's schema knows takes its label in the page's
-    /// language and a chosen answer in it too ("النوع: الهواتف"); anything else
-    /// is shown as the seller wrote it.
-    func shownSpecifications(_ language: Language) -> [(label: String, value: String)] {
+    /// One specification as a page reads it: the schema's key where the
+    /// department or one of its subcategories knows the row, else the seller's
+    /// own name for it — which is what lines up the same fact on two products.
+    struct SpecificationRow: Equatable, Sendable {
+        let key: String
+        let label: String
+        let value: String
+    }
+
+    /// The specification rows as a page reads them — `specificationRows` on
+    /// the web: a row the department's schema or a subcategory's knows takes
+    /// its label in the page's language, a chosen answer in it too ("النوع:
+    /// الهواتف") and the field's own unit ("Memory: 12 GB", where the seller
+    /// typed 12); anything else is shown as the seller wrote it.
+    func specificationRows(_ language: Language) -> [SpecificationRow] {
         // `specsFrom` first: a grocery product names no department (the shop
         // does not show Grocery) and its rows still follow Grocery's schema.
         let department = specsFrom ?? ReferenceData.shared.department(named: productType ?? "")?.slug
-        let fields = department.flatMap { ListingRules.shared.attributeSchema[$0] } ?? []
         return specifications.map { row in
-            guard let field = fields.first(where: { $0.key == row.key }) else { return (row.label, row.value) }
-            return (field.shown(language), field.shownOption(row.value, language))
+            guard let field = ListingRules.shared.field(department, key: row.key) else {
+                let own = SearchRank.fold(row.label).trimmingCharacters(in: .whitespaces)
+                return SpecificationRow(key: "own:" + own, label: row.label, value: row.value.trimmingCharacters(in: .whitespaces))
+            }
+            let value = ListingRules.Field.withUnit(field.shownOption(row.value, language), field.unit)
+            return SpecificationRow(key: field.key, label: field.shown(language), value: value)
         }
     }
 }

@@ -1,0 +1,405 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": "50",
+          "handle": "real-2",
+          "title": "Apple iPhone 17 Pro 256GB Deep Blue",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "Acme Home",
+          "vendorSlug": "acme",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.725Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Apple",
+              "namespace": "spec"
+            },
+            {
+              "key": "storage",
+              "label": "Capacity",
+              "value": "256 GB",
+              "namespace": "spec"
+            },
+            {
+              "key": "ram",
+              "label": "RAM",
+              "value": "12GB",
+              "namespace": "spec"
+            },
+            {
+              "key": "warranty",
+              "label": "Warranty",
+              "value": "1 year",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-accessories.webp",
+              "altText": "Apple iPhone 17 Pro 256GB Deep Blue",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-accessories.webp",
+              "altText": "Apple iPhone 17 Pro 256GB Deep Blue"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "419.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "419.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "62",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "419.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "phones",
+          "facts": {
+            "storage": [
+              "256"
+            ],
+            "ram": [
+              "12"
+            ],
+            "colour": [
+              "Blue"
+            ],
+            "os": [
+              "iOS"
+            ],
+            "processor": [
+              "Apple"
+            ]
+          }
+        },
+        {
+          "id": "53",
+          "handle": "real-5",
+          "title": "Lenovo IdeaPad Slim 5 Laptop 16 inch",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.739Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Lenovo",
+              "namespace": "spec"
+            },
+            {
+              "key": "ram",
+              "label": "RAM",
+              "value": "16",
+              "namespace": "spec"
+            },
+            {
+              "key": "storage",
+              "label": "Storage",
+              "value": "512",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-computers.webp",
+              "altText": "Lenovo IdeaPad Slim 5 Laptop 16 inch",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-computers.webp",
+              "altText": "Lenovo IdeaPad Slim 5 Laptop 16 inch"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "219.000",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "219.000",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "65",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "219.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "computers"
+        },
+        {
+          "id": "51",
+          "handle": "real-3",
+          "title": "Sony WH-1000XM6 Wireless Noise Cancelling Headphones",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.730Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Sony",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-audio.webp",
+              "altText": "Sony WH-1000XM6 Wireless Noise Cancelling Headphones",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-audio.webp",
+              "altText": "Sony WH-1000XM6 Wireless Noise Cancelling Headphones"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "109.500",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "109.500",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "63",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "109.500",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": {
+                "amount": "129.900",
+                "currencyCode": "KWD"
+              },
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "audio"
+        },
+        {
+          "id": "52",
+          "handle": "real-4",
+          "title": "Anker Soundcore Portable Bluetooth Speaker",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "Acme Home",
+          "vendorSlug": "acme",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.735Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Anker",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-audio.webp",
+              "altText": "Anker Soundcore Portable Bluetooth Speaker",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-audio.webp",
+              "altText": "Anker Soundcore Portable Bluetooth Speaker"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "14.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "14.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "64",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "14.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "audio"
+        }
+      ],
+      "meta": {
+        "referentialEqualities": {
+          "0.priceRange.min": [
+            "0.priceRange.max",
+            "0.variants.0.price"
+          ],
+          "1.priceRange.min": [
+            "1.priceRange.max",
+            "1.variants.0.price"
+          ],
+          "1.payments": [
+            "2.payments"
+          ],
+          "2.priceRange.min": [
+            "2.priceRange.max",
+            "2.variants.0.price"
+          ],
+          "3.priceRange.min": [
+            "3.priceRange.max",
+            "3.variants.0.price"
+          ]
+        }
+      }
+    }
+  }
+}

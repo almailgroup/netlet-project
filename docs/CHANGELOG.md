@@ -2281,6 +2281,24 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 396 — Compare products side by side
+
+On the owner's word ("Do more enhancements"). Website, iPhone and Android.
+
+- **Products of one kind can be compared**, up to four, on a page of their
+  own: "Compare with similar products" under a product's buy buttons opens it.
+  Photo, price, stock, store, delivery and every row the sellers recorded,
+  lined up, "Lowest price" on the cheapest, Add to cart under each, and "Only
+  show what differs". Similar products are offered to add, and the comparison
+  can be shared as a link. The list stays on the device.
+- **An empty cart offers what the shopper looked at lately**, on the website
+  and Android; the iPhone already did.
+- **No price filter where everything costs the same.**
+- **The apps' specifications read as the website's do**: labels in the page's
+  language for a subcategory's own rows, and the unit after a bare number
+  ("Memory 12 GB", where the iPhone said "12"). "12GB" is spaced on all three.
+- No database change and no new server procedure.
+
 ### 395 — An empty shop says so, and the portal says what to do first
 
 On the owner's word ("Do more enhancements"). Website, iPhone and Android.

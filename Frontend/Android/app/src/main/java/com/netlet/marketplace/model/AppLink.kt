@@ -58,6 +58,8 @@ sealed class AppLink {
     data class Store(val slug: String) : AppLink()
     /** Every brand on the shelf (`/brands`). */
     data object Brands : AppLink()
+    /** Products side by side (`/compare?ids=12,40`); none named is this phone's own comparison. */
+    data class Compare(val ids: List<String>) : AppLink()
     /** Everything of one brand (`/category/all?brand=<name>`, the web's brand tile). */
     data class Brand(val name: String) : AppLink()
     /** The refurbished section, or one department of it (`/refurbished`, `/refurbished/<department>`). */
@@ -117,6 +119,7 @@ sealed class AppLink {
                 first == "stores" && count == 1 -> Stores
                 first == "stores" && count == 2 -> Store(segments[1])
                 first == "brands" && count == 1 -> Brands
+                first == "compare" && count == 1 -> Compare(CompareRules.fromLink(query["ids"]))
                 first == "refurbished" && count == 1 -> Refurbished()
                 first == "refurbished" && count == 2 -> Refurbished(segments[1].takeUnless { hidden(it) || it == "all" })
                 first == "gifts" && count == 1 -> Gifts

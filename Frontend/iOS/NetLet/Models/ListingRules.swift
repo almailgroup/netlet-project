@@ -27,6 +27,22 @@ struct ListingRules: Decodable, Sendable {
                   index < optionsAr.count else { return value }
             return optionsAr[index]
         }
+
+        /// A value with its field's unit — `withUnit`: only a bare number
+        /// takes it ("12" is "12 GB"), one that already ends on it is spaced
+        /// ("12GB" is "12 GB"), and anything else says what it is already.
+        static func withUnit(_ value: String, _ unit: String?) -> String {
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let unit, !unit.isEmpty, !trimmed.isEmpty else { return trimmed }
+            if trimmed.allSatisfy({ isFigure($0) || $0.isWhitespace }) { return "\(trimmed) \(unit)" }
+            guard trimmed.lowercased().hasSuffix(unit.lowercased()) else { return trimmed }
+            let figure = trimmed.dropLast(unit.count).trimmingCharacters(in: .whitespaces)
+            return !figure.isEmpty && figure.allSatisfy(isFigure) ? "\(figure) \(unit)" : trimmed
+        }
+
+        private static func isFigure(_ character: Character) -> Bool {
+            "0123456789٠١٢٣٤٥٦٧٨٩.,".contains(character)
+        }
     }
 
     struct Bounds: Decodable, Hashable, Sendable {

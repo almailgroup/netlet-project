@@ -66,6 +66,7 @@ import com.netlet.marketplace.ui.Go
 import com.netlet.marketplace.ui.TAB_BAR_ROOM
 import com.netlet.marketplace.ui.ridesTabBar
 import com.netlet.marketplace.ui.Tab
+import com.netlet.marketplace.ui.components.pastTheMargin
 import com.netlet.marketplace.ui.components.ChevronGlyph
 import com.netlet.marketplace.ui.components.CountBadge
 import com.netlet.marketplace.ui.components.DotsGlyph
@@ -132,6 +133,9 @@ fun CartScreen(go: Go) {
             cart == null || cart.isEmpty -> {
                 Message(app.t("cart.empty"), app.t("cart.emptyNote"), app.t("header.continueShopping")) { go.tab(Tab.HOME) }
                 SavedForLaterRow(go)
+                // An empty bag offers the way back to what was being looked at: the home page's own
+                // shelf, from this phone's history. It runs to the screen's edges, past the page's margin.
+                Column(Modifier.pastTheMargin(16.dp)) { com.netlet.marketplace.ui.home.PreviouslyViewed(go) }
             }
             else -> {
                 DeliveryAddressCard(go)

@@ -1,0 +1,327 @@
+{
+  "result": {
+    "data": {
+      "json": [
+        {
+          "id": "49",
+          "handle": "real-1",
+          "title": "Samsung Galaxy S26 Ultra, 12GB RAM, 256GB, Titanium Black",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.716Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Samsung",
+              "namespace": "spec"
+            },
+            {
+              "key": "ram",
+              "label": "Memory",
+              "value": "12",
+              "namespace": "spec"
+            },
+            {
+              "key": "storage",
+              "label": "Storage",
+              "value": "256",
+              "namespace": "spec"
+            },
+            {
+              "key": "warranty",
+              "label": "Warranty",
+              "value": "2 years",
+              "namespace": "spec"
+            },
+            {
+              "key": "x-sim",
+              "label": "SIM",
+              "value": "Nano and eSIM",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-accessories.webp",
+              "altText": "Samsung Galaxy S26 Ultra, 12GB RAM, 256GB, Titanium Black",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-accessories.webp",
+              "altText": "Samsung Galaxy S26 Ultra, 12GB RAM, 256GB, Titanium Black"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "389.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "389.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "61",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "389.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": {
+                "amount": "429.000",
+                "currencyCode": "KWD"
+              },
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "phones"
+        },
+        {
+          "id": "50",
+          "handle": "real-2",
+          "title": "Apple iPhone 17 Pro 256GB Deep Blue",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "Acme Home",
+          "vendorSlug": "acme",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.725Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Apple",
+              "namespace": "spec"
+            },
+            {
+              "key": "storage",
+              "label": "Capacity",
+              "value": "256 GB",
+              "namespace": "spec"
+            },
+            {
+              "key": "ram",
+              "label": "RAM",
+              "value": "12GB",
+              "namespace": "spec"
+            },
+            {
+              "key": "warranty",
+              "label": "Warranty",
+              "value": "1 year",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-accessories.webp",
+              "altText": "Apple iPhone 17 Pro 256GB Deep Blue",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-accessories.webp",
+              "altText": "Apple iPhone 17 Pro 256GB Deep Blue"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "419.900",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "419.900",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "62",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "419.900",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "phones"
+        },
+        {
+          "id": "53",
+          "handle": "real-5",
+          "title": "Lenovo IdeaPad Slim 5 Laptop 16 inch",
+          "description": "- Made to last\n\nA good one.",
+          "descriptionHtml": "<p>- Made to last</p><p>A good one.</p>",
+          "productType": "Electronics",
+          "specsFrom": "electronics",
+          "vendor": "NetLet",
+          "vendorSlug": "netlet",
+          "vendorBadges": [],
+          "deliverySpeed": null,
+          "deliveryProvider": null,
+          "tags": [],
+          "updatedAt": "2027-01-01T21:15:52.739Z",
+          "attributes": [
+            {
+              "key": "brand",
+              "label": "Brand",
+              "value": "Lenovo",
+              "namespace": "spec"
+            },
+            {
+              "key": "ram",
+              "label": "RAM",
+              "value": "16",
+              "namespace": "spec"
+            },
+            {
+              "key": "storage",
+              "label": "Storage",
+              "value": "512",
+              "namespace": "spec"
+            }
+          ],
+          "media": [
+            {
+              "url": "/subcategories/electronics-computers.webp",
+              "altText": "Lenovo IdeaPad Slim 5 Laptop 16 inch",
+              "kind": "image",
+              "posterUrl": null
+            }
+          ],
+          "images": [
+            {
+              "url": "/subcategories/electronics-computers.webp",
+              "altText": "Lenovo IdeaPad Slim 5 Laptop 16 inch"
+            }
+          ],
+          "priceRange": {
+            "min": {
+              "amount": "219.000",
+              "currencyCode": "KWD"
+            },
+            "max": {
+              "amount": "219.000",
+              "currencyCode": "KWD"
+            }
+          },
+          "options": [],
+          "variants": [
+            {
+              "id": "65",
+              "title": "Default",
+              "sku": null,
+              "price": {
+                "amount": "219.000",
+                "currencyCode": "KWD"
+              },
+              "compareAtPrice": null,
+              "memberPrice": null,
+              "availableForSale": true,
+              "preorder": null,
+              "maxQuantity": 12,
+              "measure": {
+                "unit": "each",
+                "stepAmount": 1
+              },
+              "selectedOptions": []
+            }
+          ],
+          "addons": [],
+          "sizeChart": null,
+          "subscription": null,
+          "payments": [
+            "cod",
+            "knet",
+            "card",
+            "apple_pay"
+          ],
+          "reviewSummary": null,
+          "subcategory": "computers"
+        }
+      ],
+      "meta": {
+        "referentialEqualities": {
+          "0.priceRange.min": [
+            "0.priceRange.max",
+            "0.variants.0.price"
+          ],
+          "0.payments": [
+            "2.payments"
+          ],
+          "1.priceRange.min": [
+            "1.priceRange.max",
+            "1.variants.0.price"
+          ],
+          "2.priceRange.min": [
+            "2.priceRange.max",
+            "2.variants.0.price"
+          ]
+        }
+      }
+    }
+  }
+}

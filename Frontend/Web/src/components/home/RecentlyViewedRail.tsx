@@ -19,7 +19,7 @@ import { useProductsByIds } from "@/hooks/useCatalog";
 import { useTranslation } from "@/hooks/useTranslation";
 import { viewedIds } from "@/lib/recentlyViewed";
 
-export function RecentlyViewedRail(cards: ShelfCardProps) {
+export function RecentlyViewedRail({ inset, ...cards }: ShelfCardProps & { inset?: boolean }) {
   const { t } = useTranslation();
   /* Read once as the page appears: a product opened from this shelf joins it on the next visit, not under the finger. */
   const [ids] = useState(() => viewedIds());
@@ -29,7 +29,7 @@ export function RecentlyViewedRail(cards: ShelfCardProps) {
   if (products.length === 0) return null;
 
   return (
-    <TabbedShelf id="viewed" title="rail.viewed.title" products={products} layout="rail" tabs={false} {...cards}>
+    <TabbedShelf id="viewed" title="rail.viewed.title" products={products} layout="rail" tabs={false} inset={inset} {...cards}>
       <Link href="/account/history" className="pressable inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold ink-muted hover:underline">
         {t("history.manage")}
       </Link>

@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -176,6 +177,13 @@ fun SavingBadge(percent: Int, modifier: Modifier = Modifier) {
         style = inter(11.sp, 700, Brand.deepNavy),
         modifier = modifier.background(Brand.orange, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
     )
+}
+
+/** As wide as the screen inside a page that keeps a margin each side: a row that scrolls sideways reaches both edges. */
+fun Modifier.pastTheMargin(margin: Dp): Modifier = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val placed = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra * 2, maxWidth = constraints.maxWidth + extra * 2))
+    layout(constraints.maxWidth, placed.height) { placed.place(-extra, 0) }
 }
 
 /** A shelf's heading, with "View all" at its end where there is more. */

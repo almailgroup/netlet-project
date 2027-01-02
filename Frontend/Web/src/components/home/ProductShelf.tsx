@@ -107,7 +107,7 @@ function DepartmentTabRow({ title, total, tabs, chosen, onChoose }: { title: str
  * screen. `ranked` draws each card beside its place in large outlined
  * figures, only for a shelf whose order *is* a ranking.
  */
-export function TabbedShelf({ id, title, titleText, products, layout, ranked = false, onViewAll, tabs = true, loading = false, failed = false, note, tinted = false, banner, children, saved, onSave, onQuickView }: {
+export function TabbedShelf({ id, title, titleText, products, layout, ranked = false, onViewAll, tabs = true, loading = false, failed = false, note, tinted = false, inset = false, banner, children, saved, onSave, onQuickView }: {
   id: string;
   title: MessageKey;
   /** A name that is somebody's own words rather than the dictionary's: one of NetLet's occasions. */
@@ -126,6 +126,8 @@ export function TabbedShelf({ id, title, titleText, products, layout, ranked = f
   note?: string;
   /** On a panel of the brand's pale orange, for a season's shelf. */
   tinted?: boolean;
+  /** Inside a page's own column rather than across the home page: no container and no band of its own. */
+  inset?: boolean;
   /** A picture across the top of the shelf, over its heading. */
   banner?: ReactNode;
   /** More for the heading, before "View all": the arrows, a Clear. */
@@ -146,8 +148,8 @@ export function TabbedShelf({ id, title, titleText, products, layout, ranked = f
   );
 
   return (
-    <section id={id} className="py-6 sm:py-8" aria-labelledby={`${id}-title`}>
-      <div className="container">
+    <section id={id} className={inset ? "pt-8" : "py-6 sm:py-8"} aria-labelledby={`${id}-title`}>
+      <div className={inset ? "" : "container"}>
        <div className={tinted ? "rounded-[1.5rem] bg-[#fff3ec] px-4 py-5 sm:px-6 sm:py-7" : ""}>
         {banner}
         <ShelfHeading id={id} title={shelfTitle} onViewAll={onViewAll}>

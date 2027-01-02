@@ -310,7 +310,7 @@ export type Facets = {
    * the table's own order otherwise. Empty outside a subcategory.
    */
   specs: SpecFacet[];
-  /** Absent when nothing is priced, so the page can hide the control. */
+  /** Absent when nothing is priced or everything costs the same: a price nobody can narrow by is not a filter. */
   priceBounds: { min: number; max: number } | null;
   priceBands: PriceBand[];
   ratings: FacetValue[];
@@ -371,7 +371,7 @@ export function facetsFor(products: Product[], fields: FilterField[] = []): Face
       const found = tally(products.flatMap((product) => factsOf(product, field.key)));
       return { field, values: specAnswers(field, found), narrows: facetNarrows(found, products.length) };
     })),
-    priceBounds: prices.length ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) } : null,
+    priceBounds: new Set(prices).size > 1 ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) } : null,
     priceBands: priceBandsOf(products),
     // Cumulative — "4 and up" includes the fives — and dropped when the
     // threshold matches everything on the page. A row that cannot remove a

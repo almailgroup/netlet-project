@@ -192,6 +192,18 @@ export const PLURAL_FORMS: Partial<Record<MessageKey, PluralEntry>> = {
       other: "من {count} متجر",
     },
   },
+  "compare.products": {
+    param: "count",
+    ar: { two: "منتجان" },
+  },
+  "compare.gone": {
+    param: "count",
+    en: { one: "1 of these products is no longer on sale." },
+    ar: {
+      one: "أحد هذه المنتجات لم يعد معروضاً للبيع.",
+      two: "اثنان من هذه المنتجات لم يعودا معروضين للبيع.",
+    },
+  },
   "cart.itemCount": {
     param: "count",
     en: { one: "1 item" },

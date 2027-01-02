@@ -85,6 +85,7 @@ import { useMemberCode } from "@/hooks/useMemberCode";
 import { ShareAndEarn } from "@/components/product/ShareAndEarn";
 import { FrequentButton } from "@/components/product/FrequentButton";
 import { VariantPicker, imageIndexForVariant } from "@/components/product/VariantPicker";
+import { CompareButton } from "@/components/product/CompareButton";
 import { FollowProduct } from "@/components/product/FollowProduct";
 import { StockReminder } from "@/components/product/StockReminder";
 import type { MessageKey } from "@shared/i18n/dictionary";
@@ -1251,6 +1252,9 @@ export default function ProductDetail() {
             <AutoPurchasePanel product={product} variant={selectedVariant} quantity={quantity} />
 
             <div className="mt-3"><FollowProduct product={product} compact /></div>
+
+            {/* Beside others like it (`/compare`). */}
+            <CompareButton product={product} />
 
             {/* What the shopper buys again and again: this option, this many (migration 0073). */}
             <FrequentButton product={product} variant={selectedVariant} quantity={quantity} />

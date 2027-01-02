@@ -330,6 +330,7 @@ private struct RouteDestination: View {
         case .refurbished(let department): DepartmentView(slug: department, view: .refurbished)
         case .stores: StoresView()
         case .brands: BrandsView()
+        case .compare(let ids): CompareView(asked: ids)
         case .search(let query, let department): SearchResultsView(query: query, department: department)
         case .store(let slug): StoreView(slug: slug)
         case .saved: SavedView()

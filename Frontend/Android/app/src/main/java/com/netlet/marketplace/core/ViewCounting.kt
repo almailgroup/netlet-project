@@ -55,7 +55,7 @@ object ViewCounting {
         return when (path) {
             "home" -> "home"
             "search" -> "search"
-            "categories", "deals", "department", "brands", "brand", "refurbished", "occasion", "stores" -> "browse"
+            "categories", "deals", "department", "brands", "brand", "compare", "refurbished", "occasion", "stores" -> "browse"
             "store" -> "store"
             "product" -> "product"
             "profile", "cart", "saved", "orders", "order", "wishlist", "history", "frequent",

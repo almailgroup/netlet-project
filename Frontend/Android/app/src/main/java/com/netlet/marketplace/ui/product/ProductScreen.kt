@@ -286,6 +286,8 @@ private fun ProductBody(go: Go, product: Product) {
             // Nothing of it can be bought: the one action is to be told when it can.
             // One sold-out option of a product with others keeps its stock line alone.
             if (!product.isAvailable) com.netlet.marketplace.ui.components.ReminderButton(product)
+            // Beside others like it (`/compare`).
+            CompareButton(product)
             // Asking about it follows everything that buys, the web's place for it on a phone.
             com.netlet.marketplace.ui.assistant.ProductAssistantPanel(product)
             if (product.description.isNotBlank()) {
@@ -293,7 +295,7 @@ private fun ProductBody(go: Go, product: Product) {
                 Text(app.t("product.information"), style = inter(18.sp, 700, Brand.ink))
                 Text(product.description, style = inter(15.sp, 400, Brand.body, lineHeight = 22.sp))
             }
-            val specs = product.specifications
+            val specs = remember(product, app.language) { com.netlet.marketplace.model.SpecRules.rows(app.reference, product, app.language) }
             if (specs.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(app.t("product.specifications"), style = inter(18.sp, 700, Brand.ink))

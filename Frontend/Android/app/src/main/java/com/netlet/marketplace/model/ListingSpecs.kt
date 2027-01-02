@@ -30,7 +30,32 @@ data class SpecField(
         val index = options.indexOfFirst { it.equals(value.trim(), ignoreCase = true) }
         return if (index in optionsAr.indices) optionsAr[index] else value
     }
+
+    companion object {
+        /**
+         * A value with its field's unit (`withUnit`): only a bare number takes
+         * it ("12" is "12 GB"), one that already ends on it is spaced ("12GB"
+         * is "12 GB"), and anything else says what it is already.
+         */
+        fun withUnit(value: String, unit: String?): String {
+            val trimmed = value.trim()
+            if (unit.isNullOrEmpty() || trimmed.isEmpty()) return trimmed
+            if (trimmed.all { figure(it) || it.isWhitespace() }) return "$trimmed $unit"
+            if (!trimmed.endsWith(unit, ignoreCase = true)) return trimmed
+            val number = trimmed.dropLast(unit.length).trim()
+            return if (number.isNotEmpty() && number.all(::figure)) "$number $unit" else trimmed
+        }
+
+        private fun figure(character: Char) = character in '0'..'9' || character in '٠'..'٩' || character == '.' || character == ','
+    }
 }
+
+/**
+ * One specification as a page reads it: the schema's key where the department
+ * or one of its subcategories knows the row, else the seller's own name for
+ * it, which is what lines up the same fact on two products.
+ */
+data class SpecRow(val key: String, val label: String, val value: String)
 
 /** A measurement's sensible range in centimetres (`MEASURE_BOUNDS`). */
 @Serializable
@@ -57,6 +82,30 @@ object SpecRules {
         val own = rules.attributeSchema[department].orEmpty()
         val extra = sub?.let { rules.subcategorySchema[department]?.get(it) }.orEmpty().filter { field -> own.none { it.key == field.key } }
         return if (extra.isEmpty()) own else own + extra
+    }
+
+    /** The department's field for a key, its own or one of its subcategories' (`fieldFor`). */
+    fun field(rules: EditorRules, department: String?, key: String): SpecField? {
+        if (department == null) return null
+        return rules.attributeSchema[department].orEmpty().firstOrNull { it.key == key }
+            ?: rules.subcategorySchema[department].orEmpty().toSortedMap().values.firstNotNullOfOrNull { fields -> fields.firstOrNull { it.key == key } }
+    }
+
+    /**
+     * A product's specification rows as a page reads them
+     * (`specificationRows`): a row the schema knows takes its label and a
+     * chosen answer in the page's language and the field's own unit
+     * ("Memory: 12 GB", where the seller typed 12); anything else is shown as
+     * the seller wrote it.
+     */
+    fun rows(reference: com.netlet.marketplace.core.Reference, product: Product, language: Language): List<SpecRow> {
+        // `specsFrom` first: a grocery product names no department and its rows still follow Grocery's schema.
+        val department = product.specsFrom ?: reference.departmentNamed(product.productType)?.slug
+        return product.specifications.map { row ->
+            val field = field(reference.editor, department, row.key)
+                ?: return@map SpecRow("own:" + reference.search.fold(row.label).trim(), row.label, row.value.trim())
+            SpecRow(field.key, field.shown(language), SpecField.withUnit(field.shownOption(row.value, language), field.unit))
+        }
     }
 
     /** The subcategory a Type answer names, in either language (`subOfType`), or null. */

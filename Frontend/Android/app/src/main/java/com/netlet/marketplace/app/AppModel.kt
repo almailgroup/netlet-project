@@ -61,6 +61,8 @@ class AppModel(
     val delivery = DeliveryModel(client, prefs, scope)
     /** What this phone opened lately: Previously viewed and the browsing history. */
     val viewed = ViewedModel(prefs)
+    /** The products being compared on this phone. */
+    val comparison = ComparisonModel(prefs)
     /** Presents a guest claimed off a gift list on this phone, sent with the order that buys them. */
     val heldGifts = HeldGifts(prefs, { reference.rules.account.claimHoldDays })
     /** The size guide's measurements, kept on this phone only when the shopper asks. */

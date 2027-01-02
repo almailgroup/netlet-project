@@ -185,7 +185,8 @@ struct Facets {
             (Self.speedOrder.firstIndex(of: $0.value) ?? .max) < (Self.speedOrder.firstIndex(of: $1.value) ?? .max)
         }
         let prices = products.map { Double($0.priceRange.min.fils) / 1000 }
-        if let low = prices.min(), let high = prices.max() {
+        // One price is nothing to choose between, so the price is no filter there.
+        if let low = prices.min(), let high = prices.max(), low < high {
             priceBounds = (Int(low.rounded(.down)), Int(high.rounded(.up)))
         } else {
             priceBounds = nil

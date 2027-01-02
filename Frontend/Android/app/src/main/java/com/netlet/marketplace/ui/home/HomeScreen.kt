@@ -193,7 +193,7 @@ fun HomeScreen(go: Go) {
  * visit and not under the finger.
  */
 @Composable
-private fun PreviouslyViewed(go: Go) {
+internal fun PreviouslyViewed(go: Go) {
     val app = LocalApp.current
     val wanted = remember { app.viewed.ids }
     var products by remember { mutableStateOf<List<Product>>(emptyList()) }

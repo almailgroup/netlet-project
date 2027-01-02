@@ -147,6 +147,11 @@ describe("facets", () => {
     expect(facetsFor(catalog).priceBounds).toEqual({ min: 12, max: 130 });
   });
 
+  it("offers no price to narrow by when everything costs the same", () => {
+    expect(facetsFor([catalog[0]]).priceBounds).toBeNull();
+    expect(filterGroups(facetsFor([catalog[0]]), EMPTY_FILTERS).map(group => group.key)).not.toContain("price");
+  });
+
   it("counts ratings cumulatively, since '4 and up' includes 5", () => {
     const facets = facetsFor(catalog);
     expect(facets.ratings).toEqual([
@@ -603,6 +608,8 @@ describe("the filter panel", () => {
   const phones = filterFieldsFor("electronics", "phones");
   const phone = (id: string, storage: string, brand: string) => withOwnFacts(product({
     id, title: `Phone ${id}`, productType: "Electronics", subcategory: "phones", vendor: id === "a" ? "Acme" : "Hub",
+    /* Two prices, or there is none to narrow by. */
+    priceRange: { min: { amount: id === "a" ? "120.000" : "95.000", currencyCode: "KWD" }, max: { amount: "120.000", currencyCode: "KWD" } },
     attributes: [{ namespace: "spec", key: "storage", label: "Storage", value: storage }, { namespace: "spec", key: "brand", label: "Brand", value: brand }],
   }));
   const shelf = [phone("a", "128", "Samsung"), phone("b", "256", "Nokia")];

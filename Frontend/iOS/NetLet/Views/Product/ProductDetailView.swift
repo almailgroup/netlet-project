@@ -277,6 +277,8 @@ private struct ProductPage: View {
                     AutoPurchasePanel(product: product, variant: variant, quantity: model.quantity)
                 }
                 FollowButton(product: product)
+                // Beside others like it (`Route.compare`).
+                CompareButton(product: product)
                 FrequentProductButton(product: product, variant: model.variant ?? product.leadVariant, quantity: model.quantity)
                 if let variant = model.variant ?? product.leadVariant {
                     PriceRequestPanel(variant: variant)
@@ -714,7 +716,7 @@ private struct ProductPage: View {
     @ViewBuilder
     private var specifications: some View {
         let blocks = DescriptionBlock.parse(product.description)
-        let specs = product.shownSpecifications(l.current)
+        let specs = product.specificationRows(l.current)
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {

@@ -30,6 +30,8 @@ enum Route: Hashable {
     case stores
     /// Every brand on the shelf, the web's `/brands`.
     case brands
+    /// Products of one kind side by side, the web's `/compare?ids=`; empty is this phone's own list.
+    case compare(ids: [String])
     case saved
     case checkout
     case orderPlaced(reference: String)
@@ -131,6 +133,7 @@ enum Route: Hashable {
         case ("stores"?, 1): return .stores
         case ("brands"?, 1): return .brands
         case ("stores"?, 2): return .store(slug: segments[1])
+        case ("compare"?, _): return .compare(ids: CompareRules.fromLink(query["ids"]))
         case ("search"?, _): return .search(query: query["q"] ?? "")
         case ("saved"?, _): return query["tab"] == "wishlists" ? .wishlists : .saved
         case ("checkout"?, _): return .checkout
@@ -206,6 +209,8 @@ final class AppModel {
     let reminders: StockReminders
     /// What this phone looked at lately, for the home page's "Previously viewed" and the picks.
     let viewed: RecentlyViewed
+    /// The products being compared on this phone (`CompareView`).
+    let comparison: Comparison
     /// Where the next product page was opened from, for its store's view count (`ViewSources`).
     let viewSources = ViewSources()
     /// The home page's catalogue and shelves, shared with the header and the categories page.
@@ -441,6 +446,7 @@ final class AppModel {
         profilePhoto = ProfilePhotoModel(account: services.account)
         saved = SavedModel(account: services.account, defaults: cartDefaults)
         viewed = RecentlyViewed(defaults: cartDefaults)
+        comparison = Comparison(defaults: cartDefaults)
         shelf = HomeShelf(catalog: services.catalog, warm: HomeShelf.warmPhotos(resolve: services.configuration.resolve))
         groceries = GroceriesModel(api: services.api)
         // The recorded demo has no Secure Enclave to sign with: a phone that
@@ -569,6 +575,10 @@ final class AppModel {
             browseSheetStart = pieces[pieces.count - 1]
             let department: Route = .department(slug: pieces[0] == "all" ? nil : pieces[0])
             categoriesPath = NavigationPath([pieces.count == 3 ? Route.subcategory(department: pieces[0], sub: pieces[1]) : department])
+        case "compare":
+            // `compare:49,50`, those products side by side.
+            selectedTab = .home
+            homePath = NavigationPath([Route.compare(ids: CompareRules.fromLink(value))])
         case "refurbished":
             // `refurbished`, or `refurbished:electronics` for one department of it.
             selectedTab = .categories

@@ -70,9 +70,13 @@ data class Product(
     val brand: String?
         get() = attributes.firstOrNull { it.key == "brand" && it.namespace != "reviews" }?.value?.trim()?.takeIf { it.isNotEmpty() }
 
-    /** The specification rows a shopper reads: the `spec` namespace, never the condition, none left blank. */
+    /**
+     * The specification rows a shopper reads: every row but the review
+     * score's and the condition, none left blank. A page draws them through
+     * `SpecRules.rows`, which names them in its language and gives their unit.
+     */
     val specifications: List<ProductAttribute>
-        get() = attributes.filter { it.namespace == "spec" && it.key != "condition" && it.value.isNotBlank() }
+        get() = attributes.filter { it.namespace != "reviews" && !SpecRules.isConditionRow(it) && it.value.isNotBlank() }
 }
 
 /**

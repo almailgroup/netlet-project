@@ -32,6 +32,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -4307,6 +4308,51 @@ class ShopScreensTest {
     @Test fun brandsPageEn() = brandsPage(Language.EN)
 
     @Test fun brandsPageAr() = brandsPage(Language.AR)
+
+    /**
+     * Two phones side by side off the recorded comparison: one row in one
+     * unit, only what differs on request, a third added from what is offered.
+     */
+    private fun compareProducts(language: Language) {
+        val app = model(language, variant = "compare")
+        compose.setContent { NetLetApp(app, "compare?ids=49,50") }
+        val memory = if (language == Language.AR) "الذاكرة" else "Memory"
+        fun cells(words: String) = compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(words, substring = true)).fetchSemanticsNodes()
+        compose.waitUntil(20_000) { cells("$memory: 12 GB").size == 2 }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/276-compare-${language.code}.png")
+        compose.onNodeWithTag("compare-only-differs").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { cells("$memory: 12 GB").isEmpty() }
+        assertTrue("a row they differ in stays", cells(if (language == Language.AR) "الضمان: " else "Warranty: ").size == 2)
+        compose.onNodeWithTag("compare-only-differs").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(20_000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(app.t("compare.addName", "name" to ""), substring = true).or(hasText(app.t("compare.add")))).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("compare-add-53").onChildren()[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(10_000) { cells("$memory: 16 GB").size == 1 }
+        assertTrue("one in the table is not offered", compose.onAllNodesWithTag("compare-add-53").fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertEquals("this phone keeps it", listOf("49", "50", "53"), app.comparison.ids)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/277-compare-three-${language.code}.png")
+        compose.onNodeWithTag("compare-clear").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("compare.emptyTitle")), timeoutMillis = 10_000)
+    }
+
+    @Test fun compareProductsEn() = compareProducts(Language.EN)
+
+    @Test fun compareProductsAr() = compareProducts(Language.AR)
+
+    /** An empty bag offers what this phone looked at, as the website's and the iPhone's do. */
+    private fun emptyCartOffersWhatWasViewed(language: Language) {
+        val app = model(language, variant = "compare", viewed = listOf("49", "50"))
+        compose.setContent { NetLetApp(app, "cart") }
+        compose.waitUntilAtLeastOneExists(hasText(app.t("cart.empty")), timeoutMillis = 20_000)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("rail.viewed.title")), timeoutMillis = 20_000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/278-cart-empty-viewed-${language.code}.png")
+    }
+
+    @Test fun emptyCartOffersWhatWasViewedEn() = emptyCartOffersWhatWasViewed(Language.EN)
+
+    @Test fun emptyCartOffersWhatWasViewedAr() = emptyCartOffersWhatWasViewed(Language.AR)
 
     /** The refurbished section: its own note, its departments counted, its own shelf, each card marked. */
     private fun refurbishedSection(language: Language) {

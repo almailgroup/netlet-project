@@ -119,7 +119,8 @@ class Facets(products: List<Product>, fields: List<FilterTable.Field> = emptyLis
 
     init {
         val prices = products.map { it.lowestPrice }
-        priceBounds = if (prices.isEmpty()) null else Math.floor(prices.min()).toInt() to Math.ceil(prices.max()).toInt()
+        // One price is nothing to choose between, so the price is no filter there.
+        priceBounds = if (prices.toSet().size < 2) null else Math.floor(prices.min()).toInt() to Math.ceil(prices.max()).toInt()
         // An option one of the page's fields reads is that field's filter, not a second chip.
         val fieldNames = fields.flatMap { it.names }.toSet()
         val names = mutableListOf<String>()

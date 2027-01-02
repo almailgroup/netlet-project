@@ -43,6 +43,9 @@ import { BagLines, BagSettling, BagSummary } from "@/components/cart/BagDrawer";
 import { BagUnread } from "@/components/cart/BagUnread";
 import { DeliveryAddressCard, useDeliveryAddress } from "@/components/cart/DeliveryAddressCard";
 import { SavedForLater } from "@/components/cart/SavedForLater";
+import { RecentlyViewedRail } from "@/components/home/RecentlyViewedRail";
+import { toastHeart } from "@/lib/heartToast";
+import { lazyPage } from "@/lib/lazyPage";
 import { AwaitingPayment } from "@/components/cart/AwaitingPayment";
 import { BUTTON_PRIMARY, CARD, EmptyState, PageBody, PageHeading } from "@/components/layout/Page";
 import { PhoneActionBar, TAB_BAR_REACH } from "@/components/layout/PhoneActionBar";
@@ -50,7 +53,7 @@ import { PageSearchField, PageSearchMissed, useHeaderDrawn, usePageTerm } from "
 import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { textsMatch } from "@shared/commerce/search";
 import { isolate } from "@/lib/isolate";
-import type { CartItem } from "@shared/commerce/types";
+import type { CartItem, Product } from "@shared/commerce/types";
 import { CountBadge } from "@/components/ui/CountBadge";
 import { useCart } from "@/contexts/CartContext";
 import { useCustomer } from "@/contexts/CustomerContext";
@@ -63,8 +66,10 @@ import { trpc } from "@/lib/trpc";
 import { formatPhone } from "@shared/commerce/wishlist";
 import { privatePageMeta } from "@shared/seo";
 import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+
+const QuickView = lazyPage(async () => ({ default: (await import("@/components/product/QuickView")).QuickView }));
 
 /* The phone's column, centred: the account's width until there is room for the
    summary beside the lines. */
@@ -145,6 +150,7 @@ export default function Cart() {
               <Link href="/" className={BUTTON_PRIMARY}>{t("cart.keepBrowsing")}</Link>
             </EmptyState>
             <SavedForLater className="mt-6" />
+            <ViewedOnEmptyBag />
           </>
         ) : (
           <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
@@ -187,6 +193,25 @@ export default function Cart() {
         </PhoneActionBar>
       ) : null}
     </PageBody>
+  );
+}
+
+/**
+ * What this device looked at lately, under an empty bag: the home page's own
+ * Previously viewed, as the apps' empty bags offer it, so the page has more on
+ * it than a way back to the front door. Nothing at all with no history.
+ */
+function ViewedOnEmptyBag() {
+  const { t } = useTranslation();
+  const { heartedIds, toggleSaved } = useCustomer();
+  const [quick, setQuick] = useState<Product | null>(null);
+  const [used, setUsed] = useState(false);
+  if (quick && !used) setUsed(true);
+  return (
+    <>
+      <RecentlyViewedRail inset saved={heartedIds} onSave={(id, title) => toastHeart(toggleSaved(id), title, t)} onQuickView={setQuick} />
+      {used ? <Suspense fallback={null}><QuickView product={quick} onClose={() => setQuick(null)} /></Suspense> : null}
+    </>
   );
 }
 

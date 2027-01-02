@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "../core/context.js";
 import { COOKIE_NAME } from "../../../Shared/const.js";
 import type { User } from "../../database/schema.js";
@@ -36,6 +36,13 @@ async function caller(ctx: TrpcContext) {
   const { appRouter } = await import(".");
   return appRouter.createCaller(ctx);
 }
+
+/* The whole router is compiled on its first import, some four seconds of it,
+   which the first test was paying out of its own five: on a busy machine it
+   ran out of time having checked nothing. Later imports are of compiled code. */
+beforeAll(async () => {
+  await import(".");
+}, 60_000);
 
 beforeEach(() => {
   vi.unstubAllEnvs();

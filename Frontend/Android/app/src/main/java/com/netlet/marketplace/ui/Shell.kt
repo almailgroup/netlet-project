@@ -102,6 +102,8 @@ class Go(private val nav: NavHostController) {
     /** A season's or an occasion's page (`/category/all?occasion=`). */
     fun occasion(slug: String) = nav.navigate("occasion/${enc(slug)}")
     fun stores() = nav.navigate("stores")
+    /** Products side by side (`/compare`); none named is this phone's own comparison. */
+    fun compare(ids: List<String> = emptyList()) = nav.navigate("compare" + if (ids.isEmpty()) "" else "?ids=${enc(ids.joinToString(","))}")
     fun store(slug: String) = nav.navigate("store/${enc(slug)}")
     /**
      * A tab's press: the tab, with the pages it had when it was left. **Home
@@ -179,6 +181,7 @@ class Go(private val nav: NavHostController) {
             com.netlet.marketplace.model.AppLink.Checkout -> checkout()
             is com.netlet.marketplace.model.AppLink.Saved -> saved(link.wishlists)
             com.netlet.marketplace.model.AppLink.Brands -> brands()
+            is com.netlet.marketplace.model.AppLink.Compare -> compare(link.ids)
             is com.netlet.marketplace.model.AppLink.Brand -> brand(link.name)
             is com.netlet.marketplace.model.AppLink.Refurbished -> refurbished(link.department)
             com.netlet.marketplace.model.AppLink.Gifts -> gifts()
@@ -310,6 +313,9 @@ fun NetLetApp(app: AppModel, start: String = Tab.HOME.route) {
                 composable("checkout") { CheckoutScreen(go) }
                 composable("saved") { com.netlet.marketplace.ui.account.SavedScreen(go) }
                 composable("saved-wishlists") { com.netlet.marketplace.ui.account.SavedScreen(go, startOnWishlists = true) }
+                composable("compare?ids={ids}", listOf(navArgument("ids") { type = NavType.StringType; nullable = true })) { entry ->
+                    com.netlet.marketplace.ui.product.CompareScreen(go, com.netlet.marketplace.model.CompareRules.fromLink(entry.arguments?.getString("ids")))
+                }
                 composable("brands") { com.netlet.marketplace.ui.categories.BrandsScreen(go) }
                 composable("brand/{name}", listOf(navArgument("name") { type = NavType.StringType })) { entry ->
                     DepartmentScreen(go, slug = null, sub = null, brand = entry.arguments?.getString("name").orEmpty())
@@ -565,7 +571,7 @@ fun homeFootRoom(): androidx.compose.ui.unit.Dp = shopFootRoom() + if (LocalApp.
 internal fun assistantOn(route: String?): Boolean {
     val r = route ?: return false
     return r == "home" || r == "categories" || r == "deals" || r == "brands" || r == "stores" ||
-        listOf("department", "refurbished", "brand/", "search", "store/", "occasion/", "product/").any { r.startsWith(it) }
+        listOf("department", "compare", "refurbished", "brand/", "search", "store/", "occasion/", "product/").any { r.startsWith(it) }
 }
 
 /**

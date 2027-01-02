@@ -2682,6 +2682,10 @@ the rest say "Going to" the order's main address, named as the header names it
 split two ways never leaves a shopper guessing which lines go where; while no
 line goes elsewhere, none says it. A guest has no book, so no button.
 
+**An empty bag offers what was looked at lately** (`RecentlyViewedRail` under
+Saved for later; the iPhone's was there first, Android's `PreviouslyViewed`):
+it had a way back to the front door and nothing else. Nothing with no history.
+
 **The bag is drawn by store, and on a phone it opens on where it is going —
 on the owner's word.** Each store's lines sit together under "Sold by …",
 which opens the store's page, with that store's own delivery beside them —
@@ -12300,6 +12304,10 @@ the same page, and when it fails says so and leaves the standard results —
 the hourly ceiling as its own sentence (`search.refineTooMany`, `refineNoteFor`),
 since waiting is something the shopper can do, as the app already said.
 
+**A page where everything costs the same has no price filter** (`facetsFor`'s
+`priceBounds`, `Facets` in both apps): it offered From 8 to 8, which can only
+empty the page or change nothing.
+
 ### A shop with nothing on sale
 
 **While nothing at all is on sale, every shop page says that one thing, with a
@@ -12654,6 +12662,36 @@ themselves. Measured at 320, 390 and 1440 in both languages: 3 of an 8.500
 scarf reads 25.500 with 30 struck and "3 × KWD 8.500 each", the stepper's
 place unchanged by the press, a heater with installation ticked 2 × 17.500,
 the buy bar the total, the Arabic line right to left, axe clean.
+
+**Products of one kind are compared side by side, on `/compare`, on all
+three** (`Shared/commerce/compare.ts` the rule, pure; the apps' `CompareRules`
+on its cases; `pages/Compare.tsx`, `CompareView`, `CompareScreen`). "Compare
+with similar products" sits under a product's buy buttons and never on a card,
+which is a photograph, a name, a price and Add to cart; the press puts the
+product in the comparison and opens it. **One department at a time**: the list
+outlives the visit it was made on, and a lamp beside two phones is a table of
+blanks, so a product from another department starts a new comparison; a fifth
+(`MAX_COMPARE`, 4) is refused and said. **The address is the comparison**
+(`?ids=12,40`), so it can be sent; somebody else's link shows theirs and leaves
+the device's own list (`netlet.compare`, never sent to be stored) alone until
+something is changed. Each column is the photo, the name, the price — a long
+one drawn smaller, never broken inside its number — "Lowest price" on the
+cheapest, and Add to cart; the rows are stock, store, delivery, and then **what
+the sellers recorded** (`specificationRows`), lined up by the schema's key or
+else the seller's own label folded, a dash where one said nothing and never
+anything read out of a name. "Only show what differs" leaves the rest out. A
+wide screen has the rows' names down the start side; a phone has each over its
+row, so three fit its width. What may be added is offered under it: the same
+department, the first one's subcategory leading, from its related products and
+what the device looked at.
+
+**The apps' specification rows are the website's** (`Product.specificationRows`,
+`SpecRules.rows`). Lining two products up showed they were not: the iPhone knew
+only a department's own rows, so a phone's screen size or battery kept the
+seller's English label on the Arabic page and no row took its unit ("Memory
+12"), and Android translated none of them. Both read the department's and its
+subcategories' fields now, with the unit (`withUnit`, which also spaces
+"12GB"). `CompareTests` and `CompareRulesTest` hold them on the web's cases.
 
 **Related means the same department or a shared tag** (`Shared/commerce/related.ts`).
 The same seller counted on its own, so a store's food processor sat on its

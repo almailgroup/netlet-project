@@ -117,6 +117,13 @@ fun CrossGlyph(size: Dp = 16.dp, tint: Color = Brand.muted) = Canvas(Modifier.si
     drawPath(path, tint, style = line())
 }
 
+/** Two columns in a frame: products side by side. */
+@Composable
+fun ColumnsGlyph(size: Dp = 18.dp, tint: Color = Brand.navy) = Canvas(Modifier.size(size)) {
+    drawRoundRect(tint, topLeft = Offset(u(3f), u(4f)), size = Size(u(18f), u(16f)), cornerRadius = CornerRadius(u(2f)), style = line())
+    drawLine(tint, Offset(u(12f), u(4f)), Offset(u(12f), u(20f)), strokeWidth = u(2f))
+}
+
 /** A map pin: where the order goes. */
 @Composable
 fun PinGlyph(size: Dp = 18.dp, tint: Color = Brand.accentInk) = Canvas(Modifier.size(size)) {
