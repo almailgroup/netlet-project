@@ -25,11 +25,10 @@ import { searchTermFrom } from "@shared/commerce/browse";
 import { PORTAL_SIDE } from "@/lib/portalHost";
 import { internalPath } from "@shared/portal";
 import { BASE_PATH } from "@/lib/basePath";
-import { HOME_DEALS, browseShelfInputs, catalogInput, dealsInput, productInput, shelfAddressOf } from "@/hooks/useCatalog";
+import { HEADER_SHELF, HOME_DEALS, browseShelfInputs, catalogInput, dealsInput, productInput, shelfAddressOf } from "@/hooks/useCatalog";
 import type { LocaleCode } from "@shared/i18n/dictionary";
 
-/** What the header asks for on every shopping page: the shelf it suggests from. */
-export const HEADER_SHELF = 24;
+export { HEADER_SHELF };
 /** What a department and a search page read their facets from. */
 export { DEPARTMENT_SHELF } from "@/hooks/useCatalog";
 /** How many a search page ranks. */

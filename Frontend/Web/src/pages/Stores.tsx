@@ -15,6 +15,8 @@ import { StoreCardLink } from "@/components/store/StoreCard";
 import { SITE_URL, usePageMeta, withTitle } from "@/hooks/usePageMeta";
 import { useTranslation } from "@/hooks/useTranslation";
 import { failedToLoad } from "@/lib/queryState";
+import { useShopEmpty } from "@/hooks/useCatalog";
+import { ShopOpening } from "@/components/layout/ShopOpening";
 import { trpc } from "@/lib/trpc";
 import { storesMeta } from "@shared/seo";
 
@@ -28,6 +30,7 @@ export default function Stores() {
   const stores = trpc.commerce.stores.useQuery({ locale, limit: INDEX_LIMIT }, { staleTime: 5 * 60 * 1000 });
   const list = stores.data ?? [];
   const failed = failedToLoad(stores);
+  const shopEmpty = useShopEmpty();
 
   return (
     <PageBody>
@@ -42,6 +45,8 @@ export default function Stores() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden>
           {Array.from({ length: 8 }, (_, index) => <li key={index} className="h-[78px] animate-pulse rounded-2xl border border-[#e6e9ef] bg-white/60" />)}
         </ul>
+      ) : !list.length && !failed && shopEmpty ? (
+        <ShopOpening />
       ) : !list.length ? (
         <EmptyState icon={<StoreIcon className="size-6" />} title={t(failed ? "stores.loadFailed" : "stores.empty")} note={t(failed ? "common.loadFailedNote" : "stores.emptyNote")}>
           {failed

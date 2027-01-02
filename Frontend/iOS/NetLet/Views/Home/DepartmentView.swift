@@ -127,11 +127,11 @@ private struct BrowsePage: View {
                     HStack(alignment: .center, spacing: 12) {
                         countText
                         Spacer(minLength: 0)
-                        sortFilterPill
+                        if !model.bare { sortFilterPill }
                     }
                     VStack(alignment: .leading, spacing: 10) {
                         countText
-                        sortFilterPill
+                        if !model.bare { sortFilterPill }
                     }
                 }
                 .padding(.top, 8)
@@ -141,7 +141,7 @@ private struct BrowsePage: View {
                     refurbishedDepartments
                 }
                 subcategoryRow
-                filterChips
+                if !model.bare { filterChips }
                 // The stores that sell it, over the products, on the owner's word.
                 StoresSellingRow(stores: model.stores)
                     .padding(.top, 20)
@@ -722,7 +722,9 @@ private struct BrowsePage: View {
     @ViewBuilder
     private var empty: some View {
         let term = model.pageTerm.trimmingCharacters(in: .whitespacesAndNewlines)
-        if model.isRefurbished, !term.isEmpty, model.shownFilters.activeCount == 0 {
+        if model.bare, app.shelf.shopEmpty {
+            ShopOpening()
+        } else if model.isRefurbished, !term.isEmpty, model.shownFilters.activeCount == 0 {
             PageSearchMissed(term: term)
         } else if model.isRefurbished, model.shownFilters.activeCount == 0 {
             // Nothing refurbished yet: the section is not a filter the shopper set.
@@ -746,9 +748,27 @@ private struct BrowsePage: View {
         } else if let query = model.query {
             EmptyStateView(systemImage: "magnifyingglass", title: l.t("browse.noneFor", ["term": query]), note: l.t("browse.emptySearchNote"))
         } else {
-            EmptyStateView(systemImage: "shippingbox", title: l.t("browse.emptyCategory"), note: l.t("browse.emptyCategoryNote"), actionTitle: model.department == nil ? nil : l.t("nav.allDepartments")) {
-                app.push(.department(slug: nil))
-            }
+            emptyShelf
+        }
+    }
+
+    /// A department, a subcategory or an occasion with nothing in it yet. An
+    /// empty subcategory's nearest shelf is its own department, when that has
+    /// something on it; anything else's is everything.
+    private var emptyShelf: some View {
+        let department = model.department
+        let inDepartment = model.filters.sub != nil && (app.shelf.counts?[department?.slug ?? ""] ?? 0) > 0
+        let name = department.map { l.t($0.label) } ?? ""
+        // The page of everything has nowhere wider to send anybody.
+        let everything = department == nil && model.filters.occasion == nil
+        let wider: String? = everything ? nil : l.t("browse.browseEverything")
+        return EmptyStateView(
+            systemImage: "shippingbox",
+            title: l.t("browse.emptyIn", ["name": OrderWording.isolated(title)]),
+            note: l.t("browse.emptyInNote"),
+            actionTitle: inDepartment ? l.t("browse.seeDepartment", ["name": name]) : wider
+        ) {
+            app.push(.department(slug: inDepartment ? department?.slug : nil))
         }
     }
 }

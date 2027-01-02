@@ -124,6 +124,9 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
             else -> products
         }
     }
+    // Nothing on the page before anything is ticked: nothing to sort and nothing to filter by, so neither is drawn.
+    val bare = shelf.page is LoadState.Loaded && base.isEmpty() && filters.activeCount == 0 && !shelf.looking && shelf.narrowFailure == null
+    val shopEmpty = if (bare) com.netlet.marketplace.ui.components.shopIsEmpty() else false
     val facets = remember(base, fields) { Facets(base, fields) }
     val shownState: LoadState<List<Product>> = when (val read = shelf.page) {
         is LoadState.Loaded -> {
@@ -231,6 +234,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                     },
                     sort = sort,
                     ticked = filters.activeCount,
+                    bare = bare,
                     onSort = { sheet = BrowseSheet.Sort },
                     onFilter = { sheet = BrowseSheet.Filters(null) },
                 )
@@ -275,7 +279,7 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 }
             }
         }
-        item(span = { GridItemSpan(2) }, key = "filter-chips") {
+        if (!bare) item(span = { GridItemSpan(2) }, key = "filter-chips") {
             FilterChipRows(
                 topChips, mainChips, filters, fields,
                 topLabel = if (page == FilterGroups.Page.SUBCATEGORY) app.t("browse.subFilters", "name" to title) else app.t("browse.moreFilters"),
@@ -303,6 +307,8 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                     items(4) { Skeleton(Modifier.fillMaxWidth().height(270.dp)) }
                 } else if (current.data.isEmpty() && unread != null) {
                     item(span = { GridItemSpan(2) }) { LoadFailed(unread) { scope.launch { shelf.loadNarrowed(filters) } } }
+                } else if (bare && shopEmpty) {
+                    item(span = { GridItemSpan(2) }, key = "opening") { com.netlet.marketplace.ui.components.ShopOpening(go, Modifier.padding(top = 8.dp)) }
                 } else if (current.data.isEmpty() && filters.activeCount > 0 && base.isNotEmpty()) {
                     // The filters leave nothing: say so, and offer to take them off.
                     item(span = { GridItemSpan(2) }) {
@@ -330,9 +336,17 @@ fun DepartmentScreen(go: Go, slug: String?, sub: String?, dealsOnly: Boolean = f
                 } else if (current.data.isEmpty()) {
                     item(span = { GridItemSpan(2) }) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                            Text(app.t(if (dealsOnly) "browse.noDeals" else "browse.emptyCategory"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
-                            if (!dealsOnly) Text(app.t("browse.emptyCategoryNote"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
-                            NavyButton(app.t("browse.browseEverything")) { go.department("all") }
+                            Text(
+                                if (dealsOnly) app.t("browse.noDeals") else app.t("browse.emptyIn", "name" to "\u2068$title\u2069"),
+                                style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center,
+                            )
+                            if (!dealsOnly) Text(app.t("browse.emptyInNote"), style = inter(14.sp, 400, Brand.body), textAlign = TextAlign.Center)
+                            // An empty subcategory's nearest shelf is its own department; the page of everything has none wider.
+                            if (sub != null && department != null && (app.home.counts?.get(department.slug) ?: 0) > 0) {
+                                NavyButton(app.t("browse.seeDepartment", "name" to app.t(department.label))) { go.department(department.slug) }
+                            } else if (dealsOnly || department != null || brand != null) {
+                                NavyButton(app.t("browse.browseEverything")) { go.department("all") }
+                            }
                         }
                     }
                 } else {

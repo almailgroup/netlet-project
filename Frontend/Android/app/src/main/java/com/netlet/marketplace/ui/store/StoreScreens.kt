@@ -122,7 +122,8 @@ fun StoresScreen(go: Go) {
                     style = inter(15.sp, 400, Brand.body),
                 )
                 if (list.isEmpty()) {
-                    EmptyCard(app.t("stores.empty"), app.t("stores.emptyNote"))
+                    if (com.netlet.marketplace.ui.components.shopIsEmpty()) com.netlet.marketplace.ui.components.ShopOpening(go)
+                    else EmptyCard(app.t("stores.empty"), app.t("stores.emptyNote"))
                 } else {
                     for (row in list.chunked(3)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

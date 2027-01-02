@@ -11263,6 +11263,31 @@ the stock page, the rail and the drawer — axe clean on each, no sideways
 scroll, no page errors. The co-pilot's `<header>` was a second page banner
 to a screen reader until it was a plain block; found by the walk.
 
+## What to do first
+
+**The overview leads with what has to be done before anything sells, until it
+is done** (`inventory.launch`; `Shared/inventory/launch.ts` the rule, pure;
+`Backend/src/services/launch.ts` the facts; `LaunchList` on the web,
+`LaunchCard` in both apps). A portal with nothing in it opened on four noughts
+and "Nothing is waiting". NetLet's list: the database holds every column this
+build reads (asked of `information_schema`, so an unpasted bootstrap is said in
+words rather than found feature by feature), an approved store, a product a
+shopper can see, a delivery company, a home banner, and order emails
+configured. A store's: a product, one on sale, and its papers. **Every step is
+read off the data, never ticked by hand**, and only the steps this person's
+role can do are sent, so a list is never a row of refusals. **A step waiting on
+NetLet says so** (`waiting`: a product in review) and is not the next one. The
+next step is open with its words and its button; the rest are a line each; one
+done outside NetLet (the database, the emails) has no page and its note says
+how. Once every step is done there is no list. It can be put away on a device
+(`portal:launchHidden`, `netlet.portalLaunchHidden`) and the line it leaves
+brings it back. **It stands above the figures, so nothing is drawn under it
+until it has answered** (`dashboardSettled` waits for it on the web;
+`portalLoading.test.ts`). A delivery company's people have none. The apps read
+it off recordings made from a local shop (`demo.inventory.launch.fresh.json` a
+new store's, `.opening.json` NetLet's), with no default recording, so an
+ordinary demo draws no list.
+
 ## Product views
 
 **A store sees how many people opened each of its products' pages, in the
@@ -12274,6 +12299,26 @@ and failed to "AI search is temporarily unavailable" with no results at all.
 the same page, and when it fails says so and leaves the standard results —
 the hourly ceiling as its own sentence (`search.refineTooMany`, `refineNoteFor`),
 since waiting is something the shopper can do, as the app already said.
+
+### A shop with nothing on sale
+
+**While nothing at all is on sale, every shop page says that one thing, with a
+way on** (`ShopOpening` on the web, the iPhone and Android: "Nothing on sale
+just yet", Sell with us, and the home page or, on the home page itself, an
+account for a guest). The live shop was emptied before its opening, and each
+page then had its own "nothing here" sending the shopper to another empty page:
+a department said the rest of the catalogue was a click away, the home page
+ended in a blank under its departments, and a search blamed the spelling.
+**It is said only once the server has answered** (`useShopEmpty`, the apps'
+`HomeShelf.shopEmpty` and `HomeModel.shopEmpty`): the catalogue came back empty
+and the refurbished section's total is nought, never while either is being
+asked, after a failed read, or on this morning's remembered shelves.
+**A page with nothing on it before anything is ticked draws no Sort, Filter or
+filter chips** (`bare`, on all three). Otherwise an empty page is named
+(`browse.emptyIn`), and an empty subcategory leads to its own department when
+that has something on it. The apps' recordings of such a shop are the `empty`
+variant, made off a local shop holding nothing (`-NetLetDemoAs empty`), the
+refurbished section's own being `demo.<procedure>.refurbished.empty.json`.
 
 ## A store has a page
 

@@ -898,6 +898,13 @@ final class BrowseModel {
     /// What each answer would leave with the other filters as they are.
     var counts: FacetCounts { FacetCounts(products: shelf, filters: poolFilters) }
 
+    /// A page with nothing on it before anything is ticked has nothing to sort
+    /// and nothing to filter by, so it draws neither (the web's `bare`): a pill
+    /// and a row of chips stood over "nothing here yet".
+    var bare: Bool {
+        products.value != nil && !looking && narrowFailure == nil && shelf.isEmpty && shownFilters.activeCount == 0
+    }
+
     /// The page's products before the shopper's own filters.
     private var shelf: [Product] {
         var all = pool

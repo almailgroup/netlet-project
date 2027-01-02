@@ -113,6 +113,13 @@ struct HomeView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
             }
+            // Nothing on sale anywhere yet: said, with a way on, where the page
+            // used to end in a blank under the departments.
+            if shelf.shopEmpty {
+                ShopOpening(onHome: true)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 20)
+            }
             // The products stores sponsored lead the shelves, as the website's
             // do — the place a store asks and pays for (`PortalSponsoredView`) —
             // then the paid banners; each labelled, and absent when none runs today.

@@ -153,6 +153,9 @@ export function useCatalog(first: number, options: { enabled?: boolean; staleTim
   return query;
 }
 
+/** What the header asks for on every shopping page: the shelf it suggests from. */
+export const HEADER_SHELF = 24;
+
 /** The shop's savings (`dealsInput`). */
 export function useDeals(first: number, options: { enabled?: boolean; staleTime?: number } = {}) {
   const { locale } = useTranslation();
@@ -168,6 +171,17 @@ export function useDeals(first: number, options: { enabled?: boolean; staleTime?
 export function useRefurbishedSummary() {
   const query = trpc.commerce.refurbishedSummary.useQuery(undefined, { staleTime: 5 * 60_000 });
   return query;
+}
+
+/**
+ * Whether the shop has nothing on sale at all — not a department, not the
+ * refurbished section. False until both have answered, and for a read that
+ * failed: "nothing on sale" is a claim about the shop (`ShopOpening`).
+ */
+export function useShopEmpty(): boolean {
+  const shelf = useCatalog(HEADER_SHELF, { staleTime: 5 * 60 * 1000 });
+  const refurbished = useRefurbishedSummary();
+  return shelf.data?.length === 0 && refurbished.data?.total === 0;
 }
 
 /*

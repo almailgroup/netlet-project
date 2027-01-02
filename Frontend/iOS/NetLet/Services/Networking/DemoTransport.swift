@@ -49,7 +49,8 @@ struct DemoTransport: HTTPTransport {
         let input = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "input" }?.value ?? ""
         let data: Data
         if input.contains(#""condition":"refurbished""#) {
-            data = bundle.resource("demo.\(procedure).refurbished", "json")
+            let own = variant.map { bundle.resource("demo.\(procedure).refurbished.\($0)", "json") } ?? Data()
+            data = own.isEmpty ? bundle.resource("demo.\(procedure).refurbished", "json") : own
         } else {
             // Mobile phones are ten phones of their own, with what the server
             // reads in their names, so the page's filters have something to

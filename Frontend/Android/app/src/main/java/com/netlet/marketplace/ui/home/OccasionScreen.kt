@@ -127,7 +127,9 @@ fun OccasionScreen(go: Go, slug: String) {
             current is LoadState.Failed -> item(key = "failed") { LoadFailed(current.error) { scope.launch { load() } } }
             current !is LoadState.Loaded || page == null -> items(2, key = { "loading-$it" }) { Skeleton(Modifier.fillMaxWidth().height(260.dp)) }
             products.isEmpty() -> item(key = "empty") {
-                Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (com.netlet.marketplace.ui.components.shopIsEmpty()) {
+                    com.netlet.marketplace.ui.components.ShopOpening(go)
+                } else Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(app.t("browse.countNone"), style = inter(17.sp, 700, Brand.ink), textAlign = TextAlign.Center)
                     NavyButton(app.t("browse.browseEverything")) { go.department("all") }
                 }

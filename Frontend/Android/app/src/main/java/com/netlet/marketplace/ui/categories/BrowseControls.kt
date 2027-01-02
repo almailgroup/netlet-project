@@ -157,7 +157,7 @@ fun SortFilterPill(sort: ProductSort, ticked: Int, onSort: () -> Unit, onFilter:
 /** The count, with Sort | Filter at the end of its line — or under it, where a long count leaves the pill no room. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CountAndSortFilter(count: String, sort: ProductSort, ticked: Int, onSort: () -> Unit, onFilter: () -> Unit) {
+fun CountAndSortFilter(count: String, sort: ProductSort, ticked: Int, bare: Boolean = false, onSort: () -> Unit, onFilter: () -> Unit) {
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -165,7 +165,8 @@ fun CountAndSortFilter(count: String, sort: ProductSort, ticked: Int, onSort: ()
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(count, style = inter(14.sp, 400, Brand.body), modifier = Modifier.padding(end = 12.dp))
-        SortFilterPill(sort, ticked, onSort, onFilter)
+        // A page with nothing on it has nothing to sort and nothing to filter by (the web's `bare`).
+        if (!bare) SortFilterPill(sort, ticked, onSort, onFilter)
     }
 }
 

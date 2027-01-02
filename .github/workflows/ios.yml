@@ -342,6 +342,9 @@ jobs:
             shot 121-live-activity "$lang" liveActivityProbe ""
             shot 122-widgets "$lang" widgetProbe ""
             # NetLet Groceries, switched to by the home page's grocery button.
+            shot 130-shop-opening "$lang" department:electronics empty
+            shot 132-home-opening "$lang" home empty
+            shot 131-portal-first-steps "$lang" portal:/admin fresh
             shot 123-groceries "$lang" groceries ""
             # The Categories tab while switched to it: the grocery categories.
             shot 129-grocery-categories "$lang" groceries:categories ""

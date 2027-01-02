@@ -1,0 +1,405 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "range": 30,
+        "days": [
+          {
+            "day": "2026-12-04",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-05",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-06",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-07",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-08",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-09",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-10",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-11",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-12",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-13",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-14",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-15",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-16",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-17",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-18",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-19",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-20",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-21",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-22",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-23",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-24",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-25",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-26",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-27",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-28",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-29",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-30",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2026-12-31",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2027-01-01",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          },
+          {
+            "day": "2027-01-02",
+            "sales": "0.000",
+            "orders": 0,
+            "customers": 0,
+            "averageOrder": "0.000"
+          }
+        ],
+        "previousDays": [
+          {
+            "day": "2026-11-04",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-05",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-06",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-07",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-08",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-09",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-10",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-11",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-12",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-13",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-14",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-15",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-16",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-17",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-18",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-19",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-20",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-21",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-22",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-23",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-24",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-25",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-26",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-27",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-28",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-29",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-11-30",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-12-01",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-12-02",
+            "sales": "0.000"
+          },
+          {
+            "day": "2026-12-03",
+            "sales": "0.000"
+          }
+        ],
+        "forecast": [
+          {
+            "day": "2027-01-03",
+            "sales": "0.000"
+          },
+          {
+            "day": "2027-01-04",
+            "sales": "0.000"
+          },
+          {
+            "day": "2027-01-05",
+            "sales": "0.000"
+          },
+          {
+            "day": "2027-01-06",
+            "sales": "0.000"
+          },
+          {
+            "day": "2027-01-07",
+            "sales": "0.000"
+          },
+          {
+            "day": "2027-01-08",
+            "sales": "0.000"
+          },
+          {
+            "day": "2027-01-09",
+            "sales": "0.000"
+          }
+        ],
+        "totals": {
+          "sales": {
+            "current": "0.000",
+            "previous": "0.000",
+            "change": null
+          },
+          "orders": {
+            "current": 0,
+            "previous": 0,
+            "change": null
+          },
+          "averageOrder": {
+            "current": "0.000",
+            "previous": "0.000",
+            "change": null
+          },
+          "customers": {
+            "current": 0,
+            "previous": 0,
+            "change": null
+          }
+        },
+        "departments": [],
+        "top": [],
+        "newAccounts": null,
+        "stock": {
+          "out": 0,
+          "preorder": 0,
+          "low": 0,
+          "healthy": 0
+        },
+        "truncated": false
+      }
+    }
+  }
+}

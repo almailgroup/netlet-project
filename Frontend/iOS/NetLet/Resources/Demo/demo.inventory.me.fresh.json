@@ -1,0 +1,12 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "kind": "vendor",
+        "userId": 2,
+        "vendorId": 50,
+        "role": "owner"
+      }
+    }
+  }
+}

@@ -5853,6 +5853,64 @@ class ShopScreensTest {
         assertTrue("no grocery button off the home page", compose.onAllNodes(hasContentDescription(app.t("ios.groceries.title"))).fetchSemanticsNodes().isEmpty())
     }
 
+    /**
+     * The shop with nothing on sale yet (recordings made off a shop holding
+     * nothing): a department says it is opening soon with a way on, and offers
+     * neither Sort and Filter nor a filter chip over nothing; the home page
+     * says it under the departments, where it used to end in a blank.
+     */
+    private fun shopOpening(language: Language) {
+        val app = model(language, variant = "empty")
+        compose.setContent { NetLetApp(app, "department/electronics") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("shop-opening"), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("footer.sellWithUs")).assertExists()
+        compose.onNodeWithText(app.t("opening.home")).assertExists()
+        compose.onNodeWithTag("sort-filter").assertDoesNotExist()
+        compose.onNodeWithTag("filter-chip-price").assertDoesNotExist()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/280-shop-opening-${language.code}.png")
+    }
+
+    @Test fun shopOpeningEn() = shopOpening(Language.EN)
+    @Test fun shopOpeningAr() = shopOpening(Language.AR)
+
+    @Test fun homeOpeningEn() {
+        val app = model(Language.EN, variant = "empty")
+        compose.setContent { NetLetApp(app, "home") }
+        swipeUntilComposed(app.t("opening.title"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/281-home-opening-en.png")
+        compose.onNodeWithText(app.t("opening.join")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("auth.welcome")), timeoutMillis = 20_000)
+    }
+
+    /**
+     * A new store's first look at its portal: what to do first, above figures
+     * that are all noughts, with the next step's button; put away, one line
+     * brings it back.
+     */
+    private fun firstSteps(language: Language) {
+        val app = model(language, variant = "fresh")
+        compose.setContent { NetLetApp(app, "portal?path=/admin") }
+        compose.waitUntilAtLeastOneExists(hasTestTag("launch-title"), timeoutMillis = 20_000)
+        compose.onNodeWithText(app.t("launch.titleStore")).assertExists()
+        // The product is done and waits on NetLet, so what is next is the documents.
+        compose.onNodeWithTag("launch-act-documents").assertExists()
+        compose.onNodeWithTag("launch-act-addProduct").assertDoesNotExist()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/shots/282-portal-first-steps-${language.code}.png")
+        compose.onNodeWithTag("launch-hide").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("launch-show"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("launch-title").assertDoesNotExist()
+        compose.onNodeWithTag("launch-show").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasTestTag("launch-act-documents"), timeoutMillis = 20_000)
+        compose.onNodeWithTag("launch-act-documents").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntilAtLeastOneExists(hasText(app.t("storeDocs.title")), timeoutMillis = 20_000)
+    }
+
+    @Test fun portalFirstStepsEn() = firstSteps(Language.EN)
+    @Test fun portalFirstStepsAr() = firstSteps(Language.AR)
+
     @Test fun groceriesEn() = groceries(Language.EN)
     @Test fun groceriesAr() = groceries(Language.AR)
 

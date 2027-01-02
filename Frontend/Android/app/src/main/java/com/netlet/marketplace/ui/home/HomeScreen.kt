@@ -146,6 +146,12 @@ fun HomeScreen(go: Go) {
             // What arrives after the outline fades in (the iPhone's `Arrival`);
             // shelves the page opened with, or scrolled to, hold still.
             is LoadState.Loaded -> {
+                // Nothing on sale anywhere yet: said, with a way on, where the page used to end in a blank.
+                if (home.shopEmpty) item(key = "opening") {
+                    Box(arrives().padding(horizontal = 16.dp, vertical = 20.dp)) {
+                        com.netlet.marketplace.ui.components.ShopOpening(go, onHome = true)
+                    }
+                }
                 // The products stores sponsored lead the shelves, as the website's do — the
                 // place a store asks and pays for — then the paid banners; each labelled,
                 // and absent when none runs today.

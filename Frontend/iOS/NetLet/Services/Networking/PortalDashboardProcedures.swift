@@ -27,6 +27,7 @@ extension API {
     }
 
     static let dashboard = Procedure<DashboardPeriod, PortalDashboard>(query: "inventory.dashboard")
+    static let launchList = Procedure<NoInput, LaunchList>(query: "inventory.launch")
     static let shelfHealth = Procedure<NoInput, ShelfHealth>(query: "inventory.stockHealth")
     static let copilotBrief = Procedure<NoInput, CopilotBrief>(query: "inventory.copilot.brief")
     static let copilotAsk = Procedure<CopilotQuestion, CopilotAnswer>(mutation: "inventory.copilot.ask")

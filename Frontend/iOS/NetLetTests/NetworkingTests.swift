@@ -2056,6 +2056,53 @@ final class FixtureDecodingTests: XCTestCase {
     /// The portal's search (`portal.search`), as a real server answered a store
     /// and NetLet: every section a kind the person may search, every address
     /// one the app draws, and a press on an order opening it on the desk.
+    /// What to do first, as a new store and NetLet before its shop opens are
+    /// told it: the next step is the first neither done nor waiting, every
+    /// page a step opens is one the app draws, and every step has its words.
+    func testWhatToDoFirstDecodes() async throws {
+        let store = try await TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "fresh")).call(API.launchList)
+        XCTAssertEqual(store.audience, "store")
+        XCTAssertEqual(store.steps.map(\.key), ["addProduct", "goLive", "documents"])
+        XCTAssertTrue(store.isLeft)
+        XCTAssertEqual(store.next?.key, "documents", "a product waiting on NetLet is not asked for again")
+
+        let netlet = try await TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "opening")).call(API.launchList)
+        XCTAssertEqual(netlet.audience, "netlet")
+        XCTAssertEqual(netlet.doneCount, 2)
+        XCTAssertEqual(netlet.next?.key, "firstProduct")
+        XCTAssertFalse(try XCTUnwrap(netlet.steps.last).opens, "email is set up outside NetLet")
+        for step in store.steps + netlet.steps {
+            XCTAssertTrue(Phrasebook.shared.has("launch.step.\(step.key)"))
+            XCTAssertTrue(Phrasebook.shared.has("launch.note.\(step.key)"))
+            if let href = step.href {
+                XCTAssertTrue(PortalPage.draws(href), "\(step.key) opens \(href), which the app does not draw")
+                XCTAssertTrue(Phrasebook.shared.has("launch.act.\(step.key)"))
+            }
+        }
+        let done = LaunchList(audience: "store", steps: store.steps.map { LaunchList.Step(key: $0.key, done: true, href: $0.href, waiting: false) })
+        XCTAssertFalse(done.isLeft)
+        XCTAssertNil(done.next)
+    }
+
+    /// A shop holding nothing says so only once the server has: its shelf and
+    /// its refurbished section both answered empty.
+    @MainActor
+    func testAnEmptyShopIsToldFromOneNotYetRead() async throws {
+        let empty = TRPCClient(configuration: client.configuration, transport: DemoTransport(variant: "empty"))
+        let shelf = HomeShelf(catalog: CatalogService(client: empty))
+        XCTAssertFalse(shelf.shopEmpty, "nothing has been asked yet")
+        await shelf.load(language: .en)
+        XCTAssertTrue(shelf.shopEmpty)
+        let page = BrowseModel(source: .shelf(slug: "electronics", view: .all), catalog: CatalogService(client: empty))
+        XCTAssertFalse(page.bare, "the page is not bare while it is being read")
+        await page.load(language: .en)
+        XCTAssertTrue(page.bare)
+
+        let full = HomeShelf(catalog: CatalogService(client: client))
+        await full.load(language: .en)
+        XCTAssertFalse(full.shopEmpty)
+    }
+
     func testThePortalSearchDecodesAndOpensWhatItFound() async throws {
         let mine = try await client.call(API.portalSearch, .init(q: "baby"))
         XCTAssertEqual(mine.sections.map(\.kind), ["product", "order"])

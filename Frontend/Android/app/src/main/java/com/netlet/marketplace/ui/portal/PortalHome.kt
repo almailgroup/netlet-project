@@ -211,6 +211,8 @@ fun PortalHome(go: Go) {
     val whoAnswer = rememberOwn("PortalHome.who") { Answer<SellerIdentity>() }
     val who by whoAnswer
     var counts by rememberOwnState<PortalCounts?>("PortalHome.counts") { null }
+    /** What to do first, until it is done (`LaunchCard`). */
+    var launchList by rememberOwnState<com.netlet.marketplace.model.LaunchList?>("PortalHome.launch") { null }
     var desk by rememberOwnState<Map<String, Int>>("PortalHome.desk") { emptyMap() }
     var waiting by rememberOwnState<Map<String, Int>>("PortalHome.waiting") { emptyMap() }
     /** The store's own warnings (3.3.18), read with the rest of the front page; drawn only when it has any. */
@@ -241,6 +243,14 @@ fun PortalHome(go: Go) {
         try {
             coroutineScope {
                 val own = actor.ownVendor
+                // What to do first leads the page, so it is in before the figures under it are.
+                val first = async {
+                    if (actor.kind == "courier") null
+                    else try { app.client.call(PortalApi.launchList) } catch (failure: Throwable) {
+                        if (failure is kotlinx.coroutines.CancellationException) throw failure
+                        null
+                    }
+                }
                 val dashboard = async { if (mayMoney(actor)) loadBoard(range) }
                 val shelfHealth = async {
                     if (!mayMoney(actor) && actor.kind != "courier" && app.reference.portal.can(actor, "product.view", own)) {
@@ -280,6 +290,7 @@ fun PortalHome(go: Go) {
                 val bundles = async {
                     if (actor.kind == "vendor") quietly("bundlesAsked", "product.edit") { app.client.call(DeskApi.bundlesWaiting).count } else null
                 }
+                launchList = first.await() ?: launchList
                 counts = overview.await() ?: counts
                 dashboard.await()
                 shelf = shelfHealth.await() ?: shelf
@@ -320,6 +331,9 @@ fun PortalHome(go: Go) {
                         // One list feeds the page's tiles and the menu's counts, so the two cannot disagree.
                         val tiles = waitingTiles(actor, counts, desk, app.reference.portal, waiting)
                         val needs: @Composable () -> Unit = { Waiting(tiles, go, allClear = app.t("admin.allClear")) }
+                        // What has to be done first leads the page until it is: a
+                        // store with nothing on sale has no figures to read.
+                        launchList?.takeIf { it.isLeft }?.let { list -> item(key = "launch") { LaunchCard(list, go) } }
                         if (mayMoney(actor)) {
                             item(key = "range") {
                                 DashboardRangeChoice(range) { days ->

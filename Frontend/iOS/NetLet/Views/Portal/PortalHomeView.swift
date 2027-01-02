@@ -11,6 +11,8 @@ import SwiftUI
 struct PortalHomeView: View {
     @State private var actor: SellerIdentity?
     @State private var counts: PortalCounts?
+    /// What to do first, until it is done (`LaunchCard`).
+    @State private var launch: LaunchList?
     @State private var health: StoreHealth?
     /// The store's own warnings (3.3.18), read with the rest of the front page,
     /// so the card is drawn only for a store that has some.
@@ -64,6 +66,9 @@ struct PortalHomeView: View {
             rows: tiles.map { DashboardNeedsYou.Row(label: $0.label, value: $0.value, href: $0.href, urgent: $0.urgent) },
             allClear: l.t(actor.kind == "courier" ? "dispatch.noneCourier" : "admin.allClear")
         )
+        // What has to be done first leads the page until it is: a store with
+        // nothing on sale has no figures to read.
+        if let launch, launch.isLeft { LaunchCard(list: launch) }
         if mayMoney {
             PortalSegmented(label: l.t("dashboard.range"), value: $range, options: [
                 (7, l.t("dashboard.range7")), (30, l.t("dashboard.range30")), (90, l.t("dashboard.range90")),
@@ -212,6 +217,7 @@ struct PortalHomeView: View {
                 dashboard = Task { try await api.call(API.dashboard, .init(range: period)) }
             }
             let overview = start(true) { try await api.call(API.portalCounts, .init()) }
+            let first = start(true) { try await api.call(API.launchList) }
             let score = start(true) { try await api.call(API.storeHealth, .init()) }
             let standing = start(who.kind == "vendor") { try await api.call(API.storeWarnings, .init(vendorId: nil)) }
             let shelfHealth = start(!money && who.can("product.view", vendorId: own)) { try await api.call(API.shelfHealth) }
@@ -237,6 +243,9 @@ struct PortalHomeView: View {
             /* Devices asking for an administrator's rights, waiting on the owner alone. */
             let devices = count("platform.devices") { try await api.call(API.devicesWaiting) }
             let desk = start(who.can("orders.view", vendorId: own)) { try await api.call(API.deskCounts) }
+            // First, so the list is there before the figures under it are and
+            // nothing read is pushed down the screen.
+            launch = await first.value ?? launch
             counts = await overview.value
             health = await score.value ?? nil
             warnings = await standing.value ?? warnings

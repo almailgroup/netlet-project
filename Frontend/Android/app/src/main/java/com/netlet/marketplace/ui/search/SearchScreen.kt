@@ -303,6 +303,7 @@ private fun Results(
                             count = when (count) { 0 -> app.t("browse.countNone"); 1 -> app.t("browse.countOne"); else -> app.t("browse.countMany", "count" to count) },
                             sort = sort,
                             ticked = filters.activeCount,
+                            bare = found.isEmpty() && filters.activeCount == 0,
                             onSort = { sheet = BrowseSheet.Sort },
                             onFilter = { sheet = BrowseSheet.Filters(null) },
                         )
@@ -337,7 +338,10 @@ private fun Results(
                 }
                 if (answer.products.isEmpty()) {
                     item(span = { GridItemSpan(2) }) {
-                        Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // With nothing on sale at all, no spelling would have found it.
+                        if (com.netlet.marketplace.ui.components.shopIsEmpty()) {
+                            com.netlet.marketplace.ui.components.ShopOpening(go, Modifier.padding(top = 8.dp))
+                        } else Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(app.t("browse.emptySearch"), style = inter(17.sp, 700, Brand.ink))
                             Text(app.t("browse.emptySearchNote"), style = inter(14.sp, 400, Brand.body))
                             // A department that found nothing has not found that NetLet sells none.

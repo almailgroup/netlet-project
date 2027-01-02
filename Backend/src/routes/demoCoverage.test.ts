@@ -25,6 +25,8 @@ const ROOT = path.resolve(import.meta.dirname, "../../..");
  * design, which is behaviour worth keeping in the demo rather than faking.
  */
 const NOT_IN_DEMO = new Set([
+  /* What is left before a shop opens: the demo is a shop that has, so there is no list to draw. */
+  "inventory.launch",
   "auth.login",
   "auth.register",
   // Registering needs a server to send the code and take it back.

@@ -2281,6 +2281,29 @@ those wait for the owner.
   server), and pictures of the application, the agreement and the returns
   policy in both languages.
 
+### 395 — An empty shop says so, and the portal says what to do first
+
+On the owner's word ("Do more enhancements"). Website, iPhone and Android.
+
+- **With nothing on sale anywhere, every shop page says "Nothing on sale just
+  yet"** with a way on: Sell with us, and the home page or, on the home page,
+  an account. Each page said something of its own and sent the shopper to
+  another empty page; the home page ended in a blank; a search blamed the
+  spelling. Said only once the server has answered that there is nothing, new
+  or refurbished.
+- **A page with nothing on it offers no Sort, Filter or filter chips**, which
+  sorted and filtered nothing.
+- **An empty department is named** ("Nothing in Beauty yet"), and an empty
+  subcategory leads to its own department when that has something.
+- **The portal's overview leads with what to do first, until it is done**:
+  NetLet's list before the shop opens (bring the database up to date, open a
+  store, put the first product on sale, add a delivery company, a home banner,
+  order emails), and a store's before it sells (add a product, put it on sale,
+  upload its papers). Every step is read off the data, shown only to somebody
+  who can do it, and a product NetLet is checking says so. It can be hidden on
+  a device and brought back.
+- `inventory.launch` is new; no database change.
+
 ### 394 — A better search bar, and pages that fit every screen
 
 On the owner's word ("work on doing improvements for the search bar, and other

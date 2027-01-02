@@ -129,7 +129,9 @@ describe("the overview's sections under the dashboard", () => {
      after them: a 0.12 layout shift at 1440, one load in four. */
   it("wait for the dashboard before they are drawn", () => {
     const source = readFileSync(new URL("./Overview.tsx", import.meta.url), "utf8");
-    expect(source).toMatch(/const dashboardSettled = !mayMoney \|\| Boolean\(board\.data\) \|\| failedToLoad\(board\);/);
+    expect(source).toMatch(/const dashboardSettled = !launch\.isLoading && \(!mayMoney \|\| Boolean\(board\.data\) \|\| failedToLoad\(board\)\);/);
+    // What to do first stands above the figures, so they wait for it too.
+    expect(source).toMatch(/\{launch\.isLoading \? <DashboardSkeleton/);
     const gate = source.indexOf("{dashboardSettled ? (");
     expect(gate).toBeGreaterThan(-1);
     for (const section of ["<HealthPanel", "<StoreWarnings", 'id="at-a-glance"']) {

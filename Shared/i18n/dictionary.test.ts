@@ -57,6 +57,9 @@ describe("dictionary completeness", () => {
       // Names the variable an administrator sets in the deployment's settings,
       // which is spelled the same in every language — the `https` reason.
       "features.why.noGateway",
+      // What an administrator still has to do outside NetLet: the file to run,
+      // the dashboard to run it in and the two variables — the same reason.
+      "launch.note.database", "launch.note.email",
       // The secret to add to the AI gateway, by its own name, in Cloudflare's
       // dashboard, which is named as Cloudflare names it — the same reason.
       "features.why.autoDaily", "auto.adminDaily", "auto.adminNote",

@@ -18,6 +18,7 @@ import { can, type Actor } from "@shared/inventory/permissions";
 import type { MessageKey } from "@shared/i18n/dictionary";
 import type { HealthDetailKey } from "@shared/inventory/vendorHealth";
 import { Notice, PageHeader, SectionHeading, Segmented, surfaceClass } from "@/components/admin/ui";
+import { LaunchList } from "@/components/admin/LaunchList";
 import { StoreWarnings } from "@/components/admin/StoreWarnings";
 import { ActivityPanel, DepartmentsPanel, KpiRow, Panel, StockPanel, TopPanel, TrendPanel, useToday } from "@/components/admin/Dashboard";
 import { readStored, writeStored } from "@/lib/browserStore";
@@ -66,6 +67,7 @@ function Overview({ actor }: { actor: Actor }) {
   const board = trpc.inventory.dashboard.useQuery({ range }, { enabled: mayMoney, placeholderData: previous => previous, retry: false });
   const shelf = trpc.inventory.stockHealth.useQuery(undefined, { enabled: !isCourier && !mayMoney && can(actor, "product.view", vendorScope) });
   const today = useToday();
+  const launch = trpc.inventory.launch.useQuery(undefined, { enabled: !isCourier, retry: false });
 
   if (isCourier) {
     return (
@@ -118,13 +120,20 @@ function Overview({ actor }: { actor: Actor }) {
     />
   ) : null;
 
-  const dashboardSettled = !mayMoney || Boolean(board.data) || failedToLoad(board);
+  const dashboardSettled = !launch.isLoading && (!mayMoney || Boolean(board.data) || failedToLoad(board));
 
   return (
     <>
       <PageHeader title={t("admin.overview")} description={t("dashboard.asOf", { date: today })} actions={rangeControl} />
 
-      {mayMoney && board.data ? (
+      {/* What to do first, until it is done: a shop or a store with nothing in
+          it opened on four zeros and "Nothing is waiting". */}
+      {launch.data ? <LaunchList list={launch.data} /> : null}
+
+      {/* The list stands above everything, so nothing is drawn under it until
+          it has answered: landing after the figures, it pushed them all down. */}
+      {launch.isLoading ? <DashboardSkeleton label={t("admin.loading")} />
+      : mayMoney && board.data ? (
         /* Sized by its own column, not the window: with the co-pilot open the
            column is 400px narrower, and the window's breakpoints cut a dinar
            amount to "K". */

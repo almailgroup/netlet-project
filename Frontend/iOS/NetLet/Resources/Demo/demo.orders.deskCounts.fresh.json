@@ -1,0 +1,14 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "all": 0,
+        "toDo": 0,
+        "onTheWay": 0,
+        "toCollect": 0,
+        "done": 0,
+        "cancelled": 0
+      }
+    }
+  }
+}

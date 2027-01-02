@@ -1,0 +1,12 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 50,
+        "name": "Fresh Finds",
+        "slug": "fresh-finds",
+        "autoPublish": false
+      }
+    }
+  }
+}

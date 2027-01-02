@@ -1,0 +1,17 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "draft": 0,
+        "pendingReview": 1,
+        "published": 0,
+        "archived": 0,
+        "outOfStock": 0,
+        "lowStock": 0,
+        "vendorsPending": 0,
+        "vendorsApproved": 0,
+        "zeroCommission": []
+      }
+    }
+  }
+}

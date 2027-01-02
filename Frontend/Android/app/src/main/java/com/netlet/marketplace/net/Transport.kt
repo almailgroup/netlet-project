@@ -197,7 +197,8 @@ class DemoTransport(private val assets: AssetManager, private val variant: Strin
         val procedure = path.removePrefix("/api/trpc/")
         val input = request.url.substringAfter("input=", "")
         val body = when {
-            input.contains("condition%22%3A%22refurbished") -> read("demo.$procedure.refurbished.json")
+            input.contains("condition%22%3A%22refurbished") ->
+                variant?.let { read("demo.$procedure.refurbished.$it.json") } ?: read("demo.$procedure.refurbished.json")
             // The phones' own shelf, ten of them with their facts, so a subcategory's filters have something to narrow.
             input.contains("subcategory%22%3A%22phones%22") && read("demo.$procedure.phones.json") != null -> read("demo.$procedure.phones.json")
             // The review queue asks the products list for what waits on NetLet.

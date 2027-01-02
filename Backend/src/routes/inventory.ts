@@ -78,6 +78,7 @@ import {
 import { askCopilot, copilotBrief } from "../services/copilot.js";
 import { COPILOT_TURNS } from "../../../Shared/ai/copilot.js";
 import { dashboard, stockHealth } from "../services/dashboard.js";
+import { launchList } from "../services/launch.js";
 import { productViewsReport } from "../services/productViews.js";
 import { DEFAULT_VIEW_RANGE } from "../../../Shared/commerce/productViews.js";
 import { ATTENTION_STATES, DEFAULT_DASHBOARD_RANGE } from "../../../Shared/commerce/dashboard.js";
@@ -1145,6 +1146,12 @@ export const inventoryRouter = router({
         productId: input?.productId,
       }));
     }),
+
+  /** What is left to do before the shop opens, or before a new store sells (`Shared/inventory/launch.ts`). */
+  launch: protectedProcedure.query(async ({ ctx }) => {
+    const actor = await resolveActor(ctx.user);
+    return guard(() => launchList(actor));
+  }),
 
   /** The shelf's health alone: what the stock page opens on, for any rank that reads the shelf. */
   stockHealth: protectedProcedure.query(async ({ ctx }) => {

@@ -29,6 +29,8 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
     /** How much is refurbished, and in which departments: whether the section is offered at all. */
     var refurbishedSummary by mutableStateOf(com.netlet.marketplace.model.RefurbishedSummary())
         private set
+    /** The server has said how much that is, rather than it being the nought the app starts from. */
+    private var refurbishedAnswered by mutableStateOf(false)
     /** NetLet's own occasions running today; null until the server has answered or failed to (`occasions.live`). */
     var curated by mutableStateOf<com.netlet.marketplace.model.LiveOccasions?>(null)
         private set
@@ -42,6 +44,14 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
     private var loadedFor: Language? = null
 
     val shelves: Shelves.Home get() = Shelves.home(catalogue.value.orEmpty(), bestsellers, trending, calendar = calendar, curated = curated, savings = savings)
+
+    /**
+     * Nothing at all is on sale, new or refurbished, and the server has said
+     * so (the web's `useShopEmpty`) — never while it is being asked, or after
+     * a read that failed.
+     */
+    val shopEmpty: Boolean
+        get() = catalogue.value?.isEmpty() == true && refurbishedAnswered && refurbishedSummary.total == 0
 
     suspend fun load(language: Language, force: Boolean = false) = coroutineScope {
         if (!force && loadedFor == language && catalogue.value != null) return@coroutineScope
@@ -73,7 +83,10 @@ class HomeModel(private val client: TrpcClient, private val calendar: List<com.n
         trending = hot.await() ?: trending
         counts = counted.await() ?: counts
         refurbished = used.await() ?: refurbished
-        refurbishedSummary = usedSummary.await() ?: refurbishedSummary
+        usedSummary.await()?.let {
+            refurbishedSummary = it
+            refurbishedAnswered = true
+        }
         brands = brandRows.await() ?: brands
         // Answered or not, the page may draw its occasions now: with no answer, the calendar's own.
         curated = live.await() ?: curated ?: com.netlet.marketplace.model.LiveOccasions.EMPTY

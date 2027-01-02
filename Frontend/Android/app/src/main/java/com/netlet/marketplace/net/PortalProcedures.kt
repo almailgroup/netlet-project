@@ -79,6 +79,7 @@ object PortalApi {
     val products = Procedure.query("inventory.products.list", ProductList.serializer(), com.netlet.marketplace.model.SellerProductPage.serializer())
     val bulk = Procedure.mutation("inventory.products.bulk", Bulk.serializer(), com.netlet.marketplace.model.BulkResult.serializer())
     val lowStock = Procedure.query("inventory.lowStock", LowStockQuery.serializer(), com.netlet.marketplace.model.LowStockPage.serializer())
+    val launchList = Procedure.query("inventory.launch", com.netlet.marketplace.model.LaunchList.serializer())
     val stockHealth = Procedure.query("inventory.stockHealth", com.netlet.marketplace.model.ShelfHealth.serializer())
     /** The period the dashboard covers, in days: 7, 30 or 90. */
     @Serializable data class DashboardRange(val range: Int)

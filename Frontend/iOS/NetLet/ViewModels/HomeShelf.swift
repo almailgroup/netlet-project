@@ -43,6 +43,9 @@ final class HomeShelf {
     /// holds, which decides whether its way in is drawn at all.
     private(set) var refurbished: [Product] = []
     private(set) var refurbishedSummary = RefurbishedSummary.none
+    /// The server has said how many that is, rather than it being the nought
+    /// the app starts from.
+    private(set) var refurbishedAnswered = false
     /// How to reach a person at NetLet, for the footer: the shop's defaults
     /// until the server's settings arrive.
     private(set) var contact: ShopContact = .fallback
@@ -129,6 +132,14 @@ final class HomeShelf {
     /// rule every link to deals keeps (`dealsDrawn`).
     var dealsDrawn: Bool { !shelves.mega.isEmpty || !shelves.deals.isEmpty }
 
+    /// Nothing at all is on sale, new or refurbished, and the server has said
+    /// so (`useShopEmpty`) — never while it is being asked, after a read that
+    /// failed, or on this morning's shelves.
+    var shopEmpty: Bool {
+        guard let products = catalogue.value else { return false }
+        return products.isEmpty && refurbishedAnswered && refurbishedSummary.total == 0 && !showingEarlier
+    }
+
     /// Reads it all for this language, or nothing when it already has.
     func load(language: Language, force: Bool = false) async {
         if !force, loadedFor == language, catalogue.value != nil { return }
@@ -183,7 +194,10 @@ final class HomeShelf {
         // Answered or not, the page may draw its occasions now: with no answer
         // it keeps the one it had, or is the calendar's own.
         refurbished = await used ?? refurbished
-        refurbishedSummary = await usedSummary ?? refurbishedSummary
+        if let summary = await usedSummary {
+            refurbishedSummary = summary
+            refurbishedAnswered = true
+        }
         frontBanners = await uploaded ?? frontBanners
         let answered = await occasions
         curated = answered ?? curated ?? LiveOccasions.empty

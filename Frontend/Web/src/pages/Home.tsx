@@ -12,7 +12,7 @@
  * `/categories` now, on the owner's word.
  */
 import { toastHeart } from "@/lib/heartToast";
-import { HOME_DEALS, useCatalog, useDeals } from "@/hooks/useCatalog";
+import { HOME_DEALS, useCatalog, useDeals, useShopEmpty } from "@/hooks/useCatalog";
 import { HEADER_SHELF } from "@/lib/routeData";
 import { homeRailDefinitions, shelvesFor, type HomeShelfId } from "@/content/homeLayout";
 import { useFeature } from "@/hooks/useFeature";
@@ -21,6 +21,7 @@ import { trpc } from "@/lib/trpc";
 import type { Product } from "@shared/commerce/types";
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { lazyPage } from "@/lib/lazyPage";
+import { ShopOpening } from "@/components/layout/ShopOpening";
 import { DepartmentCards } from "@/components/home/DepartmentCards";
 import { HomeBanners } from "@/components/home/HomeBanners";
 import { HomeHero } from "@/components/home/HomeHero";
@@ -73,6 +74,7 @@ export default function Home() {
      outline for that moment rather than vanishing and coming back. */
   const catalogLoading = catalogFetching || catalog !== catalogNow;
   const failed = Boolean(catalogError);
+  const shopEmpty = useShopEmpty();
   /* The two personal rails, asked once here (the rails' own requests are the
      same ones): the shelves under them wait for their answer, briefly, so a
      rail arriving does not push them down (`homeShelvesWait.ts`). */
@@ -136,6 +138,10 @@ export default function Home() {
 
     {/* The departments, a row to scroll sideways. */}
     <DepartmentCards />
+
+    {/* Nothing on sale anywhere yet: said, with a way on, where the page used
+        to end in a blank under the departments. */}
+    {shopEmpty ? <section className="container pb-12 pt-2"><ShopOpening onHome /></section> : null}
 
     {/* The rest is below the first screen: drawn the frame after the first
         paint, in pieces a tap can get between (`Later`). The Deals band was

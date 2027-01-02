@@ -338,8 +338,12 @@ struct StoresView: View {
                         ErrorStateView(error: error) { await load() }
                     case .loaded(let list):
                         if list.isEmpty {
-                            EmptyStateView(systemImage: "storefront", title: l.t("stores.empty"), note: l.t("stores.emptyNote"))
-                                .card(padding: 0)
+                            if app.shelf.shopEmpty {
+                                ShopOpening()
+                            } else {
+                                EmptyStateView(systemImage: "storefront", title: l.t("stores.empty"), note: l.t("stores.emptyNote"))
+                                    .card(padding: 0)
+                            }
                         } else {
                             TileGrid(spacing: 12, columns: 3, widest: 150, rowSpacing: 18) {
                                 ForEach(list) { store in StoreTile(store: store) }

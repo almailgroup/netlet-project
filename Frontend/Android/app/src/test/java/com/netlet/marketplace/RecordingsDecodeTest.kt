@@ -36,6 +36,21 @@ class RecordingsDecodeTest {
         return client.decode(HttpResponse(200, body), procedure.output)
     }
 
+    /** What to do first: the next step is the first neither done nor waiting, and every page a step opens is one the app draws. */
+    @Test fun whatToDoFirstDecodes() {
+        val store = decode(com.netlet.marketplace.net.PortalApi.launchList, "demo.inventory.launch.fresh.json")
+        assertEquals("store", store.audience)
+        assertEquals(listOf("addProduct", "goLive", "documents"), store.steps.map { it.key })
+        assertEquals("a product waiting on NetLet is not asked for again", "documents", store.next?.key)
+        val netlet = decode(com.netlet.marketplace.net.PortalApi.launchList, "demo.inventory.launch.opening.json")
+        assertEquals("firstProduct", netlet.next?.key)
+        assertEquals(2, netlet.doneCount)
+        assertTrue("email is set up outside NetLet", !netlet.steps.last().opens)
+        for (step in store.steps + netlet.steps) if (step.href != null) assertTrue("${step.key} opens ${step.href}, which the app does not draw", step.opens)
+        val done = store.copy(steps = store.steps.map { it.copy(done = true) })
+        assertTrue(!done.isLeft && done.next == null)
+    }
+
     @Test fun theShopsRecordingsDecode() {
         val products = decode(Api.productList)
         assertTrue("products", products.isNotEmpty())

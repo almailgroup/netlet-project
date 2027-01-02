@@ -1,0 +1,47 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "audience": "netlet",
+        "steps": [
+          {
+            "key": "database",
+            "done": true,
+            "href": null,
+            "waiting": false
+          },
+          {
+            "key": "store",
+            "done": true,
+            "href": "/admin/vendors/new",
+            "waiting": false
+          },
+          {
+            "key": "firstProduct",
+            "done": false,
+            "href": "/admin/products/new",
+            "waiting": false
+          },
+          {
+            "key": "courier",
+            "done": false,
+            "href": "/admin/couriers",
+            "waiting": false
+          },
+          {
+            "key": "banner",
+            "done": false,
+            "href": "/admin/home-banner",
+            "waiting": false
+          },
+          {
+            "key": "email",
+            "done": false,
+            "href": null,
+            "waiting": false
+          }
+        ]
+      }
+    }
+  }
+}

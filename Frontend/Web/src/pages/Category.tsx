@@ -17,7 +17,7 @@
  */
 import { failedToLoad } from "@/lib/queryState";
 import { toastHeart } from "@/lib/heartToast";
-import { DEPARTMENT_SHELF, shelfAddressOf, useBrowseShelf, useRefurbishedSummary } from "@/hooks/useCatalog";
+import { DEPARTMENT_SHELF, shelfAddressOf, useBrowseShelf, useRefurbishedSummary, useShopEmpty } from "@/hooks/useCatalog";
 import { REFURBISHED_PATH, refurbishedPath } from "@/lib/refurbished";
 import { SEARCH_LIMIT } from "@/lib/routeData";
 import { SponsoredShelf } from "@/components/product/SponsoredShelf";
@@ -28,6 +28,7 @@ import { dealShelves } from "@shared/commerce/deals";
 import { ProductCard } from "@/components/product/ProductCard";
 import { QuickView } from "@/components/product/QuickView";
 import { BUTTON_PRIMARY, Breadcrumbs, EmptyState, PageBody, PageHeading } from "@/components/layout/Page";
+import { ShopOpening } from "@/components/layout/ShopOpening";
 import { usePageChrome } from "@/components/layout/StorefrontShell";
 import { useCustomer } from "@/contexts/CustomerContext";
 import { trpc } from "@/lib/trpc";
@@ -364,6 +365,13 @@ export default function Category() {
 
   const activeCount = activeFilterCount(shownFilters);
   /*
+   * A page with nothing on it before anything is ticked has nothing to sort
+   * and nothing to filter by, so it draws neither: a pill, three chips and an
+   * empty box headed "Filters" stood over "nothing here yet".
+   */
+  const bare = !isLoading && !error && unfiltered.length === 0 && activeCount === 0;
+  const shopEmpty = useShopEmpty();
+  /*
    * A department holding more than its page's hundred says which hundred and
    * how many there are, rather than "100 products" over a shelf of 143 — the
    * count is the server's (`departmentCounts`, the navigation's own).
@@ -588,7 +596,7 @@ export default function Category() {
                     : t("browse.countMany", { count: results.length })}
             </span>
           }
-          actions={wide ? (
+          actions={bare ? undefined : wide ? (
             <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#d5dfeb] bg-white transition-colors hover:bg-[#f0f2f5] px-3 py-2 text-[13px] font-bold text-[#536b8c] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#f2683a]">
               <SlidersHorizontal className="size-3.5 shrink-0" aria-hidden />
               {t("browse.sortBy")}
@@ -699,7 +707,7 @@ export default function Category() {
         {/* The row above Store, Brand and Price: a subcategory's own filters,
             or elsewhere the groups that are not those three — compact, one
             line, each opening its own group. */}
-        {!wide && rows.top.length ? (
+        {!wide && !bare && rows.top.length ? (
           <div
             role="group"
             aria-label={onSubPage ? t("browse.subFilters", { name: title }) : t("browse.moreFilters")}
@@ -732,7 +740,7 @@ export default function Category() {
 
         {/* Store, Brand and Price, always, on the owner's word: three equal
             chips under the row above, each opening its own group. */}
-        {!wide ? (
+        {!wide && !bare ? (
           <div role="group" aria-label={t("browse.filterBy")} className="mb-1 grid grid-cols-3 gap-2 py-1.5">
             {rows.main.map(group => {
               const Icon = GROUP_ICONS[group.key as keyof typeof GROUP_ICONS];
@@ -769,10 +777,10 @@ export default function Category() {
             209px. */}
         <StoresSellingRow stores={sellingStores} hrefFor={storeHref} pending={searching ? answer.isLoading : asksStores && subStores.isLoading && (isLoading || inPage.length > 0)} />
 
-        <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-7">
+        <div className={bare ? "" : "grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-7"}>
           {/* Sticky so the filters stay reachable through a long grid, and
               independently scrollable so a long facet list cannot trap the page. */}
-          <aside className="hidden lg:block">
+          {bare ? null : <aside className="hidden lg:block">
             <div className="hide-scrollbar sticky top-[92px] max-h-[calc(100vh-112px)] overflow-y-auto rounded-2xl border border-[#e6e9ef] bg-white px-4 py-1">
               {/* Drawn once the products are in, and afresh on another page: which
                   groups open by themselves is decided as each is first drawn. */}
@@ -784,7 +792,7 @@ export default function Category() {
                 </div>
               )}
             </div>
-          </aside>
+          </aside>}
 
           <section aria-label={t("browse.resultsRegion")} className="min-w-0">
             {chips.length ? (
@@ -868,6 +876,8 @@ export default function Category() {
                 </>
                 )}
               </>
+            ) : bare && shopEmpty ? (
+              <div className="mt-5"><ShopOpening /></div>
             ) : (dealsPage || refurbished) && typed && !activeCount ? (
               <div className="mt-5"><PageSearchMissed term={typed} /></div>
             ) : refurbishedView ? (
@@ -886,8 +896,8 @@ export default function Category() {
               <div className="mt-5">
                 <EmptyState
                   icon={dealsView ? <BadgePercent className="size-6" /> : <PackageOpen className="size-6" />}
-                  title={dealsView ? t("browse.noDeals") : elsewhere ? t("browse.emptyHere", { name: departmentName }) : activeCount ? t("browse.empty") : searched ? t("browse.emptySearch") : t("browse.emptyCategory")}
-                  note={dealsView ? t("browse.noDealsNote") : activeCount ? t("browse.emptyNote") : searched ? t("browse.emptySearchNote") : t("browse.emptyCategoryNote")}
+                  title={dealsView ? t("browse.noDeals") : elsewhere ? t("browse.emptyHere", { name: departmentName }) : activeCount ? t("browse.empty") : searched ? t("browse.emptySearch") : t("browse.emptyIn", { name: isolate(title) })}
+                  note={dealsView ? t("browse.noDealsNote") : activeCount ? t("browse.emptyNote") : searched ? t("browse.emptySearchNote") : t("browse.emptyInNote")}
                 >
                   {/* Nothing on offer is not a filter the shopper set: the way on is everything. */}
                   {dealsView ? (
@@ -900,6 +910,9 @@ export default function Category() {
                     </Link>
                   ) : activeCount ? (
                     <button type="button" onClick={clearAll} className={BUTTON_PRIMARY}>{t("browse.clearAll")}</button>
+                  ) : activeSub && (departmentTotals.data?.[knownDepartment?.slug ?? ""] ?? 0) > 0 ? (
+                    /* An empty subcategory's nearest shelf is its own department. */
+                    <button type="button" onClick={() => openSub(null)} className={BUTTON_PRIMARY}>{t("browse.seeDepartment", { name: departmentName })}</button>
                   ) : (
                     /* Everything means everything: the search term goes as well. */
                     <button type="button" onClick={() => { setSheet(null); navigate("/category/all"); setQueryString(""); }} className={BUTTON_PRIMARY}>

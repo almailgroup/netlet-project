@@ -1,0 +1,25 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "id": 1,
+        "email": "admin@example.test",
+        "phone": null,
+        "name": "Admin",
+        "role": "admin",
+        "createdAt": "2027-01-02T05:22:58.756Z",
+        "lastSignedIn": "2027-01-02T05:22:58.756Z"
+      },
+      "meta": {
+        "values": {
+          "createdAt": [
+            "Date"
+          ],
+          "lastSignedIn": [
+            "Date"
+          ]
+        }
+      }
+    }
+  }
+}

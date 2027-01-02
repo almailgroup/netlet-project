@@ -1000,6 +1000,11 @@ export const en = {
   "footer.newArrivals": "New arrivals",
   "footer.savedItems": "Saved items",
   "footer.returns": "Returns",
+  /* The whole shop, before its first product. */
+  "opening.title": "Nothing on sale just yet",
+  "opening.note": "The first stores are still setting up. Their products will appear here as soon as they’re ready.",
+  "opening.join": "Create an account",
+  "opening.home": "Back to the home page",
   "footer.sellWithUs": "Sell with us",
   "footer.account": "Account",
   "footer.contactTitle": "Get in touch",
@@ -2646,6 +2651,11 @@ export const ar: Record<ShopMessageKey, string> = {
   "footer.newArrivals": "وصل حديثاً",
   "footer.savedItems": "المحفوظات",
   "footer.returns": "الإرجاع",
+  /* المتجر كله قبل أول منتج. */
+  "opening.title": "لا شيء معروض للبيع بعد",
+  "opening.note": "ما زالت المتاجر الأولى تستعد. ستظهر منتجاتها هنا فور جاهزيتها.",
+  "opening.join": "إنشاء حساب",
+  "opening.home": "العودة إلى الصفحة الرئيسية",
   "footer.sellWithUs": "بِع معنا",
   "footer.account": "الحساب",
   "footer.contactTitle": "تواصل معنا",

@@ -1,0 +1,29 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "audience": "store",
+        "steps": [
+          {
+            "key": "addProduct",
+            "done": true,
+            "href": "/admin/products/new",
+            "waiting": false
+          },
+          {
+            "key": "goLive",
+            "done": false,
+            "href": "/admin/products",
+            "waiting": true
+          },
+          {
+            "key": "documents",
+            "done": false,
+            "href": "/admin/store-documents",
+            "waiting": false
+          }
+        ]
+      }
+    }
+  }
+}

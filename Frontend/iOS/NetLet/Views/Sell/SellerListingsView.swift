@@ -20,7 +20,7 @@ struct SellerListingsView: View {
                     }
                     Section(l.productCount(model.total)) {
                         if listings.isEmpty {
-                            Text(l.t("browse.emptyCategory")).foregroundStyle(Brand.muted)
+                            Text(l.t("admin.noProducts")).foregroundStyle(Brand.muted)
                         }
                         ForEach(listings) { listing in
                             ListingRow(listing: listing)

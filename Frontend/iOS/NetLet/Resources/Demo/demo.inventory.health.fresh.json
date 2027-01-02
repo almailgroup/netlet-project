@@ -1,0 +1,50 @@
+{
+  "result": {
+    "data": {
+      "json": {
+        "vendorId": 50,
+        "inputs": {
+          "published": 0,
+          "pendingReview": 1,
+          "warnings": 0,
+          "outOfStock": 0,
+          "variants": 0,
+          "rating": null
+        },
+        "score": 75,
+        "band": "fair",
+        "components": [
+          {
+            "key": "catalog",
+            "score": 0,
+            "detail": {
+              "published": 0,
+              "pendingReview": 1
+            }
+          },
+          {
+            "key": "stock",
+            "score": 100,
+            "detail": {
+              "outOfStock": 0,
+              "variants": 0
+            }
+          },
+          {
+            "key": "compliance",
+            "score": 100,
+            "detail": {
+              "warnings": 0,
+              "suspendAt": 3
+            }
+          },
+          {
+            "key": "rating",
+            "score": 100,
+            "detail": {}
+          }
+        ]
+      }
+    }
+  }
+}
